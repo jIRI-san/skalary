@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:bdf3cc809155e30002ef03ce8fdb414bd6d9f5fb8422769f37225dd7a74812ce -->
+<!-- planning-confirmed: sha256:aae2a1633a6c53b5aa7f74d5db35c478404d565227d7d2e5a4fb7a3d05e19259 -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->

@@ -7,6 +7,7 @@ Copilot supplies the plugin and worker runtime. Skalary keeps criteria, acceptan
 
 | Caller → owner | Rough interface | What complexity the owner hides |
 |---|---|---|
+| Coordinator → native launcher | `Launch(consumerRoot, ..., pluginSource: {publisher, revision, companions})` | Carry binding to the required native plugin roots across the Docker boundary, independently of target checkout and mount paths. On missing companion or mismatched source, stop rather than discovering a consumer or cached substitute. `companions` means the declared native set, not a dependency resolver. |
 | Operator → planner | `Confirm(outcome, boundaries, nonGoals, checks, discretion)` | Show producers, consumers, data, failure and ownership. If nothing observable changes, say so. `"May change internal helper names"` is discretion; changing the head a review covers is not. |
 | Parent → execution owner | `Run(planRef, mode, startRevisions, allowedScope) → Complete / NeedsDecision / Failed` | Same contract for current app session and in-container CLI parent. A pause carries accepted progress and the precise missing decision. No phase/whole-plan mode menu. |
 | Coordinator → worker | `Assign(slice, repo, base, dependencies, checks) → resultCommit + evidence / blocker` | Native app worktrees, or isolated workers inside the same container. Workers never integrate a sibling or publish a PR. The coordinator serializes writes to a given integration ref. |
