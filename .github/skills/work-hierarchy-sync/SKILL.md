@@ -36,8 +36,8 @@ the local `gh` installation; never request, print, or persist a token.
    resolution:
 
    ```powershell
-   Import-Module .github/skills/work-hierarchy-sync/scripts/WorkHierarchy.psm1 -Force -DisableNameChecking
-   Import-Module .github/skills/work-hierarchy-sync/scripts/GitHubWorkHierarchy.psm1 -Force -DisableNameChecking
+   Import-Module <loaded-skill-base>/scripts/WorkHierarchy.psm1 -Force -DisableNameChecking
+   Import-Module <loaded-skill-base>/scripts/GitHubWorkHierarchy.psm1 -Force -DisableNameChecking
    ```
 
 2. Build the desired state with `New-WorkHierarchyProjection`. Read mapping state with

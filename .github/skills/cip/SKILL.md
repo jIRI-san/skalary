@@ -8,6 +8,9 @@ context: fork
 
 # Create Implementation Plan
 
+Bind `<cip-root>` to this loaded skill's native base; own helpers are `<cip-root>/scripts`.
+Templates, aliases and protocols are its `assets`, never consumer or authoring-checkout fallbacks.
+
 An explicit `/ws` handoff is draft context. Before planning, verify the current branch, worktree
 path/session, and HEAD against the selected variant identity and prototype commit. If any identity
 differs, stop for the operator to open the selected worktree or confirm a deliberate new starting
@@ -17,7 +20,7 @@ shortcuts, and checks are not confirmed criteria or completed plan steps; redesi
 
 Resolve/scaffold the plan with existing deterministic scripts. Discover prior work only from a filtered
 index or explicit canonical IDs, then load at most three selected current Markdown artifacts through
-`.github/skills/cip/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Keep confinement, secret
+`<cip-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Keep confinement, secret
 screening, accepted-only provenance, untrusted framing, and current intent/contracts above history.
 
 Before drafting, follow

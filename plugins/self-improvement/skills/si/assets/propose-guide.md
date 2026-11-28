@@ -25,7 +25,7 @@ The denial has no `/si` override. Route an out-of-scope proposal to `/cip`.
    worktree change before `/si` can mutate files:
 
 ```powershell
-& .github/skills/si/scripts/Test-SiWriteScope.ps1 -RepoRoot . -BaseRef HEAD
+<si-native-scripts>/Test-SiWriteScope.ps1 -RepoRoot . -BaseRef HEAD
 ```
 
 2. Record the current changed-path set.

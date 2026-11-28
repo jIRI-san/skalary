@@ -6,7 +6,7 @@ workers remain isolated CLI processes, not native remote attachments.
 
 ## Admission and kickoff
 
-Resolve installed `.github/skills/ci/scripts/Get-PlanState.ps1 -Reference <id> -RepoRoot <root>`.
+Resolve `<ci-root>/scripts/Get-PlanState.ps1 -Reference <id> -RepoRoot <root>`.
 Check the Git criteria baseline before every mutation. Confirm the requested extent and environment
 if absent: one phase or whole plan; local, container or sandbox. In unattended mode exhaust admitted
 AI work, but never authorize human steps. The app's legacy `host` selection means native local
@@ -44,10 +44,15 @@ Resolve/generate runtime config there through
 existing approved config handling; never copy credentials or arbitrary host state. The shared
 launcher owns toolchains/auth/feed/output/usage and runtime-specific blocking waits.
 
-Invoke installed `.github/skills/autopilot/scripts/launch.ps1` directly with `-PlanSlug <folder>`,
+Invoke `<autopilot-root>/scripts/launch.ps1` directly with `-PlanSlug <folder>`,
 `-Mode app-phase -Phase <number>` or `-Mode app-finalization`, `-Runtime container|sandbox`,
 `-Branch <source-branch>`, `-ExpectedStartCommit <full-head>`, and a fresh explicit
-`-WorkerBranch <work-ref>`. These modes bind Sol high/default in memory without changing saved config.
+`-WorkerBranch <work-ref>`, `-NativePublisher <explicit-publisher-git-root>`,
+`-NativeRevision <approved-full-sha>` and `-NativeCompanions <declared-plugin-set>`.
+The publisher is the explicit local Git materialization of the native catalog, not an inferred
+consumer/authoring path. Enable every named companion from that revision; the launcher archives
+that exact source, checks its own bytes, and carries the same roots into Docker/Sandbox.
+These modes bind Sol high/default in memory without changing saved config.
 One invocation executes one target, never a whole-plan loop or worker PR.
 
 Existing remote Git transport requires explicit permission to publish the source/work branch.
@@ -74,7 +79,7 @@ is a recovery source when permitted remote transport failed: verify Git bundle i
 inspect the exact known result before import. Recovery patches/untracked files are local inspection
 only, not automatically staged, published or accepted. Never fabricate native app usage or import secrets.
 
-After the worker stops, run installed `.github/skills/ci/scripts/Test-AppCiWorkerResult.ps1` with
+After the worker stops, run `<ci-root>/scripts/Test-AppCiWorkerResult.ps1` with
 `-IntegrationRoot <root> -WorkerRoot <worker-or-transport-root> -PlanReference <id>`
 `-ExpectedStartCommit <head> -Phase <number>` or `-Finalization`.
 It checks clean isolated Git identities, unchanged integration HEAD, ancestry, criteria, immutable

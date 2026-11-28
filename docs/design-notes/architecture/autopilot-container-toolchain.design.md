@@ -46,7 +46,10 @@ plugin copy for exact agreement.
 
 ## Container rules
 
-- Build from `plugins/autopilot` with `devcontainer/Dockerfile`.
+- Build from the launcher's exact native source archive with `plugins/autopilot/devcontainer/Dockerfile`.
+  Every `COPY` is archive-relative; workflow helpers are under `skills/autopilot/scripts`.
+  The declared companion entries travel into `/opt/skalary/plugins` from the same revision and are
+  loaded with native `--plugin-dir`, never from consumer `.github` or a host cache mount.
 - Keep root-owned setup above the literal `# Non-root user` extension anchor.
 - Run the smoke script as the non-root `autopilot` user.
 - Keep `fd` and `bat` aliases root-owned and `/usr/local/bin` non-writable.
@@ -58,6 +61,11 @@ plugin copy for exact agreement.
 Direct check:
 
 ```powershell
-docker build -t skalary-autopilot -f plugins/autopilot/devcontainer/Dockerfile plugins/autopilot
+Import-Module <native-autopilot-root>\scripts\NativePluginSource.psm1
+$native = New-NativePluginSource -Publisher <approved-publisher-git-root> -Revision <full-sha> -Companions <declared-set>
+docker build -t skalary-autopilot -f "$($native.Root)\plugins\autopilot\devcontainer\Dockerfile" $native.Root
 docker run --rm --network none --entrypoint container-toolchain-smoke skalary-autopilot
 ```
+
+The archive is disposable; remove its exact returned root after the dependent build/run finishes.
+Layout fixtures validate its transport; they are not image-build or live native-host qualification.

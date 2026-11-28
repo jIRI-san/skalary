@@ -1635,6 +1635,10 @@ function Invoke-EpicAutopilotHostLoopCore {
         [Parameter(Mandatory)][string]$Epic,
         [string]$Target = 'HEAD',
         [string]$RepoRoot,
+        [string]$AutopilotRoot,
+        [string]$NativePublisher,
+        [string]$NativeRevision,
+        [string]$NativeCompanions,
         [string]$StatePath,
         [string]$PlanStateScript = (Join-Path $PSScriptRoot 'Get-PlanState.ps1'),
         [scriptblock]$PlanStateInvoker,
@@ -1703,6 +1707,9 @@ function Invoke-EpicAutopilotHostLoopCore {
         $RunFactory = { [guid]::NewGuid().ToString('D') }
     }
     if (-not $LauncherInvoker) {
+        if (-not $AutopilotRoot -or -not $NativePublisher -or -not $NativeRevision -or -not $NativeCompanions) {
+            throw 'Epic launch requires explicit native AutopilotRoot, publisher, exact revision and comma-separated companion set.'
+        }
         $LauncherInvoker = {
             param($LaunchScript, $Argument, $Root)
             Invoke-EpicChildLauncher -LaunchScript $LaunchScript -Argument $Argument `
@@ -2128,7 +2135,7 @@ function Invoke-EpicAutopilotHostLoopCore {
             return $admission
         }
 
-        $launchScript = Join-Path $repoRootPath '.github/skills/autopilot/scripts/launch.ps1'
+        $launchScript = Join-Path $AutopilotRoot 'scripts/launch.ps1'
         $launchArguments = @(
             '-PlanSlug', [string]$admission.NextChild.FolderName,
             '-Mode', 'whole-plan',
@@ -2136,7 +2143,10 @@ function Invoke-EpicAutopilotHostLoopCore {
             '-Branch', $targetBranch,
             '-ExpectedStartCommit', [string]$admission.State.target,
             '-ExpectedPullRequestBase', $targetBranch,
-            '-Run', [string]$admission.State.run
+            '-Run', [string]$admission.State.run,
+            '-NativePublisher', $NativePublisher,
+            '-NativeRevision', $NativeRevision,
+            '-NativeCompanions', $NativeCompanions
         )
         $launchFailureKind = 'start-failed'
         try {
@@ -2224,7 +2234,11 @@ function Invoke-EpicAutopilotHostLoop {
     param(
         [Parameter(Mandatory)][string]$Epic,
         [string]$Target = 'HEAD',
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [Parameter(Mandatory)][string]$AutopilotRoot,
+        [Parameter(Mandatory)][string]$NativePublisher,
+        [Parameter(Mandatory)][string]$NativeRevision,
+        [Parameter(Mandatory)][string]$NativeCompanions
     )
 
     return Invoke-EpicAutopilotHostLoopCore @PSBoundParameters

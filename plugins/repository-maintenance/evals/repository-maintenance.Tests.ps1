@@ -209,9 +209,9 @@ Describe 'repository-maintenance structural evals' {
     }
 
     It 'eval:RCS.ConsumerInstall uses the required installed writer and historical reader closure' {
-        $script:skill | Should -Match '\.github/skills/rcs/Write-RepositoryMaintenanceRecord\.ps1'
-        $script:skill | Should -Match '\.github/skills/rcs/scripts/Get-DirectPlanArtifactConsumerContext\.ps1'
-        $script:skill | Should -Match '\.github/skills/rcs/scripts/Get-PlanIndex\.ps1'
+        $script:skill | Should -Match '<rcs-root>/Write-RepositoryMaintenanceRecord\.ps1'
+        $script:skill | Should -Match '<rcs-root>/scripts/Get-DirectPlanArtifactConsumerContext\.ps1'
+        $script:skill | Should -Match '<rcs-root>/scripts/Get-PlanIndex\.ps1'
         $script:manifest.scaffolds[0].path | Should -BeExactly 'docs/repository-maintenance.md'
     }
 }

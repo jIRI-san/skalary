@@ -83,9 +83,9 @@ function Get-FactoryLoopCriteriaBaseline {
         [Parameter(Mandatory)][string]$RepoRoot,
         [Parameter(Mandatory)][string]$PlanReference
     )
-    $modulePath = Join-Path $RepoRoot '.github/skills/ci/scripts/DirectWorkflow.psm1'
+    $modulePath = Join-Path (Get-FactoryLoopBaselineRoot) 'DirectWorkflow.psm1'
     if (-not (Test-Path -LiteralPath $modulePath -PathType Leaf)) {
-        throw 'Plan criteria validator is missing from the selected repository. Run factory-loop setup to bootstrap local CI dependencies.'
+        throw 'Native factory-loop plan criteria validator is missing.'
     }
     Import-Module -Name $modulePath -Force -DisableNameChecking
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanReference
@@ -102,9 +102,9 @@ function Test-FactoryLoopCriteriaBaselineUnchanged {
         [Parameter(Mandatory)][System.Collections.IDictionary]$Checkpoint
     )
 
-    $directWorkflowPath = Join-Path $RepoRoot '.github/skills/ci/scripts/DirectWorkflow.psm1'
+    $directWorkflowPath = Join-Path (Get-FactoryLoopBaselineRoot) 'DirectWorkflow.psm1'
     if (-not (Test-Path -LiteralPath $directWorkflowPath -PathType Leaf)) {
-        throw 'Plan criteria validator is missing; run factory-loop setup to bootstrap local CI dependencies.'
+        throw 'Native factory-loop plan criteria validator is missing.'
     }
     $planStatePath = Join-Path (Split-Path -Parent $directWorkflowPath) 'PlanState.psm1'
     if (-not (Test-Path -LiteralPath $planStatePath -PathType Leaf)) {
@@ -437,9 +437,9 @@ function New-FactoryLoopEvidenceCommit {
     $worktree = Join-Path ([System.IO.Path]::GetTempPath()) (
         'factory-loop-evidence-' + [guid]::NewGuid().ToString('N')
     )
-    $secretGuardPath = Join-Path $root '.github/skills/ci/scripts/SecretGuard.psm1'
+    $secretGuardPath = Join-Path (Get-FactoryLoopBaselineRoot) 'SecretGuard.psm1'
     if (-not (Test-Path -LiteralPath $secretGuardPath -PathType Leaf)) {
-        throw 'Evidence publication requires the locally bootstrapped secret guard.'
+        throw 'Evidence publication requires the native factory-loop secret guard.'
     }
     Import-Module -Name $secretGuardPath -Force -DisableNameChecking
 
@@ -1485,7 +1485,7 @@ function Start-FactoryLoopRepairInvocationCore {
         throw 'Factory repair is allowed only for an active chain stopped on an identified failed build.'
     }
 
-    $ciScripts = Join-Path $root '.github/skills/ci/scripts'
+    $ciScripts = Get-FactoryLoopBaselineRoot
     Import-Module (Join-Path $ciScripts 'DirectWorkflow.psm1') -Force -DisableNameChecking
     Import-Module (Join-Path $ciScripts 'PlanState.psm1') -Force -DisableNameChecking
     $requestedPlan = Resolve-Plan -RepoRoot $root -Reference $PlanReference

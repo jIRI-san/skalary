@@ -18,7 +18,7 @@ plugins' path rules. Initial work uses ordinary `/ci`.
 
 Preview then apply setup using the digest returned by preview. Setup creates only missing paths below
 `.factory-loop/` and `scripts/factory-loop/`, and bootstraps the existing plan-baseline scripts under
-`.github/skills/ci/scripts/`. It preserves consumer edits on rerun and stores no credentials. It does not claim live readiness until project-owned commands are configured and their access checks
+the native factory-loop baseline closure; no CI skills are copied to the consumer. It preserves consumer edits on rerun and stores no credentials. It does not claim live readiness until project-owned commands are configured and their access checks
 pass.
 
 For a failed build or a confirmed deployed defect with a stable adapter-provided build lineage ID, an
@@ -68,7 +68,7 @@ provide provider-specific setup or credential handling.
 Run loopback commands directly with a stable operation ID:
 
 ```powershell
-.github/skills/factory-loop/scripts/Invoke-FactoryLoopAdapter.ps1 `
+<factory-root>/scripts/Invoke-FactoryLoopAdapter.ps1 `
   -Domain work-item -Action create -OperationId feature-17:item:create `
   -RepoRoot <demo-repository> -PayloadJson '{"title":"Discount total"}'
 ```

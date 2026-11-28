@@ -35,6 +35,10 @@ param(
 
     [string]$Run,
 
+    [Parameter(Mandatory)][string]$NativePublisher,
+    [Parameter(Mandatory)][string]$NativeRevision,
+    [Parameter(Mandatory)][string]$NativeCompanions,
+
     [switch]$FactoryRepair,
 
     [ValidateRange(1, 99)]
@@ -45,7 +49,22 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = git rev-parse --show-toplevel
-$ScriptDir = $PSScriptRoot
+try {
+    if ($FactoryRepair -and 'factory-loop' -cnotin ($NativeCompanions -split ',')) {
+        throw "Missing native companion 'factory-loop' for repair."
+    }
+    Import-Module (Join-Path $PSScriptRoot 'NativePluginSource.psm1') -Force
+    $NativeSource = New-NativePluginSource -Publisher $NativePublisher -Revision $NativeRevision -Companions ($NativeCompanions -split ',') -LauncherPath $PSCommandPath
+}
+catch {
+    Write-Error "Native source admission failed: $($_.Exception.Message)" -ErrorAction Continue
+    exit 42
+}
+try {
+$AutopilotRoot = Join-Path $NativeSource.Root 'plugins/autopilot'
+$ScriptDir = Join-Path $AutopilotRoot 'scripts'
+Import-Module (Join-Path $AutopilotRoot 'skills/autopilot/scripts/DirectWorkflow.psm1') -Force -DisableNameChecking
+Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanSlug | Out-Null
 
 # --- Validate slug ---
 if ($PlanSlug -notmatch '^[a-z0-9-]+$') {
@@ -125,12 +144,12 @@ if ($Config.reasoningEffort -notin @('low', 'medium', 'high', 'xhigh', 'max')) {
     exit 1
 }
 
-$SchemaPath = Join-Path $RepoRoot '.github/skills/autopilot/schemas/autopilot.schema.json'
+$SchemaPath = Join-Path $AutopilotRoot './schemas/autopilot.schema.json'
 if (-not (Test-Path -LiteralPath $SchemaPath -PathType Leaf)) {
     Write-Error "Autopilot schema not found: $SchemaPath"
     exit 1
 }
-$ModelAliasesPath = Join-Path $RepoRoot '.github/skills/autopilot/assets/model-aliases.psd1'
+$ModelAliasesPath = Join-Path $AutopilotRoot 'skills/autopilot/assets/model-aliases.psd1'
 if (-not (Test-Path -LiteralPath $ModelAliasesPath -PathType Leaf)) {
     Write-Error "Autopilot model aliases not found: $ModelAliasesPath"
     exit 1
@@ -333,9 +352,9 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Auth OK."
 
 if ($FactoryRepair) {
-    $factoryRuntime = Join-Path $RepoRoot '.github/skills/factory-loop/scripts/FactoryLoop.Runtime.psm1'
+    $factoryRuntime = Join-Path $NativeSource.Root 'plugins/factory-loop/skills/factory-loop/scripts/FactoryLoop.Runtime.psm1'
     if (-not (Test-Path -LiteralPath $factoryRuntime -PathType Leaf)) {
-        Write-Error "Factory-loop runtime is missing. Run factory-loop setup first: $factoryRuntime"
+        Write-Error "Native factory-loop runtime is missing: $factoryRuntime"
         exit 1
     }
     try {
@@ -360,6 +379,7 @@ $dispatchParams = @{
     PlanSlug = $PlanSlug
     Mode = $Mode
     Config = $Config
+    NativeSource = $NativeSource
     Token = $Token
     Branch = "feature/$PlanSlug"
     StartBranch = if ($Branch) { $Branch } else { git branch --show-current }
@@ -450,3 +470,7 @@ $exitCode = Invoke-AutopilotDispatch -Launch $Launch -PrepareFeed $PrepareFeed -
 Write-Host ""
 Write-Host "=== Autopilot finished with exit code: $exitCode ==="
 exit $exitCode
+}
+finally {
+    Remove-Item -LiteralPath $NativeSource.Root -Recurse -Force
+}

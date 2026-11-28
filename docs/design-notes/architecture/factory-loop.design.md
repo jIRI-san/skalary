@@ -20,6 +20,12 @@ configured by the consumer and must honor the shared JSON contract in the operat
 
 ## Runtime flow
 
+Setup writes only missing project-owned configuration, adapter and acceptance files. The criteria
+and secret-guard closure stays in native `skills/ci/scripts` (or the retained manager payload's
+plugin-owned `dependencies/ci/scripts`), never copied into the consumer. Runtime, repair admission
+and evidence publication import that same closure. Repair declares autopilot as a native companion
+and the launcher binds both plugins to the coordinator's exact publisher revision.
+
 `Start-FactoryLoopChain.ps1` validates one confirmed plan through `Test-PlanCriteriaBaseline`, binds
 the full source SHA and stable chain ID, and initializes a confined consumer checkpoint. A finite
 `Invoke-FactoryLoopTick.ps1` call advances one checkpoint stage with zero AI calls; a personal

@@ -10,6 +10,21 @@ globs:
 
 # Autonomous plan execution
 
+## Native resource handoff
+
+The coordinator passes `NativePublisher` (explicit local Git materialization), `NativeRevision`
+(full approved commit) and `NativeCompanions` (comma-separated declared native set) to `launch.ps1`.
+`NativePluginSource.psm1` archives that revision, validates the loaded launcher and all declared
+resources/dependencies, and makes the disposable snapshot files read-only outside the consumer checkout. It never resolves
+companions automatically or uses consumer/global cached copies. Configuration and criteria remain
+consumer-owned; schemas, aliases and factory repair helpers come from the admitted native roots.
+
+Host CLI loads those roots with `--plugin-dir`; Sandbox maps the archive read-only; Docker builds
+from it and copies the same native set into non-writable `/opt/skalary`. Phase helpers stay in
+`skills/autopilot/scripts`, not an assumed root launcher closure. The retained epic wrapper passes
+the same source arguments and explicit autopilot root. This changes resource location only, not the
+current phase/review/execution ownership. Real host qualification remains a human gate.
+
 ## App-first coordination
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.

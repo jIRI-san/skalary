@@ -237,14 +237,14 @@ Describe 'factory-loop plugin' {
 
         $installedScript = Join-Path $consumer '.github/skills/factory-loop/scripts/Setup-FactoryLoop.ps1'
         $preview = & $installedScript -Action preview -RepoRoot $consumerRoot | ConvertFrom-Json -Depth 20
-        @($preview.files | Where-Object action -EQ 'create') | Should -HaveCount 6
+        @($preview.files | Where-Object action -EQ 'create') | Should -HaveCount 3
         $applied = & $installedScript -Action apply -RepoRoot $consumerRoot `
             -ExpectedDigest $preview.digest | ConvertFrom-Json -Depth 20
-        @($applied.files | Where-Object action -EQ 'preserve') | Should -HaveCount 6
+        @($applied.files | Where-Object action -EQ 'preserve') | Should -HaveCount 3
         Test-Path -LiteralPath (Join-Path $consumerRoot '.factory-loop/factory-loop.json') |
             Should -BeTrue
         Test-Path -LiteralPath (Join-Path $consumerRoot '.github/skills/ci/scripts/DirectWorkflow.psm1') |
-            Should -BeTrue
+            Should -BeFalse
         $installedAdapter = Join-Path $consumer '.github/skills/factory-loop/scripts/Invoke-FactoryLoopAdapter.ps1'
         $consumerState = & $installedAdapter -Domain work-item -Action create `
             -OperationId 'installed-consumer:item:1' -RepoRoot $consumerRoot `
@@ -288,19 +288,19 @@ Describe 'factory-loop plugin' {
         Test-Path -LiteralPath (Join-Path $consumerRoot 'scripts/factory-loop/FactoryLoop.Adapter.ps1') |
             Should -BeTrue
         Test-Path -LiteralPath (Join-Path $consumerRoot '.github/skills/ci/scripts/DirectWorkflow.psm1') |
-            Should -BeTrue
+            Should -BeFalse
     }
 
     It 'test:FactoryLoop.Setup previews, confines and preserves consumer-owned files without writing credentials' {
         $consumer = Join-Path $TestDrive 'setup-consumer'
         [void](New-Item -ItemType Directory -Path $consumer -Force)
         $preview = Get-FactoryLoopSetupPreview -RepoRoot $consumer
-        @($preview.files | Where-Object action -EQ 'create') | Should -HaveCount 6
+        @($preview.files | Where-Object action -EQ 'create') | Should -HaveCount 3
         { Invoke-FactoryLoopSetup -Action apply -RepoRoot $consumer -ExpectedDigest 'wrong' } |
             Should -Throw '*does not match the current preview*'
 
         $result = Invoke-FactoryLoopSetup -Action apply -RepoRoot $consumer -ExpectedDigest $preview.digest
-        @($result.files | Where-Object action -EQ 'preserve') | Should -HaveCount 6
+        @($result.files | Where-Object action -EQ 'preserve') | Should -HaveCount 3
         $configPath = Join-Path $consumer '.factory-loop/factory-loop.json'
         $config = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json -Depth 20
         $config.pollSeconds | Should -Be 60
@@ -310,7 +310,7 @@ Describe 'factory-loop plugin' {
 
         Set-Content -LiteralPath $configPath -Value '{"consumerEdit":true}' -NoNewline -Encoding utf8NoBOM
         $rerun = Get-FactoryLoopSetupPreview -RepoRoot $consumer
-        @($rerun.files | Where-Object action -EQ 'preserve') | Should -HaveCount 6
+        @($rerun.files | Where-Object action -EQ 'preserve') | Should -HaveCount 3
         Invoke-FactoryLoopSetup -Action apply -RepoRoot $consumer -ExpectedDigest $rerun.digest | Out-Null
         Get-Content -LiteralPath $configPath -Raw | Should -BeExactly '{"consumerEdit":true}'
         { Resolve-FactoryLoopConsumerPath -RepoRoot $consumer -RelativePath '../escape.txt' } |

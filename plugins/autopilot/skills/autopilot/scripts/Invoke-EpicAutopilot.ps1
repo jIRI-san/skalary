@@ -6,7 +6,11 @@ param(
 
     [string]$Target = 'HEAD',
 
-    [string]$RepoRoot
+    [string]$RepoRoot,
+    [Parameter(Mandatory)][string]$AutopilotRoot,
+    [Parameter(Mandatory)][string]$NativePublisher,
+    [Parameter(Mandatory)][string]$NativeRevision,
+    [Parameter(Mandatory)][string]$NativeCompanions
 )
 
 Set-StrictMode -Version Latest
@@ -17,6 +21,10 @@ Import-Module (Join-Path $PSScriptRoot 'EpicAutopilot.psm1') -Force
 $parameters = @{
     Epic = $Epic
     Target = $Target
+    AutopilotRoot = $AutopilotRoot
+    NativePublisher = $NativePublisher
+    NativeRevision = $NativeRevision
+    NativeCompanions = $NativeCompanions
 }
 if ($RepoRoot) {
     $parameters.RepoRoot = $RepoRoot

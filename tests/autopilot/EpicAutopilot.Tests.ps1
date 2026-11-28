@@ -13,6 +13,12 @@ Describe 'Epic autopilot child launcher state machine' {
             'artifacts/e-' + [guid]::NewGuid().ToString('N')
         )
         [void](New-Item -ItemType Directory -Path $fixtureRoot -Force)
+        $script:nativeBinding = @{
+            AutopilotRoot = Join-Path $fixtureRoot 'native-autopilot'
+            NativePublisher = $script:repoRoot
+            NativeRevision = 'c' * 40
+            NativeCompanions = 'autopilot,continue-implementation,code-review,create-implementation-plan,design-review'
+        }
         Import-Module $modulePath -Force
         $script:epicModule = Get-Module EpicAutopilot
 
@@ -43,6 +49,9 @@ Describe 'Epic autopilot child launcher state machine' {
             )
 
             $parameters = @{}
+            foreach ($entry in $script:nativeBinding.GetEnumerator()) {
+                $parameters[$entry.Key] = $entry.Value
+            }
             foreach ($entry in $PSBoundParameters.GetEnumerator()) {
                 $parameters[$entry.Key] = $entry.Value
             }
@@ -397,7 +406,7 @@ Describe 'Epic autopilot child launcher state machine' {
             $planCalls | Should -HaveCount ($planCallCountBeforeLaunch + 1)
             $launchCalls | Should -HaveCount 1
             $launchCalls[0].Script | Should -BeExactly (
-                Join-Path $script:repoRoot '.github/skills/autopilot/scripts/launch.ps1'
+                Join-Path $script:nativeBinding.AutopilotRoot 'scripts/launch.ps1'
             )
             $launchCalls[0].Root | Should -BeExactly $script:repoRoot
             Assert-ExactState -State $launchCalls[0].During -Outcome 'running'
@@ -408,7 +417,10 @@ Describe 'Epic autopilot child launcher state machine' {
                 '-Branch', 'main',
                 '-ExpectedStartCommit', $script:targetA,
                 '-ExpectedPullRequestBase', 'main',
-                '-Run', $script:runA
+                '-Run', $script:runA,
+                '-NativePublisher', $script:nativeBinding.NativePublisher,
+                '-NativeRevision', $script:nativeBinding.NativeRevision,
+                '-NativeCompanions', $script:nativeBinding.NativeCompanions
             )
             $result.ExitCode | Should -Be $exitCode
             $result.Launch | Should -BeTrue
@@ -493,7 +505,7 @@ Describe 'Epic autopilot child launcher state machine' {
 
         $moduleText = [System.IO.File]::ReadAllText($script:modulePath)
         $moduleText | Should -Match ([regex]::Escape(
-                '.github/skills/autopilot/scripts/launch.ps1'
+                "Join-Path `$AutopilotRoot 'scripts/launch.ps1'"
             ))
         $moduleText | Should -Match 'ProcessStartInfo'
         $moduleText | Should -Match 'ArgumentList'
@@ -722,7 +734,10 @@ Describe 'Epic autopilot child launcher state machine' {
             '-Branch', 'main',
             '-ExpectedStartCommit', $script:targetB,
             '-ExpectedPullRequestBase', 'main',
-            '-Run', $script:runB
+            '-Run', $script:runB,
+            '-NativePublisher', $script:nativeBinding.NativePublisher,
+            '-NativeRevision', $script:nativeBinding.NativeRevision,
+            '-NativeCompanions', $script:nativeBinding.NativeCompanions
         )
         $advanced.State.outcome | Should -BeExactly 'awaiting-merge'
         $advanced.State.currentChild | Should -BeExactly $script:childB.Id
@@ -2260,6 +2275,10 @@ $parameters = @{
     Epic = 'abc123'
     Target = 'main'
     RepoRoot = $RepoRoot
+    AutopilotRoot = Join-Path (Split-Path $StatePath -Parent) 'native-autopilot'
+    NativePublisher = $RepoRoot
+    NativeRevision = 'c' * 40
+    NativeCompanions = 'autopilot,continue-implementation'
     StatePath = $StatePath
     PlanStateInvoker = { $rollup }.GetNewClosure()
     TargetResolver = { 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }
@@ -2293,6 +2312,10 @@ $parameters = @{
     Epic = 'abc123'
     Target = 'main'
     RepoRoot = $RepoRoot
+    AutopilotRoot = Join-Path (Split-Path $StatePath -Parent) 'native-autopilot'
+    NativePublisher = $RepoRoot
+    NativeRevision = 'c' * 40
+    NativeCompanions = 'autopilot,continue-implementation'
     StatePath = $StatePath
     PlanStateInvoker = { $rollup }.GetNewClosure()
     TargetResolver = { 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' }
@@ -2777,7 +2800,10 @@ catch {
             '-Branch', 'main',
             '-ExpectedStartCommit', $targetCommit,
             '-ExpectedPullRequestBase', 'main',
-            '-Run', $script:runA
+            '-Run', $script:runA,
+            '-NativePublisher', $script:nativeBinding.NativePublisher,
+            '-NativeRevision', $script:nativeBinding.NativeRevision,
+            '-NativeCompanions', $script:nativeBinding.NativeCompanions
         )
 
         foreach ($failure in @(
@@ -2829,7 +2855,8 @@ catch {
         $childFolder = '2026-08-31-111111-first-child'
         $childDir = Join-Path $plans $childFolder
         $epicDir = Join-Path $plans 'epics/2026-08-31-abc123-fixture-epic'
-        $launcherDir = Join-Path $root '.github/skills/autopilot/scripts'
+        $nativeAutopilotRoot = Join-Path $script:fixtureRoot 'public-defaults-native'
+        $launcherDir = Join-Path $nativeAutopilotRoot 'scripts'
         [void](New-Item -ItemType Directory -Path $childDir -Force)
         [void](New-Item -ItemType Directory -Path $epicDir -Force)
         [void](New-Item -ItemType Directory -Path $launcherDir -Force)
@@ -2864,10 +2891,17 @@ param(
         [string]$Runtime,
         [string]$Branch,
         [string]$ExpectedStartCommit,
-        [string]$Run
+        [string]$Run,
+        [string]$ExpectedPullRequestBase,
+        [string]$NativePublisher,
+        [string]$NativeRevision,
+        [string]$NativeCompanions
 )
 if ($Branch -cne 'main') { exit 9 }
 if ($Run -cnotmatch '^[0-9a-f-]{36}$') { exit 10 }
+if ($NativePublisher -cne $env:EPIC_NATIVE_PUBLISHER) { exit 11 }
+if ($NativeRevision -cne $ExpectedStartCommit) { exit 12 }
+if ($NativeCompanions -cne 'autopilot,continue-implementation') { exit 13 }
 exit 0
 '@
         )
@@ -2877,13 +2911,22 @@ exit 0
         & git -C $root add .
         & git -C $root commit -q -m fixture
         $targetCommit = (& git -C $root rev-parse HEAD).Trim()
+        $binding = @{
+            AutopilotRoot = $nativeAutopilotRoot
+            NativePublisher = $root
+            NativeRevision = $targetCommit
+            NativeCompanions = 'autopilot,continue-implementation'
+        }
+        $originalNativePublisher = $env:EPIC_NATIVE_PUBLISHER
+        $env:EPIC_NATIVE_PUBLISHER = $root
 
         Push-Location $root
         try {
-            $first = Invoke-EpicAutopilotHostLoop -Epic 'abc123'
+            $first = Invoke-EpicAutopilotHostLoop -Epic 'abc123' @binding
         }
         finally {
             Pop-Location
+            $env:EPIC_NATIVE_PUBLISHER = $originalNativePublisher
         }
         $commonDir = (& git -C $root rev-parse --git-common-dir).Trim()
         if (-not [System.IO.Path]::IsPathRooted($commonDir)) {
@@ -2904,7 +2947,7 @@ exit 0
         & git -C $root update-ref refs/heads/ahead $aheadCommit
         Push-Location $root
         try {
-            { Invoke-EpicAutopilotHostLoop -Epic 'abc123' -Target ahead } |
+            { Invoke-EpicAutopilotHostLoop -Epic 'abc123' -Target ahead @binding } |
                 Should -Throw '*does not equal resolved target*'
         }
         finally {
@@ -2914,7 +2957,7 @@ exit 0
         & git -C $root worktree add -q -b linked $linked $targetCommit
         Push-Location $linked
         try {
-            $shared = Invoke-EpicAutopilotHostLoop -Epic 'abc123'
+            $shared = Invoke-EpicAutopilotHostLoop -Epic 'abc123' @binding
         }
         finally {
             Pop-Location
@@ -2926,7 +2969,7 @@ exit 0
         [System.IO.File]::WriteAllText((Join-Path $linked 'dirty.txt'), 'dirty')
         Push-Location $linked
         try {
-            { Invoke-EpicAutopilotHostLoop -Epic 'abc123' } |
+            { Invoke-EpicAutopilotHostLoop -Epic 'abc123' @binding } |
                 Should -Throw '*worktree must be clean*'
         }
         finally {
@@ -2937,7 +2980,7 @@ exit 0
         & git -C $linked checkout --detach -q
         Push-Location $linked
         try {
-            { Invoke-EpicAutopilotHostLoop -Epic 'abc123' } |
+            { Invoke-EpicAutopilotHostLoop -Epic 'abc123' @binding } |
                 Should -Throw '*HEAD does not name a local branch*'
         }
         finally {
@@ -3023,12 +3066,16 @@ function Invoke-EpicAutopilotHostLoop {
     param(
         [Parameter(Mandatory)][string]$Epic,
         [string]$Target = 'HEAD',
-        [string]$RepoRoot
+        [string]$RepoRoot,
+        [string]$AutopilotRoot,
+        [string]$NativePublisher,
+        [string]$NativeRevision,
+        [string]$NativeCompanions
     )
     if ($env:EPIC_WRAPPER_CAPTURE) {
         [System.IO.File]::WriteAllText(
             $env:EPIC_WRAPPER_CAPTURE,
-            "$Epic|$Target|$RepoRoot"
+            "$Epic|$Target|$RepoRoot|$AutopilotRoot|$NativePublisher|$NativeRevision|$NativeCompanions"
         )
     }
     if ($env:EPIC_WRAPPER_SCENARIO -ceq 'final-review-failed') {
@@ -3141,7 +3188,11 @@ param([string]$Epic, [string]$RepoRoot = $PSScriptRoot)
                 )) {
                 $env:EPIC_WRAPPER_SCENARIO = $case.Scenario
                 $output = @(
-                    & (Get-Process -Id $PID).Path -NoProfile -File $wrapper abc123 2>&1
+                    & (Get-Process -Id $PID).Path -NoProfile -File $wrapper abc123 `
+                        -AutopilotRoot $script:nativeBinding.AutopilotRoot `
+                        -NativePublisher $script:nativeBinding.NativePublisher `
+                        -NativeRevision $script:nativeBinding.NativeRevision `
+                        -NativeCompanions $script:nativeBinding.NativeCompanions 2>&1
                 ) | Out-String
                 $LASTEXITCODE | Should -Be $case.Exit -Because $case.Scenario
                 $output | Should -Match $case.Match -Because $case.Scenario
@@ -3150,10 +3201,14 @@ param([string]$Epic, [string]$RepoRoot = $PSScriptRoot)
             $env:EPIC_WRAPPER_CAPTURE = $capturePath
             $env:EPIC_WRAPPER_SCENARIO = '0'
             & (Get-Process -Id $PID).Path -NoProfile -File $wrapper abc123 `
-                -Target refs/heads/main -RepoRoot $layout 2>&1 | Out-Null
+                -Target refs/heads/main -RepoRoot $layout `
+                -AutopilotRoot $script:nativeBinding.AutopilotRoot `
+                -NativePublisher $script:nativeBinding.NativePublisher `
+                -NativeRevision $script:nativeBinding.NativeRevision `
+                -NativeCompanions $script:nativeBinding.NativeCompanions 2>&1 | Out-Null
             $LASTEXITCODE | Should -Be 0
             [System.IO.File]::ReadAllText($capturePath) |
-                Should -BeExactly "abc123|refs/heads/main|$layout"
+                Should -BeExactly "abc123|refs/heads/main|$layout|$($script:nativeBinding.AutopilotRoot)|$($script:nativeBinding.NativePublisher)|$($script:nativeBinding.NativeRevision)|$($script:nativeBinding.NativeCompanions)"
         }
         finally {
             $env:EPIC_WRAPPER_SCENARIO = $originalScenario

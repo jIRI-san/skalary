@@ -15,6 +15,10 @@ globs:
 
 ## Invariants
 
+- Native execution resources are bound to the coordinator's explicit publisher materialization,
+  full approved revision and declared companion set, independently of the consumer checkout.
+  Missing resources/dependencies or mismatched loaded-launcher bytes stop; no dependency solver or
+  consumer/global-cache substitution is authority. Docker carries those same native entries.
 - Plan execution compares confirmed intent, requirements, risks, and decisions in both the Git index
   and worktree with the unique commit that introduced the current confirmation marker through Git clean
   filters before mutation. Archive moves preserve that baseline by plan identity and relative asset path.

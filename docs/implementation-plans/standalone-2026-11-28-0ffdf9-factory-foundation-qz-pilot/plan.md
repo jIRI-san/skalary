@@ -15,7 +15,7 @@
 
 ## Phase 1: Make native plugins sufficient before deleting the fallback
 
-- [ ] 1.1 Run the retained workflow entirely from native payloads (REQ-1, RISK-1) `L`
+- [x] 1.1 Run the retained workflow entirely from native payloads (REQ-1, RISK-1) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a clean consumer can discover and execute the real helpers from the native catalog, not just list skill names.

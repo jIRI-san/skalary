@@ -29,9 +29,13 @@ Describe 'App CI retained runtime contracts' {
     }
     It 'refuses altered settings before starting Docker or Windows Sandbox' {
         $config = [pscustomobject]@{ model = 'wrong'; context = 'default'; reasoningEffort = 'high' }
+        $source = [pscustomobject]@{
+            Root = Join-Path $TestDrive 'native-source'
+            Companions = @('autopilot', 'continue-implementation')
+        }
         foreach ($name in @('launch-container.ps1', 'launch-sandbox.ps1')) {
             { & (Join-Path $script:repo "plugins\autopilot\scripts\$name") `
-                -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -Token fixture `
+                -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -NativeSource $source -Token fixture `
                 -ExpectedStartCommit ('a' * 40) } | Should -Throw '*Sol high/default*'
         }
     }

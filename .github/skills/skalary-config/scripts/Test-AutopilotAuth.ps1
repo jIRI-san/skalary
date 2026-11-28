@@ -1,7 +1,8 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = (Get-Location).Path
+    [string]$RepoRoot = (Get-Location).Path,
+    [Parameter(Mandatory)][string]$AutopilotRoot
 )
 
 Set-StrictMode -Version Latest
@@ -13,7 +14,7 @@ if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) {
     throw '.autopilot.json is required before authentication validation.'
 }
 $config = [System.IO.File]::ReadAllText($configPath) | ConvertFrom-Json
-$autopilotScripts = Join-Path $root '.github/skills/autopilot/scripts'
+$autopilotScripts = Join-Path $AutopilotRoot 'scripts'
 if (-not (Test-Path -LiteralPath $autopilotScripts -PathType Container)) {
     throw 'Installed autopilot authentication scripts are unavailable. Install the autopilot plugin first.'
 }

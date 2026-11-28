@@ -10,6 +10,7 @@ param(
     [string]$Category,
 
     [string]$RepoRoot = (Get-Location).Path,
+    [string]$AutopilotRoot,
     [string]$ExpectedDigest,
     [string]$ChangesJson = '{}',
     [string]$Key,
@@ -31,7 +32,7 @@ $physicalRoot = (Resolve-Path -LiteralPath $root).Path
 $reader = Join-Path $PSScriptRoot 'Read-SkalaryConfig.ps1'
 function Get-CategoryState {
     param([string]$StateCategory)
-    return & $reader -Action preview -Category $StateCategory -RepoRoot $root | ConvertFrom-Json
+    return & $reader -Action preview -Category $StateCategory -RepoRoot $root -AutopilotRoot $AutopilotRoot | ConvertFrom-Json
 }
 function Get-CanonicalPath {
     param([string]$RelativePath)
@@ -91,7 +92,7 @@ function Get-RecoveryCommand {
             return 'pwsh -NoProfile -File scripts/skalary/Sync-ModelBindings.ps1 -RepoRoot .; pwsh -NoProfile -File scripts/skalary/Test-ModelAllowlist.ps1 -RepoRoot .'
         }
         'autopilot' {
-            return 'pwsh -NoProfile -Command "Get-Content .autopilot.json -Raw | Test-Json -SchemaFile .github/skills/autopilot/schemas/autopilot.schema.json"'
+            return "Get-Content .autopilot.json -Raw | Test-Json -SchemaFile '$AutopilotRoot/schemas/autopilot.schema.json'"
         }
         'local-review-standards' {
             return 'git diff -- docs/review-standards.md'
@@ -115,7 +116,8 @@ function Update-Autopilot {
     param([string]$Operation, [hashtable]$Changes)
     $path = Get-CanonicalPath '.autopilot.json'
     $before = if (Test-Path -LiteralPath $path) { [System.IO.File]::ReadAllText($path) } else { '' }
-    $example = Get-CanonicalPath '.github/skills/autopilot/.autopilot.json.example'
+    if (-not $AutopilotRoot) { throw 'Autopilot configuration requires the admitted native -AutopilotRoot.' }
+    $example = Join-Path $AutopilotRoot '.autopilot.json.example'
     if (-not (Test-Path -LiteralPath $example -PathType Leaf)) { throw 'Autopilot shipped example is unavailable.' }
     if ($Operation -eq 'bootstrap') {
         if (Test-Path -LiteralPath $path) { throw '.autopilot.json already exists; use edit or reset.' }
@@ -139,9 +141,9 @@ function Update-Autopilot {
         $config[$entry.Key] = $entry.Value
     }
     $after = ConvertTo-CanonicalJson -Value $config
-    $schema = Get-CanonicalPath '.github/skills/autopilot/schemas/autopilot.schema.json'
+    $schema = Join-Path $AutopilotRoot './schemas/autopilot.schema.json'
     if (-not (($after | Test-Json -SchemaFile $schema -ErrorAction SilentlyContinue))) {
-        throw 'Autopilot configuration fails .github/skills/autopilot/schemas/autopilot.schema.json.'
+        throw "Autopilot configuration fails the native schema: $schema"
     }
     return @{ Path = '.autopilot.json'; Before = $before; After = $after }
 }

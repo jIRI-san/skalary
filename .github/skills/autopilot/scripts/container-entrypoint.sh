@@ -13,6 +13,22 @@
 
 set -euo pipefail
 
+native_plugin_args() {
+    local source_root="$1" name names
+    [ -f "${source_root}/native-source.json" ] || {
+        echo "ERROR: Native publisher handoff is missing." >&2; return 42;
+    }
+    names="$(jq -er '.Companions | select(length > 0) | .[]' "${source_root}/native-source.json")" || {
+        echo "ERROR: Native companion declaration is invalid." >&2; return 42;
+    }
+    while IFS= read -r name; do
+        [ -f "${source_root}/plugins/${name}/plugin.json" ] || {
+            echo "ERROR: Missing native companion '${name}'." >&2; return 42;
+        }
+        printf '%s\n' --plugin-dir "${source_root}/plugins/${name}"
+    done <<< "${names}"
+}
+
 stage_recoverable_work() {
     local repo_path="$1"
 
@@ -27,7 +43,7 @@ phase_needs_execution() {
     local plan_path="$1"
     local phase_number="$2"
     local repo_root="${3:-.}"
-    local state_script="${AUTOPILOT_PHASE_STATE_SCRIPT:-/usr/local/lib/autopilot/Get-PhaseExecutionState.ps1}"
+    local state_script="${AUTOPILOT_PHASE_STATE_SCRIPT:-/opt/skalary/plugins/autopilot/skills/autopilot/scripts/Get-PhaseExecutionState.ps1}"
     local state_output
     local invocation_state
     local state_args=()
@@ -190,6 +206,13 @@ if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
 fi
 
 PLAN_SLUG="${1:?Usage: container-entrypoint.sh <plan-slug> <mode>}"
+NATIVE_PLUGIN_OUTPUT="$(native_plugin_args /opt/skalary)" || exit $?
+mapfile -t NATIVE_PLUGIN_ARGS <<< "${NATIVE_PLUGIN_OUTPUT}"
+export AUTOPILOT_PHASE_STATE_SCRIPT=/opt/skalary/plugins/autopilot/skills/autopilot/scripts/Get-PhaseExecutionState.ps1
+if [ ! -f "${AUTOPILOT_PHASE_STATE_SCRIPT}" ]; then
+    echo "ERROR: Native phase-state helper is missing." >&2
+    exit 42
+fi
 MODE="${2:?Usage: container-entrypoint.sh <plan-slug> <mode>}"
 BRANCH="${REPO_BRANCH:-feature/${PLAN_SLUG}}"
 REPO_REMOTE="${REPO_REMOTE:?REPO_REMOTE env var required}"
@@ -513,6 +536,7 @@ for TARGET in "${EXECUTION_TARGETS[@]}"; do
         fi
 
         copilot -p "${TARGET_PROMPT}" \
+            "${NATIVE_PLUGIN_ARGS[@]}" \
             "${MODEL_ARGS[@]}" \
             --context "${COPILOT_CONTEXT}" \
             --effort "${COPILOT_REASONING_EFFORT}" \

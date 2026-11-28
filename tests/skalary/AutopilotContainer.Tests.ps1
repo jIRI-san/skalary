@@ -154,7 +154,7 @@ Describe 'Autopilot container toolchain' {
             }
 
             $requiredDockerTokens = @(
-                'COPY devcontainer/toolchain.tsv /usr/local/share/autopilot/toolchain.tsv',
+                'COPY plugins/autopilot/devcontainer/toolchain.tsv /usr/local/share/autopilot/toolchain.tsv',
                 "' /usr/local/share/autopilot/toolchain.tsv > /tmp/autopilot-toolchain-packages;",
                 '{ count++; print $2 }',
                 'mapfile -t toolchain_packages < /tmp/autopilot-toolchain-packages;',
@@ -294,7 +294,7 @@ Describe 'Autopilot container toolchain' {
                 }
             }
 
-            $copyIndex = $Dockerfile.IndexOf('COPY devcontainer/toolchain.tsv', [System.StringComparison]::Ordinal)
+            $copyIndex = $Dockerfile.IndexOf('COPY plugins/autopilot/devcontainer/toolchain.tsv', [System.StringComparison]::Ordinal)
             $sourceDiscoveryIndex = $Dockerfile.IndexOf('apt_source_files=();', [System.StringComparison]::Ordinal)
             $validationIndex = $Dockerfile.IndexOf('if apt-config dump', [System.StringComparison]::Ordinal)
             $hostValidationIndex = $Dockerfile.IndexOf('while IFS= read -r uri;', [System.StringComparison]::Ordinal)
@@ -463,7 +463,7 @@ Describe 'Autopilot container toolchain' {
         ($originMutationErrors -join "`n") | Should -Match 'does not exit nonzero'
 
         $userIndex = $dockerfileContent.IndexOf("USER autopilot`n", [System.StringComparison]::Ordinal)
-        $smokeCopyIndex = $dockerfileContent.IndexOf('COPY devcontainer/container-toolchain-smoke.sh /usr/local/bin/container-toolchain-smoke', [System.StringComparison]::Ordinal)
+        $smokeCopyIndex = $dockerfileContent.IndexOf('COPY plugins/autopilot/devcontainer/container-toolchain-smoke.sh /usr/local/bin/container-toolchain-smoke', [System.StringComparison]::Ordinal)
         $aliasIndex = $dockerfileContent.IndexOf('ln -s /usr/bin/fdfind /usr/local/bin/fd', [System.StringComparison]::Ordinal)
         $extensionAnchors = @([regex]::Matches($dockerfileContent, [regex]::Escape('# Non-root user')))
         $extensionAnchorIndex = $dockerfileContent.IndexOf('# Non-root user', [System.StringComparison]::Ordinal)
@@ -634,9 +634,9 @@ Describe 'Autopilot container toolchain' {
             Should -Be $pluginManifest.version
 
         $launcher = Get-Content -LiteralPath (Join-Path $pluginRoot 'scripts/launch-container.ps1') -Raw
-        $launcher | Should -Match "\`$bundleRoot = Join-Path \`$PSScriptRoot '\.\.'"
+        $launcher | Should -Match "\`$bundleRoot = Join-Path \`$NativeSource.Root 'plugins/autopilot'"
         $launcher | Should -Match "\`$dockerfilePath = Join-Path \`$bundleRoot 'devcontainer/Dockerfile'"
-        $launcher | Should -Match '\$buildContext = \$bundleRoot'
+        $launcher | Should -Match '\$buildContext = \$NativeSource.Root'
         $launcher | Should -Match 'docker build @buildArgs -t \$ImageName -f \$actualDockerfile \$buildContext'
     }
 }

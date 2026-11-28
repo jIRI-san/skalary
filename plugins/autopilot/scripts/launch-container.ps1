@@ -31,6 +31,8 @@ param(
     [Parameter(Mandatory)]
     [PSCustomObject]$Config,
 
+    [Parameter(Mandatory)][PSCustomObject]$NativeSource,
+
     [Parameter(Mandatory)]
     [string]$Token,
 
@@ -92,11 +94,11 @@ $exitCode = 1
 try {
     # --- Build image ---
     Write-Host "Building Docker image: $ImageName"
-    $bundleRoot = Join-Path $PSScriptRoot '..'
+    $bundleRoot = Join-Path $NativeSource.Root 'plugins/autopilot'
     $dockerfilePath = Join-Path $bundleRoot 'devcontainer/Dockerfile'
 
     # Handle dockerfileExtensions - generate extended Dockerfile if needed
-    $buildContext = $bundleRoot
+    $buildContext = $NativeSource.Root
     $actualDockerfile = $dockerfilePath
 
     if ($Config.PSObject.Properties.Name -contains 'dockerfileExtensions' -and $Config.dockerfileExtensions -and $Config.dockerfileExtensions.Count -gt 0) {

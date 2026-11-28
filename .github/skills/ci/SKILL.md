@@ -8,6 +8,12 @@ context: fork
 
 # Continue Implementation
 
+Bind `<ci-root>` to this loaded skill's base directory and `<autopilot-root>` to the explicitly
+enabled native autopilot plugin at the admitted publisher revision. Helpers live in
+`<ci-root>/scripts`; autopilot launchers live in `<autopilot-root>/scripts` and its workflow helpers
+in `<autopilot-root>/skills/autopilot/scripts`. Never resolve resources from the consumer checkout.
+Enable the declared companion set explicitly; missing roots or revision mismatch stop with `42`.
+
 Resolve state and admission with existing deterministic plan scripts. Before any checklist, branch,
 worktree, log, or source mutation, call installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline`. Refuse missing, uncommitted, ambiguous, or byte-drifted intent,
@@ -45,9 +51,11 @@ coordination is deferred; the global Sol alias policy still applies.
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 
 ```powershell
-$epicScripts = Join-Path <canonical-repo-root> '.github/skills/autopilot/scripts'
+$epicScripts = Join-Path <autopilot-root> 'skills/autopilot/scripts'
 & (Join-Path $epicScripts 'Invoke-EpicAutopilot.ps1') -Epic <state.EpicId> `
-    -Target HEAD -RepoRoot <canonical-repo-root>
+    -Target HEAD -RepoRoot <canonical-repo-root> -AutopilotRoot <autopilot-root> `
+    -NativePublisher <explicit-publisher-git-root> -NativeRevision <approved-full-sha> `
+    -NativeCompanions <comma-separated-declared-plugin-set>
 ```
 
 Bind the canonical `EpicId`, literal local `HEAD`, and the same canonical root used for state
@@ -98,7 +106,7 @@ If a concrete changed-scope risk exists, non-terminal review may select one `pri
 one corrective replacement. The terminal phase skips post-phase review; finalization runs one
 `primary-model-mid`/high whole-plan direct CR. If scope is unchanged, do not rerun it. Exhausted calls or
 unresolved/incomplete review stops non-clean.
-During finalization, invoke `.github/skills/autopilot/assets/design-note-compaction.md` once when
+During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
 `Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
 On completion, run `Write-RecentLearning.ps1` against the source commit with zero to ten
 repo-cited lessons. Commit its replacement of `docs/feedback/recent-learning.md`; create no extra state.
@@ -108,7 +116,7 @@ feedback is never blocking and never substitutes
 for a failed evidence marker. Headless execution skips `/pfb`; it never queues or invents a verdict.
 
 After successful whole-plan finalization and the committed learning handoff, run installed
-`.github/skills/ci/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
+`<ci-root>/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
 Require `archived` or `already-archived`, then commit the move with the entire plan directory and assets.
 This applies to standalone and epic-child plans. Step/phase targets never archive; incomplete review,
 failed evidence, or an operator stop never reaches this action. Re-resolve the plan by ID after the move;

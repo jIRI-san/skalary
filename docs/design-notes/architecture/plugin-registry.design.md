@@ -97,9 +97,50 @@ closures, prunes stale generated copies, and patch-bumps every affected independ
 Callers that directly change declared non-script payloads pass their repo-relative paths through
 `-ChangedPath`; the sync compares those canonical sources with dogfood and patch-bumps their owners
 before registry generation.
-Installed content references installed paths, never authoring paths. `docs/review-standards.md` is the
+Retained manager payloads reference declared destinations; native payloads bind loaded resource roots,
+never inferred authoring paths. `docs/review-standards.md` is the
 exact optional read-only exception for direct-workflow consumers. Autopilot is one self-contained
 plugin (agent, skill, launchers, schemas, devcontainer, and templates), with no separate infra bootstrap.
+
+### Native consumer dependency inventory
+
+Native loading preserves plugin source layout; it does not apply manager `files[].dest` remaps.
+The following inventory covers every retained catalog entry before manager retirement. `dependencies`
+is manager metadata, not evidence that a native host enabled the companions. Enable and resolve the
+declared set explicitly; a listed skill alone is not an executable workflow.
+
+| Entry | Declared companions | Native resource boundary / remaining dependency |
+|---|---|---|
+| architecture-notes | none | Scripts are plugin-root `scripts/`; templates stay skill-local. |
+| autopilot | code-review, create-implementation-plan (which requires design-review) | Launchers/schema/examples are plugin-root; workflow helpers/assets are `skills/autopilot/`. Launcher also requires an explicitly enabled continue-implementation entry, without adding a cyclic dependency. Docker transports the declared set from the same source revision. |
+| code-review | none | Scope emitter is `agents/scripts/`; workflow helpers/assets are skill-local. |
+| continue-implementation | code-review, autopilot, create-implementation-plan | Own helper closure is skill-local; companion launchers and finalization use the admitted native autopilot root. |
+| create-implementation-plan | design-review | CIP owns templates/aliases/protocol. CEP reads its native sibling CIP assets; no consumer or authoring-root fallback. Canonical source-script callers supply `-TemplatePath`. |
+| design-notes | none | Helpers/templates are skill-local; commands bind the loaded skill base. |
+| design-review | none | Own helper closure and reader are skill-local. |
+| factory-loop | autopilot | Baseline closure is native `skills/ci/scripts/`; retained manager layout uses plugin-owned `dependencies/ci`, never consumer CI copies. Setup writes only project-owned files. Repair resolves factory/autopilot from the declared source set. |
+| process-pr-comments | none | GitHub module is skill-local. |
+| repository-maintenance | none | Record writer is skill-root; plan helper closure is its `scripts/`. |
+| self-improvement | create-implementation-plan | SI reader/secret guard are plugin-root `scripts/`; CIP is a separate native companion. Retained until its later cutover. |
+| skalary-config | autopilot | Defaults/schema/auth use explicit `-AutopilotRoot` from the admitted native set; writable config remains consumer-owned. Other owner commands are native-root hints, not consumer-copy discovery. |
+| work-hierarchy-sync | none | Own module closure is skill-local. |
+| workshop | none | Instruction-only skill and worktree guide are native-local; no executable/manager dependency. |
+
+`NativePluginSource.psm1` accepts an explicit local Git publisher materialization, full approved
+revision and declared companion set. It archives only those native entries plus their catalog from
+that revision, validates declared dependencies/resources and optional loaded-launcher bytes, and
+returns disposable resource roots. It does not discover, install, resolve dependencies, or mutate a
+consumer/global plugin cache. Dirty publisher bytes are excluded; an older approved revision remains
+addressable. Host/Sandbox/Docker CLI calls load each root with native `--plugin-dir`; Docker copies
+the same archive into root-owned, non-writable `/opt/skalary`.
+
+`ConsumerInstall.Tests.ps1` has the exact `test:NativePlugins.CleanConsumer` case plus focused planning,
+missing-helper, source-refusal and changed-revision cases. Its manifest-source fixture executes CEP,
+CI/autopilot/CR/DR baseline helpers, scope emission, factory setup/runtime and native config discovery;
+it checks every Docker `COPY` source with the publisher unavailable and the consumer without copied
+skills. Missing dependencies/resources, mismatched launcher bytes and unapproved/changed revisions
+are distinct negatives. These are deterministic native-layout/source-handoff checks, not real app/CLI
+qualification. The human host gate still precedes manager retirement.
 
 Plugin-owned SI reader/write-guard and architecture-note scripts remain canonical in their plugins and
 dogfood directly. CI/autopilot bundle `Write-RecentLearning.ps1` and scaffold its handoff without

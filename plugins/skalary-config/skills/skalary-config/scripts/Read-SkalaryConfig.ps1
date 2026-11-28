@@ -19,6 +19,7 @@ param(
     [string]$Category,
 
     [string]$RepoRoot = (Get-Location).Path,
+    [string]$AutopilotRoot,
     [string]$ExpectedDigest
 )
 
@@ -33,7 +34,7 @@ if (-not (Test-Path -LiteralPath $root -PathType Container)) {
 $categories = @{
     autopilot = @{
         Canonical = @('.autopilot.json')
-        Default = '.github/skills/autopilot/.autopilot.json.example'
+        Default = 'Admitted native autopilot .autopilot.json.example'
         Generated = @()
         Precedence = 'Root .autopilot.json overrides the shipped example.'
         Sensitivity = 'Executable settings; credentials are availability-only.'
@@ -137,10 +138,14 @@ foreach ($relative in $entry.Canonical) {
 }
 $digestInputs = @($inputs)
 if ($Category -eq 'autopilot') {
-    $defaultPath = Join-Path $root '.github/skills/autopilot/.autopilot.json.example'
+    if (-not $AutopilotRoot) { throw 'Autopilot configuration requires the admitted native -AutopilotRoot.' }
+    $defaultPath = Join-Path $AutopilotRoot '.autopilot.json.example'
+    if (-not (Test-Path -LiteralPath $defaultPath -PathType Leaf)) {
+        throw "Native autopilot example is missing: $defaultPath"
+    }
     if (Test-Path -LiteralPath $defaultPath -PathType Leaf) {
         $defaultItem = Get-Item -LiteralPath $defaultPath -Force
-        if ($defaultItem.LinkType) { throw 'Refusing linked configuration path: .github/skills/autopilot/.autopilot.json.example' }
+        if ($defaultItem.LinkType) { throw "Refusing linked native configuration path: $defaultPath" }
         $digestInputs += $defaultPath
     }
 }
@@ -308,8 +313,8 @@ if ($Action -eq 'show' -and $Category -eq 'design-architecture') {
         ArchitectureNotesPresent = (Test-Path -LiteralPath (Join-Path $root 'docs/architecture-notes/.architecture-notes.md') -PathType Leaf)
     }
     $result.OwnerCommands = @(
-        '.github/skills/design-notes/scripts/Initialize-DesignNotes.ps1 -RepoRoot .',
-        '.github/skills/architecture-notes/scripts/Copy-ArchScaffold.ps1 -TargetRoot .'
+        '<enabled-native-design-notes-skill-base>/scripts/Initialize-DesignNotes.ps1 -RepoRoot .',
+        '<enabled-native-architecture-notes-plugin-root>/scripts/Copy-ArchScaffold.ps1 -TargetRoot .'
     )
 }
 if ($Action -eq 'show' -and $Category -in @('plugin-distribution', 'repository-toolchain')) {

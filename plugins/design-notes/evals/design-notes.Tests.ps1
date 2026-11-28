@@ -43,7 +43,7 @@ Describe 'design-notes structural evals' {
         }
 
         # The skill delegates scaffold writes to the installed owner and still links the governance index.
-        $raw | Should -Match ([regex]::Escape('.github/skills/design-notes/scripts/Initialize-DesignNotes.ps1'))
+        $raw | Should -Match ([regex]::Escape('<loaded-skill-base>/scripts/Initialize-DesignNotes.ps1'))
         @(
             $script:manifest.files |
                 Where-Object {

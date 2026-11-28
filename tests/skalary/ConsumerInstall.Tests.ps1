@@ -3,6 +3,232 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Describe 'native plugin consumer resource helpers' {
+    BeforeAll {
+        $script:nativeRoot = Join-Path $TestDrive 'native-resources'
+        $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        $script:nativeNames = @(
+            Get-ChildItem (Join-Path $repo 'plugins') -Directory |
+                Where-Object Name -CNE 'plugin-manager' | Select-Object -ExpandProperty Name
+        )
+        foreach ($name in $script:nativeNames) {
+            $source = Join-Path $repo "plugins\$name"
+            $target = Join-Path $script:nativeRoot $name
+            New-Item -ItemType Directory -Path $target -Force | Out-Null
+            $manifest = Get-Content (Join-Path $source 'plugin.json') -Raw | ConvertFrom-Json
+            Copy-Item -LiteralPath (Join-Path $source 'plugin.json') -Destination $target
+            foreach ($file in $manifest.files) {
+                $destination = Join-Path $target $file.src
+                New-Item -ItemType Directory -Path (Split-Path $destination -Parent) -Force | Out-Null
+                Copy-Item -LiteralPath (Join-Path $source $file.src) -Destination $destination -Force
+            }
+        }
+        $script:nativePlanner = Join-Path $script:nativeRoot 'create-implementation-plan\skills\cep\scripts\New-Plan.ps1'
+        $script:nativeTemplate = Join-Path $script:nativeRoot 'create-implementation-plan\skills\cip\assets\plan-template.md'
+        $script:publisher = Join-Path $TestDrive 'publisher'
+        New-Item -ItemType Directory -Path (Join-Path $script:publisher 'plugins') -Force | Out-Null
+        Copy-Item -Path (Join-Path $script:nativeRoot '*') -Destination (Join-Path $script:publisher 'plugins') -Recurse
+        New-Item -ItemType Directory -Path (Join-Path $script:publisher '.github\plugin') -Force | Out-Null
+        Copy-Item (Join-Path $repo '.github\plugin\marketplace.json') (Join-Path $script:publisher '.github\plugin\marketplace.json')
+        git -C $script:publisher init -q
+        git -C $script:publisher config core.autocrlf false
+        git -C $script:publisher add -- plugins .github/plugin/marketplace.json
+        git -C $script:publisher -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm native-source
+        if ($LASTEXITCODE -ne 0) { throw 'Native publisher fixture commit failed.' }
+        $script:nativeRevision = git -C $script:publisher rev-parse HEAD
+        Import-Module (Join-Path $script:nativeRoot 'autopilot\scripts\NativePluginSource.psm1') -Force
+    }
+
+    It 'test:NativePlugins.CleanConsumer executes admitted native helpers and Docker COPY sources independently of the publisher and consumer' {
+        $source = New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $script:nativeNames `
+            -LauncherPath (Join-Path $script:nativeRoot 'autopilot\scripts\launch.ps1')
+        $consumer = Join-Path $TestDrive 'native-complete-consumer'
+        New-Item -ItemType Directory -Path $consumer | Out-Null
+        git -C $consumer init -q
+        $hiddenPublisher = "$script:publisher-hidden"
+        Move-Item -LiteralPath $script:publisher -Destination $hiddenPublisher
+        Push-Location $consumer
+        try {
+            $plugins = Join-Path $source.Root 'plugins'
+            (Get-Item (Join-Path $plugins 'create-implementation-plan\skills\cip\assets\plan-template.md')).IsReadOnly |
+                Should -BeTrue -Because 'native resources must remain separate from writable consumer state'
+            $planner = Join-Path $plugins 'create-implementation-plan\skills\cep\scripts\New-Plan.ps1'
+            $created = & $planner -Title 'Native gate' -Slug native-gate -PlanId abc127 -RepoRoot $consumer
+            $marker = '<!-- planning-confirmed: sha256:' + ('a' * 64) + ' -->'
+            Set-Content $created.PlanFile "$marker`n$(Get-Content $created.PlanFile -Raw)"
+            git -C $consumer add -- docs/implementation-plans
+            git -C $consumer -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm confirmed
+            foreach ($relative in @(
+                    'continue-implementation\skills\ci', 'autopilot\skills\autopilot',
+                    'code-review\skills\cr', 'design-review\skills\dr'
+                )) {
+                Import-Module (Join-Path $plugins "$relative\scripts\DirectWorkflow.psm1") -Force -DisableNameChecking
+                (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc127).Status | Should -BeExactly ready
+            }
+            $scope = Join-Path $plugins 'code-review\agents\scripts\Get-ReviewScope.ps1'
+            @(& $scope -Mode paths -Paths docs -RepoRoot $consumer).Count | Should -BeGreaterThan 0
+            $factory = Join-Path $plugins 'factory-loop\skills\factory-loop\scripts'
+            $preview = & (Join-Path $factory 'Setup-FactoryLoop.ps1') -Action preview -RepoRoot $consumer | ConvertFrom-Json
+            @($preview.files).Count | Should -Be 3
+            & (Join-Path $factory 'Setup-FactoryLoop.ps1') -Action apply -RepoRoot $consumer -ExpectedDigest $preview.digest | Out-Null
+            Import-Module (Join-Path $factory 'FactoryLoop.Runtime.psm1') -Force -PassThru -DisableNameChecking |
+                ForEach-Object {
+                    (& $_ { param($root) Get-FactoryLoopCriteriaBaseline -RepoRoot $root -PlanReference abc127 } $consumer).Status |
+                        Should -BeExactly ready
+                }
+            $autopilot = Join-Path $plugins 'autopilot'
+            $reader = Join-Path $plugins 'skalary-config\skills\skalary-config\scripts\Read-SkalaryConfig.ps1'
+            $state = & $reader -Action preview -Category autopilot -RepoRoot $consumer -AutopilotRoot $autopilot | ConvertFrom-Json
+            $state.SourceDigest | Should -Match '^[a-f0-9]{64}$'
+            foreach ($line in Get-Content (Join-Path $autopilot 'devcontainer\Dockerfile')) {
+                if ($line -notmatch '^COPY (.+) \S+$') { continue }
+                foreach ($relative in $Matches[1] -split ' ') {
+                    Test-Path -LiteralPath (Join-Path $source.Root $relative) | Should -BeTrue -Because "Docker must transport $relative from the admitted source"
+                }
+            }
+            $entry = Get-Content (Join-Path $autopilot 'scripts\container-entrypoint.sh') -Raw
+            $entry | Should -Match '"\$\{NATIVE_PLUGIN_ARGS\[@\]\}"'
+            Test-Path (Join-Path $consumer '.github') | Should -BeFalse
+            Test-Path (Join-Path $consumer 'plugins') | Should -BeFalse
+            Test-Path (Join-Path $consumer 'scripts\skalary') | Should -BeFalse
+        }
+        finally {
+            Pop-Location
+            Move-Item -LiteralPath $hiddenPublisher -Destination $script:publisher
+            Remove-Item -LiteralPath $source.Root -Recurse -Force
+        }
+    }
+
+    It 'test:NativePlugins.CleanConsumer.SourceRefusal rejects missing companions, invalid revisions and native payload gaps' {
+        $set = @($script:nativeNames | Where-Object { $_ -cne 'design-review' })
+        { New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $set } |
+            Should -Throw "*Missing native companion 'design-review'*"
+        { New-NativePluginSource -Publisher $script:publisher -Revision ('f' * 40) -Companions $script:nativeNames } |
+            Should -Throw '*does not contain approved revision*'
+        $refusal = & pwsh -NoProfile -File (Join-Path $script:nativeRoot 'autopilot\scripts\launch.ps1') `
+            -PlanSlug native-refusal -Mode next-phase -NativePublisher $script:publisher -NativeRevision ('f' * 40) `
+            -NativeCompanions ($script:nativeNames -join ',') 2>&1
+        $LASTEXITCODE | Should -Be 42
+        $refusal -join "`n" | Should -Match 'Native source admission failed:'
+        $wrongLauncher = Join-Path $TestDrive 'wrong-launcher.ps1'
+        Set-Content $wrongLauncher '# wrong installed revision'
+        { New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $script:nativeNames -LauncherPath $wrongLauncher } |
+            Should -Throw '*Native launcher does not match the approved publisher revision*'
+        $helper = Join-Path $script:publisher 'plugins\code-review\agents\scripts\Get-ReviewScope.ps1'
+        $bytes = [System.IO.File]::ReadAllBytes($helper)
+        try {
+            Remove-Item -LiteralPath $helper
+            git -C $script:publisher add -- plugins/code-review/agents/scripts/Get-ReviewScope.ps1
+            git -C $script:publisher -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm missing-helper
+            $badRevision = git -C $script:publisher rev-parse HEAD
+            { New-NativePluginSource -Publisher $script:publisher -Revision $badRevision -Companions $script:nativeNames } |
+                Should -Throw '*Missing or linked native resource*Get-ReviewScope.ps1*'
+        }
+        finally {
+            [System.IO.File]::WriteAllBytes($helper, $bytes)
+        }
+    }
+
+    It 'test:NativePlugins.CleanConsumer.ChangedRevision transports the approved revision rather than dirty publisher or earlier staged bytes' {
+        $template = Join-Path $script:publisher 'plugins\create-implementation-plan\skills\cip\assets\plan-template.md'
+        Add-Content -LiteralPath $template -Value '<!-- native-source-revision: second -->'
+        git -C $script:publisher add -- plugins
+        git -C $script:publisher -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm second-revision
+        $revision = git -C $script:publisher rev-parse HEAD
+        Add-Content -LiteralPath $template -Value '<!-- native-source-revision: unapproved -->'
+        $old = New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $script:nativeNames
+        $current = New-NativePluginSource -Publisher $script:publisher -Revision $revision -Companions $script:nativeNames
+        try {
+            $relative = 'plugins\create-implementation-plan\skills\cip\assets\plan-template.md'
+            Get-Content (Join-Path $old.Root $relative) -Raw | Should -Not -Match 'native-source-revision:'
+            Get-Content (Join-Path $current.Root $relative) -Raw | Should -Match 'native-source-revision: second'
+            Get-Content (Join-Path $current.Root $relative) -Raw | Should -Not -Match 'native-source-revision: unapproved'
+            $current.Revision | Should -BeExactly $revision
+        }
+        finally {
+            Remove-Item -LiteralPath $old.Root, $current.Root -Recurse -Force
+        }
+    }
+
+    It 'test:NativePlugins.CleanConsumer.Planning runs native sibling planning, CI baseline and review helpers without a legacy install' {
+        $consumer = Join-Path $TestDrive 'native-planning-consumer'
+        New-Item -ItemType Directory -Path $consumer | Out-Null
+        & git -C $consumer init -q
+        $LASTEXITCODE | Should -Be 0
+        Push-Location $consumer
+        try {
+            $created = & $script:nativePlanner -Title 'Native consumer' -Slug native-consumer `
+                -PlanId abc123 -RepoRoot $consumer
+            $planFile = $created.PlanFile
+            $marker = '<!-- planning-confirmed: sha256:' + ('a' * 64) + ' -->'
+            $content = Get-Content -LiteralPath $planFile -Raw
+            Set-Content -LiteralPath $planFile -Value "$marker`n$content"
+            & git -C $consumer add -- docs/implementation-plans
+            & git -C $consumer -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm confirmed
+            $LASTEXITCODE | Should -Be 0
+            $ci = Join-Path $script:nativeRoot 'continue-implementation\skills\ci\scripts\DirectWorkflow.psm1'
+            Import-Module $ci -Force -DisableNameChecking
+            (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc123).Status |
+                Should -BeExactly ready
+            foreach ($name in @('code-review\skills\cr', 'design-review\skills\dr')) {
+                Import-Module (Join-Path $script:nativeRoot "$name\scripts\DirectWorkflow.psm1") `
+                    -Force -DisableNameChecking
+                (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc123).Status |
+                    Should -BeExactly ready
+            }
+            $review = Join-Path $script:nativeRoot 'code-review\agents\scripts\Get-ReviewScope.ps1'
+            @(& $review -Mode paths -Paths docs -RepoRoot $consumer) |
+                Should -Contain ([System.IO.Path]::GetRelativePath($consumer, $planFile).Replace('\', '/'))
+            Test-Path (Join-Path $consumer '.github') | Should -BeFalse
+            Test-Path (Join-Path $consumer 'plugins') | Should -BeFalse
+            Test-Path (Join-Path $consumer 'scripts\skalary') | Should -BeFalse
+        }
+        finally {
+            Pop-Location
+        }
+    }
+
+    It 'test:NativePlugins.CleanConsumer.MissingHelper refuses a missing native template instead of finding the authoring checkout' {
+        $consumer = Join-Path $TestDrive 'native-missing-consumer'
+        New-Item -ItemType Directory -Path $consumer | Out-Null
+        $bytes = [System.IO.File]::ReadAllBytes($script:nativeTemplate)
+        try {
+            Remove-Item -LiteralPath $script:nativeTemplate
+            {
+                & $script:nativePlanner -Title Missing -Slug missing -PlanId abc124 -RepoRoot $consumer
+            } | Should -Throw '*Plan template not found*'
+            @(Get-ChildItem (Join-Path $consumer 'docs\implementation-plans') -Filter plan.md -Recurse -ErrorAction Ignore) |
+                Should -BeNullOrEmpty
+            Test-Path (Join-Path $consumer '.github') | Should -BeFalse
+        }
+        finally {
+            [System.IO.File]::WriteAllBytes($script:nativeTemplate, $bytes)
+        }
+    }
+
+    It 'test:NativePlugins.CleanConsumer.Reload reads the current native template on a fresh invocation' {
+        $consumer = Join-Path $TestDrive 'native-reload-consumer'
+        New-Item -ItemType Directory -Path $consumer | Out-Null
+        $bytes = [System.IO.File]::ReadAllBytes($script:nativeTemplate)
+        try {
+            & $script:nativePlanner -Title Before -Slug before -PlanId abc125 -RepoRoot $consumer | Out-Null
+            Add-Content -LiteralPath $script:nativeTemplate -Value '<!-- native-template-revision: updated -->'
+            & $script:nativePlanner -Title After -Slug after -PlanId abc126 -RepoRoot $consumer | Out-Null
+            $plans = Join-Path $consumer 'docs\implementation-plans'
+            $before = Get-ChildItem $plans -Directory -Filter '*abc125*'
+            $after = Get-ChildItem $plans -Directory -Filter '*abc126*'
+            Get-Content (Join-Path $before.FullName 'plan.md') -Raw |
+                Should -Not -Match 'native-template-revision: updated'
+            Get-Content (Join-Path $after.FullName 'plan.md') -Raw |
+                Should -Match 'native-template-revision: updated'
+            Test-Path (Join-Path $consumer '.github') | Should -BeFalse
+        }
+        finally {
+            [System.IO.File]::WriteAllBytes($script:nativeTemplate, $bytes)
+        }
+    }
+}
+
 Describe 'foreign consumer plugin installation' {
     BeforeAll {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path

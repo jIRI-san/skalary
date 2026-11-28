@@ -10,8 +10,12 @@ configuration store and does not replace direct subsystem commands.
 
 Run the installed command with one supported category:
 
+Bind `<config-root>` to the loaded native skill base and `<autopilot-root>` to the explicitly
+enabled companion at the approved publisher revision. These are resource paths, not consumer
+configuration paths; missing companions stop instead of reading old consumer copies.
+
 ```powershell
-.github/skills/skalary-config/scripts/Read-SkalaryConfig.ps1 -Action show -Category autopilot -RepoRoot .
+<config-root>\scripts\Read-SkalaryConfig.ps1 -Action show -Category autopilot -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
 The supported categories are `autopilot`, `models-reviews`, `local-review-standards`,
@@ -25,8 +29,8 @@ Only `autopilot`, `local-review-standards`, and `models-reviews` support facade 
 preview first, then apply the exact preview digest:
 
 ```powershell
-.github/skills/skalary-config/scripts/Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot .
-.github/skills/skalary-config/scripts/Set-SkalaryConfig.ps1 -Action apply -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -ExpectedDigest '<preview-digest>' -ProposedAction edit -RepoRoot .
+<config-root>\scripts\Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot . -AutopilotRoot <autopilot-root>
+<config-root>\scripts\Set-SkalaryConfig.ps1 -Action apply -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -ExpectedDigest '<preview-digest>' -ProposedAction edit -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
 `cancel` makes no change. `bootstrap` previews only the selected missing file; apply it with
@@ -35,11 +39,11 @@ from its shipped default. The preview digest rejects stale inputs. Changes to ex
 `-AcknowledgeExecutableSettings`; `long_context` requires
 `-AcknowledgeLongContextCost`.
 
-Never give the skill credential values or paths. Autopilot setup guidance uses a separate shell;
+Never give the skill credential values or arbitrary write paths. Autopilot setup guidance uses a separate shell;
 after setup, run:
 
 ```powershell
-.github/skills/skalary-config/scripts/Test-AutopilotAuth.ps1 -RepoRoot .
+<config-root>\scripts\Test-AutopilotAuth.ps1 -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
 ## Direct owners remain available
@@ -62,7 +66,7 @@ directly when they match the task:
 |---|---|
 | Terminal approvals | `scripts/skalary/Set-ScriptApproval.ps1 -Name <installed-plugin> -RepoRoot .` |
 | Eval credentials and Waza runs | `scripts/skalary/Resolve-EvalToken.ps1 -RepoRoot .` and `scripts/skalary/Invoke-WazaEvals.ps1 -Plugin <plugin> [-Case <exact-task-id> -Quick]` |
-| Design and architecture scaffolds | `.github/skills/design-notes/scripts/Initialize-DesignNotes.ps1 -RepoRoot .` and `.github/skills/architecture-notes/scripts/Copy-ArchScaffold.ps1 -TargetRoot .` |
+| Design and architecture scaffolds | `Initialize-DesignNotes.ps1` from the enabled native design-notes skill's `scripts` and `Copy-ArchScaffold.ps1` from the enabled native architecture-notes plugin's `scripts` |
 | Plugin distribution | `scripts/skalary/Sync-PluginScripts.ps1`, `Build-Registry.ps1`, `Build-Marketplace.ps1`, and `Sync-Dogfood.ps1` |
 
 Plugin manifests, eval specifications and pins, model allowlists, toolchain policy, registry,

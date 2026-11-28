@@ -271,7 +271,7 @@ if (-not $TemplatePath) {
     # A repo-root plugins/ fallback would work only while dogfooding and hide a broken bundle.
     $templateCandidates = @(
         (Join-Path $PSScriptRoot '..' 'assets' 'plan-template.md')
-        (Join-Path $repoRootPath '.github/skills/cip/assets/plan-template.md')
+        (Join-Path $PSScriptRoot '..' '..' 'cip' 'assets' 'plan-template.md')
     )
     foreach ($candidate in $templateCandidates) {
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {

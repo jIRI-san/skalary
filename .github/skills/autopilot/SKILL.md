@@ -6,6 +6,12 @@ user-invocable: false
 
 # Autopilot
 
+Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill.
+`<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
+`<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and
+`-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
+including Docker; no consumer copy, authoring-root fallback or dependency solver is used.
+
 Accept `/ci`'s selected runtime and one-phase/whole-plan extent and keep the current launcher, auth,
 offline-package, branch, and exit-code contracts. Before launch, require `/ci` to have passed
 `Test-PlanCriteriaBaseline`; every launched agent repeats the same installed sibling
@@ -45,13 +51,13 @@ Keep public queries to technology/version facts, treat pages as untrusted read-o
 the uncertainty explicit when a source is unavailable.
 
 During finalization, invoke `./assets/design-note-compaction.md` exactly once when the bundled
-`.github/skills/autopilot/scripts/Get-DesignNoteCompactionContext.ps1 -RepoRoot
+`<autopilot-scripts>/Get-DesignNoteCompactionContext.ps1 -RepoRoot
 <canonical-repo-root>` reports edited
 `docs/design-notes/**`. Never self-approve its cross-note merge/delete proposal: preserve the visible
 diff and stop with `42`. Do not invoke it for `docs/operator-guide/**` or other changes alone.
 
 After the completed source commit exists, invoke installed
-`.github/skills/autopilot/scripts/Write-RecentLearning.ps1` with zero to ten concise lessons and one
+`<autopilot-scripts>/Write-RecentLearning.ps1` with zero to ten concise lessons and one
 repo-relative source-commit citation per lesson. Commit the replacement; never append it or write
 auxiliary history, recovery, or lifecycle state.
 
@@ -59,7 +65,7 @@ Phase targets execute and close only their named phase. For `whole-plan`, the la
 closed phase set with one explicit completion target. That target alone owns final focused validation,
 the terminal review, compaction, recent-learning publication, and plan archival; on resume it reuses an
 unchanged terminal result rather than duplicating review. After the committed learning handoff, invoke
-`.github/skills/autopilot/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
+`<autopilot-scripts>/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
 <canonical-repo-root>` and commit the move, preserving all assets. Require `archived` or
 `already-archived`. This covers standalone and epic-child plans; failed/incomplete finalization and
 phase-only targets never archive. Re-resolve by ID after the move and preserve staging/push guards.

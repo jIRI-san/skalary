@@ -32,6 +32,8 @@ param(
     [Parameter(Mandatory)]
     [PSCustomObject]$Config,
 
+    [Parameter(Mandatory)][PSCustomObject]$NativeSource,
+
     [Parameter(Mandatory)]
     [string]$Token,
 
@@ -397,7 +399,14 @@ if ('$Mode' -eq 'app-phase' -and $Phase -notin `$phaseNumbers) {
 }
 
 `$rebundleRequested = `$false
-`$phaseStateScript = 'C:\autopilot-runtime\Get-PhaseExecutionState.ps1'
+`$nativeSource = Get-Content 'C:\native-source\native-source.json' -Raw | ConvertFrom-Json
+`$nativeArgs = @()
+foreach (`$name in `$nativeSource.Companions) {
+    `$nativeRoot = Join-Path 'C:\native-source\plugins' `$name
+    if (-not (Test-Path (Join-Path `$nativeRoot 'plugin.json'))) { throw "Missing native companion '`$name'." }
+    `$nativeArgs += @('--plugin-dir', `$nativeRoot)
+}
+`$phaseStateScript = 'C:\native-source\plugins\autopilot\skills\autopilot\scripts\Get-PhaseExecutionState.ps1'
 `$phaseAdmissionArgs = @()
 if (`$appWorker) { `$phaseAdmissionArgs = @('-AllowIndependentAi') }
 foreach (`$phase in `$phaseNumbers) {
@@ -437,7 +446,7 @@ foreach (`$phase in `$phaseNumbers) {
     `$sharePath = if (`$appWorker) { Join-Path `$SessionPath `$transcriptName } else { "./`$transcriptName" }
 
     Log "Invoking Copilot CLI for Phase `${phase}..."
-    & copilot -p "`$prompt" --model '$($Config.model)' --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
+    & copilot @nativeArgs -p "`$prompt" --model '$($Config.model)' --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
     `$exitCode = `$LASTEXITCODE
 
     if (`$exitCode -eq 42) {
@@ -516,7 +525,7 @@ if (`$runExitCode -eq 0 -and '$Mode' -in @('whole-plan', 'app-finalization')) {
         Log 'Invoking Copilot CLI for plan finalization...'
         `$usageName = Join-Path `$SessionPath 'session-usage-finalization.json'
         `$sharePath = if (`$appWorker) { Join-Path `$SessionPath 'session-transcript-finalization.md' } else { './session-transcript-finalization.md' }
-        & copilot -p "`$prompt" --model '$($Config.model)' --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
+        & copilot @nativeArgs -p "`$prompt" --model '$($Config.model)' --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
         `$runExitCode = `$LASTEXITCODE
         if (`$appWorker -and `$runExitCode -eq 0) {
             git ls-files --error-unmatch 'docs/implementation-plans/archived/$PlanSlug/plan.md' | Out-Null
@@ -632,6 +641,11 @@ $wsbContent = @"
   <Networking>Enable</Networking>
   <MemoryInMB>8192</MemoryInMB>
   <MappedFolders>
+    <MappedFolder>
+      <HostFolder>$([System.Security.SecurityElement]::Escape($NativeSource.Root))</HostFolder>
+      <SandboxFolder>C:\native-source</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
     <MappedFolder>
       <HostFolder>$PSScriptRoot</HostFolder>
       <SandboxFolder>C:\autopilot-runtime</SandboxFolder>

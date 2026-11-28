@@ -10,7 +10,7 @@ ARG COPILOT_CLI_VERSION=1.0.60
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-COPY devcontainer/toolchain.tsv /usr/local/share/autopilot/toolchain.tsv
+COPY plugins/autopilot/devcontainer/toolchain.tsv /usr/local/share/autopilot/toolchain.tsv
 
 # Bootstrap dependencies stay distinct from the manifest-owned agent baseline.
 RUN set -eux; \
@@ -238,10 +238,12 @@ RUN npm install -g --ignore-scripts --no-fund --no-audit @github/copilot@${COPIL
 RUN pwsh -NoProfile -Command 'Install-PSResource -Name Pester -Version "[5.6.1]" -Repository PSGallery -Scope AllUsers -TrustRepository -ErrorAction Stop'
 
 # Container entry-point script
-COPY scripts/container-entrypoint.sh /usr/local/bin/container-entrypoint.sh
-COPY scripts/Get-PhaseExecutionState.ps1 scripts/DirectWorkflow.psm1 scripts/PlanState.psm1 scripts/SecretGuard.psm1 /usr/local/lib/autopilot/
-COPY scripts/plan-dispatch.sh /usr/local/lib/autopilot/plan-dispatch.sh
-COPY devcontainer/container-toolchain-smoke.sh /usr/local/bin/container-toolchain-smoke
+COPY plugins/autopilot/scripts/container-entrypoint.sh /usr/local/bin/container-entrypoint.sh
+COPY plugins/autopilot/scripts/plan-dispatch.sh /usr/local/lib/autopilot/plan-dispatch.sh
+COPY plugins/autopilot/devcontainer/container-toolchain-smoke.sh /usr/local/bin/container-toolchain-smoke
+COPY plugins /opt/skalary/plugins
+COPY native-source.json /opt/skalary/native-source.json
+RUN chmod -R a-w /opt/skalary
 RUN chmod 0755 /usr/local/bin/container-entrypoint.sh /usr/local/bin/container-toolchain-smoke \
     && chmod 0444 /usr/local/lib/autopilot/* \
     && chown root:root \

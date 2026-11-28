@@ -5,6 +5,10 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
+Resolve `<autopilot-scripts>` from this loaded native plugin's
+`skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
+publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.
+
 Resolve the selected plan and run installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.
@@ -96,7 +100,7 @@ compaction protocol exactly once if its Git/index helper reports an implementati
 visible and exit `42` for operator action. Changes only under `docs/operator-guide/**` do not trigger it.
 
 On successful plan completion, invoke installed
-`.github/skills/autopilot/scripts/Write-RecentLearning.ps1` after the full completed source commit
+`<autopilot-scripts>/Write-RecentLearning.ps1` after the full completed source commit
 exists to replace `docs/feedback/recent-learning.md`. Supply at most 10 concise lessons, each with a
 repo-relative citation to evidence or changed
 context at that commit; zero lessons writes the explicit empty marker. Commit the replacement. Never
@@ -105,7 +109,7 @@ append it or write auxiliary history, recovery, or lifecycle state.
 Headless completion skips `/pfb`; it never queues or invents an operator verdict. Interactive `/ci`
 may offer the installed skill separately, and feedback never substitutes for implementation evidence.
 After successful whole-plan finalization and the committed learning handoff, invoke installed
-`.github/skills/autopilot/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
+`<autopilot-scripts>/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
 <canonical-repo-root>`. Require `archived` or `already-archived`; commit the directory move and all
 assets with existing staging/push guards. Standalone and epic-child plans use the same helper.
 Never archive from a phase target, incomplete review, failed evidence, or operator stop.
