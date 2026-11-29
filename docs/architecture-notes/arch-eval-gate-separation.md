@@ -30,6 +30,9 @@ zero-cost; the premium, auth-dependent LLM route is direct, explicit, and plugin
   use no prompt judge, while subjective tasks may use one `primary-model-mid` prompt judge. Waza's concrete
   slugs are generated from the canonical alias map.
 - A Tier-2 run that executed zero evals is a distinct non-green outcome, not a silent pass.
+- A successful process exit alone is insufficient: selected task/trial results and declared
+  grades must be present, well-formed and passing. Offline recordings test this check without
+  turning deterministic validation into a Waza run.
 - Model availability is checked without agent execution through
   `Probe-GhEntitlement.ps1 -SkipTask -NonInteractive`; a live premium smoke is never completion evidence.
 

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.9",
+  "eval_name": "standalone-release-smoke",
+  "config": { "runs_per_test": 1, "model_id": "", "engine_type": "mock", "timeout_sec": 10 },
+  "summary": { "total_tests": 1, "succeeded": 0, "failed": 1, "errors": 0, "skipped": 0 },
+  "tasks": [
+    {
+      "test_id": "failed-case",
+      "display_name": "Offline failing case",
+      "status": "failed",
+      "runs": [
+        {
+          "run_number": 1,
+          "attempts": 1,
+          "status": "failed",
+          "validations": {
+            "mock-response": { "identifier": "mock-response", "type": "text", "score": 1, "weight": 1, "passed": true, "feedback": "All text checks passed", "duration_ms": 0 },
+            "selected-grade": { "identifier": "selected-grade", "type": "text", "score": 0, "weight": 1, "passed": false, "feedback": "Missing expected substring: not-in-the-mock-response", "duration_ms": 0 }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.9",
+  "tasks": [
+    {
+      "test_id": "selected-case",
+      "status": "passed",
+      "runs": [
+        {
+          "status": "passed",
+          "validations": {
+            "mock-response": { "identifier": "mock-response", "score": 1, "passed": true },
+            "selected-grade": { "identifier": "selected-grade", "score": 1, "passed": "true" }
+          }
+        }
+      ]
+    }
+  ]
+}

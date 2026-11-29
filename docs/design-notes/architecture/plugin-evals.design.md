@@ -47,7 +47,7 @@ Body-injected Tier-2 cases still measure output, not skill dispatch.
 | `tests/evals/EvalCommon.psm1` | Tier-1 structural helper module (frontmatter parse, required keys, link/file resolution, section checks) |
 | `tests/evals/Waza<Plugin>Convention.Tests.ps1` | Offline fail-closed shape guards per plugin: assert exact field placement so waza's fail-open (misplaced field warned-and-ignored) cannot yield a silent false PASS |
 | `tests/evals/LegacyCutover.Tests.ps1` | Locks the migrated state: every plugin with a waza spec has no legacy `evals/llm/*.eval.json`, and `EvalLlm.psm1` stays deleted/unwired (`test:evalllm-retired`) |
-| `tools/eval-tools.psd1` | Single source of truth for pinned tool versions (waza `0.38.0`, `gh`), sources, per-OS assets + committed checksums |
+| `tools/eval-tools.psd1` | Single source of truth for pinned tool versions (waza standalone `0.42.0`, `gh`), sources, per-OS assets + committed checksums |
 
 Structural cases that protect a cross-plugin runtime contract use a stable first token
 (`eval:<Subsystem>.<Consumer>.<Invariant>`) followed by a human-readable description. Discovery gates
@@ -126,7 +126,36 @@ Verified autonomously in support of the gate:
 
 ## Waza Behavior
 
-The Tier-2 backend **is waza** (Microsoft Go CLI, pinned `0.38.0`, `copilot-sdk` executor); the bespoke `EvalLlm.psm1` was retired in Phase 4.4. Specs live at `plugins/<name>/evals/waza/eval.yaml` (+ `tasks/*.yaml`). This section records the live-verified behavior that the shipped conventions depend on. Confidence is per-**claim**, not per-row: **verified** = observed on this box against the real `cr` bundle; **inferred** = extrapolated, not yet observed; **schema** = confirmed from waza's embedded JSON schema but not executed; **deferred** = characterized but not yet live-fired. The **Phase 5.1 premium sweep has now run** (all 9 functional spec-runs green — see "### 5.1 live-fire sweep"), which resolves several rows previously marked *deferred*; where a specific sub-claim remains genuinely un-fired it is still flagged inline.
+The Tier-2 backend **is waza** (Microsoft Go CLI, pinned standalone `0.42.0`, `copilot-sdk`
+executor); the bespoke `EvalLlm.psm1` was retired in Phase 4.4. Specs live at
+`plugins/<name>/evals/waza/eval.yaml` (+ `tasks/*.yaml`). The live-agent claims below are
+historical observations from earlier pins, not new 0.42.0 qualification. Confidence is
+per-claim: **verified** = observed against the real `cr` bundle; **inferred** = extrapolated;
+**schema** = confirmed from the schema, not executed; **deferred** = not live-fired. The
+historical Phase 5.1 premium sweep passed nine functional spec runs; remaining unobserved
+sub-claims stay flagged.
+
+### Standalone 0.42.0 qualification
+
+All six manifest hashes come from the published
+[`v0.42.0/checksums.txt`](https://github.com/microsoft/waza/releases/download/v0.42.0/checksums.txt),
+not an installer or another release. The Windows amd64 download was byte-verified and reported
+`waza version 0.42.0` in a disposable directory. No personal/global installation was changed;
+the provisioner's existing older/newer-installed-tool policy is unchanged.
+
+Actual credential-free `executor: mock` runs, with telemetry/update checks disabled, showed:
+`migrate eval.yaml` accepts input schema `1.2` against reader schema `1.4`; result JSON is
+schema `1.9`. Functional `--output-dir` writes `<UTC timestamp>/<model>.json` (the no-model
+smoke writes `.json`), not a fixed `results.json`. A selected one-trial case passed with exit
+`0`; a failing text grade returned `1`; the offline prompt-injection pack returned `2`.
+These are harness observations, not agent-quality, paid-eval, host, or QZ qualification.
+
+`test:EvalTools.ReleaseCompatibility` compares the six pins to the recorded checksum lines and
+exercises selected-task/grade checks plus production exit aggregation without launching Waza.
+`tests/evals/fixtures/waza-0.42.0/{passed,failed}.json` retain the observed result fields needed
+by the parser, with incidental run/session/path data removed. `empty.json`, `malformed.json`
+and in-test mutations are deliberately broken derivatives, not observed upstream output.
+Routine tests use only these recordings; release smoke remains a separate direct no-model action.
 
 ### Hard gates (a failing answer blocks the affected cases)
 
@@ -144,7 +173,7 @@ The Tier-2 backend **is waza** (Microsoft Go CLI, pinned `0.38.0`, `copilot-sdk`
 | (c) `skill_directories` resolution base | Resolved **relative to the `eval.yaml` file**. For a shipped `plugins/<name>/evals/waza/eval.yaml`, the real agent bundle is `../../agents` (skills: the skill dir). | verified |
 | (d) grader merge-vs-replace | Top-level `graders` are **global and merge** with per-task graders (not replace): the spike's 1 global `tool_constraint` + 2 per-task graders all fired on the task. | verified |
 | (e) `SKILL.md`/`.agent.md` execution | `inject_skill_body: true` (default) injects the target body into the system prompt. Set `false` to measure whether the agent *invokes* a skill (keeps the `<available_skills>` summary; lets `behavior`/`skill_invocation` graders observe the `skill` tool). **Needs one-shot live confirmation before 2.4/2.5 build a `skill_invocation`/`behavior` grader on it.** | schema |
-| (f) binary ↔ `schemaVersion` compat | `0.38.0` accepts `schemaVersion "1.2"` (needed for `adversarial:`/`mcp_mocks`). **Fail-open hazard:** an unknown/misplaced field on a same-major artifact **warns and is ignored, not rejected** — so a grader whose field is misplaced silently never fires and yields a **false PASS**. `waza migrate` upgrades artifacts. | verified |
+| (f) binary ↔ `schemaVersion` compat | `0.42.0` accepts input `schemaVersion "1.2"`; its reader default is `1.4` and writer result version is `1.9`. **Fail-open hazard:** same-major unknown/misplaced fields warn and are ignored, so a misplaced grader can silently disappear. Result checks require declared grades rather than trusting exit zero. | migration/output verified with mock; same-major behavior confirmed in release source |
 | (h) model-slug placement | waza requires concrete slugs in `config.model` and `judge_model`; `Sync-ModelBindings.ps1` generates them from `primary-model-low` and `primary-model-mid`. Fully deterministic specs omit `judge_model`. `.eval.config.json` retains only legacy judge/threshold tuning. | verified |
 | (i) cr/dr fan-out headless | **No fan-out.** The `cr` run was a single copilot-sdk session (one `session.start`, no subagent/child-session or `agent`-tool events); the concern reviewers (`cr-<concern>` / `dr-<concern>`, formerly the per-model `*-opus`/`*-codex`/`*-gemini` specialists) are not reproduced headless. The concern split changed *which* subagents exist, not whether waza reproduces them, so the rubric stance is unchanged: target observable single-agent orchestrator output (RISK-7). A fixture or rubric naming a per-model reviewer is stale by construction — those agents were deleted. | verified |
 
@@ -218,7 +247,24 @@ Tier-2 grading is waza's grader stack, not a bespoke JSON-judge:
 
 ## Report and Writeback Model
 
-`Invoke-WazaEvals.ps1` runs `waza run --output-dir tests/evals/output/<stamp>` (or `waza adversarial` for specs with an `adversarial:` block) per spec, aggregating exit codes; a requested run that executed **zero** evals is a distinct non-green outcome, not exit 0. waza writes per-task results JSON (per-grader score/passed/feedback), a summary, and usage/token counts under the gitignored `tests/evals/output/<stamp>/`. `Test-Evals.ps1` (Tier-1) still writes its own `report.json` / `report.md` there. Registry/manifests/receipts stay unchanged:
+`Invoke-WazaEvals.ps1` keeps its existing functional and adversarial CLI arguments. Each mode
+requires one result JSON: timestamp-nested functional output, or the explicit
+`adversarial.json`. Functional results must match all selected task IDs; each task must have
+nonempty trials, passing task/trial statuses, and all named spec/task/checkpoint grades with
+boolean `passed` and numeric `score`. Missing, empty, malformed, skipped, failed, or wrong-case
+results are non-green even when Waza exits zero. Additional implicit grades are also checked.
+Adversarial results require nonempty tasks/trials/grades and the spec's inherited named grades.
+An invocation alone does not increment `Executed`; no usable task results returns exit `3`.
+Observed tasks with failed grades, or a nonzero native exit, remain red.
+
+The expected-grade reader deliberately supports the shipped explicit task-file paths and
+block-list grader/checkpoint layout, not general YAML or inline/tasks_from suites. Unsupported
+declarations stop rather than weakening the check. Result parsing accepts additive schema
+`1.x` fields; it does not introduce a schema framework or new grader threshold. Caller token
+values, including absence, are restored after orchestration.
+
+Outputs remain gitignored under `tests/evals/output/<stamp>/`; Tier-1 still writes its own
+`report.json` / `report.md`. Registry/manifests/receipts stay unchanged:
 
 | Surface | Status |
 |---|---|

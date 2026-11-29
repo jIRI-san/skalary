@@ -21,13 +21,13 @@
     Tools = @(
         @{
             Name = 'waza'
-            Version = '0.38.0'
+            Version = '0.42.0'
             # 'exact': the pinned version is installed and byte-verified against the
             # committed Sha256 below (reproducible). Contrast gh's 'floor' policy.
             VersionPolicy = 'exact'
             Source = 'github-release'
             Repo = 'microsoft/waza'
-            Tag = 'v0.38.0'
+            Tag = 'v0.42.0'
 
             # copilot-sdk (the headless Copilot executor) is embedded in the waza
             # binary — no separate pin or install.
@@ -40,42 +40,42 @@
             # Committed SHA256 constants (DR-20 / REQ-21) applied to BOTH online
             # downloads and OfflinePath vendored binaries. Provenance: the release's
             # published checksums.txt (a pin bump re-derives these from that file).
-            ChecksumProvenance = 'https://github.com/microsoft/waza/releases/download/v0.38.0/checksums.txt'
+            ChecksumProvenance = 'https://github.com/microsoft/waza/releases/download/v0.42.0/checksums.txt'
 
             Assets = @{
                 'windows-amd64' = @{
                     File = 'waza-windows-amd64.exe'
-                    Sha256 = 'ff7fe521d4f876de29d018a00fe282746109d8b788a6e9a9f288dbd8a3470364'
+                    Sha256 = '33bba90738e82fd7bfdc707ee8cfbf1f078b861c4d9488f8e972a6f4de4d9844'
                     BinaryName = 'waza.exe'
                     InstallDir = '%LOCALAPPDATA%/Microsoft/Waza'
                 }
                 'windows-arm64' = @{
                     File = 'waza-windows-arm64.exe'
-                    Sha256 = '228da5775566f863a61f9c9d782f0b9dab2c4962ffcc7e9a400fbcc68b97bc91'
+                    Sha256 = 'aa0ee85296cdd864a57b271dd3f82933bd1238a012f2c64bd6cf18f547dc53d9'
                     BinaryName = 'waza.exe'
                     InstallDir = '%LOCALAPPDATA%/Microsoft/Waza'
                 }
                 'linux-amd64' = @{
                     File = 'waza-linux-amd64'
-                    Sha256 = '9d274f563e0f05b50d56f0223c03bdc561180ffea13662583188ecc042a9fe15'
+                    Sha256 = '9865ce51080d005e34db343bda2d63280de864a30f9a95d6c986bf026935b40f'
                     BinaryName = 'waza'
                     InstallDir = '%HOME%/.local/share/waza/bin'
                 }
                 'linux-arm64' = @{
                     File = 'waza-linux-arm64'
-                    Sha256 = 'a199b74cd39820704dadd8b0dc87234c49def7fc4746d8a1076d7a2ee7e53c95'
+                    Sha256 = 'c799144b16d1dbebb3cd065501a320517a229bf90f23a92cde19633448666647'
                     BinaryName = 'waza'
                     InstallDir = '%HOME%/.local/share/waza/bin'
                 }
                 'darwin-amd64' = @{
                     File = 'waza-darwin-amd64'
-                    Sha256 = 'ab7e45d5fd6c28ca61830ead38406359fe02607973252200e06898fac9359b3c'
+                    Sha256 = '716d6653b4d62c69cc7f5a4b272a381cd6ec7476a56fafde8dfad6d74592e66a'
                     BinaryName = 'waza'
                     InstallDir = '%HOME%/.local/share/waza/bin'
                 }
                 'darwin-arm64' = @{
                     File = 'waza-darwin-arm64'
-                    Sha256 = 'dee99f17b65f148e197e2a94302c13a467f7df83e210d9ae81884f80d25f4183'
+                    Sha256 = '4bf97aff186753b945ac16f7101ae22be791e5b4cd040dad69a3b88211c1cfe9'
                     BinaryName = 'waza'
                     InstallDir = '%HOME%/.local/share/waza/bin'
                 }
