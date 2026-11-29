@@ -55,19 +55,24 @@ function New-CiRevisionSet {
         [Parameter(Mandatory)][string]$PlanReference,
         [Parameter(Mandatory)][hashtable[]]$Repository,
         [Parameter(Mandatory)][hashtable[]]$Slice,
-        [Parameter(Mandatory)][string[]]$Verification
+        [Parameter(Mandatory)][string[]]$Verification,
+        [switch]$Resume
     )
     if (-not $Repository.Count -or -not $Slice.Count -or -not $Verification.Count -or
         @($Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
         throw 'Declare repositories, slices and combined verification before dispatch.'
     }
     $repos = foreach ($repo in $Repository) {
-        if ($repo.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or -not $repo.Branch) {
+        if ($repo.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or -not $repo.Branch -or
+            $repo.Base -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
             throw 'Coordination requires named repositories and integration branches.'
         }
+        $expected = if ($Resume) { Read-CiGit $repo.Root @('rev-parse', 'HEAD') } else { $repo.Base }
+        $root = Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $expected
+        Read-CiGit $root @('merge-base', '--is-ancestor', $repo.Base, $expected) | Out-Null
         [pscustomobject]@{
             Id = $repo.Id
-            Root = Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $repo.Base
+            Root = $root
             Branch = $repo.Branch
             Base = $repo.Base
         }
@@ -87,7 +92,7 @@ function New-CiRevisionSet {
         }
         Assert-CiWritePath -Path $item.WritePath
         $steps = @($metadata.Steps | Where-Object Id -CEQ $item.StepId)
-        if ($steps.Count -ne 1 -or $steps[0].Role -eq 'human' -or $steps[0].Status -eq 'x') {
+        if ($steps.Count -ne 1 -or $steps[0].Role -eq 'human' -or ($steps[0].Status -eq 'x' -and -not $Resume)) {
             throw 'Slice must name an unfinished AI step in the owner plan.'
         }
         [pscustomobject]@{
@@ -128,18 +133,21 @@ function New-CiRevisionSet {
         Owner = $Owner; PlanId = $baseline.PlanId
         CriteriaCommit = $baseline.BaselineCommit; Marker = $baseline.Marker
         Repositories = @($repos); Slices = @($slices)
-        Verification = @($Verification); Accepted = @()
+        Verification = @($Verification); Accepted = @(); ActiveSlices = @()
+        RequiresJournalReconciliation = [bool]$Resume
     }
 }
 
 function Get-CiReadySlice {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$RevisionSet, [string[]]$ActiveSlice = @())
+    if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before redispatch.' }
     Assert-CiCriteria $RevisionSet
     if (@($ActiveSlice | Select-Object -Unique).Count -ne $ActiveSlice.Count -or
         @($ActiveSlice | Where-Object { $_ -cnotin $RevisionSet.Slices.Id }).Count) {
         throw 'Active slices must be unique declared identities.'
     }
+    $ActiveSlice = @(@($ActiveSlice) + @($RevisionSet.ActiveSlices) | Select-Object -Unique)
     $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
     $selected = @($RevisionSet.Slices | Where-Object Id -CIn $ActiveSlice)
     foreach ($slice in $RevisionSet.Slices) {
@@ -166,8 +174,10 @@ function Test-CiSliceResult {
         [Parameter(Mandatory)][object]$RevisionSet,
         [Parameter(Mandatory)][string]$SliceId,
         [Parameter(Mandatory)][string]$WorkerRoot,
-        [Parameter(Mandatory)][string]$ExpectedIntegrationCommit
+        [Parameter(Mandatory)][string]$ExpectedIntegrationCommit,
+        [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ExpectedStartCommit
     )
+    if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before result acceptance.' }
     $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $SliceId)
     $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
     if ($slice.Count -ne 1 -or $SliceId -cin $accepted -or
@@ -177,11 +187,19 @@ function Test-CiSliceResult {
     $slice = $slice[0]
     $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $slice.Repo)[0]
     if ($repo.Id -cne $RevisionSet.Owner) { Assert-CiCriteria $RevisionSet }
+    $start = if ($ExpectedStartCommit) { $ExpectedStartCommit } else { $repo.Base }
     Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $ExpectedIntegrationCommit | Out-Null
     $head = Read-CiGit $WorkerRoot @('rev-parse', 'HEAD')
     $worker = Assert-CiCheckout -Root $WorkerRoot -Commit $head
     if ($worker -cin $RevisionSet.Repositories.Root) { throw 'Worker must use a distinct checkout.' }
-    Read-CiGit $worker @('merge-base', '--is-ancestor', $repo.Base, $head) | Out-Null
+    Read-CiGit $worker @('merge-base', '--is-ancestor', $start, $head) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $repo.Base, $start) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $start, $ExpectedIntegrationCommit) | Out-Null
+    foreach ($dependency in @($RevisionSet.Accepted | Where-Object {
+        $_.SliceId -cin $slice.Dependencies -and $_.Repo -ceq $repo.Id
+    })) {
+        Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $dependency.ResultCommit, $start) | Out-Null
+    }
     Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $repo.Base, $ExpectedIntegrationCommit) | Out-Null
     if ((Read-CiGit $worker @('rev-parse', "$($repo.Base)^{tree}")) -cne
         (Read-CiGit $repo.Root @('rev-parse', "$($repo.Base)^{tree}"))) {
@@ -189,14 +207,14 @@ function Test-CiSliceResult {
     }
     if ($repo.Id -ceq $RevisionSet.Owner) {
         & (Join-Path $PSScriptRoot 'Test-AppCiWorkerResult.ps1') -IntegrationRoot $repo.Root `
-            -WorkerRoot $worker -PlanReference $RevisionSet.PlanId -ExpectedStartCommit $repo.Base `
+            -WorkerRoot $worker -PlanReference $RevisionSet.PlanId -ExpectedStartCommit $start `
             -StepId $slice.StepId -WritePath $slice.WritePath `
             -ExpectedCriteriaCommit $RevisionSet.CriteriaCommit `
             -ExpectedIntegrationCommit $ExpectedIntegrationCommit | Out-Null
     }
     else {
         $allowed = @($slice.WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
-        $changed = Read-CiGit $worker @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $repo.Base, $head)
+        $changed = Read-CiGit $worker @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $start, $head)
         if (-not $changed) { throw 'Foreign slice produced no source change.' }
         foreach ($path in $changed.Split("`n")) {
             if (-not @($allowed | Where-Object {
@@ -205,9 +223,11 @@ function Test-CiSliceResult {
                 throw 'Foreign slice changed undeclared scope or copied plan authority.'
             }
         }
+        Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $ExpectedIntegrationCommit | Out-Null
+        Assert-CiCheckout -Root $worker -Commit $head | Out-Null
     }
     [pscustomobject]@{
-        SliceId = $slice.Id; Repo = $repo.Id; StartCommit = $repo.Base
+        SliceId = $slice.Id; Repo = $repo.Id; StartCommit = $start
         ResultCommit = $head; IntegrationCommit = $ExpectedIntegrationCommit
     }
 }
@@ -217,6 +237,11 @@ function Add-CiAcceptedSlice {
     param([Parameter(Mandatory)][object]$RevisionSet, [Parameter(Mandatory)][object]$Result,
         [Parameter(Mandatory)][string]$IntegrationCommit)
     Assert-CiCriteria $RevisionSet
+    foreach ($commit in @($Result.StartCommit, $Result.ResultCommit, $Result.IntegrationCommit)) {
+        if ($commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+            throw 'Slice result requires exact full commit identities.'
+        }
+    }
     $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $Result.SliceId)
     if ($slice.Count -ne 1 -or $slice[0].Repo -cne $Result.Repo) { throw 'Undeclared slice result.' }
     $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $Result.Repo)[0]
@@ -228,10 +253,12 @@ function Add-CiAcceptedSlice {
         if ($prior[0].ResultCommit -cne $Result.ResultCommit) { throw 'Accepted slice revision changed.' }
         return
     }
-    if ($Result.StartCommit -cne $repo.Base -or
-        @($slice[0].Dependencies | Where-Object { $_ -cnotin @($RevisionSet.Accepted | ForEach-Object SliceId) }).Count) {
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $repo.Base, $Result.StartCommit) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $Result.StartCommit, $Result.ResultCommit) | Out-Null
+    if (@($slice[0].Dependencies | Where-Object { $_ -cnotin @($RevisionSet.Accepted | ForEach-Object SliceId) }).Count) {
         throw 'Slice result has a wrong base or missing accepted dependency.'
     }
+    Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $IntegrationCommit | Out-Null
     $RevisionSet.Accepted += [pscustomobject]@{
         SliceId = $Result.SliceId; Repo = $Result.Repo; StartCommit = $Result.StartCommit
         ResultCommit = $Result.ResultCommit; IntegrationCommit = $IntegrationCommit

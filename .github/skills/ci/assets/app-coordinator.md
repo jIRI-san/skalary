@@ -16,7 +16,8 @@ In unattended mode exhaust admitted AI work, but never authorize human steps. Do
 retained launcher settings or user config.
 
 Inspect the current session, integration branch/full HEAD, worktree cleanliness and existing child
-activity. Record identities and assignments in native conversation context, not a new journal.
+activity. Record portable identities and assignments in the run journal described below; native
+conversation history is observation context, not recovery authority.
 If ownership is ambiguous, stop with `42`; do not start another writer. One parent owns all
 integration writes. Declare exact step, base, write paths and focused/combined checks before dispatch.
 `Get-PlanExecutionWave -Metadata <current> -WriteScope <step-to-paths> -ActiveStep <known-ids>`
@@ -137,6 +138,8 @@ to select unaccepted, dependency-ready disjoint writers. Dispatch each slice int
 project and integration branch, with its exact base and the same native source binding. An undeclared
 repo, missing project/access, ambiguous writer or required authority stops; no extra grants are inferred.
 `Test-CiSliceResult` takes the set, slice ID, owned worker root and exact current integration commit.
+For a dependent dispatched after earlier integration, also bind `-ExpectedStartCommit` to its actual
+full dispatch head (an ancestor of current integration, descended from the declared repo base).
 It reuses `Test-AppCiWorkerResult` for owner slices; foreign slices prove ancestry, clean identities
 and declared source scope without a local copy of the owner plan. Workers do not mark foreign criteria.
 
@@ -153,6 +156,57 @@ evidence. The barrier refuses missing/extra repos, stale heads, missing results 
 Movement requires explicit current heads, ancestry/interface/scope revalidation and a fresh combined
 check; a passed old set is never portable approval. Recheck heads after the callback. This is one
 integration check over all results, not an atomic cross-repo or remote merge.
+
+### Portable coordination journal
+
+Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. Collect **current actual** identity with
+`Get-CiRuntimeIdentity -Runtime app|container|sandbox -HostVersion <observed-host-version>
+-CliPath <actual-cli-executable> -NativeRoot <admitted-snapshot-root>
+-NativePublisher <publisher> -NativeRevision <full-sha> -NativeCompanions <declared-set>`.
+For Docker supply `-DockerImageId <observed-sha256-id>`, never a mutable tag. Use the actual serving
+app build for app host identity, and the executable loaded by the execution owner, not a PATH guess
+or wrapper alone. The getter reads the CLI version/hash and read-only native payload digest, not
+personal installs. Fixtures with substitute executables are development checks, not qualification.
+
+Call `Open-CiCoordinationJournal -RevisionSet <declared-set> -RunId <stable-run-id>
+-WriterId <sole-coordinator-id> -Identity <current-identity>` before first dispatch.
+It creates one plan-local `assets/coordination-<run-id>.jsonl`, with portable ordered repo/base/branch,
+slice/dependency/scope, criteria and executable refs, not roots or plan contents.
+Only the coordinator writes it. Check criteria before each mutation and commit journal-only progress
+between worker intervals, before operations requiring clean Git; capture actual new dispatch heads.
+No worker journal writer, service, session export or source payload is needed.
+
+Use `Add-CiJournalEvent` at dispatch, dependency/shared-writer waits, redirection, decision, interrupted
+observation, restart/refusal, review, combined verification and terminal success/failure.
+Supply stable `EventId`, `Kind`, `Outcome`, a short metadata-only `Reason`, optional declared `SliceId`
+and ordered `Reference` entries (`Kind`, `Repo` for commits, `Value`). Reference confined plan-local
+artifacts, actual commits/session IDs and the existing usage ledger; absent usage stays absent, never
+guessed cost. Do not pass prompts, transcripts, code, credentials or sensitive source paths.
+Withheld text/refs and unavailable artifacts are explicit. Record why a wait/redirection/decision
+occurred and its evidence pointers; decision entries never replace protected criteria or human approval.
+
+Use `Add-CiJournalIntegration -Journal <handle> -Result <live-checked-result>
+-IntegrationCommit <exact-integrated-head> -EventId <stable-id> -EvidenceReference <current-ref-list>`
+instead of the unjournaled `Add-CiAcceptedSlice` call above. This records dispatch/result/integration
+commits after the real acceptance path. A journal record is not current test/review authority.
+After `Test-CiRevisionSet`, record verification against its exact ordered heads; record a failed
+barrier as failure/waiting, never as a completed dependent or successful run.
+
+On restart recollect executable identity first. Call `Resume-CiCoordinationJournal -OwnerRoot <root>
+-PlanReference <id> -RunId <same-id> -WriterId <same-owner> -Identity <fresh-identity>
+-RepositoryRoot <exact-repo-id-to-owned-root-map>`. It reconstructs declarations without session
+history, checks current criteria/branches/ancestry/scope and reuses accepted revisions. It requires
+fresh interface inspection, focused/combined evidence and live review before further acceptance.
+Changed CLI/native bytes/revisions/image or writer, missing evidence, malformed/interrupted tail,
+unknown roots or incompatible Git state stops before redispatch. Preserve the damaged tail for
+operator repair; no automatic truncation/reset or alternate image/host.
+
+Outstanding dispatches remain active after interruption, excluding them from readiness. Reconcile
+their known native session/result with authoritative app/runtime observations before a `refused`
+event clears an assignment for a new attempt; a timeout, idle state or missing message alone cannot.
+Use a new attempt/event ID after an observed refusal, not a changed payload under an old ID.
+Exclusive file access serializes appends; identical event redelivery is idempotent, conflicting
+redelivery stops. The journal is metadata/history, not transferable execution or review authority.
 
 Use declared dependencies, human gates, writer conflicts and current evidence, not phase order.
 An independent later-phase step may run during an earlier human wait; its dependent cutover cannot.

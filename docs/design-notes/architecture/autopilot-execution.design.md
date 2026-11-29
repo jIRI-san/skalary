@@ -56,6 +56,25 @@ accepted work, not a successful barrier. Interface semantics remain protected by
 and coordinator inspection, not an extra checksum/approval framework. Repo integration stays serial
 and separate from remote publication. Two-repo tests are development evidence, not live qualification.
 
+`CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
+The portable header carries criteria and ordered repo/base/branch/slice/interface/check declarations,
+actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
+and exact Docker image ID where applicable. It omits local roots. One coordinator owns stable
+run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
+Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
+withheld/missing refs explain dispatch, waits, redirects, decisions, reviews and terminal failures.
+No source, prompts, transcripts, credentials, guessed cost or duplicate approval authority.
+
+The journal integration wrapper calls the real acceptance helper before recording exact
+dispatch/result/integration refs. Journal-only progress is committed between worker intervals so
+Git acceptance stays clean. Dependent dispatch binds its actual current start, not the original
+repo base. Restart uses only the journal plus an explicit root map and newly collected runtime
+identity: revalidate criteria, branches, ancestry, declared source/checklist scope and accepted
+commits, then require fresh interface/evidence/review checks. Outstanding dispatches stay active
+until authoritative session/result reconciliation records a refusal or integration; interruption
+does not permit duplicate work. Changed runtime/native/image/writer, incomplete evidence or a
+partial JSONL tail stops without resetting/truncating or switching runtimes.
+
 Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
 same-phase and earlier-phase prerequisites remain visible to canonical admission.
@@ -100,6 +119,12 @@ are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live
 not passed. The deferral does not establish runtime support or relax future rollout checks.
 
 ## Dubious decisions
+
+The journal trusts the single coordinator's short metadata summaries and observed host/image
+identity. File exclusivity is append serialization, not a multi-process ownership/security service;
+it cannot prevent a trusted caller impersonating the same writer ID. Existing physical plan-file
+guards precede append opens; no new native interop or transactional remote log is introduced.
+Journal records remain advisory and never restore a live review verdict.
 
 Isolated app lifecycle workers trust the coordinator's live clean-review admission; they do not
 receive an independent review object. This trusted single-operator tradeoff avoids cross-process

@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-29T13:02:36.3728566Z",
+  "generatedAt": "2026-11-29T13:29:18.0292449Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -441,7 +441,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "dee6d14803b890d2d862e95922b2fde84dc5669bda6f72ffceac6d48d0b5ea7a",
+          "sha256": "0fa630d5f03811cfa0ed1bbf4771f3019c12512195246044913f1c274cae73db",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -456,8 +456,13 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "d23ef4b03d0694d0b68d2f6b532965806747b5a1d52579f486dd121a9b91fc13",
+          "sha256": "5a05ba7d904f5196d003117ab4f94142f0ff53bc2b2f693e362dae2fde06c8ab",
           "src": "skills/ci/scripts/CiCoordination.psm1"
+        },
+        {
+          "dest": "skills/ci/scripts/CoordinationJournal.psm1",
+          "sha256": "233d4775d96bb8707c3c8a1abb6c2e5d8ee24d3b38b720e5e8b92645b4191baf",
+          "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
           "dest": "skills/ci/scripts/DirectWorkflow.psm1",
@@ -508,7 +513,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.140"
+      "version": "1.0.144"
     },
     {
       "author": "jIRI-san",

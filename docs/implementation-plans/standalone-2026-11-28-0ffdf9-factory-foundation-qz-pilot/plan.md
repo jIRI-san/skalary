@@ -73,7 +73,7 @@
   **Stop/escalate when:** an undeclared repo, authority, interface change or missing integration check is needed.
 
   </details>
-- [ ] 4.2 Record coordination events without duplicating plan contents (REQ-8, RISK-5) [after: 3.2] `M`
+- [x] 4.2 Record coordination events without duplicating plan contents (REQ-8, RISK-5) [after: 3.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a portable journal explains dispatch, dependency waits, redirections, decisions, integration, review and terminal outcomes for success or failure.

@@ -75,6 +75,12 @@ globs:
   those exact commits instead of repeating them. Integration is serial per branch, not an atomic
   remote merge. Whole-container ownership remains a later slice; native dispatch is separate from
   review/escalation budgets.
+- A run has one portable consumer-local coordination journal writer. Stable ordered event identities
+  record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
+  Restart verifies current executable/native/image identity, criteria and Git scope/ancestry before
+  reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
+  Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
+  or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
 - Workers, reviews and retained direct work use zero delegates by default. One combined delegate is normal only for a concrete
   unresolved concern, and every call, retry, and replacement counts toward a three-call ceiling; a
   fourth requires a new operator decision. Observable background work gets two progress checks, one
