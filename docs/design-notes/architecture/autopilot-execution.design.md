@@ -180,6 +180,13 @@ this observed invocation, not a reusable review receipt.
 After successful lifecycle validation the parent reopens the archived journal, commits its
 terminal-success refs as metadata, then validates the final clean result without another CR.
 The shell records stopped/interrupted refs and retains a separate exact usage file per invocation.
+Lifecycle verification reads source/final blob identities in bulk and one tree per intermediate
+commit, reusing the final tree within that check. Every protected asset must occur exactly once at
+its active or archived path with its original blob identity at every stage; later restoration does
+not excuse an earlier change. Only journal/usage metadata retain their existing exemptions.
+Clean branch/HEAD/dirty state comes from one porcelain-v2 Git snapshot. Missing or stale review
+metadata and missing terminal-success authority are refused before expensive completion checks;
+every successful return still passes current criteria, evidence, source and lifecycle validation.
 
 Nonzero stops preserve container filesystem, bundles, journal, transcript and exact usage.
 `42` means operator action, `43` offline rebundle, `143` interruption; other failures stay nonzero.
@@ -208,7 +215,10 @@ CLI session or live review authority.
 No automatic staging/push, image rebuild, host consumer restore or unqualified retry occurs.
 Lost terminal authority stops without journal reconstruction or automatic review repetition.
 Focused `CiContainer.SingleRunReview` and split `CiContainer.Transport*` fixtures are development
-evidence, not Docker qualification. Transport fixtures invoke the real native launcher using disposable
+evidence. The lifecycle fixture seeds learning and the archive move as real Git commits, maps its
+already-admitted journal after that move, and invokes every production acceptance/refusal check;
+writer-specific admission stays in its own tests. Protected filenames with spaces are included.
+They are not Docker qualification. Transport fixtures invoke the real native launcher using disposable
 Git roots and a scoped fake Docker command; no consumer command or live Docker runs on the host.
 
 ### Dubious decisions

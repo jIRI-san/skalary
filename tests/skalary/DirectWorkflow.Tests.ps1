@@ -362,6 +362,29 @@ Describe 'Dormant direct workflow core' {
         } | Should -Throw '*Confirmed intent differs from Git-filtered baseline*'
     }
 
+    It 'refuses unmerged criteria even when the checkout retains baseline bytes' {
+        $fixture = New-DirectWorkflowFixture -Id 'a1c115'
+        $path = [IO.Path]::GetRelativePath($fixture.Root,
+            (Join-Path $fixture.AssetsDir 'intent.md')).Replace('\', '/')
+        $blob = Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('rev-parse', ":$path")
+        $records = @("0 $('0' * 40)`t$path", "100644 $blob 1`t$path",
+            "100644 $blob 2`t$path", "100644 $blob 3`t$path")
+        $start = [Diagnostics.ProcessStartInfo]::new((Get-Command git -CommandType Application)[0].Source)
+        $start.RedirectStandardInput = $true
+        foreach ($arg in @('-C', $fixture.Root, 'update-index', '--index-info')) { $start.ArgumentList.Add($arg) }
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            $process.StandardInput.Write(($records -join "`n") + "`n")
+            $process.StandardInput.Close()
+            $process.WaitForExit()
+            $process.ExitCode | Should -Be 0
+        }
+        finally { $process.Dispose() }
+        @(Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('ls-files', '--unmerged')).Count | Should -Be 3
+        { Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference } |
+            Should -Throw '*invalid or unmerged Git blob*'
+    }
+
     It 'refuses a staged confirmation marker hidden behind baseline checkout bytes' {
         $fixture = New-DirectWorkflowFixture -Id 'a1c106'
         $baseline = [System.IO.File]::ReadAllBytes($fixture.PlanPath)

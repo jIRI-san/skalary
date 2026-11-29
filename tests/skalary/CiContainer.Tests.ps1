@@ -6,8 +6,9 @@ Describe 'Whole-container CI development evidence' {
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         Import-Module (Join-Path $script:repo 'scripts\skalary\CiContainer.psm1') -Force -DisableNameChecking
-        Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -Force -DisableNameChecking
-        Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\PlanState.psm1') -DisableNameChecking
         $script:gitExecutable = (Get-Command git -CommandType Application)[0].Source
         function Invoke-FixtureGit([string]$Root, [string[]]$Argument) {
             $output = @(& $script:gitExecutable -c core.fsmonitor=false -C $Root @Argument 2>&1)
@@ -88,6 +89,7 @@ flowchart TD
         Set-Content (Join-Path $assets 'requirements.md') "# Requirements`n`n| ID | Requirement | Acceptance Criteria | Phases/Steps |`n|---|---|---|---|`n| REQ-1 | Source | current source | 1.1, 2.1 |"
         Set-Content (Join-Path $assets 'risks.md') "# Risks`n`n| ID | Risk | Likelihood | Impact | Mitigation | Steps |`n|---|---|---|---|---|---|`n| RISK-1 | Drift | Low | Low | Check source | 1.1, 2.1 |"
         Set-Content (Join-Path $assets 'decisions.md') "# Decisions`n`n- No publication."
+        Set-Content (Join-Path $assets 'extra notes.md') 'Protected asset with a space in its path.'
         Set-Content (Join-Path $hostRoot '.gitattributes') '* text=auto eol=lf'
         Set-Content (Join-Path $hostRoot 'version.txt') 'v1'
         Invoke-FixtureGit $hostRoot @('init', '-q', '--initial-branch=main') | Out-Null
@@ -109,9 +111,8 @@ flowchart TD
         $hostSet = New-CiRevisionSet -Owner owner -PlanReference abc123 `
             -Repository @(@{ Id = 'owner'; Root = $hostRoot; Branch = 'main'; Base = $base }) `
             -Slice $slices -Verification 'source v2'
-        $set = New-CiRevisionSet -Owner owner -PlanReference abc123 `
-            -Repository @(@{ Id = 'owner'; Root = $workerRoot; Branch = 'main'; Base = $base }) `
-            -Slice $slices -Verification 'source v2'
+        $set = Copy-Object $hostSet
+        $set.Repositories[0].Root = $workerRoot
         $identity = Identity
         $run = Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity -RequestedScope version.txt
         Commit $workerRoot | Out-Null
@@ -146,16 +147,31 @@ flowchart TD
         { New-CiContainerReviewBinding $run -ActiveReviewResult $stale -Verify $check } | Should -Throw '*every exact source*'
         { New-CiContainerReviewBinding $run -ActiveReviewResult $review -Verify { $false } } | Should -Throw '*verification failed*'
         $binding = New-CiContainerReviewBinding $run -ActiveReviewResult $review -Verify $check
-        & (Join-Path $script:repo 'scripts\skalary\Write-RecentLearning.ps1') `
-            -RepoRoot $workerRoot -PlanReference abc123 -SourceCommit $source | Out-Null
+        $feedback = Join-Path $workerRoot 'docs\feedback'
+        New-Item -ItemType Directory $feedback | Out-Null
+        Set-Content (Join-Path $feedback 'recent-learning.md') @"
+# Recent learning
+
+Source plan: ``abc123 fixture``
+Source commit: ``$source``
+
+## Lessons
+
+None.
+"@
         Commit $workerRoot | Out-Null
         { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
             -RequestedScope version.txt -Resume } | Should -Throw '*lost live terminal authority*'
-        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $workerRoot -Plan abc123 | Out-Null
+        $archiveRoot = Join-Path $workerRoot 'docs\implementation-plans\archived'
+        New-Item -ItemType Directory $archiveRoot | Out-Null
+        Move-Item -LiteralPath (Split-Path $workerPlan -Parent) -Destination $archiveRoot
         Commit $workerRoot | Out-Null
         { Complete-CiContainerRun $run -Binding $binding -AttemptId attempt-1 -Verify $check } |
             Should -Throw '*missing one committed terminal-success*'
-        $archivedJournal = Open-CiCoordinationJournal $set -RunId run-1 -WriterId parent -Identity $identity -Resume
+        $archivedJournal = $run.Journal
+        $archivedPlan = Join-Path $archiveRoot $folder
+        $archivedJournal.Path = Join-Path $archivedPlan 'assets\coordination-run-1.jsonl'
+        $archivedJournal.Context = New-PlanConfinementContext -PlanDir $archivedPlan -RepoRoot $workerRoot
         Add-CiJournalEvent $archivedJournal -EventId terminal-result -Kind terminal -Outcome success `
             -Reason 'Complete source and lifecycle verified.' `
             -Reference @(@{ Kind = 'commit'; Repo = 'owner'; Value = $source }) | Out-Null
@@ -231,14 +247,9 @@ flowchart TD
         { Assert-CiContainerCapabilities $grant -Token different -Identity $identity } | Should -Throw '*qualification*'
         $denied = Copy-Object $grant
         $denied.Publisher = $true
-        $launch = (Join-Path $script:repo 'plugins\autopilot\scripts\launch-ci-container.ps1').Replace("'", "''")
-        $root = $script:repo.Replace("'", "''")
-        $identityJson = ConvertTo-Json $identity -Compress
-        $deniedJson = ConvertTo-Json $denied -Depth 20 -Compress
-        $refusal = & pwsh -NoProfile -Command ([scriptblock]::Create(@"
-& '$launch' -NativeSource ([pscustomobject]@{Root='$root'}) -Declaration ([pscustomobject]@{Identity=('$identityJson' | ConvertFrom-Json)}) -Capabilities ('$deniedJson' | ConvertFrom-Json) -Token '$token'
-exit `$LASTEXITCODE
-"@)) 2>&1
+        $launch = Join-Path $script:repo 'plugins\autopilot\scripts\launch-ci-container.ps1'
+        $refusal = & $launch -NativeSource ([pscustomobject]@{ Root = $script:repo }) `
+            -Declaration ([pscustomobject]@{ Identity = $identity }) -Capabilities $denied -Token $token 2>&1
         $LASTEXITCODE | Should -Be 42
         $refusal -join "`n" | Should -Match 'Whole-container capability admission failed:'
         $grant.Evidence = ''
@@ -271,5 +282,27 @@ ci_container_exit_code 0 true false false
 '@ bash $entrypoint
         $LASTEXITCODE | Should -Be 0
         @($output) | Should -Be @('42', '43', '42', '143', '7', '0')
+    }
+    It 'reads a clean exact HEAD and rejects staged, untracked, wrong-branch and detached checkouts' {
+        $root = Join-Path $TestDrive 'head-snapshot'
+        New-Item -ItemType Directory $root | Out-Null
+        Invoke-FixtureGit $root @('init', '-q', '--initial-branch=main') | Out-Null
+        Invoke-FixtureGit $root @('config', 'user.name', 'Fixture') | Out-Null
+        Invoke-FixtureGit $root @('config', 'user.email', 'fixture@example.invalid') | Out-Null
+        Set-Content (Join-Path $root 'source.txt') 'source'
+        $head = Commit $root
+        $run = [pscustomobject]@{ RevisionSet = [pscustomobject]@{
+            Repositories = @([pscustomobject]@{ Id = 'owner'; Root = $root; Branch = 'main' })
+        } }
+        (Get-CiContainerHeads $run).owner | Should -BeExactly $head
+        Set-Content (Join-Path $root 'new.txt') 'untracked'
+        { Get-CiContainerHeads $run } | Should -Throw '*clean committed*'
+        Invoke-FixtureGit $root @('add', '--', 'new.txt') | Out-Null
+        { Get-CiContainerHeads $run } | Should -Throw '*clean committed*'
+        Commit $root | Out-Null
+        Invoke-FixtureGit $root @('switch', '-qc', 'other') | Out-Null
+        { Get-CiContainerHeads $run } | Should -Throw '*declared branches*'
+        Invoke-FixtureGit $root @('switch', '--detach', '-q') | Out-Null
+        { Get-CiContainerHeads $run } | Should -Throw '*declared branches*'
     }
 }

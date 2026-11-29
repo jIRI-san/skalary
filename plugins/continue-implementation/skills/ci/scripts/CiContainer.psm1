@@ -354,11 +354,16 @@ function Get-CiContainerHeads {
     param([Parameter(Mandatory)][object]$Run)
     $heads = @{}
     foreach ($repo in $Run.RevisionSet.Repositories) {
-        if ((Read-CiContainerGit $repo.Root @('symbolic-ref', '--short', 'HEAD')) -cne $repo.Branch -or
-            (Read-CiContainerGit $repo.Root @('status', '--porcelain', '--untracked-files=all'))) {
+        $status = (Read-CiContainerGit $repo.Root @('status', '--porcelain=v2', '--branch',
+            '--no-ahead-behind', '--untracked-files=all')).Split("`n")
+        $branch = @($status | Where-Object { $_.StartsWith('# branch.head ', [StringComparison]::Ordinal) })
+        $head = @($status | Where-Object { $_.StartsWith('# branch.oid ', [StringComparison]::Ordinal) })
+        if ($branch.Count -ne 1 -or $branch[0].Substring(14) -cne $repo.Branch -or $head.Count -ne 1 -or
+            $head[0] -cnotmatch '^# branch\.oid (?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            @($status | Where-Object { -not $_.StartsWith('# ', [StringComparison]::Ordinal) }).Count) {
             throw 'Container requires clean committed integration roots on their declared branches.'
         }
-        $heads[$repo.Id] = Read-CiContainerGit $repo.Root @('rev-parse', 'HEAD')
+        $heads[$repo.Id] = $head[0].Substring(13)
     }
     $heads
 }
@@ -368,25 +373,31 @@ function New-CiContainerReviewBinding {
     param([Parameter(Mandatory)][object]$Run,
         [Parameter(Mandatory)][AllowNull()][object]$ActiveReviewResult,
         [Parameter(Mandatory)][scriptblock]$Verify)
+    if ($null -eq $ActiveReviewResult) {
+        throw 'Container completion requires one original clean live review of the completed active source and exact scope.'
+    }
     $heads = Get-CiContainerHeads $Run
     $owner = @($Run.RevisionSet.Repositories | Where-Object Id -CEQ $Run.RevisionSet.Owner)[0]
-    $plan = Resolve-Plan -Reference $Run.RevisionSet.PlanId -RepoRoot $owner.Root
-    $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root
-    if ($plan.IsArchived -or @($metadata.Steps | Where-Object Status -NE x).Count -or
-        $null -eq $ActiveReviewResult -or
-        -not (Test-DirectReviewResult -Result $ActiveReviewResult -Kind cr `
+    if (-not (Test-DirectReviewResult -Result $ActiveReviewResult -Kind cr `
             -CurrentSource $heads[$owner.Id] -RequestedScope $Run.Scope)) {
         throw 'Container completion requires one original clean live review of the completed active source and exact scope.'
     }
-    $verified = Test-CiRevisionSet -RevisionSet $Run.RevisionSet -ExpectedHead $heads -Verify $Verify
-    if ($verified.Status -cne 'verified') { throw 'Container source set is missing accepted slices or current evidence.' }
     # The whole-plan review source is the owner head; foreign heads must be explicit in that same live object.
-    $revisions = @($verified.Revisions | Select-Object Repo, Commit)
+    $revisions = @($Run.RevisionSet.Repositories | ForEach-Object {
+        [pscustomobject]@{ Repo = $_.Id; Commit = $heads[$_.Id] }
+    })
     if ($ActiveReviewResult.PSObject.Properties.Name -cnotcontains 'Revisions' -or
         (ConvertTo-Json @($ActiveReviewResult.Revisions) -Compress) -cne
         (ConvertTo-Json $revisions -Compress)) {
         throw 'Container review does not bind every exact source revision.'
     }
+    $plan = Resolve-Plan -Reference $Run.RevisionSet.PlanId -RepoRoot $owner.Root
+    $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root
+    if ($plan.IsArchived -or @($metadata.Steps | Where-Object Status -NE x).Count) {
+        throw 'Container completion requires one original clean live review of the completed active source and exact scope.'
+    }
+    $verified = Test-CiRevisionSet -RevisionSet $Run.RevisionSet -ExpectedHead $heads -Verify $Verify
+    if ($verified.Status -cne 'verified') { throw 'Container source set is missing accepted slices or current evidence.' }
     $existing = @(Read-CiCoordinationJournal $Run.Journal | Select-Object -Skip 1 | Where-Object Kind -EQ review)
     if ($existing.Count) { throw 'Container terminal review was already bound; never repeat it.' }
     Add-CiJournalEvent $Run.Journal -EventId final-review -Kind review -Outcome success `
@@ -394,6 +405,20 @@ function New-CiContainerReviewBinding {
         -Reference @(@{ Kind = 'evidence'; Value = 'review:cr' }) | Out-Null
     [pscustomobject]@{ RunId = $Run.RunId; Identity = $Run.Identity; Scope = @($Run.Scope)
         Sources = $revisions; Review = $ActiveReviewResult; Checks = @($Run.RevisionSet.Verification) }
+}
+
+function Read-CiContainerTree {
+    param([string]$Root, [string]$Commit, [string[]]$Path)
+    $tree = [Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $output = Read-CiContainerGit $Root (@('ls-tree', '-r', '-z', $Commit, '--') + $Path)
+    foreach ($entry in $output.Split("`0")) {
+        if (-not $entry) { continue }
+        if ($entry -cnotmatch '(?s)^[0-9]{6} (?<type>blob|commit) (?<hash>[0-9a-f]{40}|[0-9a-f]{64})\t(?<path>.+)$') {
+            throw 'Container lifecycle tree has an invalid Git entry.'
+        }
+        $tree.Add($Matches.path, "$($Matches.type) $($Matches.hash)")
+    }
+    return ,$tree
 }
 
 function Assert-CiContainerLifecycle {
@@ -437,45 +462,41 @@ function Assert-CiContainerLifecycle {
             throw "Container lifecycle changed reviewed source '$path'."
         }
         # Only journal/usage metadata may change while moving the plan; all other assets remain byte-identical.
-        $files = (Read-CiContainerGit $repo.Root @('ls-tree', '-r', '--name-only', $commit, '--', $active)).Split("`n")
-        $originalBlobs = @{}
-        foreach ($file in $files) {
-            if (-not $file -or $file -ceq "$active/assets/ai-credits.json" -or
-                $file -ceq "$active/assets/coordination-$($Run.RunId).jsonl") { continue }
+        $originalTree = Read-CiContainerTree $repo.Root $commit @($active)
+        $finalTree = Read-CiContainerTree $repo.Root $Heads[$repo.Id] @($active, $archive)
+        $protectedFiles = @($originalTree.Keys | Where-Object {
+            $_ -cne "$active/assets/ai-credits.json" -and $_ -cne "$active/assets/coordination-$($Run.RunId).jsonl"
+        })
+        foreach ($file in $protectedFiles) {
+            if ($originalTree[$file] -cnotmatch '^blob ') { throw "Container reviewed plan asset '$file' is not a blob." }
             $destination = $archive + $file.Substring($active.Length)
-            $originalBlobs[$file] = Read-CiContainerGit $repo.Root @('rev-parse', "${commit}:$file")
-            if ($originalBlobs[$file] -cne
-                (Read-CiContainerGit $repo.Root @('rev-parse', "$($Heads[$repo.Id]):$destination"))) {
+            if (-not $finalTree.ContainsKey($destination) -or $originalTree[$file] -cne $finalTree[$destination]) {
                 throw "Container archive changed reviewed plan asset '$file'."
             }
         }
         $lifecycleCommits = (Read-CiContainerGit $repo.Root @('rev-list', "$commit..$($Heads[$repo.Id])")).Split("`n")
         foreach ($later in $lifecycleCommits) {
-            $tree = (Read-CiContainerGit $repo.Root @('ls-tree', '-r', $later, '--', $active, $archive)).Split("`n")
-            foreach ($file in $files) {
-                if (-not $file -or $file -ceq "$active/assets/ai-credits.json" -or
-                    $file -ceq "$active/assets/coordination-$($Run.RunId).jsonl") { continue }
+            $tree = if ($later -ceq $Heads[$repo.Id]) { $finalTree } else {
+                Read-CiContainerTree $repo.Root $later @($active, $archive)
+            }
+            foreach ($file in $protectedFiles) {
                 $destination = $archive + $file.Substring($active.Length)
-                $entries = @($tree | Where-Object {
-                    $_.EndsWith("`t$file", [StringComparison]::Ordinal) -or
-                    $_.EndsWith("`t$destination", [StringComparison]::Ordinal)
-                })
-                $original = $originalBlobs[$file]
-                if ($entries.Count -ne 1 -or $entries[0] -cnotmatch (" blob " + $original + "`t")) {
+                $entries = @($file, $destination | Where-Object { $tree.ContainsKey($_) })
+                if ($entries.Count -ne 1 -or $tree[$entries[0]] -cne $originalTree[$file]) {
                     throw "Container lifecycle changed reviewed plan asset '$file', even if later restored."
                 }
             }
         }
 
-        $after = (Read-CiContainerGit $repo.Root @('ls-tree', '-r', '--name-only', $Heads[$repo.Id], '--', $archive)).Split("`n")
+        $after = @($finalTree.Keys | Where-Object { $_.StartsWith("$archive/", [StringComparison]::Ordinal) })
         foreach ($file in $after) {
             $original = $active + $file.Substring($archive.Length)
-            if ($original -cnotin $files -and $original -cne "$active/assets/ai-credits.json" -and
+            if (-not $originalTree.ContainsKey($original) -and $original -cne "$active/assets/ai-credits.json" -and
                 $original -cne "$active/assets/coordination-$($Run.RunId).jsonl") {
                 throw 'Container archive added an unrelated post-review asset.'
             }
         }
-        if (Read-CiContainerGit $repo.Root @('ls-tree', '-r', '--name-only', $Heads[$repo.Id], '--', $active)) {
+        if (@($finalTree.Keys | Where-Object { $_.StartsWith("$active/", [StringComparison]::Ordinal) }).Count) {
             throw 'Container archive retained an active duplicate plan.'
         }
     }
@@ -549,12 +570,12 @@ function Complete-CiContainerRun {
     if (-not (Test-DirectReviewResult $Binding.Review -Kind cr -CurrentSource $ownerSource -RequestedScope $Run.Scope)) {
         throw 'Container lost its live clean review.'
     }
+    if (-not $ValidateOnly) { Assert-CiContainerTerminal $Run $Binding.Sources }
     $heads = Get-CiContainerHeads $Run
     Assert-CiContainerLifecycle $Run $Binding $heads
     $verified = Test-CiRevisionSet $Run.RevisionSet -ExpectedHead $heads -Verify $Verify
     if ($verified.Status -cne 'verified') { throw 'Container final evidence is incomplete.' }
     if ($ValidateOnly) { return [pscustomobject]@{ Status = 'validated'; Sources = $Binding.Sources } }
-    Assert-CiContainerTerminal $Run $Binding.Sources
     [pscustomobject][ordered]@{
         Schema = 'skalary/ci-container-result@1'; RunId = $Run.RunId; AttemptId = $AttemptId
         PlanId = $Run.RevisionSet.PlanId; CriteriaCommit = $Run.RevisionSet.CriteriaCommit

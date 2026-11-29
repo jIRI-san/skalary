@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-29T16:14:00.2081376Z",
+  "generatedAt": "2026-11-29T16:57:19.3893095Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -210,7 +210,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/autopilot/scripts/DirectWorkflow.psm1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.48"
+      "version": "1.3.49"
     },
     {
       "author": "jIRI-san",
@@ -408,7 +408,7 @@
         },
         {
           "dest": "skills/cr/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/cr/scripts/DirectWorkflow.psm1"
         },
         {
@@ -435,7 +435,7 @@
         "prompt",
         "review"
       ],
-      "version": "1.0.92"
+      "version": "1.0.93"
     },
     {
       "author": "jIRI-san",
@@ -476,7 +476,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiContainer.psm1",
-          "sha256": "53e76d8f33572f2723429fb24a366b6268ca531b9b8bc33d83d4a7d652e18776",
+          "sha256": "05a54e121fa1e758c882dcada210013ad1d533a27fe8a49dbac70f7523da0057",
           "src": "skills/ci/scripts/CiContainer.psm1"
         },
         {
@@ -491,7 +491,7 @@
         },
         {
           "dest": "skills/ci/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/ci/scripts/DirectWorkflow.psm1"
         },
         {
@@ -538,7 +538,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.155"
+      "version": "1.0.156"
     },
     {
       "author": "jIRI-san",
@@ -577,7 +577,7 @@
         },
         {
           "dest": "skills/cep/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/cep/scripts/DirectWorkflow.psm1"
         },
         {
@@ -652,7 +652,7 @@
         },
         {
           "dest": "skills/cip/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/cip/scripts/DirectWorkflow.psm1"
         },
         {
@@ -714,7 +714,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.122"
+      "version": "1.0.123"
     },
     {
       "author": "jIRI-san",
@@ -821,7 +821,7 @@
         },
         {
           "dest": "skills/dr/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/dr/scripts/DirectWorkflow.psm1"
         },
         {
@@ -848,7 +848,7 @@
         "design-review",
         "prompt"
       ],
-      "version": "1.0.95"
+      "version": "1.0.96"
     },
     {
       "author": "jIRI-san",
@@ -1155,7 +1155,7 @@
         },
         {
           "dest": "skills/rcs/scripts/DirectWorkflow.psm1",
-          "sha256": "15513c89a9763d6e0eab5fc40147730bdb994227cbccd2568991db7a98ccaa2a",
+          "sha256": "c203b919ea84ced8b34a9f3e0b9ee8ae90db783c086ba753a10a2edbc1e66c9b",
           "src": "skills/rcs/scripts/DirectWorkflow.psm1"
         },
         {
@@ -1205,7 +1205,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.11"
+      "version": "1.0.12"
     },
     {
       "author": "jIRI-san",
