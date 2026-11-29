@@ -158,8 +158,8 @@ flowchart TD
         foreach ($mode in @('container', 'container-autopilot')) {
             $result = Resolve-CiExecutionMode -Mode $mode -App
             $result.Mode | Should -Be 'container'
-            $result.ExitCode | Should -Be 42
-            $result.Reason | Should -Match 'unavailable until Phase 5'
+            $result.ExitCode | Should -Be 0
+            $result.Status | Should -Be 'ready'
         }
         { Resolve-CiExecutionMode -Mode sandbox-autopilot -App } | Should -Throw '*not a public /ci mode*'
         (Resolve-CiExecutionMode -Mode in-context).ExitCode | Should -Be 42

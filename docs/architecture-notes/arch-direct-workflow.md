@@ -1,7 +1,7 @@
 ---
 description: Architecture contract for direct review, evidence, criteria protection, and native orchestration.
 globs:
-  - "scripts/skalary/{DirectWorkflow,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext}.ps*1"
+  - "scripts/skalary/{DirectWorkflow,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,CiContainer,CiCoordination,CoordinationJournal}.ps*1"
   - "plugins/{code-review,design-review,create-implementation-plan,continue-implementation,autopilot}/**"
 ---
 
@@ -59,8 +59,13 @@ globs:
   reviewed source, archive is separate, and original live authority plus unchanged scope/current
   evidence gate acceptance. Missing authority/source drift stops without reconstruction or automatic
   rerun. Native and retained non-app finalization keep worker-owned review.
-- Public CI exposes in context/container only. Whole-container ownership is unavailable until its
-  later implementation; unsupported hosts/legacy bounded scope stop without host or per-phase fallback.
+- Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
+  for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
+  source-set/scope/run result without rerunning consumer payloads or review. Effective Copilot-only
+  grants cover all trusted siblings/tests; no Git/publisher/deploy authority. Unknown qualification,
+  moved base, dirty return, lost/stale review or changed runtime/image stops with recoverable work
+  and no host/per-phase fallback. Learning/archive stay separate allowed lifecycle commits until
+  the later feedback cutover. Unsupported hosts/legacy bounded scope stop without fallback.
   Retained bootstrap/repair/epic launcher calls are explicit, not extra public modes.
 - In-context CI has one integration writer and disjoint dependency-ready native worktrees with
   explicit Sol high/default and exact source/native binding. Phase numbers are checkpoints; human
@@ -76,7 +81,7 @@ globs:
   checks over the same exact repo set; only fresh passing evidence lets the parent mark its
   wholly foreign owner AI step. Commit that progress before dependent dispatch; journal refs
   never credit unchecked AI or human work. Integration is serial per branch, not an atomic
-  remote merge. Whole-container ownership remains a later slice; native dispatch is separate from
+  remote merge. Whole-container execution uses the same accepted revision set; native dispatch is separate from
   review/escalation budgets.
 - A run has one portable consumer-local coordination journal writer. Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.

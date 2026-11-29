@@ -22,7 +22,7 @@ param(
     [string]$PlanSlug,
 
     [Parameter(Mandatory)]
-    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization')]
+    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization', 'ci-plan')]
     [string]$Mode,
 
     [ValidateRange(0, 999)]
@@ -48,6 +48,10 @@ param(
 
     [string]$Run,
 
+    [object]$ContainerDeclaration,
+    [object]$ContainerCapabilities,
+    [string]$ResumeContainer,
+
     [switch]$TrustedInternalRetry,
 
     # When set, mount this host package-feed read-only at /feed and run the
@@ -58,6 +62,13 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'autopilot-dispatch.ps1')
+
+if ($Mode -ceq 'ci-plan') {
+    & (Join-Path $PSScriptRoot 'launch-ci-container.ps1') -NativeSource $NativeSource `
+        -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $Token `
+        -FeedPath $FeedPath -ResumeContainer $ResumeContainer
+    exit $LASTEXITCODE
+}
 
 $RepoRoot = git rev-parse --show-toplevel
 if ($Mode -in @('app-phase', 'app-finalization')) {

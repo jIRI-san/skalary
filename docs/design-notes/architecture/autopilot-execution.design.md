@@ -4,7 +4,7 @@ globs:
   - plugins/autopilot/**
   - plugins/continue-implementation/skills/**
   - .github/{agents/autopilot.agent.md,skills/autopilot/**,skills/ci/**}
-  - scripts/skalary/{EpicAutopilot,Invoke-EpicAutopilot,Get-PhaseExecutionState,DirectWorkflow}.ps*1
+  - scripts/skalary/{EpicAutopilot,Invoke-EpicAutopilot,Get-PhaseExecutionState,DirectWorkflow,CiContainer,CiCoordination,CoordinationJournal}.ps*1
   - .autopilot*.json
 ---
 
@@ -30,7 +30,8 @@ current phase/review/execution ownership. Real host qualification remains a huma
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
 Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`
 maps old defaults explicitly; old bounded scope requires reconciliation and unsupported hosts stop.
-Whole-container ownership is unavailable until Phase 5, with no per-phase/host escape.
+Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
+qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
 App local slice workers are fresh full native sessions/worktrees with explicit Sol/high/default/
 interactive kickoff and integration-branch/full-HEAD/native-tuple binding. One parent declares ready
@@ -134,6 +135,62 @@ it cannot prevent a trusted caller impersonating the same writer ID. Existing ph
 guards precede append opens; no new native interop or transactional remote log is introduced.
 Journal records remain advisory and never restore a live review verdict.
 
+## Whole-container CI
+
+`launch.ps1` dispatches `ci-plan` before legacy configuration, credential lookup, remote Git setup
+or offline rebundling. `launch-ci-container.ps1` uses an explicitly qualified exact image, one
+container and one CLI parent session across phases, internal native worktrees, checks and final CR.
+Source crosses as read-only Git bundles; no host checkout, home/cache or Docker socket is mounted.
+The retained bootstrap launchers are unchanged and remain available through cutover.
+
+Admission carries the original revision set, run/writer, ordered scope, qualified runtime identity,
+and original `native-source.json` root baked into the image. `Get-CiRuntimeIdentity` accepts that
+explicit path mapping only at `/opt/skalary` in container mode; publisher/revision/companions and
+read-only payload/actual executable hashes remain checked. The npm CLI link resolves to its actual
+executable for identity. Resume restarts the same retained image/container/session, not another
+phase process, newly built image or host route.
+
+An operator-qualified effective grant binds the credential hash and exact identity to observed
+Copilot access and denied Git/publisher/deploy reach. Unknown grants stop; names or successful
+login are insufficient. Its separate explicit `Tools` grant enables in-container CLI tools,
+not publication or destructive-action approval. The environment injects only `COPILOT_GITHUB_TOKEN`,
+without `GH_TOKEN`, ADO auth or legacy authenticated Git. Bundled origins are removed. The image's
+credential-free home and native task capability require live qualification at 8.1a. Siblings and
+tests share trust; prompts/worktrees do not isolate them from the allowed credential.
+
+Installed `CiContainer.psm1` reuses the revision-set/journal helpers. The parent integrates declared
+ready slices serially, records current evidence, leaves human gates unchecked and uses at most two
+implementation delegates plus one terminal review, including retries. Source-changing compaction
+and evidence precede the sole result-only CR. The original live object binds every reviewed repo
+head; an advisory scope digest/review journal event does not restore its authority. The event
+joins learning immediately after the reviewed owner source; archive is separate. Learning remains
+until the later feedback cutover, not a new dependency.
+
+Completion transport goes out of Git at `/tmp/ci-result.json` only after live review, clean heads,
+current evidence and allowed lifecycle checks. The blocking host invocation verifies original
+attempt/run/identity/base/scope, exact returned source/results, unchanged human/checklist authority,
+declared writes and separate learning/archive. It disables global Git filters/hooks during returned
+checkout and executes no consumer tests/review. Post-review foreign changes, source writes, changed
+plan assets, dirty returns and missing/stale live review are refused. The JSON is transport from
+this observed invocation, not a reusable review receipt.
+
+After successful lifecycle validation the parent reopens the archived journal, commits its
+terminal-success refs as metadata, then validates the final clean result without another CR.
+The shell records stopped/interrupted refs and retains a separate exact usage file per invocation.
+
+Nonzero stops preserve container filesystem, bundles, journal, transcript and exact usage.
+`42` means operator action, `43` offline rebundle, `143` interruption; other failures stay nonzero.
+No automatic staging/push, image rebuild, host consumer restore or unqualified retry occurs.
+Lost terminal authority stops without journal reconstruction or automatic review repetition.
+Focused `CiContainer.SingleRunReview` fixtures are development evidence, not Docker qualification.
+
+### Dubious decisions
+
+Effective capability qualification is a trusted operator observation, not a general credential
+scanner. The host trusts the mutually trusted container parent's live result transport; a sibling
+could forge it. Binding identity/source/scope and refusing stale transport protects accidental drift,
+not malicious same-container actors. This avoids a signing service or separate security principal.
+
 Isolated app lifecycle workers trust the coordinator's live clean-review admission; they do not
 receive an independent review object. This trusted single-operator tradeoff avoids cross-process
 review payload machinery. Exact source, immediate learning ancestry and current scope/evidence still
@@ -143,7 +200,7 @@ gate acceptance. Interrupted/lost authority blocks instead of inventing a reusab
 
 Retained low-level callers select a runtime and bounded target explicitly; ordinary `/ci` no longer
 offers those host/Sandbox/extent choices. The autopilot skill routes in-context ownership to the app,
-refuses unavailable whole-container ownership and preserves explicitly admitted bootstrap/epic/
+requires qualified whole-container admission and preserves explicitly admitted bootstrap/epic/
 factory calls without changing host-local configuration or claiming live qualification.
 
 The launcher retains host, container, and Windows Sandbox modes; auth, branch, offline rebundling,

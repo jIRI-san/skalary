@@ -2313,9 +2313,7 @@ function Resolve-CiExecutionMode {
         'Factory repair remains a separately authorized retained launcher call, not ordinary /ci.'
     } elseif ($Scope -and $Scope -ne 'plan') {
         "Legacy scope '$Scope' is not a public run mode. Reconcile that bounded assignment with the operator before running the whole plan."
-    } elseif ($selected -eq 'container') {
-        'Whole-container coordination is unavailable until Phase 5. Do not invoke a host or per-phase fallback.'
-    } elseif (-not $App) {
+    } elseif ($selected -eq 'in-context' -and -not $App) {
         'In-context coordination requires app-native isolated session creation, inspection and messaging. Use the app or stop; no host fallback.'
     } else { '' }
     [pscustomobject]@{

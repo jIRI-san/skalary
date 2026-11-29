@@ -85,7 +85,7 @@
 
 ## Phase 5: Run an entire plan and its final review in one container
 
-- [ ] 5.1 Move execution and review ownership inside the Docker run (REQ-7, REQ-8, RISK-4) [after: 4.1, 4.2] `L`
+- [x] 5.1 Move execution and review ownership inside the Docker run (REQ-7, REQ-8, RISK-4) [after: 4.1, 4.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one in-container CLI parent drives phases, scoped children, tests and one terminal review. Host controls admission, recovery and verification of returned work.

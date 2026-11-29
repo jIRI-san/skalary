@@ -2,7 +2,8 @@
 
 This route is app-only. Retain the root skill's criteria, evidence, model, permission and completion
 guards. Native app sessions are full isolated worktrees, not subagents. The public choices are
-**In context** and **Container**; container is unavailable until Phase 5, without a host fallback.
+**In context** and **Container**; container follows the installed CI whole-container guide with
+qualified image/grants and its sole in-container review, without a host or per-phase fallback.
 Retained Docker/Sandbox targets below are explicitly admitted bootstrap/recovery calls, not public
 choices or evidence for whole-container support. Do not use new coordination to bootstrap itself.
 

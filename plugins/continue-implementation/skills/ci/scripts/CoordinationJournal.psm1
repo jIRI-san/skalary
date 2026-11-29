@@ -37,11 +37,18 @@ function Get-CiRuntimeIdentity {
         [Parameter(Mandatory)][string]$NativePublisher,
         [Parameter(Mandatory)][string]$NativeRevision,
         [Parameter(Mandatory)][string[]]$NativeCompanions,
+        [string]$MaterializedSourceRoot = '',
         [string]$DockerImageId = ''
     )
     $source = Get-Content -LiteralPath (Join-Path $NativeRoot 'native-source.json') -Raw | ConvertFrom-Json
+    $expectedRoot = if ($MaterializedSourceRoot) {
+        if ($Runtime -cne 'container' -or $NativeRoot -cne '/opt/skalary') {
+            throw 'Native source path mapping is only allowed at the fixed container image root.'
+        }
+        $MaterializedSourceRoot
+    } else { $NativeRoot }
     if ($source.Publisher -cne $NativePublisher -or $source.Revision -cne $NativeRevision -or
-        $source.Root -cne $NativeRoot -or
+        $source.Root -cne $expectedRoot -or
         ($source.Companions -join ',') -cne ($NativeCompanions -join ',')) {
         throw 'Journal native source does not match the admitted publisher/revision/companions.'
     }

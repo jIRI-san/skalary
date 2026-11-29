@@ -12,6 +12,11 @@ Skalary has no hosted container gate. The image is built when container autopilo
 operator may run the smoke command directly. Do not add comparison runners, receipts, CI adapters,
 baseline images, or image-size policy.
 
+Public whole-container CI (`ci-plan`) instead requires an already qualified exact image ID from
+the admitted native revision. It never queries latest CLI or rebuilds on resume. Qualification
+includes the credential-free image/home, native task delegation and denied-action behavior;
+the retained phase/legacy launcher still owns its existing build path.
+
 ## Source of truth
 
 `plugins/autopilot/devcontainer/toolchain.tsv` is the only additional-tool inventory. Each

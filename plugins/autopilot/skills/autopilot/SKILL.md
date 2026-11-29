@@ -13,7 +13,8 @@ Bind `<autopilot-root>` to this native plugin's root, two directories above the 
 including Docker; no consumer copy, authoring-root fallback or dependency solver is used.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
-container stops with `42` until the whole-container owner exists in Phase 5. Do not present another
+container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
+execution and the sole terminal review inside one CLI parent. Missing qualification stops with `42`. Do not present another
 menu or invoke a host/per-phase fallback. Explicit legacy worker/epic/factory calls retain their
 launcher, auth, offline-package, branch and exit-code contracts; they are not public `/ci` choices.
 Before a retained launch, require `/ci` to have passed

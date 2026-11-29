@@ -16,7 +16,7 @@ param(
     [string]$PlanSlug,
 
     [Parameter(Mandatory)]
-    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization')]
+    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization', 'ci-plan')]
     [string]$Mode,
 
     [ValidateRange(0, 999)]
@@ -38,6 +38,11 @@ param(
     [Parameter(Mandatory)][string]$NativePublisher,
     [Parameter(Mandatory)][string]$NativeRevision,
     [Parameter(Mandatory)][string]$NativeCompanions,
+
+    [object]$ContainerDeclaration,
+    [object]$ContainerCapabilities,
+    [string]$ContainerToken,
+    [string]$ResumeContainer,
 
     [switch]$FactoryRepair,
 
@@ -64,7 +69,7 @@ try {
 $AutopilotRoot = Join-Path $NativeSource.Root 'plugins/autopilot'
 $ScriptDir = Join-Path $AutopilotRoot 'scripts'
 Import-Module (Join-Path $AutopilotRoot 'skills/autopilot/scripts/DirectWorkflow.psm1') -Force -DisableNameChecking
-Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanSlug | Out-Null
+$initialBaseline = Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanSlug
 
 # --- Validate slug ---
 if ($PlanSlug -notmatch '^[a-z0-9-]+$') {
@@ -115,6 +120,23 @@ if (-not (Test-Path (Join-Path $PlanFolder 'plan.md'))) {
     exit 1
 }
 $PlanPath = Join-Path $PlanFolder 'plan.md'
+
+if ($Mode -ceq 'ci-plan') {
+    if ($Runtime -cne 'container' -or $FactoryRepair -or $PSBoundParameters.ContainsKey('Phase') -or
+        $WorkerBranch -or $ExpectedPullRequestBase -or
+        $null -eq $ContainerDeclaration -or $null -eq $ContainerCapabilities -or -not $ContainerToken) {
+        Write-Error 'Whole-container CI requires an explicit qualified run and Copilot-only grant; no legacy fallback.' -ErrorAction Continue
+        exit 42
+    }
+    if ($ContainerDeclaration.RevisionSet.PlanId -cne $initialBaseline.PlanId) {
+        Write-Error 'Whole-container declaration does not match the requested plan.' -ErrorAction Continue
+        exit 42
+    }
+    & (Join-Path $ScriptDir 'launch-ci-container.ps1') -NativeSource $NativeSource `
+        -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $ContainerToken `
+        -ResumeContainer $ResumeContainer
+    exit $LASTEXITCODE
+}
 
 # --- Load and validate config ---
 $ConfigPath = Join-Path $RepoRoot '.autopilot.json'

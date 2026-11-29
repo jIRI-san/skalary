@@ -33,7 +33,9 @@ param(
 
     # When set, inject offline-restore env so the entrypoint restores from the
     # read-only /feed mount instead of the network.
-    [switch]$Offline
+    [switch]$Offline,
+
+    [switch]$WholeContainer
 )
 
 Set-StrictMode -Version Latest
@@ -70,7 +72,7 @@ New-Item -ItemType File -Path $envFilePath -Force | Out-Null
 Set-Acl -Path $envFilePath -AclObject $acl
 
 # Write env vars - never log token values
-$envContent = @(
+$envContent = if ($WholeContainer) { @("COPILOT_GITHUB_TOKEN=$Token") } else { @(
     "COPILOT_GITHUB_TOKEN=$Token"
     "GH_TOKEN=$Token"
     "COPILOT_ALLOW_ALL=true"
@@ -80,16 +82,19 @@ $envContent = @(
     "COPILOT_REASONING_EFFORT=$($Config.reasoningEffort)"
     "GIT_USER_NAME=$($Config.git.name)"
     "GIT_USER_EMAIL=$($Config.git.email)"
-)
+) }
 
-if ($AdoToken) {
+if ($WholeContainer -and ($AdoToken -or $Branch -or $ExpectedStartCommit -or $ExpectedPullRequestBase -or $TrustedInternalRetry)) {
+    throw 'Whole-container environment forbids repository/publication credentials and legacy authenticated Git setup.'
+}
+if (-not $WholeContainer -and $AdoToken) {
     $envContent += "ADO_TOKEN=$AdoToken"
     if ($Config.adoOrg) { $envContent += "ADO_ORG=$($Config.adoOrg)" }
     if ($Config.adoProject) { $envContent += "ADO_PROJECT=$($Config.adoProject)" }
 }
 
 # Get repo remote URL for container clone (convert SSH to HTTPS for token auth)
-$remote = git remote get-url origin 2>$null
+$remote = if (-not $WholeContainer) { git remote get-url origin 2>$null } else { $null }
 if ($remote) {
     if ($remote -match '^git@github\.com:(.+)$') {
         $remote = "https://github.com/$($Matches[1])"

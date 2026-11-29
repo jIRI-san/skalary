@@ -48,8 +48,9 @@ Import installed `PlanState.psm1` and call `Resolve-CiExecutionMode` with the se
 default and scope, adding `-App` only for the established app client. `manual`/`host-autopilot` map explicitly to in context; `container-autopilot`
 maps to container. Legacy bounded `step`/`phase` scope stops for operator reconciliation before
 whole-plan execution; Sandbox/unknown modes stop, not silently migrate. Do not edit personal settings.
-Until the whole-container owner is implemented in Phase 5, **Container is unavailable** with `42`;
-never route it through a host or per-phase launcher. Missing app-native capabilities similarly stops
+Container loads [`./assets/container-coordinator.md`](./assets/container-coordinator.md) and uses one
+qualified-image `ci-plan` run. Missing image, credential/delegation qualification or live result stops
+with `42`; never route it through a host or per-phase launcher. Missing app-native capabilities stops
 in-context dispatch; old non-app/repair launchers remain separately callable, not public `/ci` modes.
 
 An explicit **App CI worker** or **App CI slice worker** kickoff executes only its named phase,

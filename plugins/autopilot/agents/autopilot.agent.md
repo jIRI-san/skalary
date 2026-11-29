@@ -23,6 +23,15 @@ focused evidence, report exact commits and blockers, and preserve exit `42`/`43`
 Finalization alone follows the terminal lifecycle below, without worker PR publication.
 Existing factory repair and non-app execution retain their own contracts.
 
+An explicitly admitted **whole-container CI parent** is not an App CI worker. Load the installed
+CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-run.json`; own only that declared run in
+the existing container. Native task children share its trust/credentials, use distinct worktrees
+and never integrate or publish. At most two implementation delegates and one terminal review,
+including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Docker.
+Keep the original live source-set review binding through learning/archive and emit completion only
+through installed `CiContainer.psm1`. Losing live authority stops with `42`, never reconstructs it.
+Effective Copilot-only grants are qualified for the whole container; no Git/publisher/deploy auth.
+
 An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
 distinct clean worktree, admitted native tuple and criteria baseline. Execute only its one named
 dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
