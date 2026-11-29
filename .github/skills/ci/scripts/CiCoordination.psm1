@@ -118,7 +118,7 @@ function New-CiRevisionSet {
         $step = @($metadata.Steps | Where-Object Id -CEQ $item.StepId)[0]
         foreach ($dependency in $step.After) {
             $prerequisite = @($metadata.Steps | Where-Object Id -CEQ $dependency)
-            if ($prerequisite.Count -ne 1 -or ($prerequisite[0].Status -ne 'x' -and
+            if ($prerequisite.Count -ne 1 -or ($prerequisite[0].Status -ne 'x' -and $prerequisite[0].Role -ne 'human' -and
                 -not @($slices | Where-Object { $_.StepId -ceq $dependency -and $_.Id -cin $item.Dependencies }).Count)) {
                 throw 'Slice omits an unfinished plan prerequisite.'
             }

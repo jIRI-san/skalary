@@ -43,6 +43,7 @@ param(
     [object]$ContainerCapabilities,
     [string]$ContainerToken,
     [string]$ResumeContainer,
+    [object]$ResumeDecision,
 
     [switch]$FactoryRepair,
 
@@ -134,7 +135,7 @@ if ($Mode -ceq 'ci-plan') {
     }
     & (Join-Path $ScriptDir 'launch-ci-container.ps1') -NativeSource $NativeSource `
         -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $ContainerToken `
-        -ResumeContainer $ResumeContainer
+        -ResumeContainer $ResumeContainer -ResumeDecision $ResumeDecision
     exit $LASTEXITCODE
 }
 

@@ -51,6 +51,7 @@ param(
     [object]$ContainerDeclaration,
     [object]$ContainerCapabilities,
     [string]$ResumeContainer,
+    [object]$ResumeDecision,
 
     [switch]$TrustedInternalRetry,
 
@@ -66,7 +67,7 @@ $ErrorActionPreference = 'Stop'
 if ($Mode -ceq 'ci-plan') {
     & (Join-Path $PSScriptRoot 'launch-ci-container.ps1') -NativeSource $NativeSource `
         -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $Token `
-        -FeedPath $FeedPath -ResumeContainer $ResumeContainer
+        -FeedPath $FeedPath -ResumeContainer $ResumeContainer -ResumeDecision $ResumeDecision
     exit $LASTEXITCODE
 }
 

@@ -140,7 +140,10 @@ Journal records remain advisory and never restore a live review verdict.
 `launch.ps1` dispatches `ci-plan` before legacy configuration, credential lookup, remote Git setup
 or offline rebundling. `launch-ci-container.ps1` uses an explicitly qualified exact image, one
 container and one CLI parent session across phases, internal native worktrees, checks and final CR.
-Source crosses as read-only Git bundles; no host checkout, home/cache or Docker socket is mounted.
+Source crosses as read-only Git bundles advertising only each admitted integration branch at its
+original base and necessary ancestry; unrelated branches/tags/stash/remote refs are excluded.
+Recovery adds only this run's `skalary-ci-<run-id>-*` branches and `refs/skalary/ci/<run-id>/` refs.
+Native plugin-source materialization remains separate. No host checkout, home/cache or Docker socket is mounted.
 The retained bootstrap launchers are unchanged and remain available through cutover.
 
 Admission carries the original revision set, run/writer, ordered scope, qualified runtime identity,
@@ -180,9 +183,28 @@ The shell records stopped/interrupted refs and retains a separate exact usage fi
 
 Nonzero stops preserve container filesystem, bundles, journal, transcript and exact usage.
 `42` means operator action, `43` offline rebundle, `143` interruption; other failures stay nonzero.
+Before returning, the launcher copies committed progress, bounded journal/blocker refs and available
+usage to a host recovery directory. Native validation binds the packet to run/attempt/identity/bases
+and exact bundle/usage hashes; `Accepted=false` explicitly separates recovery from approval.
+Dirty product work and transcripts remain in the retained container. Export failure returns `70`
+with the original exit; missing journal/blocker is reported and cannot admit a response.
+
+Resume requires the same retained container plus `ResumeDecision`: exact blocker event, bounded reason
+and optional explicit human-only host approval SHA/package feed. The launcher binds the response to the
+current stopped packet digest and attempt before copying it; native preparation verifies exact heads
+before applying it. A linear host commit chain may advance only existing human checklist marks in
+`plan.md`, never AI progress, source or criteria. Native relay preserves completed AI marks and commits
+only human/journal metadata, then restores actual accepted slices through ordinary journal reconciliation.
+Original bases stay immutable; explicit approval authority is carried on every later resume and final
+acceptance. Arbitrary new heads or criteria changes stay stopped for normal reconfirmation.
+Supplied feeds are copied out of tree without host restore or image replacement. Missing retained
+container is explicit `42`, not a fresh run or success; committed recovery cannot restore dirty files,
+CLI session or live review authority.
 No automatic staging/push, image rebuild, host consumer restore or unqualified retry occurs.
 Lost terminal authority stops without journal reconstruction or automatic review repetition.
-Focused `CiContainer.SingleRunReview` fixtures are development evidence, not Docker qualification.
+Focused `CiContainer.SingleRunReview` and split `CiContainer.Transport*` fixtures are development
+evidence, not Docker qualification. Transport fixtures invoke the real native launcher using disposable
+Git roots and a scoped fake Docker command; no consumer command or live Docker runs on the host.
 
 ### Dubious decisions
 

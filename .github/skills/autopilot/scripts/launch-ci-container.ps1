@@ -6,13 +6,15 @@ param(
     [Parameter(Mandatory)][object]$Capabilities,
     [Parameter(Mandatory)][string]$Token,
     [string]$FeedPath,
-    [string]$ResumeContainer
+    [string]$ResumeContainer,
+    [object]$ResumeDecision
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ciScripts = Join-Path $NativeSource.Root 'plugins/continue-implementation/skills/ci/scripts'
 Import-Module (Join-Path $ciScripts 'CiContainer.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $ciScripts 'DirectWorkflow.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $ciScripts 'SecretGuard.psm1') -Force -DisableNameChecking
 try {
     Assert-CiContainerCapabilities -Capabilities $Capabilities -Token $Token -Identity $Declaration.Identity
 }
@@ -22,7 +24,19 @@ catch {
 }
 $set = $Declaration.RevisionSet
 $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
-$baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $set.PlanId
+$approvalCommit = if ($null -ne $ResumeDecision -and
+    $ResumeDecision.PSObject.Properties.Name -contains 'ApprovalCommit') { [string]$ResumeDecision.ApprovalCommit } else { '' }
+if (-not $ResumeContainer -and ($null -ne $ResumeDecision -or $approvalCommit)) {
+    throw 'Operator responses belong only to an explicitly retained stopped container.'
+}
+try {
+    $approval = Get-CiContainerHostApproval $set -Commit $approvalCommit
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $set.PlanId
+}
+catch {
+    Write-Error "Whole-container criteria/approval admission failed: $($_.Exception.Message)" -ErrorAction Continue
+    exit 42
+}
 if ($baseline.BaselineCommit -cne $set.CriteriaCommit -or $baseline.Marker -cne $set.Marker -or
     $Declaration.Identity.NativeRevision -cne $NativeSource.Revision -or
     ($Declaration.Identity.NativeCompanions -join ',') -cne ($NativeSource.Companions -join ',') -or
@@ -32,10 +46,11 @@ if ($baseline.BaselineCommit -cne $set.CriteriaCommit -or $baseline.Marker -cne 
     exit 42
 }
 foreach ($repo in $set.Repositories) {
+    $expectedHost = if ($repo.Id -ceq $set.Owner -and $approvalCommit) { $approvalCommit } else { $repo.Base }
     if ($repo.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
-        (& git -C $repo.Root rev-parse HEAD) -cne $repo.Base -or
+        (& git -C $repo.Root rev-parse HEAD) -cne $expectedHost -or
         (& git -C $repo.Root symbolic-ref --short HEAD) -cne $repo.Branch -or
-        (& git -C $repo.Root status --porcelain --untracked-files=all)) {
+        (& git -c core.fsmonitor=false -C $repo.Root status --porcelain --untracked-files=all)) {
         Write-Error 'Whole-container dispatch/resume requires exact clean declared bases and branches.' -ErrorAction Continue
         exit 42
     }
@@ -46,6 +61,11 @@ function Invoke-CiDocker([string[]]$Argument) {
     if ($LASTEXITCODE -ne 0) { throw "Whole-container transport failed: $($output -join ' ')" }
     ($output -join "`n").Trim()
 }
+function Copy-CiRecovery([string]$Name, [string]$Directory, [string]$Attempt, [int]$Code) {
+    [void](New-Item -ItemType Directory -Path $Directory -Force)
+    Invoke-CiDocker @('cp', "${Name}:/tmp/ci-return/.", $Directory) | Out-Null
+    Read-CiContainerRecovery -Declaration $Declaration -AttemptId $Attempt -Directory $Directory -ExitCode $Code
+}
 $image = $Declaration.Identity.DockerImageId
 if ($image -cnotmatch '^sha256:[0-9a-f]{64}$' -or
     (Invoke-CiDocker @('image', 'inspect', '--format', '{{.Id}}', $image)) -cne $image) {
@@ -55,7 +75,6 @@ if ($image -cnotmatch '^sha256:[0-9a-f]{64}$' -or
 $attempt = [guid]::NewGuid().ToString('D')
 $container = if ($ResumeContainer) { $ResumeContainer } else { "skalary-ci-$attempt" }
 $staging = Join-Path ([IO.Path]::GetTempPath()) "skalary-ci-$attempt"
-[void](New-Item -ItemType Directory -Path $staging)
 $envFile = $null
 $oldGlobalConfig = $env:GIT_CONFIG_GLOBAL
 $oldNoSystem = $env:GIT_CONFIG_NOSYSTEM
@@ -63,7 +82,11 @@ $oldConfigCount = $env:GIT_CONFIG_COUNT
 $oldConfigParameters = $env:GIT_CONFIG_PARAMETERS
 try {
     if ($ResumeContainer) {
-        $inspection = Invoke-CiDocker @('inspect', $container) | ConvertFrom-Json
+        try { $inspection = Invoke-CiDocker @('inspect', $container) | ConvertFrom-Json }
+        catch {
+            Write-Error "Retained container unavailable; previous host recovery is not acceptance. No replacement was created. $($_.Exception.Message)" -ErrorAction Continue
+            exit 42
+        }
         if ($inspection.Image -cne $image -or $inspection.State.Running -or
             $inspection.Config.Labels.'skalary.ci.run' -cne $Declaration.RunId -or
             $inspection.Config.Labels.'skalary.ci.declaration' -cne
@@ -74,16 +97,48 @@ try {
             exit 42
         }
         $attempt = $inspection.Config.Labels.'skalary.ci.attempt'
+        [void](New-Item -ItemType Directory -Path $staging)
+        $recovery = Copy-CiRecovery $container (Join-Path $staging 'previous-recovery') $attempt $inspection.State.ExitCode
+        if ($null -eq $ResumeDecision -or -not $recovery.JournalAvailable -or $null -eq $recovery.Blocker -or
+            $ResumeDecision.EventId -cne $recovery.Blocker.EventId -or
+            [string]::IsNullOrWhiteSpace($ResumeDecision.Reason) -or $ResumeDecision.Reason.Length -gt 240 -or
+            $ResumeDecision.Reason -match '[\r\n`{}<>]' -or
+            @(Find-HighConfidenceSecret $ResumeDecision.Reason).Count) {
+            Write-Error 'Resume requires the operator response to the exact exported blocker; recovery grants no approval.' -ErrorAction Continue
+            exit 42
+        }
+        if ($approvalCommit) {
+            $bundle = Join-Path $staging 'approval.bundle'
+            New-CiContainerBundle $owner -Path $bundle -ExpectedCommit $approvalCommit | Out-Null
+            Invoke-CiDocker @('cp', $bundle, "${container}:/tmp/ci-approval.bundle") | Out-Null
+        }
+        $feedDirectory = ''
+        if ($ResumeDecision.PSObject.Properties.Name -contains 'FeedPath' -and $ResumeDecision.FeedPath) {
+            $feed = Get-Item -LiteralPath $ResumeDecision.FeedPath
+            if (-not $feed.PSIsContainer -or
+                @(@($feed) + @(Get-ChildItem -LiteralPath $feed.FullName -Recurse -Force) |
+                    Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) {
+                throw 'Resume feed must be an explicitly supplied regular directory, not links.'
+            }
+            $feedDirectory = "/tmp/ci-resume-feed-$($recovery.Sha256)"
+            Invoke-CiDocker @('cp', (Join-Path $feed.FullName '.'), "${container}:$feedDirectory") | Out-Null
+        }
+        $control = [pscustomobject]@{ RunId = $Declaration.RunId; AttemptId = $attempt
+            EventId = $ResumeDecision.EventId; Reason = $ResumeDecision.Reason
+            RecoverySha256 = $recovery.Sha256; ApprovalCommit = $approvalCommit; FeedDirectory = $feedDirectory }
+        $controlPath = Join-Path $staging 'resume.json'
+        $control | ConvertTo-Json -Depth 20 | Set-Content $controlPath -Encoding utf8NoBOM
+        Invoke-CiDocker @('cp', $controlPath, "${container}:/tmp/ci-resume.json") | Out-Null
         # Resume the existing process environment and Copilot session; never clone accepted work again.
         & docker start --attach $container
         $exitCode = $LASTEXITCODE
     }
     else {
+        [void](New-Item -ItemType Directory -Path $staging)
         $inputDir = Join-Path $staging 'input'
         [void](New-Item -ItemType Directory -Path $inputDir)
         foreach ($repo in $set.Repositories) {
-            & git -C $repo.Root bundle create (Join-Path $inputDir "$($repo.Id).bundle") --all
-            if ($LASTEXITCODE -ne 0) { throw 'Unable to preserve declared Git source for container.' }
+            New-CiContainerBundle $repo -Path (Join-Path $inputDir "$($repo.Id).bundle") | Out-Null
         }
         $input = [pscustomobject]@{ Declaration = $Declaration; AttemptId = $attempt
             NativePublisher = $NativeSource.Publisher; MaterializedSourceRoot = $Declaration.ImageNativeSourceRoot }
@@ -106,8 +161,17 @@ try {
         & docker start --attach $container
         $exitCode = $LASTEXITCODE
     }
+    $recoveryDirectory = Join-Path $staging 'recovery'
+    try { $recovery = Copy-CiRecovery $container $recoveryDirectory $attempt $exitCode }
+    catch {
+        Write-Error "Recovery export failed after container exit $exitCode; retain $container. $($_.Exception.Message)" -ErrorAction Continue
+        exit 70
+    }
     if ($exitCode -ne 0) {
-        Write-Host "Run stopped with $exitCode. Retained container: $container. Input/recovery: $staging"
+        $reason = if ($null -ne $recovery.Blocker) { $recovery.Blocker.Reason } else { 'Specific blocker unavailable; preserve and inspect the retained run.' }
+        Write-Host "Run stopped with $exitCode. Blocker: $reason. Retained container: $container. Host recovery (not acceptance): $recoveryDirectory"
+        [pscustomobject]@{ Accepted = $false; ExitCode = $exitCode; Container = $container
+            RecoveryPath = $recoveryDirectory; Blocker = $recovery.Blocker; Usage = $recovery.Usage }
         exit $exitCode
     }
     # Only this blocking, observed invocation may consume the live completion transport.
@@ -117,22 +181,22 @@ try {
     $env:GIT_CONFIG_NOSYSTEM = '1'
     $env:GIT_CONFIG_COUNT = '0'
     $env:GIT_CONFIG_PARAMETERS = $null
+    $nullDevice = if ($IsWindows) { 'NUL' } else { '/dev/null' }
     $roots = @{}
     foreach ($repo in $set.Repositories) {
-        $bundle = Join-Path $staging "$($repo.Id)-result.bundle"
-        Invoke-CiDocker @('cp', "${container}:/tmp/ci-return/$($repo.Id).bundle", $bundle) | Out-Null
+        $bundle = Join-Path $recoveryDirectory "$($repo.Id).bundle"
         $root = Join-Path $staging $repo.Id
         # Git plumbing only: disable hooks, submodules and external filters. Never execute consumer checks.
-        & git -c core.hooksPath=NUL clone --quiet --no-checkout $bundle $root
+        & git -c "core.hooksPath=$nullDevice" clone --quiet --no-checkout $bundle $root
         if ($LASTEXITCODE -ne 0) { throw 'Container result bundle cannot be inspected.' }
         $head = @($result.Results | Where-Object Repo -CEQ $repo.Id)[0].Commit
         if ($head -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { throw 'Invalid returned source identity.' }
-        & git -C $root -c core.hooksPath=NUL checkout --quiet -B $repo.Branch $head
+        & git -C $root -c "core.hooksPath=$nullDevice" -c core.fsmonitor=false checkout --quiet -B $repo.Branch $head
         if ($LASTEXITCODE -ne 0) { throw 'Container returned source cannot be checked out.' }
         $roots[$repo.Id] = $root
     }
     $accepted = Test-CiContainerResult -Declaration $Declaration -Result $result -AttemptId $attempt `
-        -ReturnedRoot $roots -ExitCode $exitCode
+        -ReturnedRoot $roots -ExitCode $exitCode -HostApprovalCommit $approvalCommit
     Write-Host "Verified whole-container result. Retained container: $container. Returned roots: $staging"
     $accepted
 }

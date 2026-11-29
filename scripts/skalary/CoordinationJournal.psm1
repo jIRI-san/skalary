@@ -99,7 +99,7 @@ function ConvertTo-CiJournalJson {
 }
 
 function Get-CiJournalRecords {
-    param([IO.FileStream]$Stream)
+    param([IO.Stream]$Stream)
     $Stream.Position = 0
     $reader = [IO.StreamReader]::new($Stream, $script:utf8, $false, 4096, $true)
     try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
@@ -243,6 +243,13 @@ function Read-CiCoordinationJournal {
         return $records
     }
     finally { $stream.Dispose() }
+}
+
+function Read-CiJournalTransport {
+    param([Parameter(Mandatory)][byte[]]$Content)
+    if (-not $Content.Length -or $Content.Length -gt 8MB) { throw 'Journal transport must be bounded metadata.' }
+    $stream = [IO.MemoryStream]::new($Content, $false)
+    try { Get-CiJournalRecords $stream } finally { $stream.Dispose() }
 }
 
 function Add-CiJournalEvent {
@@ -487,4 +494,5 @@ function Resume-CiCoordinationJournal {
 }
 
 Export-ModuleMember -Function Get-CiRuntimeIdentity, Open-CiCoordinationJournal, Read-CiCoordinationJournal,
-    Add-CiJournalEvent, Add-CiJournalIntegration, Restore-CiJournalAcceptance, Resume-CiCoordinationJournal
+    Add-CiJournalEvent, Add-CiJournalIntegration, Restore-CiJournalAcceptance, Resume-CiCoordinationJournal,
+    Read-CiJournalTransport

@@ -170,13 +170,14 @@ flowchart TD
             Should -Throw '*missing*'
         { Test-CiContainerResult $declaration -Result $result -AttemptId attempt-2 -ReturnedRoot $roots -ExitCode 0 } |
             Should -Throw '*stale*'
-        foreach ($field in @('Identity', 'Scope', 'Sources', 'Review')) {
+        foreach ($field in @('Identity', 'Scope', 'Sources', 'Review', 'HostApprovalCommit')) {
             $bad = Copy-Object $result
             switch ($field) {
                 Identity { $bad.Identity.CliSha256 = '5' * 64 }
                 Scope { $bad.Scope = @('other.txt') }
                 Sources { $bad.Sources[0].Commit = $base }
                 Review { $bad.Review.Verdict = 'incomplete' }
+                HostApprovalCommit { $bad.HostApprovalCommit = 'a' * 40 }
             }
             { Test-CiContainerResult $declaration -Result $bad -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0 } |
                 Should -Throw

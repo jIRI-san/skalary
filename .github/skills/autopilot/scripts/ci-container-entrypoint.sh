@@ -31,33 +31,27 @@ while IFS= read -r plugin; do
     native_args+=(--plugin-dir "/opt/skalary/plugins/${plugin}")
 done < <(jq -er '.Declaration.Identity.NativeCompanions[]' /input/run.json)
 
-# Initialization maps only transport paths; criteria and portable journal declarations retain their identity.
-pwsh -NoProfile -File /opt/skalary/plugins/autopilot/scripts/prepare-ci-container.ps1 || exit 42
-cd /work
-session="$(jq -er .AttemptId /input/run.json)"
-resume=()
-if [ -f /tmp/ci-session-started ]; then resume=(--resume "${session}"); else resume=(--session-id "${session}"); fi
-touch /tmp/ci-session-started
 pid=""
 preserve() {
     local code="$1"
     trap - TERM INT
     if [ -n "${pid}" ]; then kill -TERM "${pid}" 2>/dev/null || true; wait "${pid}" || true; fi
-    if [ "${code}" -ne 0 ]; then
-        pwsh -NoProfile -File /opt/skalary/plugins/autopilot/scripts/prepare-ci-container.ps1 \
-            -StopCode "${code}" || exit 70
-    fi
-    # Bundles preserve committed work. Dirty files remain in this retained container, never auto-staged.
-    while IFS= read -r repo; do
-        root="/tmp/ci-repos/${repo}"
-        [ "${repo}" = "$(jq -r .Declaration.RevisionSet.Owner /input/run.json)" ] && root=/work
-        git -C "${root}" bundle create "/tmp/ci-return/${repo}.bundle" --all || {
-            echo "ERROR: Recovery bundle failed; retain container filesystem." >&2; exit 70;
-        }
-    done < <(jq -er '.Declaration.RevisionSet.Repositories[].Id' /input/run.json)
+    # Native export includes only admitted/run-owned refs and bounded metadata. Dirty files stay retained.
+    pwsh -NoProfile -File /opt/skalary/plugins/autopilot/scripts/prepare-ci-container.ps1 \
+        -StopCode "${code}" -Export || {
+        echo "ERROR: Recovery export failed for original container exit ${code}; retain its filesystem." >&2
+        exit 70
+    }
     exit "${code}"
 }
 trap 'preserve 143' TERM INT
+# Initialization maps transport paths and relays only a validated explicit operator response.
+pwsh -NoProfile -File /opt/skalary/plugins/autopilot/scripts/prepare-ci-container.ps1 || preserve 42
+cd /work
+session="$(jq -er .AttemptId /input/run.json)"
+resume=()
+if [ -f /tmp/ci-session-started ]; then resume=(--resume "${session}"); else resume=(--session-id "${session}"); fi
+touch /tmp/ci-session-started
 prompt="Whole-container CI parent. Run only the admitted plan in /tmp/ci-run.json using the installed whole-container guide. You own all ready slices, serial integration, current checks and the sole final /cr inside this container. No app coordination, recursive /ci, host execution, PR/publication/deployment or human approval. Use the existing journal, qualified identity and the same session on resume. On denied action or missing authority preserve work and stop 42; offline missing packages stop 43; other failures remain nonzero. Write /tmp/ci-result.json only through Complete-CiContainerRun with the original live review binding; never reconstruct it from files. Read /opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md first."
 usage_id="$(cat /proc/sys/kernel/random/uuid)"
 copilot -p "${prompt}" "${native_args[@]}" "${resume[@]}" \

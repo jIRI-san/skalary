@@ -5,12 +5,276 @@ Import-Module (Join-Path $PSScriptRoot 'CiCoordination.psm1') -DisableNameChecki
 Import-Module (Join-Path $PSScriptRoot 'CoordinationJournal.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -DisableNameChecking
+Import-Module (Join-Path $PSScriptRoot 'SecretGuard.psm1') -DisableNameChecking
 
 function Read-CiContainerGit {
     param([string]$Root, [string[]]$Argument)
-    $output = @(& git -C $Root @Argument 2>&1)
+    $output = @(& git -c core.fsmonitor=false -C $Root @Argument 2>&1)
     if ($LASTEXITCODE -ne 0) { throw "Container Git verification failed: $($output -join ' ')" }
     ($output -join "`n").Trim()
+}
+
+function Test-CiContainerBundle {
+    param([Parameter(Mandatory)][object]$Repository, [Parameter(Mandatory)][string]$Path,
+        [string]$ExpectedCommit = $Repository.Base, [string]$RunId = '')
+    $refs = foreach ($line in (Read-CiContainerGit $Repository.Root @('bundle', 'list-heads', $Path)).Split("`n")) {
+        if ($line -cnotmatch '^(?<commit>[0-9a-f]{40}|[0-9a-f]{64}) (?<name>refs/\S+)$') {
+            throw 'Container bundle advertises an invalid ref.'
+        }
+        [pscustomobject]@{ Commit = $Matches.commit; Name = $Matches.name }
+    }
+    $primary = "refs/heads/$($Repository.Branch)"
+    $selected = @($refs | Where-Object Name -CEQ $primary)
+    if ($selected.Count -ne 1 -or $selected[0].Commit -cne $ExpectedCommit -or
+        @($refs.Name | Select-Object -Unique).Count -ne $refs.Count) {
+        throw 'Container bundle does not advertise the exact admitted integration source.'
+    }
+    foreach ($ref in $refs) {
+        if ($ref.Name -ceq $primary -or ($RunId -and (
+            $ref.Name.StartsWith("refs/heads/skalary-ci-$RunId-", [StringComparison]::Ordinal) -or
+            $ref.Name.StartsWith("refs/skalary/ci/$RunId/", [StringComparison]::Ordinal)))) { continue }
+        throw "Container bundle includes unrelated ref '$($ref.Name)'."
+    }
+    return @($refs)
+}
+
+function New-CiContainerBundle {
+    param([Parameter(Mandatory)][object]$Repository, [Parameter(Mandatory)][string]$Path,
+        [string]$ExpectedCommit = $Repository.Base, [string]$RunId = '')
+    $refs = @("refs/heads/$($Repository.Branch)")
+    if ($RunId) {
+        $owned = Read-CiContainerGit $Repository.Root @('for-each-ref', '--format=%(refname)',
+            "refs/heads/skalary-ci-$RunId-*", "refs/skalary/ci/$RunId/")
+        if ($owned) { $refs += @($owned.Split("`n") | Sort-Object) }
+    }
+    Read-CiContainerGit $Repository.Root (@('bundle', 'create', $Path) + $refs) | Out-Null
+    Test-CiContainerBundle $Repository -Path $Path -ExpectedCommit $ExpectedCommit -RunId $RunId
+}
+
+function Get-CiContainerHostApproval {
+    param([Parameter(Mandatory)][object]$RevisionSet, [string]$Commit = '')
+    $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
+    if (-not $Commit) { return [pscustomobject]@{ Commit = ''; Steps = @() } }
+    if ($Commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { throw 'Host approval needs an exact commit.' }
+    Read-CiContainerGit $owner.Root @('merge-base', '--is-ancestor', $owner.Base, $Commit) | Out-Null
+    $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
+    $path = [IO.Path]::GetRelativePath($owner.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+    $path = $path.Replace('docs/implementation-plans/archived/', 'docs/implementation-plans/')
+    $before = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root `
+        -PlanContent (Read-CiContainerGit $owner.Root @('show', "$($owner.Base):$path"))
+    $steps = @()
+    $commits = Read-CiContainerGit $owner.Root @('rev-list', '--reverse', "$($owner.Base)..$Commit")
+    foreach ($current in @($commits.Split("`n") | Where-Object { $_ })) {
+        $parents = (Read-CiContainerGit $owner.Root @('rev-list', '--parents', '-n', '1', $current)).Split(' ')
+        if ($parents.Count -ne 2) { throw 'Host approvals must be linear human-only commits, not arbitrary merged heads.' }
+        $changed = Read-CiContainerGit $owner.Root @('diff', '--name-only', '--no-renames', $parents[1], $current)
+        if (@($changed.Split("`n") | Where-Object { $_ -and $_ -cne $path }).Count) {
+            throw 'Host approval changed source or criteria; use normal reconfirmation for material changes.'
+        }
+        $after = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root `
+            -PlanContent (Read-CiContainerGit $owner.Root @('show', "${current}:$path"))
+        if (($before.Content -replace '(?m)^(\s*-\s)\[[ x~]\]', '$1[ ]') -cne
+            ($after.Content -replace '(?m)^(\s*-\s)\[[ x~]\]', '$1[ ]') -or
+            $before.Steps.Count -ne $after.Steps.Count) { throw 'Host approval changed immutable plan content.' }
+        for ($i = 0; $i -lt $before.Steps.Count; $i++) {
+            if ($before.Steps[$i].Status -ceq $after.Steps[$i].Status) { continue }
+            if ($before.Steps[$i].Role -cne 'human' -or $before.Steps[$i].Status -ceq 'x' -or
+                $after.Steps[$i].Status -cne 'x') { throw 'Host approval may only complete an existing human gate.' }
+            $steps += $before.Steps[$i].Id
+        }
+        $before = $after
+    }
+    [pscustomobject]@{ Commit = $Commit; Steps = @($steps | Select-Object -Unique) }
+}
+
+function Write-CiContainerRecovery {
+    param([Parameter(Mandatory)][object]$Declaration, [Parameter(Mandatory)][string]$AttemptId,
+        [Parameter(Mandatory)][int]$ExitCode, [Parameter(Mandatory)][string]$Directory,
+        [Parameter(Mandatory)][string]$UsageDirectory, [string]$HostApprovalCommit = '')
+    [void](New-Item -ItemType Directory -Path $Directory -Force)
+    $set = $Declaration.RevisionSet
+    $repos = foreach ($repo in $set.Repositories) {
+        $head = Read-CiContainerGit $repo.Root @('rev-parse', "refs/heads/$($repo.Branch)")
+        $refs = @(New-CiContainerBundle $repo -Path (Join-Path $Directory "$($repo.Id).bundle") `
+            -ExpectedCommit $head -RunId $Declaration.RunId)
+        [pscustomobject]@{ Repo = $repo.Id; Commit = $head; Branch = $repo.Branch; Base = $repo.Base
+            Dirty = [bool](Read-CiContainerGit $repo.Root @('status', '--porcelain', '--untracked-files=all'))
+            Refs = $refs }
+    }
+    $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
+    $plan = Resolve-Plan -Reference $set.PlanId -RepoRoot $owner.Root
+    $journalPath = Join-Path $plan.Path "assets/coordination-$($Declaration.RunId).jsonl"
+    $journalAvailable = Test-Path -LiteralPath $journalPath
+    $blocker = $null
+    if ($journalAvailable) {
+        $journal = Open-CiCoordinationJournal $set -RunId $Declaration.RunId `
+            -WriterId $Declaration.WriterId -Identity $Declaration.Identity -Resume
+        $records = @(Read-CiCoordinationJournal $journal)
+        $blocker = @($records | Select-Object -Skip 1 | Where-Object {
+            $_.Kind -cin @('wait', 'interrupted', 'terminal')
+        } | Select-Object -Last 1)
+        $blocker = if ($blocker.Count) { $blocker[0] } else { $null }
+        if ((Get-Item -LiteralPath $journal.Path).Length -gt 8MB) { throw 'Recovery journal exceeds the bounded metadata transport.' }
+        Copy-Item -LiteralPath $journal.Path -Destination (Join-Path $Directory 'journal.jsonl')
+    }
+    $usage = @()
+    if (Test-Path -LiteralPath $UsageDirectory) {
+        $files = @(Get-ChildItem -LiteralPath $UsageDirectory -File -Filter 'session-usage-whole-plan-*.json')
+        if ($files.Count -gt 64) { throw 'Recovery usage exceeds the bounded transport; preserve the container.' }
+        foreach ($file in $files) {
+            if (($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $file.Length -gt 256KB -or
+                $file.Name -cnotmatch '^session-usage-whole-plan-[A-Za-z0-9-]+\.json$') {
+                throw 'Recovery usage must be bounded regular sidecars.'
+            }
+            $text = Get-Content -LiteralPath $file.FullName -Raw
+            $null = $text | ConvertFrom-Json
+            if (@(Find-HighConfidenceSecret $text).Count -or
+                $text -match '(?i)"(?:prompt|transcript|source|token|password)"\s*:') {
+                throw 'Recovery usage contains forbidden payload or credential content.'
+            }
+            $usagePath = "usage/$($file.Name)"
+            [void](New-Item -ItemType Directory -Path (Join-Path $Directory 'usage') -Force)
+            Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $Directory $usagePath)
+            $usage += [pscustomobject]@{ Path = $usagePath
+                Sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+        }
+    }
+    $packet = [pscustomobject]@{ RunId = $Declaration.RunId; AttemptId = $AttemptId
+        CriteriaCommit = $set.CriteriaCommit; Identity = $Declaration.Identity; ExitCode = $ExitCode
+        Accepted = $false; Scope = @($Declaration.Scope); Repositories = @($repos); JournalAvailable = [bool]$journalAvailable
+        Blocker = $blocker; Usage = $usage; HostApprovalCommit = $HostApprovalCommit }
+    $packet | ConvertTo-Json -Depth 40 | Set-Content (Join-Path $Directory 'recovery.json') -Encoding utf8NoBOM
+    $packet
+}
+
+function Read-CiContainerRecovery {
+    param([Parameter(Mandatory)][object]$Declaration, [Parameter(Mandatory)][string]$AttemptId,
+        [Parameter(Mandatory)][string]$Directory, [Parameter(Mandatory)][int]$ExitCode)
+    $path = Join-Path $Directory 'recovery.json'
+    $metadata = Get-Item -LiteralPath $path
+    if (($metadata.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $metadata.Length -gt 256KB) {
+        throw 'Stopped recovery must be bounded regular metadata.'
+    }
+    $packet = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    if ($packet.RunId -cne $Declaration.RunId -or $packet.AttemptId -cne $AttemptId -or
+        $packet.CriteriaCommit -cne $Declaration.RevisionSet.CriteriaCommit -or
+        $packet.ExitCode -ne $ExitCode -or $packet.Accepted -isnot [bool] -or $packet.Accepted -or
+        (ConvertTo-Json $packet.Identity -Depth 20 -Compress) -cne
+        (ConvertTo-Json $Declaration.Identity -Depth 20 -Compress) -or
+        (ConvertTo-Json @($packet.Scope) -Compress) -cne (ConvertTo-Json @($Declaration.Scope) -Compress) -or
+        ($packet.Repositories.Repo -join ',') -cne ($Declaration.RevisionSet.Repositories.Id -join ',')) {
+        throw 'Stopped transport has stale run, source or runtime identity; it is not acceptance.'
+    }
+    $allowed = @('recovery.json', 'journal.jsonl') + @($packet.Repositories | ForEach-Object { "$($_.Repo).bundle" })
+    foreach ($usage in $packet.Usage) {
+        if ($usage.Path -cnotmatch '^usage/session-usage-whole-plan-[A-Za-z0-9-]+\.json$' -or
+            $usage.Sha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Stopped usage has an invalid metadata path.' }
+        $allowed += $usage.Path
+    }
+    foreach ($file in Get-ChildItem -LiteralPath $Directory -Recurse -Force) {
+        if ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Stopped transport contains a link.' }
+        if ($file.PSIsContainer) { continue }
+        $relative = [IO.Path]::GetRelativePath($Directory, $file.FullName).Replace('\', '/')
+        if ($relative -cnotin $allowed) { throw 'Stopped transport contains an undeclared payload.' }
+    }
+    if ($packet.JournalAvailable -isnot [bool]) { throw 'Stopped journal availability is not explicit.' }
+    if ($packet.JournalAvailable) {
+        if ((Get-Item -LiteralPath (Join-Path $Directory 'journal.jsonl')).Length -gt 8MB) {
+            throw 'Recovery journal exceeds the bounded metadata transport.'
+        }
+        $records = @(Read-CiJournalTransport -Content ([IO.File]::ReadAllBytes((Join-Path $Directory 'journal.jsonl'))))
+        $header = $records[0]
+        $set = $Declaration.RevisionSet
+        if ($header.RunId -cne $Declaration.RunId -or $header.WriterId -cne $Declaration.WriterId -or
+            $header.PlanId -cne $set.PlanId -or $header.CriteriaCommit -cne $set.CriteriaCommit -or
+            $header.Marker -cne $set.Marker -or $header.Owner -cne $set.Owner -or
+            (ConvertTo-Json $header.Identity -Depth 20 -Compress) -cne
+            (ConvertTo-Json $Declaration.Identity -Depth 20 -Compress) -or
+            (ConvertTo-Json @($header.Repositories) -Compress) -cne
+            (ConvertTo-Json @($set.Repositories | Select-Object Id, Branch, Base) -Compress) -or
+            (ConvertTo-Json @($header.Slices) -Depth 20 -Compress) -cne
+            (ConvertTo-Json @($set.Slices) -Depth 20 -Compress) -or
+            (ConvertTo-Json @($header.Verification) -Compress) -cne (ConvertTo-Json @($set.Verification) -Compress)) {
+            throw 'Stopped journal declaration changed.'
+        }
+        if ($null -ne $packet.Blocker -and -not @($records | Select-Object -Skip 1 | Where-Object {
+            (ConvertTo-Json $_ -Depth 20 -Compress) -ceq (ConvertTo-Json $packet.Blocker -Depth 20 -Compress)
+        }).Count) { throw 'Stopped blocker is not a bounded event in this run journal.' }
+    }
+    foreach ($repo in $Declaration.RevisionSet.Repositories) {
+        $entry = @($packet.Repositories | Where-Object Repo -CEQ $repo.Id)[0]
+        if ($entry.Branch -cne $repo.Branch -or $entry.Base -cne $repo.Base) {
+            throw 'Stopped integration branch or original base changed.'
+        }
+        $refs = @(Test-CiContainerBundle $repo -Path (Join-Path $Directory "$($repo.Id).bundle") `
+            -ExpectedCommit $entry.Commit -RunId $Declaration.RunId)
+        if ((ConvertTo-Json $refs -Compress) -cne (ConvertTo-Json @($entry.Refs) -Compress)) {
+            throw 'Stopped bundle refs differ from its recovery metadata.'
+        }
+    }
+    foreach ($usage in $packet.Usage) {
+        if ((Get-FileHash -LiteralPath (Join-Path $Directory $usage.Path) -Algorithm SHA256).Hash.ToLowerInvariant() -cne
+            $usage.Sha256) { throw 'Stopped usage bytes changed.' }
+    }
+    $packet | Add-Member -NotePropertyName Sha256 -NotePropertyValue (
+        (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant())
+    $packet
+}
+
+function Apply-CiContainerResume {
+    param([Parameter(Mandatory)][object]$Declaration, [Parameter(Mandatory)][object]$Control,
+        [Parameter(Mandatory)][object]$Recovery, [string]$ApprovalBundle = '')
+    if ($Control.RunId -cne $Declaration.RunId -or $Control.AttemptId -cne $Recovery.AttemptId -or
+        $Control.RecoverySha256 -cne $Recovery.Sha256 -or -not $Recovery.JournalAvailable -or $null -eq $Recovery.Blocker -or
+        $Control.EventId -cne $Recovery.Blocker.EventId -or $Recovery.ExitCode -notin @(42, 43, 143) -or
+        [string]::IsNullOrWhiteSpace($Control.Reason) -or $Control.Reason.Length -gt 240 -or
+        $Control.Reason -match '[\r\n`{}<>]' -or @(Find-HighConfidenceSecret $Control.Reason).Count) {
+        throw 'Resume needs an explicit bounded operator response to this exact stopped snapshot.'
+    }
+    if ($Control.FeedDirectory -and ($Control.FeedDirectory -cne "/tmp/ci-resume-feed-$($Recovery.Sha256)" -or
+        -not (Test-Path -LiteralPath $Control.FeedDirectory -PathType Container))) {
+        throw 'Explicit resume feed is missing or changed.'
+    }
+    $set = $Declaration.RevisionSet
+    foreach ($repo in $set.Repositories) {
+        $entry = @($Recovery.Repositories | Where-Object Repo -CEQ $repo.Id)[0]
+        if ((Read-CiContainerGit $repo.Root @('rev-parse', "refs/heads/$($repo.Branch)")) -cne $entry.Commit) {
+            throw 'Retained source moved after its stopped snapshot.'
+        }
+    }
+    $run = Open-CiContainerRun $set -RunId $Declaration.RunId -WriterId $Declaration.WriterId `
+        -Identity $Declaration.Identity -RequestedScope $Declaration.Scope -Resume `
+        -HostApprovalCommit $Control.ApprovalCommit
+    $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
+    if ($Control.ApprovalCommit) {
+        if (-not $ApprovalBundle) { throw 'Operator approval bundle is missing.' }
+        Test-CiContainerBundle $owner -Path $ApprovalBundle -ExpectedCommit $Control.ApprovalCommit | Out-Null
+        Read-CiContainerGit $owner.Root @('-c', 'core.hooksPath=/dev/null', 'fetch', '--no-tags', $ApprovalBundle,
+            "refs/heads/$($owner.Branch):refs/skalary/ci/$($Declaration.RunId)/approval-$($Control.ApprovalCommit)") | Out-Null
+    }
+    $approval = Get-CiContainerHostApproval $set -Commit $Control.ApprovalCommit
+    $plan = Resolve-Plan -Reference $set.PlanId -RepoRoot $owner.Root
+    $planPath = Join-Path $plan.Path 'plan.md'
+    $text = Get-Content -LiteralPath $planPath -Raw
+    $updated = $text
+    foreach ($step in $approval.Steps) {
+        $pattern = '(?m)^(\s*-\s)\[[ ~]\](\s+' + [regex]::Escape($step) + '\s)'
+        $updated = [regex]::Replace($updated, $pattern, '${1}[x]${2}')
+    }
+    if ($updated -cne $text) {
+        if (Read-CiContainerGit $owner.Root @('status', '--porcelain', '--untracked-files=all')) {
+            throw 'Resolve existing dirty parent work before applying a host human approval.'
+        }
+        Set-Content -LiteralPath $planPath -Value $updated -NoNewline -Encoding utf8NoBOM
+    }
+    $refs = if ($approval.Commit) { @(@{ Kind = 'commit'; Repo = $set.Owner; Value = $approval.Commit }) } else { @() }
+    Add-CiJournalEvent $run.Journal -EventId "resume-$($Recovery.Sha256.Substring(0, 16))" -Kind decision `
+        -Outcome success -Reason $Control.Reason -Reference $refs | Out-Null
+    $paths = @([IO.Path]::GetRelativePath($owner.Root, $run.Journal.Path))
+    if ($updated -cne $text) { $paths += [IO.Path]::GetRelativePath($owner.Root, $planPath) }
+    Read-CiContainerGit $owner.Root (@('-c', 'core.hooksPath=/dev/null', 'commit', '--only', '-m',
+        "Relay explicit operator response for $($Control.EventId)", '--') + $paths) | Out-Null
+    $approval
 }
 
 function Assert-CiContainerCapabilities {
@@ -42,7 +306,7 @@ function Open-CiContainerRun {
     param([Parameter(Mandatory)][object]$RevisionSet,
         [Parameter(Mandatory)][string]$RunId, [Parameter(Mandatory)][string]$WriterId,
         [Parameter(Mandatory)][object]$Identity,
-        [Parameter(Mandatory)][string[]]$RequestedScope, [switch]$Resume)
+        [Parameter(Mandatory)][string[]]$RequestedScope, [switch]$Resume, [string]$HostApprovalCommit = '')
     if ($Identity.Runtime -cne 'container' -or -not $RequestedScope.Count -or
         @($RequestedScope | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -or
         @($RequestedScope | Select-Object -Unique).Count -ne $RequestedScope.Count) {
@@ -64,7 +328,7 @@ function Open-CiContainerRun {
         }
     }
     [pscustomobject]@{ RevisionSet = $RevisionSet; Journal = $journal; Identity = $Identity
-        RunId = $RunId; WriterId = $WriterId; Scope = @($RequestedScope) }
+        RunId = $RunId; WriterId = $WriterId; Scope = @($RequestedScope); HostApprovalCommit = $HostApprovalCommit }
 }
 
 function Get-CiContainerHeads {
@@ -199,7 +463,7 @@ function Assert-CiContainerLifecycle {
 }
 
 function Assert-CiContainerSource {
-    param([object]$Set, [object[]]$Sources, [object[]]$ReturnedRepositories)
+    param([object]$Set, [object[]]$Sources, [object[]]$ReturnedRepositories, [string[]]$ApprovedHumanStep = @())
     foreach ($repo in $Set.Repositories) {
         $returned = @($ReturnedRepositories | Where-Object Id -CEQ $repo.Id)[0]
         $source = @($Sources | Where-Object Repo -CEQ $repo.Id)[0].Commit
@@ -209,7 +473,8 @@ function Assert-CiContainerSource {
         if ($repo.Id -ceq $Set.Owner) {
             $beforePlan = Resolve-Plan -Reference $Set.PlanId -RepoRoot $repo.Root
             $planPath = [IO.Path]::GetRelativePath($repo.Root, (Join-Path $beforePlan.Path 'plan.md')).Replace('\', '/')
-            $old = Get-PlanMetadata -Path (Join-Path $beforePlan.Path 'plan.md') -RepoRoot $repo.Root
+            $old = Get-PlanMetadata -Path (Join-Path $beforePlan.Path 'plan.md') -RepoRoot $repo.Root `
+                -PlanContent (Read-CiContainerGit $repo.Root @('show', "$($repo.Base):$planPath"))
             $sourceText = Read-CiContainerGit $returned.Root @('show', "${source}:$planPath")
             $new = Get-PlanMetadata -Path (Join-Path $beforePlan.Path 'plan.md') -RepoRoot $repo.Root -PlanContent $sourceText
             $normalize = { param($text) ($text -replace '\r\n', "`n" -replace '(?m)^(\s*-\s)\[[ x~]\]', '$1[ ]').Trim() }
@@ -217,7 +482,8 @@ function Assert-CiContainerSource {
                 $old.Steps.Count -ne $new.Steps.Count) { throw 'Container source changed immutable plan content.' }
             for ($i = 0; $i -lt $old.Steps.Count; $i++) {
                 if ($new.Steps[$i].Status -cne 'x' -or
-                    ($old.Steps[$i].Role -ceq 'human' -and $new.Steps[$i].Status -cne $old.Steps[$i].Status)) {
+                    ($old.Steps[$i].Role -ceq 'human' -and $old.Steps[$i].Status -cne 'x' -and
+                        $old.Steps[$i].Id -cnotin $ApprovedHumanStep)) {
                     throw 'Container source is incomplete or granted an unauthorized human approval.'
                 }
             }
@@ -276,6 +542,7 @@ function Complete-CiContainerRun {
         Identity = $Run.Identity; Scope = @($Run.Scope); Sources = @($Binding.Sources)
         Results = @($verified.Revisions | Select-Object Repo, Commit)
         Review = $Binding.Review; Checks = @($Binding.Checks); Verdict = 'complete'
+        HostApprovalCommit = $Run.HostApprovalCommit
     }
 }
 
@@ -285,12 +552,13 @@ function Test-CiContainerResult {
         [Parameter(Mandatory)][AllowNull()][object]$Result,
         [Parameter(Mandatory)][string]$AttemptId,
         [Parameter(Mandatory)][hashtable]$ReturnedRoot,
-        [Parameter(Mandatory)][int]$ExitCode)
+        [Parameter(Mandatory)][int]$ExitCode, [string]$HostApprovalCommit = '')
     if ($ExitCode -ne 0) {
         return [pscustomobject]@{ Status = switch ($ExitCode) { 42 { 'needs-human' } 43 { 'offline-rebundle' } 143 { 'interrupted' } default { 'failed' } }
             ExitCode = $ExitCode; Accepted = $false }
     }
     $set = $Declaration.RevisionSet
+    $approval = Get-CiContainerHostApproval $set -Commit $HostApprovalCommit
     if ($null -eq $Result -or $Result.Schema -cne 'skalary/ci-container-result@1' -or
         $Result.Verdict -cne 'complete' -or $Result.AttemptId -cne $AttemptId -or
         $Result.RunId -cne $Declaration.RunId -or $Result.PlanId -cne $set.PlanId -or
@@ -306,13 +574,17 @@ function Test-CiContainerResult {
         (@($Result.Results.Repo) -join ',') -cne (@($set.Repositories.Id) -join ',')) {
         throw 'Container result is missing or has stale run/source/scope/runtime authority.'
     }
+    if (($HostApprovalCommit -and $Result.PSObject.Properties.Name -cnotcontains 'HostApprovalCommit') -or
+        ($Result.PSObject.Properties.Name -ccontains 'HostApprovalCommit' -and
+            $Result.HostApprovalCommit -cne $HostApprovalCommit)) { throw 'Container human approval authority changed.' }
     $source = @($Result.Sources | Where-Object Repo -CEQ $set.Owner)[0].Commit
     if (-not (Test-DirectReviewResult $Result.Review -Kind cr -CurrentSource $source -RequestedScope $Declaration.Scope) -or
         (ConvertTo-Json @($Result.Review.Revisions) -Compress) -cne (ConvertTo-Json @($Result.Sources) -Compress)) {
         throw 'Container result has no original clean source-set review.'
     }
     $repos = foreach ($repo in $set.Repositories) {
-        if ((Read-CiContainerGit $repo.Root @('rev-parse', 'HEAD')) -cne $repo.Base -or
+        $expectedHost = if ($repo.Id -ceq $set.Owner -and $HostApprovalCommit) { $HostApprovalCommit } else { $repo.Base }
+        if ((Read-CiContainerGit $repo.Root @('rev-parse', 'HEAD')) -cne $expectedHost -or
             (Read-CiContainerGit $repo.Root @('status', '--porcelain', '--untracked-files=all'))) {
             throw 'Container host base moved or became dirty.'
         }
@@ -332,9 +604,11 @@ function Test-CiContainerResult {
     Assert-CiContainerTerminal $run $Result.Sources
     $sourceSet = [pscustomobject]@{ Repositories = $set.Repositories; Slices = $set.Slices
         Owner = $set.Owner; PlanId = $set.PlanId; RunId = $Declaration.RunId }
-    Assert-CiContainerSource $sourceSet $Result.Sources @($repos)
+    Assert-CiContainerSource $sourceSet $Result.Sources @($repos) -ApprovedHumanStep $approval.Steps
     [pscustomobject]@{ Status = 'complete'; ExitCode = 0; Accepted = $true; Results = $Result.Results; Sources = $Result.Sources }
 }
 
 Export-ModuleMember -Function Assert-CiContainerCapabilities, Open-CiContainerRun, Get-CiContainerHeads,
-    New-CiContainerReviewBinding, Complete-CiContainerRun, Test-CiContainerResult
+    New-CiContainerReviewBinding, Complete-CiContainerRun, Test-CiContainerResult,
+    New-CiContainerBundle, Test-CiContainerBundle, Get-CiContainerHostApproval,
+    Write-CiContainerRecovery, Read-CiContainerRecovery, Apply-CiContainerResume

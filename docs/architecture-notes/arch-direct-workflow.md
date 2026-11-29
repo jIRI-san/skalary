@@ -67,6 +67,12 @@ globs:
   and no host/per-phase fallback. Learning/archive stay separate allowed lifecycle commits until
   the later feedback cutover. Unsupported hosts/legacy bounded scope stop without fallback.
   Retained bootstrap/repair/epic launcher calls are explicit, not extra public modes.
+  Source export carries only admitted branches/bases and ancestry, not unrelated refs. Stops export
+  committed recovery and bounded blocker/journal/usage metadata before returning, never approval.
+  Same-container resume binds an explicit host response to that stopped snapshot; only verified linear
+  human-checklist-only host commits may advance human authority, with original bases/criteria unchanged.
+  Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
+  arbitrary new heads require normal reconfirmation, not a worker permission grant.
 - In-context CI has one integration writer and disjoint dependency-ready native worktrees with
   explicit Sol high/default and exact source/native binding. Phase numbers are checkpoints; human
   gates block explicit dependents, not independent later work. Active assignments prevent duplicates,

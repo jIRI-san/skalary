@@ -18,6 +18,8 @@ workers start. Read confirmed criteria and caller scenarios. `Get-CiReadySlice` 
 dependency-ready work across phases. Use native CLI task delegation in distinct Git worktrees
 under `/tmp/ci-workers`, never app sessions or nested Docker. At most two implementation delegates
 plus the sole terminal review (three calls including retries); default to direct parent work.
+Name worker branches `skalary-ci-<run-id>-<slice-id>`; only the declared integration branch and
+this run's `refs/heads/skalary-ci-<run-id>-*`/`refs/skalary/ci/<run-id>/` refs may cross back.
 Each delegate receives exactly its declared ready slice, full current head, native tuple, paths,
 checks and no integration, human, publication or finalization authority. Integrate serially with
 `Test-CiSliceResult`/`Add-CiJournalIntegration`, revalidating current interfaces and combined
@@ -25,11 +27,15 @@ evidence. Direct parent work uses the same distinct slice worktree and acceptanc
 manufacture accepted-slice records. A missing native delegation capability stops; a different host
 is not a substitute.
 
-Human gates stay unchecked. Independent ready work may progress around a gate; when no ready work
+Workers never approve human gates. Independent ready work may progress around a gate; when no ready work
 remains, record `needs-human` and return `42`. Missing offline packages return `43` without a
 host rebundle execution or new image. Other failures retain their exact nonzero status. The shell
 keeps Git bundles, dirty files, journal, session, exact usage and transcripts in the same retained
-container. Never auto-stage recovery or push. A qualified resume restarts this container/session;
+container. Before returning, the host copies committed progress, bounded journal/blocker refs and
+available exact usage to the printed `RecoveryPath`. This packet is `Accepted = false`, not approval
+or a clean result; dirty product work and transcripts remain in the container. An unavailable journal
+or blocker cannot authorize resume. A failed export returns `70` and names the original stop.
+Never auto-stage recovery or push. A qualified explicit response restarts this container/session;
 changed executable, native payload, image, base, scope or missing journal stops before redispatch.
 Read-only `/feed` may be copied to an out-of-tree cache; never mutate the mount or run consumer
 restore on the host. No phase relaunch or legacy completion handoff loop.
@@ -40,6 +46,12 @@ Copilot's process exit is not an agent verdict. For operator/denied-action stops
 The shell records stop refs through the same journal writer and keeps separate exact usage files
 per invocation. Commit only admitted journal metadata before restart reconciliation; dirty product
 work is still recovery work, never an automatically completed slice.
+Native preparation applies `/tmp/ci-resume.json` only against the exact stopped packet, attempt and
+blocker event. It relays verified host human marks, then restores the accepted revision set through
+the ordinary journal reconciliation. Carry the returned `HostApprovalCommit` into
+`Open-CiContainerRun` and completion; it is explicit host authority, never inferred from the journal.
+Read the bounded `Reason` and optional `FeedDirectory` response from the run input. Do not rerun accepted
+slices or remove stop markers before this admission. Lost live terminal-review authority stays stopped.
 
 Once every step is complete, run conditional design-note compaction and current focused evidence
 before selecting the clean completed **source set**. Run native `/cr` once, inside this parent
@@ -88,8 +100,37 @@ mounts and denied-action behavior at the live operator gate. Unknown or unsafe g
 
 Call installed autopilot `scripts/launch.ps1 -PlanSlug <slug> -Mode ci-plan -Runtime container`
 with the explicit native tuple and `-ContainerDeclaration`, `-ContainerCapabilities`,
-`-ContainerToken`; `-ResumeContainer <retained-name>` resumes that exact qualified environment.
+`-ContainerToken`. Input bundles advertise exactly each admitted `refs/heads/<branch>` at its original
+base and necessary ancestry, never unrelated branches, tags, stash or remote-tracking heads.
 No ambient credential lookup or authenticated Git setup is used. Source travels in read-only Git
 bundles, not a host checkout/cache/socket mount. Host-only returned Git inspection disables global
 hooks/filters; it runs no consumer command. Failed acceptance retains the transport and container.
 Live app/Docker qualification is deferred until 8.1a; fixtures establish development behavior only.
+
+For an existing human gate, the operator commits only its unchecked-to-checked `plan.md` mark on the
+declared host branch. Supply that full SHA, the exported blocker event and a bounded response:
+
+```powershell
+$decision = [pscustomobject]@{
+    EventId = $stop.Blocker.EventId
+    Reason = 'Operator approved the existing human gate.'
+    ApprovalCommit = '<full human-only host commit>'
+}
+# Repeat the original native tuple, declaration and qualified capability/token arguments.
+& '<autopilot-root>/scripts/launch.ps1' -PlanSlug '<slug>' -Mode ci-plan -Runtime container `
+    -ResumeContainer $stop.Container -ResumeDecision $decision @originalArguments
+```
+
+Approval must be a linear descendant of the original owner base: only existing human marks may
+advance, with immutable criteria and AI progress unchanged. Native preparation imports the proof
+into a run-owned ref and commits only the corresponding human marks/journal metadata on the worker.
+The declaration's original bases do not change. Carry the same approval SHA explicitly on every later
+resume and final host acceptance; a packet alone grants nothing. Arbitrary source/criteria heads,
+merged approval histories or reversed gates are refused. Material criteria changes stay stopped and
+return through normal `/cip` reconfirmation before new admission.
+
+For `43`, supply `FeedPath` in the decision with an explicit regular package directory instead; the host
+only copies it to a fresh out-of-tree location, never restores consumer packages. Every resume requires
+the current blocker event and stopped snapshot. Missing retained container returns `42`: committed
+recovery remains usable for explicit recovery/re-admission, but dirty files, CLI session and live
+review authority are lost, not silently rebuilt or accepted.

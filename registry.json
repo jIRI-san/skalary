@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-29T15:06:17.8560171Z",
+  "generatedAt": "2026-11-29T15:47:14.5803974Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -280,7 +280,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/ci-container-entrypoint.sh",
-          "sha256": "2e534bd3edc73991325ec08d6db68f039618a9b6cc2e1625efae7632f52de428",
+          "sha256": "72efd23744d707de889dbdd3855899056e0adadb9fa69fa76cd1c29830748b01",
           "src": "scripts/ci-container-entrypoint.sh"
         },
         {
@@ -305,12 +305,12 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch-ci-container.ps1",
-          "sha256": "3fd81db18d4e8feaecc6f9e87f823371703ad15479056a2a854dd6ae9a66b136",
+          "sha256": "ee0f3700f22ab09d5c22601252b0fee6977f8415e06d5bc0ffaecc639ba90463",
           "src": "scripts/launch-ci-container.ps1"
         },
         {
           "dest": "skills/autopilot/scripts/launch-container.ps1",
-          "sha256": "ca45a08bb6717a539ea56300546bf6283c23c56e491a5e78fbf32f8badf27322",
+          "sha256": "6fa0ebcdcae604b86fb10607f9aa0298d280dddc63f8ac2968b7994125810b9c",
           "src": "scripts/launch-container.ps1"
         },
         {
@@ -325,7 +325,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch.ps1",
-          "sha256": "4f4e7a49fee85e296aad47d0ac83d108844b98ffcb1f3e449c9e6cd38c9617e7",
+          "sha256": "c0fd5a277466d3d6316e1a5fa5648ad155da6017b19495e0d3655a9f325291fc",
           "src": "scripts/launch.ps1"
         },
         {
@@ -335,7 +335,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/prepare-ci-container.ps1",
-          "sha256": "263dd771683c1913fe8a2548a0b2943185f3c3ea30650c5863b5487e590de29c",
+          "sha256": "bdc419d1a9b4516b658b0ae9f9c2f981b8e641dbe04d518ec466eb77b879090d",
           "src": "scripts/prepare-ci-container.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.47"
+      "version": "1.3.48"
     },
     {
       "author": "jIRI-san",
@@ -461,7 +461,7 @@
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "a16ed086ba7407e4f26cdceb09adc2b3fcd6a01469d0f7002d2dcdc6729b9bbc",
+          "sha256": "e925489c2463db9ccd277e3c4e491f4b3ff3dc116ad2f3dcfc9a1f8563fcd411",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -476,17 +476,17 @@
         },
         {
           "dest": "skills/ci/scripts/CiContainer.psm1",
-          "sha256": "84ecd31c72d55f338821bbf961141f321d2c9edc50a43195bb558f43e23d7717",
+          "sha256": "d6bdfcc6d0964d75ade028af4a01bb3c19dca5b08bd2ab2fffba0fc98e79d173",
           "src": "skills/ci/scripts/CiContainer.psm1"
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "ae6b55471240d3409ade1afc2f314acf14b3c0a0e36e9f1cf256a03b645ca3cc",
+          "sha256": "39ea568561c76ba69c687d74ec5805d07f289ea99a1abccd2dcdf91cf693198f",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
           "dest": "skills/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "c70673fe8d3647b3e32cd5428bf30d3674e9b62be3a528657c82c6cd718f21a0",
+          "sha256": "1ecd25b5d670beb39029326f2fd182f7bcd1815107dbcf510c557cb6b9f0aaf8",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -538,7 +538,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.150"
+      "version": "1.0.154"
     },
     {
       "author": "jIRI-san",

@@ -1,6 +1,6 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([int]$StopCode = 0)
+param([int]$StopCode = 0, [switch]$Export)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $inputRun = Get-Content /input/run.json -Raw | ConvertFrom-Json
@@ -8,6 +8,7 @@ $declaration = $inputRun.Declaration
 $scripts = '/opt/skalary/plugins/continue-implementation/skills/ci/scripts'
 Import-Module (Join-Path $scripts 'CoordinationJournal.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $scripts 'DirectWorkflow.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $scripts 'CiContainer.psm1') -Force -DisableNameChecking
 $cli = Get-Item -LiteralPath (Get-Command copilot -CommandType Application).Source
 if ($cli.LinkType) { $cli = $cli.ResolveLinkTarget($true) }
 $identity = Get-CiRuntimeIdentity -Runtime container -HostVersion $declaration.Identity.HostVersion `
@@ -28,6 +29,7 @@ foreach ($repo in $declaration.RevisionSet.Repositories) {
         & git -C $root remote remove origin
         & git -C $root config user.name 'autopilot'
         & git -C $root config user.email 'autopilot@noreply'
+        Add-Content -LiteralPath (Join-Path $root '.git/info/exclude') -Value @('/.autopilot-halt', '/.autopilot-rebundle-needed')
     }
     $repo.Root = $root
 }
@@ -35,6 +37,26 @@ $owner = @($declaration.RevisionSet.Repositories | Where-Object Id -CEQ $declara
 $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $declaration.RevisionSet.PlanId
 if ($baseline.BaselineCommit -cne $declaration.RevisionSet.CriteriaCommit -or
     $baseline.Marker -cne $declaration.RevisionSet.Marker) { throw 'Container criteria authority changed.' }
+$approvalCommit = ''
+if (Test-Path /tmp/ci-run.json) {
+    $previous = Get-Content /tmp/ci-run.json -Raw | ConvertFrom-Json
+    if ($previous.PSObject.Properties.Name -contains 'HostApprovalCommit') { $approvalCommit = $previous.HostApprovalCommit }
+}
+if (-not $Export -and (Test-Path /tmp/ci-session-started)) {
+    if (-not (Test-Path /tmp/ci-resume.json)) { throw 'Retained run needs an explicit operator response, not a blind restart.' }
+    $control = Get-Content /tmp/ci-resume.json -Raw | ConvertFrom-Json
+    $recovery = Read-CiContainerRecovery -Declaration $declaration -AttemptId $inputRun.AttemptId `
+        -Directory /tmp/ci-return -ExitCode (Get-Content /tmp/ci-return/recovery.json -Raw | ConvertFrom-Json).ExitCode
+    $approval = Apply-CiContainerResume $declaration -Control $control -Recovery $recovery `
+        -ApprovalBundle /tmp/ci-approval.bundle
+    $approvalCommit = $approval.Commit
+    $inputRun | Add-Member -NotePropertyName OperatorResponse -NotePropertyValue $control
+    Remove-Item -LiteralPath /tmp/ci-resume.json
+    foreach ($marker in @('/work/.autopilot-halt', '/work/.autopilot-rebundle-needed')) {
+        if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
+    }
+}
+$inputRun | Add-Member -NotePropertyName HostApprovalCommit -NotePropertyValue $approvalCommit
 $inputRun | ConvertTo-Json -Depth 40 | Set-Content /tmp/ci-run.json -Encoding utf8NoBOM
 if ($StopCode -ne 0) {
     Import-Module (Join-Path $scripts 'PlanState.psm1') -Force -DisableNameChecking
@@ -42,21 +64,40 @@ if ($StopCode -ne 0) {
     $path = Join-Path $plan.Path "assets/coordination-$($declaration.RunId).jsonl"
     if (-not (Test-Path -LiteralPath $path)) {
         Write-Warning 'Run stopped before journal creation; admission metadata remains in /input/run.json.'
-        return
     }
-    $journal = Open-CiCoordinationJournal -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
-        -WriterId $declaration.WriterId -Identity $identity -Resume
-    $refs = foreach ($repo in $declaration.RevisionSet.Repositories) {
-        $head = & git -C $repo.Root rev-parse HEAD
-        if ($LASTEXITCODE -ne 0) { throw 'Stopped run has no recoverable source identity.' }
-        @{ Kind = 'commit'; Repo = $repo.Id; Value = $head }
+    else {
+        $journal = Open-CiCoordinationJournal -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
+            -WriterId $declaration.WriterId -Identity $identity -Resume
+        $refs = foreach ($repo in $declaration.RevisionSet.Repositories) {
+            $head = & git -C $repo.Root rev-parse HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Stopped run has no recoverable source identity.' }
+            @{ Kind = 'commit'; Repo = $repo.Id; Value = $head }
+        }
+        $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+            [Text.Encoding]::UTF8.GetBytes(($refs.Value -join ',')))).ToLowerInvariant().Substring(0, 12)
+        $outcome = switch ($StopCode) { 42 { 'needs-human' } 43 { 'offline-rebundle' } default { 'failure' } }
+        $kind = if ($StopCode -eq 143) { 'interrupted' } else { 'terminal' }
+        # Pauses/rebundle are not terminal analysis notifications or review authority.
+        if ($StopCode -in @(42, 43)) { $kind = 'wait' }
+        $pending = @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 |
+            Where-Object { $_.Kind -ceq 'wait' -and $_.Outcome -ceq $outcome } | Select-Object -Last 1)
+        $reason = if ($pending.Count) { $pending[0].Reason } else {
+            "Container exit $StopCode; specific blocker unavailable, committed work retained."
+        }
+        $references = @($refs)
+        if ($pending.Count) {
+            $references += @($pending[0].References | ForEach-Object {
+                @{ Kind = $_.Kind; Repo = $_.Repo; Value = $_.Value }
+            })
+        }
+        Add-CiJournalEvent $journal -EventId "stop-$StopCode-$digest" -Kind $kind -Outcome $outcome `
+            -Reason $reason -Reference $references | Out-Null
+        $relative = [IO.Path]::GetRelativePath($owner.Root, $journal.Path)
+        & git -C $owner.Root -c core.hooksPath=/dev/null commit --only -m "Retain container stop $StopCode metadata" -- $relative
+        if ($LASTEXITCODE -ne 0) { throw 'Stopped journal metadata could not be committed; retain dirty recovery.' }
     }
-    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
-        [Text.Encoding]::UTF8.GetBytes(($refs.Value -join ',')))).ToLowerInvariant().Substring(0, 12)
-    $outcome = switch ($StopCode) { 42 { 'needs-human' } 43 { 'offline-rebundle' } default { 'failure' } }
-    $kind = if ($StopCode -eq 143) { 'interrupted' } else { 'terminal' }
-    # Pauses/rebundle are not terminal analysis notifications or review authority.
-    if ($StopCode -in @(42, 43)) { $kind = 'wait' }
-    Add-CiJournalEvent $journal -EventId "stop-$StopCode-$digest" -Kind $kind -Outcome $outcome `
-        -Reason "Container stopped with exit $StopCode; exact committed work retained." -Reference $refs | Out-Null
+}
+if ($Export) {
+    Write-CiContainerRecovery -Declaration $declaration -AttemptId $inputRun.AttemptId -ExitCode $StopCode `
+        -Directory /tmp/ci-return -UsageDirectory /tmp/autopilot-usage -HostApprovalCommit $approvalCommit | Out-Null
 }
