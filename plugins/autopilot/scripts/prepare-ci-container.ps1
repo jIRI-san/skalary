@@ -5,6 +5,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $inputRun = Get-Content /input/run.json -Raw | ConvertFrom-Json
 $declaration = $inputRun.Declaration
+$feedback = if ($declaration.PSObject.Properties.Name -contains 'Feedback') { $declaration.Feedback } else { $null }
 $scripts = '/opt/skalary/plugins/continue-implementation/skills/ci/scripts'
 Import-Module (Join-Path $scripts 'CoordinationJournal.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $scripts 'DirectWorkflow.psm1') -Force -DisableNameChecking
@@ -61,7 +62,7 @@ if ($StopCode -ne 0) {
     }
     else {
         $journal = Open-CiCoordinationJournal -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
-            -WriterId $declaration.WriterId -Identity $identity -Resume
+            -WriterId $declaration.WriterId -Identity $identity -Feedback $feedback -Resume
         $refs = foreach ($repo in $declaration.RevisionSet.Repositories) {
             $head = & git -C $repo.Root rev-parse HEAD
             if ($LASTEXITCODE -ne 0) { throw 'Stopped run has no recoverable source identity.' }

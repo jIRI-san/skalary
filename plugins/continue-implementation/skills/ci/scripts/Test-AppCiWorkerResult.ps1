@@ -14,6 +14,10 @@ param(
     [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ExpectedIntegrationCommit,
     [Parameter(Mandatory, ParameterSetName = 'Finalization')][switch]$Finalization,
     [Parameter(ParameterSetName = 'Finalization')][AllowNull()][object]$ActiveReviewResult,
+    [Parameter(ParameterSetName = 'Finalization')]
+    [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ReviewedSourceCommit,
+    [Parameter(ParameterSetName = 'Finalization')]
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
     [Parameter(ParameterSetName = 'Finalization')][string[]]$RequestedScope = @()
 )
 
@@ -137,6 +141,20 @@ if ($Finalization) {
         $beforePlan.IsArchived -or -not $afterPlan.IsArchived) {
         throw 'Finalization requires all closed steps and a newly committed plan archive.'
     }
+    if ($ReviewedSourceCommit) {
+        if (-not $RunId -or ($coordinatorReviewed -and $ReviewedSourceCommit -cne $ExpectedStartCommit)) {
+            throw 'Journal finalization requires the exact reviewed source and run identity.'
+        }
+        Read-Git $worker @('merge-base', '--is-ancestor', $ExpectedStartCommit, $ReviewedSourceCommit) | Out-Null
+        $sourcePlan = Read-Git $worker @('show', "${ReviewedSourceCommit}:$relativeBefore")
+        if ([regex]::IsMatch($sourcePlan, '(?m)^\s*- \[(?!x\])')) {
+            throw 'Journal finalization source is not a completed active plan.'
+        }
+        Import-Module (Join-Path $PSScriptRoot 'CiContainer.psm1') -DisableNameChecking
+        Assert-CiArchivedPlanSource -RepoRoot $worker -PlanReference $afterPlan.Id -RunId $RunId `
+            -SourceCommit $ReviewedSourceCommit -ResultCommit $head
+    }
+    else {
     $learning = Read-Git $worker @('show', "${head}:docs/feedback/recent-learning.md")
     if (-not $learning) { throw 'Finalization has no committed learning handoff.' }
     $source = [regex]::Match($learning, '(?m)^Source commit: `(?<head>[0-9a-f]{40}|[0-9a-f]{64})`$')
@@ -168,6 +186,7 @@ if ($Finalization) {
         throw 'Finalization learning source is not a completed active plan.'
     }
     Read-Git $worker @('show', "${learningCommit}:${activePath}") | Out-Null
+    }
     $status = 'finalized'
 }
 else {

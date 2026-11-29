@@ -123,7 +123,7 @@ function Get-CiJournalRecords {
         if (@($entry.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
             $entry.EventId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
             $entry.Kind -cnotin @('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
-                'terminal', 'interrupted', 'restart', 'refused', 'verification') -or
+                'terminal', 'interrupted', 'restart', 'refused', 'verification', 'feedback') -or
             $entry.Outcome -cnotin @('started', 'success', 'failure', 'waiting', 'needs-human', 'offline-rebundle', 'refused') -or
             $entry.Reason.Length -gt 240 -or $entry.Reason -match '[\r\n`{}<>]' -or
             @(Find-HighConfidenceSecret (ConvertTo-CiJournalJson $entry)).Count) {
@@ -173,6 +173,7 @@ function Open-CiCoordinationJournal {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$WriterId,
         [Parameter(Mandatory)][object]$Identity,
+        [object]$Feedback,
         [switch]$Resume
     )
     $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
@@ -204,6 +205,32 @@ function Open-CiCoordinationJournal {
         Identity = $Identity; Owner = $RevisionSet.Owner
         Repositories = @($RevisionSet.Repositories | Select-Object Id, Branch, Base)
         Slices = @($RevisionSet.Slices); Verification = @($RevisionSet.Verification)
+    }
+    if ($null -ne $Feedback) {
+        if ($Feedback.Enabled -isnot [bool] -or $Feedback.ReadOnly -isnot [bool] -or
+            -not $Feedback.ReadOnly -or $Feedback.Owner -cne $WriterId -or
+            $Feedback.TerminalOwner -cnotin @('implementation', 'factory') -or
+            $Feedback.Destination -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
+            -not $Feedback.Artifacts.Count -or
+            @($Feedback.PSObject.Properties.Name | Where-Object {
+                $_ -cnotin @('Enabled', 'ReadOnly', 'Owner', 'TerminalOwner', 'Destination', 'Artifacts')
+            }).Count) {
+            throw 'Feedback requires explicit opt-in, owner, read-only artifacts and authorized session destination.'
+        }
+        foreach ($artifact in $Feedback.Artifacts) {
+            if ($artifact.Repo -cne $RevisionSet.Owner -or
+                $artifact.Path -cnotmatch ('^(?:plan\.md|assets/(?:intent|design|requirements|risks|decisions)\.md|assets/coordination-' +
+                    [regex]::Escape($RunId) + '\.jsonl)$') -or
+                @($artifact.PSObject.Properties.Name | Where-Object { $_ -cnotin @('Repo', 'Path') }).Count) {
+                throw 'Feedback artifact is not an authorized owner plan or coordination journal reference.'
+            }
+        }
+        if (@($Feedback.Artifacts.Path | Sort-Object -Unique).Count -ne $Feedback.Artifacts.Count -or
+            'plan.md' -cnotin $Feedback.Artifacts.Path -or
+            "assets/coordination-$RunId.jsonl" -cnotin $Feedback.Artifacts.Path) {
+            throw 'Feedback requires unique plan and journal references.'
+        }
+        $header | Add-Member -NotePropertyName Feedback -NotePropertyValue $Feedback
     }
     $json = ConvertTo-CiJournalJson $header
     if (@(Find-HighConfidenceSecret $json).Count -or $json -match '(?i)"(?:prompt|transcript|source|token|password)"\s*:') {
@@ -258,12 +285,13 @@ function Add-CiJournalEvent {
         [Parameter(Mandatory)][object]$Journal,
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$EventId,
         [Parameter(Mandatory)][ValidateSet('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
-            'terminal', 'interrupted', 'restart', 'refused', 'verification')][string]$Kind,
+            'terminal', 'interrupted', 'restart', 'refused', 'verification', 'feedback')][string]$Kind,
         [Parameter(Mandatory)][ValidateSet('started', 'success', 'failure', 'waiting', 'needs-human',
             'offline-rebundle', 'refused')][string]$Outcome,
         [Parameter(Mandatory)][string]$Reason,
         [string]$SliceId = '',
-        [hashtable[]]$Reference = @()
+        [hashtable[]]$Reference = @(),
+        [switch]$IfNew
     )
     if ($SliceId -and $SliceId -cnotin $Journal.Header.Slices.Id) { throw 'Undeclared journal slice.' }
     $withheld = @()
@@ -316,6 +344,7 @@ function Add-CiJournalEvent {
             if ((ConvertTo-CiJournalJson $oldBody) -cne (ConvertTo-CiJournalJson $body)) {
                 throw 'Journal event identity reused with different content.'
             }
+            if ($IfNew) { return $null }
             return $prior[0]
         }
         $body | Add-Member -NotePropertyName Sequence -NotePropertyValue $records.Count
@@ -467,7 +496,7 @@ function Resume-CiCoordinationJournal {
     param([Parameter(Mandatory)][string]$OwnerRoot, [Parameter(Mandatory)][string]$PlanReference,
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [Parameter(Mandatory)][string]$WriterId, [Parameter(Mandatory)][object]$Identity,
-        [Parameter(Mandatory)][hashtable]$RepositoryRoot)
+        [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback)
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
     $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
@@ -488,7 +517,8 @@ function Resume-CiCoordinationJournal {
     })
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume
-    $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity -Resume
+    $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity `
+        -Feedback $Feedback -Resume
     Restore-CiJournalAcceptance $journal | Out-Null
     return $journal
 }

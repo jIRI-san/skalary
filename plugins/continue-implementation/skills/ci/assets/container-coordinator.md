@@ -13,7 +13,10 @@ restart use `-Resume` and the original bases, then `Resume-CiCoordinationJournal
 roots and freshly collected identity. Reconcile outstanding assignments before dispatch; do not
 reconstruct accepted results from conversation or duplicate a completed slice.
 
-Open `Open-CiContainerRun` with the run/writer/identity/ordered scope. Commit its journal before
+Open `Open-CiContainerRun` with the run/writer/identity/ordered scope, `-JournalFinalization` and
+the host's explicit `Feedback` admission (or null opt-out). The new host declaration binds
+`JournalFinalization = true`; carry that flag and grant unchanged on resume/return.
+Commit its journal before
 workers start. Read confirmed criteria and caller scenarios. `Get-CiReadySlice` selects disjoint
 dependency-ready work across phases. Use native CLI task delegation in distinct Git worktrees
 under `/tmp/ci-workers`, never app sessions or nested Docker. At most two implementation delegates
@@ -67,9 +70,9 @@ JSON file or transcript. Non-clean, missing or changed-source results stop, not 
 
 Call `New-CiContainerReviewBinding -Run $run -ActiveReviewResult $liveReview -Verify $currentChecks`.
 This checks current source evidence and appends the advisory review event. Keep its binding in the
-same live parent context. The legacy learning writer remains until Phase 9: write learning referring
-to the reviewed owner head and commit it **with the review journal event** immediately after source.
-Then archive the plan in a separate commit. Journal/usage metadata are the only extra plan-asset
+same live parent context. Commit the review journal metadata, then archive the plan in a separate
+commit. Do not invoke `/pfb`, `/si` or the legacy learning writer on this new route.
+Journal/usage metadata are the only extra plan-asset
 writes allowed after review; all other reviewed source/plan bytes remain unchanged.
 
 With clean final heads, first call `Complete-CiContainerRun -Run $run -Binding $binding
@@ -83,14 +86,19 @@ still-running parent's final CLI sidecar is retained by the shell.
 
 The host consumes this live invocation's transport, checks exact run/identity/base/source/scope,
 unchanged human authority and separate lifecycle commits, and does not execute consumer tests or
-review again. Losing the binding after review is incomplete (`42`): preserve work, do not reconstruct
+review again. Only that host's existing session/trigger facility performs the opted-in
+[terminal handoff](./assets/terminal-feedback.md), after verified return or verified terminal
+failure recovery. The container never launches an analyzer or gains cross-consumer read authority.
+Factory-owned implementation completion is suppressed until the pre-merge owner records readiness
+or terminal failure. Losing the binding after review is incomplete (`42`): preserve work, do not reconstruct
 authority or repeat accepted effects. This trusted single-worker transport is not an adversarial
 proof against a sibling forging a result.
 
 ## Host admission
 
 Select container through `Resolve-CiExecutionMode`. Prepare an exact declaration with `RevisionSet`,
-`RunId`, `WriterId`, `Scope`, `Identity` and `ImageNativeSourceRoot` (the original native-source
+`RunId`, `WriterId`, `Scope`, `Identity`, `JournalFinalization = true`, the optional admitted `Feedback`
+object and `ImageNativeSourceRoot` (the original native-source
 manifest root baked into the qualified image). The image is already built from the admitted native
 revision; the launcher never resolves latest CLI, rebuilds or changes it on resume.
 

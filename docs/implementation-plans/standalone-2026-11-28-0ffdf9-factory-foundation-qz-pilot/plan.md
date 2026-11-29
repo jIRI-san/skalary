@@ -98,7 +98,7 @@
 
 ## Phase 6: Automate learning without depending on the manual commands
 
-- [ ] 6.1 Analyze opted-in terminal runs across the consumer boundary (REQ-9, RISK-5) [after: 4.2, 5.1] `L`
+- [x] 6.1 Analyze opted-in terminal runs across the consumer boundary (REQ-9, RISK-5) [after: 4.2, 5.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an existing session/trigger facility delivers confined read-only artifact refs to a Skalary analyzer. It distinguishes product failure, operator choice and machinery failure; returns evidence, minimal proposal and replay, or justified no-change/insufficient evidence.

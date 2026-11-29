@@ -43,10 +43,11 @@ against the dispatch base and current integration head, then owns combined evide
 For `APP_CI_LIFECYCLE_ONLY=true` in an isolated app finalization, the trusted coordinator has already
 completed conditional compaction, current final evidence and the sole clean terminal review at the
 expected starting commit. Validate exact unchanged source and current evidence; do not review again,
-compact or edit source/criteria/checklist/reports. Commit learning referencing that expected source
-as its immediate child, then separately commit the archive. Missing admission or source drift stops
-with `42`. Skip only the review/compaction portions below; retain all evidence, learning, archive,
-permission and incomplete-outcome guards. Native app and retained non-app finalization are unchanged.
+compact or edit source/criteria/checklist/reports. On the new app route archive that exact source
+with journal/usage metadata only; do not invoke old feedback commands or the learning writer.
+Report reviewed source/run identity for the parent's blob-integrity acceptance. Missing admission or source drift stops
+with `42`. Skip only the review/compaction portions below; retain all evidence, source-integrity, archive,
+permission and incomplete-outcome guards. Retained non-app finalization keeps its legacy learning guard.
 
 When `FACTORY_LOOP_REPAIR_MODE=true`, the existing launcher has admitted one corrective call for
 the supplied incident and stable build lineage. Revalidate `Test-PlanCriteriaBaseline`, then repair
@@ -121,7 +122,13 @@ compaction protocol exactly once if its Git/index helper reports an implementati
 `docs/design-notes/**`. A cross-note merge/delete is never self-approved: leave its proposed Git diff
 visible and exit `42` for operator action. Changes only under `docs/operator-guide/**` do not trigger it.
 
-On successful plan completion, invoke installed
+New App CI finalization and whole-container CI use reviewed-source/journal archival directly,
+without `/pfb`, `/si` or a learning commit. The host/coordinator alone owns the opted-in
+terminal session handoff after acceptance or observed terminal failure; workers never launch an
+analyzer. Factory-owned implementation completion is suppressed until the pre-merge terminal owner.
+Retained non-app execution keeps the legacy lifecycle below until its planned retirement.
+
+On successful retained non-app plan completion, invoke installed
 `<autopilot-scripts>/Write-RecentLearning.ps1` after the full completed source commit
 exists to replace `docs/feedback/recent-learning.md`. Supply at most 10 concise lessons, each with a
 repo-relative citation to evidence or changed

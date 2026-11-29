@@ -139,6 +139,37 @@ flowchart TD
         }
     }
 
+    It 'test:FactoryFeedback.TerminalReplay accepts app archival without learning and rejects post-review source restoration' {
+        Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+        Commit-Worker
+        $source = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        # This fixture marks the pre-existing human steps in the integration owner before admission.
+        Invoke-FixtureGit $script:integration @('merge', '--ff-only', $source) | Out-Null
+        $script:start = $source
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:worker -Plan abc123 | Out-Null
+        Commit-Worker
+        $review = [pscustomobject]@{ Kind = 'cr'; Status = 'complete'; Verdict = 'clean'
+            Source = $source; Scope = @('fixture'); Tasks = @([pscustomobject]@{ Status = 'complete' })
+            Findings = @(); PlanId = 'abc123' }
+        $requestArgs = @{ IntegrationRoot = $script:integration; WorkerRoot = $script:worker; PlanReference = 'abc123'
+            ExpectedStartCommit = $source; Finalization = $true; ReviewedSourceCommit = $source
+            RunId = 'run-1'; ActiveReviewResult = $review; RequestedScope = @('fixture') }
+        (& $script:resultScript @requestArgs).Status | Should -Be 'finalized'
+        Test-Path (Join-Path $script:worker 'docs\feedback\recent-learning.md') | Should -BeFalse
+        $temporary = Join-Path $script:worker "docs\implementation-plans\archived\$script:folder\assets\unreviewed.md"
+        Set-Content $temporary 'Unreviewed lifecycle asset.'
+        Commit-Worker
+        Remove-Item -LiteralPath $temporary
+        Commit-Worker
+        { & $script:resultScript @requestArgs } | Should -Throw '*unrelated post-review asset*'
+        $asset = Join-Path $script:worker "docs\implementation-plans\archived\$script:folder\assets\design.md"
+        $original = Get-Content $asset -Raw
+        Set-Content $asset ($original + "`nUnreviewed design")
+        Commit-Worker
+        Set-Content $asset $original -NoNewline
+        Commit-Worker
+        { & $script:resultScript @requestArgs } | Should -Throw '*even if later restored*'
+    }
     It 'test:AppCi.WorkerKickoff binds exact full-session identity and all settings' {
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'

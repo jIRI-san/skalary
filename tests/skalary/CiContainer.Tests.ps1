@@ -27,10 +27,9 @@ Describe 'Whole-container CI development evidence' {
                 NativeRevision = 'a' * 40; NativeCompanions = @('autopilot', 'continue-implementation')
                 NativePayloadSha256 = '2' * 64; DockerImageId = 'sha256:' + ('3' * 64) }
         }
-    }
-    It 'test:CiContainer.SingleRunReview binds two phases to one live result and refuses stale or unsafe returns' {
-        $hostRoot = Join-Path $TestDrive 'host'
-        $workerRoot = Join-Path $TestDrive 'container-return'
+        function Exercise-ContainerLifecycle([bool]$JournalFinalization) {
+        $hostRoot = Join-Path $TestDrive "host-$JournalFinalization"
+        $workerRoot = Join-Path $TestDrive "container-return-$JournalFinalization"
         $folder = 'standalone-2026-01-01-abc123-fixture'
         $planDir = Join-Path $hostRoot "docs\implementation-plans\$folder"
         $assets = Join-Path $planDir 'assets'
@@ -114,11 +113,12 @@ flowchart TD
         $set = Copy-Object $hostSet
         $set.Repositories[0].Root = $workerRoot
         $identity = Identity
-        $run = Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity -RequestedScope version.txt
+        $run = Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity -RequestedScope version.txt `
+            -JournalFinalization:$JournalFinalization
         Commit $workerRoot | Out-Null
         # A qualified restart reconciles the same journal; changed image or scope is refused.
         (Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
-            -RequestedScope version.txt -Resume).RunId | Should -Be 'run-1'
+            -RequestedScope version.txt -JournalFinalization:$JournalFinalization -Resume).RunId | Should -Be 'run-1'
         $changedIdentity = Copy-Object $identity
         $changedIdentity.DockerImageId = 'sha256:' + ('4' * 64)
         { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $changedIdentity `
@@ -147,6 +147,7 @@ flowchart TD
         { New-CiContainerReviewBinding $run -ActiveReviewResult $stale -Verify $check } | Should -Throw '*every exact source*'
         { New-CiContainerReviewBinding $run -ActiveReviewResult $review -Verify { $false } } | Should -Throw '*verification failed*'
         $binding = New-CiContainerReviewBinding $run -ActiveReviewResult $review -Verify $check
+        if (-not $JournalFinalization) {
         $feedback = Join-Path $workerRoot 'docs\feedback'
         New-Item -ItemType Directory $feedback | Out-Null
         Set-Content (Join-Path $feedback 'recent-learning.md') @"
@@ -159,9 +160,10 @@ Source commit: ``$source``
 
 None.
 "@
+        }
         Commit $workerRoot | Out-Null
         { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
-            -RequestedScope version.txt -Resume } | Should -Throw '*lost live terminal authority*'
+            -RequestedScope version.txt -JournalFinalization:$JournalFinalization -Resume } | Should -Throw '*lost live terminal authority*'
         $archiveRoot = Join-Path $workerRoot 'docs\implementation-plans\archived'
         New-Item -ItemType Directory $archiveRoot | Out-Null
         Move-Item -LiteralPath (Split-Path $workerPlan -Parent) -Destination $archiveRoot
@@ -178,7 +180,7 @@ None.
         Commit $workerRoot | Out-Null
         $result = Complete-CiContainerRun $run -Binding $binding -AttemptId attempt-1 -Verify $check
         $declaration = [pscustomobject]@{ RevisionSet = $hostSet; RunId = 'run-1'; WriterId = 'parent'
-            Identity = $identity; Scope = @('version.txt') }
+            Identity = $identity; Scope = @('version.txt'); JournalFinalization = $JournalFinalization }
         $roots = @{ owner = $workerRoot }
         (Test-CiContainerResult $declaration -Result $result -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0).Accepted |
             Should -BeTrue
@@ -220,6 +222,13 @@ None.
         $result.Results[0].Commit = Commit $workerRoot
         { Test-CiContainerResult $declaration -Result $result -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0 } |
             Should -Throw '*lifecycle changed reviewed source*'
+        }
+    }
+    It 'test:CiContainer.SingleRunReview binds two phases to one live result and refuses stale or unsafe returns' {
+        Exercise-ContainerLifecycle $false
+    }
+    It 'test:FactoryFeedback.TerminalReplay binds journal-only container archival to live source and rejects stale returns' {
+        Exercise-ContainerLifecycle $true
     }
     It 'test:CiContainer.SingleRunReview preserves denied/interrupted/rebundle outcomes without reading a review' {
         $declaration = [pscustomobject]@{}

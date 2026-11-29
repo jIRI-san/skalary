@@ -62,15 +62,21 @@ During finalization, invoke `./assets/design-note-compaction.md` exactly once wh
 `docs/design-notes/**`. Never self-approve its cross-note merge/delete proposal: preserve the visible
 diff and stop with `42`. Do not invoke it for `docs/operator-guide/**` or other changes alone.
 
-After the completed source commit exists, invoke installed
+New app and whole-container finalization archives directly from the exact reviewed source and
+terminal journal. Do not invoke `/pfb`, `/si` or `Write-RecentLearning.ps1`, or require a learning
+commit. The admitted terminal owner follows the enabled CI companion's
+`assets/terminal-feedback.md` after host acceptance; workers and containers never launch the analyzer.
+
+On explicitly retained legacy routes only, after the completed source commit exists, invoke installed
 `<autopilot-scripts>/Write-RecentLearning.ps1` with zero to ten concise lessons and one
 repo-relative source-commit citation per lesson. Commit the replacement; never append it or write
 auxiliary history, recovery, or lifecycle state.
 
 Phase targets execute and close only their named phase. For `whole-plan`, the launcher follows the
 closed phase set with one explicit completion target. That target alone owns final focused validation,
-the terminal review, compaction, recent-learning publication, and plan archival; on resume it reuses an
-unchanged terminal result rather than duplicating review. After the committed learning handoff, invoke
+the terminal review, compaction, and plan archival; on resume it reuses an
+unchanged terminal result rather than duplicating review. After source acceptance (or the committed
+learning handoff on the retained legacy route), invoke
 `<autopilot-scripts>/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
 <canonical-repo-root>` and commit the move, preserving all assets. Require `archived` or
 `already-archived`. This covers standalone and epic-child plans; failed/incomplete finalization and

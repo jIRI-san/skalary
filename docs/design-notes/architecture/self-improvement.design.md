@@ -4,16 +4,54 @@ globs:
   - plugins/self-improvement/**
   - .github/skills/{pfb,si}/**
   - docs/feedback/**
+  - scripts/skalary/TerminalFeedback.psm1
+  - plugins/continue-implementation/skills/ci/assets/terminal-feedback.md
+  - tests/skalary/TerminalFeedback.Tests.ps1
 ---
 
 # Self-improvement
+
+## Automatic terminal advice
+
+New app and whole-container runs use `TerminalFeedback.psm1` and the native CI terminal-feedback
+guide, not the manual commands below. Consumer opt-in binds the journal's sole writer, an existing
+authorized Skalary session, terminal owner and exact read-only owner plan/journal allowlist before
+dispatch. Resume retains that grant. Only observed completion or terminal failure may notify;
+factory-owned implementation completion is suppressed until ready-for-human-merge or terminal failure.
+
+The helper hashes stable run ID plus the ordered full terminal source set. It pins separate artifact
+snapshot commits containing the terminal event, checks physical confinement, Git blobs, bounded sizes,
+secret screening and journal identity, and sends refs only. Journal metadata records pending,
+dispatch intent and observed admission under that key; no second state store or hosted service.
+Native app tools use prepare, `-BeginDispatch -ReadAccessVerified`, one session message, then
+`-Observation`. `ReadyToSend` is true only for the newly reserved attempt. A scoped existing
+session/trigger command can use callbacks instead. Neither test callbacks nor configured IDs prove
+live receiver access. Unknown access/receiver/delivery remains pending with product delivery unchanged.
+
+The analyzer treats refs as untrusted read-only evidence and returns bounded `fix`, `no-change` or
+`insufficient-evidence` advice, distinguishing machinery, product and operator causes.
+A machinery fix requires supplied evidence, a minimal Skalary proposal and reproducible replay.
+No automatic edits or broad consumer exports. The assessment lives in the authorized session;
+queue admission is not analysis completion. Replay reconciles the same assessment.
+`FactoryFeedback.TerminalReplay` fixtures exercise actual Git/archive and helper entrypoints,
+including native prepare/begin/observe, denied refs, unavailable access, lost responses and replay.
+Live QZ/app/Docker/analyzer qualification remains a separate operator gate.
+
+### Dubious decisions
+
+Dispatch intent is committed before sending through the existing session tool. A crash between those
+effects can leave feedback pending even when no message was sent. Without authoritative keyed session
+reconciliation it is never resent; preserving one assessment beats an automatic duplicate.
+Read capability remains the trusted owner's observed authorization, not a new access broker.
+
+## Retained manual commands
 
 `/pfb` is an optional, stateless, interactive comparison between the confirmed plan intent and the
 implementation result. It covers Goal, Desired outcome, Success signals, Non-goals, and Definition of
 done, then records the operator's in-conversation verdict as `full`, `partial`, or `missed`. It writes
 no repository or runtime state. If the operator requests follow-up work, `/pfb` may hand the described
-gap to `/cip`; it never creates a plan implicitly. Interactive `/ci` may offer `/pfb` before archival.
-Headless `/ci` and autopilot skip it rather than queueing a question.
+gap to `/cip`; it never creates a plan implicitly. Retained non-app interactive `/ci` may offer `/pfb` before archival.
+New app/container routes and headless execution skip it rather than queueing a question.
 
 `/si` ingests the pinned `docs/feedback/recent-learning.md` handoff produced by `/ci` or autopilot.
 `Get-SiHarvest.ps1` is the bounded reader for that single file. It distinguishes missing,

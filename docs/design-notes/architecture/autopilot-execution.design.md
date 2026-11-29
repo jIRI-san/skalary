@@ -105,8 +105,10 @@ the inspected worker head. The coordinator imports/commits the archive-aware led
 local acceptance; it never creates a stale active-plan ledger. App containers remain recoverable,
 with unique names per visit. Sandbox retains a Git bundle plus tracked recovery patch and ordinary
 non-ignored untracked files; links fail visibly. Neither runtime auto-stages dirty app work.
-The result checker requires this completed active source, its immediately following learning commit
-and a separate later archive commit; current review/evidence still belongs to the caller.
+New app result acceptance takes `ReviewedSourceCommit` and `RunId`, requiring that completed active
+source and byte-identical archival at every lifecycle commit. Only journal/usage metadata may change;
+the legacy writer and learning-commit dependency are absent. Retained callers without that binding
+keep the old source/learning/archive ordering; current review/evidence still belongs to the caller.
 
 VS Code's existing direct/host/epic/factory routes and configured effort/context remain; new native
 VS Code coordination is deferred because 1.141 creation/inspection cannot prove exact worker settings.
@@ -117,9 +119,10 @@ For app Docker/Sandbox finalization only, coordinator compaction/source edits pr
 and the sole CR at the clean completed source. `Write-DirectReviewReport -ResultOnly` returns its
 validated live object without a report write. The original result and exact source/ordered scope gate
 one lifecycle-only target; `APP_CI_LIFECYCLE_ONLY=true` prevents duplicate review/compaction/source edits.
-Learning immediately parents that source, then archive is separate. Result acceptance supplies the
+New app lifecycle archives that source directly, with journal/usage metadata and no old feedback
+commands. Result acceptance supplies the
 original `ActiveReviewResult` and `RequestedScope` to the existing checker, which refuses missing,
-non-clean, stale or wrong-scope authority and a changed learning source. The caller still inspects
+non-clean, stale or wrong-scope authority and changed reviewed source. The caller still inspects
 actual source preservation, current bytes and lifecycle/usage scope. Lost live authority stops without
 reconstruction or automatic unchanged-scope rerun. Native and retained non-app review ownership stays.
 
@@ -165,14 +168,16 @@ Installed `CiContainer.psm1` reuses the revision-set/journal helpers. The parent
 ready slices serially, records current evidence, leaves human gates unchecked and uses at most two
 implementation delegates plus one terminal review, including retries. Source-changing compaction
 and evidence precede the sole result-only CR. The original live object binds every reviewed repo
-head; an advisory scope digest/review journal event does not restore its authority. The event
-joins learning immediately after the reviewed owner source; archive is separate. Learning remains
-until the later feedback cutover, not a new dependency.
+head; an advisory scope digest/review journal event does not restore its authority. New whole-container
+admission sets `JournalFinalization = true` and `Open-CiContainerRun -JournalFinalization`; that mode
+is bound in the run's event, live binding and returned result. Commit the review journal, then
+archive separately, without old feedback commands or the legacy learning writer. Explicit legacy
+admission still exercises the former ordering until planned retirement.
 
 Completion transport goes out of Git at `/tmp/ci-result.json` only after live review, clean heads,
 current evidence and allowed lifecycle checks. The blocking host invocation verifies original
 attempt/run/identity/base/scope, exact returned source/results, unchanged human/checklist authority,
-declared writes and separate learning/archive. It disables global Git filters/hooks during returned
+declared writes and source-preserving journal/archive commits. It disables global Git filters/hooks during returned
 checkout and executes no consumer tests/review. Post-review foreign changes, source writes, changed
 plan assets, dirty returns and missing/stale live review are refused. The JSON is transport from
 this observed invocation, not a reusable review receipt.
@@ -220,6 +225,29 @@ already-admitted journal after that move, and invokes every production acceptanc
 writer-specific admission stays in its own tests. Protected filenames with spaces are included.
 They are not Docker qualification. Transport fixtures invoke the real native launcher using disposable
 Git roots and a scoped fake Docker command; no consumer command or live Docker runs on the host.
+
+## Automatic terminal feedback
+
+The CI native terminal-feedback guide binds consumer opt-in, one authorized read-only destination,
+confined owner plan/journal refs and terminal ownership in the portable journal before execution.
+`TerminalFeedback.psm1` emits a stable run/source-revision key and immutable terminal artifact refs,
+records pending/attempt/admission metadata, and reconciles uncertain session delivery without resending.
+Native app prepare/begin/observe calls use the actual session tools; an existing host session/trigger
+command can bind callbacks. Neither path invents a daemon or calls the manual feedback commands.
+
+The integration owner sends only after accepted finalization/terminal failure; workers never analyze.
+The container host uses the launcher's verified `FeedbackTerminal` and exact returned root/revision
+mapping after successful acceptance. A verified nonzero failure exposes only its failure refs and
+recovery snapshot, still `Accepted = false`; inspect those bundles in a distinct host checkout without
+executing consumer tests. Pauses, rebundle and interruption produce no terminal handoff.
+Missing access/journal/receiver remains pending/unavailable, with the delivery verdict unchanged.
+Factory-owned implementation success is suppressed until its pre-merge owner records provider
+readiness or terminal failure. Provider start/tick wiring remains the separate pre-merge slice.
+
+New app archival reuses `Assert-CiArchivedPlanSource`, the container's bulk source/asset integrity
+checker, with the exact reviewed source. No legacy learning file is read or permitted to change.
+Fixtures preserve historical legacy coverage and exercise both journal-only finalization routes.
+They do not qualify live app, Docker, QZ or paid analysis.
 
 ### Dubious decisions
 

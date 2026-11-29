@@ -65,6 +65,8 @@ Describe 'native plugin consumer resource helpers' {
                 Import-Module (Join-Path $plugins "$relative\scripts\DirectWorkflow.psm1") -Force -DisableNameChecking
                 (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc127).Status | Should -BeExactly ready
             }
+            Import-Module (Join-Path $plugins 'continue-implementation\skills\ci\scripts\TerminalFeedback.psm1') `
+                -Force -DisableNameChecking
             $scope = Join-Path $plugins 'code-review\agents\scripts\Get-ReviewScope.ps1'
             @(& $scope -Mode paths -Paths docs -RepoRoot $consumer).Count | Should -BeGreaterThan 0
             $factory = Join-Path $plugins 'factory-loop\skills\factory-loop\scripts'

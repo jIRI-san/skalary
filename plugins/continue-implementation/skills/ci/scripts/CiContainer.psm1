@@ -108,7 +108,8 @@ function Write-CiContainerRecovery {
     $blocker = $null
     if ($journalAvailable) {
         $journal = Open-CiCoordinationJournal $set -RunId $Declaration.RunId `
-            -WriterId $Declaration.WriterId -Identity $Declaration.Identity -Resume
+            -WriterId $Declaration.WriterId -Identity $Declaration.Identity `
+            -Feedback $(if ($Declaration.PSObject.Properties.Name -contains 'Feedback') { $Declaration.Feedback } else { $null }) -Resume
         $records = @(Read-CiCoordinationJournal $journal)
         $blocker = @($records | Select-Object -Skip 1 | Where-Object {
             $_.Kind -cin @('wait', 'interrupted', 'terminal')
@@ -197,6 +198,10 @@ function Read-CiContainerRecovery {
             (ConvertTo-Json @($header.Verification) -Compress) -cne (ConvertTo-Json @($set.Verification) -Compress)) {
             throw 'Stopped journal declaration changed.'
         }
+        $expectedFeedback = if ($Declaration.PSObject.Properties.Name -contains 'Feedback') { $Declaration.Feedback } else { $null }
+        $actualFeedback = if ($header.PSObject.Properties.Name -contains 'Feedback') { $header.Feedback } else { $null }
+        if ((ConvertTo-Json $expectedFeedback -Depth 20 -Compress) -cne
+            (ConvertTo-Json $actualFeedback -Depth 20 -Compress)) { throw 'Stopped feedback authorization changed.' }
         if ($null -ne $packet.Blocker -and -not @($records | Select-Object -Skip 1 | Where-Object {
             (ConvertTo-Json $_ -Depth 20 -Compress) -ceq (ConvertTo-Json $packet.Blocker -Depth 20 -Compress)
         }).Count) { throw 'Stopped blocker is not a bounded event in this run journal.' }
@@ -325,19 +330,23 @@ function Open-CiContainerRun {
     param([Parameter(Mandatory)][object]$RevisionSet,
         [Parameter(Mandatory)][string]$RunId, [Parameter(Mandatory)][string]$WriterId,
         [Parameter(Mandatory)][object]$Identity,
-        [Parameter(Mandatory)][string[]]$RequestedScope, [switch]$Resume, [string]$HostApprovalCommit = '')
+        [Parameter(Mandatory)][string[]]$RequestedScope, [switch]$Resume, [string]$HostApprovalCommit = '',
+        [object]$Feedback, [switch]$JournalFinalization)
     if ($Identity.Runtime -cne 'container' -or -not $RequestedScope.Count -or
         @($RequestedScope | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -or
         @($RequestedScope | Select-Object -Unique).Count -ne $RequestedScope.Count) {
         throw 'Container run requires exact image identity and an ordered review scope.'
     }
     $journal = Open-CiCoordinationJournal -RevisionSet $RevisionSet -RunId $RunId `
-        -WriterId $WriterId -Identity $Identity -Resume:$Resume
+        -WriterId $WriterId -Identity $Identity -Feedback $Feedback -Resume:$Resume
     $scopeHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
         [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json @($RequestedScope) -Compress)))).ToLowerInvariant()
     Add-CiJournalEvent $journal -EventId run-scope -Kind verification -Outcome started `
         -Reason 'Declared ordered whole-plan review scope.' `
         -Reference @(@{ Kind = 'session'; Value = "scope-$scopeHash" }) | Out-Null
+    Add-CiJournalEvent $journal -EventId run-lifecycle -Kind verification -Outcome started `
+        -Reason $(if ($JournalFinalization) { 'Reviewed source and journal archival; no legacy learning dependency.' }
+            else { 'Legacy source learning and archive lifecycle.' }) | Out-Null
     if ($Resume) {
         $records = @(Read-CiCoordinationJournal $journal)
         if (@($records | Select-Object -Skip 1 | Where-Object {
@@ -347,7 +356,8 @@ function Open-CiContainerRun {
         }
     }
     [pscustomobject]@{ RevisionSet = $RevisionSet; Journal = $journal; Identity = $Identity
-        RunId = $RunId; WriterId = $WriterId; Scope = @($RequestedScope); HostApprovalCommit = $HostApprovalCommit }
+        RunId = $RunId; WriterId = $WriterId; Scope = @($RequestedScope); HostApprovalCommit = $HostApprovalCommit
+        JournalFinalization = [bool]$JournalFinalization }
 }
 
 function Get-CiContainerHeads {
@@ -404,7 +414,8 @@ function New-CiContainerReviewBinding {
         -Reason 'One live clean review over the complete source set.' `
         -Reference @(@{ Kind = 'evidence'; Value = 'review:cr' }) | Out-Null
     [pscustomobject]@{ RunId = $Run.RunId; Identity = $Run.Identity; Scope = @($Run.Scope)
-        Sources = $revisions; Review = $ActiveReviewResult; Checks = @($Run.RevisionSet.Verification) }
+        Sources = $revisions; Review = $ActiveReviewResult; Checks = @($Run.RevisionSet.Verification)
+        JournalFinalization = $Run.JournalFinalization }
 }
 
 function Read-CiContainerTree {
@@ -438,25 +449,30 @@ function Assert-CiContainerLifecycle {
         if (-not $plan.IsArchived) { throw 'Container finalization did not commit the archive.' }
         $archive = [IO.Path]::GetRelativePath($repo.Root, $plan.Path).Replace('\', '/')
         $active = $archive.Replace('docs/implementation-plans/archived/', 'docs/implementation-plans/')
-        $learning = Read-CiContainerGit $repo.Root @('log', '-1', '--format=%H', '--', 'docs/feedback/recent-learning.md')
-        if ((Read-CiContainerGit $repo.Root @('rev-parse', "$learning^")) -cne $commit) {
-            throw 'Container learning must immediately follow the reviewed source.'
-        }
-        $text = Read-CiContainerGit $repo.Root @('show', "${learning}:docs/feedback/recent-learning.md")
-        if (-not $text.Contains("Source commit: ``$commit``") -or
-            -not $text.Contains("Source plan: ``$($plan.Id) $($plan.Slug)``")) {
-            throw 'Container learning source changed.'
+        $journalFinalization = $Run.PSObject.Properties.Name -contains 'JournalFinalization' -and $Run.JournalFinalization
+        $learning = ''
+        if (-not $journalFinalization) {
+            $learning = Read-CiContainerGit $repo.Root @('log', '-1', '--format=%H', '--', 'docs/feedback/recent-learning.md')
+            if ((Read-CiContainerGit $repo.Root @('rev-parse', "$learning^")) -cne $commit) {
+                throw 'Container learning must immediately follow the reviewed source.'
+            }
+            $text = Read-CiContainerGit $repo.Root @('show', "${learning}:docs/feedback/recent-learning.md")
+            if (-not $text.Contains("Source commit: ``$commit``") -or
+                -not $text.Contains("Source plan: ``$($plan.Id) $($plan.Slug)``")) {
+                throw 'Container learning source changed.'
+            }
         }
         $archiveCommit = Read-CiContainerGit $repo.Root @('log', '--no-renames', '--diff-filter=A',
             '-1', '--format=%H', '--', "$archive/plan.md")
         if (-not $archiveCommit -or $archiveCommit -ceq $learning) {
             throw 'Container learning and archive must be separate ordered commits.'
         }
-        Read-CiContainerGit $repo.Root @('merge-base', '--is-ancestor', $learning, $archiveCommit) | Out-Null
+        Read-CiContainerGit $repo.Root @('merge-base', '--is-ancestor',
+            $(if ($journalFinalization) { $commit } else { $learning }), $archiveCommit) | Out-Null
         $changes = (Read-CiContainerGit $repo.Root @('log', '--format=', '--name-only', '--no-renames',
             "$commit..$($Heads[$repo.Id])")).Split("`n")
         foreach ($path in $changes) {
-            if (-not $path -or $path -ceq 'docs/feedback/recent-learning.md' -or
+            if (-not $path -or (-not $journalFinalization -and $path -ceq 'docs/feedback/recent-learning.md') -or
                 $path.StartsWith("$active/", [StringComparison]::Ordinal) -or
                 $path.StartsWith("$archive/", [StringComparison]::Ordinal)) { continue }
             throw "Container lifecycle changed reviewed source '$path'."
@@ -486,20 +502,33 @@ function Assert-CiContainerLifecycle {
                     throw "Container lifecycle changed reviewed plan asset '$file', even if later restored."
                 }
             }
-        }
-
-        $after = @($finalTree.Keys | Where-Object { $_.StartsWith("$archive/", [StringComparison]::Ordinal) })
-        foreach ($file in $after) {
-            $original = $active + $file.Substring($archive.Length)
-            if (-not $originalTree.ContainsKey($original) -and $original -cne "$active/assets/ai-credits.json" -and
-                $original -cne "$active/assets/coordination-$($Run.RunId).jsonl") {
-                throw 'Container archive added an unrelated post-review asset.'
+            foreach ($file in $tree.Keys) {
+                $original = if ($file.StartsWith("$archive/", [StringComparison]::Ordinal)) {
+                    $active + $file.Substring($archive.Length)
+                } else { $file }
+                if (-not $originalTree.ContainsKey($original) -and $original -cne "$active/assets/ai-credits.json" -and
+                    $original -cne "$active/assets/coordination-$($Run.RunId).jsonl") {
+                    throw 'Container lifecycle added an unrelated post-review asset.'
+                }
             }
         }
         if (@($finalTree.Keys | Where-Object { $_.StartsWith("$active/", [StringComparison]::Ordinal) }).Count) {
             throw 'Container archive retained an active duplicate plan.'
         }
     }
+}
+
+function Assert-CiArchivedPlanSource {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$PlanReference,
+        [Parameter(Mandatory)][string]$RunId, [Parameter(Mandatory)][string]$SourceCommit,
+        [Parameter(Mandatory)][string]$ResultCommit)
+    $run = [pscustomobject]@{ RunId = $RunId; JournalFinalization = $true
+        RevisionSet = [pscustomobject]@{ Owner = 'owner'; PlanId = $PlanReference
+            Repositories = @([pscustomobject]@{ Id = 'owner'; Root = $RepoRoot; Base = $SourceCommit }) } }
+    Assert-CiContainerLifecycle $run ([pscustomobject]@{
+        Sources = @([pscustomobject]@{ Repo = 'owner'; Commit = $SourceCommit })
+    }) @{ owner = $ResultCommit }
 }
 
 function Assert-CiContainerSource {
@@ -543,7 +572,9 @@ function Assert-CiContainerSource {
 function Assert-CiContainerTerminal {
     param([object]$Run, [object[]]$Sources)
     $journal = Open-CiCoordinationJournal -RevisionSet $Run.RevisionSet -RunId $Run.RunId `
-        -WriterId $Run.WriterId -Identity $Run.Identity -Resume
+        -WriterId $Run.WriterId -Identity $Run.Identity `
+        -Feedback $(if ($Run.Journal.PSObject.Properties.Name -contains 'Header' -and
+            $Run.Journal.Header.PSObject.Properties.Name -contains 'Feedback') { $Run.Journal.Header.Feedback } else { $null }) -Resume
     $terminal = @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 |
         Where-Object { $_.Kind -ceq 'terminal' -and $_.Outcome -ceq 'success' })
     if ($terminal.Count -ne 1) { throw 'Container result is missing one committed terminal-success journal event.' }
@@ -562,6 +593,7 @@ function Complete-CiContainerRun {
         [Parameter(Mandatory)][scriptblock]$Verify,
         [switch]$ValidateOnly)
     if ($Binding.RunId -cne $Run.RunId -or
+        $Binding.JournalFinalization -cne $Run.JournalFinalization -or
         (ConvertTo-Json $Binding.Identity -Compress) -cne (ConvertTo-Json $Run.Identity -Compress) -or
         (ConvertTo-Json @($Binding.Scope) -Compress) -cne (ConvertTo-Json @($Run.Scope) -Compress)) {
         throw 'Container live review run/identity/scope changed.'
@@ -583,6 +615,7 @@ function Complete-CiContainerRun {
         Results = @($verified.Revisions | Select-Object Repo, Commit)
         Review = $Binding.Review; Checks = @($Binding.Checks); Verdict = 'complete'
         HostApprovalCommit = $Run.HostApprovalCommit
+        JournalFinalization = $Run.JournalFinalization
     }
 }
 
@@ -635,7 +668,11 @@ function Test-CiContainerResult {
     $run = [pscustomobject]@{ RevisionSet = [pscustomobject]@{ Repositories = @($repos); Owner = $set.Owner
         PlanId = $set.PlanId; CriteriaCommit = $set.CriteriaCommit; Marker = $set.Marker
         Slices = $set.Slices; Verification = $set.Verification }
-        RunId = $Declaration.RunId; WriterId = $Declaration.WriterId; Identity = $Declaration.Identity }
+        RunId = $Declaration.RunId; WriterId = $Declaration.WriterId; Identity = $Declaration.Identity
+        JournalFinalization = ($Declaration.PSObject.Properties.Name -contains 'JournalFinalization' -and $Declaration.JournalFinalization)
+        Journal = [pscustomobject]@{ Header = $Declaration } }
+    $returnedLifecycle = $Result.PSObject.Properties.Name -contains 'JournalFinalization' -and $Result.JournalFinalization
+    if ($returnedLifecycle -cne $run.JournalFinalization) { throw 'Container journal finalization authority changed.' }
     $heads = Get-CiContainerHeads $run
     foreach ($entry in $Result.Results) {
         if ($heads[$entry.Repo] -cne $entry.Commit) { throw 'Returned container HEAD changed.' }
@@ -651,4 +688,5 @@ function Test-CiContainerResult {
 Export-ModuleMember -Function Assert-CiContainerCapabilities, Open-CiContainerRun, Get-CiContainerHeads,
     New-CiContainerReviewBinding, Complete-CiContainerRun, Test-CiContainerResult,
     New-CiContainerBundle, Test-CiContainerBundle, Get-CiContainerHostApproval,
-    Write-CiContainerRecovery, Read-CiContainerRecovery, Apply-CiContainerResume, Receive-CiContainerResume
+    Write-CiContainerRecovery, Read-CiContainerRecovery, Apply-CiContainerResume, Receive-CiContainerResume,
+    Assert-CiArchivedPlanSource

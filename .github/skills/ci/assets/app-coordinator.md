@@ -97,9 +97,10 @@ It checks clean isolated Git identities, unchanged integration HEAD, ancestry, c
 checklist structure and phase-local committed progress. It does not certify source scope or test
 success: inspect the actual diff against confirmed scope, run the required focused evidence locally,
 and call `Invoke-DirectEvidence` with current results before acceptance. Out-of-scope work or failed
-evidence stops with recoverable commits. For finalization verify review/learning/archive ordering and
-current completion guards, not persisted review authority. Mechanical finalization requires this
-completed active source, its immediately following learning commit and a separate later archive commit.
+evidence stops with recoverable commits. For finalization pass the exact `-ReviewedSourceCommit`
+and stable `-RunId`; verify current source/plan blob integrity through journal/usage and separate
+archive commits, not persisted review authority. New app finalization neither creates nor requires
+a learning commit.
 
 For new in-context slices use the same checker with `-StepId <one-id> -WritePath <declared-paths>`
 and `-ExpectedIntegrationCommit <current-full-head>` instead of `-Phase`. It compares progress
@@ -246,7 +247,10 @@ independently admitted unaffected work may continue. Present decisions/blockers 
 
 After all required phases close, dispatch one fresh finalization worker with the same exact settings.
 Native local finalization owns current final evidence, one unchanged-scope terminal CR, conditional
-compaction, committed recent learning and archive move, using the root skill's helpers.
+compaction and archive move, using the root skill's helpers. New app finalization does not call
+`/pfb`, `/si` or `Write-RecentLearning.ps1`. Report the full actually reviewed source commit and run ID;
+accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.
+This reuses the source/plan blob integrity check at every lifecycle commit, not a learning commit.
 
 For app Docker/Sandbox only, the coordinator first runs conditional compaction; commit any authorized
 source edits before selecting the clean completed source commit. Run current final evidence and the
@@ -255,8 +259,9 @@ validated result without a tracked report write; retain it in live coordinator c
 with `Test-DirectReviewResult` and `Invoke-DirectEvidence`, exact full source and ordered scope.
 Only clean evidence/review and unchanged source admit one separately authorized isolated lifecycle
 target at that commit. `APP_CI_LIFECYCLE_ONLY=true` forbids another review, compaction or
-source/criteria/checklist/report edits; the target validates current evidence, commits learning as
-the immediate child of the reviewed source, then separately archives. Do not transport or reconstruct
+source/criteria/checklist/report edits; the target validates current evidence and archives the exact
+reviewed source with journal/usage metadata only. No old feedback command or learning commit.
+Do not transport or reconstruct
 review authority from a report, transcript or saved JSON.
 
 Before accepting isolated lifecycle commits, pass the original `-ActiveReviewResult` and exact
@@ -270,6 +275,30 @@ All-closed unarchived plans still
 need this target; already finalized archived plans do not. Headless skips PFB. Human compaction,
 deletion or push gates stop visibly. No worker PR.
 
+### Automatic terminal handoff
+
+Follow [terminal feedback](./assets/terminal-feedback.md) with the existing admitted Skalary session.
+Pass the operator's explicit `Feedback` admission to journal creation and every resume before work.
+After accepted finalization and integration, record/commit the terminal event and automatically
+invoke `Invoke-CiTerminalFeedback` using the complete reviewed source set and the committed
+host-readable terminal artifact snapshot. Terminal failure uses the actual committed partial source
+set and failure journal, never a clean review claim. Pauses, human gates and pending CI do not notify.
+
+For `ci-plan`, the host owns feedback only after `Test-CiContainerResult` accepts the blocking return.
+Use the launcher's exact returned roots/`Sources`/`Results`, not the admission-base checkout or
+`/tmp` container paths. Integrate accepted commits before writing host feedback metadata; retain
+authorized read-only refs while analysis is pending. For nonzero terminal failure, use the
+verified `Read-CiContainerRecovery` packet and bundle heads in a distinct host inspection checkout;
+authorize that artifact access explicitly. A recovery packet is never delivery acceptance.
+Absent/unreadable journal or unverified return keeps feedback visibly pending/unavailable.
+Never execute consumer tests on the host to qualify those refs. `42`, `43`, and interruption are
+not terminal failure; no analysis occurs on them.
+
+Factory-owned runs suppress ordinary implementation completion. The factory/pre-merge owner later
+records provider events and alone calls the same helper at ready-for-human-merge or terminal failure.
+Provider start/tick integration belongs to its separate slice; do not infer readiness from implementation
+success or publish/merge here. Unknown feedback never changes delivery or repeats its PR.
+
 For app epics, inspect current child dependencies and criteria, select independently admitted child
 work serially, and use the same plan lifecycle. Do not invoke the competing host-only epic wrapper.
 Use `Get-EpicRollup` for membership/dependency facts, but inspect each dependency-ready child's app
@@ -281,7 +310,7 @@ refresh/archive the epic index through installed autopilot `Archive-Epic.ps1`, a
 An all-child-archives resume still performs pending epic completion, not another child finalization.
 Retained VS Code epic wrapper/provider proof remains unchanged.
 
-Only the coordinator owns delivery: after all requested-run completion gates and integrated learning/
+Only the coordinator owns delivery: after all requested-run completion gates and integrated journal/
 archive commits, use the app PR creation tool for at most one final PR. Preserve explicit push guards
 and the established PR base; inspect an existing exact-run PR before creating another. No automatic
 GitHub merge, deployment or cleanup is authorized. Human live acceptance in the implementation plan

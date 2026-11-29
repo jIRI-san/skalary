@@ -57,6 +57,14 @@ requires the repair artifact to pass its original reproducer and evidence public
 
 ## Evidence and safety
 
+Opted-in pre-merge feedback belongs to the factory terminal owner, not the earlier implementation
+coordinator. The native CI terminal-feedback helper binds the original run, exact source set,
+authorized read-only plan/journal snapshots and existing Skalary session. Completion while checks
+are pending is suppressed; ready-for-human-merge or terminal failure may request one assessment.
+Uncertain session delivery reconciles the same key and never republishes a PR or changes delivery.
+This advisory machinery is fixture-tested; live start/tick provider integration and QZ/analyzer
+qualification remain separate planned gates. Retained loopback/deployment semantics are unchanged.
+
 Evidence is allowlisted metadata bound to the validated merge/artifact and committed in a separate
 worktree/branch. It excludes raw logs and customer payloads and runs the existing repository
 `SecretGuard`. The project owner must verify that the evidence branch cannot trigger deployment;

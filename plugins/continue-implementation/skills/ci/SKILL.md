@@ -128,7 +128,14 @@ one corrective replacement. The terminal phase skips post-phase review; finaliza
 unresolved/incomplete review stops non-clean.
 During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
 `Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
-On completion, run `Write-RecentLearning.ps1` against the source commit with zero to ten
+New app and whole-container completion uses the journal/source-integrity lifecycle described in
+the coordinator guides and [automatic terminal advice](./assets/terminal-feedback.md), without
+old feedback commands or a learning commit. Preserve that opt-in admission on every resume.
+Bundled helper inventory: `.github/skills/ci/scripts/TerminalFeedback.psm1`; runtime binding remains
+the admitted native `<ci-root>`, never a consumer checkout.
+Explicit retained non-app completion keeps the legacy path below until planned retirement.
+
+On retained non-app completion, run `Write-RecentLearning.ps1` against the source commit with zero to ten
 repo-cited lessons. Commit its replacement of `docs/feedback/recent-learning.md`; create no extra state.
 
 Before interactive archival, offer installed `/pfb`. Decline, no answer, or an absent skill skips it:

@@ -24,6 +24,11 @@ catch {
 }
 $set = $Declaration.RevisionSet
 $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
+if ($Declaration.PSObject.Properties.Name -notcontains 'JournalFinalization' -or
+    $Declaration.JournalFinalization -isnot [bool] -or -not $Declaration.JournalFinalization) {
+    Write-Error 'New whole-container CI requires reviewed-source journal finalization; no legacy learning fallback.' -ErrorAction Continue
+    exit 42
+}
 $approvalCommit = if ($null -ne $ResumeDecision -and
     $ResumeDecision.PSObject.Properties.Name -contains 'ApprovalCommit') { [string]$ResumeDecision.ApprovalCommit } else { '' }
 if (-not $ResumeContainer -and ($null -ne $ResumeDecision -or $approvalCommit)) {
@@ -171,7 +176,16 @@ try {
         $reason = if ($null -ne $recovery.Blocker) { $recovery.Blocker.Reason } else { 'Specific blocker unavailable; preserve and inspect the retained run.' }
         Write-Host "Run stopped with $exitCode. Blocker: $reason. Retained container: $container. Host recovery (not acceptance): $recoveryDirectory"
         [pscustomobject]@{ Accepted = $false; ExitCode = $exitCode; Container = $container
-            RecoveryPath = $recoveryDirectory; Blocker = $recovery.Blocker; Usage = $recovery.Usage }
+            RecoveryPath = $recoveryDirectory; Blocker = $recovery.Blocker; Usage = $recovery.Usage
+            FeedbackTerminal = $(if ($exitCode -notin @(42, 43, 143) -and $recovery.JournalAvailable -and
+                $null -ne $recovery.Blocker -and $recovery.Blocker.Kind -ceq 'terminal' -and
+                $recovery.Blocker.Outcome -ceq 'failure') {
+                [pscustomobject]@{ Terminal = 'terminal-failure'; RunId = $Declaration.RunId
+                    Sources = @($recovery.Blocker.References | Where-Object Kind -CEQ commit |
+                        Select-Object @{ Name = 'Repo'; Expression = { $_.Repo } }, @{ Name = 'Commit'; Expression = { $_.Value } })
+                    Artifacts = @($recovery.Repositories | Select-Object Repo, Commit)
+                    RecoveryPath = $recoveryDirectory; Accepted = $false }
+            } else { $null }) }
         exit $exitCode
     }
     # Only this blocking, observed invocation may consume the live completion transport.
@@ -197,6 +211,11 @@ try {
     }
     $accepted = Test-CiContainerResult -Declaration $Declaration -Result $result -AttemptId $attempt `
         -ReturnedRoot $roots -ExitCode $exitCode -HostApprovalCommit $approvalCommit
+    $accepted | Add-Member -NotePropertyName ReturnedRoot -NotePropertyValue $roots
+    $accepted | Add-Member -NotePropertyName FeedbackTerminal -NotePropertyValue ([pscustomobject]@{
+        Terminal = 'complete'; RunId = $Declaration.RunId; Sources = $result.Sources
+        Artifacts = $result.Results; ReturnedRoot = $roots; Accepted = $true
+    })
     Write-Host "Verified whole-container result. Retained container: $container. Returned roots: $staging"
     $accepted
 }

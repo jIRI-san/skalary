@@ -240,11 +240,12 @@ exit $code
                 CliSha256=('1'*64);NativeRevision=('a'*40);NativeCompanions=@('autopilot','continue-implementation')
                 NativePayloadSha256=('2'*64);DockerImageId=('sha256:'+('3'*64))}
             $declaration=[pscustomobject]@{RevisionSet=$hostSet;RunId="run-$Name";WriterId='parent'
-                Scope=@('version.txt');Identity=$identity;ImageNativeSourceRoot='fixture-native-root'}
+                Scope=@('version.txt');Identity=$identity;ImageNativeSourceRoot='fixture-native-root'
+                JournalFinalization=$true}
             $workerDeclaration=[pscustomobject]@{RevisionSet=$workerSet;RunId=$declaration.RunId;WriterId='parent'
-                Scope=$declaration.Scope;Identity=$identity}
+                Scope=$declaration.Scope;Identity=$identity;JournalFinalization=$true}
             $run=Open-CiContainerRun $workerSet -RunId $declaration.RunId -WriterId parent `
-                -Identity $identity -RequestedScope version.txt
+                -Identity $identity -RequestedScope version.txt -JournalFinalization
             $owner=$workerSet.Repositories[0].Root
             $start=Commit-Fixture $owner
             if ($Progress) {
@@ -261,10 +262,16 @@ exit $code
                     -EventId integrated-first -EvidenceReference @(@{Kind='evidence';Value='test:fixture'}) | Out-Null
             }
             $outcome = switch ($StopCode) { 42 {'needs-human'} 43 {'offline-rebundle'} default {'failure'} }
-            $kind = if ($StopCode -eq 143) { 'interrupted' } else { 'wait' }
+            $kind = if ($StopCode -eq 143) { 'interrupted' } elseif ($StopCode -in @(42,43)) { 'wait' } else { 'terminal' }
+            $stopReferences = @(@{Kind='evidence';Value='test:fixture'})
+            if ($kind -eq 'terminal') {
+                $stopReferences += @($workerSet.Repositories | ForEach-Object {
+                    @{ Kind='commit'; Repo=$_.Id; Value=(Invoke-FixtureGit $_.Root @('rev-parse','HEAD')) }
+                })
+            }
             Add-CiJournalEvent $run.Journal -EventId host-gate -Kind $kind -Outcome $outcome `
                 -Reason 'Approve human gate 1.2 before dependent work.' `
-                -Reference @(@{Kind='evidence';Value='test:fixture'}) | Out-Null
+                -Reference $stopReferences | Out-Null
             Commit-Fixture $owner | Out-Null
             $usage=Join-Path $root 'usage'
             New-Item -ItemType Directory $usage | Out-Null
@@ -352,6 +359,7 @@ exit $code
         $result.Code | Should -Be 42 -Because $result.Output
         $receipt=Get-Content $fixture.Receipt -Raw | ConvertFrom-Json
         $receipt.Accepted | Should -BeFalse
+        $receipt.FeedbackTerminal | Should -BeNullOrEmpty
         $receipt.Blocker.Reason | Should -BeExactly 'Approve human gate 1.2 before dependent work.'
         Test-Path (Join-Path $receipt.RecoveryPath 'journal.jsonl') | Should -BeTrue
         Test-Path (Join-Path $receipt.RecoveryPath $receipt.Usage[0].Path) | Should -BeTrue
@@ -362,6 +370,22 @@ exit $code
         @($packet.Repositories[0].Refs.Name) | Should -Contain "refs/heads/skalary-ci-$($fixture.Declaration.RunId)-first"
         @($packet.Repositories[0].Refs.Name | Where-Object { $_ -match 'unrelated|refs/stash|refs/remotes/' }).Count |
             Should -Be 0
+    }
+
+    It 'test:FactoryFeedback.TerminalReplay exposes a verified Docker terminal failure without granting delivery acceptance' {
+        $fixture=New-TransportFixture feedback-failure -Progress -OwnerOnly -StopCode 7
+        $result=Invoke-TransportFixture $fixture
+        $result.Code | Should -Be 7 -Because $result.Output
+        $receipt=Get-Content $fixture.Receipt -Raw | ConvertFrom-Json
+        $receipt.Accepted | Should -BeFalse
+        $receipt.FeedbackTerminal.Terminal | Should -Be 'terminal-failure'
+        $receipt.FeedbackTerminal.Accepted | Should -BeFalse
+        $receipt.FeedbackTerminal.Sources[0].Repo | Should -Be 'owner'
+        $receipt.FeedbackTerminal.Artifacts[0].Commit | Should -Not -Be $script:seedCommit
+        $receipt.FeedbackTerminal.RecoveryPath | Should -Be $receipt.RecoveryPath
+        @((Get-Content $fixture.Commands | ConvertFrom-Json) | Where-Object {
+            $_.Arguments[0] -cin @('run','exec')
+        }).Count | Should -Be 0
     }
 
     It 'test:CiContainer.TransportResume relays a human-only host commit without redispatch' {
@@ -453,6 +477,7 @@ exit $code
             FeedPath=$feed}
         $result=Invoke-TransportFixture $fixture $decision fake-container
         $result.Code | Should -Be 43 -Because $result.Output
+        (Get-Content $fixture.Receipt -Raw | ConvertFrom-Json).FeedbackTerminal | Should -BeNullOrEmpty
         Get-Content (Join-Path $fixture.Feed 'fixture.package') -Raw | Should -Match 'supplied package bytes'
         $control=Get-Content $fixture.Control -Raw | ConvertFrom-Json
         $control.FeedDirectory | Should -BeExactly "/tmp/ci-resume-feed-$($control.RecoverySha256)"
@@ -466,6 +491,7 @@ exit $code
         $stop.Code | Should -Be 143 -Because $stop.Output
         $receipt=Get-Content $interrupted.Receipt -Raw | ConvertFrom-Json
         $receipt.Accepted | Should -BeFalse
+        $receipt.FeedbackTerminal | Should -BeNullOrEmpty
         Test-Path (Join-Path $receipt.RecoveryPath 'owner.bundle') | Should -BeTrue
     }
 
