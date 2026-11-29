@@ -11,7 +11,8 @@ A clean consumer runs an approved plan in context or inside one container, inclu
 
 - Source: operator roadmap discussion and delivery-boundary selection, 2026-11-28.
 - "so we want to keep the copilot plugin model only"; "ok, waza stays then" — retire the bespoke installer, not the native marketplace, Pester or behavioral evals.
-- REQ-1 clarification, 2026-11-28: "Pass the native plugin source explicitly (recommended)" — the launcher receives the approved publisher revision and declared companion set; the consumer checkout does not supply those resources. Step 1.2 remains a separate live authorization.
+- REQ-1 clarification, 2026-11-28: "Pass the native plugin source explicitly (recommended)" — the launcher receives the approved publisher revision and declared companion set; the consumer checkout does not supply those resources.
+- Sequencing, 2026-11-29: "we will defer the 1.2 to that phase, i do not want to reinstall the skills just yet" — reuse the late live app and Docker qualification on a substantial plan. Defer the proof, not the native-only requirement. Keep the manager until the proof exists.
 - "cleanup of the exsiting plugin manager skills in consumer repos will be manual step user does on their own leisure" — no consumer migration or cleanup task. Existing installations may remain until their owner chooses to remove them.
 - "we wnat the plans to be focused more ont he desired outcome rather than detailed instructions"; "i want to have tighter control over them and approve them" — approve caller-visible interfaces and outcomes, not private implementation recipes.
 - "one sessio for corrdination of work and decision making when running autonomously, subsessions to work on parts of the plan in parallel where possible"; "we can have also cross-repo plans" — one authority per plan, isolated workers per independent slice, integrated evidence for the entire accepted revision set.

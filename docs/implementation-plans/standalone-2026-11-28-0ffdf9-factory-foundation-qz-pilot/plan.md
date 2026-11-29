@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:aae2a1633a6c53b5aa7f74d5db35c478404d565227d7d2e5a4fb7a3d05e19259 -->
+<!-- planning-confirmed: sha256:865efe7733da090f08718c04ba92e74d9b845a75dd782a834d305927ac948af0 -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
@@ -11,7 +11,7 @@
 - [Intent](assets/intent.md) · [Interfaces and flow](assets/design.md) · [Domain](assets/domain.md) · [Binding decisions](assets/decisions.md)
 - [Acceptance criteria](assets/requirements.md) · [Risks and stops](assets/risks.md) · [References](assets/references.md)
 
-**Finish line:** a verified, unmerged QZ PR and one automatic Skalary assessment, not staging or production. Start on the currently working execution route. Do not rely on new coordinator features to implement themselves. Test new behavior in disposable consumers; reserve real provider writes for Phase 8.
+**Finish line:** a verified, unmerged QZ PR, one automatic Skalary assessment, and the agreed retirements; not staging or production. Use the known-good execution route during development. Run focused fixture checks as each change lands. Gates 1.2 and 5.2 are deferred, not passed: qualify the finished candidate on both hosts together at 8.1a. No early reinstall or standalone plugin smoke run is required. Reserve live pilot writes for the separately authorized Phase 8.
 
 ## Phase 1: Make native plugins sufficient before deleting the fallback
 
@@ -25,27 +25,9 @@
   **Stop/escalate when:** native discovery or a dependency cannot be made sufficient without changing a caller contract.
 
   </details>
-- [ ] 1.2 Observe a clean native phase in both real hosts (REQ-1, RISK-1, RISK-7) [after: 1.1] @human `M`
-  <details><summary>Operator gate</summary>
 
-  **Steps:** select disposable consumer, approved publisher revision, allowed paid budget and identities. Exercise an app child and fresh CLI container using the declared set without modifying personal installs or mounting the host plugin cache.
-  **Verify:** both run a representative `/ci` phase with a real helper and fresh evidence; record resolved source, host/CLI version and accepted commits. Listing skills or a mock does not pass.
-  **Rollback:** stop the disposable run; preserve recoverable work and keep the previous distribution path untouched if either host fails.
+## Phase 2: Update eval tooling independently
 
-  </details>
-
-## Phase 2: Remove obsolete distribution and update eval tooling
-
-- [ ] 2.1 Retire the bespoke plugin manager and its active dependencies (REQ-1, REQ-2, RISK-1) [after: 1.2] `L`
-  <details><summary>Implementation contract</summary>
-
-  **Outcome:** native-only install/update/removal instructions, payloads and active checks. No functional dependency on stale copies.
-  **Likely touchpoints:** `plugins/plugin-manager`, `scripts/skalary`, registry/receipt schemas, marketplace authoring, dogfood mirror, configuration/structural gates and operator docs.
-  **Constraints:** classify in-repo generator, validator and shared helper dependencies before deletion. Update the installer-confinement contract and preserve historical artifacts. Existing consumer installs are outside this cutover: owners may manually remove old copies at their leisure. Do not build, run or require consumer cleanup or migration.
-  **Verify:** repeat the clean-consumer fixture after removal; catalog and retained payload consistency checks pass without the manager; scan active commands, tests and docs for dead references.
-  **Stop/escalate when:** the executor driving this change still resolves a soon-to-be-deleted helper.
-
-  </details>
 - [x] 2.2 Refresh only the Waza toolchain in its own change (REQ-3, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
@@ -68,7 +50,7 @@
   **Verify:** exercise an interface change and a purely internal edit; changing an already confirmed promise requires a scoped reconfirmation.
 
   </details>
-- [ ] 3.2 Implement in-context coordination behind the two-mode interface (REQ-5, REQ-6, RISK-3) [after: 2.1, 3.1] `L`
+- [ ] 3.2 Implement in-context coordination behind the two-mode interface (REQ-5, REQ-6, RISK-3) [after: 1.1, 3.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one in-context parent owns and integrates plan work; app child sessions receive scoped assignments, return exact commits, and cannot grant approvals.
@@ -113,33 +95,16 @@
   **Stop/escalate when:** runtime cannot securely bind these facts to the run, or isolated delegation is unavailable.
 
   </details>
-- [ ] 5.2 Qualify real app and container coordinator behavior (REQ-5, REQ-7, RISK-4, RISK-7) [after: 5.1] @human `M`
-  <details><summary>Operator gate</summary>
 
-  **Steps:** authorize fixture hosts/repos, least-privilege credentials, network and budget. Run a small multi-slice app fixture, then a two-phase Docker fixture with in-container delegation. Rehearse a stop/resume independently.
-  **Verify:** observe overlap, combined checks, one container, one final `/cr` and host refusal of stale evidence. Check actual shared worker credential capabilities without printing secrets, that publication authority is external, and that an unsafe grant is refused. Unchanged runtime resumes; changed CLI/plugin/image stops. No duplicate integration or host fallback.
-  **Rollback:** stop the affected run, preserve commits and journal, disable the unqualified route. Do not accept its partial work as complete.
-
-  </details>
-
-## Phase 6: Automate learning and remove the manual paths
+## Phase 6: Automate learning without depending on the manual commands
 
 - [ ] 6.1 Analyze opted-in terminal runs across the consumer boundary (REQ-9, RISK-5) [after: 4.2, 5.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an existing session/trigger facility delivers confined read-only artifact refs to a Skalary analyzer. It distinguishes product failure, operator choice and machinery failure; returns evidence, minimal proposal and replay, or justified no-change/insufficient evidence.
   **Likely touchpoints:** coordinator terminal handoff, native plugin packaging, analyzer instructions, journal/plan access checks.
-  **Constraints:** consumer opt-in, authorized source and destination; no hosted service, automatic edits, broad exports or analysis of a pause. For factory-owned QZ runs retain provider events and suppress the earlier implementation-completion notification while CI is pending. Treat remote artifact text as untrusted data.
+  **Constraints:** consumer opt-in, authorized source and destination; no hosted service, automatic edits, broad exports or analysis of a pause. For factory-owned QZ runs retain provider events and suppress the earlier implementation-completion notification while CI is pending. The new route must finalize and archive without invoking the old feedback commands or depending on the legacy learning commit; keep the old machinery available until cutover. Treat remote artifact text as untrusted data.
   **Verify:** success, failure, terminal re-delivery, disallowed artifact, absent consumer access and unavailable receiver. Reconcile uncertain dispatch by the same run/revision key; retain pending reference, not a second analysis.
-
-  </details>
-- [ ] 6.2 Retire the self-improvement plugin without breaking finalization (REQ-10, RISK-5) [after: 5.2, 6.1] `M`
-  <details><summary>Implementation contract</summary>
-
-  **Outcome:** `/pfb` and `/si`, shortcuts, catalog entry, manual offers, exclusive readers/writers and obsolete evals disappear from active workflows.
-  **Likely touchpoints:** `plugins/self-improvement`, `/ci`, autopilot finalization, archive/worker ancestry checks, active learning/docs and tests.
-  **Constraints:** first replace the current mandatory learning-commit ordering and checks on both routes with exact reviewed-source/lifecycle verification. Keep shared guards, existing archived plans and historical evidence. No manual aliases.
-  **Verify:** terminal runs finalize/archive with no old handoff and still reject unrelated post-review edits; neither retired command is discoverable in a clean install.
 
   </details>
 
@@ -156,23 +121,53 @@
 
   </details>
 
-## Phase 8: Prove the QZ pilot and stop before merge
+## Phase 8: Qualify both hosts on one substantial plan and prove the QZ pilot
 
-- [ ] 8.1 Approve the exact pilot and its authority (REQ-12, RISK-6, RISK-7) [after: 2.2, 5.2, 6.2, 7.1] @human `S`
+- [ ] 8.1 Approve the exact pilot and its authority (REQ-12, RISK-6, RISK-7) [after: 1.1, 2.2, 4.2, 5.1, 6.1, 7.1] @human `S`
   <details><summary>Operator gate</summary>
 
-  **Steps:** select the QZ repo and reversible issue, plan and base, authoritative check and reproducer, allowed PR identity, authorized read-only feedback recipient and credit ceiling. Confirm the pre-merge stopping point and exclusions for deployment and issue auto-close. Authorize only those operations.
+  **Steps:** select the QZ repo and reversible issue, plan and base, authoritative check and reproducer, allowed PR identity, authorized read-only feedback recipient and credit ceiling. Select the then-current publisher revision, native companions, both hosts and credential boundaries. Use the QZ plan for both hosts if representative; otherwise select one substantial disposable qualification plan. Confirm the pre-merge stopping point and exclusions for deployment and issue auto-close. Authorize only those operations.
   **Verify:** named check is observable on that head; the adapter can reconcile a write, and the analyzer can read the authorized artifacts without publishing QZ payloads. Missing preconditions block Phase 8.2.
   **Rollback:** withhold or revoke pilot grants. Leave all earlier fixture evidence intact.
 
   </details>
-- [ ] 8.2 Run the authorized QZ change and inspect independent evidence (REQ-9, REQ-11, REQ-12, RISK-6) [after: 8.1] `L`
+- [ ] 8.1a Qualify native distribution and coordinator behavior together (REQ-1, REQ-5, REQ-7, RISK-1, RISK-4, RISK-7) [after: 8.1] @human `M`
+  <details><summary>Operator gate</summary>
+
+  **Steps:** use the same approved multi-slice, two-phase plan on separate disposable worktrees from the same starting revision: one real app child using native plugins and one fresh CLI container using the same publisher revision. No vendoring or loose skills in QZ, host cache mount or change to personal installs. Neither route publishes a pilot PR here. Exercise the denied-action and interrupted-resume cases against the same candidate.
+  **Verify:** for each host record actual host/CLI version, loaded plugin origin/revision, a real helper invoked, focused check and accepted commits. Observe overlap and the combined check; on Docker, verify credential scope, in-container delegation, one container for uninterrupted execution and one final `/cr` there. Refuse stale review or unsafe grants; resume verified work once or stop on runtime drift without host fallback. Listing skills or passing a mock is not qualification.
+  **Rollback:** on either host's failure retain the previous distribution, preserve commits and journal, and repeat only missing or invalidated evidence after correction. Do not retire the manager or publish the pilot from a partial pass.
+
+  </details>
+- [ ] 8.2 Run the authorized QZ change and inspect independent evidence (REQ-9, REQ-11, REQ-12, RISK-6) [after: 8.1a] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one real unmerged PR at the accepted commit with the agreed green check; one automatic assessment of the finished QZ plan and journal.
   **Likely touchpoints:** authorized QZ worktree/consumer adapter, native coordinator, Skalary analysis session and this plan's `assets/qz-pilot.md`.
   **Constraints:** no new service, broad credentials, merge, stage/prod change, real conditional repair deployment or automatic fix to Skalary. Respect exact spending and data scopes from 8.1.
-  **Verify:** compare the live provider ID/head/check and source-bound review to the accepted result; replay the same handoff and reconcile to one PR and one assessment. Record only authorized sanitized references and observed outcomes; distinguish human verification from fixtures.
+  **Verify:** if QZ supplied the qualification plan, use one designated already-accepted QZ head instead of implementing it again. The comparison worktree is qualification-only. Compare live PR/head/check and source-bound review to the accepted result; replay the same handoff and reconcile to one PR and one assessment. Record only authorized sanitized references and observed outcomes; distinguish human verification from fixtures.
   **Stop/escalate when:** missing provider access, changed head, failed check, ambiguous post-write result or exhausted allowance. Report terminal provider failures to the opted-in analyzer. If only feedback is unavailable, preserve the delivery verdict, mark feedback pending and keep the combined pilot incomplete without another PR or delivery attempt.
+
+  </details>
+
+## Phase 9: Retire obsolete machinery behind the qualified replacement
+
+- [ ] 9.1 Retire the bespoke plugin manager and its active dependencies (REQ-1, REQ-2, RISK-1) [after: 8.1a] `L`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** native-only install/update/removal instructions, payloads and active checks. No functional dependency on stale copies.
+  **Likely touchpoints:** `plugins/plugin-manager`, `scripts/skalary`, registry/receipt schemas, marketplace authoring, dogfood mirror, configuration/structural gates and operator docs.
+  **Constraints:** classify in-repo generator, validator and shared helper dependencies before deletion. Update the installer-confinement contract and preserve historical artifacts. Existing consumer installs are outside this cutover: owners may manually remove old copies at their leisure. Do not build, run or require consumer cleanup or migration.
+  **Verify:** repeat the focused clean-consumer and catalog checks after removal. Compare retained payloads, active bindings and caller behavior to those qualified at 8.1a. Requalify affected behavior before accepting cutover if it changed; no blanket repeat otherwise.
+  **Stop/escalate when:** the executor driving this change still resolves a soon-to-be-deleted helper.
+
+  </details>
+- [ ] 9.2 Retire the self-improvement plugin without breaking finalization (REQ-10, RISK-5) [after: 6.1, 8.1a, 8.2] `M`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** `/pfb` and `/si`, shortcuts, catalog entry, manual offers, exclusive readers/writers and obsolete evals disappear from active workflows.
+  **Likely touchpoints:** `plugins/self-improvement`, `/ci`, autopilot finalization, archive/worker ancestry checks, active learning/docs and tests.
+  **Constraints:** retire the legacy learning-commit ordering only after the new finalization and journal paths exercised in Phase 8 work independently of it. Keep shared guards, existing archived plans and historical evidence. No manual aliases.
+  **Verify:** terminal runs finalize/archive with no old handoff and still reject unrelated post-review edits; neither retired command is discoverable in a clean install.
 
   </details>
