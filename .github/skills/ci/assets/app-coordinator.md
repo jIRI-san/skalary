@@ -129,6 +129,8 @@ Before dispatch import installed `<ci-root>/scripts/CiCoordination.psm1`. Call
 -Slice <assignments> -Verification <combined-checks>`. Each repository declares `Id`, local owned
 `Root`, integration `Branch` and full `Base`; each slice declares `Id`, owner-plan `StepId`, `Repo`,
 `Dependencies` (slice IDs), `WritePath` and `InterfaceOwner` (declared repo ID).
+Declare slice `Verification` for prerequisite-specific checks; omitted slice checks inherit the
+combined checks. Record these declarations before dispatch, not after seeing a worker result.
 The owner alone retains confirmed plan authority; never copy its marker/assets to another repo.
 Inspect the protected interface promises with the named interface owner before dispatch/acceptance.
 Any material shared-interface drift stops through scoped CIP reconfirmation, not a new revision pin.
@@ -149,9 +151,21 @@ result on its repo's branch, serially. Call `Add-CiAcceptedSlice -RevisionSet <s
 an identical accepted slice is not dispatched/integrated again, and a changed result is refused.
 Partial failure retains accepted slices but leaves the barrier waiting.
 
+For an owner AI step implemented wholly by foreign slices, the coordinator calls
+`Complete-CiForeignStep -RevisionSet <set> -StepId <owner-step>
+-ExpectedHead <all-repo-current-heads> -Verify <live-prerequisite-check>`.
+It requires every slice for that step accepted, current exact heads in every declared repo, the
+step's declared checks passing, and completed owner-plan prerequisites. Only then does it mark that
+one owner AI step; never a human gate or a plan in the foreign repo. Failed, missing or stale evidence
+leaves progress unchecked and accepted foreign work intact. Commit the returned `PlanFile` before
+dependent dispatch and bind the worker to that new owner HEAD. Acceptance/journal refs alone never
+complete this mark. Readiness also checks the real owner `[after: <step>]` marks.
+
 Call `Test-CiRevisionSet -RevisionSet <set> -ExpectedHead <repo-id-to-full-head> -Verify <live-check>`
-before dependent acceptance. The callback receives the ordered exact repository/root/commit set and
-declared checks; execute those checks against that set and return one Boolean verdict, not saved
+for combined acceptance. Optional `-RequiredSlice <declared-ids>` verifies a prerequisite group
+before dependent dispatch, using those slices' declared checks; omission still waits for every
+declared result and runs the combined checks. The callback receives the ordered exact
+repository/root/commit set and selected declared checks; execute those checks and return one Boolean verdict, not saved
 evidence. The barrier refuses missing/extra repos, stale heads, missing results and failed/absent checks.
 Movement requires explicit current heads, ancestry/interface/scope revalidation and a fresh combined
 check; a passed old set is never portable approval. Recheck heads after the callback. This is one
@@ -166,7 +180,9 @@ Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. Collect **current
 For Docker supply `-DockerImageId <observed-sha256-id>`, never a mutable tag. Use the actual serving
 app build for app host identity, and the executable loaded by the execution owner, not a PATH guess
 or wrapper alone. The getter reads the CLI version/hash and read-only native payload digest, not
-personal installs. Fixtures with substitute executables are development checks, not qualification.
+personal installs. Bounded successful Copilot version output may include its normal update notice;
+only the single canonical version is stored. Failure, missing/ambiguous versions and unknown extra
+output stop. Fixtures with recorded output are development checks, not qualification.
 
 Call `Open-CiCoordinationJournal -RevisionSet <declared-set> -RunId <stable-run-id>
 -WriterId <sole-coordinator-id> -Identity <current-identity>` before first dispatch.
@@ -191,6 +207,9 @@ instead of the unjournaled `Add-CiAcceptedSlice` call above. This records dispat
 commits after the real acceptance path. A journal record is not current test/review authority.
 After `Test-CiRevisionSet`, record verification against its exact ordered heads; record a failed
 barrier as failure/waiting, never as a completed dependent or successful run.
+Commit journal-only acceptance first so Git is clean before `Complete-CiForeignStep`; then commit
+the parent-owned progress mark before dispatching its dependent. Restart reuses exact accepted
+foreign source, not its historical evidence as permission to complete unchecked owner progress.
 
 On restart recollect executable identity first. Call `Resume-CiCoordinationJournal -OwnerRoot <root>
 -PlanReference <id> -RunId <same-id> -WriterId <same-owner> -Identity <fresh-identity>

@@ -72,7 +72,10 @@ globs:
   repositories/bases, dependencies, interface owner and verification before work. Only the owner
   plan supplies criteria authority; one live combined check binds all accepted current revisions.
   Partial failure preserves accepted slices without releasing the barrier; restart reconciles
-  those exact commits instead of repeating them. Integration is serial per branch, not an atomic
+  those exact commits instead of repeating them. A prerequisite group may use its predeclared
+  checks over the same exact repo set; only fresh passing evidence lets the parent mark its
+  wholly foreign owner AI step. Commit that progress before dependent dispatch; journal refs
+  never credit unchecked AI or human work. Integration is serial per branch, not an atomic
   remote merge. Whole-container ownership remains a later slice; native dispatch is separate from
   review/escalation budgets.
 - A run has one portable consumer-local coordination journal writer. Stable ordered event identities

@@ -7,6 +7,26 @@ Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'SecretGuard.psm1') -DisableNameChecking
 $script:utf8 = [Text.UTF8Encoding]::new($false, $true)
 
+function ConvertFrom-CiCliVersion {
+    param([string[]]$Output, [int]$ExitCode)
+    if ($ExitCode -ne 0 -or -not $Output.Count -or $Output.Count -gt 8 -or
+        ($Output -join "`n").Length -gt 1024) {
+        throw 'Journal CLI version could not be identified.'
+    }
+    $versionPattern = '\d+\.\d+\.\d+(?:[-+][0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?'
+    $versions = @()
+    foreach ($line in $Output) {
+        if ([string]::IsNullOrWhiteSpace($line) -or
+            $line -ceq "Run 'copilot update' to check for updates.") { continue }
+        if ($line -cmatch "^(?:GitHub Copilot CLI )?(?<version>$versionPattern)\.?$") {
+            $versions += $Matches.version
+        }
+        else { throw 'Journal CLI version output is not a bounded version response.' }
+    }
+    if ($versions.Count -ne 1) { throw 'Journal CLI version is missing or ambiguous.' }
+    return $versions[0]
+}
+
 function Get-CiRuntimeIdentity {
     [CmdletBinding()]
     param(
@@ -35,11 +55,8 @@ function Get-CiRuntimeIdentity {
     if ($cli -isnot [IO.FileInfo] -or ($cli.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Journal CLI identity requires a regular executable file.'
     }
-    $version = @(& $cli.FullName --version 2>&1)
-    if ($LASTEXITCODE -ne 0 -or $version.Count -ne 1 -or
-        [string]$version[0] -notmatch '^[A-Za-z0-9][A-Za-z0-9 ._()+-]{0,159}$') {
-        throw 'Journal CLI version could not be identified.'
-    }
+    $output = @(& $cli.FullName --version 2>&1 | ForEach-Object { [string]$_ })
+    $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $LASTEXITCODE
     $payload = foreach ($companion in $NativeCompanions) {
         if ($companion -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid native companion identity.' }
         $root = Join-Path $NativeRoot "plugins\$companion"
@@ -60,7 +77,7 @@ function Get-CiRuntimeIdentity {
         }
     }
     [pscustomobject][ordered]@{
-        Runtime = $Runtime; HostVersion = $HostVersion; CliVersion = [string]$version[0]
+        Runtime = $Runtime; HostVersion = $HostVersion; CliVersion = $version
         CliSha256 = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         NativeRevision = $NativeRevision; NativeCompanions = @($NativeCompanions)
         NativePayloadSha256 = [Convert]::ToHexString(
@@ -453,7 +470,7 @@ function Resume-CiCoordinationJournal {
     })
     $slices = @($header.Slices | ForEach-Object {
         @{ Id = $_.Id; StepId = $_.StepId; Repo = $_.Repo; Dependencies = @($_.Dependencies)
-            WritePath = @($_.WritePath); InterfaceOwner = $_.InterfaceOwner }
+            WritePath = @($_.WritePath); InterfaceOwner = $_.InterfaceOwner; Verification = @($_.Verification) }
     })
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume

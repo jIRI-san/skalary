@@ -50,7 +50,13 @@ revalidation. `RequiresIntegrationRevalidation` is a signal, not acceptance proo
 slice dependencies, write scopes, interface owners and combined checks before dispatch. Owner results
 reuse the app slice checker; foreign results prove clean ancestry and scope without copied owner-plan
 authority. The parent records exact integrated results; accepted IDs do not become ready again.
-The barrier waits on every declared result and runs one live callback over all current exact heads.
+The default barrier waits on every declared result and runs one live callback over all current exact heads.
+Slice checks are declared before dispatch (defaulting to combined checks); `RequiredSlice` selects
+a prerequisite group without requiring unfinished dependents. `Complete-CiForeignStep` requires
+all foreign slices for one owner AI step and fresh declared evidence over every exact repo head,
+then marks only that owner step. Commit the mark before dispatch so the app checker sees real
+`[after:]` prerequisites at the worker's start commit. Human gates and failed/partial progress stay
+unchecked. A recorded integration alone cannot complete owner progress.
 A late base move requires new explicit heads and fresh combined evidence; partial failure preserves
 accepted work, not a successful barrier. Interface semantics remain protected by the owner criteria
 and coordinator inspection, not an extra checksum/approval framework. Repo integration stays serial
@@ -59,7 +65,9 @@ and separate from remote publication. Two-repo tests are development evidence, n
 `CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
 The portable header carries criteria and ordered repo/base/branch/slice/interface/check declarations,
 actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
-and exact Docker image ID where applicable. It omits local roots. One coordinator owns stable
+and exact Docker image ID where applicable. CLI version parsing accepts the bounded observed
+Copilot banner/update notice and stores only its single canonical version; failed, absent,
+ambiguous or unknown output is refused. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
 Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
 withheld/missing refs explain dispatch, waits, redirects, decisions, reviews and terminal failures.
