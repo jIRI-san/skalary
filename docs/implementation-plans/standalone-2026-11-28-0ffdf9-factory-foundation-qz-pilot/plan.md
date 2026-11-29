@@ -46,7 +46,7 @@
   **Stop/escalate when:** the executor driving this change still resolves a soon-to-be-deleted helper.
 
   </details>
-- [ ] 2.2 Refresh only the Waza toolchain in its own change (REQ-3, RISK-2) `M`
+- [x] 2.2 Refresh only the Waza toolchain in its own change (REQ-3, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** reproducible standalone 0.42.0 pin for Windows, Linux and macOS, both architectures.

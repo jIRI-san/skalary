@@ -263,7 +263,8 @@ declarations stop rather than weakening the check. Result parsing accepts additi
 `1.x` fields; it does not introduce a schema framework or new grader threshold. Caller token
 values, including absence, are restored after orchestration.
 
-Outputs remain gitignored under `tests/evals/output/<stamp>/`; Tier-1 still writes its own
+Each invocation gets its own timestamp-and-ID directory under `tests/evals/output/`, so a run
+that produces no output cannot reuse grades from another run started in the same second. Tier-1 still writes its own
 `report.json` / `report.md`. Registry/manifests/receipts stay unchanged:
 
 | Surface | Status |

@@ -331,35 +331,40 @@ Describe 'Invoke-WazaEvals' {
         $check.Passed | Should -BeTrue -Because $check.Reason
 
         # TestDrive providers and a local function exercise aggregation without Waza/auth.
+        $runRoot = Join-Path $TestDrive 'release-runner'
+        $runnerDir = Join-Path $runRoot 'scripts/skalary'
+        $pluginDir = Join-Path $runRoot 'plugins/fixture/evals/waza'
+        [void](New-Item -ItemType Directory -Path $runnerDir -Force)
+        [void](New-Item -ItemType Directory -Path (Join-Path $pluginDir 'tasks') -Force)
+        Copy-Item -LiteralPath $scriptFile -Destination $runnerDir
+        Copy-Item -LiteralPath $spec -Destination (Join-Path $pluginDir 'eval.yaml')
+        Copy-Item -LiteralPath $taskPath -Destination (Join-Path $pluginDir 'tasks/selected.yaml')
+        "function Invoke-EnsureEvalTools { @{ ResolvedPaths = @() } }" |
+            Set-Content -LiteralPath (Join-Path $runnerDir 'Ensure-EvalTools.ps1')
+        "function Resolve-EvalToken { @{ Source = 'gh'; Token = 'offline-fixture' } }" |
+            Set-Content -LiteralPath (Join-Path $runnerDir 'Resolve-EvalToken.ps1')
         foreach ($scenario in @(
                 @{ File = 'passed.json'; NativeExit = 0; Exit = 0; Executed = 1 },
+                @{ File = $null; NativeExit = 0; Exit = 3; Executed = 0 },
                 @{ File = 'malformed.json'; NativeExit = 0; Exit = 1; Executed = 1 },
                 @{ File = 'empty.json'; NativeExit = 0; Exit = 3; Executed = 0 },
                 @{ File = 'passed.json'; NativeExit = 1; Exit = 1; Executed = 1 })) {
-            $runRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
-            $runnerDir = Join-Path $runRoot 'scripts/skalary'
-            $pluginDir = Join-Path $runRoot 'plugins/fixture/evals/waza'
-            [void](New-Item -ItemType Directory -Path $runnerDir -Force)
-            [void](New-Item -ItemType Directory -Path (Join-Path $pluginDir 'tasks') -Force)
-            Copy-Item -LiteralPath $scriptFile -Destination $runnerDir
-            Copy-Item -LiteralPath $spec -Destination (Join-Path $pluginDir 'eval.yaml')
-            Copy-Item -LiteralPath $taskPath -Destination (Join-Path $pluginDir 'tasks/selected.yaml')
-            "function Invoke-EnsureEvalTools { @{ ResolvedPaths = @() } }" |
-                Set-Content -LiteralPath (Join-Path $runnerDir 'Ensure-EvalTools.ps1')
-            "function Resolve-EvalToken { @{ Source = 'gh'; Token = 'offline-fixture' } }" |
-                Set-Content -LiteralPath (Join-Path $runnerDir 'Resolve-EvalToken.ps1')
+            $recordPath = if ($scenario.File) { Join-Path $fixtures $scenario.File }
             $result = & {
                 param($Root, $RecordPath, $NativeExit)
                 . (Join-Path $Root 'scripts/skalary/Invoke-WazaEvals.ps1')
+                function Get-Date { [datetime]'2026-11-29T11:05:34' }
                 function waza {
-                    $destination = $args[[array]::IndexOf($args, '--output-dir') + 1]
-                    $directory = Join-Path $destination '2026-11-29T110534.522'
-                    [void](New-Item -ItemType Directory -Path $directory -Force)
-                    Copy-Item -LiteralPath $RecordPath -Destination (Join-Path $directory 'model.json')
+                    if ($RecordPath) {
+                        $destination = $args[[array]::IndexOf($args, '--output-dir') + 1]
+                        $directory = Join-Path $destination '2026-11-29T110534.522'
+                        [void](New-Item -ItemType Directory -Path $directory -Force)
+                        Copy-Item -LiteralPath $RecordPath -Destination (Join-Path $directory 'model.json')
+                    }
                     $global:LASTEXITCODE = $NativeExit
                 }
                 Invoke-WazaEvals -RepoRoot $Root -Plugin fixture -Case selected-case -Quick
-            } $runRoot (Join-Path $fixtures $scenario.File) $scenario.NativeExit
+            } $runRoot $recordPath $scenario.NativeExit
             $result.ExitCode | Should -Be $scenario.Exit
             $result.Executed | Should -Be $scenario.Executed
         }

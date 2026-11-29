@@ -777,7 +777,7 @@ function Invoke-WazaEvals {
         $baseToken = Resolve-EvalToken -RepoRoot $RepoRoot
         $pluginsRoot = Join-Path $RepoRoot 'plugins'
         $specs = Get-WazaEvalSpec -PluginsRoot $pluginsRoot -Plugin $Plugin
-        $stamp = (Get-Date).ToString('yyyy-MM-dd_HH-mm-ss')
+        $stamp = '{0:yyyy-MM-dd_HH-mm-ss}_{1:N}' -f (Get-Date), [guid]::NewGuid()
         $runDir = Join-Path $RepoRoot (Join-Path 'tests/evals/output' $stamp)
         [void](New-Item -ItemType Directory -Path $runDir -Force)
         Write-Host ("Discovered {0} waza spec(s). Estimate: {1}" -f @($specs).Count, (Get-WazaCostEstimate -SpecCount @($specs).Count))
