@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-29T12:30:27.2423352Z",
+  "generatedAt": "2026-11-29T13:02:36.3728566Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -441,7 +441,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "dda553230bdc2176eaa71e536b4c1716dbc3592d60a5035673818188385b82c0",
+          "sha256": "dee6d14803b890d2d862e95922b2fde84dc5669bda6f72ffceac6d48d0b5ea7a",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -453,6 +453,11 @@
           "dest": "skills/ci/scripts/Archive-Plan.ps1",
           "sha256": "f7da8e754939b59b029e3aa113dbc5eeeeed432cc2506d4b02e5311214003d5f",
           "src": "skills/ci/scripts/Archive-Plan.ps1"
+        },
+        {
+          "dest": "skills/ci/scripts/CiCoordination.psm1",
+          "sha256": "d23ef4b03d0694d0b68d2f6b532965806747b5a1d52579f486dd121a9b91fc13",
+          "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
           "dest": "skills/ci/scripts/DirectWorkflow.psm1",
@@ -481,7 +486,7 @@
         },
         {
           "dest": "skills/ci/scripts/Test-AppCiWorkerResult.ps1",
-          "sha256": "b4f41bb969a675d80ca0205208f637f8af5dea0577bb894a3b283f2ff5d8afa7",
+          "sha256": "5961fddf1fff012b5b21189d690753461d2626a2a078536c0934f5d0c901b32b",
           "src": "skills/ci/scripts/Test-AppCiWorkerResult.ps1"
         },
         {
@@ -503,7 +508,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.139"
+      "version": "1.0.140"
     },
     {
       "author": "jIRI-san",

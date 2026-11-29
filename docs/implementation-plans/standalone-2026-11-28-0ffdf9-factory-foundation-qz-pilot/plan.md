@@ -63,7 +63,7 @@
 
 ## Phase 4: Coordinate across repositories and leave a portable journal
 
-- [ ] 4.1 Accept dependent changes as an exact revision set (REQ-6, RISK-3) [after: 3.2] `L`
+- [x] 4.1 Accept dependent changes as an exact revision set (REQ-6, RISK-3) [after: 3.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the plan owner dispatches to named repos and performs one integration check against all accepted revisions.

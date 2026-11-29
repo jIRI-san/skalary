@@ -121,6 +121,39 @@ reset, force-push or silently resolve conflicts.
 
 ## Readiness, decisions and completion
 
+### Exact cross-repository barrier
+
+Before dispatch import installed `<ci-root>/scripts/CiCoordination.psm1`. Call
+`New-CiRevisionSet -Owner <repo-id> -PlanReference <id> -Repository <declarations>
+-Slice <assignments> -Verification <combined-checks>`. Each repository declares `Id`, local owned
+`Root`, integration `Branch` and full `Base`; each slice declares `Id`, owner-plan `StepId`, `Repo`,
+`Dependencies` (slice IDs), `WritePath` and `InterfaceOwner` (declared repo ID).
+The owner alone retains confirmed plan authority; never copy its marker/assets to another repo.
+Inspect the protected interface promises with the named interface owner before dispatch/acceptance.
+Any material shared-interface drift stops through scoped CIP reconfirmation, not a new revision pin.
+
+Use `Get-CiReadySlice -RevisionSet <set> -ActiveSlice <known-ids>` alongside authoritative app activity
+to select unaccepted, dependency-ready disjoint writers. Dispatch each slice into the named repository's
+project and integration branch, with its exact base and the same native source binding. An undeclared
+repo, missing project/access, ambiguous writer or required authority stops; no extra grants are inferred.
+`Test-CiSliceResult` takes the set, slice ID, owned worker root and exact current integration commit.
+It reuses `Test-AppCiWorkerResult` for owner slices; foreign slices prove ancestry, clean identities
+and declared source scope without a local copy of the owner plan. Workers do not mark foreign criteria.
+
+Inspect actual interface/source scope and run fresh focused evidence, then integrate only that exact
+result on its repo's branch, serially. Call `Add-CiAcceptedSlice -RevisionSet <set> -Result <checked>
+-IntegrationCommit <full-head>` after integration. Reconcile already integrated commits on restart;
+an identical accepted slice is not dispatched/integrated again, and a changed result is refused.
+Partial failure retains accepted slices but leaves the barrier waiting.
+
+Call `Test-CiRevisionSet -RevisionSet <set> -ExpectedHead <repo-id-to-full-head> -Verify <live-check>`
+before dependent acceptance. The callback receives the ordered exact repository/root/commit set and
+declared checks; execute those checks against that set and return one Boolean verdict, not saved
+evidence. The barrier refuses missing/extra repos, stale heads, missing results and failed/absent checks.
+Movement requires explicit current heads, ancestry/interface/scope revalidation and a fresh combined
+check; a passed old set is never portable approval. Recheck heads after the callback. This is one
+integration check over all results, not an atomic cross-repo or remote merge.
+
 Use declared dependencies, human gates, writer conflicts and current evidence, not phase order.
 An independent later-phase step may run during an earlier human wait; its dependent cutover cannot.
 Select the wave from current metadata and run installed autopilot `Get-PhaseExecutionState.ps1

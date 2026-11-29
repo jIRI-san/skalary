@@ -1,0 +1,273 @@
+#requires -Version 7.0
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -DisableNameChecking
+Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -DisableNameChecking
+
+function Read-CiGit {
+    param([string]$Root, [string[]]$Argument)
+    $output = @(& git -C $Root @Argument 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "Coordination Git check failed: $($output -join ' ')" }
+    return ($output -join "`n").Trim()
+}
+
+function Assert-CiCheckout {
+    param([string]$Root, [string]$Branch, [string]$Commit)
+    $rootPath = (Resolve-Path -LiteralPath $Root).Path
+    $top = (Resolve-Path -LiteralPath (Read-CiGit $rootPath @('rev-parse', '--show-toplevel'))).Path
+    if ($top -ne $rootPath -or (Read-CiGit $rootPath @('status', '--porcelain', '--untracked-files=all'))) {
+        throw 'Coordination requires a clean repository/worktree root.'
+    }
+    if ($Branch -and (Read-CiGit $rootPath @('symbolic-ref', '--short', 'HEAD')) -cne $Branch) {
+        throw 'Coordination integration branch changed.'
+    }
+    $head = Read-CiGit $rootPath @('rev-parse', 'HEAD')
+    if ($Commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or $head -cne $Commit) {
+        throw 'Coordination HEAD moved; revalidate the exact revision set.'
+    }
+    return $rootPath
+}
+
+function Assert-CiWritePath {
+    param([string[]]$Path)
+    if (-not $Path.Count) { throw 'Coordination requires declared write paths.' }
+    foreach ($item in $Path) {
+        if ($item -notmatch '^[A-Za-z0-9_.-]+(?:[/\\][A-Za-z0-9_.-]+)*$' -or
+            $item.Split(@('/', '\')) -contains '..' -or $item -eq '.') {
+            throw 'Coordination write paths must be repository-relative.'
+        }
+    }
+}
+
+function Assert-CiCriteria {
+    param([object]$RevisionSet)
+    $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $RevisionSet.PlanId
+    if ($baseline.BaselineCommit -cne $RevisionSet.CriteriaCommit -or $baseline.Marker -cne $RevisionSet.Marker) {
+        throw 'Coordination criteria authority changed.'
+    }
+}
+
+function New-CiRevisionSet {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$Owner,
+        [Parameter(Mandatory)][string]$PlanReference,
+        [Parameter(Mandatory)][hashtable[]]$Repository,
+        [Parameter(Mandatory)][hashtable[]]$Slice,
+        [Parameter(Mandatory)][string[]]$Verification
+    )
+    if (-not $Repository.Count -or -not $Slice.Count -or -not $Verification.Count -or
+        @($Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
+        throw 'Declare repositories, slices and combined verification before dispatch.'
+    }
+    $repos = foreach ($repo in $Repository) {
+        if ($repo.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or -not $repo.Branch) {
+            throw 'Coordination requires named repositories and integration branches.'
+        }
+        [pscustomobject]@{
+            Id = $repo.Id
+            Root = Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $repo.Base
+            Branch = $repo.Branch
+            Base = $repo.Base
+        }
+    }
+    if (@($repos.Id | Select-Object -Unique).Count -ne $repos.Count -or
+        @($repos.Root | Select-Object -Unique).Count -ne $repos.Count -or $Owner -cnotin $repos.Id) {
+        throw 'Coordination requires unique repository roots and one declared criteria owner.'
+    }
+    $ownerRepo = @($repos | Where-Object Id -CEQ $Owner)[0]
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $ownerRepo.Root -PlanReference $PlanReference
+    $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $ownerRepo.Root
+    $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $ownerRepo.Root
+    $slices = foreach ($item in $Slice) {
+        if ($item.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
+            $item.Repo -cnotin $repos.Id -or $item.InterfaceOwner -cnotin $repos.Id) {
+            throw 'Slice repository and interface owner must be declared.'
+        }
+        Assert-CiWritePath -Path $item.WritePath
+        $steps = @($metadata.Steps | Where-Object Id -CEQ $item.StepId)
+        if ($steps.Count -ne 1 -or $steps[0].Role -eq 'human' -or $steps[0].Status -eq 'x') {
+            throw 'Slice must name an unfinished AI step in the owner plan.'
+        }
+        [pscustomobject]@{
+            Id = $item.Id; StepId = $item.StepId; Repo = $item.Repo
+            Dependencies = @($item.Dependencies); WritePath = @($item.WritePath)
+            InterfaceOwner = $item.InterfaceOwner
+        }
+    }
+    if (@($slices.Id | Select-Object -Unique).Count -ne $slices.Count) {
+        throw 'Coordination slice identity is duplicated.'
+    }
+    foreach ($item in $slices) {
+        foreach ($dependency in $item.Dependencies) {
+            if ($dependency -ceq $item.Id -or $dependency -cnotin $slices.Id) {
+                throw 'Slice dependency must name another declared slice.'
+            }
+        }
+        $step = @($metadata.Steps | Where-Object Id -CEQ $item.StepId)[0]
+        foreach ($dependency in $step.After) {
+            $prerequisite = @($metadata.Steps | Where-Object Id -CEQ $dependency)
+            if ($prerequisite.Count -ne 1 -or ($prerequisite[0].Status -ne 'x' -and
+                -not @($slices | Where-Object { $_.StepId -ceq $dependency -and $_.Id -cin $item.Dependencies }).Count)) {
+                throw 'Slice omits an unfinished plan prerequisite.'
+            }
+        }
+    }
+    $remaining = @($slices)
+    $ordered = @()
+    while ($remaining.Count) {
+        $ready = @($remaining | Where-Object {
+            -not @($_.Dependencies | Where-Object { $_ -cnotin $ordered }).Count
+        })
+        if (-not $ready.Count) { throw 'Coordination slice dependencies contain a cycle.' }
+        $ordered += $ready.Id
+        $remaining = @($remaining | Where-Object Id -CNotIn $ordered)
+    }
+    [pscustomobject]@{
+        Owner = $Owner; PlanId = $baseline.PlanId
+        CriteriaCommit = $baseline.BaselineCommit; Marker = $baseline.Marker
+        Repositories = @($repos); Slices = @($slices)
+        Verification = @($Verification); Accepted = @()
+    }
+}
+
+function Get-CiReadySlice {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$RevisionSet, [string[]]$ActiveSlice = @())
+    Assert-CiCriteria $RevisionSet
+    if (@($ActiveSlice | Select-Object -Unique).Count -ne $ActiveSlice.Count -or
+        @($ActiveSlice | Where-Object { $_ -cnotin $RevisionSet.Slices.Id }).Count) {
+        throw 'Active slices must be unique declared identities.'
+    }
+    $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
+    $selected = @($RevisionSet.Slices | Where-Object Id -CIn $ActiveSlice)
+    foreach ($slice in $RevisionSet.Slices) {
+        if ($slice.Id -cin $accepted -or $slice.Id -cin $ActiveSlice -or
+            @($slice.Dependencies | Where-Object { $_ -cnotin $accepted }).Count) { continue }
+        $conflict = @($selected | Where-Object {
+            $other = $_
+            $other.Repo -ceq $slice.Repo -and @($other.WritePath | Where-Object {
+                $left = $_.Replace('\', '/').TrimEnd('/')
+                @($slice.WritePath | Where-Object {
+                    $right = $_.Replace('\', '/').TrimEnd('/')
+                    $left -ieq $right -or $left.StartsWith("$right/", [StringComparison]::OrdinalIgnoreCase) -or
+                    $right.StartsWith("$left/", [StringComparison]::OrdinalIgnoreCase)
+                }).Count
+            }).Count
+        }).Count
+        if (-not $conflict) { $selected += $slice; $slice }
+    }
+}
+
+function Test-CiSliceResult {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][string]$SliceId,
+        [Parameter(Mandatory)][string]$WorkerRoot,
+        [Parameter(Mandatory)][string]$ExpectedIntegrationCommit
+    )
+    $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $SliceId)
+    $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
+    if ($slice.Count -ne 1 -or $SliceId -cin $accepted -or
+        @($slice[0].Dependencies | Where-Object { $_ -cnotin $accepted }).Count) {
+        throw 'Slice is unknown, already accepted or dependency-blocked.'
+    }
+    $slice = $slice[0]
+    $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $slice.Repo)[0]
+    if ($repo.Id -cne $RevisionSet.Owner) { Assert-CiCriteria $RevisionSet }
+    Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $ExpectedIntegrationCommit | Out-Null
+    $head = Read-CiGit $WorkerRoot @('rev-parse', 'HEAD')
+    $worker = Assert-CiCheckout -Root $WorkerRoot -Commit $head
+    if ($worker -cin $RevisionSet.Repositories.Root) { throw 'Worker must use a distinct checkout.' }
+    Read-CiGit $worker @('merge-base', '--is-ancestor', $repo.Base, $head) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $repo.Base, $ExpectedIntegrationCommit) | Out-Null
+    if ((Read-CiGit $worker @('rev-parse', "$($repo.Base)^{tree}")) -cne
+        (Read-CiGit $repo.Root @('rev-parse', "$($repo.Base)^{tree}"))) {
+        throw 'Worker does not share the declared repository base.'
+    }
+    if ($repo.Id -ceq $RevisionSet.Owner) {
+        & (Join-Path $PSScriptRoot 'Test-AppCiWorkerResult.ps1') -IntegrationRoot $repo.Root `
+            -WorkerRoot $worker -PlanReference $RevisionSet.PlanId -ExpectedStartCommit $repo.Base `
+            -StepId $slice.StepId -WritePath $slice.WritePath `
+            -ExpectedCriteriaCommit $RevisionSet.CriteriaCommit `
+            -ExpectedIntegrationCommit $ExpectedIntegrationCommit | Out-Null
+    }
+    else {
+        $allowed = @($slice.WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
+        $changed = Read-CiGit $worker @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $repo.Base, $head)
+        if (-not $changed) { throw 'Foreign slice produced no source change.' }
+        foreach ($path in $changed.Split("`n")) {
+            if (-not @($allowed | Where-Object {
+                $path -ieq $_ -or $path.StartsWith("$_/", [StringComparison]::OrdinalIgnoreCase)
+            }).Count -or $path.StartsWith('docs/implementation-plans/', [StringComparison]::OrdinalIgnoreCase)) {
+                throw 'Foreign slice changed undeclared scope or copied plan authority.'
+            }
+        }
+    }
+    [pscustomobject]@{
+        SliceId = $slice.Id; Repo = $repo.Id; StartCommit = $repo.Base
+        ResultCommit = $head; IntegrationCommit = $ExpectedIntegrationCommit
+    }
+}
+
+function Add-CiAcceptedSlice {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$RevisionSet, [Parameter(Mandatory)][object]$Result,
+        [Parameter(Mandatory)][string]$IntegrationCommit)
+    Assert-CiCriteria $RevisionSet
+    $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $Result.SliceId)
+    if ($slice.Count -ne 1 -or $slice[0].Repo -cne $Result.Repo) { throw 'Undeclared slice result.' }
+    $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $Result.Repo)[0]
+    Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $IntegrationCommit | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $Result.ResultCommit, $IntegrationCommit) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $Result.IntegrationCommit, $IntegrationCommit) | Out-Null
+    $prior = @($RevisionSet.Accepted | Where-Object SliceId -CEQ $Result.SliceId)
+    if ($prior.Count) {
+        if ($prior[0].ResultCommit -cne $Result.ResultCommit) { throw 'Accepted slice revision changed.' }
+        return
+    }
+    if ($Result.StartCommit -cne $repo.Base -or
+        @($slice[0].Dependencies | Where-Object { $_ -cnotin @($RevisionSet.Accepted | ForEach-Object SliceId) }).Count) {
+        throw 'Slice result has a wrong base or missing accepted dependency.'
+    }
+    $RevisionSet.Accepted += [pscustomobject]@{
+        SliceId = $Result.SliceId; Repo = $Result.Repo; StartCommit = $Result.StartCommit
+        ResultCommit = $Result.ResultCommit; IntegrationCommit = $IntegrationCommit
+    }
+}
+
+function Test-CiRevisionSet {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][hashtable]$ExpectedHead,
+        [Parameter(Mandatory)][scriptblock]$Verify)
+    Assert-CiCriteria $RevisionSet
+    if ($ExpectedHead.Count -ne $RevisionSet.Repositories.Count -or
+        @($ExpectedHead.Keys | Where-Object { $_ -cnotin $RevisionSet.Repositories.Id }).Count) {
+        throw 'Combined verification requires the exact declared repository set.'
+    }
+    $revisions = foreach ($repo in $RevisionSet.Repositories) {
+        Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $ExpectedHead[$repo.Id] | Out-Null
+        Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $repo.Base, $ExpectedHead[$repo.Id]) | Out-Null
+        foreach ($result in @($RevisionSet.Accepted | Where-Object Repo -CEQ $repo.Id)) {
+            Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $result.ResultCommit, $ExpectedHead[$repo.Id]) | Out-Null
+        }
+        [pscustomobject]@{ Repo = $repo.Id; Root = $repo.Root; Commit = $ExpectedHead[$repo.Id] }
+    }
+    $missing = @($RevisionSet.Slices.Id | Where-Object { $_ -cnotin @($RevisionSet.Accepted | ForEach-Object SliceId) })
+    if ($missing.Count) {
+        return [pscustomobject]@{ Status = 'waiting'; MissingSlice = $missing; Revisions = @($revisions) }
+    }
+    $verdict = @(& $Verify @($revisions) $RevisionSet.Verification)
+    if ($verdict.Count -ne 1 -or $verdict[0] -isnot [bool] -or -not $verdict[0]) {
+        throw 'Exact combined revision verification failed or supplied no verdict.'
+    }
+    foreach ($repo in $RevisionSet.Repositories) {
+        Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $ExpectedHead[$repo.Id] | Out-Null
+    }
+    [pscustomobject]@{ Status = 'verified'; MissingSlice = @(); Revisions = @($revisions) }
+}
+
+Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice, Test-CiRevisionSet

@@ -89,7 +89,7 @@ Generated from `registry.json` by `scripts/skalary/Build-Registry.ps1`.
 | `architecture-notes` | 1.0.13 | partial | — | 13 | Architecture notes toolkit — skill-first authoring of interface-level architectural contracts and ADRs, with a parallel docs/architecture-notes tier. /can and /uan are thin prompt wrappers over the skill. |
 | `autopilot` | 1.3.44 | partial | code-review, create-implementation-plan | 42 | Self-contained direct-workflow autonomous plan executor. |
 | `code-review` | 1.0.91 | stable | — | 9 | Risk-selected code review with direct advisory Markdown. |
-| `continue-implementation` | 1.0.139 | stable | autopilot, code-review, create-implementation-plan | 12 | Direct plan implementation workflow with Git criteria protection. |
+| `continue-implementation` | 1.0.140 | stable | autopilot, code-review, create-implementation-plan | 13 | Direct plan implementation workflow with Git criteria protection. |
 | `create-implementation-plan` | 1.0.121 | stable | design-review | 28 | Direct implementation and epic plan creation. |
 | `design-notes` | 1.1.6 | stable | — | 7 | Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it. |
 | `design-review` | 1.0.94 | stable | — | 8 | Risk-selected design review with direct advisory Markdown. |

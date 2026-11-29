@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$PlanReference,
     [Parameter(Mandatory)][ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')]
     [string]$ExpectedStartCommit,
+    [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ExpectedCriteriaCommit,
     [Parameter(Mandatory, ParameterSetName = 'Phase')][ValidateRange(0, 999)][int]$Phase,
     [Parameter(Mandatory, ParameterSetName = 'Slice')][string[]]$StepId,
     [Parameter(Mandatory, ParameterSetName = 'Slice')][string[]]$WritePath,
@@ -56,7 +57,10 @@ if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $integrationHead) {
 $head = Read-Git $worker @('rev-parse', 'HEAD')
 Read-Git $worker @('merge-base', '--is-ancestor', $ExpectedStartCommit, $head) | Out-Null
 Read-Git $integration @('merge-base', '--is-ancestor', $ExpectedStartCommit, $integrationHead) | Out-Null
-Test-PlanCriteriaBaseline -RepoRoot $integration -PlanReference $PlanReference | Out-Null
+$baseline = Test-PlanCriteriaBaseline -RepoRoot $integration -PlanReference $PlanReference
+if ($ExpectedCriteriaCommit -and $baseline.BaselineCommit -cne $ExpectedCriteriaCommit) {
+    throw 'Worker-result criteria authority changed.'
+}
 Test-PlanCriteriaBaseline -RepoRoot $worker -PlanReference $PlanReference | Out-Null
 $beforePlan = Resolve-Plan -Reference $PlanReference -RepoRoot $integration
 $afterPlan = Resolve-Plan -Reference $PlanReference -RepoRoot $worker
@@ -194,6 +198,7 @@ if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $integrationHead -or
 [pscustomobject]@{
     Status = $status
     PlanId = $afterPlan.Id
+    CriteriaCommit = $baseline.BaselineCommit
     ExpectedStartCommit = $ExpectedStartCommit
     WorkerCommit = $head
     IntegrationCommit = $integrationHead

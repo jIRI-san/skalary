@@ -68,8 +68,13 @@ globs:
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
   Parent acceptance binds current integration HEAD and combined evidence; movement requires
   revalidation, conflicts stop, and only the parent integrates exact worker commits. Workers never
-  recurse, approve human work or publish phase/child PRs. Cross-repo barriers and whole-container
-  ownership remain later slices; native dispatch is separate from review/escalation budgets.
+  recurse, approve human work or publish phase/child PRs. Cross-repo dispatch declares the exact
+  repositories/bases, dependencies, interface owner and verification before work. Only the owner
+  plan supplies criteria authority; one live combined check binds all accepted current revisions.
+  Partial failure preserves accepted slices without releasing the barrier; restart reconciles
+  those exact commits instead of repeating them. Integration is serial per branch, not an atomic
+  remote merge. Whole-container ownership remains a later slice; native dispatch is separate from
+  review/escalation budgets.
 - Workers, reviews and retained direct work use zero delegates by default. One combined delegate is normal only for a concrete
   unresolved concern, and every call, retry, and replacement counts toward a three-call ceiling; a
   fourth requires a new operator decision. Observable background work gets two progress checks, one

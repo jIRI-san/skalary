@@ -37,7 +37,7 @@ interactive kickoff and integration-branch/full-HEAD/native-tuple binding. One p
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
 IDs, allows disjoint dependency-ready steps across phases and serializes shared/unknown writers.
 The parent integrates exact results serially, by fast-forward or ordinary local merge, with current
-combined evidence. A merge conflict stops without overwriting a sibling. No journal, recursive
+combined evidence. A merge conflict stops without overwriting a sibling. No recursive
 coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
 
 Slice result checks compare the dispatch-base checklist via `Get-PlanMetadata -PlanContent`, not
@@ -45,6 +45,16 @@ later sibling progress in integration. They allow only one assigned ready AI mar
 content and declared source writes. `ExpectedIntegrationCommit` binds the current integration head;
 movement invalidates the old check and requires ancestry/scope/interface and combined evidence
 revalidation. `RequiresIntegrationRevalidation` is a signal, not acceptance proof.
+
+`CiCoordination.psm1` binds the owner plan baseline to an explicit ordered repo/base/branch set,
+slice dependencies, write scopes, interface owners and combined checks before dispatch. Owner results
+reuse the app slice checker; foreign results prove clean ancestry and scope without copied owner-plan
+authority. The parent records exact integrated results; accepted IDs do not become ready again.
+The barrier waits on every declared result and runs one live callback over all current exact heads.
+A late base move requires new explicit heads and fresh combined evidence; partial failure preserves
+accepted work, not a successful barrier. Interface semantics remain protected by the owner criteria
+and coordinator inspection, not an extra checksum/approval framework. Repo integration stays serial
+and separate from remote publication. Two-repo tests are development evidence, not live qualification.
 
 Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
