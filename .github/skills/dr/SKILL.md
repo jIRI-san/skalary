@@ -57,6 +57,13 @@ Reject candidates invalidated by an applicable guard, and group findings with on
 technical defects, plan-intent alignment questions, and optional advice distinct. Static traces are
 valid evidence when a runnable reproduction is unavailable or unnecessary.
 
+For a new or changed module/integration boundary, challenge the caller success/failure scenarios,
+caller and owner, rough call/data shape, failure behavior and acceptance. Trace binding promises to
+protected requirements/decisions, not the sketch alone; identify missing promises or material drift.
+Prefer owners that hide complexity over shallow wrappers or implementation recipes. For internal-only
+work, verify the stated "No caller-visible boundary change" against callers; do not invent an interface
+or a separate approval gate. Review remains advisory; the normal `/cip` confirmation owns approval.
+
 When a named risk selects an independent reviewer, provide the exact scope and applicable contracts
 before any earlier findings, analysis, or verdict. Ask for an independent evidence trace and
 disconfirmation check; do not ask the reviewer to validate or rank prior conclusions.

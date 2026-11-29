@@ -60,6 +60,13 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 If a correction changes confirmed criteria, reopen the affected confirmation in `/cip`; do not weaken
 an acceptance test during implementation.
 
+For a changed module or integration, `/cip` shows who calls which owner, a rough call/data sketch,
+caller success and failure cases, and acceptance. Binding promises live in the protected requirements
+or decisions; the design links them. You approve them in the normal final confirmation, not a second
+gate. `/dr` challenges the boundary and `/ci` stops on material drift, even if no criteria file changed.
+An internal-only edit states "No caller-visible boundary change" and needs no invented interface or
+new approval. Reconfirm only affected promises when they change.
+
 ## Decision-ready questions
 
 Ask about ambiguity before decomposition or drafting only when plausible readings change scope, acceptance,

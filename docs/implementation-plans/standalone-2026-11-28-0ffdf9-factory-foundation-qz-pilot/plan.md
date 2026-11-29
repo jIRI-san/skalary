@@ -41,7 +41,7 @@
 
 ## Phase 3: Approve interfaces and expose two execution choices
 
-- [ ] 3.1 Make caller-visible promises explicit at normal plan confirmation (REQ-4, RISK-3) `M`
+- [x] 3.1 Make caller-visible promises explicit at normal plan confirmation (REQ-4, RISK-3) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** `/cip` shows a caller scenario and sketch for changed module/integration boundaries. `/dr` challenges it and `/ci` refuses a material deviation.

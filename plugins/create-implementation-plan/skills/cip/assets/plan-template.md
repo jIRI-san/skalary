@@ -17,6 +17,8 @@
 - Intent — [assets/intent.md](assets/intent.md)
 - Domain model — [assets/domain.md](assets/domain.md)
 - Approved design — [assets/design.md](assets/design.md)
+  Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
+  internal-only work states "No caller-visible boundary change". The normal final confirmation approves them.
 - Requirements — [assets/requirements.md](assets/requirements.md)
 - Risks — [assets/risks.md](assets/risks.md)
 - Decisions — [assets/decisions.md](assets/decisions.md) (extended rationale in `assets/decisions/<topic>.md`)

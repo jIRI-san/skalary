@@ -33,6 +33,13 @@ selected operator wording separately from confirmed interpretation in the existi
 relevant historical intent without giving it veto power. Reuse `assets/design.md` as the operator-readable
 lightweight RFC; do not add a parallel authority.
 
+For every new or changed module/integration boundary, show a caller success and failure scenario and
+rough call/data sketch in the design: caller, owner, shape, failure behavior, acceptance and the
+complexity hidden by the owner. Link binding promises to the existing protected requirements or
+decisions; the design sketch alone is not approval authority. Prefer deep modules and keep private
+implementation choices delegated. For internal-only work, state "No caller-visible boundary change"
+with the reason; do not invent a contract, mandatory file or new schema.
+
 Confirm current intent first and draft directly with zero delegated calls. Resolve aliases through
 [`model-aliases.psd1`](./assets/model-aliases.psd1) before passing a host model. If a concrete unresolved
 choice spans design and acceptance criteria, use one combined `primary-model-mid`/high
@@ -59,7 +66,11 @@ pass. Present every finding and recommendation in one operator choice, edit only
 changes, and never rerun the protocol. If either pass fails or is incomplete, stop visibly.
 
 After the selected edits, confirm the current intent, requirements, risks, and decisions together. Persist
-the existing planning-confirmed marker only after that confirmation. Typed evidence remains exactly
+the existing planning-confirmed marker only after that confirmation. Show changed caller-visible
+promises and their criterion references in this same final confirmation, not a second approval gate.
+A later material deviation reopens only the affected promise/criteria through scoped `/cip`
+reconfirmation and its confirmation commit; unchanged boundaries need no re-pin.
+Typed evidence remains exactly
 `test:`, `file:`, and `review:`. Draft MVP-first vertical steps and retain script-owned validation/stage
 mutations. Every discovered edge case must resolve to a requirement, risk, or explicit non-goal. Give
 each nontrivial AI step a compact details block naming its outcome, likely touchpoints, constraints, and

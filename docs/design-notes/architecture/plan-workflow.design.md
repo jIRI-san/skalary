@@ -13,6 +13,15 @@ and is excluded from design-note compaction.
 
 ## Planning
 
+Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
+`New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden
+complexity in `assets/design.md`; binding promises live in protected requirements/decisions and the
+sketch links them. CIP shows them, its existing design pass and standalone DR challenge them, and CI/
+autopilot compare implementation and acceptance to them. Semantic drift stops with `42` even without
+criteria-file edits. Only scoped CIP reconfirmation and a new committed baseline admit a changed promise.
+Internal-only work states "No caller-visible boundary change" with its reason; it adds no invented
+interface, file, schema, second approval gate or unchanged-boundary re-pin.
+
 `/ws` may provide one selected prototype as draft input. CIP verifies the selected branch, worktree,
 and commit, stops on mismatch for an operator decision, reconfirms intent, and plans remaining
 production work. A workshop's sketches and checks never become confirmed criteria or completed

@@ -27,6 +27,12 @@ readings, the practical consequence, and the exact affected criterion. After the
 `/cip` to correct only affected criteria and use the existing reconfirmation/confirmation-commit flow.
 Resume `/ci` only after `Test-PlanCriteriaBaseline` passes. Do not redraft unrelated work or re-ask a
 settled choice without new evidence. Bounded internal implementation choices proceed.
+Before implementing or accepting changed boundaries, compare caller success/failure scenarios,
+ownership, rough shape and acceptance with their protected requirement/decision promises. A material
+deviation stops with `42` even if the criteria files are unchanged; never silently edit the sketch or
+weaken a check to claim agreement. `/cip` reconfirms only affected promises and commits the new baseline.
+Internal-only edits with unchanged caller behavior proceed under delegated discretion without a new
+interface, file, approval gate or re-pin.
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions first.
 Distinguish explicit local rules from convention and legacy; confirmed local choices beat generic
 preference, but demonstrated failures defeat precedent. Consult official version-specific documentation

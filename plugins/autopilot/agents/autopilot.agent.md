@@ -45,6 +45,11 @@ practical consequence, and the exact affected criterion; do not decide silently 
 criteria. After the operator resolves it, `/cip` corrects only the affected criteria through the existing
 reconfirmation/confirmation-commit flow. Resume only after the Git criteria baseline passes; do not
 redraft unrelated work or repeat settled questions without new evidence.
+Compare changed caller boundaries with their protected requirement/decision promises and design
+success/failure scenarios before implementation and acceptance. Material drift stops with `42` even
+when criteria bytes are unchanged; do not silently revise a sketch or weaken evidence. Scoped `/cip`
+reconfirmation and its commit admit the corrected promise. Internal-only edits with unchanged caller
+behavior need no invented interface, additional approval gate or re-pin.
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions before generic
 technology advice. Distinguish explicit local rules, conventions, and legacy; confirmed local choices
 beat generic preference, while demonstrated failures defeat precedent. Consult official version-specific

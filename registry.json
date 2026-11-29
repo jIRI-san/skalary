@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-28T21:55:57.6131302Z",
+  "generatedAt": "2026-11-29T12:12:46.1432687Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -130,7 +130,7 @@
       "files": [
         {
           "dest": "agents/autopilot.agent.md",
-          "sha256": "60b19d6842678fd322dd73f58be433daf2a08dfd8be8a8c8495ff00f20c3b270",
+          "sha256": "cf6c7fb9f3264cbcfc4d21439e0a62e51f55c6b4624a01e9ac3a12579d245ff8",
           "src": "agents/autopilot.agent.md"
         },
         {
@@ -356,7 +356,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.42"
+      "version": "1.3.43"
     },
     {
       "author": "jIRI-san",
@@ -436,7 +436,7 @@
       "files": [
         {
           "dest": "skills/ci/SKILL.md",
-          "sha256": "cde9a267e7f356dc6ad54b1cd82d08c7f0e2edb74d8156067b2b2b1d74ca1b24",
+          "sha256": "097e3e5203f1593134f01ff709af412758580d6c17f8abbc29b4509312f93080",
           "src": "skills/ci/SKILL.md"
         },
         {
@@ -503,7 +503,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.135"
+      "version": "1.0.136"
     },
     {
       "author": "jIRI-san",
@@ -532,7 +532,7 @@
         },
         {
           "dest": "skills/cep/assets/plan-template.md",
-          "sha256": "831bc9fee9e1a9da7b4906881d4cf3e5f321ffe049d9ebd4285509df41a917a1",
+          "sha256": "826ff49600edb9ef0a591c3f2659b9a37b425c0e1082ac77888853ab8493bc79",
           "src": "skills/cip/assets/plan-template.md"
         },
         {
@@ -562,7 +562,7 @@
         },
         {
           "dest": "skills/cep/scripts/New-Plan.ps1",
-          "sha256": "e0e9611543260b37c490087a8665fd983fb2cd137a05eb7eda23daaab4719c77",
+          "sha256": "aac8f25c72763953c5fb9f29867dfa44d2c0216f173f8588ab6334a942642047",
           "src": "skills/cep/scripts/New-Plan.ps1"
         },
         {
@@ -587,7 +587,7 @@
         },
         {
           "dest": "skills/cip/SKILL.md",
-          "sha256": "356f935e2cd8fffdec5b31cf59315f4a6b46f747106532e9cc1f8774583350fa",
+          "sha256": "137aaf7c41e808f6f5d81d8e790dfba40c212ccf9a409df1d7989ebc6ae7c3c5",
           "src": "skills/cip/SKILL.md"
         },
         {
@@ -602,12 +602,12 @@
         },
         {
           "dest": "skills/cip/assets/plan-template.md",
-          "sha256": "831bc9fee9e1a9da7b4906881d4cf3e5f321ffe049d9ebd4285509df41a917a1",
+          "sha256": "826ff49600edb9ef0a591c3f2659b9a37b425c0e1082ac77888853ab8493bc79",
           "src": "skills/cip/assets/plan-template.md"
         },
         {
           "dest": "skills/cip/assets/pre-confirmation-review.md",
-          "sha256": "85c1fd24ae2e537315436914342fc4b69833a56d151c5bf9a901258b3fd7eec6",
+          "sha256": "aca088803b360264f4fd3f6ed3c963c1a435221d84271b544518452dabcff064",
           "src": "skills/cip/assets/pre-confirmation-review.md"
         },
         {
@@ -632,7 +632,7 @@
         },
         {
           "dest": "skills/cip/scripts/New-Plan.ps1",
-          "sha256": "e0e9611543260b37c490087a8665fd983fb2cd137a05eb7eda23daaab4719c77",
+          "sha256": "aac8f25c72763953c5fb9f29867dfa44d2c0216f173f8588ab6334a942642047",
           "src": "skills/cip/scripts/New-Plan.ps1"
         },
         {
@@ -679,7 +679,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.119"
+      "version": "1.0.120"
     },
     {
       "author": "jIRI-san",
@@ -776,7 +776,7 @@
         },
         {
           "dest": "skills/dr/SKILL.md",
-          "sha256": "dc47c8ace46259371e5bd73c6fadd9cf83498c3a8bee394c05c496c1b2afa361",
+          "sha256": "e6791525d2bd44bf1353acff27f107e9db449dfe42f9a662c7836d89cc74f442",
           "src": "skills/dr/SKILL.md"
         },
         {
@@ -813,7 +813,7 @@
         "design-review",
         "prompt"
       ],
-      "version": "1.0.92"
+      "version": "1.0.93"
     },
     {
       "author": "jIRI-san",

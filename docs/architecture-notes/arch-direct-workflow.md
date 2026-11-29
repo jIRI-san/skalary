@@ -28,6 +28,11 @@ globs:
   intent choice outside confirmed criteria preserves progress and stops with operator action `42`;
   `/cip` corrects only affected criteria through the existing confirmation flow, and execution resumes
   only after the Git baseline passes.
+- Changed module/integration boundaries show caller/owner, rough shape, success/failure and acceptance
+  in the design, linked to binding protected requirements/decisions. The normal final planning
+  confirmation approves those promises; DR challenges them and execution stops on material semantic
+  drift even with unchanged criteria bytes. Internal-only work invents no interface or extra approval
+  gate; scoped reconfirmation is required only for a changed promise.
 - After a complete `/cip` draft and before final confirmation, one mandatory planning-owned,
   read-only `secondary-model-high`/high design review runs, followed by one
   `primary-model-high`/high applicability pass. Epic children add bounded coherency to that same review:

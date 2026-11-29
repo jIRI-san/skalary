@@ -32,6 +32,12 @@ statement and draft section. Keep intent-alignment questions distinct from techn
 bounded discretion, deferment, non-goals, and intentional openness are not drift; do not invent a
 commitment or reopen a settled choice without new evidence. This lens stays in the existing reviewer call.
 
+For changed module/integration boundaries, challenge the caller success/failure scenarios, ownership,
+rough shape and acceptance against protected requirements/decisions. Call out a missing binding promise
+or a sketch that changes it; check that the owner hides complexity rather than exporting an implementation
+recipe. Internal-only work needs a justified no-boundary-change statement, not an invented interface or
+extra approval gate. Include this in the existing design pass, never an additional review.
+
 For a plan without an epic marker, apply the design lens only. For a child with a resolvable
 `<!-- epic: <id> -->` marker, add the epic-coherency lens to this same call:
 
