@@ -277,10 +277,10 @@ deletion or push gates stop visibly. No worker PR.
 
 ### Automatic terminal handoff
 
-Follow [terminal feedback](./assets/terminal-feedback.md) with the existing admitted Skalary session.
+Follow [terminal feedback](./terminal-feedback.md) with the existing admitted Skalary session.
 Pass the operator's explicit `Feedback` admission to journal creation and every resume before work.
 After accepted finalization and integration, record/commit the terminal event and automatically
-invoke `Invoke-CiTerminalFeedback` using the complete reviewed source set and the committed
+invoke `Invoke-CiTerminalFeedback -CallerStage implementation` using the complete reviewed source set and the committed
 host-readable terminal artifact snapshot. Terminal failure uses the actual committed partial source
 set and failure journal, never a clean review claim. Pauses, human gates and pending CI do not notify.
 
@@ -294,8 +294,10 @@ Absent/unreadable journal or unverified return keeps feedback visibly pending/un
 Never execute consumer tests on the host to qualify those refs. `42`, `43`, and interruption are
 not terminal failure; no analysis occurs on them.
 
-Factory-owned runs suppress ordinary implementation completion. The factory/pre-merge owner later
-records provider events and alone calls the same helper at ready-for-human-merge or terminal failure.
+Factory-owned runs suppress every implementation-stage notification, including terminal failure.
+Implementation journal/recovery facts are still emitted; they do not deliver analysis.
+The factory/pre-merge owner may observe that failure, records its terminal event, and alone calls
+the same helper with `-CallerStage factory` at ready-for-human-merge or terminal failure.
 Provider start/tick integration belongs to its separate slice; do not infer readiness from implementation
 success or publish/merge here. Unknown feedback never changes delivery or repeats its PR.
 

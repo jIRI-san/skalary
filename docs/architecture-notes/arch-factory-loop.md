@@ -23,7 +23,9 @@ applies_to:
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production
   validation and evidence must identify the same immutable merge-derived artifact.
 - Opted-in pre-merge runs own their terminal advisory handoff: readiness for human merge or terminal
-  failure, never implementation completion/pending CI. Existing authorized session/trigger delivery
+  failure, never an implementation-stage success/failure notification or pending CI.
+  The factory owner may observe emitted implementation failure facts and hand off once.
+  Existing authorized session/trigger delivery
   reconciles one run/revision key; missing analysis access leaves feedback pending and delivery unchanged.
   Advice grants no edits, publication, merge or deployment authority.
 - Evidence is sanitized, secret-screened, separate from deployment-triggering branches, and

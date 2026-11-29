@@ -125,7 +125,8 @@ visible and exit `42` for operator action. Changes only under `docs/operator-gui
 New App CI finalization and whole-container CI use reviewed-source/journal archival directly,
 without `/pfb`, `/si` or a learning commit. The host/coordinator alone owns the opted-in
 terminal session handoff after acceptance or observed terminal failure; workers never launch an
-analyzer. Factory-owned implementation completion is suppressed until the pre-merge terminal owner.
+analyzer. Factory-owned implementation success/failure emits facts only; the pre-merge terminal
+owner alone calls `-CallerStage factory` to request analysis.
 Retained non-app execution keeps the legacy lifecycle below until its planned retirement.
 
 On successful retained non-app plan completion, invoke installed

@@ -241,8 +241,10 @@ mapping after successful acceptance. A verified nonzero failure exposes only its
 recovery snapshot, still `Accepted = false`; inspect those bundles in a distinct host checkout without
 executing consumer tests. Pauses, rebundle and interruption produce no terminal handoff.
 Missing access/journal/receiver remains pending/unavailable, with the delivery verdict unchanged.
-Factory-owned implementation success is suppressed until its pre-merge owner records provider
-readiness or terminal failure. Provider start/tick wiring remains the separate pre-merge slice.
+`FeedbackTerminal.CallerStage` marks emitted implementation facts; they are not notification authority.
+Factory-owned implementation success and failure are suppressed by the helper's default
+`implementation` stage. Only the pre-merge owner calls `-CallerStage factory` after observing readiness
+or terminal failure, including an implementation failure. Provider start/tick wiring remains separate.
 
 New app archival reuses `Assert-CiArchivedPlanSource`, the container's bulk source/asset integrity
 checker, with the exact reviewed source. No legacy learning file is read or permitted to change.

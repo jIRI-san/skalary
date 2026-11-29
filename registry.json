@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-29T18:27:02.8304802Z",
+  "generatedAt": "2026-11-29T18:48:58.0287578Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -130,7 +130,7 @@
       "files": [
         {
           "dest": "agents/autopilot.agent.md",
-          "sha256": "872c4ad7bb608b05f2fb0e8f1fa7af36fa0ec39b619346ee59e8881a8438f1d3",
+          "sha256": "175122f70515795e21df306ddf52f699f985b0134ea9bac67e785cb75a6d3737",
           "src": "agents/autopilot.agent.md"
         },
         {
@@ -305,7 +305,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch-ci-container.ps1",
-          "sha256": "4c5dd9d8e8207bd4c4cd1ab3ab8f11db1448e7f5a21623c45f3ea96eddb89227",
+          "sha256": "3850a131a80e9d03d37b3a5ea3bda01ebc00ff6266ac8c5c8dcbf5260fb4e694",
           "src": "scripts/launch-ci-container.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.51"
+      "version": "1.3.52"
     },
     {
       "author": "jIRI-san",
@@ -456,12 +456,12 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "b81da2cc1b2201ced2a5510bd86aa3044b56655b4666fe848761dfc992f3ba1c",
+          "sha256": "4b981caa4d9bed11bffce023f196f4c992962dab48422c8fcc4d34213f166c7d",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "3734a1ca1ee5b2c58eae0cec24a1539ef31a942d3864e44035512a103e3f1c05",
+          "sha256": "9d9eeb98a6e216098cea74bfe186d6ba2e4a7fe4c030f41e30ac5a12fffd34f6",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -471,7 +471,7 @@
         },
         {
           "dest": "skills/ci/assets/terminal-feedback.md",
-          "sha256": "fe4e0c68c0e8504aa18b5a634e6f4bc1f2b386542e132e87e2f9cd111526ab10",
+          "sha256": "24340b9eded7b3d057cb949bf7a4eef4c13d0d22561bd885c38a3136d0a58836",
           "src": "skills/ci/assets/terminal-feedback.md"
         },
         {
@@ -521,7 +521,7 @@
         },
         {
           "dest": "skills/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "8f8478f5547b5e89a39e4ff211543c0a45505c43ddaa6c88c0200dbc3ac4f229",
+          "sha256": "26c83bda9efa73cd28bcaddd162b3a3189c6c3154c931428a0192b8c7b1297f3",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -548,7 +548,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.159"
+      "version": "1.0.160"
     },
     {
       "author": "jIRI-san",

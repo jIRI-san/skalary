@@ -23,6 +23,7 @@ function Invoke-CiTerminalFeedback {
         [Parameter(Mandatory)][ValidateSet('complete', 'terminal-failure', 'ready-for-human-merge',
             'pause', 'pending-ci')][string]$Terminal,
         [Parameter(Mandatory)][string]$WriterId,
+        [ValidateSet('implementation', 'factory')][string]$CallerStage = 'implementation',
         [scriptblock]$CanRead,
         [scriptblock]$Dispatch,
         [scriptblock]$Reconcile,
@@ -38,10 +39,12 @@ function Invoke-CiTerminalFeedback {
     }
     $grant = $header.Feedback
     if ($Terminal -cin @('pause', 'pending-ci') -or
-        ($grant.TerminalOwner -ceq 'factory' -and $Terminal -ceq 'complete')) {
+        ($grant.TerminalOwner -ceq 'factory' -and
+            ($CallerStage -ceq 'implementation' -or $Terminal -ceq 'complete'))) {
         return [pscustomobject]@{ Status = 'suppressed'; DeliveryChanged = $false }
     }
-    if ($grant.TerminalOwner -ceq 'implementation' -and $Terminal -ceq 'ready-for-human-merge') {
+    if ($grant.TerminalOwner -ceq 'implementation' -and
+        ($CallerStage -ceq 'factory' -or $Terminal -ceq 'ready-for-human-merge')) {
         throw 'Pre-merge terminal belongs to the admitted factory owner.'
     }
     if ($TerminalRevision.Count -ne $header.Repositories.Count -or
@@ -94,33 +97,13 @@ function Invoke-CiTerminalFeedback {
         }).Count
     })
     if (-not $terminalEvents.Count) { throw 'Feedback requires the observed terminal journal event and exact revision refs.' }
-    if (-not $pending.Count) {
-        Assert-CiFeedbackCriteria $owner.Root $header
-        Add-CiJournalEvent $Journal -EventId $eventId -Kind feedback -Outcome waiting `
-            -Reason "Advisory request $requestHash pending." -Reference @(
-                @{ Kind = 'session'; Value = $grant.Destination }
-            ) | Out-Null
-    }
     $result = [pscustomobject]@{ Status = 'pending'; Key = $key; Request = $request
         DeliveryChanged = $false; Assessment = $null; Attempted = $false; ReadyToSend = $false }
     $started = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ "$eventId-start")
     $admitted = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ "$eventId-admitted")
     $result.Attempted = $started.Count -gt 0
     if ($admitted.Count) { $result.Status = 'accepted' }
-    if ($admitted.Count -and $null -eq $Observation -and $null -eq $Reconcile) {
-        $result.Status = 'accepted'; return $result
-    }
-    if ($started.Count) {
-        if ($null -ne $Observation) { $Reconcile = { param($Request) $Observation }.GetNewClosure() }
-        if ($null -eq $Reconcile) { return $result }
-        $transport = $Reconcile
-    }
-    else {
-        if ($BeginDispatch) {
-            if (-not $ReadAccessVerified) { throw 'Native session dispatch requires observed authorized read access.' }
-            $CanRead = { $true }
-        }
-        elseif ($null -eq $CanRead -or $null -eq $Dispatch -or $null -eq $Reconcile) { return $result }
+    if (-not $started.Count) {
         foreach ($revision in $revisions) {
             $repo = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $revision.Repo)[0]
             $null = & git -C $repo.Root merge-base --is-ancestor $revision.Commit $ArtifactRevision[$revision.Repo] 2>$null
@@ -159,6 +142,28 @@ function Invoke-CiTerminalFeedback {
                 }
             }
         }
+    }
+    if (-not $pending.Count) {
+        Assert-CiFeedbackCriteria $owner.Root $header
+        Add-CiJournalEvent $Journal -EventId $eventId -Kind feedback -Outcome waiting `
+            -Reason "Advisory request $requestHash pending." -Reference @(
+                @{ Kind = 'session'; Value = $grant.Destination }
+            ) | Out-Null
+    }
+    if ($admitted.Count -and $null -eq $Observation -and $null -eq $Reconcile) {
+        $result.Status = 'accepted'; return $result
+    }
+    if ($started.Count) {
+        if ($null -ne $Observation) { $Reconcile = { param($Request) $Observation }.GetNewClosure() }
+        if ($null -eq $Reconcile) { return $result }
+        $transport = $Reconcile
+    }
+    else {
+        if ($BeginDispatch) {
+            if (-not $ReadAccessVerified) { throw 'Native session dispatch requires observed authorized read access.' }
+            $CanRead = { $true }
+        }
+        elseif ($null -eq $CanRead -or $null -eq $Dispatch -or $null -eq $Reconcile) { return $result }
         try { $canReadResult = & $CanRead $request }
         catch {
             Write-Warning 'Authorized feedback artifact access is unavailable; feedback remains pending.'

@@ -180,7 +180,7 @@ try {
             FeedbackTerminal = $(if ($exitCode -notin @(42, 43, 143) -and $recovery.JournalAvailable -and
                 $null -ne $recovery.Blocker -and $recovery.Blocker.Kind -ceq 'terminal' -and
                 $recovery.Blocker.Outcome -ceq 'failure') {
-                [pscustomobject]@{ Terminal = 'terminal-failure'; RunId = $Declaration.RunId
+                [pscustomobject]@{ Terminal = 'terminal-failure'; CallerStage = 'implementation'; RunId = $Declaration.RunId
                     Sources = @($recovery.Blocker.References | Where-Object Kind -CEQ commit |
                         Select-Object @{ Name = 'Repo'; Expression = { $_.Repo } }, @{ Name = 'Commit'; Expression = { $_.Value } })
                     Artifacts = @($recovery.Repositories | Select-Object Repo, Commit)
@@ -213,7 +213,7 @@ try {
         -ReturnedRoot $roots -ExitCode $exitCode -HostApprovalCommit $approvalCommit
     $accepted | Add-Member -NotePropertyName ReturnedRoot -NotePropertyValue $roots
     $accepted | Add-Member -NotePropertyName FeedbackTerminal -NotePropertyValue ([pscustomobject]@{
-        Terminal = 'complete'; RunId = $Declaration.RunId; Sources = $result.Sources
+        Terminal = 'complete'; CallerStage = 'implementation'; RunId = $Declaration.RunId; Sources = $result.Sources
         Artifacts = $result.Results; ReturnedRoot = $roots; Accepted = $true
     })
     Write-Host "Verified whole-container result. Retained container: $container. Returned roots: $staging"

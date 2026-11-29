@@ -87,10 +87,11 @@ still-running parent's final CLI sidecar is retained by the shell.
 The host consumes this live invocation's transport, checks exact run/identity/base/source/scope,
 unchanged human authority and separate lifecycle commits, and does not execute consumer tests or
 review again. Only that host's existing session/trigger facility performs the opted-in
-[terminal handoff](./assets/terminal-feedback.md), after verified return or verified terminal
+[terminal handoff](./terminal-feedback.md) with `-CallerStage implementation`, after verified return or verified terminal
 failure recovery. The container never launches an analyzer or gains cross-consumer read authority.
-Factory-owned implementation completion is suppressed until the pre-merge owner records readiness
-or terminal failure. Losing the binding after review is incomplete (`42`): preserve work, do not reconstruct
+Factory-owned implementation success and failure emit journal/recovery facts only, never analysis.
+Only the pre-merge owner may observe that failure or readiness and call with `-CallerStage factory`.
+Losing the binding after review is incomplete (`42`): preserve work, do not reconstruct
 authority or repeat accepted effects. This trusted single-worker transport is not an adversarial
 proof against a sibling forging a result.
 

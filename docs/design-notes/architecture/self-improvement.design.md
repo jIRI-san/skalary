@@ -16,12 +16,16 @@ globs:
 New app and whole-container runs use `TerminalFeedback.psm1` and the native CI terminal-feedback
 guide, not the manual commands below. Consumer opt-in binds the journal's sole writer, an existing
 authorized Skalary session, terminal owner and exact read-only owner plan/journal allowlist before
-dispatch. Resume retains that grant. Only observed completion or terminal failure may notify;
-factory-owned implementation completion is suppressed until ready-for-human-merge or terminal failure.
+dispatch. Resume retains that grant. `CallerStage` defaults to `implementation`; factory-managed
+implementation success and failure emit facts but never notify. Only the admitted pre-merge owner
+uses `-CallerStage factory` for readiness or its terminal failure observation.
 
 The helper hashes stable run ID plus the ordered full terminal source set. It pins separate artifact
 snapshot commits containing the terminal event, checks physical confinement, Git blobs, bounded sizes,
-secret screening and journal identity, and sends refs only. Journal metadata records pending,
+secret screening and journal identity before binding the first pending request, and sends refs only.
+Invalid/unavailable local candidates leave no binding, so a corrected snapshot can retry the same
+run/source key. A validated request remains exact through receiver outage and uncertain delivery.
+Journal metadata records pending,
 dispatch intent and observed admission under that key; no second state store or hosted service.
 Native app tools use prepare, `-BeginDispatch -ReadAccessVerified`, one session message, then
 `-Observation`. `ReadyToSend` is true only for the newly reserved attempt. A scoped existing

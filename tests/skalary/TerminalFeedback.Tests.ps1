@@ -190,6 +190,15 @@ flowchart TD
         $reconciled.DeliveryChanged | Should -BeFalse
     }
     It 'test:FactoryFeedback.TerminalReplay exposes an actionable native prepare begin observe handoff without shell app emulation' {
+        foreach ($assets in @('plugins\continue-implementation\skills\ci\assets', '.github\skills\ci\assets')) {
+            foreach ($name in @('app-coordinator.md', 'container-coordinator.md')) {
+                $guide = Join-Path $script:repo "$assets\$name"
+                $link = [regex]::Match((Get-Content $guide -Raw), '\]\((?<target>[^)]+terminal-feedback\.md)\)')
+                $link.Success | Should -BeTrue
+                Test-Path -LiteralPath (Join-Path (Split-Path $guide -Parent) $link.Groups['target'].Value) |
+                    Should -BeTrue
+            }
+        }
         Terminal -Outcome failure
         $pending = Invoke-CiTerminalFeedback @script:arguments
         $pending.Attempted | Should -BeFalse
@@ -218,13 +227,47 @@ flowchart TD
             (Invoke-CiTerminalFeedback @requestArgs -CanRead { $true } -Dispatch { throw 'must not send' }).Status |
                 Should -Be 'suppressed'
         }
-        $ready = Invoke-CiTerminalFeedback @script:arguments -CanRead { $true } `
+        $ready = Invoke-CiTerminalFeedback @script:arguments -CallerStage factory -CanRead { $true } `
             -Dispatch { param($request) $script:sent++; Observation $request } `
             -Reconcile { param($request) Observation $request }
         $ready.Status | Should -Be 'accepted'
         $script:sent | Should -Be 1
         $requestArgs.Terminal = 'terminal-failure'
+        $requestArgs.CallerStage = 'factory'
         { Invoke-CiTerminalFeedback @requestArgs } | Should -Throw '*key was reused*'
+    }
+    It 'test:FactoryFeedback.TerminalReplay suppresses implementation failure before one factory-owned failure assessment' {
+        Terminal -Owner factory -Outcome failure
+        (Invoke-CiTerminalFeedback @script:arguments).Status | Should -Be 'suppressed'
+        (Invoke-CiTerminalFeedback @script:arguments -CallerStage implementation `
+            -BeginDispatch -ReadAccessVerified).Status | Should -Be 'suppressed'
+        @((Read-CiCoordinationJournal $script:journal) | Select-Object -Skip 1 |
+            Where-Object Kind -EQ feedback).Count | Should -Be 0
+        Add-CiJournalEvent $script:journal -EventId provider-terminal -Kind terminal -Outcome failure `
+            -Reason 'Factory owner observed the committed implementation failure.' -Reference @(
+                @{ Kind = 'commit'; Repo = 'owner'; Value = $script:source }
+            ) | Out-Null
+        $script:arguments.ArtifactRevision = @{ owner = (Commit) }
+        $dispatch = {
+            param($request)
+            $script:sent++
+            $script:factoryAdvice = Observation $request assessed
+            $script:factoryAdvice | Add-Member -NotePropertyName Assessment -NotePropertyValue ([pscustomobject]@{
+                Conclusion = 'no-change'; Cause = 'product'; Reason = 'Journal identifies product rather than machinery failure.'
+                Evidence = @($request.Artifacts[1]); Proposal = ''; Replay = ''
+            })
+            $script:factoryAdvice
+        }
+        $transport = @{ CanRead = { $true }; Dispatch = $dispatch
+            Reconcile = { param($request) $script:factoryAdvice } }
+        $first = Invoke-CiTerminalFeedback @script:arguments -CallerStage factory @transport
+        $first.Status | Should -Be 'assessed'
+        $again = Invoke-CiTerminalFeedback @script:arguments -CallerStage factory @transport
+        $again.Key | Should -Be $first.Key
+        $again.Status | Should -Be 'assessed'
+        $again.DeliveryChanged | Should -BeFalse
+        (Invoke-CiTerminalFeedback @script:arguments -CallerStage implementation).Status | Should -Be 'suppressed'
+        $script:sent | Should -Be 1
     }
     It 'test:FactoryFeedback.TerminalReplay refuses unauthorized artifacts and preserves pending on absent consumer or receiver access' {
         $bad = Grant
@@ -249,18 +292,43 @@ flowchart TD
             -TerminalRevision @{} -ArtifactRevision @{}).Status | Should -Be 'opted-out'
         @((Read-CiCoordinationJournal $journal) | Select-Object -Skip 1 | Where-Object Kind -EQ feedback).Count | Should -Be 0
     }
-    It 'test:FactoryFeedback.TerminalReplay refuses an older same-outcome snapshot without the revision-matching terminal event' {
+    It 'test:FactoryFeedback.TerminalReplay repairs an older same-outcome snapshot before one <Mode> handoff' -ForEach @(
+        @{ Mode = 'callback' }
+        @{ Mode = 'native' }
+    ) {
         Terminal -Outcome failure
         $script:arguments.TerminalRevision = @{ owner = $script:snapshot }
         Add-CiJournalEvent $script:journal -EventId shell-terminal -Kind terminal -Outcome failure `
             -Reason 'Observed shell terminal failure after committed worker progress.' -Reference @(
                 @{ Kind = 'commit'; Repo = 'owner'; Value = $script:snapshot }
             ) | Out-Null
-        Commit | Out-Null
-        { Invoke-CiTerminalFeedback @script:arguments -CanRead { $true } `
-            -Dispatch { param($request) $script:sent++; Observation $request } `
-            -Reconcile { param($request) Observation $request } } |
+        $correctSnapshot = Commit
+        $transport = if ($Mode -eq 'callback') {
+            @{ CanRead = { $true }; Dispatch = { param($request) $script:sent++; Observation $request }
+                Reconcile = { param($request) Observation $request } }
+        } else { @{} }
+        { Invoke-CiTerminalFeedback @script:arguments @transport } |
             Should -Throw '*snapshot does not contain this observed terminal journal*'
         $script:sent | Should -Be 0
+        @((Read-CiCoordinationJournal $script:journal) | Select-Object -Skip 1 |
+            Where-Object Kind -EQ feedback).Count | Should -Be 0
+        $script:arguments.ArtifactRevision = @{ owner = $correctSnapshot }
+        $corrected = Invoke-CiTerminalFeedback @script:arguments @transport
+        if ($Mode -eq 'native') {
+            $corrected.Status | Should -Be 'pending'
+            $corrected.Attempted | Should -BeFalse
+            $begin = Invoke-CiTerminalFeedback @script:arguments -BeginDispatch -ReadAccessVerified
+            $begin.ReadyToSend | Should -BeTrue
+            Commit | Out-Null
+            $script:sent++
+            (Invoke-CiTerminalFeedback @script:arguments -Observation (Observation $begin.Request)).Status |
+                Should -Be 'accepted'
+        } else { $corrected.Status | Should -Be 'accepted' }
+        $duplicate = Invoke-CiTerminalFeedback @script:arguments @transport
+        $duplicate.Key | Should -Be $corrected.Key
+        $duplicate.Status | Should -Be 'accepted'
+        $script:sent | Should -Be 1
+        $script:arguments.ArtifactRevision = @{ owner = $script:snapshot }
+        { Invoke-CiTerminalFeedback @script:arguments @transport } | Should -Throw '*key was reused*'
     }
 }

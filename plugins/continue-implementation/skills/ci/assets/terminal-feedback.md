@@ -26,10 +26,18 @@ automatically after recording and committing its observed terminal journal event
 Keep those snapshots on replay; never substitute the moving feedback metadata head.
 Source refs bind the stable run/revision key; artifact refs bind the terminal journal, including
 provider outcomes, at that snapshot. A pause or pending CI is suppressed.
+`CallerStage` defaults to `implementation`. Factory-managed runs suppress every implementation-stage
+notification, including terminal failure, before binding a request. Emitting implementation journal/
+recovery facts is not delivery. Only the admitted pre-merge owner uses `-CallerStage factory` after
+recording its own terminal observation, which may observe implementation failure. A shared `WriterId`
+alone does not select that stage.
 
 The app owner uses its native existing session tools, not a shell pretending to call app tools:
 
-1. Call the helper without transport parameters to record the pending reference and obtain `Request`.
+1. Call the helper without transport parameters to validate the local refs/snapshot, then record the
+   pending reference and obtain `Request`. Invalid or unavailable local candidates bind nothing;
+   retry the same run/source set with the corrected snapshot. Once a valid request is bound, retain
+   its exact outcome, destination and snapshots even when receiver access is unavailable.
    If `Attempted = true`, reconcile only; never send again.
 2. Inspect the admitted destination using `get_session`. Establish its actual authorized read
    capability for **these exact snapshots** using the host's existing read facility and admitted

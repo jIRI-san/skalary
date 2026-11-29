@@ -379,6 +379,7 @@ exit $code
         $receipt=Get-Content $fixture.Receipt -Raw | ConvertFrom-Json
         $receipt.Accepted | Should -BeFalse
         $receipt.FeedbackTerminal.Terminal | Should -Be 'terminal-failure'
+        $receipt.FeedbackTerminal.CallerStage | Should -Be 'implementation'
         $receipt.FeedbackTerminal.Accepted | Should -BeFalse
         $receipt.FeedbackTerminal.Sources[0].Repo | Should -Be 'owner'
         $receipt.FeedbackTerminal.Artifacts[0].Commit | Should -Not -Be $script:seedCommit
