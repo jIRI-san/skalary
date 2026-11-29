@@ -42,7 +42,18 @@ the uncertainty unresolved.
 
 ## Client and worker routing
 
-An explicit **App CI worker** kickoff executes only its named phase visit or finalization through
+Ordinary `/ci` has exactly two public choices: **In context** and **Container**. Ask only for a
+missing runtime choice; do not ask phase/whole-plan, host/Sandbox, or a second autonomous menu.
+Import installed `PlanState.psm1` and call `Resolve-CiExecutionMode` with the selected mode or header
+default and scope, adding `-App` only for the established app client. `manual`/`host-autopilot` map explicitly to in context; `container-autopilot`
+maps to container. Legacy bounded `step`/`phase` scope stops for operator reconciliation before
+whole-plan execution; Sandbox/unknown modes stop, not silently migrate. Do not edit personal settings.
+Until the whole-container owner is implemented in Phase 5, **Container is unavailable** with `42`;
+never route it through a host or per-phase launcher. Missing app-native capabilities similarly stops
+in-context dispatch; old non-app/repair launchers remain separately callable, not public `/ci` modes.
+
+An explicit **App CI worker** or **App CI slice worker** kickoff executes only its named phase,
+step or finalization through
 the shared autopilot agent. Never recursively coordinate. An app coordinator loads
 [`./assets/app-coordinator.md`](./assets/app-coordinator.md) and returns through that route, not the
 direct/host loop below. Require app-native full-session/worktree creation, explicit kickoff settings,
@@ -50,9 +61,11 @@ inspection and messaging; missing app capability is an operator stop, not a runt
 Do not identify the client from the tool name `create_session` alone: VS Code has a different schema.
 If host identity is ambiguous, ask before mutation.
 
-VS Code and existing non-app consumers retain the direct execution rules below, host/epic/factory
-launchers and configured effort/context. They do not require app-only tools. Native VS Code phase
-coordination is deferred; the global Sol alias policy still applies.
+VS Code and existing non-app consumers retain low-level host/epic/factory launchers and configured
+effort/context for explicitly admitted legacy calls. Ordinary `/ci` requires the supported app route
+or an actionable capability stop, not a competing mode menu. Native VS Code phase coordination is
+deferred; the global Sol alias policy still applies. Explicit App CI worker/repair kickoffs retain
+their named contracts and never call the coordinator.
 
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 

@@ -23,6 +23,14 @@ focused evidence, report exact commits and blockers, and preserve exit `42`/`43`
 Finalization alone follows the terminal lifecycle below, without worker PR publication.
 Existing factory repair and non-app execution retain their own contracts.
 
+An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
+distinct clean worktree, admitted native tuple and criteria baseline. Execute only its one named
+dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
+approval or unfinished dependency from another worker. Commit source plus that step's progress
+atomically and report exact commits/evidence or blocker. No sibling integration, human checklist
+marks, PR, delegation or finalization. The coordinator checks `Test-AppCiWorkerResult -StepId`
+against the dispatch base and current integration head, then owns combined evidence and integration.
+
 For `APP_CI_LIFECYCLE_ONLY=true` in an isolated app finalization, the trusted coordinator has already
 completed conditional compaction, current final evidence and the sole clean terminal review at the
 expected starting commit. Validate exact unchanged source and current evidence; do not review again,

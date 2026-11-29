@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-29T12:12:46.1432687Z",
+  "generatedAt": "2026-11-29T12:30:27.2423352Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -130,7 +130,7 @@
       "files": [
         {
           "dest": "agents/autopilot.agent.md",
-          "sha256": "cf6c7fb9f3264cbcfc4d21439e0a62e51f55c6b4624a01e9ac3a12579d245ff8",
+          "sha256": "00c06ff447def3044d7b7e52082583b4976c2bc6dc0f59e39aed5121ed304b88",
           "src": "agents/autopilot.agent.md"
         },
         {
@@ -145,7 +145,7 @@
         },
         {
           "dest": "skills/autopilot/SKILL.md",
-          "sha256": "a9a6666895d40901ea7033e22ec46aea5c6d05bd9e266f326c158b4d0d1b37bc",
+          "sha256": "806d19114cd2b3ee4e837b5a87719dac0a8ebf1515edb61185830072816d8c16",
           "src": "skills/autopilot/SKILL.md"
         },
         {
@@ -225,7 +225,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/Get-PhaseExecutionState.ps1",
-          "sha256": "30c93f1f439b8cb2d3a72d3bd6890dce55ce48a9084d5cfa0a89d5c780092e8b",
+          "sha256": "e3b54a31664566a6e71764dba1413e8a4c2bd363f86066365209d04636838f1f",
           "src": "skills/autopilot/scripts/Get-PhaseExecutionState.ps1"
         },
         {
@@ -250,7 +250,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/autopilot/scripts/PlanState.psm1"
         },
         {
@@ -356,7 +356,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.43"
+      "version": "1.3.44"
     },
     {
       "author": "jIRI-san",
@@ -403,7 +403,7 @@
         },
         {
           "dest": "skills/cr/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/cr/scripts/PlanState.psm1"
         },
         {
@@ -420,7 +420,7 @@
         "prompt",
         "review"
       ],
-      "version": "1.0.90"
+      "version": "1.0.91"
     },
     {
       "author": "jIRI-san",
@@ -436,12 +436,12 @@
       "files": [
         {
           "dest": "skills/ci/SKILL.md",
-          "sha256": "097e3e5203f1593134f01ff709af412758580d6c17f8abbc29b4509312f93080",
+          "sha256": "aabf98b0e2189d6bd3afe7e8e5b365a0d034b6a886819a399ec0a99dfd46c41c",
           "src": "skills/ci/SKILL.md"
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "e55d7edfdb9cae27e602e7e93f1a717a1d5c56133940fafe0b3576e991af7839",
+          "sha256": "dda553230bdc2176eaa71e536b4c1716dbc3592d60a5035673818188385b82c0",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -471,7 +471,7 @@
         },
         {
           "dest": "skills/ci/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/ci/scripts/PlanState.psm1"
         },
         {
@@ -481,7 +481,7 @@
         },
         {
           "dest": "skills/ci/scripts/Test-AppCiWorkerResult.ps1",
-          "sha256": "f4d3bde454f83e3d48526e4e4b8054a3b388a028d9e555968548a49f4ee4e1cd",
+          "sha256": "b4f41bb969a675d80ca0205208f637f8af5dea0577bb894a3b283f2ff5d8afa7",
           "src": "skills/ci/scripts/Test-AppCiWorkerResult.ps1"
         },
         {
@@ -503,7 +503,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.136"
+      "version": "1.0.139"
     },
     {
       "author": "jIRI-san",
@@ -532,7 +532,7 @@
         },
         {
           "dest": "skills/cep/assets/plan-template.md",
-          "sha256": "826ff49600edb9ef0a591c3f2659b9a37b425c0e1082ac77888853ab8493bc79",
+          "sha256": "fb3f556413e2bd0835c07e5fda9b788285dfb029c09f4bd9fa3470beac541005",
           "src": "skills/cip/assets/plan-template.md"
         },
         {
@@ -567,7 +567,7 @@
         },
         {
           "dest": "skills/cep/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/cep/scripts/PlanState.psm1"
         },
         {
@@ -602,7 +602,7 @@
         },
         {
           "dest": "skills/cip/assets/plan-template.md",
-          "sha256": "826ff49600edb9ef0a591c3f2659b9a37b425c0e1082ac77888853ab8493bc79",
+          "sha256": "fb3f556413e2bd0835c07e5fda9b788285dfb029c09f4bd9fa3470beac541005",
           "src": "skills/cip/assets/plan-template.md"
         },
         {
@@ -637,7 +637,7 @@
         },
         {
           "dest": "skills/cip/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/cip/scripts/PlanState.psm1"
         },
         {
@@ -679,7 +679,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.120"
+      "version": "1.0.121"
     },
     {
       "author": "jIRI-san",
@@ -796,7 +796,7 @@
         },
         {
           "dest": "skills/dr/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/dr/scripts/PlanState.psm1"
         },
         {
@@ -813,7 +813,7 @@
         "design-review",
         "prompt"
       ],
-      "version": "1.0.93"
+      "version": "1.0.94"
     },
     {
       "author": "jIRI-san",
@@ -1145,7 +1145,7 @@
         },
         {
           "dest": "skills/rcs/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/rcs/scripts/PlanState.psm1"
         },
         {
@@ -1170,7 +1170,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.9"
+      "version": "1.0.10"
     },
     {
       "author": "jIRI-san",
@@ -1204,7 +1204,7 @@
         },
         {
           "dest": "skills/pfb/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/pfb/scripts/PlanState.psm1"
         },
         {
@@ -1229,7 +1229,7 @@
         },
         {
           "dest": "skills/si/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/si/scripts/PlanState.psm1"
         },
         {
@@ -1252,7 +1252,7 @@
         "self-improvement",
         "skill"
       ],
-      "version": "1.0.86"
+      "version": "1.0.87"
     },
     {
       "author": "jIRI-san",
@@ -1340,7 +1340,7 @@
         },
         {
           "dest": "skills/work-hierarchy-sync/scripts/PlanState.psm1",
-          "sha256": "4a80ea05e7aa20088844bda0b96066ab5c223132aa8cdbe71310f9b18bbc362a",
+          "sha256": "64db1e8de0893ee4907e600ad50d4dd42dd8ad7f27ab829ec5dfb34af361bdf8",
           "src": "skills/work-hierarchy-sync/scripts/PlanState.psm1"
         },
         {
@@ -1359,7 +1359,7 @@
         "skill",
         "sync"
       ],
-      "version": "1.0.30"
+      "version": "1.0.31"
     },
     {
       "author": "jIRI-san",

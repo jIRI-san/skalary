@@ -2,9 +2,9 @@
 <!-- plan-id: <6hex> -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
-<!-- Optional execution metadata — defaults used by /ci mode selection -->
-<!-- execution-mode: manual | host-autopilot | container-autopilot | sandbox-autopilot -->
-<!-- scope: step | phase | plan -->
+<!-- Optional runtime default for /ci: exactly two public choices; phases remain checkpoints. -->
+<!-- execution-mode: in-context | container -->
+<!-- scope: plan -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- Offline package bundling (autonomous container/sandbox plans): list expected new third-party packages so they can be batched and the offline rebundle round-trip fires at most once. Use `none` when the plan adds no packages. -->
@@ -30,7 +30,9 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 1: Name
 <!-- worktree: (recorded by /ci when worktree is created) -->
-<!-- Steps with no [after:] annotation can start immediately and run in parallel. -->
+<!-- Steps with no [after:] annotation can start immediately, including later phases.
+     The coordinator declares disjoint write paths before parallel dispatch; shared/unknown writers wait.
+     A human gate blocks its explicit dependents, not unrelated later work. -->
 <!-- Roles: @ai-agent (default, not annotated) or @human (explicit).
      Nontrivial AI steps carry a compact details block with Outcome, Likely touchpoints, Constraints,
      Verify, and—when uncertain or high risk—Stop/escalate when. Omit it for self-explanatory S work. -->

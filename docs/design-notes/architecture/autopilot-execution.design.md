@@ -28,14 +28,29 @@ current phase/review/execution ownership. Real host qualification remains a huma
 ## App-first coordination
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
-App local workers are fresh full native sessions/worktrees with explicit Sol/high/default/interactive
-kickoff and integration-branch/full-HEAD binding. The coordinator holds its checkout unchanged,
-verifies current scoped evidence and stateless `Test-AppCiWorkerResult.ps1` Git/checklist checks, then
-fast-forwards serially. No journal, recursive coordinator, worker PR or fabricated usage.
+Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`
+maps old defaults explicitly; old bounded scope requires reconciliation and unsupported hosts stop.
+Whole-container ownership is unavailable until Phase 5, with no per-phase/host escape.
 
-App readiness retains all completed human/AI steps as dependency context when selecting ready
+App local slice workers are fresh full native sessions/worktrees with explicit Sol/high/default/
+interactive kickoff and integration-branch/full-HEAD/native-tuple binding. One parent declares ready
+step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
+IDs, allows disjoint dependency-ready steps across phases and serializes shared/unknown writers.
+The parent integrates exact results serially, by fast-forward or ordinary local merge, with current
+combined evidence. A merge conflict stops without overwriting a sibling. No journal, recursive
+coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
+
+Slice result checks compare the dispatch-base checklist via `Get-PlanMetadata -PlanContent`, not
+later sibling progress in integration. They allow only one assigned ready AI mark, unchanged plan
+content and declared source writes. `ExpectedIntegrationCommit` binds the current integration head;
+movement invalidates the old check and requires ancestry/scope/interface and combined evidence
+revalidation. `RequiresIntegrationRevalidation` is a signal, not acceptance proof.
+
+Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
 same-phase and earlier-phase prerequisites remain visible to canonical admission.
+New `-DependencyReady` admission removes only phase order, retaining plan/step prerequisites and
+criteria. An independent later step can run during a human wait; dependent cutover still waits.
 
 App container/Sandbox dispatch uses `app-phase`/`app-finalization` from a distinct owned transport
 checkout, with explicit source/head/work branch. Settings override only the in-memory config.
@@ -83,9 +98,10 @@ gate acceptance. Interrupted/lost authority blocks instead of inventing a reusab
 
 ## Retained non-app execution
 
-`/ci` selects one runtime and a one-phase or whole-plan extent. The autopilot skill accepts that
-choice without a second menu, validates or creates host-local configuration, and invokes the existing
-blocking launcher.
+Retained low-level callers select a runtime and bounded target explicitly; ordinary `/ci` no longer
+offers those host/Sandbox/extent choices. The autopilot skill routes in-context ownership to the app,
+refuses unavailable whole-container ownership and preserves explicitly admitted bootstrap/epic/
+factory calls without changing host-local configuration or claiming live qualification.
 
 The launcher retains host, container, and Windows Sandbox modes; auth, branch, offline rebundling,
 explicit staging/push, destructive-action approval, custom-host validation, and isolation remain.

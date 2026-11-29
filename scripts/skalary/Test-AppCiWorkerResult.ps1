@@ -7,6 +7,10 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')]
     [string]$ExpectedStartCommit,
     [Parameter(Mandatory, ParameterSetName = 'Phase')][ValidateRange(0, 999)][int]$Phase,
+    [Parameter(Mandatory, ParameterSetName = 'Slice')][string[]]$StepId,
+    [Parameter(Mandatory, ParameterSetName = 'Slice')][string[]]$WritePath,
+    [Parameter(Mandatory, ParameterSetName = 'Slice')]
+    [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ExpectedIntegrationCommit,
     [Parameter(Mandatory, ParameterSetName = 'Finalization')][switch]$Finalization,
     [Parameter(ParameterSetName = 'Finalization')][AllowNull()][object]$ActiveReviewResult,
     [Parameter(ParameterSetName = 'Finalization')][string[]]$RequestedScope = @()
@@ -18,6 +22,7 @@ Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -Force -DisableNameChec
 Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -Force -DisableNameChecking
 
 $coordinatorReviewed = $PSBoundParameters.ContainsKey('ActiveReviewResult')
+$slice = $PSCmdlet.ParameterSetName -eq 'Slice'
 if ($coordinatorReviewed -and (
         $null -eq $ActiveReviewResult -or $RequestedScope.Count -eq 0 -or
         -not (Test-DirectReviewResult -Result $ActiveReviewResult -Kind cr `
@@ -44,24 +49,59 @@ foreach ($root in @($integration, $worker)) {
     }
 }
 if ($worker -eq $integration) { throw 'Worker must use a distinct worktree.' }
-if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $ExpectedStartCommit) {
+$integrationHead = if ($slice) { $ExpectedIntegrationCommit } else { $ExpectedStartCommit }
+if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $integrationHead) {
     throw 'Integration HEAD moved during worker execution.'
 }
 $head = Read-Git $worker @('rev-parse', 'HEAD')
 Read-Git $worker @('merge-base', '--is-ancestor', $ExpectedStartCommit, $head) | Out-Null
+Read-Git $integration @('merge-base', '--is-ancestor', $ExpectedStartCommit, $integrationHead) | Out-Null
 Test-PlanCriteriaBaseline -RepoRoot $integration -PlanReference $PlanReference | Out-Null
 Test-PlanCriteriaBaseline -RepoRoot $worker -PlanReference $PlanReference | Out-Null
 $beforePlan = Resolve-Plan -Reference $PlanReference -RepoRoot $integration
 $afterPlan = Resolve-Plan -Reference $PlanReference -RepoRoot $worker
 if ($beforePlan.Id -ne $afterPlan.Id) { throw 'Worker changed plan identity.' }
-$before = Get-PlanMetadata -Path (Join-Path $beforePlan.Path 'plan.md') -RepoRoot $integration
+$beforePath = Join-Path $beforePlan.Path 'plan.md'
+$relativeBefore = [IO.Path]::GetRelativePath($integration, $beforePath).Replace('\', '/')
+$before = if ($slice) {
+    Get-PlanMetadata -Path $beforePath -RepoRoot $integration `
+        -PlanContent (Read-Git $worker @('show', "${ExpectedStartCommit}:$relativeBefore"))
+} else {
+    Get-PlanMetadata -Path $beforePath -RepoRoot $integration
+}
 $after = Get-PlanMetadata -Path (Join-Path $afterPlan.Path 'plan.md') -RepoRoot $worker
 if ($before.Steps.Count -ne $after.Steps.Count -or
     (@($before.PhaseSteps.Keys | Sort-Object) -join "`n") -cne
     (@($after.PhaseSteps.Keys | Sort-Object) -join "`n")) {
     throw 'Worker changed immutable checklist structure.'
 }
+if ($slice -and
+    ($before.Content -replace '\r\n', "`n" -replace '(?m)^(\s*-\s)\[[ x~]\]', '$1[ ]').Trim() -cne
+    ($after.Content -replace '\r\n', "`n" -replace '(?m)^(\s*-\s)\[[ x~]\]', '$1[ ]').Trim()) {
+    throw 'Slice worker changed plan content outside checklist progress.'
+}
 $completed = [System.Collections.Generic.List[string]]::new()
+if ($slice) {
+    if ($StepId.Count -ne 1 -or -not $WritePath.Count) {
+        throw 'Slice acceptance requires one dependency-ready AI assignment and its declared write scope.'
+    }
+    $wave = Get-PlanExecutionWave -Metadata ([pscustomobject]@{
+        Steps = @($before.Steps | Where-Object { $_.Status -eq 'x' -or $_.Id -in $StepId })
+    }) -WriteScope @{ $StepId[0] = $WritePath }
+    if ($wave.Steps.Count -ne 1) {
+        throw 'Slice acceptance requires one dependency-ready AI assignment and its declared write scope.'
+    }
+    $allowed = @($WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
+    foreach ($changed in (Read-Git $worker @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $ExpectedStartCommit, $head)).Split("`n")) {
+        if (-not $changed -or $changed -ceq $relativeBefore) { continue }
+        if (-not @($allowed | Where-Object {
+            $changed.Equals($_, [StringComparison]::OrdinalIgnoreCase) -or
+            $changed.StartsWith("$_/", [StringComparison]::OrdinalIgnoreCase)
+        }).Count) {
+            throw "Worker changed '$changed' outside its declared write scope."
+        }
+    }
+}
 for ($i = 0; $i -lt $before.Steps.Count; $i++) {
     $old = $before.Steps[$i]
     $new = $after.Steps[$i]
@@ -70,7 +110,9 @@ for ($i = 0; $i -lt $before.Steps.Count; $i++) {
     }
     if ($old.Status -ceq $new.Status) { continue }
     if ($Finalization -or $old.Status -eq 'x' -or $new.Status -ne 'x' -or
-        $old.Role -eq 'human' -or $old.Phase -notmatch "^##\s+Phase\s+$Phase(?:\D|$)") {
+        $old.Role -eq 'human' -or
+        ($slice -and $old.Id -notin $StepId) -or
+        (-not $slice -and $old.Phase -notmatch "^##\s+Phase\s+$Phase(?:\D|$)")) {
         throw "Worker changed an unauthorized checklist step '$($old.Id)'."
     }
     foreach ($dependency in $new.After) {
@@ -128,10 +170,14 @@ else {
     if ($beforePlan.IsArchived -or $afterPlan.IsArchived) {
         throw 'A phase worker cannot archive a plan.'
     }
-    $heading = @($before.PhaseSteps.Keys | Where-Object { $_ -match "^##\s+Phase\s+$Phase(?:\D|$)" })
+    $heading = @(if ($slice) {
+        $before.Steps | Where-Object Id -IN $StepId | ForEach-Object Phase | Sort-Object -Unique
+    } else {
+        $before.PhaseSteps.Keys | Where-Object { $_ -match "^##\s+Phase\s+$Phase(?:\D|$)" }
+    })
     if ($heading.Count -ne 1) { throw 'Worker phase is not unique.' }
     foreach ($step in $before.Steps) {
-        if ($step.Phase -match '^##\s+Phase\s+(\d+)' -and [int]$Matches[1] -lt $Phase -and
+        if (-not $slice -and $step.Phase -match '^##\s+Phase\s+(\d+)' -and [int]$Matches[1] -lt $Phase -and
             $step.Status -ne 'x') {
             throw 'Worker phase was admitted before earlier phases closed.'
         }
@@ -141,11 +187,17 @@ else {
         'partial'
     } else { 'closed' }
 }
+if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $integrationHead -or
+    (Read-Git $worker @('rev-parse', 'HEAD')) -cne $head) {
+    throw 'Integration or worker HEAD moved during result validation.'
+}
 [pscustomobject]@{
     Status = $status
     PlanId = $afterPlan.Id
     ExpectedStartCommit = $ExpectedStartCommit
     WorkerCommit = $head
+    IntegrationCommit = $integrationHead
+    RequiresIntegrationRevalidation = $slice -and $integrationHead -cne $ExpectedStartCommit
     CompletedSteps = $completed.ToArray()
     RequiresCurrentEvidenceAndScopeReview = $true
 }

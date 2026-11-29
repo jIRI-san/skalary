@@ -124,10 +124,9 @@ Describe 'SimpleWorkflow.OperatorGuide' {
                 'Completion/archive')) {
             $script:content['README.md'] | Should -Match ([regex]::Escape($gate))
         }
-        foreach ($mode in @('Interactive (approve each step)', 'Autopilot (autoapprove)',
-                'Host autopilot', 'Container autopilot', 'Sandbox autopilot',
-                'next-phase', 'whole-plan', 'scope: step | phase | plan',
-                'AUTOPILOT_CONTAINER', 'AUTOPILOT_DISABLE_HOST')) {
+        foreach ($mode in @('**In context**', '**Container**', 'unavailable until',
+                'Resolve-CiExecutionMode', 'operator reconciliation', 'dependency-ready',
+                'next-phase', 'whole-plan', 'AUTOPILOT_CONTAINER', 'AUTOPILOT_DISABLE_HOST')) {
             $script:content['implementation.md'] | Should -Match ([regex]::Escape($mode))
         }
         foreach ($outcome in @('completed', 'refused', 'blocked', 'stuck', 'interrupted',

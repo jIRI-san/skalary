@@ -50,7 +50,7 @@
   **Verify:** exercise an interface change and a purely internal edit; changing an already confirmed promise requires a scoped reconfirmation.
 
   </details>
-- [ ] 3.2 Implement in-context coordination behind the two-mode interface (REQ-5, REQ-6, RISK-3) [after: 1.1, 3.1] `L`
+- [x] 3.2 Implement in-context coordination behind the two-mode interface (REQ-5, REQ-6, RISK-3) [after: 1.1, 3.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one in-context parent owns and integrates plan work; app child sessions receive scoped assignments, return exact commits, and cannot grant approvals.

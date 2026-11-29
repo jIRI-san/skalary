@@ -1,21 +1,28 @@
 # App CI coordinator
 
 This route is app-only. Retain the root skill's criteria, evidence, model, permission and completion
-guards. Native app sessions are full isolated worktrees, not subagents. Docker and Windows Sandbox
-workers remain isolated CLI processes, not native remote attachments.
+guards. Native app sessions are full isolated worktrees, not subagents. The public choices are
+**In context** and **Container**; container is unavailable until Phase 5, without a host fallback.
+Retained Docker/Sandbox targets below are explicitly admitted bootstrap/recovery calls, not public
+choices or evidence for whole-container support. Do not use new coordination to bootstrap itself.
 
 ## Admission and kickoff
 
 Resolve `<ci-root>/scripts/Get-PlanState.ps1 -Reference <id> -RepoRoot <root>`.
-Check the Git criteria baseline before every mutation. Confirm the requested extent and environment
-if absent: one phase or whole plan; local, container or sandbox. In unattended mode exhaust admitted
-AI work, but never authorize human steps. The app's legacy `host` selection means native local
-sessions; do not change VS Code's host selection or user config.
+Check the Git criteria baseline before every mutation. Use `Resolve-CiExecutionMode -App` from the
+installed module; resolve a missing runtime choice once, never phase/whole-plan or another mode menu.
+Legacy `host-autopilot` means in context; bounded old scope needs explicit operator reconciliation.
+In unattended mode exhaust admitted AI work, but never authorize human steps. Do not change VS Code's
+retained launcher settings or user config.
 
 Inspect the current session, integration branch/full HEAD, worktree cleanliness and existing child
-activity. Record identities in native conversation context, not a new journal. If ownership is
-ambiguous, stop with `42`; do not start another writer. Keep integration HEAD and checkout unchanged
-while the worker runs. Use only one worker at a time.
+activity. Record identities and assignments in native conversation context, not a new journal.
+If ownership is ambiguous, stop with `42`; do not start another writer. One parent owns all
+integration writes. Declare exact step, base, write paths and focused/combined checks before dispatch.
+`Get-PlanExecutionWave -Metadata <current> -WriteScope <step-to-paths> -ActiveStep <known-ids>`
+selects dependency-ready AI work across phases, excludes active IDs and serializes shared/unknown
+writers. Missing write scopes serialize; they never justify guessed parallelism. Reconcile known
+session activity and exact result commits before removing an active ID or redispatching.
 
 Before local dispatch require available native `create_session`, `get_session`, session-status and
 messaging tools. Missing creation/observation or inability to bind/inspect exact source/settings
@@ -25,16 +32,18 @@ For local execution call app `create_session` with the current project, `workspa
 `base_branch` explicitly set to the integration branch, and `coordinate_with_creator: true`.
 Bind `kickoff.model: "gpt-6.1-sol"`, `reasoning_effort: "high"`, `context_tier: "default"`,
 `mode: "interactive"` (never default plan mode), and `agent: "autopilot"`.
-The user's fresh-phase request authorizes the explicit base branch. Do not omit settings or inherit
+The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
 Auto, reasoning or long context. Never silently substitute a model or another client/runtime.
 
-Kickoff names **App CI worker**, canonical plan ID, one phase number or `finalization`, expected full
-starting commit, integration branch, environment, admitted step IDs and unattended policy. Quote the
+Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
+expected full starting commit, integration branch, admitted native publisher/revision/companions and
+unattended policy. Quote the
 relevant user request and separate confirmed criteria from implementation suggestions. Require the
 worker to verify its distinct worktree and exact HEAD before mutation, load current plan assets,
 repeat the baseline, implement directly, run focused current evidence and commit source/checklist
-progress atomically. No phase/child PR, recursive coordinator or whole-plan loop. A phase visit never
-finalizes. Attach at most three artifacts; target 400 words and narrow before 800.
+progress atomically. No phase/child PR, recursive coordinator or whole-plan loop. A slice never finalizes or grants approvals. Keep multiple disjoint workers running in distinct
+worktrees; shared writers and dependents wait. Attach at most three artifacts; target 400 words and
+narrow before 800. Explicit bootstrap phase/finalization visits retain their named contracts.
 
 ## Retained isolated dispatch
 
@@ -90,7 +99,19 @@ evidence stops with recoverable commits. For finalization verify review/learning
 current completion guards, not persisted review authority. Mechanical finalization requires this
 completed active source, its immediately following learning commit and a separate later archive commit.
 
-Only after all checks pass, import the exact worker commit and `git merge --ff-only <full-head>`.
+For new in-context slices use the same checker with `-StepId <one-id> -WritePath <declared-paths>`
+and `-ExpectedIntegrationCommit <current-full-head>` instead of `-Phase`. It compares progress
+against the dispatch base, rejects human/dependent/other-step and out-of-scope edits, and requires
+the current integration identity. A moved head first refuses a stale check; re-read it, verify ancestry,
+unchanged protected promises, accepted sibling scope and the exact combined candidate, then rerun
+current focused/combined evidence. `RequiresIntegrationRevalidation` is not acceptance authority.
+Workers cannot bless a moved head or a sibling.
+
+Only after all checks pass, integrate the exact worker commit. Use `git merge --ff-only <full-head>`
+when possible; parallel siblings from a common base require an ordinary local merge by the sole
+parent and current combined checks on the merged revision. If a merge conflicts, preserve both
+results and stop; do not invent a resolution or overwrite another writer. No remote merge is granted.
+Recheck both exact heads immediately before integration; movement invalidates the accepted candidate.
 On `42`, inspect the named blocker and independently revalidate committed unaffected progress before
 any acceptance; never auto-accept or continue because a commit exists. `43` is not partial success.
 On resume reconcile known activity, ancestry and checklist state first. If the known result is already
@@ -100,14 +121,13 @@ reset, force-push or silently resolve conflicts.
 
 ## Readiness, decisions and completion
 
-Within the first unfinished phase, execute dependency-ready AI siblings around human blockers.
-Every earlier phase must close before later phases, even without explicit dependency annotations.
-Use current metadata/dependency helpers; never equate `NextStep.IsHuman` with no independent work.
-For the first unfinished phase use installed autopilot `Get-PhaseExecutionState.ps1` with
-`-AllowIndependentAi`. That explicit app-only option selects a ready AI sibling before canonical
-admission and returns `operator-action` when only human/dependent work remains; it does not grant
-later-phase exemption. Load current `PlanState.psm1` metadata to name admitted AI IDs whose `After`
-prerequisites are already completed. Re-evaluate after each atomic step; never credit human work.
+Use declared dependencies, human gates, writer conflicts and current evidence, not phase order.
+An independent later-phase step may run during an earlier human wait; its dependent cutover cannot.
+Select the wave from current metadata and run installed autopilot `Get-PhaseExecutionState.ps1
+-DependencyReady -Phase <checkpoint>` for each selected step's checkpoint. This reuses canonical
+plan/dependency/criteria admission without the old earlier-phase veto. The retained
+`-AllowIndependentAi` bootstrap route still uses the first unfinished phase.
+Re-evaluate after each atomic acceptance; never credit human work.
 A partial phase stays open; a later admitted visit has a fresh worker context. If no AI work is ready,
 report incomplete with remaining human/dependency actions, not whole-plan success.
 

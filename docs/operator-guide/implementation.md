@@ -5,31 +5,33 @@ current evidence. The executable contract is the [`/ci` skill](../../plugins/con
 
 ## Copilot app execution
 
-The app runs `/ci` through one coordinator and serial fresh phase/finalization workers. Choose the
-extent (one phase or whole plan), environment (local, Docker or Windows Sandbox), and interactive or
-unattended policy. App local replaces both in-context autopilot and standalone host orchestration;
-legacy `host-autopilot` selects native local app sessions, not a host CLI launcher.
+The app runs `/ci` through one in-context coordinator and isolated, dependency-ready slice workers.
+There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
+or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
+Container is unavailable until the whole-container owner is implemented in Phase 5; it does not
+fall back to host execution or a series of per-phase containers.
 
-| Environment | Worker | Explicit settings |
+| Mode | Worker | Explicit settings |
 |---|---|---|
-| Local | New full app session in its own worktree, based on the accepted integration branch/HEAD | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
-| Container | One fresh bounded CLI target inside Docker, launched by the app | Sol high/default; `app-phase -Phase N` or `app-finalization` |
-| Sandbox | One fresh bounded CLI target inside disposable Windows Sandbox, launched by the app | Sol high/default; same bounded modes |
+| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
+| Container | Unavailable whole-plan owner until Phase 5 | Stop `42`, no fallback |
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
 are explicit kickoff/in-memory overrides, not edits to saved configuration. Missing capabilities,
 wrong source/isolation or ambiguous active ownership stop without a fallback.
 
-Each visit starts from the accepted full HEAD. While it runs, the coordinator's integration checkout
-does not move. The coordinator inspects committed scope, current evidence, criteria and ancestry
-before `git merge --ff-only`; idle/messages/sentinels/exit zero alone do not prove completion.
+Each slice starts from an exact accepted full HEAD. Multiple disjoint slices may overlap in separate
+worktrees; shared/unknown writers wait. The parent alone integrates serially, checking exact source,
+scope, criteria and current combined evidence before fast-forward or an ordinary local merge.
+A moved integration head invalidates stale acceptance: revalidate the exact combined candidate.
+Conflicts stop and preserve both results. Idle/messages/sentinels/exit zero alone do not prove completion.
 Isolated sidecars remain outside Git until the verified result is checked out in the transport
 worktree, then the exact archive-aware usage ledger is committed before local import. Native app
 usage is not fabricated.
 
-Unattended execution can complete independent AI siblings within the first unfinished phase.
-Human/dependent steps remain pending; later phases wait for every earlier phase to close. A later
+Unattended execution can complete independent AI siblings across phase checkpoints.
+Human steps remain pending; their explicit dependents wait, but unrelated later work may proceed. A later
 admitted visit gets a fresh worker, not a repeated integration. Bounded choices go in the plan's
 `assets/unattended-decissions.md`; material intent/acceptance changes still require CIP reconfirmation.
 Exhaustion returns an incomplete decision/blocker handoff.
@@ -50,35 +52,26 @@ See the [app coordinator](../../plugins/continue-implementation/skills/ci/assets
 and [bounded live acceptance](app-ci-acceptance.md). Live app/Docker/Sandbox acceptance and VS Code
 preservation remain required rollout gates; deterministic tests are not live support proof.
 
-## Retained VS Code mode and runtime selection
+## Existing plans and retained low-level callers
 
 VS Code keeps the existing route below, including its configured effort/context and host/epic/factory
 payloads. Native phase-session replacement is deferred: version-pinned VS Code 1.141.0 creation and
 inspection do not prove all explicit worker settings. Shared harness, inherited picker settings or
 peer chats are not delivered native replacement. Record the actual preservation target/version.
 
-`/ci` presents the active mode choices and recommends the plan header's
-`execution-mode: manual | host-autopilot | container-autopilot | sandbox-autopilot` default:
+New plan defaults are `execution-mode: in-context | container` and `scope: plan`.
+`Resolve-CiExecutionMode` explicitly maps `manual`/`host-autopilot` to in context and
+`container-autopilot` to container. Old `scope: step | phase` stops for operator reconciliation before
+whole-plan execution; Sandbox/unknown selections stop instead of silently migrating. No protected
+criteria are rewritten. Hosts that cannot establish native worker identity/settings/permissions stop
+with actionable guidance. Epics use the app's existing child membership/archive proof; factory repair
+remains its separately authorized launcher call, not another ordinary mode.
 
-| Mode | Where it runs | Approval behavior |
-|---|---|---|
-| Interactive (approve each step) | Current session/worktree | Pauses before each step; normal choice for `manual` or no marker |
-| Autopilot (autoapprove) | Current session/worktree | Executes in-session without per-step approval |
-| Host autopilot | Blocking launcher with a host Git worktree | Headless autonomous run; optional trusted host-command override |
-| Container autopilot | Blocking launcher in Docker, clone-from-remote | Headless isolated run; optional offline package feed |
-| Sandbox autopilot | Blocking launcher in disposable Windows Sandbox | Headless isolated Windows run; optional offline package feed |
-
-The plan's `scope: step | phase | plan` is a default, not proof of completed work. For Host,
-Container, or Sandbox, `/ci` asks **One phase** or **Whole plan**: `step`/`phase` recommends One phase,
-`plan` recommends Whole plan, and missing/invalid scope does not infer Whole plan. These map to the
-launcher's `next-phase` and `whole-plan` values. In-session modes follow the admitted step/phase
-selection directly.
-
-When already inside an autopilot container (`AUTOPILOT_CONTAINER=true`), nested autonomous and
-in-session autoapprove choices are suppressed and work executes in place. When
-`AUTOPILOT_DISABLE_HOST=true`, Host autopilot is unavailable; the launcher independently enforces that
-boundary. See the active [plan template](../../plugins/create-implementation-plan/skills/cip/assets/plan-template.md)
-and [launcher](../../plugins/autopilot/scripts/launch.ps1).
+Retained `next-phase`, `whole-plan`, host/container/Sandbox, `AUTOPILOT_CONTAINER` and
+`AUTOPILOT_DISABLE_HOST` launcher contracts remain for explicit bootstrap/recovery/factory callers.
+They are not public `/ci` selections or evidence that whole-container coordination is ready.
+See the [plan template](../../plugins/create-implementation-plan/skills/cip/assets/plan-template.md)
+and [retained launcher](../../plugins/autopilot/scripts/launch.ps1).
 
 Autonomous mode validates or creates host-local `.autopilot.json`, accepts an optional trusted
 `.autopilot.host.json` command override, and invokes
@@ -122,10 +115,9 @@ sources leave the uncertainty unresolved.
 flowchart TD
     A[/ci plan] --> B{Admitted and criteria baseline equal?}
     B -->|No| X[Refused or blocked; return to /cip]
-    B -->|Yes| C{Interactive or autonomous?}
-    C -->|Headless autonomous| D[Choose next-phase/whole-plan and host/container/sandbox]
-    C -->|Interactive or in-session autoapprove| E[Execute admitted work directly]
-    D --> E
+    B -->|Yes| C{In context or container?}
+    C -->|Container unavailable| D[Stop 42 without fallback]
+    C -->|In context| E[Dispatch disjoint dependency-ready slices]
     E --> F[Focused validation]
     F --> G[Direct test/file/review evidence]
     G --> H{Terminal phase?}

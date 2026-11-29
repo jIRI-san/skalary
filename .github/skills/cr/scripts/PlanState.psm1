@@ -1113,13 +1113,19 @@ function Get-PlanMetadata {
         [string]$Path,
 
         [Parameter(Mandatory)]
-        [string]$RepoRoot
+        [string]$RepoRoot,
+
+        [string]$PlanContent
     )
 
     $fullPath = (Resolve-Path -LiteralPath $Path).Path
     $planDir = Split-Path -Parent $fullPath
     $repoRootPath = [System.IO.Path]::GetFullPath($RepoRoot)
-    $content = Get-Content -LiteralPath $fullPath -Raw
+    $content = if ($PSBoundParameters.ContainsKey('PlanContent')) {
+        $PlanContent
+    } else {
+        Get-Content -LiteralPath $fullPath -Raw
+    }
     $normalized = $content -replace "`r`n", "`n"
     $allLines = $normalized.Split("`n")
     $lines = Remove-FencedCodeBlocks -Lines $allLines
@@ -2289,6 +2295,110 @@ function Get-NextStep {
     }
 }
 
+function Resolve-CiExecutionMode {
+    [CmdletBinding()]
+    param(
+        [string]$Mode,
+        [string]$Scope,
+        [switch]$App,
+        [switch]$Repair
+    )
+
+    $selected = switch ($Mode) {
+        { $_ -in @('', 'in-context', 'manual', 'host-autopilot') } { 'in-context'; break }
+        { $_ -in @('container', 'container-autopilot') } { 'container'; break }
+        default { throw "Unsupported /ci mode '$Mode'. Choose in context or container; Sandbox is not a public /ci mode." }
+    }
+    $reason = if ($Repair) {
+        'Factory repair remains a separately authorized retained launcher call, not ordinary /ci.'
+    } elseif ($Scope -and $Scope -ne 'plan') {
+        "Legacy scope '$Scope' is not a public run mode. Reconcile that bounded assignment with the operator before running the whole plan."
+    } elseif ($selected -eq 'container') {
+        'Whole-container coordination is unavailable until Phase 5. Do not invoke a host or per-phase fallback.'
+    } elseif (-not $App) {
+        'In-context coordination requires app-native isolated session creation, inspection and messaging. Use the app or stop; no host fallback.'
+    } else { '' }
+    [pscustomobject]@{
+        Mode = $selected
+        Status = if ($reason) { 'operator-action' } else { 'ready' }
+        Reason = $reason
+        ExitCode = if ($reason) { 42 } else { 0 }
+    }
+}
+
+function ConvertTo-PlanWritePath {
+    param([Parameter(Mandatory)][string]$Path)
+    $normalized = $Path.Replace('\', '/').TrimEnd('/')
+    if (-not $normalized -or $normalized -match '^(?:/|[A-Za-z]:)' -or
+        $normalized -match '[:*?\[\]]' -or
+        @($normalized.Split('/') | Where-Object { $_ -in @('', '.', '..') }).Count) {
+        throw "Write scope '$Path' must be a concrete repository-relative file or directory."
+    }
+    return $normalized
+}
+
+function Get-PlanExecutionWave {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$Metadata,
+        [hashtable]$WriteScope = @{},
+        [string[]]$ActiveStep = @()
+    )
+    $ids = @($Metadata.Steps | ForEach-Object Id)
+    if (@($ids | Sort-Object -Unique).Count -ne $ids.Count) {
+        throw 'Execution wave requires unique step identities.'
+    }
+    foreach ($id in @($ActiveStep) + @($WriteScope.Keys)) {
+        if ($id -notin $ids) { throw "Unknown execution assignment '$id'." }
+    }
+    if (@($ActiveStep | Sort-Object -Unique).Count -ne $ActiveStep.Count) {
+        throw 'Execution wave has duplicate active assignments.'
+    }
+    $scopes = @{}
+    foreach ($id in $WriteScope.Keys) {
+        $scopes[$id] = @($WriteScope[$id] | ForEach-Object { ConvertTo-PlanWritePath -Path $_ })
+    }
+    $completed = @($Metadata.Steps | Where-Object Status -EQ 'x' | ForEach-Object Id)
+    $selected = [System.Collections.Generic.List[object]]::new()
+    $waiting = [System.Collections.Generic.List[object]]::new()
+    $occupied = [System.Collections.Generic.List[string]]::new()
+    foreach ($id in $ActiveStep) { $occupied.Add($id) }
+    foreach ($step in $Metadata.Steps) {
+        if ($step.Status -eq 'x' -or $step.Id -in $ActiveStep) { continue }
+        $reason = if ($step.Role -eq 'human') {
+            'human'
+        } elseif (@($step.After | Where-Object { $_ -notin $completed }).Count) {
+            'dependency'
+        } else { '' }
+        if (-not $reason -and $occupied.Count) {
+            foreach ($other in $occupied) {
+                if (-not $scopes.ContainsKey($step.Id) -or -not $scopes[$step.Id].Count -or
+                    -not $scopes.ContainsKey($other) -or -not $scopes[$other].Count) {
+                    $reason = 'undeclared-writer'
+                    break
+                }
+                foreach ($left in $scopes[$step.Id]) {
+                    foreach ($right in $scopes[$other]) {
+                        if ($left.Equals($right, [StringComparison]::OrdinalIgnoreCase) -or
+                            $left.StartsWith("$right/", [StringComparison]::OrdinalIgnoreCase) -or
+                            $right.StartsWith("$left/", [StringComparison]::OrdinalIgnoreCase)) {
+                            $reason = 'shared-writer'
+                        }
+                    }
+                }
+                if ($reason) { break }
+            }
+        }
+        if ($reason) {
+            $waiting.Add([pscustomobject]@{ Id = $step.Id; Reason = $reason })
+        } else {
+            $selected.Add($step)
+            $occupied.Add($step.Id)
+        }
+    }
+    [pscustomobject]@{ Steps = $selected.ToArray(); Waiting = $waiting.ToArray() }
+}
+
 function Get-PhaseAdmission {
     <#
     .SYNOPSIS
@@ -2302,7 +2412,8 @@ function Get-PhaseAdmission {
         [Parameter(Mandatory)][object]$NextStep,
         [Parameter(Mandatory)][object]$PlanningContext,
         [Parameter(Mandatory)][object[]]$Inventory,
-        [Parameter(Mandatory)][string]$RepoRoot
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [switch]$DependencyReady
     )
 
     $status = 'ready'
@@ -2359,7 +2470,7 @@ function Get-PhaseAdmission {
                 $_.Phase -match '^##\s+Phase\s+(?<phase>[1-9][0-9]*):' -and
                 [int]$Matches.phase -lt $phaseNumber -and $_.Status -ne 'x'
             })
-        if ($incompleteEarlier.Count -gt 0) {
+        if (-not $DependencyReady -and $incompleteEarlier.Count -gt 0) {
             $status = 'blocked'
             $reason = "Earlier phase step '$($incompleteEarlier[0].Id)' is incomplete."
         }
@@ -2659,4 +2770,4 @@ function Get-TypedEvidenceMarkers {
     return , $markers.ToArray()
 }
 
-Export-ModuleMember -Function Get-PlanMetadata, ConvertFrom-PlanFolderName, Get-PlanInventory, Get-EpicInventory, Resolve-Epic, Get-EpicRollup, New-PlanId, Resolve-Plan, Get-PlanProgress, Split-PlanHeader, Get-PlanHeaderMarkers, Get-NextStep, Get-PhaseAdmission, Get-PhaseCheckpointOptions, Get-TypedEvidenceMarkers, Get-PlanLayout, Resolve-PlanAssetPath, Resolve-PhysicalRepoPath, Resolve-PlanSection, Get-PlanInlineSectionLine, Get-PlanSectionRecord, Remove-FencedCodeBlocks, Split-MarkdownTableCells, Get-PlanStageOrder, Resolve-PlanStage, Test-PlanStageAtLeast, Get-PlanValidationDecision, Get-PlanningContextDigest, Assert-PlanningContextReady, Get-PlanningContextState, New-PlanCorpusConfinementContext, New-PlanConfinementContext, Resolve-ConfinedPlanPath, Open-ConfinedPlanFile
+Export-ModuleMember -Function Get-PlanMetadata, ConvertFrom-PlanFolderName, Get-PlanInventory, Get-EpicInventory, Resolve-Epic, Get-EpicRollup, New-PlanId, Resolve-Plan, Get-PlanProgress, Split-PlanHeader, Get-PlanHeaderMarkers, Get-NextStep, Resolve-CiExecutionMode, Get-PlanExecutionWave, Get-PhaseAdmission, Get-PhaseCheckpointOptions, Get-TypedEvidenceMarkers, Get-PlanLayout, Resolve-PlanAssetPath, Resolve-PhysicalRepoPath, Resolve-PlanSection, Get-PlanInlineSectionLine, Get-PlanSectionRecord, Remove-FencedCodeBlocks, Split-MarkdownTableCells, Get-PlanStageOrder, Resolve-PlanStage, Test-PlanStageAtLeast, Get-PlanValidationDecision, Get-PlanningContextDigest, Assert-PlanningContextReady, Get-PlanningContextState, New-PlanCorpusConfinementContext, New-PlanConfinementContext, Resolve-ConfinedPlanPath, Open-ConfinedPlanFile

@@ -59,11 +59,17 @@ globs:
   reviewed source, archive is separate, and original live authority plus unchanged scope/current
   evidence gate acceptance. Missing authority/source drift stops without reconstruction or automatic
   rerun. Native and retained non-app finalization keep worker-owned review.
-- App CI coordinates serial fresh phase/finalization sessions with explicit Sol high/default settings,
-  exact source binding, current evidence and verified fast-forward integration. Workers never recurse
-  or publish phase/child PRs. Container/Sandbox remain bounded isolated CLI targets; VS Code's existing
-  execution/config and required launchers remain until a separately confirmed native replacement.
-  Native phase dispatch is separate from review/escalation budgets; live acceptance remains human.
+- Public CI exposes in context/container only. Whole-container ownership is unavailable until its
+  later implementation; unsupported hosts/legacy bounded scope stop without host or per-phase fallback.
+  Retained bootstrap/repair/epic launcher calls are explicit, not extra public modes.
+- In-context CI has one integration writer and disjoint dependency-ready native worktrees with
+  explicit Sol high/default and exact source/native binding. Phase numbers are checkpoints; human
+  gates block explicit dependents, not independent later work. Active assignments prevent duplicates,
+  shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
+  Parent acceptance binds current integration HEAD and combined evidence; movement requires
+  revalidation, conflicts stop, and only the parent integrates exact worker commits. Workers never
+  recurse, approve human work or publish phase/child PRs. Cross-repo barriers and whole-container
+  ownership remain later slices; native dispatch is separate from review/escalation budgets.
 - Workers, reviews and retained direct work use zero delegates by default. One combined delegate is normal only for a concrete
   unresolved concern, and every call, retry, and replacement counts toward a three-call ceiling; a
   fourth requires a new operator decision. Observable background work gets two progress checks, one

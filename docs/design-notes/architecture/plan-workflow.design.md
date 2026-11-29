@@ -117,18 +117,31 @@ the existing reconfirmed baseline before execution resumes.
 `Invoke-DirectEvidence` evaluates current supplied tests/files and an active complete clean exact-scope
 review. Persisted reports are advisory.
 
-App CI uses the installed app coordinator asset: serial fresh phase/finalization sessions,
-explicit Sol/high/default settings, exact source binding, stateless Git/checklist result checks and
-current local evidence before fast-forward. Docker/Sandbox remain bounded CLI targets launched from
-owned transport checkouts; VS Code's direct/host/epic/config routes remain. New native VS Code
-coordination is deferred, not inferred from shared harness.
+Ordinary CI exposes exactly in context/container through `Resolve-CiExecutionMode`. Legacy
+manual/host defaults map to in context; container defaults map to the unavailable whole-container
+route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather than silently widen.
+Hosts without exact app session capabilities and separately authorized factory repair calls receive
+actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-App readiness uses `Get-PhaseExecutionState.ps1 -AllowIndependentAi`: select only ready AI siblings
+App CI uses scoped fresh worktrees with explicit Sol/high/default settings, exact source/native
+binding and one parent integration writer. `Get-PlanExecutionWave` selects dependency-ready AI steps
+across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
+unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
+The coordinator alone runs current scope/combined evidence, then fast-forwards or locally merges exact
+sibling commits; conflicts stop with both results retained. `Test-AppCiWorkerResult -StepId -WritePath
+-ExpectedIntegrationCommit` checks one ready AI step against its dispatch-base checklist, source scope
+and current integration head. A moved head invalidates the old check and requires exact combined
+revalidation; a worker's verdict grants no approval. Cross-repo barriers/journal and whole-container
+ownership remain later slices.
+
+Bootstrap readiness uses `Get-PhaseExecutionState.ps1 -AllowIndependentAi`: select only ready AI siblings
 in the first unfinished phase, retaining all completed steps as prerequisite context for
 `Get-NextStep`, then reuse canonical phase/dependency/criteria admission. Filtering to ready steps
 alone loses completed human/AI dependencies, including earlier-phase prerequisites, and falsely blocks
 admission. When no AI is ready, return `operator-action`, not a closed phase. Calls without the switch
-retain existing first-step semantics. Later phases never bypass earlier human work. App epics use dependency facts
+retain existing first-step semantics. This retained phase route does not bypass earlier human work. New `-DependencyReady` admission
+removes only the earlier-phase veto: a later independent step may run during a human wait, while
+explicit dependents, plan dependencies and criteria remain blocking. App epics use dependency facts
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 

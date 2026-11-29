@@ -152,8 +152,8 @@ Describe 'App CI retained runtime contracts' {
     }
     It 'test:AppCi.LocalHostReplacement keeps app local orchestration out of host and epic launchers' {
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
-        $guide | Should -Match 'legacy `host` selection means native local'
-        $guide | Should -Match 'do not change VS Code'
+        $guide | Should -Match 'Legacy `host-autopilot` means in context'
+        $guide | Should -Match 'Do not change VS Code'
         $guide | Should -Match 'Do not invoke the competing host-only epic wrapper'
         $guide | Should -Not -Match 'launch-host\.ps1'
         $guide | Should -Match 'Only the coordinator owns delivery'
@@ -175,11 +175,12 @@ Describe 'App CI retained runtime contracts' {
         $note | Should -Match 'existing direct/host/epic/factory routes'
         $note | Should -Match 'human gates, not results inferred from static tests'
     }
-    It 'test:AppCi.SingleCoordinator binds serial ownership and refuses recursive workers' {
+    It 'test:AppCi.SingleCoordinator binds parallel slices to one integration owner and refuses recursive workers' {
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $skill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
-        $guide | Should -Match 'Use only one worker at a time'
-        $guide | Should -Match 'If ownership is\s+ambiguous, stop with `42`'
+        $guide | Should -Match 'One parent owns all\s+integration writes'
+        $guide | Should -Match 'multiple disjoint workers running in distinct\s+worktrees'
+        $guide | Should -Match 'If ownership is ambiguous, stop with `42`'
         $skill | Should -Match 'Never recursively coordinate'
     }
     It 'test:AppCi.UnsupportedHost refuses missing native capability rather than silently changing isolation' {
