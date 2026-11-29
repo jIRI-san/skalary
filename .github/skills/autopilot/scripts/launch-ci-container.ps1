@@ -110,7 +110,7 @@ try {
         if ($approvalCommit) {
             $bundle = Join-Path $staging 'approval.bundle'
             New-CiContainerBundle $owner -Path $bundle -ExpectedCommit $approvalCommit | Out-Null
-            Invoke-CiDocker @('cp', $bundle, "${container}:/tmp/ci-approval.bundle") | Out-Null
+            Invoke-CiDocker @('cp', $bundle, "${container}:/tmp/ci-control/approval.bundle") | Out-Null
         }
         $feedDirectory = ''
         if ($ResumeDecision.PSObject.Properties.Name -contains 'FeedPath' -and $ResumeDecision.FeedPath) {
@@ -128,7 +128,7 @@ try {
             RecoverySha256 = $recovery.Sha256; ApprovalCommit = $approvalCommit; FeedDirectory = $feedDirectory }
         $controlPath = Join-Path $staging 'resume.json'
         $control | ConvertTo-Json -Depth 20 | Set-Content $controlPath -Encoding utf8NoBOM
-        Invoke-CiDocker @('cp', $controlPath, "${container}:/tmp/ci-resume.json") | Out-Null
+        Invoke-CiDocker @('cp', $controlPath, "${container}:/tmp/ci-control/resume.json") | Out-Null
         # Resume the existing process environment and Copilot session; never clone accepted work again.
         & docker start --attach $container
         $exitCode = $LASTEXITCODE

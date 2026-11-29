@@ -43,15 +43,9 @@ if (Test-Path /tmp/ci-run.json) {
     if ($previous.PSObject.Properties.Name -contains 'HostApprovalCommit') { $approvalCommit = $previous.HostApprovalCommit }
 }
 if (-not $Export -and (Test-Path /tmp/ci-session-started)) {
-    if (-not (Test-Path /tmp/ci-resume.json)) { throw 'Retained run needs an explicit operator response, not a blind restart.' }
-    $control = Get-Content /tmp/ci-resume.json -Raw | ConvertFrom-Json
-    $recovery = Read-CiContainerRecovery -Declaration $declaration -AttemptId $inputRun.AttemptId `
-        -Directory /tmp/ci-return -ExitCode (Get-Content /tmp/ci-return/recovery.json -Raw | ConvertFrom-Json).ExitCode
-    $approval = Apply-CiContainerResume $declaration -Control $control -Recovery $recovery `
-        -ApprovalBundle /tmp/ci-approval.bundle
+    $approval = Receive-CiContainerResume -Declaration $declaration -AttemptId $inputRun.AttemptId
     $approvalCommit = $approval.Commit
-    $inputRun | Add-Member -NotePropertyName OperatorResponse -NotePropertyValue $control
-    Remove-Item -LiteralPath /tmp/ci-resume.json
+    $inputRun | Add-Member -NotePropertyName OperatorResponse -NotePropertyValue $approval.Control
     foreach ($marker in @('/work/.autopilot-halt', '/work/.autopilot-rebundle-needed')) {
         if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
     }

@@ -9,6 +9,10 @@ ci_container_exit_code() {
     else printf '0\n'; fi
 }
 
+ci_container_prepare_control_directory() {
+    mkdir -p -- "$1"
+}
+
 if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 
 [ -f /input/run.json ] && [ -n "${COPILOT_GITHUB_TOKEN:-}" ] || {
@@ -22,6 +26,7 @@ export GH_CONFIG_DIR=/tmp/ci-no-git-auth
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 unset COPILOT_ALLOW_ALL
 mkdir -p /tmp/ci-return /tmp/autopilot-usage /tmp/autopilot-transcripts /tmp/ci-workers
+ci_container_prepare_control_directory /tmp/ci-control
 [ ! -f /tmp/ci-result.json ] || {
     echo "ERROR: Lost live terminal result; do not replay completed review or finalization." >&2; exit 42;
 }

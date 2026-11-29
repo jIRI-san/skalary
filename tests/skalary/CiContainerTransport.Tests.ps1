@@ -5,9 +5,9 @@ $ErrorActionPreference = 'Stop'
 Describe 'Disposable whole-container transport' {
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-        Import-Module (Join-Path $script:repo 'scripts\skalary\CiContainer.psm1') -Force -DisableNameChecking
-        Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -Force -DisableNameChecking
-        Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CiContainer.psm1') -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -DisableNameChecking
         $script:git = (Get-Command git -CommandType Application)[0].Source
         function Invoke-FixtureGit($Root, [string[]]$Arguments) {
             $output = @(& $script:git -c core.fsmonitor=false -C $Root @Arguments 2>&1)
@@ -82,7 +82,7 @@ flowchart TD
 
         $script:driver = Join-Path $TestDrive 'fake-transport.ps1'
         Set-Content $script:driver @'
-param($FixtureFile, $NativeRoot, $Launcher, $DecisionFile = '', $Container = '')
+param($FixtureFile, $NativeRoot, $Launcher, $DecisionFile = '', $Container = '', [switch]$ApproveAndResume)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $fixture = Get-Content $FixtureFile -Raw | ConvertFrom-Json
@@ -94,6 +94,13 @@ function docker {
     switch ($arguments[0]) {
         image { $fixture.Declaration.Identity.DockerImageId }
         create {
+            & bash -c '
+                source "${1//\\//}"
+                directory="${2//\\//}"
+                ci_container_prepare_control_directory "$directory"
+                [[ "$(stat -c %u "$directory")" == "$(id -u)" && ! -k "$directory" ]]
+            ' -- (Join-Path $NativeRoot 'plugins\autopilot\scripts\ci-container-entrypoint.sh') $fixture.ControlDirectory
+            if ($LASTEXITCODE -ne 0) { throw 'Inbound controls must use an existing caller-owned nonsticky directory.' }
             $labels = @{}
             for ($i=0; $i -lt $arguments.Count; $i++) {
                 if ($arguments[$i] -eq '--label') {
@@ -121,8 +128,8 @@ function docker {
                 }
                 Copy-Item -Path (Join-Path $fixture.Return '*') -Destination $to -Recurse -Force
             }
-            elseif ($to -match ':/tmp/ci-resume.json$') { Copy-Item $from $fixture.Control -Force }
-            elseif ($to -match ':/tmp/ci-approval.bundle$') { Copy-Item $from $fixture.Approval -Force }
+            elseif ($to -match ':/tmp/ci-control/resume.json$') { Copy-Item $from $fixture.Control -Force }
+            elseif ($to -match ':/tmp/ci-control/approval.bundle$') { Copy-Item $from $fixture.Approval -Force }
             elseif ($to -match ':/tmp/ci-resume-feed-') {
                 New-Item -ItemType Directory -Path $fixture.Feed -Force | Out-Null
                 Copy-Item -Path (Join-Path $from '*') -Destination $fixture.Feed -Recurse -Force
@@ -133,17 +140,22 @@ function docker {
             if (Test-Path $fixture.Control) {
                 $control=Get-Content $fixture.Control -Raw | ConvertFrom-Json
                 if (-not $control.FeedDirectory) {
-                    $recovery=Read-CiContainerRecovery $fixture.WorkerDeclaration -AttemptId $control.AttemptId `
-                        -Directory $fixture.Return -ExitCode $fixture.StopCode
-                    Apply-CiContainerResume $fixture.WorkerDeclaration -Control $control -Recovery $recovery `
-                        -ApprovalBundle $fixture.Approval | Out-Null
+                    Receive-CiContainerResume $fixture.WorkerDeclaration -AttemptId $control.AttemptId `
+                        -ControlDirectory $fixture.ControlDirectory -RecoveryDirectory $fixture.Return | Out-Null
                     Import-Module (Join-Path $NativeRoot 'plugins\continue-implementation\skills\ci\scripts\CoordinationJournal.psm1') -DisableNameChecking
-                    $journal=Open-CiCoordinationJournal $fixture.WorkerDeclaration.RevisionSet `
-                        -RunId $fixture.Declaration.RunId -WriterId parent -Identity $fixture.Declaration.Identity -Resume
+                    Import-Module (Join-Path $NativeRoot 'plugins\continue-implementation\skills\ci\scripts\CiCoordination.psm1') -DisableNameChecking
+                    $owner=$fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root
+                    $rootMap=@{}
+                    foreach($repo in $fixture.WorkerDeclaration.RevisionSet.Repositories) { $rootMap[$repo.Id]=$repo.Root }
+                    $journal=Resume-CiCoordinationJournal -OwnerRoot $owner -PlanReference abc123 `
+                        -RunId $fixture.Declaration.RunId -WriterId parent -Identity $fixture.Declaration.Identity `
+                        -RepositoryRoot $rootMap
+                    [pscustomobject]@{Accepted=@($journal.RevisionSet.Accepted.SliceId)
+                        Ready=@((Get-CiReadySlice $journal.RevisionSet).Id)} |
+                        ConvertTo-Json | Set-Content $fixture.ResumedState
                     Add-CiJournalEvent $journal -EventId package-needed -Kind wait -Outcome offline-rebundle `
                         -Reason 'Supply the declared offline package feed.' |
                         Out-Null
-                    $owner=$fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root
                     $relative=[IO.Path]::GetRelativePath($owner,$journal.Path)
                     & git -C $owner -c core.hooksPath=NUL commit --only -qm 'fixture pause' -- $relative
                     if ($LASTEXITCODE -ne 0) { throw 'Fixture metadata commit failed.' }
@@ -172,11 +184,27 @@ $parameters=@{NativeSource=[pscustomobject]@{Root=$NativeRoot;Publisher='fixture
     Companions=$identity.NativeCompanions};Declaration=$fixture.Declaration;Capabilities=$grant;Token='fixture-not-a-credential'}
 if ($Container) { $parameters.ResumeContainer=$Container }
 if ($DecisionFile) { $parameters.ResumeDecision=Get-Content $DecisionFile -Raw | ConvertFrom-Json }
-$output=@(& $Launcher @parameters)
-$code=$LASTEXITCODE
-foreach ($item in $output) {
-    if ($item.PSObject.Properties.Name -contains 'RecoveryPath') {
-        $item | ConvertTo-Json -Depth 40 | Set-Content $fixture.Receipt
+$visits=if ($ApproveAndResume) {2} else {1}
+for ($visit=0; $visit -lt $visits; $visit++) {
+    $output=@(& $Launcher @parameters)
+    $code=$LASTEXITCODE
+    foreach ($item in $output) {
+        if ($item.PSObject.Properties.Name -contains 'RecoveryPath') {
+            $item | ConvertTo-Json -Depth 40 | Set-Content $fixture.Receipt
+        }
+    }
+    if ($ApproveAndResume -and $visit -eq 0) {
+        if ($code -ne 42) { throw 'Initial fixture launch did not return its human blocker.' }
+        $hostRoot=$fixture.Declaration.RevisionSet.Repositories[0].Root
+        $plan=Join-Path $hostRoot 'docs\implementation-plans\standalone-2026-01-01-abc123-transport\plan.md'
+        Set-Content $plan ((Get-Content $plan -Raw).Replace('- [ ] 1.2','- [x] 1.2')) -NoNewline
+        & git -C $hostRoot -c core.hooksPath=NUL commit --only -qm 'fixture human approval' -- $plan
+        if ($LASTEXITCODE -ne 0) { throw 'Fixture host approval commit failed.' }
+        $approval=& git -C $hostRoot rev-parse HEAD
+        if ($LASTEXITCODE -ne 0) { throw 'Fixture host approval identity unavailable.' }
+        $parameters.ResumeContainer='fake-container'
+        $parameters.ResumeDecision=[pscustomobject]@{EventId='host-gate'
+            Reason='Operator approved the existing human gate.';ApprovalCommit=$approval}
     }
 }
 exit $code
@@ -204,7 +232,10 @@ exit $code
                     Dependencies=@('first');WritePath=@('version.txt');InterfaceOwner='owner'}
             )
             $hostSet=New-CiRevisionSet -Owner owner -PlanReference abc123 -Repository $repos -Slice $slices -Verification 'source v2'
-            $workerSet=New-CiRevisionSet -Owner owner -PlanReference abc123 -Repository $workers -Slice $slices -Verification 'source v2'
+            $workerSet=$hostSet | ConvertTo-Json -Depth 40 | ConvertFrom-Json
+            foreach ($repository in $workerSet.Repositories) {
+                $repository.Root=@($workers | Where-Object Id -CEQ $repository.Id)[0].Root
+            }
             $identity=[pscustomobject][ordered]@{Runtime='container';HostVersion='fixture';CliVersion='1.0.99'
                 CliSha256=('1'*64);NativeRevision=('a'*40);NativeCompanions=@('autopilot','continue-implementation')
                 NativePayloadSha256=('2'*64);DockerImageId=('sha256:'+('3'*64))}
@@ -244,13 +275,14 @@ exit $code
             $fixture=[pscustomobject]@{Root=$root;Declaration=$declaration;WorkerDeclaration=$workerDeclaration;StopCode=$StopCode
                 Return=$return;Usage=$usage;Commands=(Join-Path $root 'commands.jsonl')
                 Inspection=(Join-Path $root 'inspection.json');InputPath=(Join-Path $root 'input-path.txt')
-                Receipt=(Join-Path $root 'receipt.json');Control=(Join-Path $root 'control.json')
-                Approval=(Join-Path $root 'approval.bundle');Feed=(Join-Path $root 'feed-copy')}
+                Receipt=(Join-Path $root 'receipt.json');ControlDirectory=(Join-Path $root 'ci-control')
+                Control=(Join-Path $root 'ci-control\resume.json');Approval=(Join-Path $root 'ci-control\approval.bundle')
+                ResumedState=(Join-Path $root 'resumed-state.json');Feed=(Join-Path $root 'feed-copy')}
             $fixture | Add-Member -NotePropertyName StatePath -NotePropertyValue (Join-Path $root 'fixture.json')
             $fixture | ConvertTo-Json -Depth 40 | Set-Content $fixture.StatePath
             $fixture
         }
-        function Invoke-TransportFixture($Fixture, $Decision = $null, [string]$Container = '') {
+        function Invoke-TransportFixture($Fixture, $Decision = $null, [string]$Container = '', [switch]$ApproveAndResume) {
             $parameters=@{FixtureFile=$Fixture.StatePath;NativeRoot=$script:repo
                 Launcher=(Join-Path $script:repo 'plugins\autopilot\scripts\launch-ci-container.ps1')}
             if ($null -ne $Decision) {
@@ -258,6 +290,7 @@ exit $code
                 $Decision | ConvertTo-Json -Depth 20 | Set-Content $parameters.DecisionFile
             }
             if ($Container) { $parameters.Container=$Container }
+            if ($ApproveAndResume) { $parameters.ApproveAndResume=$true }
             $output=@(& pwsh -NoProfile -File $script:driver @parameters 2>&1)
             [pscustomobject]@{Code=$LASTEXITCODE;Output=($output -join "`n")}
         }
@@ -333,32 +366,36 @@ exit $code
 
     It 'test:CiContainer.TransportResume relays a human-only host commit without redispatch' {
         $fixture=New-TransportFixture resume -Progress -OwnerOnly
-        (Invoke-TransportFixture $fixture).Code | Should -Be 42
-        $hostRoot=$fixture.Declaration.RevisionSet.Repositories[0].Root
-        $plan=Join-Path $hostRoot "docs\implementation-plans\$script:folder\plan.md"
-        Set-Content $plan ((Get-Content $plan -Raw).Replace('- [ ] 1.2','- [x] 1.2')) -NoNewline
-        $approval=Commit-Fixture $hostRoot
-        $decision=[pscustomobject]@{EventId='host-gate';Reason='Operator approved the existing human gate.'
-            ApprovalCommit=$approval}
-        $before=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json } |
-            Where-Object { $_.Arguments[0] -ceq 'start' }).Count
-        $result=Invoke-TransportFixture $fixture $decision fake-container
+        $result=Invoke-TransportFixture $fixture -ApproveAndResume
         $result.Code | Should -Be 43 -Because $result.Output
         $workerRoot=$fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root
         $workerPlan=Join-Path $workerRoot "docs\implementation-plans\$script:folder\plan.md"
         Get-Content $workerPlan -Raw | Should -Match '\[x\] 1\.1'
         Get-Content $workerPlan -Raw | Should -Match '\[x\] 1\.2'
         Get-Content $workerPlan -Raw | Should -Match '\[ \] 2\.1'
-        $rootMap=@{}
-        foreach ($repository in $fixture.WorkerDeclaration.RevisionSet.Repositories) { $rootMap[$repository.Id]=$repository.Root }
-        $journal=Resume-CiCoordinationJournal -OwnerRoot $workerRoot -PlanReference abc123 `
-            -RunId $fixture.Declaration.RunId -WriterId parent -Identity $fixture.Declaration.Identity `
-            -RepositoryRoot $rootMap
-        @($journal.RevisionSet.Accepted.SliceId) | Should -Be @('first')
-        @((Get-CiReadySlice $journal.RevisionSet).Id) | Should -Be @('second')
+        $state=Get-Content $fixture.ResumedState -Raw | ConvertFrom-Json
+        @($state.Accepted) | Should -Be @('first')
+        @($state.Ready) | Should -Be @('second')
+        Test-Path -LiteralPath $fixture.Control | Should -BeFalse
+        Test-Path -LiteralPath $fixture.Approval | Should -BeFalse
+        $beforeSecondResume=Invoke-FixtureGit $workerRoot @('rev-parse','HEAD')
+        $journalPath=Join-Path (Split-Path $workerPlan -Parent) "assets\coordination-$($fixture.Declaration.RunId).jsonl"
+        $journalHash=(Get-FileHash -LiteralPath $journalPath).Hash
+        $attempt=(Get-Content (Join-Path $fixture.Return 'recovery.json') -Raw | ConvertFrom-Json).AttemptId
+        { Receive-CiContainerResume $fixture.WorkerDeclaration -AttemptId $attempt `
+            -ControlDirectory $fixture.ControlDirectory -RecoveryDirectory $fixture.Return } |
+            Should -Throw '*explicit operator response*'
+        Invoke-FixtureGit $workerRoot @('rev-parse','HEAD') | Should -BeExactly $beforeSecondResume
+        (Get-FileHash -LiteralPath $journalPath).Hash | Should -BeExactly $journalHash
+        $receipt=Get-Content $fixture.Receipt -Raw | ConvertFrom-Json
+        Test-Path (Join-Path $receipt.RecoveryPath 'ci-control') | Should -BeFalse
         $commands=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json })
         @($commands | Where-Object { $_.Arguments[0] -ceq 'create' }).Count | Should -Be 1
-        @($commands | Where-Object { $_.Arguments[0] -ceq 'start' }).Count | Should -Be ($before+1)
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'start' }).Count | Should -Be 2
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'cp' } | ForEach-Object { $_.Arguments[2] }) |
+            Should -Contain 'fake-container:/tmp/ci-control/resume.json'
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'cp' } | ForEach-Object { $_.Arguments[2] }) |
+            Should -Contain 'fake-container:/tmp/ci-control/approval.bundle'
     }
 
     It 'test:CiContainer.HumanAuthority requires explicit authority against original bases, not the current approved host head' {

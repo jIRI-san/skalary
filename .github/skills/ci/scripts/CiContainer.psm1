@@ -277,6 +277,25 @@ function Apply-CiContainerResume {
     $approval
 }
 
+function Receive-CiContainerResume {
+    param([Parameter(Mandatory)][object]$Declaration, [Parameter(Mandatory)][string]$AttemptId,
+        [string]$ControlDirectory = '/tmp/ci-control', [string]$RecoveryDirectory = '/tmp/ci-return')
+    $controlPath = Join-Path $ControlDirectory 'resume.json'
+    $bundlePath = Join-Path $ControlDirectory 'approval.bundle'
+    if (-not (Test-Path -LiteralPath $controlPath -PathType Leaf)) {
+        throw 'Retained run needs an explicit operator response, not a blind restart.'
+    }
+    $control = Get-Content -LiteralPath $controlPath -Raw | ConvertFrom-Json
+    $recovery = Read-CiContainerRecovery -Declaration $Declaration -AttemptId $AttemptId `
+        -Directory $RecoveryDirectory -ExitCode (
+            Get-Content (Join-Path $RecoveryDirectory 'recovery.json') -Raw | ConvertFrom-Json).ExitCode
+    $approval = Apply-CiContainerResume $Declaration -Control $control -Recovery $recovery -ApprovalBundle $bundlePath
+    Remove-Item -LiteralPath $controlPath
+    if (Test-Path -LiteralPath $bundlePath) { Remove-Item -LiteralPath $bundlePath }
+    $approval | Add-Member -NotePropertyName Control -NotePropertyValue $control
+    $approval
+}
+
 function Assert-CiContainerCapabilities {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Capabilities, [Parameter(Mandatory)][string]$Token,
@@ -611,4 +630,4 @@ function Test-CiContainerResult {
 Export-ModuleMember -Function Assert-CiContainerCapabilities, Open-CiContainerRun, Get-CiContainerHeads,
     New-CiContainerReviewBinding, Complete-CiContainerRun, Test-CiContainerResult,
     New-CiContainerBundle, Test-CiContainerBundle, Get-CiContainerHostApproval,
-    Write-CiContainerRecovery, Read-CiContainerRecovery, Apply-CiContainerResume
+    Write-CiContainerRecovery, Read-CiContainerRecovery, Apply-CiContainerResume, Receive-CiContainerResume

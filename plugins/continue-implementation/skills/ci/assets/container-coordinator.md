@@ -46,7 +46,12 @@ Copilot's process exit is not an agent verdict. For operator/denied-action stops
 The shell records stop refs through the same journal writer and keeps separate exact usage files
 per invocation. Commit only admitted journal metadata before restart reconciliation; dirty product
 work is still recovery work, never an automatically completed slice.
-Native preparation applies `/tmp/ci-resume.json` only against the exact stopped packet, attempt and
+The entrypoint creates `/tmp/ci-control/` as the existing nonroot container user before the first
+pause. Host responses/proofs go to `resume.json`/`approval.bundle` there, never directly into sticky
+`/tmp` or recovery exports. Directory ownership permits consuming Docker's root-owned copied files
+without privilege changes. `Receive-CiContainerResume` applies and removes these inbound files;
+a second restart without a fresh response stops before replaying effects.
+Native preparation applies `/tmp/ci-control/resume.json` only against the exact stopped packet, attempt and
 blocker event. It relays verified host human marks, then restores the accepted revision set through
 the ordinary journal reconciliation. Carry the returned `HostApprovalCommit` into
 `Open-CiContainerRun` and completion; it is explicit host authority, never inferred from the journal.

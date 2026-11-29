@@ -193,7 +193,12 @@ Resume requires the same retained container plus `ResumeDecision`: exact blocker
 and optional explicit human-only host approval SHA/package feed. The launcher binds the response to the
 current stopped packet digest and attempt before copying it; native preparation verifies exact heads
 before applying it. A linear host commit chain may advance only existing human checklist marks in
-`plan.md`, never AI progress, source or criteria. Native relay preserves completed AI marks and commits
+`plan.md`, never AI progress, source or criteria. Inbound `resume.json`/`approval.bundle` live under
+`/tmp/ci-control/`, created by the existing nonroot entrypoint user before the first pause.
+Its nonsticky, user-owned directory permits unlinking Docker's root-owned copied files without
+`sudo` or wider grants. Native receipt consumes both files after applying the decision; no fresh
+response means no replay. Inbound controls never enter recovery exports.
+Native relay preserves completed AI marks and commits
 only human/journal metadata, then restores actual accepted slices through ordinary journal reconciliation.
 Original bases stay immutable; explicit approval authority is carried on every later resume and final
 acceptance. Arbitrary new heads or criteria changes stay stopped for normal reconfirmation.
