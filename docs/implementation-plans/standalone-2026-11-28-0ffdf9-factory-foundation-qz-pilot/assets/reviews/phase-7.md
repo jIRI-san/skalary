@@ -1,6 +1,6 @@
 ## Source
 
-5d034d69ede9cb1dfeb9642215a97b049a43ce33
+5b25f821ff46f3d8804b2f6daab151ee16416bdd
 
 ## Scope
 
@@ -47,7 +47,7 @@
 
 ## Completed tasks
 
-- [x] Restart reconciliation and immutable original request identity — complete
+- [x] Restart reconciliation and all original identities, including mode and command bytes — complete
 - [x] Head-bound required checks and canonical-plan terminal feedback — complete
 - [x] Retained simulated lifecycle and generated dependency closure — complete
 
