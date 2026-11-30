@@ -32,6 +32,15 @@ recovery facts is not delivery. Only the admitted pre-merge owner uses `-CallerS
 recording its own terminal observation, which may observe implementation failure. A shared `WriterId`
 alone does not select that stage.
 
+For the admitted factory stage, the native helper owns those commits: `ArtifactRevision` supplies
+the committed base set, normally the accepted source set. It derives and pins the observed journal-only
+snapshot, retaining local Git refs without moving product heads or using the caller's index.
+It commits pending/dispatch/admission metadata under that same local ref, while the request keeps
+the first terminal snapshot. No operator Git step or moving artifact-head substitution is needed.
+The factory chain binds its original admitted journal run/header and full source set independently
+of its chain ID. Snapshot retargeting and journal rollback refuse replay. Git/snapshot or authorized
+transport outages stay pending; snapshot creation never fabricates receiver access or publication.
+
 The app owner uses its native existing session tools, not a shell pretending to call app tools:
 
 1. Call the helper without transport parameters to validate the local refs/snapshot, then record the
@@ -44,7 +53,8 @@ The app owner uses its native existing session tools, not a shell pretending to 
    consumer root/repository mapping. Unknown, denied, archived or missing access stays visibly
    pending. A configured ID, current login or session existence alone is not read capability.
 3. Once access is established, call the same helper with `-BeginDispatch -ReadAccessVerified`.
-   Commit the journal-only dispatch intent before crossing the session tool boundary. If it was
+   The factory helper already commits journal-only dispatch intent; the implementation owner still
+   commits it before crossing the session tool boundary. If it was
    already attempted (`ReadyToSend` is false), do not send. There is no manual-command fallback.
 4. Call `send_session_message` once to the exact `Destination`, with the metadata-only `Request`,
    authorized host root/repository mapping and the analyzer instructions below. The message names
@@ -52,7 +62,8 @@ The app owner uses its native existing session tools, not a shell pretending to 
 5. Feed the tool's actual matching outcome back through `-Observation` (`Key`, `Destination`,
    `Status`). Use `accepted` only for observed queue admission; `assessed` requires the actual
    matching `Assessment`. Unknown/failed delivery leaves the existing pending reference.
-   Commit only journal metadata; do not change the product delivery verdict.
+   The factory helper commits observed admission metadata; the implementation owner commits only
+   journal metadata. Do not change the product delivery verdict.
 
 On uncertain delivery, inspect that same session's keyed admitted request/assessment through its
 existing authoritative session/trigger facility. Supply a matching observation; no timeout, idle

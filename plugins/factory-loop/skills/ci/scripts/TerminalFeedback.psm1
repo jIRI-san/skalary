@@ -14,6 +14,109 @@ function Assert-CiFeedbackCriteria {
     }
 }
 
+function Invoke-CiFeedbackGit {
+    param([string]$Root, [string[]]$Argument)
+    $output = @(& git -C $Root @Argument 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "Native feedback snapshot Git failed: $($output -join ' ')" }
+    return ($output -join "`n").Trim()
+}
+
+function Save-CiFeedbackJournalSnapshot {
+    param([object]$Journal, [string]$Key, [string]$Base)
+    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+    Assert-CiFeedbackCriteria $owner.Root $Journal.Header
+    Resolve-ConfinedPlanPath -Context $Journal.Context -Path $Journal.Path -PathType Leaf | Out-Null
+    $records = @(Read-CiCoordinationJournal $Journal)
+    $content = [IO.File]::ReadAllText($Journal.Path)
+    if ([Text.Encoding]::UTF8.GetByteCount($content) -gt 1MB -or @(Find-HighConfidenceSecret $content).Count) {
+        throw 'Native feedback snapshot requires bounded, secret-screened journal metadata.'
+    }
+    $path = [IO.Path]::GetRelativePath($owner.Root, $Journal.Path).Replace('\', '/')
+    $ref = "refs/skalary/feedback/$Key"
+    $tip = @(& git -C $owner.Root rev-parse --verify --quiet "$ref^{commit}" 2>$null)
+    if ($LASTEXITCODE -notin @(0, 1)) { throw 'Native feedback snapshot reference is unavailable.' }
+    $existing = $LASTEXITCODE -eq 0
+    $parent = if ($existing) { $tip -join '' } else { $Base }
+    if ($existing) {
+        [void](Invoke-CiFeedbackGit $owner.Root @('merge-base', '--is-ancestor', $Base, $parent))
+        $changed = Invoke-CiFeedbackGit $owner.Root @('diff', '--name-only', $Base, $parent)
+        if (@($changed.Split("`n") | Where-Object { $_ -and $_ -cne $path }).Count) {
+            throw 'Native feedback reference contains changes outside its admitted journal.'
+        }
+        $saved = Invoke-CiFeedbackGit $owner.Root @('cat-file', 'blob', "$parent`:$path")
+        $prior = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes($saved + "`n")))
+        if ($prior.Count -gt $records.Count) { throw 'Native feedback journal regressed; reconcile its committed metadata.' }
+        for ($i = 0; $i -lt $prior.Count; $i++) {
+            if ((ConvertTo-Json $prior[$i] -Depth 40 -Compress) -cne
+                (ConvertTo-Json $records[$i] -Depth 40 -Compress)) {
+                throw 'Native feedback journal changed its committed run or events.'
+            }
+        }
+    }
+    $index = [IO.Path]::GetTempFileName()
+    Remove-Item -LiteralPath $index
+    $previousIndex = $env:GIT_INDEX_FILE
+    try {
+        # A private index commits only the journal, without moving the product ref or staging unrelated work.
+        $env:GIT_INDEX_FILE = $index
+        [void](Invoke-CiFeedbackGit $owner.Root @('read-tree', $parent))
+        $blob = Invoke-CiFeedbackGit $owner.Root @('hash-object', '-w', '--no-filters', '--', $Journal.Path)
+        [void](Invoke-CiFeedbackGit $owner.Root @('update-index', '--add', '--cacheinfo', "100644,$blob,$path"))
+        $tree = Invoke-CiFeedbackGit $owner.Root @('write-tree')
+        if ($tree -ceq (Invoke-CiFeedbackGit $owner.Root @('rev-parse', "$parent^{tree}"))) { return $parent }
+        $commit = Invoke-CiFeedbackGit $owner.Root @('commit-tree', $tree, '-p', $parent, '-m',
+            "Record admitted factory journal metadata`n`nCo-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>")
+        $old = if ($existing) { $parent } else { '0' * $commit.Length }
+        [void](Invoke-CiFeedbackGit $owner.Root @('update-ref', $ref, $commit, $old))
+        return $commit
+    }
+    finally {
+        $env:GIT_INDEX_FILE = $previousIndex
+        foreach ($temporary in @($index, "$index.lock")) {
+            if (Test-Path -LiteralPath $temporary -PathType Leaf) { Remove-Item -LiteralPath $temporary }
+        }
+    }
+}
+
+function Get-CiFeedbackArtifactProblem {
+    param([object]$Journal, [object]$Reference, [object[]]$TerminalEvent = @())
+    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+    $path = Join-Path $owner.Root $Reference.Path
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return 'Authorized artifact is unavailable locally.' }
+    Resolve-ConfinedPlanPath -Context $Journal.Context -Path $path -PathType Leaf | Out-Null
+    $type = @(& git -C $owner.Root ls-tree -r --format='%(objectmode) %(objecttype)' `
+        $Reference.Commit -- $Reference.Path 2>$null)
+    if ($LASTEXITCODE -ne 0) { return 'Authorized artifact Git identity is unavailable.' }
+    if ($type.Count -eq 0) { return 'Authorized artifact is absent from the snapshot.' }
+    if ($type.Count -ne 1 -or ($type -join '') -cnotin @('100644 blob', '100755 blob')) {
+        throw 'Feedback references must be regular Git blobs, never links.'
+    }
+    $size = @(& git -C $owner.Root cat-file -s "$($Reference.Commit):$($Reference.Path)" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or [long]($size -join '') -gt 1MB) {
+        return 'Authorized artifact size is unavailable or exceeds the limit.'
+    }
+    $text = @(& git -C $owner.Root cat-file blob "$($Reference.Commit):$($Reference.Path)" 2>$null)
+    if ($LASTEXITCODE -ne 0) { return 'Authorized artifact Git content is unavailable.' }
+    if (@(Find-HighConfidenceSecret ($text -join "`n")).Count) {
+        throw 'Feedback artifact contains sensitive material; handoff refused.'
+    }
+    if ($TerminalEvent.Count -and
+        $Reference.Path.EndsWith("/assets/coordination-$($Journal.Header.RunId).jsonl", [StringComparison]::Ordinal)) {
+        $snapshot = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes(($text -join "`n") + "`n")))
+        if ((ConvertTo-Json $snapshot[0] -Depth 40 -Compress) -cne
+            (ConvertTo-Json $Journal.Header -Depth 40 -Compress) -or
+            -not @($TerminalEvent | Where-Object {
+                $event = ConvertTo-Json $_ -Depth 20 -Compress
+                @($snapshot | Select-Object -Skip 1 | Where-Object {
+                    (ConvertTo-Json $_ -Depth 20 -Compress) -ceq $event
+                }).Count
+            }).Count) {
+            throw 'Feedback artifact snapshot does not contain this observed terminal journal.'
+        }
+    }
+    return $null
+}
+
 function Invoke-CiTerminalFeedback {
     [CmdletBinding()]
     param(
@@ -65,6 +168,58 @@ function Invoke-CiTerminalFeedback {
     $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $header.Owner)[0]
     $plan = Resolve-Plan -Reference $header.PlanId -RepoRoot $owner.Root
     $relative = [IO.Path]::GetRelativePath($owner.Root, $plan.Path).Replace('\', '/')
+    $terminalEvents = @($records | Select-Object -Skip 1 | Where-Object {
+        $_.Kind -ceq 'terminal' -and $_.Outcome -ceq $(if ($Terminal -ceq 'terminal-failure') { 'failure' } else { 'success' })
+    })
+    $terminalEvents = @($terminalEvents | Where-Object {
+        $event = $_
+        -not @($revisions | Where-Object {
+            $revision = $_
+            -not @($event.References | Where-Object {
+                $_.Kind -ceq 'commit' -and $_.Repo -ceq $revision.Repo -and
+                $_.Value -ceq $revision.Commit -and $_.Available
+            }).Count
+        }).Count
+    })
+    if ($CallerStage -ceq 'factory') {
+        $ArtifactRevision = $ArtifactRevision.Clone()
+        $snapshotId = "$eventId-snapshot"
+        $snapshot = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ $snapshotId)
+        if ($snapshot.Count) {
+            $refs = @($snapshot[0].References)
+            if ($refs.Count -ne 2 -or @($refs | Where-Object {
+                $_.Kind -cne 'commit' -or $_.Repo -cne $header.Owner -or -not $_.Available
+            }).Count -or $ArtifactRevision[$header.Owner] -cnotin $refs.Value) {
+                throw 'Factory feedback snapshot was retargeted or lost its admitted identity.'
+            }
+            $ArtifactRevision[$header.Owner] = [string]$refs[1].Value
+        }
+        else {
+            if (-not $terminalEvents.Count) { throw 'Feedback requires the observed terminal journal event and exact revision refs.' }
+            $base = [string]$ArtifactRevision[$header.Owner]
+            if ($base -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+                throw 'Factory feedback requires an exact admitted artifact base commit.'
+            }
+            $null = & git -C $owner.Root merge-base --is-ancestor $TerminalRevision[$header.Owner] $base 2>$null
+            if ($LASTEXITCODE -ne 0) { throw 'Factory snapshot base does not descend from its accepted terminal source.' }
+            foreach ($artifact in @($grant.Artifacts | Where-Object {
+                $_.Path -cne "assets/coordination-$($header.RunId).jsonl"
+            })) {
+                $candidate = [pscustomobject]@{ Commit = $base; Path = "$relative/$($artifact.Path)" }
+                $problem = Get-CiFeedbackArtifactProblem $Journal $candidate
+                if ($problem) { throw $problem }
+            }
+            $ArtifactRevision[$header.Owner] = Save-CiFeedbackJournalSnapshot $Journal $key $base
+            Add-CiJournalEvent $Journal -EventId $snapshotId -Kind feedback -Outcome success `
+                -Reason 'Native owner committed the observed terminal journal-only snapshot.' -Reference @(
+                    @{ Kind = 'commit'; Repo = $header.Owner; Value = $base },
+                    @{ Kind = 'commit'; Repo = $header.Owner; Value = $ArtifactRevision[$header.Owner] }
+                ) | Out-Null
+        }
+        if ($terminalEvents.Count) {
+            [void](Save-CiFeedbackJournalSnapshot $Journal $key $ArtifactRevision[$header.Owner])
+        }
+    }
     $references = foreach ($artifact in $grant.Artifacts) {
         if ($ArtifactRevision[$artifact.Repo] -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
             throw 'Feedback requires the exact terminal artifact snapshot, not a later moving head.'
@@ -83,19 +238,6 @@ function Invoke-CiTerminalFeedback {
     if ($pending.Count -and $pending[0].Reason -cne "Advisory request $requestHash pending.") {
         throw 'Terminal feedback key was reused with changed outcome, artifacts or destination.'
     }
-    $terminalEvents = @($records | Select-Object -Skip 1 | Where-Object {
-        $_.Kind -ceq 'terminal' -and $_.Outcome -ceq $(if ($Terminal -ceq 'terminal-failure') { 'failure' } else { 'success' })
-    })
-    $terminalEvents = @($terminalEvents | Where-Object {
-        $event = $_
-        -not @($revisions | Where-Object {
-            $revision = $_
-            -not @($event.References | Where-Object {
-                $_.Kind -ceq 'commit' -and $_.Repo -ceq $revision.Repo -and
-                $_.Value -ceq $revision.Commit -and $_.Available
-            }).Count
-        }).Count
-    })
     if (-not $terminalEvents.Count) { throw 'Feedback requires the observed terminal journal event and exact revision refs.' }
     $result = [pscustomobject]@{ Status = 'pending'; Key = $key; Request = $request
         DeliveryChanged = $false; Assessment = $null; Attempted = $false; ReadyToSend = $false; Reason = $null }
@@ -111,36 +253,8 @@ function Invoke-CiTerminalFeedback {
         }
         # Check immutable Git blobs and physical confinement; never send their contents.
         foreach ($reference in $references) {
-            $path = Join-Path $owner.Root $reference.Path
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $result.Reason = 'Authorized artifact is unavailable locally.'; return $result }
-            Resolve-ConfinedPlanPath -Context $Journal.Context -Path $path -PathType Leaf | Out-Null
-            $type = @(& git -C $owner.Root ls-tree -r --format='%(objectmode) %(objecttype)' `
-                $reference.Commit -- $reference.Path 2>$null)
-            if ($LASTEXITCODE -ne 0) { $result.Reason = 'Authorized artifact Git identity is unavailable.'; return $result }
-            if ($type.Count -eq 0) { $result.Reason = 'Authorized artifact is absent from the snapshot.'; return $result }
-            if ($type.Count -ne 1 -or ($type -join '') -cnotin @('100644 blob', '100755 blob')) {
-                throw 'Feedback references must be regular Git blobs, never links.'
-            }
-            $size = @(& git -C $owner.Root cat-file -s "$($reference.Commit):$($reference.Path)" 2>$null)
-            if ($LASTEXITCODE -ne 0 -or [long]($size -join '') -gt 1MB) { $result.Reason = 'Authorized artifact size is unavailable or exceeds the limit.'; return $result }
-            $text = @(& git -C $owner.Root cat-file blob "$($reference.Commit):$($reference.Path)" 2>$null)
-            if ($LASTEXITCODE -ne 0) { $result.Reason = 'Authorized artifact Git content is unavailable.'; return $result }
-            if (@(Find-HighConfidenceSecret ($text -join "`n")).Count) {
-                throw 'Feedback artifact contains sensitive material; handoff refused.'
-            }
-            if ($reference.Path.EndsWith("/assets/coordination-$($header.RunId).jsonl", [StringComparison]::Ordinal)) {
-                $snapshot = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes(($text -join "`n") + "`n")))
-                if ((ConvertTo-Json $snapshot[0] -Depth 40 -Compress) -cne
-                    (ConvertTo-Json $header -Depth 40 -Compress) -or
-                    -not @($terminalEvents | Where-Object {
-                        $terminalEvent = ConvertTo-Json $_ -Depth 20 -Compress
-                        @($snapshot | Select-Object -Skip 1 | Where-Object {
-                            (ConvertTo-Json $_ -Depth 20 -Compress) -ceq $terminalEvent
-                        }).Count
-                    }).Count) {
-                    throw 'Feedback artifact snapshot does not contain this observed terminal journal.'
-                }
-            }
+            $problem = Get-CiFeedbackArtifactProblem $Journal $reference $terminalEvents
+            if ($problem) { $result.Reason = $problem; return $result }
         }
     }
     if (-not $pending.Count) {
@@ -149,6 +263,9 @@ function Invoke-CiTerminalFeedback {
             -Reason "Advisory request $requestHash pending." -Reference @(
                 @{ Kind = 'session'; Value = $grant.Destination }
             ) | Out-Null
+    }
+    if ($CallerStage -ceq 'factory') {
+        [void](Save-CiFeedbackJournalSnapshot $Journal $key $ArtifactRevision[$header.Owner])
     }
     if ($admitted.Count -and $null -eq $Observation -and $null -eq $Reconcile) {
         $result.Status = 'accepted'; return $result
@@ -179,6 +296,9 @@ function Invoke-CiTerminalFeedback {
             -Reason 'One keyed session handoff attempted; reconcile before any further action.' -IfNew
         $result.Attempted = $true
         if ($null -eq $reservation) { return $result }
+        if ($CallerStage -ceq 'factory') {
+            [void](Save-CiFeedbackJournalSnapshot $Journal $key $ArtifactRevision[$header.Owner])
+        }
         if ($BeginDispatch) { $result.ReadyToSend = $true; return $result }
         $transport = $Dispatch
     }
@@ -227,6 +347,9 @@ function Invoke-CiTerminalFeedback {
             Add-CiJournalEvent $Journal -EventId "$eventId-admitted" -Kind feedback -Outcome success `
                 -Reason 'Authorized session admitted the keyed read-only advisory request.' `
                 -Reference @(@{ Kind = 'session'; Value = $grant.Destination }) | Out-Null
+            if ($CallerStage -ceq 'factory') {
+                [void](Save-CiFeedbackJournalSnapshot $Journal $key $ArtifactRevision[$header.Owner])
+            }
         }
         $result.Status = $observation.Status
     }

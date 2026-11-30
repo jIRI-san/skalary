@@ -253,6 +253,37 @@ Describe 'factory-loop plugin' {
         }
     }
 
+    It 'test:FactoryLoop.LiveAdmission refuses fresh <Mode> admission for <Failure> without a checkpoint or adapter call' -ForEach @(
+        @{ Mode = 'loopback'; Failure = 'missing-branch' }, @{ Mode = 'loopback'; Failure = 'mismatched-source' },
+        @{ Mode = 'live'; Failure = 'missing-branch' }, @{ Mode = 'live'; Failure = 'mismatched-source' }
+    ) {
+        $fixture = if ($Mode -ceq 'live') { New-FactoryLoopLiveFixture }
+            else { New-FactoryLoopRuntimeFixture -SkipChainInitialization }
+        $overrides = if ($Failure -ceq 'missing-branch') { @{ Branch = 'feature/absent' } }
+            else { @{ SourceSha = 'f' * 40 } }
+        $adapter = Join-Path $fixture.Root '.factory-loop/loopback.json'
+        $before = Get-Content $adapter -Raw
+        { Start-FactoryLoopLiveFixture $fixture $overrides } | Should -Throw '*reviewed source SHA*'
+        Test-Path (Join-Path $fixture.Root '.factory-loop/checkpoint.json') | Should -BeFalse
+        Test-Path (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') | Should -BeFalse
+        (Get-Content $adapter -Raw) | Should -BeExactly $before
+    }
+
+    It 'test:FactoryLoop.LiveAdmission refuses a copied checkpoint before executing a command from another root' {
+        $fixture = New-FactoryLoopLiveFixture
+        [void](Start-FactoryLoopLiveFixture $fixture)
+        $other = Join-Path $TestDrive ('copied-' + [guid]::NewGuid().ToString('N'))
+        git clone --quiet --no-hardlinks $fixture.Root $other
+        if ($LASTEXITCODE) { throw 'Unable to clone the disposable root fixture.' }
+        Copy-Item (Join-Path $fixture.Root '.factory-loop') (Join-Path $other '.factory-loop') -Recurse
+        $checkpoint = Join-Path $other '.factory-loop/checkpoint.json'
+        $before = Get-Content $checkpoint -Raw
+        { Invoke-FactoryLoopLiveFixtureTick ([pscustomobject]@{ Root = $other }) } |
+            Should -Throw '*original admitted consumer root*'
+        (Get-Content $checkpoint -Raw) | Should -BeExactly $before
+        Test-Path (Join-Path $other '.factory-loop/provider-fixture.json') | Should -BeFalse
+    }
+
     It 'test:FactoryLoop.LiveReadyForMerge reconciles one PR, waits without feedback and stops green before human merge' {
         $fixture = New-FactoryLoopLiveFixture
         [void](Start-FactoryLoopLiveFixture $fixture)
@@ -277,6 +308,20 @@ Describe 'factory-loop plugin' {
         $open.payload.closeWorkItem | Should -BeFalse
         (Read-FactoryLoopRuntimeFixtureCheckpoint $fixture.Root).artifactDigest | Should -BeNullOrEmpty
         (Start-FactoryLoopLiveFixture $fixture).stage | Should -BeExactly 'ready-for-human-merge'
+    }
+
+    It 'test:FactoryLoop.LiveReadyForMerge rejects waiting-envelope green but retains authoritative pending' {
+        $fixture = New-FactoryLoopLiveFixture waiting-pending
+        [void](Start-FactoryLoopLiveFixture $fixture)
+        [void](Invoke-FactoryLoopLiveFixtureTick $fixture)
+        (Invoke-FactoryLoopLiveFixtureTick $fixture).outcome | Should -BeExactly 'waiting-for-checks'
+        Set-FactoryLoopProviderScenario $fixture waiting-passed
+        $blocked = Invoke-FactoryLoopLiveFixtureTick $fixture
+        $blocked.outcome | Should -BeExactly 'terminal-failure'
+        $blocked.reason | Should -Match 'conflicts with the waiting provider state'
+        $before = Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw
+        [void](Invoke-FactoryLoopLiveFixtureTick $fixture)
+        (Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw) | Should -BeExactly $before
     }
 
     It 'test:FactoryLoop.LiveReadyForMerge adopts exactly one PR after <Mode> without retrying publication' -ForEach @(
@@ -424,85 +469,150 @@ Describe 'factory-loop plugin' {
         Test-Path (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') | Should -BeFalse
     }
 
-    It 'test:FactoryLoop.LiveFeedback observes <Mode> only at terminal, then reconciles one assessment without republishing' -ForEach @(
-        @{ Mode = 'passed' }, @{ Mode = 'failed' }
-    ) {
-        $fixture = New-FactoryLoopLiveFixture
-        $helpers = Join-Path $script:pluginRoot 'skills/ci/scripts'
-        Import-Module (Join-Path $helpers 'CiCoordination.psm1') -Force -DisableNameChecking
-        Import-Module (Join-Path $helpers 'CoordinationJournal.psm1') -Force -DisableNameChecking
-        $set = New-CiRevisionSet -Owner owner -PlanReference 961e7d -Resume `
-            -Repository @(@{ Id = 'owner'; Root = $fixture.Root; Branch = $fixture.Branch; Base = $fixture.SourceSha }) `
-            -Slice @(@{ Id = 'source'; StepId = '2.1'; Repo = 'owner'; Dependencies = @()
-                WritePath = @('application'); InterfaceOwner = 'owner' }) -Verification 'test:FactoryLoop.LiveReadyForMerge'
-        $identity = [pscustomobject][ordered]@{
-            Runtime = 'app'; HostVersion = 'fixture'; CliVersion = '1.0.99'; CliSha256 = '1' * 64
-            NativeRevision = 'a' * 40; NativeCompanions = @('factory-loop')
-            NativePayloadSha256 = '2' * 64; DockerImageId = ''
-        }
-        $grant = [pscustomobject]@{
-            Enabled = $true; ReadOnly = $true; Owner = 'parent'; TerminalOwner = 'factory'
-            Destination = 'authorized-analyzer'; Artifacts = @(
-                [pscustomobject]@{ Repo = 'owner'; Path = 'plan.md' },
-                [pscustomobject]@{ Repo = 'owner'; Path = 'assets/coordination-provider-run.jsonl' })
-        }
-        $journal = Open-CiCoordinationJournal $set -RunId provider-run -WriterId parent -Identity $identity -Feedback $grant
-        $relativeJournal = 'docs/implementation-plans/standalone-2026-10-03-961e7d-factory-loop-mvp/assets/coordination-provider-run.jsonl'
-        git -C $fixture.Root add -- $relativeJournal
-        git -C $fixture.Root -c user.name=Fixture -c user.email=fixture@example.invalid `
-            commit --quiet -m 'Admit factory feedback fixture'
-        if ($LASTEXITCODE) { throw 'Unable to commit the feedback admission fixture.' }
-        $fixture.SourceSha = (git -C $fixture.Root rev-parse HEAD).Trim()
-        $transportState = [pscustomobject]@{ Sends = 0; Request = $null }
-        $dispatch = {
-            param($Request)
-            $transportState.Sends++
-            $transportState.Request = $Request
-            throw 'Fixture lost analysis response after admission.'
-        }.GetNewClosure()
-        $reconcile = {
-            param($Request)
-            [pscustomobject]@{
-                Key = $Request.Key; Destination = $Request.Destination; Status = 'assessed'
-                Assessment = [pscustomobject]@{
-                    Conclusion = 'no-change'; Cause = 'product'; Reason = 'Observed disposable provider outcome.'
-                    Evidence = @($Request.Artifacts[0]); Proposal = ''; Replay = ''
+    foreach ($terminalMode in @('passed', 'failed')) {
+        It "test:FactoryLoop.LiveFeedback observes $terminalMode through the native owner without operator Git, then reconciles one assessment" `
+            -ForEach @(@{ Mode = $terminalMode }) {
+            $fixture = New-FactoryLoopLiveFixture
+            $helpers = Join-Path $script:pluginRoot 'skills/ci/scripts'
+            Import-Module (Join-Path $helpers 'CiCoordination.psm1') -Force -DisableNameChecking
+            Import-Module (Join-Path $helpers 'CoordinationJournal.psm1') -Force -DisableNameChecking
+            $set = New-CiRevisionSet -Owner owner -PlanReference 961e7d -Resume `
+                -Repository @(@{ Id = 'owner'; Root = $fixture.Root; Branch = $fixture.Branch; Base = $fixture.SourceSha }) `
+                -Slice @(@{ Id = 'source'; StepId = '2.1'; Repo = 'owner'; Dependencies = @()
+                    WritePath = @('application'); InterfaceOwner = 'owner' }) -Verification 'test:FactoryLoop.LiveReadyForMerge'
+            $identity = [pscustomobject][ordered]@{
+                Runtime = 'app'; HostVersion = 'fixture'; CliVersion = '1.0.99'; CliSha256 = '1' * 64
+                NativeRevision = 'a' * 40; NativeCompanions = @('factory-loop')
+                NativePayloadSha256 = '2' * 64; DockerImageId = ''
+            }
+            $grant = [pscustomobject]@{
+                Enabled = $true; ReadOnly = $true; Owner = 'parent'; TerminalOwner = 'factory'
+                Destination = 'authorized-analyzer'; Artifacts = @(
+                    [pscustomobject]@{ Repo = 'owner'; Path = 'plan.md' },
+                    [pscustomobject]@{ Repo = 'owner'; Path = 'assets/coordination-provider-run.jsonl' })
+            }
+            $journal = Open-CiCoordinationJournal $set -RunId provider-run -WriterId parent -Identity $identity -Feedback $grant
+            $relativeJournal = 'docs/implementation-plans/standalone-2026-10-03-961e7d-factory-loop-mvp/assets/coordination-provider-run.jsonl'
+            git -C $fixture.Root config user.name Fixture
+            git -C $fixture.Root config user.email fixture@example.invalid
+            git -C $fixture.Root add -- $relativeJournal
+            git -C $fixture.Root -c user.name=Fixture -c user.email=fixture@example.invalid `
+                commit --quiet -m 'Admit factory feedback fixture'
+            if ($LASTEXITCODE) { throw 'Unable to commit the feedback admission fixture.' }
+            $fixture.SourceSha = (git -C $fixture.Root rev-parse HEAD).Trim()
+            $transportState = [pscustomobject]@{ Sends = 0; Request = $null; Access = $false; IntentCommitted = $false }
+            $dispatch = {
+                param($Request)
+                $transportState.Sends++
+                $transportState.Request = $Request
+                $tip = (git -C $fixture.Root rev-parse "refs/skalary/feedback/$($Request.Key)").Trim()
+                $text = @(git -C $fixture.Root cat-file blob "$tip`:$relativeJournal") -join "`n"
+                $saved = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes($text + "`n")))
+                $transportState.IntentCommitted = @($saved | Select-Object -Skip 1 | Where-Object {
+                        $_.EventId -ceq "feedback-$($Request.Key)-start"
+                    }).Count -eq 1
+                throw 'Fixture lost analysis response after admission.'
+            }.GetNewClosure()
+            $reconcile = {
+                param($Request)
+                [pscustomobject]@{
+                    Key = $Request.Key; Destination = $Request.Destination; Status = 'assessed'
+                    Assessment = [pscustomobject]@{
+                        Conclusion = 'no-change'; Cause = 'product'; Reason = 'Observed disposable provider outcome.'
+                        Evidence = @($Request.Artifacts[0]); Proposal = ''; Replay = ''
+                    }
                 }
             }
+            $feedback = @{ Journal = $journal; WriterId = 'parent'
+                TerminalRevision = @{ owner = $fixture.SourceSha }; ArtifactRevision = @{ owner = $fixture.SourceSha }
+                CanRead = { $transportState.Access }.GetNewClosure(); Dispatch = $dispatch; Reconcile = $reconcile }
+            $alias = if ($Mode -ceq 'passed') { @{ PlanReference = 'factory-loop-mvp' } } else { @{} }
+            [void](Start-FactoryLoopLiveFixture $fixture $alias)
+            [void](Invoke-FactoryLoopLiveFixtureTick $fixture $feedback)
+            (Invoke-FactoryLoopLiveFixtureTick $fixture $feedback).outcome | Should -BeExactly 'waiting-for-checks'
+            @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 | Where-Object Kind -CEQ terminal) | Should -HaveCount 0
+            $transportState.Sends | Should -Be 0
+            Set-FactoryLoopProviderScenario $fixture $Mode
+            'Unrelated staged content' | Set-Content (Join-Path $fixture.Root 'unrelated-staged.txt')
+            'Unrelated unstaged content' | Set-Content (Join-Path $fixture.Root 'unrelated-unstaged.txt')
+            git -C $fixture.Root add -- unrelated-staged.txt
+            $indexBefore = @(git -C $fixture.Root diff --cached --binary) -join "`n"
+            if ($Mode -ceq 'passed') {
+                $invalidBase = $feedback.Clone()
+                $invalidBase.ArtifactRevision = @{ owner = 'HEAD' }
+                $invalid = Invoke-FactoryLoopLiveFixtureTick $fixture $invalidBase
+                $invalid.outcome | Should -BeExactly 'ready-for-human-merge'
+                $invalid.feedback.Reason | Should -Match 'exact admitted artifact base commit'
+                $transportState.Sends | Should -Be 0
+                @(git -C $fixture.Root for-each-ref --format='%(refname)' refs/skalary/feedback) | Should -BeNullOrEmpty
+            }
+            $terminal = Invoke-FactoryLoopLiveFixtureTick $fixture $feedback
+            $terminal.outcome | Should -BeExactly $(if ($Mode -ceq 'passed') { 'ready-for-human-merge' } else { 'terminal-failure' })
+            $terminal.feedback.Status | Should -BeExactly pending
+            @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 | Where-Object Kind -CEQ terminal) | Should -HaveCount 1
+            $transportState.Sends | Should -Be 0
+            $terminal.feedback.Reason | Should -BeExactly 'Authorized feedback read access is unavailable.'
+            $snapshot = @($terminal.feedback.Request.Artifacts | Where-Object Path -CEQ $relativeJournal)[0].Commit
+            $snapshot | Should -Not -Be $fixture.SourceSha
+            $snapshotChanges = @(git -C $fixture.Root diff-tree --no-commit-id --name-only -r "$snapshot^" $snapshot)
+            $snapshotChanges | Should -HaveCount 1
+            $snapshotChanges[0] | Should -BeExactly $relativeJournal
+            @(git -C $fixture.Root ls-tree -r --name-only $snapshot -- unrelated-staged.txt unrelated-unstaged.txt) |
+                Should -BeNullOrEmpty
+            $text = @(git -C $fixture.Root cat-file blob "$snapshot`:$relativeJournal") -join "`n"
+            $saved = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes($text + "`n")))
+            @($saved | Select-Object -Skip 1 | Where-Object { $_.Reason -ceq 'Observed open PR: PR-1.' }) |
+                Should -HaveCount 1
+            @($saved | Select-Object -Skip 1 | Where-Object {
+                    $_.Reason -ceq "Check required-ci: $Mode; provider state: ok."
+                }) | Should -HaveCount 1
+            $text | Should -Not -Match '"payload"|"autoMerge"|"sourceSha"'
+            $transportState.Access = $true
+            $providerBefore = Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw
+            $pending = Invoke-FactoryLoopLiveFixtureTick $fixture $feedback
+            $pending.feedback.Status | Should -BeExactly pending
+            if ($pending.feedback.Contains('Reason')) { $pending.feedback.Reason | Should -BeNullOrEmpty }
+            $transportState.Sends | Should -Be 1
+            $transportState.IntentCommitted | Should -BeTrue
+            $assessed = Invoke-FactoryLoopLiveFixtureTick $fixture $feedback
+            $assessed.feedback.Status | Should -BeExactly assessed
+            $assessed.feedback.Key | Should -BeExactly $transportState.Request.Key
+            $assessed.outcome | Should -BeExactly $terminal.outcome
+            [void](Invoke-FactoryLoopLiveFixtureTick $fixture $feedback)
+            $transportState.Sends | Should -Be 1
+            $journalBefore = Get-Content $journal.Path -Raw
+            $changedFeedback = $feedback.Clone()
+            $changedFeedback.ArtifactRevision = @{
+                owner = (git -C $fixture.Root rev-parse "refs/skalary/feedback/$($assessed.feedback.Key)").Trim()
+            }
+            (Invoke-FactoryLoopLiveFixtureTick $fixture $changedFeedback).feedback.Reason |
+                Should -Match 'snapshot was retargeted'
+            (Get-Content $journal.Path -Raw) | Should -BeExactly $journalBefore
+            Set-Content $journal.Path -Value ($text + "`n") -NoNewline
+            (Invoke-FactoryLoopLiveFixtureTick $fixture $feedback).feedback.Reason |
+                Should -Match 'journal regressed'
+            $transportState.Sends | Should -Be 1
+            Set-Content $journal.Path -Value $journalBefore -NoNewline
+            $otherGrant = [pscustomobject]@{
+                Enabled = $true; ReadOnly = $true; Owner = 'parent'; TerminalOwner = 'factory'
+                Destination = 'authorized-analyzer'; Artifacts = @(
+                    [pscustomobject]@{ Repo = 'owner'; Path = 'plan.md' },
+                    [pscustomobject]@{ Repo = 'owner'; Path = 'assets/coordination-other-run.jsonl' })
+            }
+            $otherJournal = Open-CiCoordinationJournal $set -RunId other-run -WriterId parent -Identity $identity -Feedback $otherGrant
+            $otherBefore = Get-Content $otherJournal.Path -Raw
+            $otherFeedback = $feedback.Clone()
+            $otherFeedback.Journal = $otherJournal
+            $retargeted = Invoke-FactoryLoopLiveFixtureTick $fixture $otherFeedback
+            $retargeted.feedback.Status | Should -BeExactly pending
+            $retargeted.feedback.Reason | Should -Match 'different admitted feedback run'
+            (Get-Content $otherJournal.Path -Raw) | Should -BeExactly $otherBefore
+            $transportState.Sends | Should -Be 1
+            (git -C $fixture.Root rev-parse $fixture.Branch).Trim() | Should -BeExactly $fixture.SourceSha
+            (@(git -C $fixture.Root diff --cached --binary) -join "`n") | Should -BeExactly $indexBefore
+            (Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw) | Should -BeExactly $providerBefore
+            (Read-FactoryLoopProviderFixture $fixture).opens | Should -Be 1
         }
-        $feedback = @{ Journal = $journal; WriterId = 'parent'
-            TerminalRevision = @{ owner = $fixture.SourceSha }; ArtifactRevision = @{ owner = $fixture.SourceSha }
-            CanRead = { $true }; Dispatch = $dispatch; Reconcile = $reconcile }
-        $alias = if ($Mode -ceq 'passed') { @{ PlanReference = 'factory-loop-mvp' } } else { @{} }
-        [void](Start-FactoryLoopLiveFixture $fixture $alias)
-        [void](Invoke-FactoryLoopLiveFixtureTick $fixture $feedback)
-        (Invoke-FactoryLoopLiveFixtureTick $fixture $feedback).outcome | Should -BeExactly 'waiting-for-checks'
-        @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 | Where-Object Kind -CEQ terminal) | Should -HaveCount 0
-        $transportState.Sends | Should -Be 0
-        Set-FactoryLoopProviderScenario $fixture $Mode
-        $terminal = Invoke-FactoryLoopLiveFixtureTick $fixture $feedback
-        $terminal.outcome | Should -BeExactly $(if ($Mode -ceq 'passed') { 'ready-for-human-merge' } else { 'terminal-failure' })
-        $terminal.feedback.Status | Should -BeExactly pending
-        @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 | Where-Object Kind -CEQ terminal) | Should -HaveCount 1
-        $transportState.Sends | Should -Be 0
-        git -C $fixture.Root add -- $relativeJournal
-        git -C $fixture.Root -c user.name=Fixture -c user.email=fixture@example.invalid `
-            commit --quiet -m 'Snapshot observed factory terminal'
-        if ($LASTEXITCODE) { throw 'Unable to commit the terminal snapshot fixture.' }
-        $feedback.ArtifactRevision.owner = (git -C $fixture.Root rev-parse HEAD).Trim()
-        $providerBefore = Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw
-        $pending = Invoke-FactoryLoopLiveFixtureTick $fixture $feedback
-        $pending.feedback.Status | Should -BeExactly pending
-        if ($pending.feedback.Contains('Reason')) { $pending.feedback.Reason | Should -BeNullOrEmpty }
-        $transportState.Sends | Should -Be 1
-        $assessed = Invoke-FactoryLoopLiveFixtureTick $fixture $feedback
-        $assessed.feedback.Status | Should -BeExactly assessed
-        $assessed.feedback.Key | Should -BeExactly $transportState.Request.Key
-        $assessed.outcome | Should -BeExactly $terminal.outcome
-        [void](Invoke-FactoryLoopLiveFixtureTick $fixture $feedback)
-        $transportState.Sends | Should -Be 1
-        (Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw) | Should -BeExactly $providerBefore
-        (Read-FactoryLoopProviderFixture $fixture).opens | Should -Be 1
     }
 
     It 'test:FactoryLoop.Install installs repository and global payloads whose setup assets resolve plugin-relatively' {

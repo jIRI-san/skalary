@@ -88,6 +88,9 @@ work item, plan reference, branch, reviewed source SHA and criteria commit/marke
 compares that whole original request, even after progress; mismatch never resets the checkpoint or
 publishes. Older checkpoints without original-request identity cannot be restarted by guessing.
 Start and tick share the project lock.
+Every new checkpoint requires the actual local feature branch to point at the reviewed SHA.
+An identical-originals restart returns its existing progress without rebinding to a later head.
+Live tick also refuses a checkpoint copied to a different consumer root before any project command.
 
 Use the normal `Start-FactoryLoopChain.ps1` and `Invoke-FactoryLoopTick.ps1` entrypoints. Live tick
 does not use injected runners or dispatch any deployment, repair, merge or closure domain.
@@ -123,7 +126,8 @@ is not automatic recovery.
 the same current `data.pullRequest`, and `data.checks` containing `name`, `pullRequestId`,
 `headSha`, and `status: pending|passed|failed`. Bind the named required check to that exact PR/head;
 aggregated checks without this provenance are insufficient. The local branch must still match too.
-Pending waits; failed/cancelled/unknown or stale identity stops. Passed ends as
+Pending waits; failed/cancelled/unknown or stale identity stops. Passed requires an `ok` envelope;
+a `waiting` envelope with a passed check is conflicting readiness and stops. Authoritative green ends as
 `ready-for-human-merge`, not production-delivered. Terminal ticks never poll/publish again.
 
 ### Factory-owned terminal feedback
@@ -136,21 +140,29 @@ The existing session/trigger facility may pass its in-memory argument set to the
   Journal = $journal
   WriterId = $admittedWriter
   TerminalRevision = $acceptedSourceSet
-  ArtifactRevision = $committedArtifactSnapshots
+  ArtifactRevision = $admittedArtifactBases
 }
 ```
 
 Use the same authorized `CanRead/Dispatch/Reconcile` callbacks, or native
 `BeginDispatch/ReadAccessVerified/Observation` arguments, accepted by Phase 6. No new sender or
 credential setup is introduced. Pending CI emits no terminal event or analysis.
-At readiness/failure tick durably preserves delivery, appends one factory terminal event referencing
-the exact source set, and calls `Invoke-CiTerminalFeedback -CallerStage factory`.
-An older artifact snapshot lacks that observation and leaves feedback pending with a visible reason.
-Explicitly commit only the allowed journal metadata, update ArtifactRevision to that exact snapshot,
-and resume tick. It never commits or publishes for you. The helper validates the snapshot and reserves
-one keyed handoff; uncertain delivery reconciles, never resends. Missing access/receiver keeps
-feedback pending while PR delivery stays unchanged. Live provider/analyzer qualification is separate
-from disposable-command tests.
+The first opted-in tick binds this chain to that admitted journal run/header and exact source set;
+chain and run IDs need not match. A second valid run cannot retarget terminal replay.
+At readiness/failure tick appends bounded, actually observed PR/check facts and one terminal event,
+then calls `Invoke-CiTerminalFeedback -CallerStage factory`. Unsafe fact text uses existing journal
+redaction, never provider payload export.
+
+The native owner creates the terminal journal-only snapshot automatically from the admitted committed
+bases (normally the accepted source set). A private Git index and local `refs/skalary/feedback/<key>`
+retain it without changing the product branch or staging unrelated content. The owner also commits
+dispatch intent before sending and observed admission afterward. No operator Git step or artifact
+pointer update is required. Reuse the admitted bases or returned pinned snapshot; never substitute
+the moving metadata tip. Replay refuses changed snapshots or regressed journal metadata.
+The existing transport must verify access to the returned exact artifact refs; local snapshot creation
+does not grant receiver access or publish a ref. Uncertain delivery reconciles, never resends.
+Missing Git/access/receiver keeps feedback pending with PR delivery unchanged. Live provider/analyzer
+qualification remains separate from disposable-command tests.
 
 Run loopback commands directly with a stable operation ID:
 

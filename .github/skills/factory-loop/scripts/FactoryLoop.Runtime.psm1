@@ -232,13 +232,13 @@ function Initialize-FactoryLoopChainCore {
             }
             return $existing
         }
-        $branchHead = (git -C $root rev-parse $Branch).Trim()
-        if ($LASTEXITCODE -ne 0 -or $branchHead -cne $SourceSha) {
-            throw 'The selected implementation branch no longer points at the reviewed source SHA.'
-        }
         if ([string]$existing.status -cne 'completed') {
             throw "Project already has active factory-loop chain '$($existing.chainId)' at stage '$($existing.stage)'."
         }
+    }
+    $branchHead = @(& git -C $root rev-parse --verify --quiet "refs/heads/$Branch^{commit}" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or ($branchHead -join '') -cne $SourceSha) {
+        throw 'The selected implementation branch no longer points at the reviewed source SHA.'
     }
 
     $checkpoint = [ordered]@{
@@ -470,9 +470,18 @@ function Invoke-FactoryLoopPreMergeTick {
                 [string](Get-FactoryLoopObjectItem $checks 'name') -cne [string]$provider.requiredCheck) {
                 throw 'Required check provenance is missing or stale for the accepted PR head.'
             }
+            $checkStatus = [string](Get-FactoryLoopObjectItem $checks 'status')
+            $Checkpoint.observedCheck = [ordered]@{
+                name = [string]$provider.requiredCheck
+                status = $(if ($checkStatus -cin @('pending', 'passed', 'failed', 'cancelled')) { $checkStatus } else { 'unknown' })
+                envelope = [string]$result.status
+            }
             switch ([string](Get-FactoryLoopObjectItem $checks 'status')) {
                 pending { $Checkpoint.outcome = 'waiting-for-checks' }
                 passed {
+                    if ($result.status -cne 'ok') {
+                        throw 'Required check readiness conflicts with the waiting provider state.'
+                    }
                     $Checkpoint.status = 'completed'
                     $Checkpoint.stage = 'ready-for-human-merge'
                     $Checkpoint.outcome = 'ready-for-human-merge'
@@ -493,7 +502,7 @@ function Invoke-FactoryLoopPreMergeTick {
 
 function Invoke-FactoryLoopTerminalFeedback {
     param([string]$RepoRoot, [object]$Checkpoint, [hashtable]$Feedback)
-    if (-not $Feedback -or $Checkpoint.outcome -cnotin @('ready-for-human-merge', 'terminal-failure')) { return $null }
+    if (-not $Feedback) { return $null }
     $module = Join-Path (Get-FactoryLoopBaselineRoot) 'TerminalFeedback.psm1'
     if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
         throw 'Native factory terminal-feedback helper is missing.'
@@ -501,6 +510,7 @@ function Invoke-FactoryLoopTerminalFeedback {
     Import-Module (Join-Path (Get-FactoryLoopBaselineRoot) 'CoordinationJournal.psm1') -DisableNameChecking
     Import-Module $module -DisableNameChecking
     $journal = $Feedback.Journal
+    [void](Read-CiCoordinationJournal $journal)
     if ($journal.Header.PSObject.Properties.Name -cnotcontains 'Feedback' -or
         -not $journal.Header.Feedback.Enabled) {
         return [pscustomobject]@{ Status = 'opted-out'; DeliveryChanged = $false }
@@ -517,11 +527,41 @@ function Invoke-FactoryLoopTerminalFeedback {
         $Feedback.TerminalRevision[$owner[0].Id] -cne $Checkpoint.expectedSourceSha) {
         throw 'Factory feedback must use the admitted original run, criteria, writer and accepted source.'
     }
+    $binding = [ordered]@{
+        runId = [string]$journal.Header.RunId
+        headerSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+            [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json $journal.Header -Depth 40 -Compress)))).ToLowerInvariant()
+        revisions = @($Feedback.TerminalRevision.Keys | Sort-Object | ForEach-Object {
+            [ordered]@{ repo = $_; commit = $Feedback.TerminalRevision[$_] }
+        })
+    }
+    if ($Checkpoint.Contains('feedbackBinding')) {
+        if ((ConvertTo-Json $Checkpoint.feedbackBinding -Depth 20 -Compress) -cne
+            (ConvertTo-Json $binding -Depth 20 -Compress)) {
+            throw 'Factory chain is already bound to a different admitted feedback run or revision set.'
+        }
+    }
+    else {
+        $Checkpoint.feedbackBinding = $binding
+        Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+    }
+    if ($Checkpoint.outcome -cnotin @('ready-for-human-merge', 'terminal-failure')) { return $null }
     $refs = @($Feedback.TerminalRevision.Keys | Sort-Object | ForEach-Object {
         @{ Kind = 'commit'; Repo = $_; Value = $Feedback.TerminalRevision[$_] }
     })
     $eventKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
         [Text.Encoding]::UTF8.GetBytes($Checkpoint.chainId))).ToLowerInvariant()
+    if ($Checkpoint.pullRequestId) {
+        Add-CiJournalEvent $journal -EventId "factory-$eventKey-pr" -Kind verification -Outcome success `
+            -Reason "Observed open PR: $($Checkpoint.pullRequestId)." -Reference $refs | Out-Null
+    }
+    if ($Checkpoint.Contains('observedCheck')) {
+        $check = $Checkpoint.observedCheck
+        $outcome = if ($check.status -ceq 'passed' -and $check.envelope -ceq 'ok') { 'success' }
+            elseif ($check.status -ceq 'pending') { 'waiting' } else { 'failure' }
+        Add-CiJournalEvent $journal -EventId "factory-$eventKey-check" -Kind verification -Outcome $outcome `
+            -Reason "Check $($check.name): $($check.status); provider state: $($check.envelope)." -Reference $refs | Out-Null
+    }
     Add-CiJournalEvent $journal -EventId "factory-$eventKey" -Kind terminal `
         -Outcome $(if ($Checkpoint.outcome -ceq 'terminal-failure') { 'failure' } else { 'success' }) `
         -Reason "Factory provider terminal: $($Checkpoint.outcome). $($Checkpoint.reason)" -Reference $refs | Out-Null
@@ -872,6 +912,10 @@ function Invoke-FactoryLoopTick {
 
         $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
         if ([string]$checkpoint.provider -ceq 'live') {
+            if (-not $checkpoint.Contains('originalRequest') -or
+                [string]$checkpoint.originalRequest.repoRoot -cne $root) {
+                throw 'Live factory tick must use the original admitted consumer root.'
+            }
             if ($AdapterRunner -or $BeforeDispatch -or $AfterDispatch) {
                 throw 'Live start/tick must use the project-owned command, not an injected provider runner.'
             }

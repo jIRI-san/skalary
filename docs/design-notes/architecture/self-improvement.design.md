@@ -20,16 +20,21 @@ dispatch. Resume retains that grant. `CallerStage` defaults to `implementation`;
 implementation success and failure emit facts but never notify. Only the admitted pre-merge owner
 uses `-CallerStage factory` for readiness or its terminal failure observation.
 Factory start/tick now supplies that observation through its live pre-merge path and accepts the
-existing native feedback argument set. The owner explicitly commits the resulting journal snapshot
-before dispatch; pending CI never invokes advice and pending feedback never republishes a PR.
+existing native feedback argument set and pins one chain to its admitted journal run/header.
+The native owner automatically commits bounded observed PR/check facts in journal-only snapshots,
+then dispatch/admission metadata, through a private index and local keyed Git ref. Product heads,
+unrelated staged content, original request snapshot refs and read authorization stay unchanged.
+No operator Git step is needed; pending CI never invokes advice and pending feedback never republishes a PR.
 Immutable artifact reads use `git cat-file blob`, avoiding Windows `git show` worktree-stat
 path-length failures. Missing ancestry/blob/access/transport returns a named pending reason.
 
 The helper hashes stable run ID plus the ordered full terminal source set. It pins separate artifact
 snapshot commits containing the terminal event, checks physical confinement, Git blobs, bounded sizes,
 secret screening and journal identity before binding the first pending request, and sends refs only.
-Invalid/unavailable local candidates leave no binding, so a corrected snapshot can retry the same
+Invalid/unavailable local candidates leave no request binding, so a corrected snapshot can retry the same
 run/source key. A validated request remains exact through receiver outage and uncertain delivery.
+Factory snapshot refs stay pinned through replay; a changed snapshot or regressed committed journal
+cannot retarget or discard an attempted dispatch.
 Journal metadata records pending,
 dispatch intent and observed admission under that key; no second state store or hosted service.
 Native app tools use prepare, `-BeginDispatch -ReadAccessVerified`, one session message, then

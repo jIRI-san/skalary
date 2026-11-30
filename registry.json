@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-11-30T10:15:43.7146001Z",
+  "generatedAt": "2026-11-30T10:58:46.3289370Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -471,7 +471,7 @@
         },
         {
           "dest": "skills/ci/assets/terminal-feedback.md",
-          "sha256": "24340b9eded7b3d057cb949bf7a4eef4c13d0d22561bd885c38a3136d0a58836",
+          "sha256": "28eb0b7e7a0c91de23cc2ffd8ebcd5f39dca6bb4cabec4acd61646f6934649e1",
           "src": "skills/ci/assets/terminal-feedback.md"
         },
         {
@@ -521,7 +521,7 @@
         },
         {
           "dest": "skills/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "08751e91872f9d587a17cebcf788d02c9a831bafb0c9abe3b78b24db20f07991",
+          "sha256": "e727a6c519172d729cf24999aa752e9f6c65d7648f764603f035bca7d5612c4c",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -548,7 +548,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.162"
+      "version": "1.0.165"
     },
     {
       "author": "jIRI-san",
@@ -872,7 +872,7 @@
       "files": [
         {
           "dest": "skills/factory-loop/SKILL.md",
-          "sha256": "c4b05c2124afff55cc06d0e86f0dfecfa12a81da97d636fb26dd1d91e13ff92e",
+          "sha256": "f93a57b5c2ede5f0ff50d9a22252ec39aa731f5f2e4a39198c09fdef44667331",
           "src": "skills/factory-loop/SKILL.md"
         },
         {
@@ -882,7 +882,7 @@
         },
         {
           "dest": "skills/factory-loop/assets/operator-guide.md",
-          "sha256": "cdaa1c1ecad14d6dfb0c51f0f51535c76f85f04fef18d4ba6e71dc1d6d27895f",
+          "sha256": "360375acd838f1ca0d9283d1c18af824852d946ca8d350716a125bdd499193b0",
           "src": "skills/factory-loop/assets/operator-guide.md"
         },
         {
@@ -917,7 +917,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "08751e91872f9d587a17cebcf788d02c9a831bafb0c9abe3b78b24db20f07991",
+          "sha256": "e727a6c519172d729cf24999aa752e9f6c65d7648f764603f035bca7d5612c4c",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -927,7 +927,7 @@
         },
         {
           "dest": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1",
-          "sha256": "f4e4d3625c2b91b950fbde468c1122201edd8702e5aacd9ffbb2fd707c94c926",
+          "sha256": "c6dbcfa586785b9c091673e0d45fe282830a52e8d3d56801906822831aa4c5d3",
           "src": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1"
         },
         {
@@ -1024,7 +1024,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.15"
+      "version": "0.1.18"
     },
     {
       "author": "jIRI-san",

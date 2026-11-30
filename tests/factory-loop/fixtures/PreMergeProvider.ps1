@@ -59,12 +59,13 @@ else {
     $data.pullRequest = $pr
     $data.checks = @{
         name = $payload.requiredCheck; pullRequestId = $pr.id; headSha = $pr.sourceSha
-        status = if ($scenario.mode -ceq 'pending') { 'pending' }
+        status = if ($scenario.mode -cin @('pending', 'waiting-pending')) { 'pending' }
             elseif ($scenario.mode -ceq 'failed') { 'failed' } else { 'passed' }
     }
     if ($scenario.mode -ceq 'stale-check') { $data.checks.headSha = 'e' * 40 }
     if ($scenario.mode -ceq 'wrong-check') { $data.checks.name = 'unqualified' }
     if ($scenario.mode -ceq 'wrong-pr') { $data.checks.pullRequestId = 'PR-2' }
+    if ($scenario.mode -cin @('waiting-pending', 'waiting-passed')) { $status = 'waiting' }
 }
 $providerId = if ($state.pullRequests.Count) { 'fixture:PR-1' } else { 'fixture:repository' }
 @{

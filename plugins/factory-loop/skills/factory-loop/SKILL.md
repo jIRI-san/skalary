@@ -91,8 +91,9 @@ Same-key starts compare the immutable original request, not later progress. Afte
 publication, a subsequent tick adopts exactly one matching PR or stops without another create.
 Pass the admitted native `-Feedback` argument set from the existing terminal facility to tick.
 Only readiness or terminal failure records the factory observation and invokes the keyed Phase 6
-handoff. Commit the observed journal snapshot explicitly before dispatch; unavailable feedback
-remains pending without altering delivery. See the operator guide for the exact contract.
+handoff. The native owner commits bounded journal-only snapshots and dispatch intent automatically,
+without moving the product head or staging unrelated content. The chain stays bound to one admitted
+journal run; unavailable feedback remains pending without altering delivery. See the operator guide.
 
 Factory repair uses the existing host-mode `/ci` launcher only after ordinary initial admission and
 explicit repair authorization. Pass `-FactoryRepair -FactoryRepairPhase <phase-number>` for one

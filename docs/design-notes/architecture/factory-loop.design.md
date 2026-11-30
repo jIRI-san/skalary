@@ -36,6 +36,8 @@ restart. Unknown or malformed outcomes stop as blocked/inconclusive rather than 
 Start and tick share the consumer lock. Same-key start compares `originalRequest`: consumer root,
 mode/provider/repository/required check, command path/hash, work item, plan, original branch/head and
 criteria commit/marker. Later progress does not replace those fields; old checkpoints cannot invent them.
+Fresh admission verifies the actual local branch/head before any checkpoint write. Identical originals
+retain later progress; live tick rejects a copied checkpoint's changed consumer root before dispatch.
 
 Live mode requires explicit `preMerge` configuration and a confined project-owned PowerShell command.
 Only PR reconcile/open/checks are reachable; the full simulated loopback path remains the default.
@@ -43,7 +45,8 @@ Reconciliation requires authoritative coverage and exactly one original operatio
 or an authoritative absence before the first dispatch. Durable intent precedes that first open.
 Lost responses recover by read-only adoption; a dispatched operation with no recoverable PR stops,
 even if no PR was created. No blind retry or reset. Required checks bind PR provider ID, PR ID,
-current open head and configured check name. Green completes as `ready-for-human-merge`; failures
+current open head and configured check name. Green requires both the passed check and an `ok` envelope;
+waiting-envelope green is a contradiction, not success. Green completes as `ready-for-human-merge`; failures
 terminate without repair, merge, deployment, closing links or work-item closure.
 
 Human merge is required before artifact creation. The artifact is a digest-pinned snapshot derived
@@ -76,11 +79,17 @@ authorized read-only plan/journal snapshots and existing Skalary session. The de
 caller stage suppresses both success and failure. The pre-merge owner observes emitted failure facts
 or readiness, records its terminal observation and uses `-CallerStage factory` for one assessment.
 Uncertain session delivery reconciles the same key and never republishes a PR or changes delivery.
-The public tick accepts the existing native feedback argument set, observes one terminal journal
-event, then uses the bundled Phase 6 helper. The caller explicitly commits that observation and
-supplies the exact artifact snapshot before a send; older snapshots/access failure leave feedback
-pending with delivery unchanged. No feedback at pending CI. Disposable project commands exercise
-actual setup/start/tick; live QZ/analyzer qualification remains a separate planned gate.
+The public tick binds the first admitted journal header/run and complete source set to its chain.
+Chain and run IDs are independent; a second valid journal cannot produce another assessment.
+Terminal metadata records only observed PR identity and named check/outcome, with existing redaction,
+never provider payloads. The bundled native Phase 6 owner derives a journal-only snapshot from the
+admitted committed bases using a private Git index and local keyed ref. It also commits dispatch
+intent before the existing transport and observed admission afterward. Product heads and unrelated
+index content remain untouched; immutable request refs retain the first terminal snapshot.
+No operator Git step, new sender, receiver grant or publication is inferred. Snapshot retargeting
+or journal rollback refuses replay; outages remain pending with delivery unchanged. No feedback at
+pending CI. Disposable project commands exercise actual setup/start/tick and the native owner path;
+live QZ/analyzer qualification remains a separate planned gate.
 Retained loopback/deployment semantics are unchanged.
 
 Evidence is allowlisted metadata bound to the validated merge/artifact and committed in a separate
