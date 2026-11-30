@@ -98,7 +98,7 @@ function Invoke-CiTerminalFeedback {
     })
     if (-not $terminalEvents.Count) { throw 'Feedback requires the observed terminal journal event and exact revision refs.' }
     $result = [pscustomobject]@{ Status = 'pending'; Key = $key; Request = $request
-        DeliveryChanged = $false; Assessment = $null; Attempted = $false; ReadyToSend = $false }
+        DeliveryChanged = $false; Assessment = $null; Attempted = $false; ReadyToSend = $false; Reason = $null }
     $started = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ "$eventId-start")
     $admitted = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ "$eventId-admitted")
     $result.Attempted = $started.Count -gt 0
@@ -107,24 +107,24 @@ function Invoke-CiTerminalFeedback {
         foreach ($revision in $revisions) {
             $repo = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $revision.Repo)[0]
             $null = & git -C $repo.Root merge-base --is-ancestor $revision.Commit $ArtifactRevision[$revision.Repo] 2>$null
-            if ($LASTEXITCODE -ne 0) { return $result }
+            if ($LASTEXITCODE -ne 0) { $result.Reason = 'Terminal source is not in the artifact snapshot ancestry.'; return $result }
         }
         # Check immutable Git blobs and physical confinement; never send their contents.
         foreach ($reference in $references) {
             $path = Join-Path $owner.Root $reference.Path
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $result }
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $result.Reason = 'Authorized artifact is unavailable locally.'; return $result }
             Resolve-ConfinedPlanPath -Context $Journal.Context -Path $path -PathType Leaf | Out-Null
             $type = @(& git -C $owner.Root ls-tree -r --format='%(objectmode) %(objecttype)' `
                 $reference.Commit -- $reference.Path 2>$null)
-            if ($LASTEXITCODE -ne 0) { return $result }
-            if ($type.Count -eq 0) { return $result }
+            if ($LASTEXITCODE -ne 0) { $result.Reason = 'Authorized artifact Git identity is unavailable.'; return $result }
+            if ($type.Count -eq 0) { $result.Reason = 'Authorized artifact is absent from the snapshot.'; return $result }
             if ($type.Count -ne 1 -or ($type -join '') -cnotin @('100644 blob', '100755 blob')) {
                 throw 'Feedback references must be regular Git blobs, never links.'
             }
             $size = @(& git -C $owner.Root cat-file -s "$($reference.Commit):$($reference.Path)" 2>$null)
-            if ($LASTEXITCODE -ne 0 -or [long]($size -join '') -gt 1MB) { return $result }
-            $text = @(& git -C $owner.Root show "$($reference.Commit):$($reference.Path)" 2>$null)
-            if ($LASTEXITCODE -ne 0) { return $result }
+            if ($LASTEXITCODE -ne 0 -or [long]($size -join '') -gt 1MB) { $result.Reason = 'Authorized artifact size is unavailable or exceeds the limit.'; return $result }
+            $text = @(& git -C $owner.Root cat-file blob "$($reference.Commit):$($reference.Path)" 2>$null)
+            if ($LASTEXITCODE -ne 0) { $result.Reason = 'Authorized artifact Git content is unavailable.'; return $result }
             if (@(Find-HighConfidenceSecret ($text -join "`n")).Count) {
                 throw 'Feedback artifact contains sensitive material; handoff refused.'
             }
@@ -163,13 +163,17 @@ function Invoke-CiTerminalFeedback {
             if (-not $ReadAccessVerified) { throw 'Native session dispatch requires observed authorized read access.' }
             $CanRead = { $true }
         }
-        elseif ($null -eq $CanRead -or $null -eq $Dispatch -or $null -eq $Reconcile) { return $result }
+        elseif ($null -eq $CanRead -or $null -eq $Dispatch -or $null -eq $Reconcile) {
+            $result.Reason = 'Authorized feedback transport is unavailable.'; return $result
+        }
         try { $canReadResult = & $CanRead $request }
         catch {
             Write-Warning 'Authorized feedback artifact access is unavailable; feedback remains pending.'
             return $result
         }
-        if ($canReadResult -isnot [bool] -or -not $canReadResult) { return $result }
+        if ($canReadResult -isnot [bool] -or -not $canReadResult) {
+            $result.Reason = 'Authorized feedback read access is unavailable.'; return $result
+        }
         Assert-CiFeedbackCriteria $owner.Root $header
         $reservation = Add-CiJournalEvent $Journal -EventId "$eventId-start" -Kind feedback -Outcome started `
             -Reason 'One keyed session handoff attempted; reconcile before any further action.' -IfNew

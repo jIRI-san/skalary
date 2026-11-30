@@ -11,10 +11,9 @@ works from either the repository plugin directory or Copilot CLI's global plugin
 pass `-RepoRoot` explicitly; setup and run state belong to that consumer, never to the global plugin
 payload.
 
-Install the existing `create-implementation-plan` plugin through the normal plugin manager for idea
-intake. Factory-loop setup explicitly bootstraps the existing CI plan-baseline modules into the
-selected consumer; do not copy dependencies into the global plugin directory or change other
-plugins' path rules. Initial work uses ordinary `/ci`.
+Enable the existing `create-implementation-plan` native plugin for idea intake.
+Factory-loop uses its native CI baseline closure; setup never copies that closure into the consumer
+or changes other plugins' path rules. Initial work uses ordinary `/ci`.
 
 Preview then apply setup using the digest returned by preview. Setup creates only missing paths below
 `.factory-loop/` and `scripts/factory-loop/`, and bootstraps the existing plan-baseline scripts under
@@ -60,10 +59,98 @@ identity. A failed pull-request check must also provide a stable `data.checks.bu
 survives successor heads and PRs; without it, bounded repair is blocked. Never put credential
 values in configuration or adapter output.
 
-The bundled loopback adapter is local-only. To use live commands, set each command path in the
-project-owned configuration and have the command use the operator's existing authenticated CLI or
-credential store. Validate access and write reconciliation with the project owner; Skalary does not
-provide provider-specific setup or credential handling.
+The bundled loopback adapter is local-only. Live mode is **pre-merge only**, with one explicitly
+selected project-owned PowerShell command. The core supplies no live connector or credentials.
+The project owner separately qualifies provider access, permissions and pipeline-trigger exclusions.
+Configuring a path does not grant CLI, SSH, publication or deployment access.
+
+### Pre-merge start and tick
+
+Keep the default `mode: loopback` for the complete simulated lifecycle. For an authorized pre-merge
+run, configure the selected consumer's existing `.factory-loop/factory-loop.json`:
+
+```json
+{
+  "mode": "live",
+  "preMerge": {
+    "providerId": "project-provider",
+    "repositoryId": "owner/repository",
+    "requiredCheck": "required-ci"
+  },
+  "commands": { "adapter": "scripts/factory-loop/ProjectProvider.ps1" }
+}
+```
+
+These are fields within the existing configuration, not a replacement for its required schema and
+intervals. The command must be a regular confined `scripts/factory-loop/*.ps1` file. Start binds its
+path and SHA-256 along with the explicit consumer root, mode, provider/repository/check, original
+work item, plan reference, branch, reviewed source SHA and criteria commit/marker. Reusing a chain ID
+compares that whole original request, even after progress; mismatch never resets the checkpoint or
+publishes. Older checkpoints without original-request identity cannot be restarted by guessing.
+Start and tick share the project lock.
+
+Use the normal `Start-FactoryLoopChain.ps1` and `Invoke-FactoryLoopTick.ps1` entrypoints. Live tick
+does not use injected runners or dispatch any deployment, repair, merge or closure domain.
+It first calls `pull-request/reconcile` using the original `chain:pull-request:open:1` operation ID.
+Payload includes provider, repositoryId, itemId, branch, sourceSha, requiredCheck, criteriaBaselineCommit,
+criteriaMarker and explicit `preMergeOnly: true`, `autoMerge: false`, `closeWorkItem: false`.
+No closing links may be added to the PR. The adapter must query that operation's remote identity
+and branch/head with complete coverage before responding:
+
+```json
+{
+  "authoritative": true,
+  "pullRequests": [{
+    "id": "PR-1", "status": "open", "provider": "project-provider",
+    "repositoryId": "owner/repository", "branch": "feature/fix",
+    "sourceSha": "<full reviewed SHA>", "operationId": "chain:pull-request:open:1",
+    "autoMerge": false
+  }]
+}
+```
+
+This is the response envelope's `data`. An authoritative empty array with `status: not-found`
+permits the **first** `open`; its response carries the same identity as `data.pullRequest`.
+The envelope's nonempty `providerId` identifies that PR and must remain identical for checks.
+One matching reconciliation adopts the PR without a create; multiple or conflicting identities,
+incomplete query coverage and missing access stop. Persisted dispatch intent precedes `open`.
+Lost or malformed responses leave an inconclusive checkpoint; next tick reconciles.
+If that dispatched operation has no recoverable PR, it stops rather than retrying even when a
+crash happened before creation. Operator investigation is required; editing/resetting the checkpoint
+is not automatic recovery.
+
+`checks` carries the original payload plus pullRequestId. Return authoritative coverage,
+the same current `data.pullRequest`, and `data.checks` containing `name`, `pullRequestId`,
+`headSha`, and `status: pending|passed|failed`. Bind the named required check to that exact PR/head;
+aggregated checks without this provenance are insufficient. The local branch must still match too.
+Pending waits; failed/cancelled/unknown or stale identity stops. Passed ends as
+`ready-for-human-merge`, not production-delivered. Terminal ticks never poll/publish again.
+
+### Factory-owned terminal feedback
+
+The admitted native journal and read-only feedback grant remain the original run authority.
+The existing session/trigger facility may pass its in-memory argument set to the public tick:
+
+```powershell
+<factory-root>/scripts/Invoke-FactoryLoopTick.ps1 -RepoRoot <consumer> -Feedback @{
+  Journal = $journal
+  WriterId = $admittedWriter
+  TerminalRevision = $acceptedSourceSet
+  ArtifactRevision = $committedArtifactSnapshots
+}
+```
+
+Use the same authorized `CanRead/Dispatch/Reconcile` callbacks, or native
+`BeginDispatch/ReadAccessVerified/Observation` arguments, accepted by Phase 6. No new sender or
+credential setup is introduced. Pending CI emits no terminal event or analysis.
+At readiness/failure tick durably preserves delivery, appends one factory terminal event referencing
+the exact source set, and calls `Invoke-CiTerminalFeedback -CallerStage factory`.
+An older artifact snapshot lacks that observation and leaves feedback pending with a visible reason.
+Explicitly commit only the allowed journal metadata, update ArtifactRevision to that exact snapshot,
+and resume tick. It never commits or publishes for you. The helper validates the snapshot and reserves
+one keyed handoff; uncertain delivery reconciles, never resends. Missing access/receiver keeps
+feedback pending while PR delivery stays unchanged. Live provider/analyzer qualification is separate
+from disposable-command tests.
 
 Run loopback commands directly with a stable operation ID:
 

@@ -6,6 +6,7 @@
   "evidenceBranch": "factory-loop-evidence",
   "evidenceBranchDeploymentExcluded": false,
   "mode": "loopback",
+  "preMerge": null,
   "allowance": null,
   "authorization": {
     "repairEnabled": false,

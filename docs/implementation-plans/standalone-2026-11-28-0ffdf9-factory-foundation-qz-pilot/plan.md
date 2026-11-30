@@ -110,7 +110,7 @@
 
 ## Phase 7: Connect a real pre-merge provider without opening the deployment path
 
-- [ ] 7.1 Wire project-owned PR dispatch through start and tick (REQ-11, RISK-6) [after: 4.1] `L`
+- [x] 7.1 Wire project-owned PR dispatch through start and tick (REQ-11, RISK-6) [after: 4.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** live opt-in for one PR publisher/check reader with a distinct ready-for-human-merge terminal handoff; the default and full simulated path remain loopback.

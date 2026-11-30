@@ -11,6 +11,9 @@ context: fork
 Bind `<factory-root>` to this loaded native skill's base. Execute its `scripts` directly; the
 baseline closure stays in the plugin's native sibling `../ci/scripts`, never in consumer copies.
 Enable the declared autopilot companion set from the admitted publisher/revision for repair launch.
+Bundled terminal helper inventory: `.github/skills/ci/scripts/TerminalFeedback.psm1`.
+Runtime binding remains native `../ci/scripts` or the retained plugin-owned dependency closure,
+never the consumer copy.
 
 Use the [operator guide](./assets/operator-guide.md) for setup, live adapter contracts, scheduler
 examples, recovery, and safety limits. When `/cip` creates a plan for this loop, use the
@@ -80,6 +83,16 @@ The chain start re-runs `Test-PlanCriteriaBaseline` from the native plugin's bun
 waiting. Invoke it again from a personal scheduler or after restart. One active chain per project is
 allowed; a missing, malformed, changed-head, or unidentifiable adapter result pauses the chain
 instead of guessing or retrying a write.
+
+Default mode remains the full simulated loopback lifecycle. Explicit `mode: live` and a project-owned
+`preMerge` provider/check configuration enable only PR reconciliation/publication and head-bound checks.
+Green ends at `ready-for-human-merge`; no repair, merge, deployment or item closure follows.
+Same-key starts compare the immutable original request, not later progress. After uncertain
+publication, a subsequent tick adopts exactly one matching PR or stops without another create.
+Pass the admitted native `-Feedback` argument set from the existing terminal facility to tick.
+Only readiness or terminal failure records the factory observation and invokes the keyed Phase 6
+handoff. Commit the observed journal snapshot explicitly before dispatch; unavailable feedback
+remains pending without altering delivery. See the operator guide for the exact contract.
 
 Factory repair uses the existing host-mode `/ci` launcher only after ordinary initial admission and
 explicit repair authorization. Pass `-FactoryRepair -FactoryRepairPhase <phase-number>` for one

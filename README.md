@@ -89,11 +89,11 @@ Generated from `registry.json` by `scripts/skalary/Build-Registry.ps1`.
 | `architecture-notes` | 1.0.13 | partial | — | 13 | Architecture notes toolkit — skill-first authoring of interface-level architectural contracts and ADRs, with a parallel docs/architecture-notes tier. /can and /uan are thin prompt wrappers over the skill. |
 | `autopilot` | 1.3.52 | partial | code-review, create-implementation-plan | 45 | Self-contained direct-workflow autonomous plan executor. |
 | `code-review` | 1.0.93 | stable | — | 9 | Risk-selected code review with direct advisory Markdown. |
-| `continue-implementation` | 1.0.160 | stable | autopilot, code-review, create-implementation-plan | 18 | Direct plan implementation workflow with Git criteria protection. |
+| `continue-implementation` | 1.0.162 | stable | autopilot, code-review, create-implementation-plan | 18 | Direct plan implementation workflow with Git criteria protection. |
 | `create-implementation-plan` | 1.0.123 | stable | design-review | 28 | Direct implementation and epic plan creation. |
 | `design-notes` | 1.1.6 | stable | — | 7 | Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it. |
 | `design-review` | 1.0.96 | stable | — | 8 | Risk-selected design review with direct advisory Markdown. |
-| `factory-loop` | 0.1.11 | partial | autopilot | 18 | Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates. |
+| `factory-loop` | 0.1.15 | partial | autopilot | 23 | Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates. |
 | `plugin-manager` | 1.0.31 | stable | — | 15 | Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts. |
 | `process-pr-comments` | 1.0.4 | stable | — | 2 | Process PR comments skill for classifying, fixing, and replying to review feedback. |
 | `repository-maintenance` | 1.0.12 | stable | — | 13 | Operator-controlled repository survey, drift, dead-code, and improvement proposals. |

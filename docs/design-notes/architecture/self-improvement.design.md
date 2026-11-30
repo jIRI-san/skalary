@@ -19,6 +19,11 @@ authorized Skalary session, terminal owner and exact read-only owner plan/journa
 dispatch. Resume retains that grant. `CallerStage` defaults to `implementation`; factory-managed
 implementation success and failure emit facts but never notify. Only the admitted pre-merge owner
 uses `-CallerStage factory` for readiness or its terminal failure observation.
+Factory start/tick now supplies that observation through its live pre-merge path and accepts the
+existing native feedback argument set. The owner explicitly commits the resulting journal snapshot
+before dispatch; pending CI never invokes advice and pending feedback never republishes a PR.
+Immutable artifact reads use `git cat-file blob`, avoiding Windows `git show` worktree-stat
+path-length failures. Missing ancestry/blob/access/transport returns a named pending reason.
 
 The helper hashes stable run ID plus the ordered full terminal source set. It pins separate artifact
 snapshot commits containing the terminal event, checks physical confinement, Git blobs, bounded sizes,

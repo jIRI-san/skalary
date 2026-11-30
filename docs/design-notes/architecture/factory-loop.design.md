@@ -33,6 +33,19 @@ scheduler invokes it at the configured interval. A lock enforces one active chai
 
 Every mutation persists a stable operation ID before dispatch and reconciles that same ID after a
 restart. Unknown or malformed outcomes stop as blocked/inconclusive rather than retrying blindly.
+Start and tick share the consumer lock. Same-key start compares `originalRequest`: consumer root,
+mode/provider/repository/required check, command path/hash, work item, plan, original branch/head and
+criteria commit/marker. Later progress does not replace those fields; old checkpoints cannot invent them.
+
+Live mode requires explicit `preMerge` configuration and a confined project-owned PowerShell command.
+Only PR reconcile/open/checks are reachable; the full simulated loopback path remains the default.
+Reconciliation requires authoritative coverage and exactly one original operation/branch/head identity,
+or an authoritative absence before the first dispatch. Durable intent precedes that first open.
+Lost responses recover by read-only adoption; a dispatched operation with no recoverable PR stops,
+even if no PR was created. No blind retry or reset. Required checks bind PR provider ID, PR ID,
+current open head and configured check name. Green completes as `ready-for-human-merge`; failures
+terminate without repair, merge, deployment, closing links or work-item closure.
+
 Human merge is required before artifact creation. The artifact is a digest-pinned snapshot derived
 from the actual merge commit; deployment, acceptance, telemetry, approval, and evidence all refer
 to that same digest.
@@ -63,8 +76,12 @@ authorized read-only plan/journal snapshots and existing Skalary session. The de
 caller stage suppresses both success and failure. The pre-merge owner observes emitted failure facts
 or readiness, records its terminal observation and uses `-CallerStage factory` for one assessment.
 Uncertain session delivery reconciles the same key and never republishes a PR or changes delivery.
-This advisory machinery is fixture-tested; live start/tick provider integration and QZ/analyzer
-qualification remain separate planned gates. Retained loopback/deployment semantics are unchanged.
+The public tick accepts the existing native feedback argument set, observes one terminal journal
+event, then uses the bundled Phase 6 helper. The caller explicitly commits that observation and
+supplies the exact artifact snapshot before a send; older snapshots/access failure leave feedback
+pending with delivery unchanged. No feedback at pending CI. Disposable project commands exercise
+actual setup/start/tick; live QZ/analyzer qualification remains a separate planned gate.
+Retained loopback/deployment semantics are unchanged.
 
 Evidence is allowlisted metadata bound to the validated merge/artifact and committed in a separate
 worktree/branch. It excludes raw logs and customer payloads and runs the existing repository
@@ -78,7 +95,11 @@ close operation have separate replay checkpoints.
 ## Tests
 
 `tests/factory-loop/FactoryLoop.Tests.ps1` exercises the real local Git demo and code-level
-acceptance with injected clocks and simulated provider boundaries. Installed global and repository
+acceptance with injected clocks and simulated provider boundaries. Pre-merge cases copy
+`fixtures/PreMergeProvider.ps1` into a disposable consumer and use public setup/start/tick, not an
+injected live runner. Lost before/after responses, original-identity mismatch, changed heads,
+stale/wrong checks, missing access, ambiguous adoption and terminal feedback replay remain offline.
+Installed global and repository
 layouts must remain confined to the explicit consumer; global project actions never mutate the
 plugin payload. Waza cases are optional, describe-only, and not part of deterministic acceptance.
 
@@ -88,3 +109,6 @@ The MVP accepts project-owned scripts and a personal scheduler instead of adding
 connectors or a hosted orchestrator. This keeps credentials, permissions, and scheduling within
 the consumer's existing controls, at the cost of requiring the operator to author and validate each
 live adapter.
+Pre-merge command execution shares the trusted operator's process and credentials, not an isolation
+boundary. The project owner must qualify the command's actual privileges and downstream trigger
+exclusions before any live use; the runtime's narrow dispatch is not a sandbox or permission grant.

@@ -18,6 +18,11 @@ applies_to:
   live provider integrations, hosted Skalary service, database, or agent swarm.
 - A mutation has a durable operation ID before dispatch. Restart reconciliation must recover the
   same provider identity or stop visibly as inconclusive.
+- Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
+  Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
+  progress never resets that identity. An uncertain create is reconciled, never blindly repeated.
+  The configured required check identifies that exact open PR/head. Green is terminal readiness
+  for human merge, with no deployment, repair, auto-merge, closing links or item closure.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production

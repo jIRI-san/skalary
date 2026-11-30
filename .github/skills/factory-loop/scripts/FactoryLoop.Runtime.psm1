@@ -58,11 +58,11 @@ function Get-FactoryLoopObjectItem {
     )
 
     if ($Value -is [System.Collections.IDictionary]) {
-        if ($Value.Contains($Name)) { return $Value[$Name] }
+        if ($Value.Contains($Name)) { return ,$Value[$Name] }
         return $null
     }
     if ($null -ne $Value -and $null -ne $Value.PSObject.Properties[$Name]) {
-        return $Value.PSObject.Properties[$Name].Value
+        return ,$Value.PSObject.Properties[$Name].Value
     }
     return $null
 }
@@ -182,7 +182,7 @@ function Read-FactoryLoopConfiguration {
     return $config
 }
 
-function Initialize-FactoryLoopChain {
+function Initialize-FactoryLoopChainCore {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
@@ -207,22 +207,34 @@ function Initialize-FactoryLoopChain {
     }
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
     $config = Read-FactoryLoopConfiguration -RepoRoot $root
-    if ([string]$config.mode -cne 'loopback') {
-        throw 'Live adapter dispatch is not available yet; select loopback mode for the MVP demo.'
-    }
     $criteria = Get-FactoryLoopCriteriaBaseline -RepoRoot $root -PlanReference $PlanReference
-    $branchHead = (git -C $root rev-parse $Branch).Trim()
-    if ($LASTEXITCODE -ne 0 -or $branchHead -cne $SourceSha) {
-        throw 'The selected implementation branch no longer points at the reviewed source SHA.'
+    $provider = Get-FactoryLoopPreMergeProvider -RepoRoot $root -Configuration $config
+    $request = [ordered]@{
+        repoRoot = $root
+        mode = [string]$config.mode
+        provider = $provider
+        workItemId = $WorkItemId
+        planReference = $PlanReference
+        branch = $Branch
+        sourceSha = $SourceSha
+        criteriaBaselineCommit = [string]$criteria.BaselineCommit
+        criteriaMarker = [string]$criteria.Marker
     }
 
     $path = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/checkpoint.json'
     if (Test-Path -LiteralPath $path -PathType Leaf) {
         $existing = Read-FactoryLoopCheckpoint -RepoRoot $root
-        if ([string]$existing.chainId -ceq $ChainId -and
-            [string]$existing.workItemId -ceq $WorkItemId -and
-            [string]$existing.planReference -ceq $PlanReference) {
+        if ([string]$existing.chainId -ceq $ChainId) {
+            if (-not $existing.Contains('originalRequest') -or
+                (ConvertTo-Json $existing.originalRequest -Depth 12 -Compress) -cne
+                (ConvertTo-Json $request -Depth 12 -Compress)) {
+                throw 'Chain ID was reused with a changed original request; no reset or publication is allowed.'
+            }
             return $existing
+        }
+        $branchHead = (git -C $root rev-parse $Branch).Trim()
+        if ($LASTEXITCODE -ne 0 -or $branchHead -cne $SourceSha) {
+            throw 'The selected implementation branch no longer points at the reviewed source SHA.'
         }
         if ([string]$existing.status -cne 'completed') {
             throw "Project already has active factory-loop chain '$($existing.chainId)' at stage '$($existing.stage)'."
@@ -232,13 +244,14 @@ function Initialize-FactoryLoopChain {
     $checkpoint = [ordered]@{
         schemaVersion = 1
         revision = 0
-        provider = 'loopback'
-        simulated = $true
+        provider = [string]$config.mode
+        simulated = [string]$config.mode -ceq 'loopback'
+        originalRequest = $request
         chainId = $ChainId
         status = 'active'
         stage = 'create-pr'
         workItemId = $WorkItemId
-        planReference = $PlanReference
+        planReference = [string]$criteria.PlanId
         criteriaBaselineCommit = [string]$criteria.BaselineCommit
         criteriaMarker = [string]$criteria.Marker
         branch = $Branch
@@ -283,6 +296,239 @@ function Initialize-FactoryLoopChain {
     }
     Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
     return $checkpoint
+}
+
+function Initialize-FactoryLoopChain {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][string]$ChainId,
+        [Parameter(Mandatory)][string]$WorkItemId,
+        [Parameter(Mandatory)][string]$PlanReference,
+        [Parameter(Mandatory)][string]$Branch,
+        [Parameter(Mandatory)][string]$SourceSha,
+        [scriptblock]$Clock = { [datetime]::UtcNow }
+    )
+    $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath '.factory-loop/loop.lock'
+    [void](New-Item -ItemType Directory -Path (Split-Path -Parent $lockPath) -Force)
+    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+    try { Initialize-FactoryLoopChainCore @PSBoundParameters }
+    finally { $lock.Dispose() }
+}
+
+function Get-FactoryLoopPreMergeProvider {
+    param([string]$RepoRoot, [System.Collections.IDictionary]$Configuration)
+    if ([string]$Configuration.mode -ceq 'loopback') { return $null }
+    $provider = Get-FactoryLoopObjectItem $Configuration 'preMerge'
+    if ($provider -isnot [System.Collections.IDictionary] -or
+        @('providerId', 'repositoryId', 'requiredCheck' | Where-Object {
+            [string]::IsNullOrWhiteSpace([string](Get-FactoryLoopObjectItem $provider $_))
+        }).Count -or
+        [string]$provider.providerId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' -or
+        [string]$provider.repositoryId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}$' -or
+        [string]$provider.requiredCheck -match '[\r\n]' -or
+        ([string]$provider.requiredCheck).Length -gt 200) {
+        throw 'Live mode requires an explicit preMerge providerId, repositoryId and requiredCheck.'
+    }
+    $command = [string](Get-FactoryLoopObjectItem $Configuration.commands 'adapter')
+    if (-not $command.Replace('\', '/').StartsWith('scripts/factory-loop/', [StringComparison]::Ordinal) -or
+        -not $command.EndsWith('.ps1', [StringComparison]::Ordinal)) {
+        throw 'Live adapter must be a project-owned scripts/factory-loop/*.ps1 command.'
+    }
+    $path = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath $command
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Project-owned live adapter is missing.' }
+    return [ordered]@{
+        providerId = [string]$provider.providerId
+        repositoryId = [string]$provider.repositoryId
+        requiredCheck = [string]$provider.requiredCheck
+        command = $command.Replace('\', '/')
+        commandSha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+}
+
+function Invoke-FactoryLoopProjectCommand {
+    param([string]$RepoRoot, [object]$Provider, [string]$Action, [string]$OperationId, [hashtable]$Payload)
+    if ($Action -cnotin @('reconcile', 'open', 'checks')) { throw 'Live dispatch is pre-merge pull-request only.' }
+    $command = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath $Provider.command
+    $arguments = @{
+        Domain = 'pull-request'; Action = $Action; OperationId = $OperationId
+        PayloadJson = ConvertTo-Json $Payload -Depth 20 -Compress
+    }
+    $output = @(& $command @arguments)
+    if ($output.Count -ne 1 -or $output[0] -isnot [string]) {
+        throw 'Project-owned adapter must emit exactly one JSON string.'
+    }
+    ConvertFrom-FactoryLoopAdapterResult -Result $output[0] -Domain pull-request `
+        -Action $Action -OperationId $OperationId
+}
+
+function Assert-FactoryLoopPreMergePullRequest {
+    param([object]$PullRequest, [object]$Provider, [object]$Checkpoint, [string]$OperationId)
+    foreach ($name in @('id', 'status', 'provider', 'repositoryId', 'branch', 'sourceSha', 'operationId', 'autoMerge')) {
+        if ($null -eq (Get-FactoryLoopObjectItem $PullRequest $name)) {
+            throw "Pull-request identity is missing '$name'."
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$PullRequest.id) -or
+        [string]$PullRequest.status -cne 'open' -or
+        [string]$PullRequest.provider -cne [string]$Provider.providerId -or
+        [string]$PullRequest.repositoryId -cne [string]$Provider.repositoryId -or
+        [string]$PullRequest.branch -cne [string]$Checkpoint.branch -or
+        [string]$PullRequest.sourceSha -cne [string]$Checkpoint.expectedSourceSha -or
+        [string]$PullRequest.operationId -cne $OperationId -or
+        $PullRequest.autoMerge -isnot [bool] -or $PullRequest.autoMerge) {
+        throw 'Pull-request original identity, open head or disabled auto-merge could not be established.'
+    }
+}
+
+function Invoke-FactoryLoopPreMergeTick {
+    param([string]$RepoRoot, [System.Collections.IDictionary]$Checkpoint, [scriptblock]$Clock)
+    $operationId = "$($Checkpoint.chainId):pull-request:open:1"
+    try {
+        $configuration = Read-FactoryLoopConfiguration -RepoRoot $RepoRoot
+        $provider = Get-FactoryLoopPreMergeProvider -RepoRoot $RepoRoot -Configuration $configuration
+        if ($configuration.mode -cne 'live' -or
+            (ConvertTo-Json $provider -Compress) -cne
+            (ConvertTo-Json $Checkpoint.originalRequest.provider -Compress)) {
+            throw 'Original live provider command or configuration changed.'
+        }
+        if (-not (Test-FactoryLoopCriteriaBaselineUnchanged -RepoRoot $RepoRoot -Checkpoint $Checkpoint)) {
+            throw 'Confirmed criteria baseline changed.'
+        }
+        $head = @(& git -C $RepoRoot rev-parse ([string]$Checkpoint.branch) 2>$null)
+        if ($LASTEXITCODE -ne 0 -or ($head -join '') -cne [string]$Checkpoint.expectedSourceSha) {
+            throw 'Reviewed implementation branch head changed.'
+        }
+        $payload = @{
+            provider = [string]$provider.providerId; repositoryId = [string]$provider.repositoryId
+            itemId = [string]$Checkpoint.workItemId; branch = [string]$Checkpoint.branch
+            sourceSha = [string]$Checkpoint.expectedSourceSha; requiredCheck = [string]$provider.requiredCheck
+            criteriaBaselineCommit = [string]$Checkpoint.criteriaBaselineCommit
+            criteriaMarker = [string]$Checkpoint.criteriaMarker
+            preMergeOnly = $true; autoMerge = $false; closeWorkItem = $false
+        }
+        if ([string]$Checkpoint.stage -ceq 'create-pr') {
+            $result = Invoke-FactoryLoopProjectCommand $RepoRoot $provider reconcile $operationId $payload
+            $matches = Get-FactoryLoopAdapterDataItem $result 'pullRequests'
+            $authoritative = Get-FactoryLoopAdapterDataItem $result 'authoritative'
+            if ($result.status -cnotin @('ok', 'not-found') -or
+                $authoritative -isnot [bool] -or -not $authoritative -or
+                $matches -isnot [array] -or @($matches).Count -gt 1) {
+                throw 'PR reconciliation is ambiguous or lacks authoritative access.'
+            }
+            if (@($matches).Count -eq 0) {
+                if ($result.status -cne 'not-found') {
+                    throw 'PR reconciliation did not establish authoritative absence.'
+                }
+                if ($null -ne $Checkpoint.pendingOperation) {
+                    throw 'Prior PR dispatch has no recoverable identity; refusing to retry an uncertain create.'
+                }
+                $Checkpoint.pendingOperation = [ordered]@{
+                    domain = 'pull-request'; action = 'open'; operationId = $operationId; payload = $payload
+                }
+                Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+                try {
+                    $result = Invoke-FactoryLoopProjectCommand $RepoRoot $provider open $operationId $payload
+                }
+                catch {
+                    Write-Warning "PR dispatch outcome is uncertain; next tick reconciles without another create. $($_.Exception.Message)"
+                    $Checkpoint.outcome = 'inconclusive'
+                    $Checkpoint.reason = 'pull-request-dispatch-uncertain'
+                    Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+                    return
+                }
+                if ($result.status -cne 'ok') { throw 'PR publication did not return a reconciled identity.' }
+                $pr = Get-FactoryLoopAdapterDataItem $result 'pullRequest'
+            }
+            else {
+                if ($result.status -cne 'ok') { throw 'PR reconciliation returned conflicting status and identity.' }
+                $pr = @($matches)[0]
+            }
+            Assert-FactoryLoopPreMergePullRequest $pr $provider $Checkpoint $operationId
+            $Checkpoint.pullRequestId = [string]$pr.id
+            $Checkpoint.pullRequestProviderId = [string]$result.providerId
+            $Checkpoint.pendingOperation = $null
+            $Checkpoint.stage = 'awaiting-checks'
+            $Checkpoint.outcome = 'waiting-for-checks'
+        }
+        elseif ([string]$Checkpoint.stage -ceq 'awaiting-checks') {
+            $payload.pullRequestId = [string]$Checkpoint.pullRequestId
+            $checkOperation = "$($Checkpoint.chainId):pull-request:checks:$($Checkpoint.pollCount)"
+            $result = Invoke-FactoryLoopProjectCommand $RepoRoot $provider checks $checkOperation $payload
+            $authoritative = Get-FactoryLoopAdapterDataItem $result 'authoritative'
+            if ($result.status -cnotin @('ok', 'waiting') -or
+                $result.providerId -cne [string]$Checkpoint.pullRequestProviderId -or
+                $authoritative -isnot [bool] -or -not $authoritative) {
+                throw 'Required check access or PR provider identity could not be established.'
+            }
+            $pr = Get-FactoryLoopAdapterDataItem $result 'pullRequest'
+            Assert-FactoryLoopPreMergePullRequest $pr $provider $Checkpoint $operationId
+            $checks = Get-FactoryLoopAdapterDataItem $result 'checks'
+            if ([string]$pr.id -cne [string]$Checkpoint.pullRequestId -or
+                [string](Get-FactoryLoopObjectItem $checks 'pullRequestId') -cne [string]$Checkpoint.pullRequestId -or
+                [string](Get-FactoryLoopObjectItem $checks 'headSha') -cne [string]$Checkpoint.expectedSourceSha -or
+                [string](Get-FactoryLoopObjectItem $checks 'name') -cne [string]$provider.requiredCheck) {
+                throw 'Required check provenance is missing or stale for the accepted PR head.'
+            }
+            switch ([string](Get-FactoryLoopObjectItem $checks 'status')) {
+                pending { $Checkpoint.outcome = 'waiting-for-checks' }
+                passed {
+                    $Checkpoint.status = 'completed'
+                    $Checkpoint.stage = 'ready-for-human-merge'
+                    $Checkpoint.outcome = 'ready-for-human-merge'
+                    $Checkpoint.reason = $null
+                }
+                default { throw 'Required check failed, was cancelled or has unknown status.' }
+            }
+        }
+        else { throw 'Live provider cannot enter merge, deployment, repair or closure stages.' }
+    }
+    catch {
+        Set-FactoryLoopBlocked -Checkpoint $Checkpoint -Reason $_.Exception.Message -Clock $Clock
+        $Checkpoint.outcome = 'terminal-failure'
+    }
+    $Checkpoint.updatedAtUtc = ([datetime](& $Clock)).ToUniversalTime().ToString('o')
+    Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+}
+
+function Invoke-FactoryLoopTerminalFeedback {
+    param([string]$RepoRoot, [object]$Checkpoint, [hashtable]$Feedback)
+    if (-not $Feedback -or $Checkpoint.outcome -cnotin @('ready-for-human-merge', 'terminal-failure')) { return $null }
+    $module = Join-Path (Get-FactoryLoopBaselineRoot) 'TerminalFeedback.psm1'
+    if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
+        throw 'Native factory terminal-feedback helper is missing.'
+    }
+    Import-Module (Join-Path (Get-FactoryLoopBaselineRoot) 'CoordinationJournal.psm1') -DisableNameChecking
+    Import-Module $module -DisableNameChecking
+    $journal = $Feedback.Journal
+    if ($journal.Header.PSObject.Properties.Name -cnotcontains 'Feedback' -or
+        -not $journal.Header.Feedback.Enabled) {
+        return [pscustomobject]@{ Status = 'opted-out'; DeliveryChanged = $false }
+    }
+    $criteria = Get-FactoryLoopCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $Checkpoint.planReference
+    $owner = @($journal.RevisionSet.Repositories | Where-Object { $_.Root -eq $RepoRoot })
+    if ($owner.Count -ne 1 -or $journal.Header.PlanId -cne $Checkpoint.planReference -or
+        $criteria.BaselineCommit -cne $Checkpoint.criteriaBaselineCommit -or
+        $criteria.Marker -cne $Checkpoint.criteriaMarker -or
+        $journal.Header.CriteriaCommit -cne $Checkpoint.criteriaBaselineCommit -or
+        $journal.Header.Marker -cne $Checkpoint.criteriaMarker -or
+        $Feedback.WriterId -cne $journal.Header.WriterId -or
+        $journal.Header.Feedback.TerminalOwner -cne 'factory' -or
+        $Feedback.TerminalRevision[$owner[0].Id] -cne $Checkpoint.expectedSourceSha) {
+        throw 'Factory feedback must use the admitted original run, criteria, writer and accepted source.'
+    }
+    $refs = @($Feedback.TerminalRevision.Keys | Sort-Object | ForEach-Object {
+        @{ Kind = 'commit'; Repo = $_; Value = $Feedback.TerminalRevision[$_] }
+    })
+    $eventKey = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+        [Text.Encoding]::UTF8.GetBytes($Checkpoint.chainId))).ToLowerInvariant()
+    Add-CiJournalEvent $journal -EventId "factory-$eventKey" -Kind terminal `
+        -Outcome $(if ($Checkpoint.outcome -ceq 'terminal-failure') { 'failure' } else { 'success' }) `
+        -Reason "Factory provider terminal: $($Checkpoint.outcome). $($Checkpoint.reason)" -Reference $refs | Out-Null
+    $arguments = $Feedback.Clone()
+    $arguments.Terminal = [string]$Checkpoint.outcome
+    $arguments.CallerStage = 'factory'
+    Invoke-CiTerminalFeedback @arguments
 }
 
 function Invoke-FactoryLoopRecordedMutation {
@@ -597,7 +843,8 @@ function Invoke-FactoryLoopTick {
         [scriptblock]$Clock = { [datetime]::UtcNow },
         [scriptblock]$AdapterRunner,
         [scriptblock]$BeforeDispatch,
-        [scriptblock]$AfterDispatch
+        [scriptblock]$AfterDispatch,
+        [hashtable]$Feedback
     )
 
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
@@ -624,6 +871,27 @@ function Invoke-FactoryLoopTick {
         $lockStream.Flush($true)
 
         $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+        if ([string]$checkpoint.provider -ceq 'live') {
+            if ($AdapterRunner -or $BeforeDispatch -or $AfterDispatch) {
+                throw 'Live start/tick must use the project-owned command, not an injected provider runner.'
+            }
+            if ([string]$checkpoint.status -cnotin @('completed', 'blocked')) {
+                $checkpoint.pollCount = [int]$checkpoint.pollCount + 1
+                Invoke-FactoryLoopPreMergeTick -RepoRoot $root -Checkpoint $checkpoint -Clock $Clock
+            }
+            $advice = $null
+            try { $advice = Invoke-FactoryLoopTerminalFeedback $root $checkpoint $Feedback }
+            catch {
+                Write-Warning "Factory delivery is unchanged; feedback remains pending. $($_.Exception.Message)"
+                $advice = [pscustomobject]@{ Status = 'pending'; Reason = $_.Exception.Message }
+            }
+            return [pscustomobject]@{
+                outcome = [string]$checkpoint.outcome; status = [string]$checkpoint.status
+                stage = [string]$checkpoint.stage; reason = [string]$checkpoint.reason
+                pullRequestId = [string]$checkpoint.pullRequestId; simulated = $false
+                feedback = $advice; aiCalls = 0
+            }
+        }
         if ([string]$checkpoint.status -ceq 'completed') {
             return [pscustomobject]@{ outcome = 'completed'; status = 'completed'; stage = [string]$checkpoint.stage; aiCalls = 0 }
         }
