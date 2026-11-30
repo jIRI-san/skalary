@@ -354,7 +354,8 @@ Describe 'factory-loop plugin' {
     It 'test:FactoryLoop.LiveOriginalIdentity refuses changed <Field> under the same chain key without resetting progress or publishing' -ForEach @(
         @{ Field = 'workItemId' }, @{ Field = 'planReference' }, @{ Field = 'branch' }, @{ Field = 'sourceSha' },
         @{ Field = 'providerId' }, @{ Field = 'repositoryId' }, @{ Field = 'requiredCheck' },
-        @{ Field = 'command' }, @{ Field = 'criteriaBaselineCommit' }, @{ Field = 'criteriaMarker' }
+        @{ Field = 'mode' }, @{ Field = 'command' }, @{ Field = 'commandSha256' },
+        @{ Field = 'criteriaBaselineCommit' }, @{ Field = 'criteriaMarker' }
     ) {
         $fixture = New-FactoryLoopLiveFixture
         [void](Start-FactoryLoopLiveFixture $fixture)
@@ -362,13 +363,17 @@ Describe 'factory-loop plugin' {
         $overrides = @{}
         $configPath = Join-Path $fixture.Root '.factory-loop/factory-loop.json'
         $path = Join-Path $fixture.Root '.factory-loop/checkpoint.json'
-        if ($Field -cin @('providerId', 'repositoryId', 'requiredCheck', 'command')) {
+        if ($Field -cin @('providerId', 'repositoryId', 'requiredCheck', 'mode', 'command', 'commandSha256')) {
             $config = Get-Content $configPath -Raw | ConvertFrom-Json -AsHashtable
             if ($Field -ceq 'command') {
                 Copy-Item (Join-Path $fixture.Root 'scripts/factory-loop/Provider.ps1') `
                     (Join-Path $fixture.Root 'scripts/factory-loop/Other.ps1')
                 $config.commands.adapter = 'scripts/factory-loop/Other.ps1'
             }
+            elseif ($Field -ceq 'commandSha256') {
+                Add-Content (Join-Path $fixture.Root 'scripts/factory-loop/Provider.ps1') -Value ''
+            }
+            elseif ($Field -ceq 'mode') { $config.mode = 'loopback' }
             else { $config.preMerge[$Field] = 'changed' }
             $config | ConvertTo-Json -Depth 20 | Set-Content $configPath -NoNewline
         }
