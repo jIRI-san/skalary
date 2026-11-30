@@ -15,4 +15,8 @@
 
 The issue was open and there were no open QZ PRs at admission. The issue-linked planning worktree started at the approved QZ base. A read-only native payload was materialized from the exact Skalary publisher. Materialization is not proof that the App or container loaded it.
 
+**App admission stopped before implementation.** On desktop App 1.5.0, the QZ session produced a two-phase draft (SHA-256 `7fb598b8ec55ac9ec595f263421a507fb0d3e3c0ac428c1c0a41ecf991c25071`): image/lifecycle, then authenticated smoke/reporting. The coordinator verified the draft digest and clean QZ worktree at the approved base. The draft is not a confirmed shared QZ plan.
+
+The exposed session metadata did not establish the six active plugin origins or an enforceable share of the aggregate credit ceiling. The [App customization guide](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app#adding-plugins) describes installation and enablement, not the revision this session loaded. The [SDK session limit](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/session-limits) is a per-session soft cap checked after calls, not proof of an aggregate hard cap in the App. Resume only with evidence for both controls and the confirmed QZ plan. No fallback or paid implementation dispatch, kind cluster, PR, status, or assessment was observed.
+
 Pending: confirmed QZ plan ID and starting revision; observed host, plugin origin, credit and permission boundaries; both host runs and human acceptance; real PR, head-bound status, keyed assessment, and replay evidence. This file records authorization, not a passed gate or successful pilot.
