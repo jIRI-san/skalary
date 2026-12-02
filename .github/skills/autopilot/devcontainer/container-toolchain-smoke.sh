@@ -111,8 +111,10 @@ check_process() {
 }
 
 check_lsof() {
+    # run_case captures diagnostics in a subshell; that shell owns descriptor 9, not $$.
+    local owner="$BASHPID"
     exec 9< "$fixture_file"
-    lsof -a -p "$$" -d 9 -Fn | grep -Fqx "n$fixture_file"
+    lsof -a -p "$owner" -d 9 -Fn | grep -Fqx "n$fixture_file"
     local result=$?
     exec 9<&-
     return "$result"

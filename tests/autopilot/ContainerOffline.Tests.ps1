@@ -133,32 +133,44 @@ Describe 'Autopilot.ContainerOffline' {
             } | Should -Not -Throw
         }
 
-        It 'waits on the process handle and reports only deadline expiry' {
-            $quick = Start-Process -FilePath (Get-Process -Id $PID).Path `
-                -ArgumentList @('-NoProfile', '-Command', 'Start-Sleep -Milliseconds 50') `
-                -PassThru
-            try {
-                Wait-AutopilotProcessUntil -Process $quick `
-                    -Deadline (Get-Date).AddSeconds(5) | Should -BeTrue
+        It 'returns the Podman run exit code and keeps a feed path with spaces in one argument' {
+            $root = Join-Path $TestDrive 'podman worker'
+            $plan = New-Item -ItemType Directory -Force (Join-Path $root 'docs/implementation-plans/pilot')
+            Set-Content (Join-Path $plan.FullName 'plan.md') '## Phase 1: Fixture'
+            $scripts = New-Item -ItemType Directory (Join-Path $root 'scripts')
+            foreach ($file in @('launch-container.ps1', 'autopilot-dispatch.ps1')) {
+                Copy-Item (Join-Path $scriptsDir $file) $scripts.FullName
             }
-            finally {
-                $quick.Dispose()
-            }
-
-            $slow = Start-Process -FilePath (Get-Process -Id $PID).Path `
-                -ArgumentList @('-NoProfile', '-Command', 'Start-Sleep -Seconds 5') `
-                -PassThru
-            try {
-                Wait-AutopilotProcessUntil -Process $slow `
-                    -Deadline (Get-Date).AddMilliseconds(25) | Should -BeFalse
-            }
-            finally {
-                if (-not $slow.HasExited) {
-                    $slow.Kill($true)
-                    $slow.WaitForExit()
+            # No credentials or engine are needed for the host argument/return-code contract.
+            Set-Content (Join-Path $scripts.FullName 'prepare-env-file.ps1') @'
+$dir = New-Item -ItemType Directory (Join-Path $PSScriptRoot 'temporary environment')
+New-Item -ItemType File (Join-Path $dir.FullName '.env') | Select-Object -ExpandProperty FullName
+'@
+            $recorded = @{}
+            function npm { $global:LASTEXITCODE = 0; '1.0.117' }
+            function podman {
+                switch ($args[0]) {
+                    build { $global:LASTEXITCODE = 0 }
+                    run   { $recorded.Arguments = @($args); $global:LASTEXITCODE = 42 }
+                    cp    { $global:LASTEXITCODE = 1 }
+                    default { throw "Unexpected Podman command: $($args[0])" }
                 }
-                $slow.Dispose()
             }
+            Push-Location $root
+            try {
+                & git init --quiet
+                if ($LASTEXITCODE) { throw 'Fixture Git init failed.' }
+                $feed = Join-Path $root 'package feed'
+                & (Join-Path $scripts.FullName 'launch-container.ps1') -PlanSlug pilot -Mode next-phase `
+                    -Config ([pscustomobject]@{runtime='container'}) -NativeSource ([pscustomobject]@{Root=$root}) `
+                    -Token fixture -StartBranch main -FeedPath $feed
+                $LASTEXITCODE | Should -Be 42
+                $recorded.Arguments | Should -Contain "${feed}:/feed:ro"
+                $recorded.Arguments | Should -Contain '--pull=never'
+                $recorded.Arguments | Should -Contain 'autopilot-podman-worker'
+                Test-Path (Join-Path $scripts.FullName 'temporary environment') | Should -BeFalse
+            }
+            finally { Pop-Location }
         }
     }
 

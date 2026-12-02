@@ -1,7 +1,7 @@
 # Autopilot execution container — .NET 10 SDK + Copilot CLI + tooling
-# Used by plugins/autopilot/scripts/launch-container.ps1 via `docker build`
+# Used by plugins/autopilot/scripts/launch-container.ps1 via `podman build`
 
-FROM debian:trixie-slim
+FROM docker.io/library/debian:trixie-slim
 
 ARG GH_CLI_VERSION=2.74.0
 # Fallback only — launch-container.ps1 resolves and passes the latest published
@@ -14,7 +14,7 @@ COPY plugins/autopilot/devcontainer/toolchain.tsv /usr/local/share/autopilot/too
 
 # Bootstrap dependencies stay distinct from the manifest-owned agent baseline.
 RUN set -eux; \
-    bootstrap_packages=(git curl jq ca-certificates gnupg nodejs npm); \
+    bootstrap_packages=(git curl jq ca-certificates gnupg nodejs npm podman); \
     awk -F '\t' ' \
         /^[[:space:]]*(#|$)/ { next } \
         NF != 3 || $1 !~ /^[a-z0-9]+(-[a-z0-9]+)*$/ || $2 !~ /^[a-z0-9][a-z0-9+.-]*$/ || $3 !~ /^[a-z0-9][a-z0-9+.-]*$/ { \
@@ -178,8 +178,8 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 
 # PowerShell and .NET 10 SDK
-# The .deb and the Docker signing key are fetched over the network and then installed as root,
-# so each is bound to a digest or fingerprint recorded here. A rotated upstream artifact fails
+# The .deb files are fetched over the network and then installed as root,
+# so each is bound to a digest recorded here. A rotated upstream artifact fails
 # the build closed instead of installing an unreviewed payload with root trust.
 RUN set -eux; \
     curl -fsSL https://packages.microsoft.com/config/debian/13/packages-microsoft-prod.deb -o /tmp/packages-microsoft-prod.deb; \
@@ -196,31 +196,6 @@ RUN set -eux; \
     echo "14720066647ceac6138e4134c5d0c31790e81e5cbc4719611323ea0e4ed231ba  /tmp/gh.deb" | sha256sum -c -; \
     dpkg -i /tmp/gh.deb; \
     rm /tmp/gh.deb
-
-# Docker CLI (for Testcontainers — talks to host Docker daemon via socket mount)
-# The key is pinned by fingerprint, and only the pinned key is exported into the keyring named by
-# `signed-by=`. Asserting that the fingerprint is merely *present* would accept a served file
-# carrying the genuine Docker key alongside an attacker's, and apt would then trust both.
-RUN set -eux; \
-    curl -fsSL https://download.docker.com/linux/debian/gpg -o /tmp/docker.asc; \
-    GNUPGHOME="$(mktemp -d)"; export GNUPGHOME; \
-    gpg --batch --import /tmp/docker.asc; \
-    gpg --batch --export 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 \
-        > /usr/share/keyrings/docker-archive-keyring.gpg; \
-    rm -rf "$GNUPGHOME" /tmp/docker.asc; unset GNUPGHOME; \
-    test -s /usr/share/keyrings/docker-archive-keyring.gpg; \
-    gpg --batch --no-default-keyring --keyring /usr/share/keyrings/docker-archive-keyring.gpg \
-        --list-keys --with-colons \
-        | awk -F: '$1 == "pub" { primary = 1; next } $1 == "fpr" && primary { print $10; primary = 0 }' \
-        > /tmp/docker-primaries.txt; \
-    test "$(wc -l < /tmp/docker-primaries.txt)" -eq 1; \
-    grep -qx 9DC858229FC7DD38854AE2D88D81803C0EBFCD88 /tmp/docker-primaries.txt; \
-    rm -f /tmp/docker-primaries.txt; \
-    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/debian trixie stable" \
-        > /etc/apt/sources.list.d/docker.list; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends docker-ce-cli; \
-    rm -rf /var/lib/apt/lists/*
 
 # GitHub Copilot CLI
 # `--ignore-scripts` is the enforceable half of this install: npm cannot pin the tarball's contents
@@ -255,12 +230,11 @@ RUN chmod 0755 /usr/local/bin/container-entrypoint.sh /usr/local/bin/container-t
     && test "$(stat -c '%u:%g' /usr/local/bin/fd)" = 0:0 \
     && test "$(stat -c '%u:%g' /usr/local/bin/bat)" = 0:0
 
-# Non-root user for security — add to docker group for socket access
-RUN groupadd -g 998 docker || true \
-    && useradd -m -s /bin/bash -G docker autopilot
+# Non-root user
+RUN useradd -m -s /bin/bash autopilot
 
 # Final root-layer provenance — the baseline capture above predates the PowerShell, GitHub CLI,
-# Docker CLI and npm layers, so on its own it cannot describe the image that is actually shipped.
+# and npm layers, so on its own it cannot describe the image that is actually shipped.
 # This records the apt origins and package set as they stand after the last root install, which is
 # what the gate attests against. It is deliberately the *last* root layer, after the non-root user
 # is created: the non-root-user comment above is the documented anchor for extending the image, so a
@@ -359,4 +333,4 @@ USER autopilot
 WORKDIR /work
 
 # Verify tools are installed
-RUN git --version && pwsh --version && gh --version && copilot --version
+RUN git --version && pwsh --version && gh --version && podman --version && copilot --version

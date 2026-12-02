@@ -19,11 +19,13 @@ resources/dependencies, and makes the disposable snapshot files read-only outsid
 companions automatically or uses consumer/global cached copies. Configuration and criteria remain
 consumer-owned; schemas, aliases and factory repair helpers come from the admitted native roots.
 
-Host CLI loads those roots with `--plugin-dir`; Sandbox maps the archive read-only; Docker builds
+Host CLI loads those roots with `--plugin-dir`; Sandbox maps the archive read-only; Podman builds
 from it and copies the same native set into non-writable `/opt/skalary`. Phase helpers stay in
 `skills/autopilot/scripts`, not an assumed root launcher closure. The retained epic wrapper passes
 the same source arguments and explicit autopilot root. This changes resource location only, not the
 current phase/review/execution ownership. Real host qualification remains a human gate.
+Noninteractive CLI launchers select `--agent autopilot:autopilot`: the bare name can fail with
+`No such agent: autopilot` in a clean native plugin environment even when skill discovery succeeds.
 
 ## App-first coordination
 
@@ -66,7 +68,7 @@ and separate from remote publication. Two-repo tests are development evidence, n
 `CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
 The portable header carries criteria and ordered repo/base/branch/slice/interface/check declarations,
 actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
-and exact Docker image ID where applicable. CLI version parsing accepts the bounded observed
+and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
 Copilot banner/update notice and stores only its single canonical version; failed, absent,
 ambiguous or unknown output is refused. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
@@ -115,7 +117,7 @@ VS Code coordination is deferred because 1.141 creation/inspection cannot prove 
 Required shared launchers remain installed. Live app/isolated acceptance and VS Code preservation
 are human gates, not results inferred from static tests.
 
-For app Docker/Sandbox finalization only, coordinator compaction/source edits precede final evidence
+For app Podman/Sandbox finalization only, coordinator compaction/source edits precede final evidence
 and the sole CR at the clean completed source. `Write-DirectReviewReport -ResultOnly` returns its
 validated live object without a report write. The original result and exact source/ordered scope gate
 one lifecycle-only target; `APP_CI_LIFECYCLE_ONLY=true` prevents duplicate review/compaction/source edits.
@@ -146,7 +148,10 @@ container and one CLI parent session across phases, internal native worktrees, c
 Source crosses as read-only Git bundles advertising only each admitted integration branch at its
 original base and necessary ancestry; unrelated branches/tags/stash/remote refs are excluded.
 Recovery adds only this run's `skalary-ci-<run-id>-*` branches and `refs/skalary/ci/<run-id>/` refs.
-Native plugin-source materialization remains separate. No host checkout, home/cache or Docker socket is mounted.
+Native plugin-source materialization remains separate. No host checkout, home/cache or engine socket is mounted.
+Podman inspect reports a bare image ID for both images and retained containers; the launcher
+compares it with the 64 hex digits of the journal's `sha256:` identity. `DockerImageId` is the
+existing wire field, not an engine choice. Retain the same Podman connection throughout the run.
 The retained bootstrap launchers are unchanged and remain available through cutover.
 
 Admission carries the original revision set, run/writer, ordered scope, qualified runtime identity,
@@ -207,7 +212,7 @@ current stopped packet digest and attempt before copying it; native preparation 
 before applying it. A linear host commit chain may advance only existing human checklist marks in
 `plan.md`, never AI progress, source or criteria. Inbound `resume.json`/`approval.bundle` live under
 `/tmp/ci-control/`, created by the existing nonroot entrypoint user before the first pause.
-Its nonsticky, user-owned directory permits unlinking Docker's root-owned copied files without
+Its nonsticky, user-owned directory permits unlinking Podman's root-owned copied files without
 `sudo` or wider grants. Native receipt consumes both files after applying the decision; no fresh
 response means no replay. Inbound controls never enter recovery exports.
 Native relay preserves completed AI marks and commits
@@ -223,8 +228,8 @@ Focused `CiContainer.SingleRunReview` and split `CiContainer.Transport*` fixture
 evidence. The lifecycle fixture seeds learning and the archive move as real Git commits, maps its
 already-admitted journal after that move, and invokes every production acceptance/refusal check;
 writer-specific admission stays in its own tests. Protected filenames with spaces are included.
-They are not Docker qualification. Transport fixtures invoke the real native launcher using disposable
-Git roots and a scoped fake Docker command; no consumer command or live Docker runs on the host.
+They are not Podman qualification. Transport fixtures invoke the real native launcher using disposable
+Git roots and a scoped fake Podman command; no consumer command or live Podman runs on the host.
 
 ## Automatic terminal feedback
 
@@ -249,7 +254,7 @@ or terminal failure, including an implementation failure. Provider start/tick wi
 New app archival reuses `Assert-CiArchivedPlanSource`, the container's bulk source/asset integrity
 checker, with the exact reviewed source. No legacy learning file is read or permitted to change.
 Fixtures preserve historical legacy coverage and exercise both journal-only finalization routes.
-They do not qualify live app, Docker, QZ or paid analysis.
+They do not qualify live app, Podman, QZ or paid analysis.
 
 ### Dubious decisions
 

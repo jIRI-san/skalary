@@ -1,6 +1,6 @@
 #!/bin/bash
-# container-entrypoint.sh — Autonomous plan execution inside Docker container
-# Invoked by: docker run ... /usr/local/bin/container-entrypoint.sh <plan-slug> <mode>
+# container-entrypoint.sh — Autonomous plan execution inside Podman container
+# Invoked by: podman run ... /usr/local/bin/container-entrypoint.sh <plan-slug> <mode>
 #
 # Environment variables expected:
 #   GH_TOKEN / COPILOT_GITHUB_TOKEN — GitHub auth
@@ -306,8 +306,8 @@ git config user.name "${GIT_USER_NAME:-autopilot}"
 git config user.email "${GIT_USER_EMAIL:-autopilot@noreply}"
 
 # --- Work preservation on termination ---
-# The host enforces the whole-run cap with `docker stop --time 30`, which sends
-# SIGTERM to this script. Without a handler the run dies holding every commit made
+# A host-initiated `podman stop` sends SIGTERM to this script.
+# Without a handler the run dies holding every commit made
 # since the last push, and those commits vanish with the container. Bash also
 # defers traps while a foreground child runs, so each `copilot` call below is
 # backgrounded and waited on — otherwise this handler could never fire.
@@ -540,7 +540,7 @@ for TARGET in "${EXECUTION_TARGETS[@]}"; do
             "${MODEL_ARGS[@]}" \
             --context "${COPILOT_CONTEXT}" \
             --effort "${COPILOT_REASONING_EFFORT}" \
-            --agent autopilot \
+            --agent autopilot:autopilot \
             --session-id "${TARGET_SESSION_ID}" \
             --no-ask-user \
             --usage-output-file="${USAGE_OUTPUT}" \

@@ -247,9 +247,12 @@ function Apply-CiContainerResume {
             throw 'Retained source moved after its stopped snapshot.'
         }
     }
+    $feedback = if ($Declaration.PSObject.Properties.Name -contains 'Feedback') { $Declaration.Feedback }
+    $journalFinalization = $Declaration.PSObject.Properties.Name -contains 'JournalFinalization' -and
+        $Declaration.JournalFinalization
     $run = Open-CiContainerRun $set -RunId $Declaration.RunId -WriterId $Declaration.WriterId `
         -Identity $Declaration.Identity -RequestedScope $Declaration.Scope -Resume `
-        -HostApprovalCommit $Control.ApprovalCommit
+        -HostApprovalCommit $Control.ApprovalCommit -Feedback $feedback -JournalFinalization:$journalFinalization
     $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
     if ($Control.ApprovalCommit) {
         if (-not $ApprovalBundle) { throw 'Operator approval bundle is missing.' }

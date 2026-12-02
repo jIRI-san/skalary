@@ -21,7 +21,12 @@ if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then return 0; fi
 for name in GH_TOKEN GITHUB_TOKEN ADO_TOKEN AZURE_CLIENT_SECRET AWS_ACCESS_KEY_ID SSH_AUTH_SOCK; do
     [ -z "${!name:-}" ] || { echo "ERROR: Forbidden credential capability: ${name}" >&2; exit 42; }
 done
-[ ! -S /var/run/docker.sock ] || { echo "ERROR: Nested Docker authority is forbidden." >&2; exit 42; }
+for socket in /var/run/docker.sock /run/podman/podman.sock /run/user/*/podman/podman.sock; do
+    [ ! -S "$socket" ] || { echo "ERROR: Host container-engine socket is forbidden." >&2; exit 42; }
+done
+for name in CONTAINER_HOST CONTAINER_CONNECTION DOCKER_HOST; do
+    [ -z "${!name:-}" ] || { echo "ERROR: Host container-engine connection is forbidden: ${name}" >&2; exit 42; }
+done
 export GH_CONFIG_DIR=/tmp/ci-no-git-auth
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 unset COPILOT_ALLOW_ALL
@@ -60,7 +65,7 @@ touch /tmp/ci-session-started
 prompt="Whole-container CI parent. Run only the admitted plan in /tmp/ci-run.json using the installed whole-container guide. You own all ready slices, serial integration, current checks and the sole final /cr inside this container. No app coordination, recursive /ci, host execution, PR/publication/deployment or human approval. Use the existing journal, qualified identity and the same session on resume. On denied action or missing authority preserve work and stop 42; offline missing packages stop 43; other failures remain nonzero. Write /tmp/ci-result.json only through Complete-CiContainerRun with the original live review binding; never reconstruct it from files. Read /opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md first."
 usage_id="$(cat /proc/sys/kernel/random/uuid)"
 copilot -p "${prompt}" "${native_args[@]}" "${resume[@]}" \
-    --model gpt-6.1-sol --context default --effort high --agent autopilot --no-ask-user --allow-all-tools \
+    --model gpt-6.1-sol --context default --effort high --agent autopilot:autopilot --no-ask-user --allow-all-tools \
     --usage-output-file="/tmp/autopilot-usage/session-usage-whole-plan-${usage_id}.json" \
     --share=/tmp/autopilot-transcripts/whole-plan.md &
 pid=$!

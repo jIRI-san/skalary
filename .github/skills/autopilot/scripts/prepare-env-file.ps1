@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Generates a secure temporary .env file with tokens for Docker container injection.
+    Generates a secure temporary .env file with tokens for Podman container injection.
 .DESCRIPTION
     Creates a per-session random subdirectory under $env:TEMP, writes an .env file with
     restrictive ACL (current user only), and returns the file path.
-    Caller MUST delete the file in a finally block after docker run completes.
+    Caller MUST delete the file in a finally block after podman run completes.
 .PARAMETER Config
     Parsed .autopilot.json object.
 .PARAMETER Token

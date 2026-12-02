@@ -18,7 +18,7 @@ globs:
 - Native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
   Missing resources/dependencies or mismatched loaded-launcher bytes stop; no dependency solver or
-  consumer/global-cache substitution is authority. Docker carries those same native entries.
+  consumer/global-cache substitution is authority. Podman carries those same native entries.
 - Plan execution compares confirmed intent, requirements, risks, and decisions in both the Git index
   and worktree with the unique commit that introduced the current confirmation marker through Git clean
   filters before mutation. Archive moves preserve that baseline by plan identity and relative asset path.
@@ -53,7 +53,7 @@ globs:
   and complexity.
 - Current test, file, and active in-memory review results are evidence. Persisted reports are advisory
   history and cannot satisfy a current evidence marker.
-- App Docker/Sandbox terminal review remains in the coordinator's live context. Conditional
+- App Podman/Sandbox terminal review remains in the coordinator's live context. Conditional
   source-changing compaction precedes that sole result-only review; clean evidence at exact source
   admits one isolated lifecycle-only worker, not another review. New app finalization archives the
   reviewed source directly, with only journal/usage metadata; no old feedback commands or learning

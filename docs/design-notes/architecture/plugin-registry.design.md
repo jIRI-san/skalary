@@ -112,7 +112,7 @@ declared set explicitly; a listed skill alone is not an executable workflow.
 | Entry | Declared companions | Native resource boundary / remaining dependency |
 |---|---|---|
 | architecture-notes | none | Scripts are plugin-root `scripts/`; templates stay skill-local. |
-| autopilot | code-review, create-implementation-plan (which requires design-review) | Launchers/schema/examples are plugin-root; workflow helpers/assets are `skills/autopilot/`. Launcher also requires an explicitly enabled continue-implementation entry, without adding a cyclic dependency. Docker transports the declared set from the same source revision. |
+| autopilot | code-review, create-implementation-plan (which requires design-review) | Launchers/schema/examples are plugin-root; workflow helpers/assets are `skills/autopilot/`. Launcher also requires an explicitly enabled continue-implementation entry, without adding a cyclic dependency. Podman transports the declared set from the same source revision. |
 | code-review | none | Scope emitter is `agents/scripts/`; workflow helpers/assets are skill-local. |
 | continue-implementation | code-review, autopilot, create-implementation-plan | Own helper closure is skill-local; companion launchers and finalization use the admitted native autopilot root. |
 | create-implementation-plan | design-review | CIP owns templates/aliases/protocol. CEP reads its native sibling CIP assets; no consumer or authoring-root fallback. Canonical source-script callers supply `-TemplatePath`. |
@@ -131,13 +131,13 @@ revision and declared companion set. It archives only those native entries plus 
 that revision, validates declared dependencies/resources and optional loaded-launcher bytes, and
 returns disposable resource roots. It does not discover, install, resolve dependencies, or mutate a
 consumer/global plugin cache. Dirty publisher bytes are excluded; an older approved revision remains
-addressable. Host/Sandbox/Docker CLI calls load each root with native `--plugin-dir`; Docker copies
+addressable. Host/Sandbox/Podman CLI calls load each root with native `--plugin-dir`; Podman copies
 the same archive into root-owned, non-writable `/opt/skalary`.
 
 `ConsumerInstall.Tests.ps1` has the exact `test:NativePlugins.CleanConsumer` case plus focused planning,
 missing-helper, source-refusal and changed-revision cases. Its manifest-source fixture executes CEP,
 CI/autopilot/CR/DR baseline helpers, scope emission, factory setup/runtime and native config discovery;
-it checks every Docker `COPY` source with the publisher unavailable and the consumer without copied
+it checks every Podman `COPY` source with the publisher unavailable and the consumer without copied
 skills. Missing dependencies/resources, mismatched launcher bytes and unapproved/changed revisions
 are distinct negatives. These are deterministic native-layout/source-handoff checks, not real app/CLI
 qualification. The human host gate still precedes manager retirement.

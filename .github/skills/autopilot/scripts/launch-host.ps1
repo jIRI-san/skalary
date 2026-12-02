@@ -252,7 +252,7 @@ $prompt
             '-p',
             (ConvertTo-CmdQuotedToken -Token $prompt),
             '--agent',
-            'autopilot',
+            'autopilot:autopilot',
             '--no-ask-user',
             '--allow-all',
             '--context',
@@ -283,7 +283,7 @@ $prompt
             '-p',
             (ConvertTo-PowerShellQuotedToken -Token $prompt),
             '--agent',
-            'autopilot',
+            'autopilot:autopilot',
             '--no-ask-user',
             '--allow-all',
             '--context',
@@ -306,7 +306,7 @@ $prompt
         $psi.ArgumentList.Add('-p')
         $psi.ArgumentList.Add($prompt)
         $psi.ArgumentList.Add('--agent')
-        $psi.ArgumentList.Add('autopilot')
+        $psi.ArgumentList.Add('autopilot:autopilot')
         $psi.ArgumentList.Add('--no-ask-user')
         $psi.ArgumentList.Add('--allow-all')
         $psi.ArgumentList.Add('--context')

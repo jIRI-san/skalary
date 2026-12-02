@@ -10,7 +10,7 @@ Bind `<autopilot-root>` to this native plugin's root, two directories above the 
 `<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
 `<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
-including Docker; no consumer copy, authoring-root fallback or dependency solver is used.
+including Podman; no consumer copy, authoring-root fallback or dependency solver is used.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with

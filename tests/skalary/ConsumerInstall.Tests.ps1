@@ -39,7 +39,7 @@ Describe 'native plugin consumer resource helpers' {
         Import-Module (Join-Path $script:nativeRoot 'autopilot\scripts\NativePluginSource.psm1') -Force
     }
 
-    It 'test:NativePlugins.CleanConsumer executes admitted native helpers and Docker COPY sources independently of the publisher and consumer' {
+    It 'test:NativePlugins.CleanConsumer executes admitted native helpers and Podman COPY sources independently of the publisher and consumer' {
         $source = New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $script:nativeNames `
             -LauncherPath (Join-Path $script:nativeRoot 'autopilot\scripts\launch.ps1')
         $consumer = Join-Path $TestDrive 'native-complete-consumer'
@@ -85,7 +85,7 @@ Describe 'native plugin consumer resource helpers' {
             foreach ($line in Get-Content (Join-Path $autopilot 'devcontainer\Dockerfile')) {
                 if ($line -notmatch '^COPY (.+) \S+$') { continue }
                 foreach ($relative in $Matches[1] -split ' ') {
-                    Test-Path -LiteralPath (Join-Path $source.Root $relative) | Should -BeTrue -Because "Docker must transport $relative from the admitted source"
+                    Test-Path -LiteralPath (Join-Path $source.Root $relative) | Should -BeTrue -Because "Podman must transport $relative from the admitted source"
                 }
             }
             $entry = Get-Content (Join-Path $autopilot 'scripts\container-entrypoint.sh') -Raw

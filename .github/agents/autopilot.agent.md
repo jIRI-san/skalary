@@ -27,7 +27,7 @@ An explicitly admitted **whole-container CI parent** is not an App CI worker. Lo
 CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-run.json`; own only that declared run in
 the existing container. Native task children share its trust/credentials, use distinct worktrees
 and never integrate or publish. At most two implementation delegates and one terminal review,
-including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Docker.
+including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Podman.
 Keep the original live source-set review binding through learning/archive and emit completion only
 through installed `CiContainer.psm1`. Losing live authority stops with `42`, never reconstructs it.
 Effective Copilot-only grants are qualified for the whole container; no Git/publisher/deploy auth.

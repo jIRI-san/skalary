@@ -164,7 +164,7 @@ After the completed source commit, CI/autopilot run `Write-RecentLearning.ps1`, 
 source identity, citations, secrets, and 10-item/16-KiB limits before replacing the strict Markdown
 handoff (`None.` for zero lessons).
 
-App Docker/Sandbox finalization differs from native/non-app ownership: coordinator compaction precedes
+App Podman/Sandbox finalization differs from native/non-app ownership: coordinator compaction precedes
 the sole result-only source review, then one lifecycle-only worker validates unchanged source and
 commits immediate learning followed by separate archive. Original live review authority/source/scope
 are checked before accepting those commits; no saved report or automatic rerun repairs lost authority.

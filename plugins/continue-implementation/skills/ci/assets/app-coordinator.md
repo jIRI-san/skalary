@@ -4,7 +4,7 @@ This route is app-only. Retain the root skill's criteria, evidence, model, permi
 guards. Native app sessions are full isolated worktrees, not subagents. The public choices are
 **In context** and **Container**; container follows the installed CI whole-container guide with
 qualified image/grants and its sole in-container review, without a host or per-phase fallback.
-Retained Docker/Sandbox targets below are explicitly admitted bootstrap/recovery calls, not public
+Retained Podman/Sandbox targets below are explicitly admitted bootstrap/recovery calls, not public
 choices or evidence for whole-container support. Do not use new coordination to bootstrap itself.
 
 ## Admission and kickoff
@@ -62,7 +62,7 @@ Invoke `<autopilot-root>/scripts/launch.ps1` directly with `-PlanSlug <folder>`,
 `-NativeRevision <approved-full-sha>` and `-NativeCompanions <declared-plugin-set>`.
 The publisher is the explicit local Git materialization of the native catalog, not an inferred
 consumer/authoring path. Enable every named companion from that revision; the launcher archives
-that exact source, checks its own bytes, and carries the same roots into Docker/Sandbox.
+that exact source, checks its own bytes, and carries the same roots into Podman/Sandbox.
 These modes bind Sol high/default in memory without changing saved config.
 One invocation executes one target, never a whole-plan loop or worker PR.
 
@@ -179,7 +179,9 @@ Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. Collect **current
 `Get-CiRuntimeIdentity -Runtime app|container|sandbox -HostVersion <observed-host-version>
 -CliPath <actual-cli-executable> -NativeRoot <admitted-snapshot-root>
 -NativePublisher <publisher> -NativeRevision <full-sha> -NativeCompanions <declared-set>`.
-For Docker supply `-DockerImageId <observed-sha256-id>`, never a mutable tag. Use the actual serving
+For Podman supply `-DockerImageId` as `sha256:` followed by the full 64-hex `.Id` observed with
+`podman image inspect`, never a mutable tag. The legacy journal field name is retained for readers;
+do not resume a retained container from another engine. Use the actual serving
 app build for app host identity, and the executable loaded by the execution owner, not a PATH guess
 or wrapper alone. The getter reads the CLI version/hash and read-only native payload digest, not
 personal installs. Bounded successful Copilot version output may include its normal update notice;
@@ -252,7 +254,7 @@ compaction and archive move, using the root skill's helpers. New app finalizatio
 accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.
 This reuses the source/plan blob integrity check at every lifecycle commit, not a learning commit.
 
-For app Docker/Sandbox only, the coordinator first runs conditional compaction; commit any authorized
+For app Podman/Sandbox only, the coordinator first runs conditional compaction; commit any authorized
 source edits before selecting the clean completed source commit. Run current final evidence and the
 sole direct terminal CR there. Call `Write-DirectReviewReport -ResultOnly` to obtain the actual
 validated result without a tracked report write; retain it in live coordinator context. Validate it

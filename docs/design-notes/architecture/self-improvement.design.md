@@ -49,7 +49,7 @@ No automatic edits or broad consumer exports. The assessment lives in the author
 queue admission is not analysis completion. Replay reconciles the same assessment.
 `FactoryFeedback.TerminalReplay` fixtures exercise actual Git/archive and helper entrypoints,
 including native prepare/begin/observe, denied refs, unavailable access, lost responses and replay.
-Live QZ/app/Docker/analyzer qualification remains a separate operator gate.
+Live QZ/app/Podman/analyzer qualification remains a separate operator gate.
 
 ### Dubious decisions
 

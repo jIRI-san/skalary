@@ -61,19 +61,27 @@ foreach ($repo in $set.Repositories) {
     }
 }
 
-function Invoke-CiDocker([string[]]$Argument) {
-    $output = @(& docker @Argument 2>&1)
+function Invoke-CiPodman([string[]]$Argument) {
+    $output = @(& podman @Argument 2>&1)
     if ($LASTEXITCODE -ne 0) { throw "Whole-container transport failed: $($output -join ' ')" }
     ($output -join "`n").Trim()
 }
 function Copy-CiRecovery([string]$Name, [string]$Directory, [string]$Attempt, [int]$Code) {
     [void](New-Item -ItemType Directory -Path $Directory -Force)
-    Invoke-CiDocker @('cp', "${Name}:/tmp/ci-return/.", $Directory) | Out-Null
+    Invoke-CiPodman @('cp', "${Name}:/tmp/ci-return/.", $Directory) | Out-Null
     Read-CiContainerRecovery -Declaration $Declaration -AttemptId $Attempt -Directory $Directory -ExitCode $Code
 }
 $image = $Declaration.Identity.DockerImageId
-if ($image -cnotmatch '^sha256:[0-9a-f]{64}$' -or
-    (Invoke-CiDocker @('image', 'inspect', '--format', '{{.Id}}', $image)) -cne $image) {
+if ($image -cnotmatch '^sha256:[0-9a-f]{64}$') {
+    Write-Error 'Expected a full sha256 container image ID.' -ErrorAction Continue
+    exit 42
+}
+try { $observedImage = Invoke-CiPodman @('image', 'inspect', '--format', '{{.Id}}', $image) }
+catch {
+    Write-Error "Unable to inspect the qualified image on this Podman connection: $_" -ErrorAction Continue
+    exit 42
+}
+if ($observedImage -cne $image.Substring(7)) {
     Write-Error 'Exact qualified container image is unavailable; no rebuild or runtime fallback.' -ErrorAction Continue
     exit 42
 }
@@ -87,12 +95,12 @@ $oldConfigCount = $env:GIT_CONFIG_COUNT
 $oldConfigParameters = $env:GIT_CONFIG_PARAMETERS
 try {
     if ($ResumeContainer) {
-        try { $inspection = Invoke-CiDocker @('inspect', $container) | ConvertFrom-Json }
+        try { $inspection = Invoke-CiPodman @('inspect', $container) | ConvertFrom-Json }
         catch {
             Write-Error "Retained container unavailable; previous host recovery is not acceptance. No replacement was created. $($_.Exception.Message)" -ErrorAction Continue
             exit 42
         }
-        if ($inspection.Image -cne $image -or $inspection.State.Running -or
+        if ($inspection.Image -cne $image.Substring(7) -or $inspection.State.Running -or
             $inspection.Config.Labels.'skalary.ci.run' -cne $Declaration.RunId -or
             $inspection.Config.Labels.'skalary.ci.declaration' -cne
                 (ConvertTo-Json $Declaration -Depth 40 -Compress) -or
@@ -115,7 +123,7 @@ try {
         if ($approvalCommit) {
             $bundle = Join-Path $staging 'approval.bundle'
             New-CiContainerBundle $owner -Path $bundle -ExpectedCommit $approvalCommit | Out-Null
-            Invoke-CiDocker @('cp', $bundle, "${container}:/tmp/ci-control/approval.bundle") | Out-Null
+            Invoke-CiPodman @('cp', $bundle, "${container}:/tmp/ci-control/approval.bundle") | Out-Null
         }
         $feedDirectory = ''
         if ($ResumeDecision.PSObject.Properties.Name -contains 'FeedPath' -and $ResumeDecision.FeedPath) {
@@ -126,16 +134,16 @@ try {
                 throw 'Resume feed must be an explicitly supplied regular directory, not links.'
             }
             $feedDirectory = "/tmp/ci-resume-feed-$($recovery.Sha256)"
-            Invoke-CiDocker @('cp', (Join-Path $feed.FullName '.'), "${container}:$feedDirectory") | Out-Null
+            Invoke-CiPodman @('cp', (Join-Path $feed.FullName '.'), "${container}:$feedDirectory") | Out-Null
         }
         $control = [pscustomobject]@{ RunId = $Declaration.RunId; AttemptId = $attempt
             EventId = $ResumeDecision.EventId; Reason = $ResumeDecision.Reason
             RecoverySha256 = $recovery.Sha256; ApprovalCommit = $approvalCommit; FeedDirectory = $feedDirectory }
         $controlPath = Join-Path $staging 'resume.json'
         $control | ConvertTo-Json -Depth 20 | Set-Content $controlPath -Encoding utf8NoBOM
-        Invoke-CiDocker @('cp', $controlPath, "${container}:/tmp/ci-control/resume.json") | Out-Null
+        Invoke-CiPodman @('cp', $controlPath, "${container}:/tmp/ci-control/resume.json") | Out-Null
         # Resume the existing process environment and Copilot session; never clone accepted work again.
-        & docker start --attach $container
+        & podman start --attach $container
         $exitCode = $LASTEXITCODE
     }
     else {
@@ -150,7 +158,7 @@ try {
         $input | ConvertTo-Json -Depth 40 | Set-Content (Join-Path $inputDir 'run.json') -Encoding utf8NoBOM
         $envFile = & (Join-Path $PSScriptRoot 'prepare-env-file.ps1') -Token $Token `
             -Config ([pscustomobject]@{}) -WholeContainer
-        $args = @('create', '--name', $container, '--env-file', $envFile,
+        $args = @('create', '--pull=never', '--http-proxy=false', '--name', $container, '--env-file', $envFile,
             '--label', "skalary.ci.run=$($Declaration.RunId)",
             '--label', "skalary.ci.attempt=$attempt",
             '--label', "skalary.ci.credential=$($Capabilities.TokenSha256)",
@@ -162,8 +170,8 @@ try {
             $args += @('--mount', "type=bind,src=$feed,dst=/feed,readonly")
         }
         $args += @($image, 'bash', '/opt/skalary/plugins/autopilot/scripts/ci-container-entrypoint.sh')
-        Invoke-CiDocker $args | Out-Null
-        & docker start --attach $container
+        Invoke-CiPodman $args | Out-Null
+        & podman start --attach $container
         $exitCode = $LASTEXITCODE
     }
     $recoveryDirectory = Join-Path $staging 'recovery'
@@ -189,7 +197,7 @@ try {
         exit $exitCode
     }
     # Only this blocking, observed invocation may consume the live completion transport.
-    Invoke-CiDocker @('cp', "${container}:/tmp/ci-result.json", (Join-Path $staging 'result.json')) | Out-Null
+    Invoke-CiPodman @('cp', "${container}:/tmp/ci-result.json", (Join-Path $staging 'result.json')) | Out-Null
     $result = Get-Content (Join-Path $staging 'result.json') -Raw | ConvertFrom-Json
     $env:GIT_CONFIG_GLOBAL = if ($IsWindows) { 'NUL' } else { '/dev/null' }
     $env:GIT_CONFIG_NOSYSTEM = '1'

@@ -19,7 +19,7 @@ the host's explicit `Feedback` admission (or null opt-out). The new host declara
 Commit its journal before
 workers start. Read confirmed criteria and caller scenarios. `Get-CiReadySlice` selects disjoint
 dependency-ready work across phases. Use native CLI task delegation in distinct Git worktrees
-under `/tmp/ci-workers`, never app sessions or nested Docker. At most two implementation delegates
+under `/tmp/ci-workers`, never app sessions or nested Podman. At most two implementation delegates
 plus the sole terminal review (three calls including retries); default to direct parent work.
 Name worker branches `skalary-ci-<run-id>-<slice-id>`; only the declared integration branch and
 this run's `refs/heads/skalary-ci-<run-id>-*`/`refs/skalary/ci/<run-id>/` refs may cross back.
@@ -51,7 +51,7 @@ per invocation. Commit only admitted journal metadata before restart reconciliat
 work is still recovery work, never an automatically completed slice.
 The entrypoint creates `/tmp/ci-control/` as the existing nonroot container user before the first
 pause. Host responses/proofs go to `resume.json`/`approval.bundle` there, never directly into sticky
-`/tmp` or recovery exports. Directory ownership permits consuming Docker's root-owned copied files
+`/tmp` or recovery exports. Directory ownership permits consuming Podman's root-owned copied files
 without privilege changes. `Receive-CiContainerResume` applies and removes these inbound files;
 a second restart without a fresh response stops before replaying effects.
 Native preparation applies `/tmp/ci-control/resume.json` only against the exact stopped packet, attempt and
@@ -119,7 +119,7 @@ base and necessary ancestry, never unrelated branches, tags, stash or remote-tra
 No ambient credential lookup or authenticated Git setup is used. Source travels in read-only Git
 bundles, not a host checkout/cache/socket mount. Host-only returned Git inspection disables global
 hooks/filters; it runs no consumer command. Failed acceptance retains the transport and container.
-Live app/Docker qualification is deferred until 8.1a; fixtures establish development behavior only.
+Live app/Podman qualification is deferred until 8.1a; fixtures establish development behavior only.
 
 For an existing human gate, the operator commits only its unchecked-to-checked `plan.md` mark on the
 declared host branch. Supply that full SHA, the exported blocker event and a bounded response:

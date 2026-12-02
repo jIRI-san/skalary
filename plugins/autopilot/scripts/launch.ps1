@@ -277,19 +277,23 @@ if ($effectiveRuntime -eq 'host' -and $env:AUTOPILOT_DISABLE_HOST -eq 'true') {
     exit 1
 }
 
-# --- Docker pre-flight (container mode) ---
+# --- Podman pre-flight (container mode) ---
 if ($effectiveRuntime -eq 'container') {
-    Write-Host "Checking Docker daemon..."
-    $prevEAP = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    docker info > $null 2>&1
-    $dockerExit = $LASTEXITCODE
-    $ErrorActionPreference = $prevEAP
-    if ($dockerExit -ne 0) {
-        Write-Error "Docker daemon not available. Start Docker Desktop or switch to host mode."
+    Write-Host "Checking Podman engine..."
+    if (-not (Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
+        Write-Error 'Container mode requires the Podman CLI on PATH.'
         exit 1
     }
-    Write-Host "Docker OK."
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    podman info > $null 2>&1
+    $podmanExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEAP
+    if ($podmanExit -ne 0) {
+        Write-Error "Podman engine not available. Check the Podman connection; on Windows or macOS start your Podman machine."
+        exit 1
+    }
+    Write-Host "Podman OK."
 }
 
 # --- Sandbox pre-flight ---

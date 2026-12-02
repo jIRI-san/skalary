@@ -537,8 +537,8 @@ function ConvertFrom-EpicAutopilotContainerState {
     )
 
     switch -CaseSensitive ($State) {
-        { $_ -in @('running', 'restarting', 'paused', 'removing') } { return $true }
-        { $_ -in @('created', 'exited', 'dead') } { return $false }
+        { $_ -in @('running', 'restarting', 'paused', 'removing', 'stopping') } { return $true }
+        { $_ -in @('configured', 'created', 'initialized', 'exited', 'stopped', 'dead') } { return $false }
         default {
             throw "Container probe returned unknown state '$State' for '$ContainerName'."
         }
@@ -549,7 +549,7 @@ function Test-EpicAutopilotContainerActive {
     param([Parameter(Mandatory)][string]$ContainerName)
 
     $output = @(
-        & docker container ls --all --filter "name=^/$ContainerName$" `
+        & podman container ls --all --filter "name=^$([regex]::Escape($ContainerName))$" `
             --format '{{.Names}}|{{.State}}' 2>&1
     )
     if ($LASTEXITCODE -ne 0) {

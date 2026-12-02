@@ -68,9 +68,25 @@ Direct check:
 ```powershell
 Import-Module <native-autopilot-root>\scripts\NativePluginSource.psm1
 $native = New-NativePluginSource -Publisher <approved-publisher-git-root> -Revision <full-sha> -Companions <declared-set>
-docker build -t skalary-autopilot -f "$($native.Root)\plugins\autopilot\devcontainer\Dockerfile" $native.Root
-docker run --rm --network none --entrypoint container-toolchain-smoke skalary-autopilot
+podman build --format=docker --http-proxy=false --layers -t skalary-autopilot -f "$($native.Root)\plugins\autopilot\devcontainer\Dockerfile" $native.Root
+podman run --rm --network none --entrypoint container-toolchain-smoke skalary-autopilot
+$probe = (Resolve-Path 'tests/autopilot/podman-agent-smoke.sh').Path
+podman run --rm --pull=never --network none --http-proxy=false --cap-drop=ALL --security-opt=no-new-privileges --mount "type=bind,src=$probe,dst=/tmp/agent-smoke.sh,readonly" --entrypoint bash skalary-autopilot /tmp/agent-smoke.sh
 ```
 
 The archive is disposable; remove its exact returned root after the dependent build/run finishes.
 Layout fixtures validate its transport; they are not image-build or live native-host qualification.
+
+On Windows or macOS, start the intended Podman machine and check `podman info` before launching.
+Use the same Podman connection and image store for build, run and recovery. No Docker Desktop,
+`docker` alias or daemon socket is needed. The `Dockerfile` name, `dockerfileExtensions` setting
+and Docker build format are compatible with Podman; that format preserves the Bash `SHELL`
+instruction. Podman is installed from Debian's verified package sources. The devcontainer
+does not grant access to the host engine by default. Run engine-dependent product tests on
+a separately authorized host with the Podman API endpoint required by its Testcontainers client;
+never mount an engine socket into an autonomous run.
+
+The agent smoke runs the real `copilot --agent autopilot:autopilot` against a deterministic
+loopback model fixture. It checks that the request contains the plugin's agent instructions,
+not merely that a skill named `autopilot` is installed. No GitHub token is passed. It is not
+proof of hosted inference or of an operator-qualified whole-plan run.

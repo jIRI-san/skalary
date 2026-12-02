@@ -86,13 +86,13 @@ param($FixtureFile, $NativeRoot, $Launcher, $DecisionFile = '', $Container = '',
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $fixture = Get-Content $FixtureFile -Raw | ConvertFrom-Json
-function docker {
+function podman {
     $arguments = @($args)
     [pscustomobject]@{Arguments=$arguments} | ConvertTo-Json -Compress |
         Add-Content $fixture.Commands
     $global:LASTEXITCODE = 0
     switch ($arguments[0]) {
-        image { $fixture.Declaration.Identity.DockerImageId }
+        image { $fixture.Declaration.Identity.DockerImageId.Substring(7) }
         create {
             & bash -c '
                 source "${1//\\//}"
@@ -110,7 +110,7 @@ function docker {
                     Set-Content $fixture.InputPath $Matches[1]
                 }
             }
-            [pscustomobject]@{Image=$fixture.Declaration.Identity.DockerImageId
+            [pscustomobject]@{Image=$fixture.Declaration.Identity.DockerImageId.Substring(7)
                 Config=[pscustomobject]@{Labels=$labels}
                 State=[pscustomobject]@{Running=$false;ExitCode=$fixture.StopCode}} |
                 ConvertTo-Json -Depth 40 | Set-Content $fixture.Inspection
@@ -172,7 +172,7 @@ function docker {
                 $global:LASTEXITCODE=$fixture.StopCode
             }
         }
-        default { throw "Unexpected fake Docker command: $($arguments -join ' ')" }
+        default { throw "Unexpected fake Podman command: $($arguments -join ' ')" }
     }
 }
 $identity=$fixture.Declaration.Identity
@@ -372,7 +372,7 @@ exit $code
             Should -Be 0
     }
 
-    It 'test:FactoryFeedback.TerminalReplay exposes a verified Docker terminal failure without granting delivery acceptance' {
+    It 'test:FactoryFeedback.TerminalReplay exposes a verified Podman terminal failure without granting delivery acceptance' {
         $fixture=New-TransportFixture feedback-failure -Progress -OwnerOnly -StopCode 7
         $result=Invoke-TransportFixture $fixture
         $result.Code | Should -Be 7 -Because $result.Output

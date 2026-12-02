@@ -513,8 +513,8 @@ Describe 'Epic autopilot child launcher state machine' {
             '(?i)\b(?:launch-container|launch-host|launch-sandbox|' +
             'validate-auth|prepare-packages|autopilot-dispatch)\b'
         )
-        $moduleText | Should -Match 'docker container ls --all'
-        $moduleText | Should -Not -Match '(?i)\bdocker\s+(?:run|start|stop|kill|rm|create)\b'
+        $moduleText | Should -Match 'podman container ls --all'
+        $moduleText | Should -Not -Match '(?i)\b(?:podman|docker)\s+(?:run|start|stop|kill|rm|create)\b'
         $wrapperTokens = $null
         $wrapperErrors = $null
         $wrapperAst = [System.Management.Automation.Language.Parser]::ParseFile(
@@ -2179,14 +2179,14 @@ exit 0
     }
 
     It 'test:EpicAutopilot.ContainerState classifies only genuine activity as active' {
-        foreach ($state in @('running', 'restarting', 'paused', 'removing')) {
+        foreach ($state in @('running', 'restarting', 'paused', 'removing', 'stopping')) {
             & $script:epicModule {
                 param($State)
                 ConvertFrom-EpicAutopilotContainerState `
                     -ContainerName 'autopilot-run-fixture' -State $State
             } $state | Should -BeTrue -Because $state
         }
-        foreach ($state in @('created', 'exited', 'dead')) {
+        foreach ($state in @('configured', 'created', 'initialized', 'exited', 'stopped', 'dead')) {
             & $script:epicModule {
                 param($State)
                 ConvertFrom-EpicAutopilotContainerState `

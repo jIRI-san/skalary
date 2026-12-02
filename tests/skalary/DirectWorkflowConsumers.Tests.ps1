@@ -261,7 +261,7 @@ Epic boundaries.
             'plugins/autopilot/scripts/launch-sandbox.ps1'
             'plugins/autopilot/scripts/container-entrypoint.sh'
         ) | ForEach-Object { Get-Content -LiteralPath (Join-Path $script:repoRoot $_) -Raw }
-        ($runtime -join "`n") | Should -Not -Match 'planTimeout|PHASE_TIMEOUT|timed out after|docker kill'
+        ($runtime -join "`n") | Should -Not -Match 'planTimeout|PHASE_TIMEOUT|timed out after|podman kill'
     }
 
     It 'runs one explicit finalization target after all-closed host and sandbox resumes' {

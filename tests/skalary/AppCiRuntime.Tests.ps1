@@ -27,7 +27,7 @@ Describe 'App CI retained runtime contracts' {
         $sandbox | Should -Match 'lost expected-start ancestry'
         $sandbox | Should -Match 'runExitCode = 43'
     }
-    It 'refuses altered settings before starting Docker or Windows Sandbox' {
+    It 'refuses altered settings before starting Podman or Windows Sandbox' {
         $config = [pscustomobject]@{ model = 'wrong'; context = 'default'; reasoningEffort = 'high' }
         $source = [pscustomobject]@{
             Root = Join-Path $TestDrive 'native-source'

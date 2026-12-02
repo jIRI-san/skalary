@@ -56,7 +56,7 @@ function Get-CiRuntimeIdentity {
         [string]::IsNullOrWhiteSpace($HostVersion) -or
         ($Runtime -eq 'container' -and $DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$') -or
         ($Runtime -ne 'container' -and $DockerImageId)) {
-        throw 'Journal requires identifiable host, native revision and applicable exact Docker image ID.'
+        throw 'Journal requires identifiable host, native revision and applicable exact Podman image ID.'
     }
     $cli = Get-Item -LiteralPath $CliPath -ErrorAction Stop
     if ($cli -isnot [IO.FileInfo] -or ($cli.Attributes -band [IO.FileAttributes]::ReparsePoint)) {

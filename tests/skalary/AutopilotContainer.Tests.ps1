@@ -132,7 +132,7 @@ Describe 'Autopilot container toolchain' {
             }
             else {
                 $bootstrapPackages = @($bootstrapMatch.Groups['packages'].Value -split '\s+' | Where-Object { $_ })
-                $expectedBootstrap = @('git', 'curl', 'jq', 'ca-certificates', 'gnupg', 'nodejs', 'npm')
+                $expectedBootstrap = @('git', 'curl', 'jq', 'ca-certificates', 'gnupg', 'nodejs', 'npm', 'podman')
                 foreach ($errorText in @(Compare-OrdinalSet -Label 'Bootstrap package set' -Actual $bootstrapPackages -Expected $expectedBootstrap)) {
                     $errors.Add($errorText)
                 }
@@ -200,8 +200,7 @@ Describe 'Autopilot container toolchain' {
                 '/usr/local/share/autopilot/provenance/final-npm-globals.json',
                 'sha256sum -c -',
                 'd0c2f69250c6ce0d4c6220b142f999d039a3c560af7f980b943687d106ca8e38',
-                '14720066647ceac6138e4134c5d0c31790e81e5cbc4719611323ea0e4ed231ba',
-                '9DC858229FC7DD38854AE2D88D81803C0EBFCD88'
+                '14720066647ceac6138e4134c5d0c31790e81e5cbc4719611323ea0e4ed231ba'
             )
             foreach ($token in $requiredDockerTokens) {
                 if (-not $Dockerfile.Contains($token)) {
@@ -250,8 +249,8 @@ Describe 'Autopilot container toolchain' {
             # layer that fetches nothing.
             $fetchPattern = '(?:^|[\s;&|(])(?:curl|wget)\s+(?:-|["'']?https?://)'
             $fetchingBlocks = @($runBlocks | Where-Object { $_.Value -match $fetchPattern })
-            if ($fetchingBlocks.Count -lt 3) {
-                $errors.Add("Dockerfile has $($fetchingBlocks.Count) root-trusted fetch blocks; the pinning check needs at least 3 to be meaningful.")
+            if ($fetchingBlocks.Count -lt 2) {
+                $errors.Add("Dockerfile has $($fetchingBlocks.Count) root-trusted fetch blocks; expected the Microsoft and GitHub packages.")
             }
             foreach ($block in $fetchingBlocks) {
                 $blockText = $block.Value
@@ -270,12 +269,6 @@ Describe 'Autopilot container toolchain' {
             # the keyring must be built by exporting exactly the pinned key.
             if ($Dockerfile -match '(?m)--dearmor[^\n]*/usr/share/keyrings') {
                 $errors.Add('Dockerfile must not dearmor a fetched key file straight into a signed-by keyring.')
-            }
-            if ($Dockerfile -notmatch '(?m)gpg --batch --export 9DC858229FC7DD38854AE2D88D81803C0EBFCD88') {
-                $errors.Add('Dockerfile must export only the pinned Docker key into its keyring.')
-            }
-            if ($Dockerfile -notmatch '(?m)test "\$\(wc -l < /tmp/docker-primaries\.txt\)" -eq 1') {
-                $errors.Add('Dockerfile must assert the Docker keyring holds exactly one primary key.')
             }
 
             $hostPolicy = Get-AptHostPolicy -Dockerfile $Dockerfile
@@ -350,13 +343,13 @@ Describe 'Autopilot container toolchain' {
             }
 
             $finalProvenanceIndex = $Dockerfile.IndexOf('> /usr/local/share/autopilot/provenance/final-apt-sources.txt;', [System.StringComparison]::Ordinal)
-            $dockerCliIndex = $Dockerfile.IndexOf('docker-ce-cli;', [System.StringComparison]::Ordinal)
+            $cliInstallIndex = $Dockerfile.IndexOf('RUN npm install -g', [System.StringComparison]::Ordinal)
             $nonRootIndex = $Dockerfile.IndexOf('USER autopilot', [System.StringComparison]::Ordinal)
             $extensionAnchor = $Dockerfile.IndexOf('# Non-root user', [System.StringComparison]::Ordinal)
-            if ($finalProvenanceIndex -lt 0 -or $dockerCliIndex -lt 0 -or $nonRootIndex -lt 0 -or $extensionAnchor -lt 0) {
-                $errors.Add('Dockerfile is missing the final root-layer provenance, Docker CLI, extension, or non-root anchor.')
+            if ($finalProvenanceIndex -lt 0 -or $cliInstallIndex -lt 0 -or $nonRootIndex -lt 0 -or $extensionAnchor -lt 0) {
+                $errors.Add('Dockerfile is missing the final root-layer provenance, Copilot CLI, extension, or non-root anchor.')
             }
-            elseif ($finalProvenanceIndex -lt $dockerCliIndex -or $finalProvenanceIndex -gt $nonRootIndex) {
+            elseif ($finalProvenanceIndex -lt $cliInstallIndex -or $finalProvenanceIndex -gt $nonRootIndex) {
                 # Provenance captured before the last root install describes an image that is never
                 # shipped, which is exactly the gap the final capture exists to close.
                 $errors.Add('Final provenance capture must run after the last root install and before the non-root user.')
@@ -637,6 +630,6 @@ Describe 'Autopilot container toolchain' {
         $launcher | Should -Match "\`$bundleRoot = Join-Path \`$NativeSource.Root 'plugins/autopilot'"
         $launcher | Should -Match "\`$dockerfilePath = Join-Path \`$bundleRoot 'devcontainer/Dockerfile'"
         $launcher | Should -Match '\$buildContext = \$NativeSource.Root'
-        $launcher | Should -Match 'docker build @buildArgs -t \$ImageName -f \$actualDockerfile \$buildContext'
+        $launcher | Should -Match 'podman build --format=docker --http-proxy=false --layers @buildArgs -t \$ImageName -f \$actualDockerfile \$buildContext'
     }
 }

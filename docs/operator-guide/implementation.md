@@ -8,13 +8,14 @@ current evidence. The executable contract is the [`/ci` skill](../../plugins/con
 The app runs `/ci` through one in-context coordinator and isolated, dependency-ready slice workers.
 There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
 or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
-Container is unavailable until the whole-container owner is implemented in Phase 5; it does not
-fall back to host execution or a series of per-phase containers.
+Container requires a running Podman engine, the exact qualified native image on that connection,
+and an observed Copilot-only grant. It does not fall back to another engine, host execution or a
+series of per-phase containers.
 
 | Mode | Worker | Explicit settings |
 |---|---|---|
 | In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
-| Container | Unavailable whole-plan owner until Phase 5 | Stop `42`, no fallback |
+| Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
@@ -37,7 +38,7 @@ admitted visit gets a fresh worker, not a repeated integration. Bounded choices 
 Exhaustion returns an incomplete decision/blocker handoff.
 
 Every all-closed unarchived standalone or epic-child plan gets one finalization worker. Native local
-finalization owns evidence/review/compaction/learning/archive. For app Docker/Sandbox, the coordinator
+finalization owns evidence/review/compaction/learning/archive. For app Podman/Sandbox, the coordinator
 completes source-changing compaction and final evidence, then one direct CR using
 `Write-DirectReviewReport -ResultOnly` at the clean completed commit. Its original live result gates a
 fresh lifecycle-only worker: no second review or source/criteria/report edits, immediate learning then
@@ -49,7 +50,7 @@ and archives the epic index. Only the coordinator publishes at most one final re
 workers create no phase/child PR, and no automatic GitHub merge, deployment or cleanup is authorized.
 
 See the [app coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md)
-and [bounded live acceptance](app-ci-acceptance.md). Live app/Docker/Sandbox acceptance and VS Code
+and [bounded live acceptance](app-ci-acceptance.md). Live app/Podman/Sandbox acceptance and VS Code
 preservation remain required rollout gates; deterministic tests are not live support proof.
 
 ## Existing plans and retained low-level callers
@@ -198,7 +199,7 @@ interrupted work has readable Git/Markdown progress.
 4. Same-note compression can continue normally. Cross-note merge/delete requires explicit operator
    approval; headless mode leaves the visible diff and exits `42`.
 5. Run final focused validation, then one whole-plan direct CR. Do not rerun unchanged scope.
-   For app Docker/Sandbox, steps 3-5 are coordinator-owned before lifecycle dispatch; the worker
+   For app Podman/Sandbox, steps 3-5 are coordinator-owned before lifecycle dispatch; the worker
    validates unchanged source/current evidence and performs steps 6-8 without another review.
 6. After the full completed source commit exists, replace
    [`docs/feedback/recent-learning.md`](../feedback/recent-learning.md) using

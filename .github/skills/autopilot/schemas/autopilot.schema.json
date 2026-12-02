@@ -25,7 +25,7 @@
         "container",
         "sandbox"
       ],
-      "description": "Execution runtime. 'host' = git worktree on host. 'container' = Docker container clone-from-remote. 'sandbox' = Windows Sandbox (isolated Win32, disposable)."
+      "description": "Execution runtime. 'host' = git worktree on host. 'container' = Podman container clone-from-remote. 'sandbox' = Windows Sandbox (isolated Win32, disposable)."
     },
     "copilotAuth": {
       "type": "string",
