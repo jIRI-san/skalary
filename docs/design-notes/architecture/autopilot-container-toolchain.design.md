@@ -17,6 +17,11 @@ the admitted native revision. It never queries latest CLI or rebuilds on resume.
 includes the credential-free image/home, native task delegation and denied-action behavior;
 the retained phase/legacy launcher still owns its existing build path.
 
+The retained launcher resolves npm's current `@github/copilot` release at build time. Direct
+builds default to 1.0.119 unless `COPILOT_CLI_VERSION` is supplied. For a pilot upgrade, use
+the exact release as a build argument, keep the old image, and check `copilot --version` and
+the native agent smoke on the **new image ID** before using it for a fresh run.
+
 ## Source of truth
 
 `plugins/autopilot/devcontainer/toolchain.tsv` is the only additional-tool inventory. Each

@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-02T13:28:02.7990380Z",
+  "generatedAt": "2026-12-02T18:47:14.0063481Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -160,7 +160,7 @@
         },
         {
           "dest": "skills/autopilot/devcontainer/Dockerfile",
-          "sha256": "6940c76acd3afe17f6093fb04bc29a57094a750b14c55338f64fba860f5ef3e9",
+          "sha256": "5c319f09eac984cc90df1cf8719c03aec20ba784e451215c0dc52ad525b62aac",
           "src": "devcontainer/Dockerfile"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.57"
+      "version": "1.3.58"
     },
     {
       "author": "jIRI-san",

@@ -6,7 +6,7 @@ FROM docker.io/library/debian:trixie-slim
 ARG GH_CLI_VERSION=2.74.0
 # Fallback only — launch-container.ps1 resolves and passes the latest published
 # version via --build-arg COPILOT_CLI_VERSION so each build auto-upgrades.
-ARG COPILOT_CLI_VERSION=1.0.60
+ARG COPILOT_CLI_VERSION=1.0.119
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
