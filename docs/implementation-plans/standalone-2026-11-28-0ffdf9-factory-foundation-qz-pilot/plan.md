@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:865efe7733da090f08718c04ba92e74d9b845a75dd782a834d305927ac948af0 -->
+<!-- planning-confirmed: sha256:5e579a095a17dbb30885b81b32eff201bbc5bdfaf176e707222b46cb2a1ea5f9 -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
@@ -134,8 +134,8 @@
 - [ ] 8.1a Qualify native distribution and coordinator behavior together (REQ-1, REQ-5, REQ-7, RISK-1, RISK-4, RISK-7) [after: 8.1] @human `M`
   <details><summary>Operator gate</summary>
 
-  **Steps:** use the same approved multi-slice, two-phase plan on separate disposable worktrees from the same starting revision: one real app child using native plugins and one fresh CLI container using the same publisher revision. No vendoring or loose skills in QZ, host cache mount or change to personal installs. Neither route publishes a pilot PR here. Exercise the denied-action and interrupted-resume cases against the same candidate.
-  **Verify:** for each host record actual host/CLI version, loaded plugin origin/revision, a real helper invoked, focused check and accepted commits. Observe overlap and the combined check; on Docker, verify credential scope, in-container delegation, one container for uninterrupted execution and one final `/cr` there. Refuse stale review or unsafe grants; resume verified work once or stop on runtime drift without host fallback. Listing skills or passing a mock is not qualification.
+  **Steps:** use the same approved multi-slice, two-phase plan on separate disposable worktrees from the same starting revision: one real app child using native plugins and one fresh CLI container using the same publisher revision. For QZ, record the clean plan-only baseline and its one local qualification child carrying the twelve verified legacy entrypoint removals. Check actual native binding and clean source before dispatch. No vendoring or loose skills in QZ, host cache mount or change to personal installs. Neither route publishes a pilot PR here. Exercise the denied-action and interrupted-resume cases against the same candidate.
+  **Verify:** for each host record actual host/CLI version, loaded plugin origin/revision, a real helper invoked, focused check and accepted commits. Observe overlap and the combined check; on Podman, verify credential scope, in-container delegation, one container for uninterrupted execution and one final `/cr` there. Refuse stale review or unsafe grants; resume verified work once or stop on runtime drift without host fallback. Listing skills or passing a mock is not qualification.
   **Rollback:** on either host's failure retain the previous distribution, preserve commits and journal, and repeat only missing or invalidated evidence after correction. Do not retire the manager or publish the pilot from a partial pass.
 
   </details>
@@ -145,7 +145,7 @@
   **Outcome:** one real unmerged PR at the accepted commit with the agreed green check; one automatic assessment of the finished QZ plan and journal.
   **Likely touchpoints:** authorized QZ worktree/consumer adapter, native coordinator, Skalary analysis session and this plan's `assets/qz-pilot.md`.
   **Constraints:** no new service, broad credentials, merge, stage/prod change, real conditional repair deployment or automatic fix to Skalary. Respect exact spending and data scopes from 8.1.
-  **Verify:** if QZ supplied the qualification plan, use one designated already-accepted QZ head instead of implementing it again. The comparison worktree is qualification-only. Compare live PR/head/check and source-bound review to the accepted result; replay the same handoff and reconcile to one PR and one assessment. Record only authorized sanitized references and observed outcomes; distinguish human verification from fixtures.
+  **Verify:** after human acceptance of both hosts, transfer the selected implementation once onto the clean plan-only product baseline; do not merge the qualification branch or implement again. Compare product paths, modes and blobs with the selected result; exclude qualification setup and host metadata. Repeat focused and joined checks and obtain fresh source-bound review on the exact resulting product head. Only that head goes to the publisher, live smoke and status reporter. Replay the same handoff and reconcile to one PR and one assessment. Record authorized sanitized references to the original and transferred commits and observed outcomes; distinguish human verification from fixtures.
   **Stop/escalate when:** missing provider access, changed head, failed check, ambiguous post-write result or exhausted allowance. Report terminal provider failures to the opted-in analyzer. If only feedback is unavailable, preserve the delivery verdict, mark feedback pending and keep the combined pilot incomplete without another PR or delivery attempt.
 
   </details>
