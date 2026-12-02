@@ -132,7 +132,7 @@ Describe 'Autopilot container toolchain' {
             }
             else {
                 $bootstrapPackages = @($bootstrapMatch.Groups['packages'].Value -split '\s+' | Where-Object { $_ })
-                $expectedBootstrap = @('git', 'curl', 'jq', 'ca-certificates', 'gnupg', 'nodejs', 'npm', 'podman')
+                $expectedBootstrap = @('git', 'curl', 'jq', 'ca-certificates', 'gnupg')
                 foreach ($errorText in @(Compare-OrdinalSet -Label 'Bootstrap package set' -Actual $bootstrapPackages -Expected $expectedBootstrap)) {
                     $errors.Add($errorText)
                 }
@@ -200,7 +200,7 @@ Describe 'Autopilot container toolchain' {
                 '/usr/local/share/autopilot/provenance/final-npm-globals.json',
                 'sha256sum -c -',
                 'd0c2f69250c6ce0d4c6220b142f999d039a3c560af7f980b943687d106ca8e38',
-                '14720066647ceac6138e4134c5d0c31790e81e5cbc4719611323ea0e4ed231ba'
+                'd76d387b8fe7619b9b7bfdf40883fa2b38f6e80cf773a3f4b1fcd5e8070ab346'
             )
             foreach ($token in $requiredDockerTokens) {
                 if (-not $Dockerfile.Contains($token)) {
@@ -249,12 +249,12 @@ Describe 'Autopilot container toolchain' {
             # layer that fetches nothing.
             $fetchPattern = '(?:^|[\s;&|(])(?:curl|wget)\s+(?:-|["'']?https?://)'
             $fetchingBlocks = @($runBlocks | Where-Object { $_.Value -match $fetchPattern })
-            if ($fetchingBlocks.Count -lt 2) {
-                $errors.Add("Dockerfile has $($fetchingBlocks.Count) root-trusted fetch blocks; expected the Microsoft and GitHub packages.")
+            if ($fetchingBlocks.Count -lt 5) {
+                $errors.Add("Dockerfile has $($fetchingBlocks.Count) root-trusted fetch blocks; expected Microsoft, gh, Podman, Node and npm.")
             }
             foreach ($block in $fetchingBlocks) {
                 $blockText = $block.Value
-                $hasDigestCheck = $blockText -match 'sha256sum -c -'
+                $hasDigestCheck = $blockText -match 'sha(?:256|512)sum -c -'
                 $hasPinnedKeyExport = $blockText -match 'gpg --batch --export [0-9A-F]{40}' -and
                     $blockText -match '(?m)grep -qx [0-9A-F]{40}'
                 if (-not ($hasDigestCheck -or $hasPinnedKeyExport)) {

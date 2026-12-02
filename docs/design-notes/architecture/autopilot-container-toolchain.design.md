@@ -22,6 +22,12 @@ builds default to 1.0.119 unless `COPILOT_CLI_VERSION` is supplied. For a pilot 
 the exact release as a build argument, keep the old image, and check `copilot --version` and
 the native agent smoke on the **new image ID** before using it for a fresh run.
 
+The Linux/amd64 image uses Node 26 LTS, npm 12, GitHub CLI 2.106 and the Podman 6.2 remote
+client from checksum-pinned upstream releases. Pester 6.2 is installed at an exact Gallery
+version. The image build checks which versions the non-root user actually runs. PowerShell and
+the .NET 10 SDK follow Microsoft's Debian 13 packages; the manifest tools follow Debian 13,
+including its backported fixes, rather than mixing Debian suites to chase upstream versions.
+
 ## Source of truth
 
 `plugins/autopilot/devcontainer/toolchain.tsv` is the only additional-tool inventory. Each
@@ -86,7 +92,7 @@ On Windows or macOS, start the intended Podman machine and check `podman info` b
 Use the same Podman connection and image store for build, run and recovery. No Docker Desktop,
 `docker` alias or daemon socket is needed. The `Dockerfile` name, `dockerfileExtensions` setting
 and Docker build format are compatible with Podman; that format preserves the Bash `SHELL`
-instruction. Podman is installed from Debian's verified package sources. The devcontainer
+instruction. The in-image Podman CLI has no local engine. The devcontainer
 does not grant access to the host engine by default. Run engine-dependent product tests on
 a separately authorized host with the Podman API endpoint required by its Testcontainers client;
 never mount an engine socket into an autonomous run.
