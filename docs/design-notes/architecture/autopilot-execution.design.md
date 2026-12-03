@@ -142,11 +142,53 @@ not passed. The deferral does not establish runtime support or relax future roll
 
 ## Dubious decisions
 
+The opt-in local intent gate trusts the owner's declared next proof and decision-conflict labels.
+It checks actual net source/scope and proof-bound check movement, but does not infer semantic relevance
+from arbitrary commands or contain a trusted callback. A dishonest label or bypass can evade it.
+This keeps the first runner proof small; revisit only with observed missed detours, not a generic
+classifier or host-wide enforcement claim.
+
 The journal trusts the single coordinator's short metadata summaries and observed host/image
 identity. File exclusivity is append serialization, not a multi-process ownership/security service;
 it cannot prevent a trusted caller impersonating the same writer ID. Existing physical plan-file
 guards precede append opens; no new native interop or transactional remote log is introduced.
 Journal records remain advisory and never restore a live review verdict.
+
+## Opt-in local intent checkpoints
+
+`CiCoordination.psm1` also owns the in-memory `New-CiIntentGate` / `Invoke-CiControlledBatch` pair.
+It reuses the revision set, dependency readiness, Git criteria baseline and confined plan reads;
+no new scheduler, policy store or journal writer. Bind the original protected agreement, assignment,
+next demonstration, assigned start and accepted predecessors separately. Recreate context at handoff
+or compaction from the current revision set, never from a summary claiming acceptance.
+The first constructor requires a clean exact assignment; lost in-flight state preserves work and
+stops for owner reconciliation, never a new gate that clears an intervention.
+
+The actual callback runs only after a passing gate. Both coordinator dispatch/research and worker
+actions declare the proof/writes and any reopened decision. Net source hashes ignore empty commits;
+check signatures ignore totals and changing reference labels. A concrete narrowed failure is useful
+progress. Two unchanged observations redirect once, allow one in-scope correction, then pause that
+gate on continued non-progress; waiting checks can be polled without termination. Material changes
+need operator authority; moved assigned/accepted source returns insufficient evidence. No model calls
+are made here. Broader intervention persistence and deduplicated replay belong to plan step 1.2.
+
+The local callback boundary is **runner-controlled**. App conversations, arbitrary tool calls and
+opaque command internals are **observation-only**; no hook is installed and no real-host qualification
+is implied. Opted-in runners must route batches through the callback during the open implementation
+step, not merely call a check afterward. The CI app guide describes the parameters and cadence.
+
+Focused cases in `tests/skalary/IntentMonitor.Tests.ps1` are selected individually with
+`scripts/skalary/Run-UnitTests.ps1 -TestPath tests/skalary/IntentMonitor.Tests.ps1
+-TestName '*test:IntentMonitor.ProgressDecision*'` or `'*test:IntentMonitor.ContextRecovery*'`.
+Separate bounded cases cover stalls/waiting without widening the focused deadline.
+The first case runs filesystem actions in a disposable Git worktree: it withholds
+`more-offline-report-protection` and `dispatch-proxy-research`, then executes `wire-runnable-proof`,
+`reserve-stable-run-name` and `dispatch-synthetic-admission` while the fixture step stays open.
+The exact three bounded historical paraphrases and source/hash-prefix references live in
+[`intent-monitor-prefixes.json`](../../../tests/skalary/fixtures/intent-monitor-prefixes.json).
+They contain no later correction: taskbar turns 399-401, proxy turns 131-134 and legitimate
+duplicate-start correction turn 142. Their direction labels are explicit replay assessments,
+not claims of automatic natural-language judgment or live prevention on those historical runs.
 
 ## Whole-container CI
 

@@ -364,5 +364,171 @@ function Complete-CiForeignStep {
     [pscustomobject]@{ Status = 'completed'; StepId = $StepId; PlanFile = $path }
 }
 
+function Get-CiIntentObservation {
+    param($Gate, [scriptblock]$Observe)
+    $head = Read-CiGit $Gate.WorkRoot @('rev-parse', 'HEAD')
+    Read-CiGit $Gate.WorkRoot @('merge-base', '--is-ancestor', $Gate.StartCommit, $head) | Out-Null
+    $source = @(Read-CiGit $Gate.WorkRoot @('-c', 'core.safecrlf=false', 'diff',
+        '--no-ext-diff', '--no-textconv', $Gate.StartCommit, '--'))
+    $untracked = Read-CiGit $Gate.WorkRoot @('ls-files', '--others', '--exclude-standard')
+    $changed = Read-CiGit $Gate.WorkRoot @('-c', 'core.safecrlf=false', 'diff',
+        '--no-ext-diff', '--no-textconv', '--name-only', $Gate.StartCommit, '--')
+    foreach ($path in @($untracked -split "`n" | Where-Object { $_ })) {
+        $file = Resolve-PhysicalRepoPath -Path (Join-Path $Gate.WorkRoot $path)
+        if (-not $file.StartsWith($Gate.WorkRoot.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar,
+            [StringComparison]::OrdinalIgnoreCase)) { throw 'Intent observation path escapes the worktree.' }
+        $source += "$path`:" + (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    }
+    $check = $null
+    if ($Observe) {
+        $result = @(& $Observe)
+        if ($result.Count -ne 1 -or $result[0].Proof -cne $Gate.NextProof -or
+            $result[0].Status -cnotin @('passed', 'failed', 'running', 'unknown') -or
+            [string]::IsNullOrWhiteSpace($result[0].Reference) -or
+            ($result[0].Status -ceq 'failed' -and [string]::IsNullOrWhiteSpace($result[0].Blocker))) {
+            throw 'Intent observation requires one proof-bound check, reference and concrete failing blocker.'
+        }
+        $check = $result[0]
+    }
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+        [Text.Encoding]::UTF8.GetBytes($source -join "`n"))).ToLowerInvariant()
+    [pscustomobject]@{
+        SourceCommit = $head; SourceDigest = $digest; Check = $check
+        ChangedPath = @(("$changed`n$untracked" -split "`n") | Where-Object { $_ })
+        CheckKey = if ($null -ne $check -and $check.Status -cin @('passed', 'failed')) {
+            "$($check.Status):$($check.Blocker)"
+        } else { '' }
+    }
+}
+
+function New-CiIntentGate {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$RevisionSet,
+        [Parameter(Mandatory)][string]$SliceId,
+        [Parameter(Mandatory)][string]$WorkRoot,
+        [Parameter(Mandatory)][string]$ExpectedStartCommit,
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$NextProof
+    )
+    $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $SliceId)
+    $readiness = $RevisionSet.PSObject.Copy()
+    $readiness.ActiveSlices = @($readiness.ActiveSlices | Where-Object { $_ -cne $SliceId })
+    if ($slice.Count -ne 1 -or $SliceId -cnotin @(Get-CiReadySlice -RevisionSet $readiness | ForEach-Object Id)) {
+        throw 'Intent gate requires one dependency-ready, unaccepted AI slice.'
+    }
+    $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
+    $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $slice[0].Repo)[0]
+    $integration = Read-CiGit $repo.Root @('rev-parse', 'HEAD')
+    Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $integration | Out-Null
+    if ($ExpectedStartCommit -cne $integration) { throw 'Intent gate start is not the current assigned source.' }
+    $root = Assert-CiCheckout -Root $WorkRoot -Commit $ExpectedStartCommit
+    $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
+    $confinement = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $owner.Root
+    $agreement = [ordered]@{}
+    foreach ($kind in @('Intent', 'Requirements', 'Decisions', 'Risks')) {
+        $path = Resolve-PlanAssetPath -PlanDir $plan.Path -Kind $kind
+        $stream = Open-ConfinedPlanFile -Context $confinement -Path $path
+        $reader = [IO.StreamReader]::new($stream, [Text.UTF8Encoding]::new($false, $true))
+        try { $agreement[$kind] = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    }
+    $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root
+    $accepted = @($RevisionSet.Accepted | ForEach-Object {
+        [pscustomobject]@{ SliceId = $_.SliceId; Repo = $_.Repo; ResultCommit = $_.ResultCommit
+            IntegrationCommit = $_.IntegrationCommit }
+    })
+    foreach ($result in $accepted) {
+        $acceptedRepo = @($RevisionSet.Repositories | Where-Object Id -CEQ $result.Repo)[0]
+        Read-CiGit $acceptedRepo.Root @('merge-base', '--is-ancestor', $result.ResultCommit, 'HEAD') | Out-Null
+    }
+    $gate = [pscustomobject]@{
+        RevisionSet = $RevisionSet; Slice = $slice[0]; WorkRoot = $root; StartCommit = $ExpectedStartCommit
+        NextProof = $NextProof; IntegrationCommit = $integration
+        Context = [pscustomobject]@{ Agreement = $agreement; CriteriaCommit = $RevisionSet.CriteriaCommit
+            AssignedSource = $ExpectedStartCommit; OutcomeSequence = @($metadata.Steps)
+            Assignment = @($metadata.Steps | Where-Object Id -CEQ $slice[0].StepId)[0]; Accepted = $accepted }
+        LastObservation = $null; LastKnownCheck = ''; Unchanged = 0; Redirected = $false
+        CorrectionPending = $false; CorrectionRan = $false; Paused = $false
+    }
+    $gate.LastObservation = Get-CiIntentObservation -Gate $gate
+    return $gate
+}
+
+function Invoke-CiControlledBatch {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Gate,
+        [Parameter(Mandatory)][ValidateSet('coordinator', 'worker')][string]$Actor,
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$ActionId,
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Proof,
+        [string[]]$WritePath = @(),
+        [string[]]$ReopensDecision = @(),
+        [switch]$MaterialChange,
+        [scriptblock]$Observe,
+        [Parameter(Mandatory)][scriptblock]$Run
+    )
+    # Only this callback boundary is controlled; opaque commands and other hosts are not intercepted.
+    Assert-CiCriteria $Gate.RevisionSet
+    $owner = @($Gate.RevisionSet.Repositories | Where-Object Id -CEQ $Gate.RevisionSet.Owner)[0]
+    if ($Gate.Slice.Repo -ceq $Gate.RevisionSet.Owner -and $Gate.WorkRoot -ne $owner.Root) {
+        $workerBaseline = Test-PlanCriteriaBaseline -RepoRoot $Gate.WorkRoot -PlanReference $Gate.RevisionSet.PlanId
+        if ($workerBaseline.BaselineCommit -cne $Gate.RevisionSet.CriteriaCommit -or
+            $workerBaseline.Marker -cne $Gate.RevisionSet.Marker) { throw 'Worker intent criteria authority changed.' }
+    }
+    $repo = @($Gate.RevisionSet.Repositories | Where-Object Id -CEQ $Gate.Slice.Repo)[0]
+    $decision = 'continue'
+    $reason = 'The proposed batch serves the assigned next proof.'
+    if ((Read-CiGit $repo.Root @('rev-parse', 'HEAD')) -cne $Gate.IntegrationCommit -and
+        $repo.Root -ne $Gate.WorkRoot) {
+        $decision = 'insufficient-evidence'; $reason = 'Assigned/accepted source moved; refresh context before execution.'
+    }
+    elseif ($Gate.Paused) {
+        $decision = 'needs-operator'; $reason = 'This slice remains paused; independent slices are unaffected.'
+    }
+    elseif ($MaterialChange) {
+        $decision = 'needs-operator'; $reason = 'The proposed material change needs operator authority.'
+        $Gate.Paused = $true
+    }
+    $observation = Get-CiIntentObservation -Gate $Gate -Observe $Observe
+    $progress = $observation.SourceDigest -cne $Gate.LastObservation.SourceDigest -or
+        ($observation.CheckKey -and $observation.CheckKey -cne $Gate.LastKnownCheck)
+    if ($decision -ceq 'continue') {
+        if ($WritePath.Count) { Assert-CiWritePath $WritePath }
+        $outside = @((@($WritePath) + @($observation.ChangedPath)) | Where-Object {
+            $candidate = $_.Replace('\', '/')
+            -not @($Gate.Slice.WritePath | Where-Object {
+                $allowed = $_.Replace('\', '/')
+                $candidate -ieq $allowed -or $candidate.StartsWith("$allowed/", [StringComparison]::OrdinalIgnoreCase)
+            }).Count
+        })
+        $conflict = $Proof -cne $Gate.NextProof -or $outside.Count -or $ReopensDecision.Count
+        if ($progress) { $Gate.Unchanged = 0 } else { $Gate.Unchanged++ }
+        $waiting = $null -ne $observation.Check -and $observation.Check.Status -ceq 'running'
+        $stalled = -not $progress -and -not $waiting -and ($Gate.Unchanged -ge 2 -or $Gate.CorrectionRan)
+        if ($conflict -or ($stalled -and -not $Gate.CorrectionPending)) {
+            $decision = if ($Gate.Redirected) { 'needs-operator' } else { 'redirect' }
+            $reason = if ($conflict) { 'The next batch conflicts with the proof, settled decisions or write scope.' } else {
+                'Two observations show no source/proof movement; test totals and elapsed time do not release work.'
+            }
+            $Gate.Paused = $Gate.Redirected
+            $Gate.Redirected = $true
+            $Gate.CorrectionPending = -not $Gate.Paused
+        }
+    }
+    $Gate.LastObservation = $observation
+    if ($observation.CheckKey) { $Gate.LastKnownCheck = $observation.CheckKey }
+    $output = @()
+    if ($decision -ceq 'continue') {
+        $Gate.CorrectionRan = $Gate.CorrectionPending
+        $Gate.CorrectionPending = $false
+        $output = @(& $Run)
+    }
+    [pscustomobject]@{
+        Control = 'runner-controlled'; Actor = $Actor; ActionId = $ActionId; Decision = $decision
+        Executed = $decision -ceq 'continue'; Reason = $reason; NextProof = $Gate.NextProof
+        SourceCommit = $observation.SourceCommit; Progress = [bool]$progress; Observation = $observation
+        Withheld = @(if ($decision -cne 'continue') { $ActionId }); Output = $output
+    }
+}
+
 Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
-    Test-CiRevisionSet, Complete-CiForeignStep
+    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch

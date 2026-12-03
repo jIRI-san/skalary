@@ -19,7 +19,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
 
 ## Phase 1: Catch drift before the next batch of work
 
-- [ ] 1.1 Gate one running implementation on evidence of progress (REQ-1, REQ-2, RISK-1) `L`
+- [x] 1.1 Gate one running implementation on evidence of progress (REQ-1, REQ-2, RISK-1) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** run the first demonstration through one actual local CLI/runner control point in a disposable worktree, inside a still-open step. Check the coordinator's proposed dispatch as well as worker activity.

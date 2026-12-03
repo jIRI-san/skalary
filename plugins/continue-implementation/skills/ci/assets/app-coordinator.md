@@ -75,6 +75,43 @@ sidecars until local acceptance. Do not delete a work-bearing native session or 
 
 ## Observation, local acceptance and resume
 
+### Opt-in controlled local batches
+
+`CiCoordination.psm1` provides `New-CiIntentGate -RevisionSet <set> -SliceId <id>
+-WorkRoot <assigned-checkout> -ExpectedStartCommit <full-head> -NextProof <demonstration>`.
+It rereads the protected agreement (including original intent/non-goals), assigned step and exact
+source, and carries accepted results separately from unfinished work. Create it before the first
+batch and refresh from current coordinator acceptance at delegation/resume/compaction; a stale
+integration source refuses the old gate. The existing journal remains coordinator-owned.
+Fresh gates require a clean exact assignment. If in-flight gate state is lost, preserve files and
+stop for owner reconciliation; do not construct another gate to clear a pending redirect or pause.
+Persistent in-flight recovery is not part of this first local boundary.
+
+An opted-in local runner executes each bounded batch **inside**
+`Invoke-CiControlledBatch -Gate <gate> -Actor coordinator|worker -ActionId <name> -Proof <next-proof>
+-WritePath <proposed-writes> -Run <actual-action>`. Use the same gate throughout the open step.
+Compare proposed dispatch/research as well as worker edits with `gate.Context.Agreement`;
+name any settled decision it would reopen with `-ReopensDecision`, and use `-MaterialChange` for
+an undelegated choice. Proof/direction labels are the trusted owner's assessment, not an automatic
+natural-language classifier or new approval. Do not execute a withheld callback elsewhere.
+
+The gate observes real net source changes (not commit counts), declared scope and an optional
+read-only `-Observe` callback returning one `{ Proof; Status; Blocker; Reference }` check.
+Status is `passed`, `failed`, `running` or `unknown`; a failure needs a concrete blocker.
+A new narrowed failure counts as progress. References/test totals alone do not. Two unchanged
+observations redirect once; the next in-scope correction can run, then continued non-progress
+pauses only this gate. A running check can be polled without killing or replacing it.
+No independent model is called by the helper. Reserve any suspect-checkpoint assessment inside
+the existing allowance, including the final review; no fourth call or paid review per action.
+
+This is **runner-controlled** only for the supplied synchronous callback. The runner must choose
+batches small enough to reach another boundary during a long implementation step; it cannot
+interrupt a command already running. Ordinary App session messages/activity and opaque tool
+internals remain **observation-only**. This local proof does not qualify App-wide interception,
+Podman hooks or persistent intervention recovery. First commit/ten tool completions and material
+direction changes are inspection triggers, never progress quotas. Do not leave an opted-in runner
+executing uncontrolled batches between triggers.
+
 Use authoritative app session activity/metadata and messages, or owned runtime process/container
 state plus exact launcher exit. Idle, transcripts, sentinels and a worker's success message are not
 proof. A blocked question/plan requires operator action, not self-approval.
