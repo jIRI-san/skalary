@@ -420,7 +420,8 @@ function New-CiIntentGate {
         [Parameter(Mandatory)][string]$SliceId,
         [Parameter(Mandatory)][string]$WorkRoot,
         [Parameter(Mandatory)][string]$ExpectedStartCommit,
-        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$NextProof
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$NextProof,
+        [object]$Checkpoint
     )
     $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $SliceId)
     $readiness = $RevisionSet.PSObject.Copy()
@@ -432,8 +433,21 @@ function New-CiIntentGate {
     $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $slice[0].Repo)[0]
     $integration = Read-CiGit $repo.Root @('rev-parse', 'HEAD')
     Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $integration | Out-Null
-    if ($ExpectedStartCommit -cne $integration) { throw 'Intent gate start is not the current assigned source.' }
-    $root = Assert-CiCheckout -Root $WorkRoot -Commit $ExpectedStartCommit
+    if ($null -eq $Checkpoint) {
+        if ($ExpectedStartCommit -cne $integration) { throw 'Intent gate start is not the current assigned source.' }
+        $root = Assert-CiCheckout -Root $WorkRoot -Commit $ExpectedStartCommit
+    }
+    else {
+        if ($Checkpoint.StartCommit -cne $ExpectedStartCommit -or $Checkpoint.NextProof -cne $NextProof) {
+            throw 'Recovered assignment/proof changed; preserve the stop and reconcile.'
+        }
+        $root = (Resolve-Path -LiteralPath $WorkRoot).Path
+        if ((Resolve-Path -LiteralPath (Read-CiGit $root @('rev-parse', '--show-toplevel'))).Path -ne $root) {
+            throw 'Recovered intent worker must be a repository root.'
+        }
+        Read-CiGit $root @('merge-base', '--is-ancestor', $ExpectedStartCommit, 'HEAD') | Out-Null
+        Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $ExpectedStartCommit, $integration) | Out-Null
+    }
     $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
     $confinement = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $owner.Root
     $agreement = [ordered]@{}
@@ -451,6 +465,15 @@ function New-CiIntentGate {
     foreach ($result in $accepted) {
         $acceptedRepo = @($RevisionSet.Repositories | Where-Object Id -CEQ $result.Repo)[0]
         Read-CiGit $acceptedRepo.Root @('merge-base', '--is-ancestor', $result.ResultCommit, 'HEAD') | Out-Null
+        if ($result.Repo -ceq $slice[0].Repo -and $result.SliceId -cin $slice[0].Dependencies) {
+            Read-CiGit $root @('merge-base', '--is-ancestor', $result.ResultCommit, $ExpectedStartCommit) | Out-Null
+        }
+    }
+    if ($null -ne $Checkpoint) {
+        $sources = ConvertTo-Json -InputObject @($accepted | Select-Object SliceId, Repo, ResultCommit) -Compress
+        if ($sources -cne (ConvertTo-Json -InputObject @($Checkpoint.Accepted) -Compress)) {
+            throw 'Recovered accepted source changed; re-read actual acceptance before proceeding.'
+        }
     }
     $gate = [pscustomobject]@{
         RevisionSet = $RevisionSet; Slice = $slice[0]; WorkRoot = $root; StartCommit = $ExpectedStartCommit
@@ -458,10 +481,17 @@ function New-CiIntentGate {
         Context = [pscustomobject]@{ Agreement = $agreement; CriteriaCommit = $RevisionSet.CriteriaCommit
             AssignedSource = $ExpectedStartCommit; OutcomeSequence = @($metadata.Steps)
             Assignment = @($metadata.Steps | Where-Object Id -CEQ $slice[0].StepId)[0]; Accepted = $accepted }
-        LastObservation = $null; BestRemaining = $null; ProofPassed = $false; Unchanged = 0; Redirected = $false
+        LastObservation = $null; LastDecision = $null; CurrentSourceDigest = ''
+        BestRemaining = $null; ProofPassed = $false; Unchanged = 0; Redirected = $false
         CorrectionPending = $false; CorrectionRan = $false; Paused = $false
     }
     $gate.LastObservation = Get-CiIntentObservation -Gate $gate
+    $gate.CurrentSourceDigest = $gate.LastObservation.SourceDigest
+    if ($null -ne $Checkpoint) {
+        foreach ($property in $Checkpoint.Gate.PSObject.Properties) {
+            $gate.($property.Name) = $property.Value
+        }
+    }
     return $gate
 }
 
@@ -567,6 +597,11 @@ function Invoke-CiControlledBatch {
         }
     }
     $Gate.LastObservation = $observation
+    $Gate.LastDecision = [pscustomobject]@{
+        Actor = $Actor; ActionId = $ActionId; Decision = $decision; Reason = $reason
+        Progress = [bool]$progress; Activity = [bool]$activity; Resolved = $resolved
+        ReopensDecision = @($ReopensDecision); MaterialChange = [bool]$MaterialChange
+    }
     $output = @()
     if ($decision -ceq 'continue') {
         $Gate.CorrectionRan = $Gate.CorrectionPending
@@ -583,4 +618,4 @@ function Invoke-CiControlledBatch {
 }
 
 Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
-    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch
+    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation

@@ -85,7 +85,19 @@ batch and refresh from current coordinator acceptance at delegation/resume/compa
 integration source refuses the old gate. The existing journal remains coordinator-owned.
 Fresh gates require a clean exact assignment. If in-flight gate state is lost, preserve files and
 stop for owner reconciliation; do not construct another gate to clear a pending redirect or pause.
-Persistent in-flight recovery is not part of this first local boundary.
+For explicitly persisted local batches, pass the existing coordinator-owned `-Journal <handle>` to
+the runner. Reopen it with current identity and `Resume-CiCoordinationJournal` after interruption or
+compaction. The runner reloads actual accepted revisions, agreement, observation/decision and command
+cursor; completed commands are not repeated. The owner journals before/after commands, without
+command text/output. The cursor also binds the acknowledged post-command source fingerprint,
+separate from the pre-command proof observation. Compare retained contents even when worker HEAD
+is unchanged and the recipe has no remaining commands; drift returns `42`, not success or a rerun.
+Replaying the same pause without new source/proof/assessment facts adds no checkpoint.
+Commit only journal metadata between visits, leaving dirty product work in its
+distinct worker checkout. Other integration changes or changed command/proof/source binding stop
+for reconciliation. A started command without acknowledgement has unknown effects: preserve it,
+return `42`, never run it again by assumption. Retain the single correction allowance and pending
+pause; independent slices remain eligible. This is not a second writer or an App message hook.
 
 The executable `<ci-root>/scripts/Invoke-CiIntentRunner.ps1 -OptIn` owns the pre-batch call for one
 local slice. Pass the revision set, slice/work root/exact start, next proof, `-Actor coordinator|worker`,
@@ -131,7 +143,7 @@ review per action or an unauthorized fourth call.
 
 This is **runner-controlled** only for commands submitted to this entrypoint. Commands already
 running are not interrupted. Ordinary App messages/activity and opaque tool internals remain
-**observation-only**; no App-wide hook, Podman qualification or persistent recovery is implied.
+**observation-only**; no App-wide hook or Podman qualification is implied.
 In the Skalary authoring checkout, replay without Pester:
 `tests\skalary\fixtures\Invoke-IntentMonitorDemo.ps1 -Scenario Churn` or `-Scenario Correction`
 (also `DirectionChange`). For the paired progressing-direction boundary use `-Scenario DirectionProposal
@@ -139,6 +151,9 @@ In the Skalary authoring checkout, replay without Pester:
 withhold without an assessment, and `-Scenario DirectionFirst -DirectionAssessment missing` covers
 the first command. These invoke the actual runner on disposable Git worktrees, execute real
 file changes/commits and a runnable local proof, return observed events, and clean up their worktrees.
+For journal recovery, use `tests\skalary\fixtures\Invoke-IntentRecoveryDemo.ps1 -Scenario Redirect`
+(or `Pause`, `Uncertain`). It uses fresh processes, an actually accepted predecessor and an open
+dependent step. Missing observations stay unknown; duplicate checkpoint delivery is idempotent.
 
 Use authoritative app session activity/metadata and messages, or owned runtime process/container
 state plus exact launcher exit. Idle, transcripts, sentinels and a worker's success message are not

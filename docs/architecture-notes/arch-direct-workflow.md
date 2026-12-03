@@ -119,7 +119,15 @@ globs:
   Semantic decision labels remain a trusted owner's judgment, not inferred authority.
   Only callbacks actually routed through the gate are runner-controlled; App messages and opaque
   actions remain observation-only. No per-tool reviewer, new model allowance or host-wide enforcement
-  is implied. Persistent interventions/recovery and real long-step/parallel qualification stay separate.
+  is implied. With the existing owner journal explicitly supplied, local runner checkpoints preserve
+  observations, redirects/one correction, pauses and completed command cursors across fresh processes.
+  Re-read actual accepted source separately from the step/plan; revalidate criteria and exact source.
+  Unknown observations remain unknown. Started-but-unacknowledged effects stop for reconciliation
+  without repetition; acknowledged cursors bind post-command retained contents, not only HEAD or
+  the pre-command observation, even before returning an already-completed recipe. Recreating a gate
+  cannot clear a journaled pause; replay with no new facts adds no checkpoint. Journal-only owner commits
+  may advance between visits, not unaccepted source changes. This adds no state store or model call;
+  real long-step/parallel and App/Podman qualification stay separate.
 - Workers, reviews and retained direct work use zero delegates by default. One combined delegate is normal only for a concrete
   unresolved concern, and every call, retry, and replacement counts toward a three-call ceiling; a
   fourth requires a new operator decision. Observable background work gets two progress checks, one

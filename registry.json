@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T19:56:44.3807196Z",
+  "generatedAt": "2026-12-03T20:50:20.9373276Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -456,12 +456,12 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "a916234d450bda63e7409b50b5aedb4635e5870ae2b15dc7cce16ab04e24a5f6",
+          "sha256": "fe4a5ec021f0502b0f23d3b83565dc57763b1526706e61298bb500722717c3bb",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "7a2ebf8542148cef2a8491ccfc2855e2a4cfbc74bb84d98f5b6cdd88d0ad8913",
+          "sha256": "09a914a6c0ca1bfdc3eeb5ea4b60611361e50e61ea2df171458d2a618ac15870",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -486,12 +486,12 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "66b89076c2789837517e2d09e9de1b6ccf9d12741a71efeeb404807853f4aa7b",
+          "sha256": "ba3082b9384271336b14303afc2d0e54f2c43273a4698ff4d79ddbb1328500c9",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
           "dest": "skills/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "7dacd52fce8e18f7787f4cb1cde51b976ca17d6cf219fdec1653606961ced52b",
+          "sha256": "b17c068728498ff3a2444c1830d2148f2eb662e6b48d550261d2a1c956dd750a",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -511,7 +511,7 @@
         },
         {
           "dest": "skills/ci/scripts/Invoke-CiIntentRunner.ps1",
-          "sha256": "0a41670112e4eef6dfaad7b4c4546ac421340d2ecf42dcadbe7d081e7ec5674a",
+          "sha256": "765c6b8ed2e40c9b0e235fef635629fda7cb8b0ec7c4523026eaa6d455e6cb50",
           "src": "skills/ci/scripts/Invoke-CiIntentRunner.ps1"
         },
         {
@@ -553,7 +553,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.178"
+      "version": "1.0.180"
     },
     {
       "author": "jIRI-san",
@@ -897,12 +897,12 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1",
-          "sha256": "66b89076c2789837517e2d09e9de1b6ccf9d12741a71efeeb404807853f4aa7b",
+          "sha256": "ba3082b9384271336b14303afc2d0e54f2c43273a4698ff4d79ddbb1328500c9",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "7dacd52fce8e18f7787f4cb1cde51b976ca17d6cf219fdec1653606961ced52b",
+          "sha256": "b17c068728498ff3a2444c1830d2148f2eb662e6b48d550261d2a1c956dd750a",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -1029,7 +1029,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.30"
+      "version": "0.1.32"
     },
     {
       "author": "jIRI-san",

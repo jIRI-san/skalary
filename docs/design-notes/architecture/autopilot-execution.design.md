@@ -161,8 +161,8 @@ It reuses the revision set, dependency readiness, Git criteria baseline and conf
 no new scheduler, policy store or journal writer. Bind the original protected agreement, assignment,
 next demonstration, assigned start and accepted predecessors separately. Recreate context at handoff
 or compaction from the current revision set, never from a summary claiming acceptance.
-The first constructor requires a clean exact assignment; lost in-flight state preserves work and
-stops for owner reconciliation, never a new gate that clears an intervention.
+The first constructor requires a clean exact assignment. Recovery uses the same owner's journal,
+not a new gate that clears an intervention.
 
 `Invoke-CiIntentRunner.ps1 -OptIn` is the actual single-slice local command entrypoint; it owns the gate
 and command batching, rather than asking workers to label their own detours. Inspect at start and
@@ -193,7 +193,56 @@ owner-only; no natural-language verdict is inferred, and no model call is made.
 Commands submitted to this entrypoint are **runner-controlled**. App conversations, arbitrary tool
 calls and opaque command internals are **observation-only**; no hook is installed and no real-host
 qualification is implied. Material changes need operator authority; moved source is insufficient
-evidence. Broader intervention persistence and deduplicated replay belong to plan step 1.2.
+evidence. Persistence is separately opted into with the existing owner journal handle.
+
+### Journal-bound local recovery
+
+The owner may pass `-Journal <handle>` to the runner for a distinct slice worktree. The same
+single writer appends bounded `checkpoint` metadata alongside ordinary run events. Each record
+binds assigned start, exact accepted predecessor results, integration revision, proof, gate
+observation/decision and command cursor. The command recipe is a digest, never executable text,
+arguments, output or a transcript. Criteria/assignment remain in their original plan and journal
+header; planned completion is not acceptance.
+
+On fresh context/process, recollect runtime/native identity and use `Resume-CiCoordinationJournal`.
+The runner rereads actual acceptance, protected criteria and the last slice checkpoint before an
+action. `Restore-CiJournalAcceptance` rebuilds accepted results from records rather than retaining
+an in-memory claim. Only commits to this journal may advance integration during an interrupted
+local recipe; other integration changes, changed recipes/proofs/accepted results or moved worker
+HEAD or retained contents require reconciliation. Preserve dirty worker files. Commit journal-only progress in the
+owner checkout between visits; the owner remains clean for acceptance checks.
+
+Checkpoints before/after each command distinguish a completed cursor from an uncertain effect.
+Interruption after `started` but before `completed` returns insufficient evidence (`42`) without
+repeating the command, even when it may have run. This is not transactional exactly-once execution.
+The completed cursor binds the post-command worker source fingerprint separately from the
+pre-command proof observation. Reuse `Get-CiIntentObservation` without a proof callback to capture
+that acknowledgement; do not overwrite the proof baseline with it. Compare a fresh fingerprint
+before any resumed action **or an already-completed recipe's exit zero**, even when HEAD is
+unchanged. Missing acknowledgement fingerprints are not inferred from older checkpoints.
+No worker commit or additional state store is required.
+Completed commands stay skipped; a pending redirect retains its single correction allowance and
+its later measured effect, and a pause stays paused. Independent slices remain eligible.
+Healthy and unknown observations remain distinct; history is not current test/review authority.
+Stable event IDs deduplicate byte-equivalent redelivery; conflicting payloads and unknown/sensitive
+fields are refused, not stripped or inferred. Replaying a retained pause without changed source,
+proof, gate/cursor or assessment facts appends nothing; repeat-only pause wording/activity does not
+become a new event under a new sequence ID. Changed observations remain recordable while paused.
+
+Replay `tests\skalary\fixtures\Invoke-IntentRecoveryDemo.ps1 -Scenario Redirect|Pause|Uncertain`
+with one literal scenario per invocation. Disposable worktrees contain an actually integrated
+predecessor and an open dependent step. Separate PowerShell processes reconstruct only from the
+same journal and Git sources. `Redirect` interrupts after withholding the next action, then resumes
+the bounded correction and observes its narrowed failing proof before release. `Pause` retains
+the stop and an earlier unknown observation; `Uncertain` preserves an unacknowledged effect without
+repeating it. These are local runner proofs, not App/Podman live or overlapping-worker qualification.
+The paired `Retained` and `ChangedBytes` scenarios run one command leaving `app.ps1` dirty, then
+reopen the actual journal in a fresh process with the same worker HEAD. Unchanged contents return
+zero without another command; restoring the original contents returns `42`, preserves that drift,
+and does not claim the completed cursor's effects are still present.
+Focused `test:IntentMonitor.ContextRecovery`, `test:IntentMonitor.JournalReplay` and
+`test:IntentMonitor.UncertainRecovery` cases live in `tests/skalary/IntentMonitorRecovery.Tests.ps1`;
+select one at a time to keep process/Git recovery within the focused deadline.
 
 Focused cases in `tests/skalary/IntentMonitor.Tests.ps1` are selected individually with
 `scripts/skalary/Run-UnitTests.ps1 -TestPath tests/skalary/IntentMonitor.Tests.ps1
