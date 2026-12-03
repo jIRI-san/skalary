@@ -87,30 +87,42 @@ Fresh gates require a clean exact assignment. If in-flight gate state is lost, p
 stop for owner reconciliation; do not construct another gate to clear a pending redirect or pause.
 Persistent in-flight recovery is not part of this first local boundary.
 
-An opted-in local runner executes each bounded batch **inside**
-`Invoke-CiControlledBatch -Gate <gate> -Actor coordinator|worker -ActionId <name> -Proof <next-proof>
--WritePath <proposed-writes> -Run <actual-action>`. Use the same gate throughout the open step.
-Compare proposed dispatch/research as well as worker edits with `gate.Context.Agreement`;
-name any settled decision it would reopen with `-ReopensDecision`, and use `-MaterialChange` for
-an undelegated choice. Proof/direction labels are the trusted owner's assessment, not an automatic
-natural-language classifier or new approval. Do not execute a withheld callback elsewhere.
+The executable `<ci-root>/scripts/Invoke-CiIntentRunner.ps1 -OptIn` owns the pre-batch call for one
+local slice. Pass the revision set, slice/work root/exact start, next proof, `-Actor coordinator|worker`,
+`-Command <commands>`, owner-selected `-Observe` and optionally one bounded `-Correction`.
+Commands have `Id`, `FilePath` and `ArgumentList` (native argument array or named PowerShell
+parameter hashtable). They carry no worker-selected proof or detour verdict. Commands execute in
+the assigned work root; executable paths are resolved before the directory switch. The runner inspects
+before the first command, before the next batch after the first observed commit or ten completed
+scheduled commands (whichever comes first), and before an owner-declared `DirectionChange`.
+It stops batching at that boundary, retains the same gate, and checks criteria before each command.
+An opaque command's internal calls are not observed tool completions.
 
-The gate observes real net source changes (not commit counts), declared scope and an optional
-read-only `-Observe` callback returning one `{ Proof; Status; Blocker; Reference }` check.
-Status is `passed`, `failed`, `running` or `unknown`; a failure needs a concrete blocker.
-A new narrowed failure counts as progress. References/test totals alone do not. Two unchanged
-observations redirect once; the next in-scope correction can run, then continued non-progress
-pauses only this gate. A running check can be polled without killing or replacing it.
-No independent model is called by the helper. Reserve any suspect-checkpoint assessment inside
-the existing allowance, including the final review; no fourth call or paid review per action.
+The read-only observer executes the actual named proof and returns
+`{ Proof; Status; Blocker; Reference; Remaining }`. Status is `passed`, `failed`, `running` or `unknown`.
+`Remaining` lists stable unresolved obligations of this proof, not a count of arbitrary tests.
+A strict subset of the best observed failed obligation set is measured narrowing even if the
+overall check still fails; the first observed failure only establishes a baseline. A newly passing
+proof is progress. Source churn, commits, changed blocker prose, references and totals are activity,
+not proof. Unknown never advances the proof or erases the best known obligation set.
+Two non-progress observations redirect once; run at most the owner's one corrective command,
+then inspect its effect before the withheld batch. Continued churn pauses this slice (exit `42`);
+other runner instances for independent slices remain usable. Waiting checks are not killed.
 
-This is **runner-controlled** only for the supplied synchronous callback. The runner must choose
-batches small enough to reach another boundary during a long implementation step; it cannot
-interrupt a command already running. Ordinary App session messages/activity and opaque tool
-internals remain **observation-only**. This local proof does not qualify App-wide interception,
-Podman hooks or persistent intervention recovery. First commit/ten tool completions and material
-direction changes are inspection triggers, never progress quotas. Do not leave an opted-in runner
-executing uncontrolled batches between triggers.
+The underlying `Invoke-CiControlledBatch` still supports explicit owner-only semantic decisions:
+compare dispatch/research with `gate.Context.Agreement`, name a reopened settled decision with
+`-ReopensDecision`, and use `-MaterialChange` for an undelegated choice. Those labels are human/model
+judgment, not automatic natural-language detection or worker authority. No independent model is
+called by the runner. Any suspect-checkpoint assessment uses the existing allowance, not a paid
+review per action or an unauthorized fourth call.
+
+This is **runner-controlled** only for commands submitted to this entrypoint. Commands already
+running are not interrupted. Ordinary App messages/activity and opaque tool internals remain
+**observation-only**; no App-wide hook, Podman qualification or persistent recovery is implied.
+In the Skalary authoring checkout, replay without Pester:
+`tests\skalary\fixtures\Invoke-IntentMonitorDemo.ps1 -Scenario Churn` or `-Scenario Correction`
+(also `DirectionChange`). These invoke the actual runner on disposable Git worktrees, execute real
+file changes/commits and a runnable local proof, return observed events, and clean up their worktrees.
 
 Use authoritative app session activity/metadata and messages, or owned runtime process/container
 state plus exact launcher exit. Idle, transcripts, sentinels and a worker's success message are not

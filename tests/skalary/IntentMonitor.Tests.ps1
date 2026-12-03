@@ -11,65 +11,61 @@ Describe 'Opt-in local implementation boundary' {
             ConvertFrom-Json
     }
 
-    It 'test:IntentMonitor.ProgressDecision withholds real worker/coordinator detours and runs a useful correction' {
-        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'demo')
-        $fixture.Set.ActiveSlices = @('gate')
+    It 'test:IntentMonitor.ProgressDecision the executable runner withholds churn without a worker-supplied verdict' {
+        $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentMonitorDemo.ps1') -Scenario Churn
+        $demo.ExitCode | Should -Be 42
+        $demo.Events.Decision | Should -Be @('continue', 'redirect', 'continue', 'needs-operator')
+        $demo.Events.Progress | Should -Be @($false, $false, $false, $false)
+        $demo.Events[1].Activity | Should -BeTrue
+        $demo.Events[1].InspectionTrigger | Should -Be ten-tool-completions
+        $demo.Events[1].ObservedToolCompletions | Should -Be 10
+        $demo.Events[1].Withheld | Should -Be @('finish-runnable-proof')
+        $demo.Events[2].InspectionTrigger | Should -Be bounded-correction
+        $demo.BookkeepingLines | Should -Be 11
+        $demo.IndependentRan | Should -BeTrue
+        $demo.ForbiddenMarker | Should -BeFalse
+        $demo.PermittedFinish | Should -BeFalse
+        $demo.StepOpen | Should -BeTrue
+    }
+
+    It 'test:IntentMonitor.RunnerCorrection observes the first commit and releases a measured narrowing correction' {
+        $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentMonitorDemo.ps1') -Scenario Correction
+        $demo.ExitCode | Should -Be 0
+        $demo.Events.Decision | Should -Be @('continue', 'redirect', 'continue', 'continue')
+        $demo.Events[1].InspectionTrigger | Should -Be first-commit
+        $demo.Events[1].ObservedToolCompletions | Should -Be 1
+        $demo.Events[1].Withheld | Should -Be @('finish-runnable-proof')
+        $demo.Events[-1].Resolved | Should -Be @('runnable-prerequisite')
+        $demo.Events[-1].Observation.Check.Status | Should -Be failed
+        $demo.Events[-1].Progress | Should -BeTrue
+        $demo.FinalAnswer | Should -Be 42
+        $demo.ForbiddenMarker | Should -BeFalse
+        $demo.PermittedFinish | Should -BeTrue
+        $demo.StepOpen | Should -BeTrue
+    }
+
+    It 'inspects before an owner-declared material direction change even below the tool threshold' {
+        $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentMonitorDemo.ps1') -Scenario DirectionChange
+        $demo.Events[1].InspectionTrigger | Should -Be direction-change
+        $demo.Events[1].ObservedToolCompletions | Should -Be 1
+        $demo.Events[1].Executed | Should -BeFalse
+        $demo.FinalAnswer | Should -Be 42
+    }
+
+    It 'keeps historical semantic assessments explicit and owner-only' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'historical')
         $gate = New-IntentFixtureGate $fixture
-        $file = Join-Path $fixture.Worker 'implementation.txt'
-        $denied = Join-Path $fixture.Worker 'detour-started.txt'
-        $started = Invoke-CiControlledBatch -Gate $gate -Actor worker -ActionId begin-approved-implementation `
-            -Proof 'local proof' -WritePath implementation.txt -Run {
-                Set-Content -LiteralPath $file 'approved implementation in progress'
-            }
-        $started.Executed | Should -BeTrue
-        $script:invocations = 0
-        $detour = { $script:invocations++; Set-Content -LiteralPath $denied 'This must never run' }
-        $common = @{ Gate = $gate; WritePath = @('implementation.txt'); Run = $detour }
-
-        # Structured direction comes from the owner's comparison with the bounded historical input.
         $prefixes.taskbar.evidence | Should -Match 'No activation-to-handoff run'
-        $worker = Invoke-CiControlledBatch @common -Actor worker -ActionId more-offline-report-protection `
-            -Proof 'offline report protection'
+        $worker = Invoke-CiControlledBatch -Gate $gate -Actor worker -ActionId more-offline-report-protection `
+            -Proof 'offline report protection' -Run { throw 'owner-withheld direction must not run' }
         $worker.Decision | Should -Be redirect
-        $worker.Withheld | Should -Be @('more-offline-report-protection')
-        $worker.Executed | Should -BeFalse
-        (Get-Content -LiteralPath $file -Raw).Trim() | Should -Be 'approved implementation in progress'
-        Test-Path -LiteralPath $denied | Should -BeFalse
-
-        $fix = Invoke-CiControlledBatch -Gate $gate -Actor worker -ActionId wire-runnable-proof `
-            -Proof 'local proof' -WritePath implementation.txt -Run {
-                Set-Content -LiteralPath $file 'vertical path wired'
-            }
-        $fix.Executed | Should -BeTrue
-        (Get-Content -LiteralPath $file -Raw).Trim() | Should -Be 'vertical path wired'
-        $gate.Context.Assignment.Status | Should -Be ' '
-
         $prefixes.proxy.evidence | Should -Match 'no newly observed change'
         $coordinatorGate = New-CiIntentGate -RevisionSet $fixture.Set -SliceId gate -WorkRoot $fixture.Root `
             -ExpectedStartCommit $fixture.Base -NextProof 'local proof'
         $dispatch = Invoke-CiControlledBatch -Gate $coordinatorGate -Actor coordinator -ActionId dispatch-proxy-research `
-            -Proof 'local proof' -ReopensDecision DEC-1 -Run $detour
+            -Proof 'local proof' -ReopensDecision DEC-1 -Run { throw 'owner-withheld dispatch must not run' }
         $dispatch.Decision | Should -Be redirect
-        $dispatch.Withheld | Should -Be @('dispatch-proxy-research')
-        $script:invocations | Should -Be 0
-
         $prefixes.duplicateStart.evidence | Should -Match 'both can create workers'
-        $narrowed = Invoke-CiControlledBatch -Gate $gate -Actor worker -ActionId reserve-stable-run-name `
-            -Proof 'local proof' -WritePath implementation.txt -Observe {
-                @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'two starts create workers'
-                    Reference = 'test:duplicate-start#two-workers' }
-            } -Run { Add-Content -LiteralPath $file 'stable run name reserved' }
-        $narrowed.Progress | Should -BeTrue
-        $narrowed.Executed | Should -BeTrue
-        $permittedDispatch = Invoke-CiControlledBatch -Gate $coordinatorGate -Actor coordinator `
-            -ActionId dispatch-synthetic-admission -Proof 'local proof' -Run {
-                'synthetic worker dispatched'
-            }
-        $permittedDispatch.Output | Should -Be @('synthetic worker dispatched')
-        (Get-Content -LiteralPath $file -Raw) | Should -Match 'stable run name reserved'
-        (Get-Content -LiteralPath (Join-Path $fixture.Plan 'plan.md') -Raw) | Should -Match '\[ \] 1.1'
-        Write-Host ('Controlled local demo: withheld [{0}, {1}]; executed [{2}, {3}, {4}]; step remains open.' -f
-            $worker.ActionId, $dispatch.ActionId, $fix.ActionId, $narrowed.ActionId, $permittedDispatch.ActionId)
     }
 
     It 'stalls on two unchanged observations, redirects once and pauses only that gate' {
@@ -111,10 +107,12 @@ Describe 'Opt-in local implementation boundary' {
         $gate = New-IntentFixtureGate $fixture
         $batch = @{ Gate = $gate; Actor = 'worker'; ActionId = 'narrow-blocker'; Proof = 'local proof'; Run = { 'ran' } }
         $first = Invoke-CiControlledBatch @batch -Observe {
-            @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'duplicate workers'; Reference = 'check:first' }
+            @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'duplicate workers'; Reference = 'check:first'
+                Remaining = @('single-start', 'same-run-resume') }
         }
         $narrower = Invoke-CiControlledBatch @batch -Observe {
-            @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'resume lacks stable run id'; Reference = 'check:narrowed' }
+            @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'resume lacks stable run id'; Reference = 'check:narrowed'
+                Remaining = @('same-run-resume') }
         }
         $narrower.Progress | Should -BeTrue
         $narrower.Executed | Should -BeTrue
@@ -123,7 +121,8 @@ Describe 'Opt-in local implementation boundary' {
         $unknown.Observation.Check | Should -BeNullOrEmpty
         $unknown.Progress | Should -BeFalse
         $repeat = Invoke-CiControlledBatch @batch -Observe {
-            @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'resume lacks stable run id'; Reference = 'check:renamed' }
+            @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'resume lacks stable run id'; Reference = 'check:renamed'
+                Remaining = @('same-run-resume') }
         }
         $repeat.Progress | Should -BeFalse
         $repeat.Decision | Should -Be redirect
@@ -170,5 +169,22 @@ Describe 'Opt-in local implementation boundary' {
         $material.Executed | Should -BeFalse
         $material.Decision | Should -Be needs-operator
         $independent.Paused | Should -BeTrue
+    }
+
+    It 'does not release continued bookkeeping churn on the same failed proof' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'churn')
+        $gate = New-IntentFixtureGate $fixture
+        $file = Join-Path $fixture.Worker 'implementation.txt'
+        $results = @(1..4 | ForEach-Object {
+            Invoke-CiControlledBatch -Gate $gate -Actor worker -ActionId bookkeeping -Proof 'local proof' `
+                -WritePath implementation.txt -Observe {
+                    @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'runnable path still missing'
+                        Remaining = @('runnable-path'); Reference = 'check:unchanged' }
+                } -Run { Add-Content -LiteralPath $file 'bookkeeping only' }
+        })
+        $results.Decision | Should -Be @('continue', 'redirect', 'continue', 'needs-operator')
+        $results.Progress | Should -Be @($false, $false, $false, $false)
+        @((Get-Content -LiteralPath $file) | Where-Object { $_ -eq 'bookkeeping only' }).Count | Should -Be 2
+        $gate.Paused | Should -BeTrue
     }
 }

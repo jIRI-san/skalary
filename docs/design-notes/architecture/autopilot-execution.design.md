@@ -143,7 +143,7 @@ not passed. The deferral does not establish runtime support or relax future roll
 ## Dubious decisions
 
 The opt-in local intent gate trusts the owner's declared next proof and decision-conflict labels.
-It checks actual net source/scope and proof-bound check movement, but does not infer semantic relevance
+It checks actual source/scope activity and proof-bound obligation reduction, but does not infer semantic relevance
 from arbitrary commands or contain a trusted callback. A dishonest label or bypass can evade it.
 This keeps the first runner proof small; revisit only with observed missed detours, not a generic
 classifier or host-wide enforcement claim.
@@ -164,26 +164,40 @@ or compaction from the current revision set, never from a summary claiming accep
 The first constructor requires a clean exact assignment; lost in-flight state preserves work and
 stops for owner reconciliation, never a new gate that clears an intervention.
 
-The actual callback runs only after a passing gate. Both coordinator dispatch/research and worker
-actions declare the proof/writes and any reopened decision. Net source hashes ignore empty commits;
-check signatures ignore totals and changing reference labels. A concrete narrowed failure is useful
-progress. Two unchanged observations redirect once, allow one in-scope correction, then pause that
-gate on continued non-progress; waiting checks can be polled without termination. Material changes
-need operator authority; moved assigned/accepted source returns insufficient evidence. No model calls
-are made here. Broader intervention persistence and deduplicated replay belong to plan step 1.2.
+`Invoke-CiIntentRunner.ps1 -OptIn` is the actual single-slice local command entrypoint; it owns the gate
+and command batching, rather than asking workers to label their own detours. Inspect at start and
+before the next batch after the first observed commit or ten scheduled command completions, whichever
+comes first, plus before an owner-declared direction change. Opaque command internals are not counted.
+The owner supplies commands and one optional bounded corrective command. Criteria are checked before
+each command. After redirect, inspect the correction's actual effect before the pending batch.
 
-The local callback boundary is **runner-controlled**. App conversations, arbitrary tool calls and
-opaque command internals are **observation-only**; no hook is installed and no real-host qualification
-is implied. Opted-in runners must route batches through the callback during the open implementation
-step, not merely call a check afterward. The CI app guide describes the parameters and cadence.
+Source hashes and commits record activity only. The runner-owned proof observer returns stable
+`Remaining` obligation IDs alongside its status, concrete blocker and evidence reference. A strict
+subset of the best known failed set is progress even while the overall check still fails; an initial
+failure establishes a baseline, not progress. A new passing proof advances it. Unknown/missing
+observations and changes to blocker prose, references or arbitrary test totals do not. Preserve the
+best known set so regressions/repeated claims cannot recycle progress. Two non-progress observations
+redirect once; continued churn after the one corrective command pauses only that gate. An independent
+slice can still execute. Waiting checks are not terminated. Semantic decisions remain explicit and
+owner-only; no natural-language verdict is inferred, and no model call is made.
+
+Commands submitted to this entrypoint are **runner-controlled**. App conversations, arbitrary tool
+calls and opaque command internals are **observation-only**; no hook is installed and no real-host
+qualification is implied. Material changes need operator authority; moved source is insufficient
+evidence. Broader intervention persistence and deduplicated replay belong to plan step 1.2.
 
 Focused cases in `tests/skalary/IntentMonitor.Tests.ps1` are selected individually with
 `scripts/skalary/Run-UnitTests.ps1 -TestPath tests/skalary/IntentMonitor.Tests.ps1
 -TestName '*test:IntentMonitor.ProgressDecision*'` or `'*test:IntentMonitor.ContextRecovery*'`.
-Separate bounded cases cover stalls/waiting without widening the focused deadline.
-The first case runs filesystem actions in a disposable Git worktree: it withholds
-`more-offline-report-protection` and `dispatch-proxy-research`, then executes `wire-runnable-proof`,
-`reserve-stable-run-name` and `dispatch-synthetic-admission` while the fixture step stays open.
+Separate bounded cases cover actual runner correction/cadence, churn, stalls and waiting.
+Replay without Pester using `tests\skalary\fixtures\Invoke-IntentMonitorDemo.ps1 -Scenario Churn`,
+`-Scenario Correction` or `-Scenario DirectionChange`. Each runs the actual entrypoint in a disposable
+Git worktree while step 1.1 remains open. Ten bookkeeping commands with the same failing proof cause
+`finish-runnable-proof` to be withheld. One bookkeeping-only correction still does not narrow the
+proof: pause that slice while an independent command runs. In the first-commit replay, the owner
+correction makes the local app runnable while its answer remains wrong; that measured reduction
+releases `finish-runnable-proof`, which produces the observed answer `42`. No worker supplies a
+different proof label or `ReopensDecision` to cause those interventions.
 The exact three bounded historical paraphrases and source/hash-prefix references live in
 [`intent-monitor-prefixes.json`](../../../tests/skalary/fixtures/intent-monitor-prefixes.json).
 They contain no later correction: taskbar turns 399-401, proxy turns 131-134 and legitimate

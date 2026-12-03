@@ -380,6 +380,8 @@ function Get-CiIntentObservation {
         $source += "$path`:" + (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
     }
     $check = $null
+    $remaining = @()
+    $measured = $false
     if ($Observe) {
         $result = @(& $Observe)
         if ($result.Count -ne 1 -or $result[0].Proof -cne $Gate.NextProof -or
@@ -389,15 +391,25 @@ function Get-CiIntentObservation {
             throw 'Intent observation requires one proof-bound check, reference and concrete failing blocker.'
         }
         $check = $result[0]
+        $measured = if ($check -is [Collections.IDictionary]) { $check.Contains('Remaining') } else {
+            $check.PSObject.Properties.Name -contains 'Remaining'
+        }
+        if ($measured) {
+            $remaining = @($check.Remaining)
+            if (@($remaining | Where-Object { $_ -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' }).Count -or
+                @($remaining | Select-Object -Unique).Count -ne $remaining.Count -or
+                ($check.Status -ceq 'failed' -and -not $remaining.Count) -or
+                ($check.Status -ceq 'passed' -and $remaining.Count)) {
+                throw 'Intent proof Remaining must identify distinct unresolved obligations, consistent with its status.'
+            }
+        }
     }
     $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
         [Text.Encoding]::UTF8.GetBytes($source -join "`n"))).ToLowerInvariant()
     [pscustomobject]@{
         SourceCommit = $head; SourceDigest = $digest; Check = $check
+        Measured = [bool]$measured; Remaining = $remaining
         ChangedPath = @(("$changed`n$untracked" -split "`n") | Where-Object { $_ })
-        CheckKey = if ($null -ne $check -and $check.Status -cin @('passed', 'failed')) {
-            "$($check.Status):$($check.Blocker)"
-        } else { '' }
     }
 }
 
@@ -446,7 +458,7 @@ function New-CiIntentGate {
         Context = [pscustomobject]@{ Agreement = $agreement; CriteriaCommit = $RevisionSet.CriteriaCommit
             AssignedSource = $ExpectedStartCommit; OutcomeSequence = @($metadata.Steps)
             Assignment = @($metadata.Steps | Where-Object Id -CEQ $slice[0].StepId)[0]; Accepted = $accepted }
-        LastObservation = $null; LastKnownCheck = ''; Unchanged = 0; Redirected = $false
+        LastObservation = $null; BestRemaining = $null; ProofPassed = $false; Unchanged = 0; Redirected = $false
         CorrectionPending = $false; CorrectionRan = $false; Paused = $false
     }
     $gate.LastObservation = Get-CiIntentObservation -Gate $gate
@@ -489,8 +501,22 @@ function Invoke-CiControlledBatch {
         $Gate.Paused = $true
     }
     $observation = Get-CiIntentObservation -Gate $Gate -Observe $Observe
-    $progress = $observation.SourceDigest -cne $Gate.LastObservation.SourceDigest -or
-        ($observation.CheckKey -and $observation.CheckKey -cne $Gate.LastKnownCheck)
+    $activity = $observation.SourceDigest -cne $Gate.LastObservation.SourceDigest
+    $progress = $false
+    $resolved = @()
+    if ($null -ne $observation.Check -and $observation.Check.Status -ceq 'passed') {
+        $progress = -not $Gate.ProofPassed
+        $Gate.ProofPassed = $true
+    }
+    elseif ($null -ne $observation.Check -and $observation.Check.Status -ceq 'failed' -and
+        $observation.Measured -and -not $Gate.ProofPassed) {
+        if ($null -eq $Gate.BestRemaining) { $Gate.BestRemaining = @($observation.Remaining) }
+        elseif (-not @($observation.Remaining | Where-Object { $_ -cnotin $Gate.BestRemaining }).Count) {
+            $resolved = @($Gate.BestRemaining | Where-Object { $_ -cnotin $observation.Remaining })
+            $progress = $resolved.Count -gt 0
+            if ($progress) { $Gate.BestRemaining = @($observation.Remaining) }
+        }
+    }
     if ($decision -ceq 'continue') {
         if ($WritePath.Count) { Assert-CiWritePath $WritePath }
         $outside = @((@($WritePath) + @($observation.ChangedPath)) | Where-Object {
@@ -507,7 +533,7 @@ function Invoke-CiControlledBatch {
         if ($conflict -or ($stalled -and -not $Gate.CorrectionPending)) {
             $decision = if ($Gate.Redirected) { 'needs-operator' } else { 'redirect' }
             $reason = if ($conflict) { 'The next batch conflicts with the proof, settled decisions or write scope.' } else {
-                'Two observations show no source/proof movement; test totals and elapsed time do not release work.'
+                'No proof obligation narrowed across observations; source churn, test totals and time are activity only.'
             }
             $Gate.Paused = $Gate.Redirected
             $Gate.Redirected = $true
@@ -515,7 +541,6 @@ function Invoke-CiControlledBatch {
         }
     }
     $Gate.LastObservation = $observation
-    if ($observation.CheckKey) { $Gate.LastKnownCheck = $observation.CheckKey }
     $output = @()
     if ($decision -ceq 'continue') {
         $Gate.CorrectionRan = $Gate.CorrectionPending
@@ -525,7 +550,8 @@ function Invoke-CiControlledBatch {
     [pscustomobject]@{
         Control = 'runner-controlled'; Actor = $Actor; ActionId = $ActionId; Decision = $decision
         Executed = $decision -ceq 'continue'; Reason = $reason; NextProof = $Gate.NextProof
-        SourceCommit = $observation.SourceCommit; Progress = [bool]$progress; Observation = $observation
+        SourceCommit = $observation.SourceCommit; Progress = [bool]$progress; Activity = [bool]$activity
+        Resolved = $resolved; Observation = $observation
         Withheld = @(if ($decision -cne 'continue') { $ActionId }); Output = $output
     }
 }

@@ -65,10 +65,11 @@ No host test, live credential, publication, proxy service or paid reviewer.
     Set-Content -LiteralPath (Join-Path $assets 'decisions.md') '# Decisions', '', '- DEC-1: Trust the local worker; only host publishes.'
     Set-Content -LiteralPath (Join-Path $repo '.gitattributes') '* text=auto eol=lf'
     Set-Content -LiteralPath (Join-Path $repo 'implementation.txt') 'start'
+    Set-Content -LiteralPath (Join-Path $repo 'app.ps1') '[pscustomobject]@{ Ready = $false; Value = 0 }'
     Invoke-IntentFixtureGit $repo @('init', '-q', '--initial-branch=main') | Out-Null
     Invoke-IntentFixtureGit $repo @('config', 'user.name', 'Intent fixture') | Out-Null
     Invoke-IntentFixtureGit $repo @('config', 'user.email', 'fixture@example.invalid') | Out-Null
-    Invoke-IntentFixtureGit $repo @('add', '--', '.gitattributes', 'implementation.txt', 'docs') | Out-Null
+    Invoke-IntentFixtureGit $repo @('add', '--', '.gitattributes', 'implementation.txt', 'app.ps1', 'docs') | Out-Null
     Invoke-IntentFixtureGit $repo @('commit', '-qm', 'Confirmed fixture') | Out-Null
     $base = Invoke-IntentFixtureGit $repo @('rev-parse', 'HEAD')
     Invoke-IntentFixtureGit $repo @('worktree', 'add', '-q', '-b', 'worker', $worker, $base) | Out-Null
@@ -76,7 +77,7 @@ No host test, live credential, publication, proxy service or paid reviewer.
         -Repository @(@{ Id = 'local'; Root = $repo; Branch = 'main'; Base = $base }) `
         -Slice @(
             @{ Id = 'gate'; StepId = '1.1'; Repo = 'local'; Dependencies = @()
-                WritePath = @('implementation.txt'); InterfaceOwner = 'local' }
+                WritePath = @('implementation.txt', 'app.ps1'); InterfaceOwner = 'local' }
             @{ Id = 'independent'; StepId = '1.3'; Repo = 'local'; Dependencies = @()
                 WritePath = @('independent.txt'); InterfaceOwner = 'local' }
         ) -Verification 'local proof'
