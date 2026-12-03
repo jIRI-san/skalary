@@ -120,7 +120,7 @@
   **Stop/escalate when:** remote cannot establish identity or check provenance. Do not retry an uncertain create blindly.
 
   </details>
-- [ ] 7.2 Admit the explicitly trusted QZ pilot token without changing the default (REQ-13, RISK-4) [after: 5.1] `M`
+- [x] 7.2 Admit the explicitly trusted QZ pilot token without changing the default (REQ-13, RISK-4) [after: 5.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the production `ci-plan` start/resume path distinguishes ordinary Copilot-only admission from one host-approved QZ pilot credential with declared repository write access.

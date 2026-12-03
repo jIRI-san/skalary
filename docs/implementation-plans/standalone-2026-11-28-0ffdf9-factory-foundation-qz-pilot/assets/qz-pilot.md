@@ -79,3 +79,62 @@ The 21 image smoke cases, Pester 6 unit evidence and three structural eval cases
 **Pilot resumed after the toolchain upgrade (planning only).** The operator selected Podman as the execution host. The pending Skalary revision makes 8.1a a real container implementation and human acceptance gate and moves deferred App proof to the separate cutover gate; it does not mark App startup successful. QZ `d1ead9` at product baseline `e6fc2539` still explicitly requires both hosts. Reconfirm matching criteria before creating successor product/qualification commits or dispatching. The rootless image above is present. No dedicated Copilot-only credential was supplied to this session or qualified for that image. Do not use the host GitHub token or send secrets through chat. No live run or provider write has started.
 
 **Credential decision (planning only; supersedes the Copilot-only requirement for this pilot).** Read-only checks established private-QZ read access. The operator reported code, pull-request and workflow write access across all owned repositories and selected **Trust the QZ pilot container with the token**. No push, status, deployment or other write was tried; hosted inference and direct status/deployment grants were not established. Trusted processes could use those writes, including against another repository, but are not authorized to do so. The host publisher and exact-head reporter remain separate gated actions after human acceptance. No token was injected. The existing publisher/image rejects the grant. Step 7.2 proposes a scoped launcher change and successor pin; QZ REQ-9 and the two criteria baselines must agree before the live run. This decision changes neither marker and authorizes no dispatch or publication.
+
+## 2026-12-03: step 7.2 successor, local development evidence only
+
+Implemented source/native publisher: `jIRI-san/skalary@5811c8bbc65f9bca7e3602540b63350f42ccfd5c`.
+Its parent is the assigned clean integration baseline `4a4b5966167cd8bd56b8546741a6ede1cee6baa7`.
+The external `b36464be` bootstrap baseline helper repeatedly returned `ready` for `0ffdf9`,
+criteria commit `4a4b5966`, marker
+`sha256:e6ae1923b9cdbf5ebe7ca2c9ff698d7e8f7f118d2c2b9a5a921464892bda1f0d`.
+Protected intent, requirements, risks and decisions were not changed.
+
+The host may explicitly pass `ContainerPilotGrant` for QZ issue 3 / `d1ead9`, containing the
+complete original declaration snapshot and credential hash. Start/resume binds the exact target,
+qualification base, criteria, run, scope, native/runtime/image and credential. Without that argument
+ordinary write-token refusal remains. Pilot reach declares code, PR and workflow writes across all
+operator-owned repositories, `Publisher = true`, `GitCredentials = true` and
+`Deploy = 'unqualified'`; neither direct status/deployment rights nor harmless downstream workflows
+are inferred. The existing ACL-restricted env-file still passes only `COPILOT_GITHUB_TOKEN`.
+No proxy, broker, token provisioning, ambient credential lookup or global-default change was added.
+The host remains the only authorized publisher/reporter; parent/workers/tests receive local-work
+authority, not remote-write authority.
+
+Successor pins:
+
+- Native companions, in order: `autopilot`, `continue-implementation`, `create-implementation-plan`,
+  `design-review`, `code-review`, `factory-loop`. Autopilot `1.3.62`, CI `1.0.170`, factory `0.1.23`.
+- Rootless Podman connection: `podman-machine-default`; observed client `6.2.0`, server `6.2.1`.
+- Local tag: `localhost/skalary-autopilot:qz-token-5811c8bbc65f`.
+- Exact image: `sha256:1b63e1b0d611c4bd90954779be26e7fbfd1be7f4705ce4c9b3be045a44dd4303`,
+  `linux/amd64`, non-root user `autopilot`.
+- Observed CLI `1.0.119`, executable SHA-256
+  `0829e4954f9a39901fb976436356c314137c06052fd1e050f83a3f988768aef3`.
+- Observed native payload SHA-256
+  `023bf422da04d322015778e720d2ee527483da6575c43efa6fe7fe7265563876`.
+  All 182 baked native files matched the immutable publisher archive. The image's
+  `/opt/skalary/native-source.json` retains its original materialization root for the exact
+  `ImageNativeSourceRoot` binding; read it rather than substituting a later snapshot path.
+
+Focused evidence passed: five `test:CiContainer.QzPilotAdmission` production-launcher cases
+(synthetic token, disposable Git repositories and fake Podman transport), ordinary Copilot-only
+start/resume, default forbidden-capability refusal, the container manifest contract, changed-file
+syntax, registry validation, and no-drift bundle/marketplace/dogfood checks. Refusals cover wrong
+repository, plan, qualification base, criteria commit/marker, run, credential, image, native revision,
+scope, issue, missing grant binding, false reach, unsupported deployment reach and changed/missing
+retained labels, before create/start. Exact resume keeps the synthetic human gate unchecked.
+The existing env-file carried only the synthetic token and was removed on return.
+Overlarge/parallel test selections hit the existing 60-second deadline; narrowed serial selections
+passed without raising it. Some transport cases still report the existing 30-second slow warning.
+Required typed evidence and the nonterminal exact-source direct review passed at `5811c8bb`.
+
+The successor image passed all 21 network-disabled toolchain smoke cases and the real native
+`autopilot:autopilot` CLI turn against the loopback model fixture (`PODMAN_AGENT_OK`).
+Runtime identity verified read-only native resources and a credential-free image/home.
+These are not hosted-inference, real QZ implementation, engine-dependent product-test, live
+credential-scope or final-review qualification results.
+
+No Credential Manager access, real token, QZ checkout/execution, remote write or human approval was
+used. Phase 8 remains unchecked. Before any live launch the coordinator must reconcile matching QZ
+criteria and successor P/Q, explicitly approve this publisher/image and create a fresh exact-run
+grant at 8.1. The predecessor publisher/image and grant are baselines, not reusable admission.
