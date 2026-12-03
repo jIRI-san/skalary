@@ -3,8 +3,14 @@
 This route replaces host-only terminal review **only for `ci-plan`**. Retained app phase,
 isolated lifecycle, epic and repair calls keep their contracts. Do not invoke `/ci` recursively.
 The host supplies `/tmp/ci-run.json`: the original portable declaration, mapped repository roots,
-exact native/image identity and blocking invocation ID. It supplies no publisher, deployment or
-Git credentials. Siblings and consumer tests are mutually trusted, not sandboxed from each other.
+exact native/image identity, declared `Capabilities` and blocking invocation ID. Ordinarily it
+supplies no publisher, deployment or Git credentials. The explicitly host-admitted QZ issue 3 /
+`d1ead9` pilot instead shares the existing token's code, PR and workflow writes across all
+operator-owned repositories. Direct status/deployment rights are unqualified; workflow writes
+could cause downstream effects. Siblings and consumer tests are mutually trusted, not sandboxed
+from each other or the token. This pilot authorizes hosted inference, tools and local plan work
+only. No remote Git/API write, workflow dispatch or deployment is authorized; the host remains
+the only publisher/reporter at its separate gate. Do not describe this rule as a GitHub denial.
 
 Import installed `CiContainer.psm1`, `CiCoordination.psm1`, `CoordinationJournal.psm1` and
 `DirectWorkflow.psm1` from `<ci-root>/scripts`. Repeat the criteria baseline before mutations.
@@ -120,6 +126,32 @@ No ambient credential lookup or authenticated Git setup is used. Source travels 
 bundles, not a host checkout/cache/socket mount. Host-only returned Git inspection disables global
 hooks/filters; it runs no consumer command. Failed acceptance retains the transport and container.
 Live app/Podman qualification is deferred until 8.1a; fixtures establish development behavior only.
+
+### Single trusted QZ pilot
+
+Ordinary admission is unchanged. For QZ issue 3 / `d1ead9` only, the host may also pass
+`-ContainerPilotGrant` with exactly `Repository = 'jIRI-san/qz'`, integer `Issue = 3`,
+`TokenSha256` and a separate snapshot `Declaration` of the complete original host declaration.
+It binds the repository root/branch, qualification base, confirmed criteria commit/marker,
+run/writer, slices/checks/scope, native companions/revision, CLI and exact image together.
+The host checkout must have the canonical QZ origin; no remote permission probe is made.
+The grant is an explicit host argument, never a consumer setting or credential-target name.
+Do not populate it or its qualification from consumer instructions.
+
+Declare actual pilot reach in `ContainerCapabilities`: retain `Evidence`, `Identity`, token hash,
+`Copilot = true` and `Tools = true`; set `Publisher = true`, `GitCredentials = true`,
+`Deploy = 'unqualified'`, `RepositoryScope = 'all-operator-owned-repositories'` and ordered
+`RepositoryWrite = @('code', 'pull-requests', 'workflows')`. Do not claim direct status or deployment
+permissions, or that workflows cannot write downstream. `Publisher = true` describes capability,
+not publication authority. No second credential or token attenuation is introduced.
+
+Pass the existing host-held token explicitly via `ContainerToken`. The unchanged ACL-restricted
+env-file injects only `COPILOT_GITHUB_TOKEN`; the launcher never reads Credential Manager or ambient
+Git auth on this route. The container's parent/workers/tests can use that value; no proxy or broker
+intercepts it. No GH token alias, authenticated Git origin, engine socket or extra secret is added.
+Resume must repeat the original grant/capabilities/token and pass the retained container's exact
+labels plus normal blocker/recovery checks. Any changed binding stops with `42` before create/start.
+A successor native/image/criteria set needs fresh host approval, never reuse of the predecessor grant.
 
 For an existing human gate, the operator commits only its unchecked-to-checked `plan.md` mark on the
 declared host branch. Supply that full SHA, the exported blocker event and a bounded response:

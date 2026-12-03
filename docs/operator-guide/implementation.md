@@ -9,7 +9,12 @@ The app runs `/ci` through one in-context coordinator and isolated, dependency-r
 There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
 or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
 Container requires a running Podman engine, the exact qualified native image on that connection,
-and an observed Copilot-only grant. It does not fall back to another engine, host execution or a
+and an observed Copilot-only grant by default. The sole QZ issue 3 / `d1ead9` exception requires
+the host's explicit exact-run `ContainerPilotGrant`, truthful write-reach declaration and unchanged
+grant/token/runtime on verified resume; see [host admission](../../plugins/continue-implementation/skills/ci/assets/container-coordinator.md#single-trusted-qz-pilot).
+It keeps the host-held token/env-file handoff, not a proxy or ambient lookup. Workers/tests remain
+unauthorized to publish despite their token's actual writes across owned repositories; host-only
+publication and human gates remain separate. It does not fall back to another engine, host execution or a
 series of per-phase containers.
 
 | Mode | Worker | Explicit settings |

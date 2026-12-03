@@ -307,16 +307,14 @@ function Receive-CiContainerResume {
 function Assert-CiContainerCapabilities {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Capabilities, [Parameter(Mandatory)][string]$Token,
-        [Parameter(Mandatory)][object]$Identity)
+        [Parameter(Mandatory)][object]$Identity, [object]$Declaration, [object]$PilotGrant)
     $fields = @('Evidence', 'TokenSha256', 'Identity', 'Copilot', 'Tools', 'Publisher', 'Deploy', 'GitCredentials')
+    if ($null -ne $PilotGrant) { $fields += @('RepositoryScope', 'RepositoryWrite') }
     if (@($fields | Where-Object { $_ -cnotin $Capabilities.PSObject.Properties.Name }).Count -or
         @($Capabilities.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
         $Capabilities.Evidence -cnotmatch '^qualification:[A-Za-z0-9._-]+$' -or
         $Capabilities.Copilot -isnot [bool] -or -not $Capabilities.Copilot -or
         $Capabilities.Tools -isnot [bool] -or -not $Capabilities.Tools -or
-        @('Publisher', 'Deploy', 'GitCredentials' | Where-Object {
-            $Capabilities.$_ -isnot [bool] -or $Capabilities.$_
-        }).Count -or
         (ConvertTo-Json $Capabilities.Identity -Depth 20 -Compress) -cne
         (ConvertTo-Json $Identity -Depth 20 -Compress)) {
         throw 'Container requires observed Copilot-only qualification; publisher, deployment and Git credentials are forbidden.'
@@ -325,6 +323,46 @@ function Assert-CiContainerCapabilities {
         [Text.Encoding]::UTF8.GetBytes($Token))).ToLowerInvariant()
     if ($Capabilities.TokenSha256 -cne $hash -or $Token -match '[\r\n]' -or -not $Token) {
         throw 'Container credential does not match its effective-capability qualification.'
+    }
+    if ($null -eq $PilotGrant) {
+        if (@('Publisher', 'Deploy', 'GitCredentials' | Where-Object {
+            $Capabilities.$_ -isnot [bool] -or $Capabilities.$_
+        }).Count) {
+            throw 'Container requires observed Copilot-only qualification; publisher, deployment and Git credentials are forbidden.'
+        }
+        return
+    }
+
+    $grantFields = @('Repository', 'Issue', 'Declaration', 'TokenSha256')
+    if (@($grantFields | Where-Object { $_ -cnotin $PilotGrant.PSObject.Properties.Name }).Count -or
+        @($PilotGrant.PSObject.Properties.Name | Where-Object { $_ -cnotin $grantFields }).Count -or
+        $PilotGrant.Repository -cne 'jIRI-san/qz' -or
+        ($PilotGrant.Issue -isnot [int] -and $PilotGrant.Issue -isnot [long]) -or $PilotGrant.Issue -ne 3 -or
+        $PilotGrant.TokenSha256 -cne $hash -or $null -eq $Declaration -or
+        (ConvertTo-Json $PilotGrant.Declaration -Depth 40 -Compress) -cne
+        (ConvertTo-Json $Declaration -Depth 40 -Compress)) {
+        throw 'QZ pilot grant must bind the exact host declaration and credential for issue 3.'
+    }
+    $set = $Declaration.RevisionSet
+    if ($set.PlanId -cne 'd1ead9' -or @($set.Repositories).Count -ne 1 -or
+        $set.Repositories[0].Id -cne $set.Owner -or
+        $set.CriteriaCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $set.Marker -cnotmatch '^sha256:[0-9a-f]{64}$' -or
+        $set.Repositories[0].Base -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $Declaration.RunId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
+        $Identity.Runtime -cne 'container' -or $Identity.DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$' -or
+        $Capabilities.Publisher -isnot [bool] -or -not $Capabilities.Publisher -or
+        $Capabilities.GitCredentials -isnot [bool] -or -not $Capabilities.GitCredentials -or
+        $Capabilities.Deploy -isnot [string] -or $Capabilities.Deploy -cne 'unqualified' -or
+        $Capabilities.RepositoryScope -cne 'all-operator-owned-repositories' -or
+        $Capabilities.RepositoryWrite -isnot [array] -or
+        ($Capabilities.RepositoryWrite -join ',') -cne 'code,pull-requests,workflows') {
+        throw 'QZ pilot requires its confirmed single-repository run and truthful repository-write capability declaration.'
+    }
+    $remote = Read-CiContainerGit $set.Repositories[0].Root @('remote', 'get-url', 'origin')
+    if ($remote -cnotin @('https://github.com/jIRI-san/qz', 'https://github.com/jIRI-san/qz.git',
+        'git@github.com:jIRI-san/qz.git', 'git@github.com:jIRI-san/qz')) {
+        throw 'QZ pilot repository does not match the host-approved target.'
     }
 }
 

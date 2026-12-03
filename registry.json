@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-02T19:11:24.4188027Z",
+  "generatedAt": "2026-12-03T12:24:41.0992181Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -130,7 +130,7 @@
       "files": [
         {
           "dest": "agents/autopilot.agent.md",
-          "sha256": "2a5247f86252387ee1533078c1a91c4a59a15c74568479a18cfe7b61b1e56ca9",
+          "sha256": "7effaa579b7aacd688be64f145307299db1cca50662dd5880698ff7cf450d700",
           "src": "agents/autopilot.agent.md"
         },
         {
@@ -305,7 +305,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch-ci-container.ps1",
-          "sha256": "3752fea6fbcc6cd810e1c0344e2df80fdf74544afc515489dfb85031ff480a08",
+          "sha256": "5b3f213fc5901555526bfffece7c9f8c72b8ae26d88e817c3506fc345fcf3c46",
           "src": "scripts/launch-ci-container.ps1"
         },
         {
@@ -325,7 +325,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch.ps1",
-          "sha256": "b1e1e45179fb68f4405f83459ac0fcdf07ebe8b9eb16eff19cdb694fde7da760",
+          "sha256": "1dfbcceb558fe6df45a6c4efb672bd23b7ff4f0716714b6ef21d94c8b1bca7f1",
           "src": "scripts/launch.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.59"
+      "version": "1.3.62"
     },
     {
       "author": "jIRI-san",
@@ -461,7 +461,7 @@
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "aa8689fadbb5986af352f63241d5507ea10fcdd879f155d03c6b471fca284fb1",
+          "sha256": "0533c5033482090b80de547294e27d548be7bc29308c24ba85cdef57fd7bc067",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -481,7 +481,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiContainer.psm1",
-          "sha256": "e8e9ca818e1a3afdc7a8dc70eff35538600d78a5d9a1358a0c2b3b3df7c112ee",
+          "sha256": "bbb11032a0112fac56301c3ad18e036977ab976be1d9bdd65d142747aa1584f7",
           "src": "skills/ci/scripts/CiContainer.psm1"
         },
         {
@@ -548,7 +548,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.168"
+      "version": "1.0.170"
     },
     {
       "author": "jIRI-san",
@@ -887,7 +887,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiContainer.psm1",
-          "sha256": "e8e9ca818e1a3afdc7a8dc70eff35538600d78a5d9a1358a0c2b3b3df7c112ee",
+          "sha256": "bbb11032a0112fac56301c3ad18e036977ab976be1d9bdd65d142747aa1584f7",
           "src": "skills/ci/scripts/CiContainer.psm1"
         },
         {
@@ -1024,7 +1024,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.21"
+      "version": "0.1.23"
     },
     {
       "author": "jIRI-san",

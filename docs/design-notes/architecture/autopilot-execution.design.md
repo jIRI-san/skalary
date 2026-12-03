@@ -169,6 +169,20 @@ without `GH_TOKEN`, ADO auth or legacy authenticated Git. Bundled origins are re
 credential-free home and native task capability require live qualification at 8.1a. Siblings and
 tests share trust; prompts/worktrees do not isolate them from the allowed credential.
 
+REQ-13 adds only the host's explicit `ContainerPilotGrant` for QZ issue 3 / `d1ead9`.
+It contains the complete original declaration snapshot, repository/issue and token hash.
+Admission matches all declaration bytes (including bases, criteria, run, scope, native/CLI/image)
+and the single checkout's canonical QZ origin before any Podman operation. No grant means the
+unchanged Copilot-only refusal. Pilot capabilities truthfully set `Publisher`/`GitCredentials`
+true, `Deploy = 'unqualified'`, `RepositoryScope = 'all-operator-owned-repositories'` and
+`RepositoryWrite = @('code', 'pull-requests', 'workflows')`. Direct status/deployment reach remains
+unknown; workflow writes can have downstream effects. The capability declaration travels in the
+run input, and retained labels bind both capabilities and pilot grant on resume.
+The existing host-held token/env-file handoff is unchanged: no broker, ambient lookup, extra
+credential or global default. This is trusted local execution, not token attenuation.
+Parent/workers/tests are forbidden remote writes; only the separately gated host publisher/reporter
+may publish. Synthetic production-path fixtures are not live QZ qualification.
+
 Installed `CiContainer.psm1` reuses the revision-set/journal helpers. The parent integrates declared
 ready slices serially, records current evidence, leaves human gates unchecked and uses at most two
 implementation delegates plus one terminal review, including retries. Source-changing compaction

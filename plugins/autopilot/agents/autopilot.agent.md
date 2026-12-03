@@ -30,7 +30,12 @@ and never integrate or publish. At most two implementation delegates and one ter
 including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Podman.
 Keep the original live source-set review binding through learning/archive and emit completion only
 through installed `CiContainer.psm1`. Losing live authority stops with `42`, never reconstructs it.
-Effective Copilot-only grants are qualified for the whole container; no Git/publisher/deploy auth.
+Effective Copilot-only grants are qualified for the whole container by default; no Git/publisher/deploy
+auth. The sole host-bound QZ issue 3 / `d1ead9` pilot may instead declare code, PR and workflow writes
+across all operator-owned repositories through the existing injected token. Read the actual capability
+declaration and installed whole-container guide: this is trusted local work, not credential attenuation.
+Direct status/deployment rights remain unqualified. Parent/workers/tests cannot publish, dispatch workflows
+or deploy; the host's separate publication gate remains unchanged.
 
 An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
 distinct clean worktree, admitted native tuple and criteria baseline. Execute only its one named

@@ -19,14 +19,14 @@ Describe 'Disposable whole-container transport' {
             Invoke-FixtureGit $Root @('commit', '-qm', 'fixture') | Out-Null
             Invoke-FixtureGit $Root @('rev-parse', 'HEAD')
         }
-        $script:folder = 'standalone-2026-01-01-abc123-transport'
+        $script:folder = 'standalone-2026-01-01-d1ead9-transport'
         $seed = Join-Path $TestDrive 'seed'
         $assets = Join-Path $seed "docs\implementation-plans\$script:folder\assets"
         New-Item -ItemType Directory -Path $assets -Force | Out-Null
         $plan = Join-Path (Split-Path $assets -Parent) 'plan.md'
         Set-Content $plan @'
-# abc123: Transport
-<!-- plan-id: abc123 -->
+# d1ead9: Transport
+<!-- plan-id: d1ead9 -->
 <!-- cip-stage: drafted -->
 <!-- planning-confirmed: pending -->
 
@@ -109,6 +109,11 @@ function podman {
                 if ($arguments[$i] -cmatch '^type=bind,src=(.+),dst=/input,readonly$') {
                     Set-Content $fixture.InputPath $Matches[1]
                 }
+                if ($arguments[$i] -eq '--env-file') {
+                    $envPath=$arguments[++$i]
+                    [pscustomobject]@{Path=$envPath;Content=(Get-Content $envPath -Raw)} |
+                        ConvertTo-Json | Set-Content $fixture.Environment
+                }
             }
             [pscustomobject]@{Image=$fixture.Declaration.Identity.DockerImageId.Substring(7)
                 Config=[pscustomobject]@{Labels=$labels}
@@ -147,10 +152,10 @@ function podman {
                     $owner=$fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root
                     $rootMap=@{}
                     foreach($repo in $fixture.WorkerDeclaration.RevisionSet.Repositories) { $rootMap[$repo.Id]=$repo.Root }
-                    $journal=Resume-CiCoordinationJournal -OwnerRoot $owner -PlanReference abc123 `
+                    $journal=Resume-CiCoordinationJournal -OwnerRoot $owner -PlanReference d1ead9 `
                         -RunId $fixture.Declaration.RunId -WriterId parent -Identity $fixture.Declaration.Identity `
                         -RepositoryRoot $rootMap
-                    [pscustomobject]@{Accepted=@($journal.RevisionSet.Accepted.SliceId)
+                    [pscustomobject]@{Accepted=@($journal.RevisionSet.Accepted | ForEach-Object SliceId)
                         Ready=@((Get-CiReadySlice $journal.RevisionSet).Id)} |
                         ConvertTo-Json | Set-Content $fixture.ResumedState
                     Add-CiJournalEvent $journal -EventId package-needed -Kind wait -Outcome offline-rebundle `
@@ -182,6 +187,9 @@ $grant=[pscustomobject]@{Evidence='qualification:fixture';Identity=$identity;Cop
         [Text.Encoding]::UTF8.GetBytes('fixture-not-a-credential'))).ToLowerInvariant()}
 $parameters=@{NativeSource=[pscustomobject]@{Root=$NativeRoot;Publisher='fixture-publisher';Revision=$identity.NativeRevision
     Companions=$identity.NativeCompanions};Declaration=$fixture.Declaration;Capabilities=$grant;Token='fixture-not-a-credential'}
+foreach ($field in @('Capabilities', 'Token', 'PilotGrant')) {
+    if ($fixture.PSObject.Properties.Name -contains $field) { $parameters[$field]=$fixture.$field }
+}
 if ($Container) { $parameters.ResumeContainer=$Container }
 if ($DecisionFile) { $parameters.ResumeDecision=Get-Content $DecisionFile -Raw | ConvertFrom-Json }
 $visits=if ($ApproveAndResume) {2} else {1}
@@ -196,7 +204,7 @@ for ($visit=0; $visit -lt $visits; $visit++) {
     if ($ApproveAndResume -and $visit -eq 0) {
         if ($code -ne 42) { throw 'Initial fixture launch did not return its human blocker.' }
         $hostRoot=$fixture.Declaration.RevisionSet.Repositories[0].Root
-        $plan=Join-Path $hostRoot 'docs\implementation-plans\standalone-2026-01-01-abc123-transport\plan.md'
+        $plan=Join-Path $hostRoot 'docs\implementation-plans\standalone-2026-01-01-d1ead9-transport\plan.md'
         Set-Content $plan ((Get-Content $plan -Raw).Replace('- [ ] 1.2','- [x] 1.2')) -NoNewline
         & git -C $hostRoot -c core.hooksPath=NUL commit --only -qm 'fixture human approval' -- $plan
         if ($LASTEXITCODE -ne 0) { throw 'Fixture host approval commit failed.' }
@@ -209,7 +217,8 @@ for ($visit=0; $visit -lt $visits; $visit++) {
 }
 exit $code
 '@
-        function New-TransportFixture([string]$Name, [switch]$Progress, [int]$StopCode = 42, [switch]$OwnerOnly) {
+        function New-TransportFixture([string]$Name, [switch]$Progress, [int]$StopCode = 42,
+            [switch]$OwnerOnly, [switch]$Pilot) {
             $root = Join-Path $TestDrive $Name
             New-Item -ItemType Directory $root | Out-Null
             $repos = @(); $workers = @()
@@ -231,7 +240,7 @@ exit $code
                 @{Id='second';StepId='2.1';Repo=$(if ($OwnerOnly) {'owner'} else {'foreign'})
                     Dependencies=@('first');WritePath=@('version.txt');InterfaceOwner='owner'}
             )
-            $hostSet=New-CiRevisionSet -Owner owner -PlanReference abc123 -Repository $repos -Slice $slices -Verification 'source v2'
+            $hostSet=New-CiRevisionSet -Owner owner -PlanReference d1ead9 -Repository $repos -Slice $slices -Verification 'source v2'
             $workerSet=$hostSet | ConvertTo-Json -Depth 40 | ConvertFrom-Json
             foreach ($repository in $workerSet.Repositories) {
                 $repository.Root=@($workers | Where-Object Id -CEQ $repository.Id)[0].Root
@@ -285,7 +294,22 @@ exit $code
                 Receipt=(Join-Path $root 'receipt.json');ControlDirectory=(Join-Path $root 'ci-control')
                 Control=(Join-Path $root 'ci-control\resume.json');Approval=(Join-Path $root 'ci-control\approval.bundle')
                 ResumedState=(Join-Path $root 'resumed-state.json');Feed=(Join-Path $root 'feed-copy')}
+            $fixture | Add-Member -NotePropertyName Environment -NotePropertyValue (Join-Path $root 'environment.json')
             $fixture | Add-Member -NotePropertyName StatePath -NotePropertyValue (Join-Path $root 'fixture.json')
+            if ($Pilot) {
+                foreach ($repository in $repos) {
+                    Invoke-FixtureGit $repository.Root @('remote', 'set-url', 'origin', 'https://github.com/jIRI-san/qz.git') | Out-Null
+                }
+                $capabilities = [pscustomobject]@{ Evidence='qualification:synthetic-pilot'; Identity=$identity
+                    Copilot=$true; Tools=$true; Publisher=$true; GitCredentials=$true; Deploy='unqualified'
+                    RepositoryScope='all-operator-owned-repositories'; RepositoryWrite=@('code','pull-requests','workflows')
+                    TokenSha256=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+                        [Text.Encoding]::UTF8.GetBytes('fixture-not-a-credential'))).ToLowerInvariant() }
+                $fixture | Add-Member -NotePropertyName Capabilities -NotePropertyValue $capabilities
+                $fixture | Add-Member -NotePropertyName PilotGrant -NotePropertyValue ([pscustomobject]@{
+                    Repository='jIRI-san/qz'; Issue=3; TokenSha256=$capabilities.TokenSha256
+                    Declaration=($declaration | ConvertTo-Json -Depth 40 | ConvertFrom-Json) })
+            }
             $fixture | ConvertTo-Json -Depth 40 | Set-Content $fixture.StatePath
             $fixture
         }
@@ -324,6 +348,105 @@ exit $code
             }
             if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
         }
+    }
+
+    It 'test:CiContainer.QzPilotAdmission starts and resumes only the exact trusted local run with truthful reach' {
+        $fixture=New-TransportFixture pilot-exact -OwnerOnly -Pilot
+        $start=Invoke-TransportFixture $fixture
+        $start.Code | Should -Be 42
+        $start.Output | Should -Not -Match 'capability admission failed'
+        $inputDirectory=(Get-Content $fixture.InputPath -Raw).Trim()
+        $packet=Get-Content (Join-Path $inputDirectory 'run.json') -Raw
+        $packet | Should -Not -Match 'fixture-not-a-credential'
+        $inputRun=$packet | ConvertFrom-Json
+        $inputRun.Capabilities.Publisher | Should -BeTrue
+        $inputRun.Capabilities.GitCredentials | Should -BeTrue
+        $inputRun.Capabilities.Deploy | Should -BeExactly unqualified
+        $inputRun.Capabilities.RepositoryWrite | Should -Be @('code','pull-requests','workflows')
+        $environment=Get-Content $fixture.Environment -Raw | ConvertFrom-Json
+        $environment.Content.Trim() | Should -BeExactly 'COPILOT_GITHUB_TOKEN=fixture-not-a-credential'
+        Test-Path -LiteralPath $environment.Path | Should -BeFalse
+        $resume=Invoke-TransportFixture $fixture -Container fake-container `
+            -Decision ([pscustomobject]@{EventId='host-gate';Reason='Preserve the human gate; inspect local progress.'})
+        $resume.Code | Should -Be 43 -Because $resume.Output
+        $commands=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json })
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'create' }).Count | Should -Be 1
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'start' }).Count | Should -Be 2
+        $inspection=Get-Content $fixture.Inspection -Raw | ConvertFrom-Json
+        ($inspection.Config.Labels.'skalary.ci.pilot' | ConvertFrom-Json).Repository | Should -BeExactly 'jIRI-san/qz'
+        $plan=Get-Content (Join-Path $fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root `
+            "docs\implementation-plans\$script:folder\plan.md") -Raw
+        $plan | Should -Match '\[ \] 1.2'
+    }
+
+    It 'test:CiContainer.QzPilotAdmission refuses write reach without the host grant before any Podman operation' {
+        $fixture=New-TransportFixture pilot-no-grant -OwnerOnly -Pilot
+        $fixture.PSObject.Properties.Remove('PilotGrant')
+        $fixture | ConvertTo-Json -Depth 40 | Set-Content $fixture.StatePath
+        $result=Invoke-TransportFixture $fixture
+        $result.Code | Should -Be 42
+        $result.Output | Should -Match 'capability admission failed'
+        Test-Path $fixture.Commands | Should -BeFalse
+    }
+
+    foreach ($case in @(
+        @{Group='target'; Fields=@('Repository','Plan','Base','Criteria','Marker','Run','Credential')}
+        @{Group='runtime'; Fields=@('Image','Native','Scope','Issue','MissingBinding','Reach','DeploymentReach')}
+    )) {
+    It "test:CiContainer.QzPilotAdmission refuses changed or missing bindings $($case.Group) before create or start" -TestCases $case {
+        param($Group, $Fields)
+        $fixture=New-TransportFixture "pilot-drift-$Group" -OwnerOnly -Pilot
+        $original=$fixture | ConvertTo-Json -Depth 40
+        foreach ($field in $Fields) {
+            $changed=$original | ConvertFrom-Json
+            switch ($field) {
+                Repository {
+                    Invoke-FixtureGit $changed.Declaration.RevisionSet.Repositories[0].Root `
+                        @('remote','set-url','origin','https://github.com/jIRI-san/not-qz.git') | Out-Null
+                }
+                Plan { $changed.Declaration.RevisionSet.PlanId='abc123' }
+                Base { $changed.Declaration.RevisionSet.Repositories[0].Base='b'*40 }
+                Criteria { $changed.Declaration.RevisionSet.CriteriaCommit='b'*40 }
+                Marker { $changed.Declaration.RevisionSet.Marker='sha256:'+('b'*64) }
+                Run { $changed.Declaration.RunId='another-run' }
+                Credential { $changed | Add-Member -NotePropertyName Token -NotePropertyValue 'another-synthetic-credential' }
+                Image { $changed.Declaration.Identity.DockerImageId='sha256:'+('b'*64) }
+                Native { $changed.Declaration.Identity.NativeRevision='b'*40 }
+                Scope { $changed.Declaration.Scope=@('other.txt') }
+                Issue { $changed.PilotGrant.Issue=4 }
+                MissingBinding { $changed.PilotGrant.PSObject.Properties.Remove('Declaration') }
+                Reach { $changed.Capabilities.Publisher=$false }
+                DeploymentReach { $changed.Capabilities.Deploy=$true }
+            }
+            $changed | ConvertTo-Json -Depth 40 | Set-Content $fixture.StatePath
+            $result=Invoke-TransportFixture $fixture -Container fake-container
+            $result.Code | Should -Be 42 -Because $field
+            $result.Output | Should -Match 'capability admission failed' -Because $field
+            Test-Path $fixture.Commands | Should -BeFalse -Because $field
+            Invoke-FixtureGit $changed.Declaration.RevisionSet.Repositories[0].Root `
+                @('remote','set-url','origin','https://github.com/jIRI-san/qz.git') | Out-Null
+        }
+    }
+    }
+
+    It 'test:CiContainer.QzPilotAdmission refuses retained grant or capability drift before restarting' {
+        $fixture=New-TransportFixture pilot-resume-drift -OwnerOnly -Pilot
+        (Invoke-TransportFixture $fixture).Code | Should -Be 42
+        $original=Get-Content $fixture.Inspection -Raw
+        foreach ($label in @('skalary.ci.pilot','skalary.ci.capabilities','skalary.ci.credential','skalary.ci.declaration',
+            'missing-pilot')) {
+            $inspection=$original | ConvertFrom-Json
+            if ($label -ceq 'missing-pilot') { $inspection.Config.Labels.PSObject.Properties.Remove('skalary.ci.pilot') }
+            else { $inspection.Config.Labels.$label='changed' }
+            $inspection | ConvertTo-Json -Depth 40 | Set-Content $fixture.Inspection
+            $result=Invoke-TransportFixture $fixture -Container fake-container `
+                -Decision ([pscustomobject]@{EventId='host-gate';Reason='Inspect local progress.'})
+            $result.Code | Should -Be 42
+            $result.Output | Should -Match 'Retained container identity'
+        }
+        $commands=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json })
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'start' }).Count | Should -Be 1
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'create' }).Count | Should -Be 1
     }
 
     It 'test:CiContainer.TransportInput exports only each admitted branch and excludes unrelated objects' {
@@ -435,7 +558,7 @@ exit $code
         Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace('- [ ]','- [x]')) -NoNewline
         $source=Commit-Fixture $workerRoot
         $sourceSet=[pscustomobject]@{Repositories=$fixture.Declaration.RevisionSet.Repositories
-            Slices=$fixture.Declaration.RevisionSet.Slices;Owner='owner';PlanId='abc123';RunId=$fixture.Declaration.RunId}
+            Slices=$fixture.Declaration.RevisionSet.Slices;Owner='owner';PlanId='d1ead9';RunId=$fixture.Declaration.RunId}
         $sources=@(@{Repo='owner';Commit=$source},@{Repo='foreign';Commit=$script:seedCommit})
         $module=Get-Module CiContainer
         { & $module { param($set,$sources,$repos) Assert-CiContainerSource $set $sources $repos } `

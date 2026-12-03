@@ -42,6 +42,7 @@ param(
     [object]$ContainerDeclaration,
     [object]$ContainerCapabilities,
     [string]$ContainerToken,
+    [object]$ContainerPilotGrant,
     [string]$ResumeContainer,
     [object]$ResumeDecision,
 
@@ -126,7 +127,7 @@ if ($Mode -ceq 'ci-plan') {
     if ($Runtime -cne 'container' -or $FactoryRepair -or $PSBoundParameters.ContainsKey('Phase') -or
         $WorkerBranch -or $ExpectedPullRequestBase -or
         $null -eq $ContainerDeclaration -or $null -eq $ContainerCapabilities -or -not $ContainerToken) {
-        Write-Error 'Whole-container CI requires an explicit qualified run and Copilot-only grant; no legacy fallback.' -ErrorAction Continue
+        Write-Error 'Whole-container CI requires an explicit qualified run and capability grant; no legacy fallback.' -ErrorAction Continue
         exit 42
     }
     if ($ContainerDeclaration.RevisionSet.PlanId -cne $initialBaseline.PlanId) {
@@ -135,6 +136,7 @@ if ($Mode -ceq 'ci-plan') {
     }
     & (Join-Path $ScriptDir 'launch-ci-container.ps1') -NativeSource $NativeSource `
         -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $ContainerToken `
+        -PilotGrant $ContainerPilotGrant `
         -ResumeContainer $ResumeContainer -ResumeDecision $ResumeDecision
     exit $LASTEXITCODE
 }

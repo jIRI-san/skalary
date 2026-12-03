@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][object]$Declaration,
     [Parameter(Mandatory)][object]$Capabilities,
     [Parameter(Mandatory)][string]$Token,
+    [object]$PilotGrant,
     [string]$FeedPath,
     [string]$ResumeContainer,
     [object]$ResumeDecision
@@ -16,7 +17,8 @@ Import-Module (Join-Path $ciScripts 'CiContainer.psm1') -Force -DisableNameCheck
 Import-Module (Join-Path $ciScripts 'DirectWorkflow.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $ciScripts 'SecretGuard.psm1') -Force -DisableNameChecking
 try {
-    Assert-CiContainerCapabilities -Capabilities $Capabilities -Token $Token -Identity $Declaration.Identity
+    Assert-CiContainerCapabilities -Capabilities $Capabilities -Token $Token -Identity $Declaration.Identity `
+        -Declaration $Declaration -PilotGrant $PilotGrant
 }
 catch {
     Write-Error "Whole-container capability admission failed: $($_.Exception.Message)" -ErrorAction Continue
@@ -100,11 +102,18 @@ try {
             Write-Error "Retained container unavailable; previous host recovery is not acceptance. No replacement was created. $($_.Exception.Message)" -ErrorAction Continue
             exit 42
         }
-        if ($inspection.Image -cne $image.Substring(7) -or $inspection.State.Running -or
+        $requiredLabels = @('skalary.ci.run', 'skalary.ci.attempt', 'skalary.ci.declaration',
+            'skalary.ci.credential', 'skalary.ci.capabilities', 'skalary.ci.pilot')
+        if (@($requiredLabels | Where-Object { $_ -cnotin $inspection.Config.Labels.PSObject.Properties.Name }).Count -or
+            $inspection.Image -cne $image.Substring(7) -or $inspection.State.Running -or
             $inspection.Config.Labels.'skalary.ci.run' -cne $Declaration.RunId -or
             $inspection.Config.Labels.'skalary.ci.declaration' -cne
                 (ConvertTo-Json $Declaration -Depth 40 -Compress) -or
             $inspection.Config.Labels.'skalary.ci.credential' -cne $Capabilities.TokenSha256 -or
+            $inspection.Config.Labels.'skalary.ci.capabilities' -cne
+                (ConvertTo-Json $Capabilities -Depth 20 -Compress) -or
+            $inspection.Config.Labels.'skalary.ci.pilot' -cne
+                (ConvertTo-Json $PilotGrant -Depth 40 -Compress) -or
             $inspection.State.ExitCode -notin @(42, 43, 143)) {
             Write-Error 'Retained container identity or resumable outcome changed; preserve it without relaunch.' -ErrorAction Continue
             exit 42
@@ -154,7 +163,8 @@ try {
             New-CiContainerBundle $repo -Path (Join-Path $inputDir "$($repo.Id).bundle") | Out-Null
         }
         $input = [pscustomobject]@{ Declaration = $Declaration; AttemptId = $attempt
-            NativePublisher = $NativeSource.Publisher; MaterializedSourceRoot = $Declaration.ImageNativeSourceRoot }
+            NativePublisher = $NativeSource.Publisher; MaterializedSourceRoot = $Declaration.ImageNativeSourceRoot
+            Capabilities = $Capabilities }
         $input | ConvertTo-Json -Depth 40 | Set-Content (Join-Path $inputDir 'run.json') -Encoding utf8NoBOM
         $envFile = & (Join-Path $PSScriptRoot 'prepare-env-file.ps1') -Token $Token `
             -Config ([pscustomobject]@{}) -WholeContainer
@@ -162,6 +172,8 @@ try {
             '--label', "skalary.ci.run=$($Declaration.RunId)",
             '--label', "skalary.ci.attempt=$attempt",
             '--label', "skalary.ci.credential=$($Capabilities.TokenSha256)",
+            '--label', "skalary.ci.capabilities=$(ConvertTo-Json $Capabilities -Depth 20 -Compress)",
+            '--label', "skalary.ci.pilot=$(ConvertTo-Json $PilotGrant -Depth 40 -Compress)",
             '--label', "skalary.ci.declaration=$(ConvertTo-Json $Declaration -Depth 40 -Compress)",
             '--cap-drop=ALL', '--security-opt=no-new-privileges',
             '--mount', "type=bind,src=$inputDir,dst=/input,readonly")
