@@ -112,6 +112,10 @@ globs:
   The opt-in local runner owns inspection at start, the first observed commit or ten command
   completions, and before an owner-declared direction change. It permits one bounded correction and
   inspects the effect before releasing the withheld batch. Waiting checks are not killed.
+  Each declared direction change, including the first command, requires a fresh trusted-owner
+  assessment of that actual proposal against the loaded agreement/decisions/scope. Missing or
+  ambiguous assessment withholds; pass its real proof, paths, reopened decisions and material-change
+  disposition to the gate. Prior progress or a correction never authorizes an unrelated direction.
   Semantic decision labels remain a trusted owner's judgment, not inferred authority.
   Only callbacks actually routed through the gate are runner-controlled; App messages and opaque
   actions remain observation-only. No per-tool reviewer, new model allowance or host-wide enforcement

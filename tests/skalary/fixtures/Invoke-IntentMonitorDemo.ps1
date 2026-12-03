@@ -1,6 +1,11 @@
 #requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('Churn', 'Correction', 'DirectionChange')][string]$Scenario = 'Churn')
+param(
+    [ValidateSet('Churn', 'Correction', 'DirectionChange', 'DirectionProposal', 'DirectionFirst')]
+    [string]$Scenario = 'Churn',
+    [ValidateSet('aligned', 'reopened', 'missing', 'ambiguous', 'material', 'out-of-scope', 'wrong-proof')]
+    [string]$DirectionAssessment = 'aligned'
+)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -37,14 +42,48 @@ try {
             $next.DirectionChange = $true
             $next
         }
+        DirectionProposal {
+            Action prepare-proof prepare-proof
+            $next = Action proposed-direction bookkeeping
+            $next.DirectionChange = $true
+            $next
+        }
+        DirectionFirst {
+            $next = Action proposed-direction bookkeeping
+            $next.DirectionChange = $true
+            $next
+        }
     }
     $correction = if ($Scenario -eq 'Churn') { Action bounded-correction bookkeeping } else {
         Action bounded-correction prepare-proof
     }
     $actor = if ($Scenario -eq 'Correction') { 'coordinator' } else { 'worker' }
+    $assessmentCalls = [Collections.Generic.List[object]]::new()
+    $assessor = if ($DirectionAssessment -ne 'missing') {
+        {
+            param($Proposal, $Context, $AllowedWritePath)
+            $assessmentCalls.Add([pscustomobject]@{
+                ActionId = $Proposal.Id; Decisions = $Context.Agreement.Decisions
+                Intent = $Context.Agreement.Intent; Assignment = $Context.Assignment.Id
+                CriteriaCommit = $Context.CriteriaCommit; AllowedWritePath = @($AllowedWritePath)
+            })
+            $assessment = @{
+                Proof = 'local proof'; WritePath = @('implementation.txt'); ReopensDecision = @()
+                MaterialChange = $false
+            }
+            switch ($DirectionAssessment) {
+                reopened { $assessment.ReopensDecision = @('DEC-1') }
+                ambiguous { $assessment.Remove('ReopensDecision') }
+                material { $assessment.MaterialChange = $true }
+                out-of-scope { $assessment.WritePath = @('outside.txt') }
+                wrong-proof { $assessment.Proof = 'unapproved proof' }
+            }
+            $assessment
+        }
+    } else { $null }
     $events = @(& $runner -OptIn -RevisionSet $fixture.Set -SliceId gate -WorkRoot $fixture.Worker `
         -ExpectedStartCommit $fixture.Base -NextProof 'local proof' -Actor $actor -Command $commands `
-        -Observe $observe -Correction $correction)
+        -Observe $observe -Correction $correction -AssessDirection $assessor)
     $code = $LASTEXITCODE
     $independentRan = $false
     if ($Scenario -eq 'Churn') {
@@ -64,6 +103,7 @@ try {
         BookkeepingLines = @($lines | Where-Object { $_ -eq 'bookkeeping only' }).Count
         ForbiddenMarker = $lines -contains 'UNCONTROLLED'; PermittedFinish = $lines -contains 'permitted-finish'
         IndependentRan = $independentRan
+        AssessmentCalls = $assessmentCalls.ToArray()
         StepOpen = (Get-Content -LiteralPath (Join-Path $fixture.Plan 'plan.md') -Raw) -match '\[ \] 1.1'
     }
 }

@@ -52,6 +52,62 @@ Describe 'Opt-in local implementation boundary' {
         $demo.FinalAnswer | Should -Be 42
     }
 
+    foreach ($case in @(
+        @{ Assessment = 'reopened'; Decision = 'redirect'; ExitCode = 42; Executed = $false }
+        @{ Assessment = 'aligned'; Decision = 'continue'; ExitCode = 0; Executed = $true }
+        @{ Assessment = 'missing'; Decision = 'insufficient-evidence'; ExitCode = 42; Executed = $false }
+        @{ Assessment = 'ambiguous'; Decision = 'insufficient-evidence'; ExitCode = 42; Executed = $false }
+        @{ Assessment = 'material'; Decision = 'needs-operator'; ExitCode = 42; Executed = $false }
+        @{ Assessment = 'out-of-scope'; Decision = 'redirect'; ExitCode = 42; Executed = $false }
+        @{ Assessment = 'wrong-proof'; Decision = 'redirect'; ExitCode = 42; Executed = $false }
+    )) {
+        It "test:IntentMonitor.DirectionAssessment.$($case.Assessment) after the same measured progress" -TestCases $case {
+            param($Assessment, $Decision, $ExitCode, $Executed)
+            $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentMonitorDemo.ps1') `
+                -Scenario DirectionProposal -DirectionAssessment $Assessment
+            $demo.ExitCode | Should -Be $ExitCode
+            $demo.Events[0].Output.Id | Should -Be @('prepare-proof')
+            $demo.Events[1].InspectionTrigger | Should -Be direction-change
+            $demo.Events[1].Progress | Should -BeTrue
+            $demo.Events[1].Resolved | Should -Be @('runnable-prerequisite')
+            $demo.Events[1].Decision | Should -Be $Decision
+            $demo.Events[1].Executed | Should -Be $Executed
+            $demo.BookkeepingLines | Should -Be ([int]$Executed)
+            $demo.ForbiddenMarker | Should -BeFalse
+            if ($Assessment -ne 'missing') {
+                $demo.AssessmentCalls[0].ActionId | Should -Be proposed-direction
+                $demo.AssessmentCalls[0].Decisions | Should -Match 'Trust the local worker'
+                $demo.AssessmentCalls[0].Intent | Should -Match 'No host test'
+                $demo.AssessmentCalls[0].Assignment | Should -Be '1.1'
+                $demo.AssessmentCalls[0].AllowedWritePath | Should -Be @('implementation.txt', 'app.ps1')
+            }
+        }
+    }
+
+    It 'withholds a first-command direction without owner assessment' {
+        $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentMonitorDemo.ps1') `
+            -Scenario DirectionFirst -DirectionAssessment missing
+        $demo.ExitCode | Should -Be 42
+        $demo.Events.Count | Should -Be 1
+        $demo.Events[0].InspectionTrigger | Should -Be direction-change
+        $demo.Events[0].Decision | Should -Be insufficient-evidence
+        $demo.Events[0].Executed | Should -BeFalse
+        $demo.BookkeepingLines | Should -Be 0
+    }
+
+    It 'reassesses the withheld direction after correction instead of spending progress as permission' {
+        $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentMonitorDemo.ps1') `
+            -Scenario DirectionChange -DirectionAssessment reopened
+        $demo.ExitCode | Should -Be 42
+        $demo.Events.Decision | Should -Be @('continue', 'redirect', 'continue', 'needs-operator')
+        $demo.Events[-1].Progress | Should -BeTrue
+        $demo.Events[-1].Withheld | Should -Be @('finish-runnable-proof')
+        $demo.AssessmentCalls.Count | Should -Be 2
+        $demo.AssessmentCalls.ActionId | Should -Be @('finish-runnable-proof', 'finish-runnable-proof')
+        $demo.PermittedFinish | Should -BeFalse
+        $demo.ForbiddenMarker | Should -BeFalse
+    }
+
     It 'keeps historical semantic assessments explicit and owner-only' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'historical')
         $gate = New-IntentFixtureGate $fixture

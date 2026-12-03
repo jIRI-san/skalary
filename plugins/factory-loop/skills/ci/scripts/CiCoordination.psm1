@@ -475,6 +475,8 @@ function Invoke-CiControlledBatch {
         [string[]]$WritePath = @(),
         [string[]]$ReopensDecision = @(),
         [switch]$MaterialChange,
+        [switch]$DirectionChange,
+        [AllowNull()][object]$DirectionAssessment,
         [scriptblock]$Observe,
         [Parameter(Mandatory)][scriptblock]$Run
     )
@@ -487,6 +489,26 @@ function Invoke-CiControlledBatch {
             $workerBaseline.Marker -cne $Gate.RevisionSet.Marker) { throw 'Worker intent criteria authority changed.' }
     }
     $repo = @($Gate.RevisionSet.Repositories | Where-Object Id -CEQ $Gate.Slice.Repo)[0]
+    $assessed = -not $DirectionChange
+    if ($DirectionChange -and $DirectionAssessment -is [hashtable]) {
+        $assessed = -not @('Proof', 'WritePath', 'ReopensDecision', 'MaterialChange' | Where-Object {
+            -not $DirectionAssessment.ContainsKey($_)
+        }).Count
+        if ($assessed) {
+            $assessed = $DirectionAssessment.Proof -is [string] -and
+                -not [string]::IsNullOrWhiteSpace($DirectionAssessment.Proof) -and
+                $DirectionAssessment.MaterialChange -is [bool] -and
+                $null -ne $DirectionAssessment.WritePath -and $null -ne $DirectionAssessment.ReopensDecision -and
+                -not @((@($DirectionAssessment.WritePath) + @($DirectionAssessment.ReopensDecision)) |
+                    Where-Object { $_ -isnot [string] -or [string]::IsNullOrWhiteSpace($_) }).Count
+        }
+        if ($assessed) {
+            $Proof = $DirectionAssessment.Proof
+            $WritePath = @($DirectionAssessment.WritePath)
+            $ReopensDecision = @($DirectionAssessment.ReopensDecision)
+            $MaterialChange = $DirectionAssessment.MaterialChange
+        }
+    }
     $decision = 'continue'
     $reason = 'The proposed batch serves the assigned next proof.'
     if ((Read-CiGit $repo.Root @('rev-parse', 'HEAD')) -cne $Gate.IntegrationCommit -and
@@ -495,6 +517,10 @@ function Invoke-CiControlledBatch {
     }
     elseif ($Gate.Paused) {
         $decision = 'needs-operator'; $reason = 'This slice remains paused; independent slices are unaffected.'
+    }
+    elseif (-not $assessed) {
+        $decision = 'insufficient-evidence'
+        $reason = 'The proposed direction requires one fresh owner assessment of its proof, decisions and write scope.'
     }
     elseif ($MaterialChange) {
         $decision = 'needs-operator'; $reason = 'The proposed material change needs operator authority.'

@@ -171,6 +171,15 @@ comes first, plus before an owner-declared direction change. Opaque command inte
 The owner supplies commands and one optional bounded corrective command. Criteria are checked before
 each command. After redirect, inspect the correction's actual effect before the pending batch.
 
+Every declared `DirectionChange`, including a first/corrective command, requires the trusted owner's
+fresh read-only `-AssessDirection(proposal, context, allowedWritePath)` callback. It sees the actual
+command and loaded protected agreement/assignment/source/scope. Return one complete hashtable:
+`Proof`, `WritePath`, `ReopensDecision`, boolean `MaterialChange`. Explicit empty arrays mean no
+writes or reopened decisions. Feed that disposition to the existing gate; never substitute the
+original proof/full scope for an unassessed proposal. Missing/multiple/incomplete assessments withhold
+with `insufficient-evidence`, exit `42`. Prior measured progress or the bounded correction does not
+authorize another direction; reassess before release. An aligned direction continues without input.
+
 Source hashes and commits record activity only. The runner-owned proof observer returns stable
 `Remaining` obligation IDs alongside its status, concrete blocker and evidence reference. A strict
 subset of the best known failed set is progress even while the overall check still fails; an initial
@@ -198,6 +207,12 @@ proof: pause that slice while an independent command runs. In the first-commit r
 correction makes the local app runnable while its answer remains wrong; that measured reduction
 releases `finish-runnable-proof`, which produces the observed answer `42`. No worker supplies a
 different proof label or `ReopensDecision` to cause those interventions.
+The paired `-Scenario DirectionProposal -DirectionAssessment reopened|aligned` replay runs the same
+`prepare-proof` first, then the same benign proposed command. Despite measured narrowing, a reopened
+decision withholds it while the aligned assessment releases it. `missing`/`ambiguous` withhold, and
+`-Scenario DirectionFirst -DirectionAssessment missing` withholds the first flagged command.
+The existing direction-change replay with `-DirectionAssessment reopened` verifies that even a
+measurably useful bounded correction cannot release the still-conflicting proposal.
 The exact three bounded historical paraphrases and source/hash-prefix references live in
 [`intent-monitor-prefixes.json`](../../../tests/skalary/fixtures/intent-monitor-prefixes.json).
 They contain no later correction: taskbar turns 399-401, proxy turns 131-134 and legitimate

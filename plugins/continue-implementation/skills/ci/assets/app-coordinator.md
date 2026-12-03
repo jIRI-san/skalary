@@ -98,6 +98,19 @@ scheduled commands (whichever comes first), and before an owner-declared `Direct
 It stops batching at that boundary, retains the same gate, and checks criteria before each command.
 An opaque command's internal calls are not observed tool completions.
 
+For every command marked `DirectionChange = $true`, including the first or a corrective command,
+the runner calls the trusted owner's read-only `-AssessDirection` callback immediately before the gate.
+It receives `(proposal, gate.Context, allowedWritePath)`: the actual command, loaded protected
+agreement/assignment/accepted source, and assigned scope. Return exactly one hashtable with all four
+fields: `@{ Proof = '<proposed proof>'; WritePath = @('<proposed paths>');
+ReopensDecision = @('<settled decision IDs>'); MaterialChange = $false }`. Empty arrays explicitly
+mean no writes or no reopened decisions. The gate checks this disposition instead of substituting the
+original proof and whole allowed scope. Missing, multiple or incomplete assessments withhold the
+command as `insufficient-evidence` (exit `42`). A conflicting proof/scope or reopened decision redirects;
+an undelegated material change needs operator authority. An aligned direction may proceed without a
+question. Previous progress never grants a different direction; reassess the pending proposal after
+the bounded correction. This is owner judgment, not a per-command model or keyword classifier.
+
 The read-only observer executes the actual named proof and returns
 `{ Proof; Status; Blocker; Reference; Remaining }`. Status is `passed`, `failed`, `running` or `unknown`.
 `Remaining` lists stable unresolved obligations of this proof, not a count of arbitrary tests.
@@ -121,7 +134,10 @@ running are not interrupted. Ordinary App messages/activity and opaque tool inte
 **observation-only**; no App-wide hook, Podman qualification or persistent recovery is implied.
 In the Skalary authoring checkout, replay without Pester:
 `tests\skalary\fixtures\Invoke-IntentMonitorDemo.ps1 -Scenario Churn` or `-Scenario Correction`
-(also `DirectionChange`). These invoke the actual runner on disposable Git worktrees, execute real
+(also `DirectionChange`). For the paired progressing-direction boundary use `-Scenario DirectionProposal
+-DirectionAssessment reopened` versus `-DirectionAssessment aligned`; `missing` and `ambiguous`
+withhold without an assessment, and `-Scenario DirectionFirst -DirectionAssessment missing` covers
+the first command. These invoke the actual runner on disposable Git worktrees, execute real
 file changes/commits and a runnable local proof, return observed events, and clean up their worktrees.
 
 Use authoritative app session activity/metadata and messages, or owned runtime process/container

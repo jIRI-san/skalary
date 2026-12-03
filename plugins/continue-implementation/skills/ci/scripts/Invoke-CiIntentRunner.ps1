@@ -8,6 +8,7 @@ param(
     [Parameter(Mandatory)][string]$NextProof,
     [Parameter(Mandatory)][hashtable[]]$Command,
     [Parameter(Mandatory)][scriptblock]$Observe,
+    [scriptblock]$AssessDirection,
     [hashtable]$Correction,
     [ValidateSet('coordinator', 'worker')][string]$Actor = 'worker',
     [switch]$OptIn
@@ -33,10 +34,20 @@ $criteriaRoot = if ($gate.Slice.Repo -ceq $RevisionSet.Owner) { $WorkRoot } else
 while ($state.Index -lt $Command.Count) {
     $selected = if ($state.Correcting) { $Correction } else { $Command[$state.Index] }
     $trigger = $state.Trigger
+    $directionChange = $selected.ContainsKey('DirectionChange') -and $selected.DirectionChange
+    $assessment = $null
+    if ($directionChange) {
+        $trigger = 'direction-change'
+        if ($AssessDirection) {
+            $assessments = @(& $AssessDirection $selected $gate.Context $gate.Slice.WritePath)
+            if ($assessments.Count -eq 1) { $assessment = $assessments[0] }
+        }
+    }
     $tools = $state.Tools
     $state.Tools = 0
     $result = Invoke-CiControlledBatch -Gate $gate -Actor $Actor -ActionId $selected.Id -Proof $NextProof `
-        -WritePath $gate.Slice.WritePath -Observe $Observe -Run {
+        -WritePath $gate.Slice.WritePath -DirectionChange:$directionChange -DirectionAssessment $assessment `
+        -Observe $Observe -Run {
             do {
                 $current = if ($state.Correcting) { $Correction } else { $Command[$state.Index] }
                 $baseline = Test-PlanCriteriaBaseline -RepoRoot $criteriaRoot -PlanReference $RevisionSet.PlanId

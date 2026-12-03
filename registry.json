@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T19:44:14.3245666Z",
+  "generatedAt": "2026-12-03T19:56:44.3807196Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -456,7 +456,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "81e4c10fdc57195e972cad0faff64f1552245180b268f3b1882a5fb606a389e2",
+          "sha256": "a916234d450bda63e7409b50b5aedb4635e5870ae2b15dc7cce16ab04e24a5f6",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -486,7 +486,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "7afa94004a2b591c5c6225c8ce4a7ae140509c084910c5a6ec2c9799ca34fab6",
+          "sha256": "66b89076c2789837517e2d09e9de1b6ccf9d12741a71efeeb404807853f4aa7b",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -511,7 +511,7 @@
         },
         {
           "dest": "skills/ci/scripts/Invoke-CiIntentRunner.ps1",
-          "sha256": "a67f3e890695f637878b4e8988d89ba94440c4e193a14493b55d1fd548147efd",
+          "sha256": "0a41670112e4eef6dfaad7b4c4546ac421340d2ecf42dcadbe7d081e7ec5674a",
           "src": "skills/ci/scripts/Invoke-CiIntentRunner.ps1"
         },
         {
@@ -553,7 +553,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.177"
+      "version": "1.0.178"
     },
     {
       "author": "jIRI-san",
@@ -897,7 +897,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1",
-          "sha256": "7afa94004a2b591c5c6225c8ce4a7ae140509c084910c5a6ec2c9799ca34fab6",
+          "sha256": "66b89076c2789837517e2d09e9de1b6ccf9d12741a71efeeb404807853f4aa7b",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -1029,7 +1029,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.29"
+      "version": "0.1.30"
     },
     {
       "author": "jIRI-san",
