@@ -62,8 +62,13 @@ globs:
   rerun. Native and retained non-app finalization keep worker-owned review.
 - Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
   for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
-  source-set/scope/run result without rerunning consumer payloads or review. Effective Copilot-only
-  grants cover all trusted siblings/tests; no Git/publisher/deploy authority. Unknown qualification,
+  source-set/scope/run result without rerunning consumer payloads or review. Ordinary Copilot-only
+  grants give trusted siblings/tests no Git/publisher/deploy capability. The sole host-bound QZ issue 3 /
+  `d1ead9` pilot has technical code/PR/workflow write reach across owned repositories, but authorizes
+  local work only; only the separately gated host may publish/report. Direct status/deployment rights
+  remain unqualified. Podman atomically reserves one pilot/run container name on the admitted connection;
+  duplicate fresh starts preserve that owner, and only explicit verified same-container resume restarts it.
+  Unknown qualification,
   moved base, dirty return, lost/stale review or changed runtime/image stops with recoverable work
   and no host/per-phase fallback. New whole-container finalization uses the same source-integrity
   journal/archive lifecycle without legacy learning. Explicit retained non-app routes keep their old

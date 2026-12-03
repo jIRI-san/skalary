@@ -152,6 +152,10 @@ intercepts it. No GH token alias, authenticated Git origin, engine socket or ext
 Resume must repeat the original grant/capabilities/token and pass the retained container's exact
 labels plus normal blocker/recovery checks. Any changed binding stops with `42` before create/start.
 A successor native/image/criteria set needs fresh host approval, never reuse of the predecessor grant.
+Podman reserves `skalary-ci-qz-<run-id>` atomically on the admitted connection. A second fresh
+start for that pilot/run returns `42` without replacing or starting the retained owner. Keep its
+original work and input; use only explicit verified resume of that name with the original grant,
+not another fresh attempt or another container name. Ordinary run naming is unchanged.
 
 For an existing human gate, the operator commits only its unchecked-to-checked `plan.md` mark on the
 declared host branch. Supply that full SHA, the exported blocker event and a bounded response:

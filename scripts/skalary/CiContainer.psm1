@@ -356,7 +356,11 @@ function Assert-CiContainerCapabilities {
         $Capabilities.Deploy -isnot [string] -or $Capabilities.Deploy -cne 'unqualified' -or
         $Capabilities.RepositoryScope -cne 'all-operator-owned-repositories' -or
         $Capabilities.RepositoryWrite -isnot [array] -or
-        ($Capabilities.RepositoryWrite -join ',') -cne 'code,pull-requests,workflows') {
+        $Capabilities.RepositoryWrite.Count -ne 3 -or
+        @($Capabilities.RepositoryWrite | Where-Object { $_ -isnot [string] }).Count -or
+        $Capabilities.RepositoryWrite[0] -cne 'code' -or
+        $Capabilities.RepositoryWrite[1] -cne 'pull-requests' -or
+        $Capabilities.RepositoryWrite[2] -cne 'workflows') {
         throw 'QZ pilot requires its confirmed single-repository run and truthful repository-write capability declaration.'
     }
     $remote = Read-CiContainerGit $set.Repositories[0].Root @('remote', 'get-url', 'origin')

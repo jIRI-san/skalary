@@ -94,6 +94,13 @@ function podman {
     switch ($arguments[0]) {
         image { $fixture.Declaration.Identity.DockerImageId.Substring(7) }
         create {
+            $name=$arguments[[Array]::IndexOf($arguments,'--name')+1]
+            if ((Test-Path $fixture.Inspection) -and
+                (Get-Content $fixture.Inspection -Raw | ConvertFrom-Json).Name -ceq $name) {
+                $global:LASTEXITCODE=125
+                'Container name is already in use.'
+                return
+            }
             & bash -c '
                 source "${1//\\//}"
                 directory="${2//\\//}"
@@ -115,7 +122,7 @@ function podman {
                         ConvertTo-Json | Set-Content $fixture.Environment
                 }
             }
-            [pscustomobject]@{Image=$fixture.Declaration.Identity.DockerImageId.Substring(7)
+            [pscustomobject]@{Name=$name;Image=$fixture.Declaration.Identity.DockerImageId.Substring(7)
                 Config=[pscustomobject]@{Labels=$labels}
                 State=[pscustomobject]@{Running=$false;ExitCode=$fixture.StopCode}} |
                 ConvertTo-Json -Depth 40 | Set-Content $fixture.Inspection
@@ -338,6 +345,13 @@ exit $code
                     if ($command.Arguments[0] -ceq 'cp' -and $command.Arguments[1] -match ':/tmp/ci-return/\.$') {
                         Split-Path $command.Arguments[2] -Parent
                     }
+                    elseif ($command.Arguments[0] -ceq 'create') {
+                        foreach ($argument in $command.Arguments) {
+                            if ($argument -cmatch '^type=bind,src=(.+),dst=/input,readonly$') {
+                                Split-Path $Matches[1] -Parent
+                            }
+                        }
+                    }
                 }
             }
         ) | Select-Object -Unique
@@ -366,7 +380,8 @@ exit $code
         $environment=Get-Content $fixture.Environment -Raw | ConvertFrom-Json
         $environment.Content.Trim() | Should -BeExactly 'COPILOT_GITHUB_TOKEN=fixture-not-a-credential'
         Test-Path -LiteralPath $environment.Path | Should -BeFalse
-        $resume=Invoke-TransportFixture $fixture -Container fake-container `
+        $retained=(Get-Content $fixture.Receipt -Raw | ConvertFrom-Json).Container
+        $resume=Invoke-TransportFixture $fixture -Container $retained `
             -Decision ([pscustomobject]@{EventId='host-gate';Reason='Preserve the human gate; inspect local progress.'})
         $resume.Code | Should -Be 43 -Because $resume.Output
         $commands=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json })
@@ -377,6 +392,37 @@ exit $code
         $plan=Get-Content (Join-Path $fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root `
             "docs\implementation-plans\$script:folder\plan.md") -Raw
         $plan | Should -Match '\[ \] 1.2'
+    }
+
+    It 'test:CiContainer.QzPilotAdmission refuses duplicate fresh starts without replacing or restarting retained work' {
+        $fixture=New-TransportFixture pilot-duplicate -OwnerOnly -Pilot
+        (Invoke-TransportFixture $fixture).Code | Should -Be 42
+        $retained=(Get-Content $fixture.Receipt -Raw | ConvertFrom-Json).Container
+        $inspection=Get-Content $fixture.Inspection -Raw
+        $inputPath=Get-Content $fixture.InputPath -Raw
+        $head=Invoke-FixtureGit $fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root @('rev-parse','HEAD')
+        $duplicate=Invoke-TransportFixture $fixture
+        $duplicate.Code | Should -Be 42
+        $duplicate.Output | Should -Match 'QZ pilot container creation refused'
+        (Get-Content $fixture.Inspection -Raw) | Should -BeExactly $inspection
+        (Get-Content $fixture.InputPath -Raw) | Should -BeExactly $inputPath
+        (Invoke-FixtureGit $fixture.WorkerDeclaration.RevisionSet.Repositories[0].Root @('rev-parse','HEAD')) | Should -BeExactly $head
+        $alternate=Invoke-TransportFixture $fixture -Container another-owner `
+            -Decision ([pscustomobject]@{EventId='host-gate';Reason='Inspect local progress.'})
+        $alternate.Code | Should -Be 42
+        $alternate.Output | Should -Match 'original run-owned container'
+        $unverified=Invoke-TransportFixture $fixture -Container $retained
+        $unverified.Code | Should -Be 42
+        $unverified.Output | Should -Match 'Resume requires the operator response'
+        $commands=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json })
+        $creates=@($commands | Where-Object { $_.Arguments[0] -ceq 'create' })
+        $creates.Count | Should -Be 2
+        foreach ($create in $creates) {
+            $create.Arguments[[Array]::IndexOf($create.Arguments,'--name')+1] | Should -BeExactly $retained
+            $create.Arguments | Should -Not -Contain '--replace'
+            Test-Path -LiteralPath $create.Arguments[[Array]::IndexOf($create.Arguments,'--env-file')+1] | Should -BeFalse
+        }
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'start' }).Count | Should -Be 1
     }
 
     It 'test:CiContainer.QzPilotAdmission refuses write reach without the host grant before any Podman operation' {
@@ -391,7 +437,7 @@ exit $code
 
     foreach ($case in @(
         @{Group='target'; Fields=@('Repository','Plan','Base','Criteria','Marker','Run','Credential')}
-        @{Group='runtime'; Fields=@('Image','Native','Scope','Issue','MissingBinding','Reach','DeploymentReach')}
+        @{Group='runtime'; Fields=@('Image','Native','Scope','Issue','MissingBinding','Reach','DeploymentReach','CommaJoinedWrite')}
     )) {
     It "test:CiContainer.QzPilotAdmission refuses changed or missing bindings $($case.Group) before create or start" -TestCases $case {
         param($Group, $Fields)
@@ -417,6 +463,7 @@ exit $code
                 MissingBinding { $changed.PilotGrant.PSObject.Properties.Remove('Declaration') }
                 Reach { $changed.Capabilities.Publisher=$false }
                 DeploymentReach { $changed.Capabilities.Deploy=$true }
+                CommaJoinedWrite { $changed.Capabilities.RepositoryWrite=@('code,pull-requests,workflows') }
             }
             $changed | ConvertTo-Json -Depth 40 | Set-Content $fixture.StatePath
             $result=Invoke-TransportFixture $fixture -Container fake-container
@@ -432,6 +479,7 @@ exit $code
     It 'test:CiContainer.QzPilotAdmission refuses retained grant or capability drift before restarting' {
         $fixture=New-TransportFixture pilot-resume-drift -OwnerOnly -Pilot
         (Invoke-TransportFixture $fixture).Code | Should -Be 42
+        $retained=(Get-Content $fixture.Receipt -Raw | ConvertFrom-Json).Container
         $original=Get-Content $fixture.Inspection -Raw
         foreach ($label in @('skalary.ci.pilot','skalary.ci.capabilities','skalary.ci.credential','skalary.ci.declaration',
             'missing-pilot')) {
@@ -439,7 +487,7 @@ exit $code
             if ($label -ceq 'missing-pilot') { $inspection.Config.Labels.PSObject.Properties.Remove('skalary.ci.pilot') }
             else { $inspection.Config.Labels.$label='changed' }
             $inspection | ConvertTo-Json -Depth 40 | Set-Content $fixture.Inspection
-            $result=Invoke-TransportFixture $fixture -Container fake-container `
+            $result=Invoke-TransportFixture $fixture -Container $retained `
                 -Decision ([pscustomobject]@{EventId='host-gate';Reason='Inspect local progress.'})
             $result.Code | Should -Be 42
             $result.Output | Should -Match 'Retained container identity'

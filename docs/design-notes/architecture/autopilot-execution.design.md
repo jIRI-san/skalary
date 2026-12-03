@@ -178,6 +178,12 @@ true, `Deploy = 'unqualified'`, `RepositoryScope = 'all-operator-owned-repositor
 `RepositoryWrite = @('code', 'pull-requests', 'workflows')`. Direct status/deployment reach remains
 unknown; workflow writes can have downstream effects. The capability declaration travels in the
 run input, and retained labels bind both capabilities and pilot grant on resume.
+Pilot creation uses the stable `skalary-ci-qz-<run-id>` name on the admitted Podman connection.
+Podman's atomic create/name reservation, without replacement or deletion, refuses a duplicate
+fresh start with `42` and preserves the original mount, attempt and work. Only explicit resume
+of that name may pass the existing stopped-container/blocker checks. Ordinary random names stay
+unchanged. `RepositoryWrite` must contain exactly the three ordered string elements, not a joined
+permission string hidden in one array element.
 The existing host-held token/env-file handoff is unchanged: no broker, ambient lookup, extra
 credential or global default. This is trusted local execution, not token attenuation.
 Parent/workers/tests are forbidden remote writes; only the separately gated host publisher/reporter

@@ -88,7 +88,12 @@ if ($observedImage -cne $image.Substring(7)) {
     exit 42
 }
 $attempt = [guid]::NewGuid().ToString('D')
-$container = if ($ResumeContainer) { $ResumeContainer } else { "skalary-ci-$attempt" }
+$pilotContainer = if ($null -ne $PilotGrant) { "skalary-ci-qz-$($Declaration.RunId)" } else { '' }
+if ($pilotContainer -and $ResumeContainer -and $ResumeContainer -cne $pilotContainer) {
+    Write-Error 'QZ pilot resume must name the original run-owned container; no alternate owner.' -ErrorAction Continue
+    exit 42
+}
+$container = if ($ResumeContainer) { $ResumeContainer } elseif ($pilotContainer) { $pilotContainer } else { "skalary-ci-$attempt" }
 $staging = Join-Path ([IO.Path]::GetTempPath()) "skalary-ci-$attempt"
 $envFile = $null
 $oldGlobalConfig = $env:GIT_CONFIG_GLOBAL
@@ -182,7 +187,12 @@ try {
             $args += @('--mount', "type=bind,src=$feed,dst=/feed,readonly")
         }
         $args += @($image, 'bash', '/opt/skalary/plugins/autopilot/scripts/ci-container-entrypoint.sh')
-        Invoke-CiPodman $args | Out-Null
+        try { Invoke-CiPodman $args | Out-Null }
+        catch {
+            if (-not $pilotContainer) { throw }
+            Write-Error "QZ pilot container creation refused for '$container'; preserve any existing owner and use explicit verified resume. $($_.Exception.Message)" -ErrorAction Continue
+            exit 42
+        }
         & podman start --attach $container
         $exitCode = $LASTEXITCODE
     }
