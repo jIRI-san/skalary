@@ -122,7 +122,10 @@ with `Id`, `Outcome`, `Branch`, `Parent`, `Slices`, typed `Proof`. No block mean
 `Get-CiReviewLayerRequest` checks accepted exact heads and integration ancestry, parent refs and
 incremental write scope. It composes accepted start/result product ranges from the actual PR base:
 only `plan.md` progress may differ across gaps, including the first dispatch base. Allowed paths
-alone cannot admit an unrelated same-file change. Multiple results are ordered by Git ancestry;
+alone cannot admit an unrelated same-file change. `Get-PlanMetadata` also compares checklist states
+at the actual PR base/head: only declared accepted layer steps may become complete; unrelated
+completions, reversals, human marks or changed step identities stop. Other prose is not classified.
+Multiple results are ordered by Git ancestry;
 unprovable overlapping/disjoint product ranges stop, without restacking or synthesizing commits.
 It then runs the caller's focused current proof and rechecks source.
 One layer may group multiple worker results. The host factory boundary consumes that request,

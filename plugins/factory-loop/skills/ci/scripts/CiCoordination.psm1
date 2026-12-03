@@ -797,6 +797,23 @@ function Get-CiReviewLayerRequest {
         $cursor = $range.ResultCommit
     }
     if ($cursor -cne $Head) { throw 'Cannot prove a continuous accepted review-layer lineage.' }
+    $layerSteps = @($RevisionSet.Slices | Where-Object Id -CIn $layer.Slices | ForEach-Object StepId)
+    $planFile = Join-Path $plan.Path 'plan.md'
+    $before = Get-PlanMetadata -Path $planFile -RepoRoot $repo.Root `
+        -PlanContent (Read-CiGit $repo.Root @('show', "${baseHead}:$progress"))
+    $after = Get-PlanMetadata -Path $planFile -RepoRoot $repo.Root `
+        -PlanContent (Read-CiGit $repo.Root @('show', "${Head}:$progress"))
+    if ($before.Steps.Count -ne $after.Steps.Count) { throw 'Review layer changed checklist step identities.' }
+    for ($i = 0; $i -lt $before.Steps.Count; $i++) {
+        $old = $before.Steps[$i]
+        $new = $after.Steps[$i]
+        if ($old.Id -cne $new.Id) { throw 'Review layer changed checklist step identities.' }
+        if ($old.Status -cne $new.Status -and
+            ($old.Id -cnotin $layerSteps -or $old.Role -eq 'human' -or
+                $old.Status -eq 'x' -or $new.Status -ne 'x')) {
+            throw "Review layer changed an unauthorized checklist step '$($old.Id)'."
+        }
+    }
     $verdict = @(& $Verify ([pscustomobject]@{
         LayerId = $LayerId; Root = $repo.Root; Head = $Head; BaseBranch = $baseBranch; BaseHead = $baseHead
     }) $layer.Proof)

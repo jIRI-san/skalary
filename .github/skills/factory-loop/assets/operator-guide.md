@@ -162,7 +162,9 @@ A targets the ultimate base; B targets A; independent C also targets the ultimat
 waiting for B. A must already have its accepted-head unmerged PR before B opens.
 Current source/proof/target checks precede provider calls. The accepted start/result ranges must cover
 the product delta from the declared parent, not merely allowed paths; only `plan.md` progress gaps
-are excluded. Unprovable disjoint ranges stop without restacking. Current criteria and the incoming
+are excluded. Checklist changes from actual PR base to head may complete only that layer's accepted
+step IDs; unrelated completions, reversals, human marks or changed step identities stop.
+Unprovable disjoint ranges stop without restacking. Current criteria and the incoming
 set must match the original chain's criteria commit/marker, even if a newer confirmation keeps the
 same cut. Changed protected cut, unaccepted source or stale target stops.
 Layer-local check readiness is not combined whole-plan readiness.

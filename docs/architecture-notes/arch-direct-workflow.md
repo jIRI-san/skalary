@@ -49,7 +49,8 @@ globs:
   publishes accepted exact-source layers through the project-owned pre-merge boundary; dependent B
   targets A's branch, independent C may target the ultimate base without waiting on B.
   The incremental product delta must compose only accepted start/result ranges from that actual base;
-  write-path membership alone is not proof. Only plan-progress gaps are excluded.
+  write-path membership alone is not proof. Plan-progress gaps cannot publish checklist changes
+  outside the layer's accepted step IDs.
   Stale/unaccepted source or changed cut cannot release publication. Workers/containers never publish;
   container layers wait for verified return. Per-layer checks do not replace combined exact-source
   review or release terminal feedback, and layered runs never add an aggregate final PR.

@@ -52,8 +52,20 @@ Describe 'Opt-in reviewable vertical delivery' {
         $result.Accepted[1].StartCommit | Should -Not -BeExactly $result.Accepted[0].ResultCommit
         $result.Patch | Should -Match '\+ACCEPTED-A'
         $result.Patch | Should -Match '\+ACCEPTED-B'
+        $result.PlanPatch | Should -Match '(?m)^\+- \[x\] 1\.1 '
+        $result.PlanPatch | Should -Match '(?m)^\+- \[x\] 1\.2 '
+        $result.PlanPatch | Should -Not -Match '(?m)^\+- \[x\] 1\.3 '
         $result.Refusal | Should -BeNullOrEmpty
         $result.Opens | Should -Be 1
+    }
+    It 'test:ReviewLayers.ChecklistGap refuses an unrelated completion between accepted layer ranges' {
+        $result = & $demo -Scenario ChecklistGap | ConvertFrom-Json
+        @($result.Accepted.SliceId) | Should -Be @('a', 'b')
+        $result.PlanPatch | Should -Match '(?m)^\+- \[x\] 1\.1 '
+        $result.PlanPatch | Should -Match '(?m)^\+- \[x\] 1\.2 '
+        $result.PlanPatch | Should -Match '(?m)^\+- \[x\] 1\.3 '
+        $result.Opens | Should -Be 0
+        $result.Refusal | Should -BeExactly "Review layer changed an unauthorized checklist step '1.3'."
     }
     It 'test:ReviewLayers.OriginalCriteria refuses new confirmed criteria under an unchanged cut on the original chain' {
         $result = & $demo -Scenario ReconfirmedCriteria | ConvertFrom-Json

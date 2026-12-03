@@ -131,6 +131,8 @@ local branch refs and incremental diff scope before provider access and again be
 `Slices` may group multiple implementation results into one review outcome; no worker publishes.
 From the declared parent to the layer head, accepted start/result ranges must compose without
 unaccepted product gaps, even inside an allowed file; only `plan.md` progress gaps are excluded.
+Checklist changes in the actual PR delta must complete only the layer's declared accepted step IDs;
+unrelated/human completions, reversals or changed step identities stop before provider access.
 Unprovable overlapping/disjoint ranges stop rather than inventing a restack or synthetic commit.
 Current Git criteria and the accepted set must match the chain's original criteria commit/marker,
 not merely a newly confirmed copy of the same cut.
@@ -149,8 +151,8 @@ early container layer publication is unsupported. Recovery/restack, changed lowe
 native GitHub stack membership and Azure Repos target policies need their separate qualification.
 The local `tests\skalary\fixtures\Invoke-ReviewLayersDemo.ps1` exercises actual CI acceptance and the
 project-owned command against real Git refs with simulated PRs; it makes no remote request.
-Separately selectable `SameFileGap`, `MultiSlice` and `ReconfirmedCriteria` scenarios replay the
-same-file refusal, valid grouped ranges and original-chain criteria refusal.
+Separately selectable `SameFileGap`, `MultiSlice`, `ChecklistGap` and `ReconfirmedCriteria` scenarios
+replay same-file refusal, valid grouped ranges, unrelated checklist refusal and original criteria refusal.
 
 ## Retained isolated dispatch
 

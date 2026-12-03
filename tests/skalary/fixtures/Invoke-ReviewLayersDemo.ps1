@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$DemoRoot,
-    [ValidateSet('All', 'IncrementalDiff', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria')]
+    [ValidateSet('All', 'IncrementalDiff', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')]
     [string]$Scenario = 'All'
 )
 Set-StrictMode -Version Latest
@@ -40,7 +40,8 @@ try {
             @{ Id = 'C'; Outcome = 'Return independent C'; Branch = 'feature/C'; Parent = $null; Slices = @('c'); Proof = @('test:Demo.C') }
         )
     }
-    if ($Scenario -ceq 'MultiSlice') {
+    $grouped = $Scenario -cin @('MultiSlice', 'ChecklistGap')
+    if ($grouped) {
         $cut.Layers[0].Slices = @('a', 'b')
         $cut.Layers = @($cut.Layers | Where-Object Id -CNE B)
     }
@@ -60,7 +61,7 @@ try {
     Invoke-IntentFixtureGit $root @('commit', '-qm', 'Confirm vertical delivery cut and project adapter') | Out-Null
     $base = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
     Invoke-IntentFixtureGit $root @('switch', '-qc', 'feature/delivery') | Out-Null
-    $sameFile = $Scenario -cin @('SameFileGap', 'MultiSlice')
+    $sameFile = $Scenario -ceq 'SameFileGap' -or $grouped
     $sliceDefinitions = @(
         @{ Id = 'a'; StepId = '1.1'; Repo = 'local'; Dependencies = @()
             WritePath = @(if ($sameFile) { 'implementation.txt' } elseif ($Scenario -ceq 'ReconfirmedCriteria') { 'A.ps1'; 'docs' } else { 'A.ps1' })
@@ -95,10 +96,10 @@ try {
     $workspaces = @{}
     $heads = @{}
     $outcomes = if ($Scenario -cin @('MovedTarget', 'SameFileGap', 'ReconfirmedCriteria')) { @('A') }
-        elseif ($Scenario -ceq 'MultiSlice') { @('A', 'B') } else { @('A', 'C', 'B') }
+        elseif ($grouped) { @('A', 'B') } else { @('A', 'C', 'B') }
     foreach ($id in $outcomes) {
         $branchBase = if ($id -ceq 'B') { $heads.A } else { $dispatchBase }
-        $continuingLayer = $Scenario -ceq 'MultiSlice' -and $id -ceq 'B'
+        $continuingLayer = $grouped -and $id -ceq 'B'
         $workspace = if ($continuingLayer) { $workspaces.A } else { Join-Path $DemoRoot $id }
         $workspaces[$id] = $workspace
         if (-not $continuingLayer) {
@@ -124,8 +125,12 @@ try {
         $integrated = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
         Add-CiAcceptedSlice $set -Result $result -IntegrationCommit $integrated
         if ($continuingLayer) { $heads.A = $result.ResultCommit }
-        if ($Scenario -ceq 'MultiSlice' -and $id -ceq 'A') {
-            Add-Content (Join-Path $root $planRelative) "`nOwner progress: A accepted; B ready."
+        if ($grouped -and $id -ceq 'A') {
+            $ownerPlan = Join-Path $root $planRelative
+            if ($Scenario -ceq 'ChecklistGap') {
+                Set-Content $ownerPlan ((Get-Content $ownerPlan -Raw).Replace('[ ] 1.3', '[x] 1.3')) -NoNewline
+            }
+            else { Add-Content $ownerPlan "`nOwner progress: A accepted; B ready." }
             Invoke-IntentFixtureGit $root @('add', '--', $planRelative) | Out-Null
             Invoke-IntentFixtureGit $root @('commit', '-qm', 'Record owner progress between accepted layer ranges') | Out-Null
             $heads.A = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
@@ -152,7 +157,7 @@ try {
         PublicationAuthorized = $true
     }
     $providerPath = Join-Path $root '.factory-loop\provider-fixture.json'
-    if ($Scenario -cin @('SameFileGap', 'MultiSlice', 'ReconfirmedCriteria')) {
+    if ($Scenario -cin @('SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')) {
         $refusal = ''
         try { $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A }
         catch { $refusal = $_.Exception.Message }
@@ -162,6 +167,7 @@ try {
             Refusal = $refusal; Opens = $(if ($provider) { $provider.opens } else { 0 })
             Accepted = $set.Accepted
             Patch = Invoke-IntentFixtureGit $root @('diff', "$base...$($heads.A)", '--', 'implementation.txt')
+            PlanPatch = Invoke-IntentFixtureGit $root @('diff', "$base...$($heads.A)", '--', $planRelative)
             OriginalCriteriaCommit = $chain.originalRequest.criteriaBaselineCommit
             CurrentCriteriaCommit = $delivery.CriteriaCommit
             OriginalMarker = $chain.originalRequest.criteriaMarker; CurrentMarker = $delivery.Marker
