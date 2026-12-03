@@ -53,6 +53,12 @@ Ordinary `/ci` verifies that pointer against Git and records consequential assum
 rationale, consequences, demonstrated results and blockers for the operator's return. Issue #40
 owns decision-details UX; this agreement neither implements it nor requires an unconfirmed version.
 
+Single PR is the default. When review layers are requested, confirm vertical outcomes, slice membership,
+true parent/base, per-layer proof and the one whole-plan review boundary in the existing protected
+decisions asset; use the `review-layers` declaration in
+[`./assets/decision-protocol.md`](./assets/decision-protocol.md). Never infer a PR per worker/checklist
+step. Planning does not grant publication, restack, merge or deployment.
+
 For every new or changed module/integration boundary, show a caller success and failure scenario and
 rough call/data sketch in the design: caller, owner, shape, failure behavior, acceptance and the
 complexity hidden by the owner. Link binding promises to the existing protected requirements or

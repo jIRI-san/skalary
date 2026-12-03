@@ -83,12 +83,34 @@ separate archive. Pass that original result and exact ordered scope to the resul
 also inspect unchanged source/current evidence and lifecycle/usage diffs. Lost authority/source drift
 stops, not report reconstruction or automatic rerun. Retained VS Code/non-app behavior is unchanged.
 Archived finalized children are skipped. After all child archives, the coordinator separately closes
-and archives the epic index. Only the coordinator publishes at most one final requested-run PR;
+and archives the epic index. Single-PR runs publish at most one final requested-run PR through the coordinator;
 workers create no phase/child PR, and no automatic GitHub merge, deployment or cleanup is authorized.
 
 See the [app coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md)
 and [bounded live acceptance](app-ci-acceptance.md). Live app/Podman/Sandbox acceptance and VS Code
 preservation remain required rollout gates; deterministic tests are not live support proof.
+
+## Opt-in reviewable layers
+
+Confirm the [vertical cut](planning.md#reviewable-pr-layers) in CIP first. The one authorized host
+starts the existing factory pre-merge chain with `-PublicationOwner`, then publishes each accepted
+layer through `Invoke-FactoryLoopReviewLayer`. It binds the actual base/head, current focused proof
+and sole owner. Dependent B targets A; independent C can open against the ultimate base before B.
+Unaccepted/stale source or changed cut stops publication. The default tick never adds an aggregate
+final PR for this mode, and green layer checks do not replace the one whole-plan review/combined checks.
+Workers/containers cannot publish; container results wait for verified host return.
+
+Reproduce the offline demonstration from the Skalary checkout:
+
+```powershell
+tests\skalary\fixtures\Invoke-ReviewLayersDemo.ps1
+```
+
+It uses real Git branches, ordinary CI result acceptance, factory start and the project-owned
+simulated provider. Output includes actual PR patches and refusal cases. `-DemoRoot <new-directory>`
+retains the disposable repository/worktrees for inspection; otherwise they are removed.
+No real PRs, native stack membership, restack/restart-after-feedback, GitHub or ADO qualification
+are claimed. See the [provider contract](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-review-layers).
 
 ## Existing plans and retained low-level callers
 

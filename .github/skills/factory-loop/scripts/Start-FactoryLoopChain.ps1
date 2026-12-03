@@ -6,12 +6,13 @@ param(
     [Parameter(Mandatory)][string]$WorkItemId,
     [Parameter(Mandatory)][string]$PlanReference,
     [Parameter(Mandatory)][string]$Branch,
-    [Parameter(Mandatory)][string]$SourceSha
+    [Parameter(Mandatory)][string]$SourceSha,
+    [string]$PublicationOwner
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'FactoryLoop.Runtime.psm1') -Force -DisableNameChecking
 Initialize-FactoryLoopChain -RepoRoot $RepoRoot -ChainId $ChainId -WorkItemId $WorkItemId `
-    -PlanReference $PlanReference -Branch $Branch -SourceSha $SourceSha |
+    -PlanReference $PlanReference -Branch $Branch -SourceSha $SourceSha -PublicationOwner $PublicationOwner |
     ConvertTo-Json -Depth 20

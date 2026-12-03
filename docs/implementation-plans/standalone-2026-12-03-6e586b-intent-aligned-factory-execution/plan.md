@@ -81,7 +81,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
 
 ## Phase 4: Deliver independently reviewable PR layers
 
-- [ ] 4.1 Publish a two-slice chain without serializing independent work (REQ-8, RISK-6) `L`
+- [x] 4.1 Publish a two-slice chain without serializing independent work (REQ-8, RISK-6) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an operator can confirm either one PR or an explicit layer cut in `/cip`; an authorized host delivers each accepted slice against its declared parent.

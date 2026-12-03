@@ -633,5 +633,207 @@ function Invoke-CiControlledBatch {
     }
 }
 
+function Get-CiDeliveryPlan {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$PlanReference)
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanReference
+    $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $RepoRoot
+    $path = Resolve-PlanAssetPath -PlanDir $plan.Path -Kind Decisions -RepoRoot $RepoRoot
+    $text = Get-Content -LiteralPath $path -Raw
+    $blocks = [regex]::Matches($text, '(?ms)^```review-layers\r?\n(.*?)\r?\n```[ \t]*\r?$')
+    if (-not $blocks.Count) {
+        if ($text -match '(?m)^```review-layers') { throw 'Malformed protected review-layer cut.' }
+        return [pscustomobject]@{ Mode = 'single'; PlanId = $baseline.PlanId }
+    }
+    if ($blocks.Count -ne 1) { throw 'Declare exactly one protected review-layer cut.' }
+    $cut = ConvertFrom-Json $blocks[0].Groups[1].Value -AsHashtable -Depth 20
+    if ($cut.Decision -cnotmatch '^DEC-[1-9][0-9]*$' -or
+        [string]::IsNullOrWhiteSpace($cut.WholePlanReview) -or
+        $cut.Layers -isnot [array] -or -not $cut.Layers.Count) {
+        throw 'Layer cut requires a decision, ultimate base, whole-plan review boundary and vertical layers.'
+    }
+    $branches = @($cut.UltimateBase.Branch) + @($cut.Layers | ForEach-Object Branch)
+    foreach ($branch in $branches) {
+        Read-CiGit $RepoRoot @('check-ref-format', "refs/heads/$branch") | Out-Null
+        if ([string]::IsNullOrWhiteSpace($branch)) { throw 'Layer branches cannot be empty.' }
+    }
+    $base = Read-CiGit $RepoRoot @('rev-parse', '--verify', "refs/heads/$($cut.UltimateBase.Branch)^{commit}")
+    if ($cut.UltimateBase.ContainsKey('Commit') -and $cut.UltimateBase.Commit -cne $base) {
+        throw 'Confirmed ultimate base commit moved.'
+    }
+    $cut.UltimateBase.Commit = $base
+    $ids = @($cut.Layers | ForEach-Object Id)
+    $slices = @($cut.Layers | ForEach-Object Slices)
+    if (@($ids | Select-Object -Unique).Count -ne $ids.Count -or
+        @($branches | Select-Object -Unique).Count -ne $branches.Count -or
+        @($slices | Select-Object -Unique).Count -ne $slices.Count) {
+        throw 'Layer IDs, branches and assigned slices must be unique.'
+    }
+    foreach ($layer in $cut.Layers) {
+        if ($layer.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$' -or
+            [string]::IsNullOrWhiteSpace($layer.Outcome) -or $layer.Outcome.Length -gt 200 -or
+            $layer.Slices -isnot [array] -or -not $layer.Slices.Count -or
+            $layer.Proof -isnot [array] -or -not $layer.Proof.Count -or
+            @($layer.Proof | Where-Object { $_ -cnotmatch '^(?:test|file|review):\S+' }).Count -or
+            ($layer.Parent -and ($layer.Parent -cnotin $ids -or $layer.Parent -ceq $layer.Id))) {
+            throw 'Each vertical layer requires an outcome, slices, proof and a declared parent or null ultimate base.'
+        }
+        $seen = @($layer.Id)
+        $parent = $layer.Parent
+        while ($parent) {
+            if ($parent -cin $seen) { throw 'Layer cut contains a parent cycle.' }
+            $seen += $parent
+            $parent = @($cut.Layers | Where-Object Id -CEQ $parent)[0].Parent
+        }
+    }
+    [pscustomobject]@{
+        Mode = 'layers'; PlanId = $baseline.PlanId; CriteriaCommit = $baseline.BaselineCommit
+        Marker = $baseline.Marker; Cut = $cut
+    }
+}
+
+function Get-CiReviewLayerRequest {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][string]$LayerId,
+        [Parameter(Mandatory)][string]$Head,
+        [Parameter(Mandatory)][scriptblock]$Verify,
+        [Parameter(Mandatory)][string]$Approach,
+        [Parameter(Mandatory)][string]$WorkItemId,
+        [System.Collections.IDictionary]$ExpectedCut
+    )
+    if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile accepted sources before layer publication.' }
+    $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
+    $delivery = Get-CiDeliveryPlan -RepoRoot $repo.Root -PlanReference $RevisionSet.PlanId
+    if ($delivery.Mode -cne 'layers') { throw 'Single-PR delivery has no layer publication action.' }
+    if ($delivery.CriteriaCommit -cne $RevisionSet.CriteriaCommit -or $delivery.Marker -cne $RevisionSet.Marker) {
+        throw 'Coordination criteria authority changed.'
+    }
+    if ($ExpectedCut -and (ConvertTo-Json $delivery.Cut -Depth 20 -Compress) -cne
+        (ConvertTo-Json $ExpectedCut -Depth 20 -Compress)) {
+        throw 'Original protected layer cut or ultimate base changed; publication withheld.'
+    }
+    $layers = $delivery.Cut.Layers
+    $selected = @($layers | Where-Object Id -CEQ $LayerId)
+    if ($selected.Count -ne 1) { throw 'Undeclared review layer.' }
+    $layer = $selected[0]
+    $requiredLayers = @($layer)
+    $parent = $layer.Parent
+    while ($parent) {
+        $ancestor = @($layers | Where-Object Id -CEQ $parent)[0]
+        $requiredLayers += $ancestor
+        $parent = $ancestor.Parent
+    }
+    $requiredSlices = @($requiredLayers | ForEach-Object Slices)
+    foreach ($id in $requiredSlices) {
+        $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $id)
+        $accepted = @($RevisionSet.Accepted | Where-Object SliceId -CEQ $id)
+        if ($slice.Count -ne 1 -or $slice[0].Repo -cne $repo.Id -or $accepted.Count -ne 1 -or
+            $id -cin @(Get-CiBlockedSlice $RevisionSet) -or
+            @($slice[0].Dependencies | Where-Object { $_ -cnotin $requiredSlices }).Count) {
+            throw 'Review layer has an unaccepted, blocked or undeclared source/dependency.'
+        }
+    }
+    $ultimate = $delivery.Cut.UltimateBase
+    $baseBranch = if ($layer.Parent) { $requiredLayers[1].Branch } else { $ultimate.Branch }
+    $baseHead = Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$baseBranch^{commit}")
+    $integration = Read-CiGit $repo.Root @('rev-parse', 'HEAD')
+    $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $repo.Root
+    $progress = [IO.Path]::GetRelativePath($repo.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+    $allowed = @($progress) + @($RevisionSet.Slices | Where-Object Id -CIn $layer.Slices |
+        ForEach-Object WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
+    $assertSource = {
+        Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $integration | Out-Null
+        if ($Head -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            (Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$($layer.Branch)^{commit}")) -cne $Head -or
+            (Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$baseBranch^{commit}")) -cne $baseHead -or
+            (Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$($ultimate.Branch)^{commit}")) -cne $ultimate.Commit) {
+            throw 'Review layer source or declared base moved.'
+        }
+        Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $ultimate.Commit, $baseHead) | Out-Null
+        Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $baseHead, $Head) | Out-Null
+        $acceptedHeads = @($RevisionSet.Accepted | Where-Object SliceId -CIn $layer.Slices | ForEach-Object ResultCommit)
+        if ($Head -cnotin $acceptedHeads) { throw 'Layer head is not an exact accepted source.' }
+        foreach ($item in $requiredLayers) {
+            $tip = Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$($item.Branch)^{commit}")
+            if ($tip -cnotin @($RevisionSet.Accepted | Where-Object SliceId -CIn $item.Slices | ForEach-Object ResultCommit)) {
+                throw 'Parent layer head is not an exact accepted source.'
+            }
+            foreach ($accepted in @($RevisionSet.Accepted | Where-Object SliceId -CIn $item.Slices)) {
+                Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $accepted.ResultCommit, $tip) | Out-Null
+                Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $accepted.ResultCommit, $integration) | Out-Null
+            }
+        }
+        $paths = Read-CiGit $repo.Root @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $baseHead, $Head)
+        if (-not $paths) { throw 'Review layer has no incremental delta.' }
+        foreach ($path in $paths.Split("`n")) {
+            if (-not @($allowed | Where-Object {
+                $path -ieq $_ -or $path.StartsWith("$_/", [StringComparison]::OrdinalIgnoreCase)
+            }).Count) { throw 'Review layer diff includes work outside its confirmed slice scope.' }
+        }
+    }
+    & $assertSource
+    $ranges = @($RevisionSet.Accepted | Where-Object SliceId -CIn $layer.Slices)
+    if ($ranges.Count -gt 1) {
+        $commits = (Read-CiGit $repo.Root @('rev-list', '--topo-order', '--reverse', "$baseHead..$Head")).Split("`n")
+        $rank = @{}
+        for ($i = 0; $i -lt $commits.Count; $i++) { $rank[$commits[$i]] = $i }
+        foreach ($range in $ranges) {
+            if (-not $rank.ContainsKey($range.ResultCommit)) {
+                throw 'Cannot prove a continuous accepted review-layer lineage.'
+            }
+        }
+        $ranges = @($ranges | Sort-Object { $rank[$_.ResultCommit] })
+    }
+    # Compose accepted product ranges from the actual PR base, not merely their allowed paths.
+    $cursor = $baseHead
+    foreach ($range in $ranges) {
+        if ($cursor -cne $range.StartCommit) {
+            $gap = Read-CiGit $repo.Root @('diff', '--name-only', '--no-renames', $cursor, $range.StartCommit,
+                '--', '.', ":(exclude)$progress")
+            if ($gap) { throw 'Review layer includes product changes outside its accepted start/result ranges.' }
+        }
+        $cursor = $range.ResultCommit
+    }
+    if ($cursor -cne $Head) { throw 'Cannot prove a continuous accepted review-layer lineage.' }
+    $layerSteps = @($RevisionSet.Slices | Where-Object Id -CIn $layer.Slices | ForEach-Object StepId)
+    $planFile = Join-Path $plan.Path 'plan.md'
+    $before = Get-PlanMetadata -Path $planFile -RepoRoot $repo.Root `
+        -PlanContent (Read-CiGit $repo.Root @('show', "${baseHead}:$progress"))
+    $after = Get-PlanMetadata -Path $planFile -RepoRoot $repo.Root `
+        -PlanContent (Read-CiGit $repo.Root @('show', "${Head}:$progress"))
+    if ($before.Steps.Count -ne $after.Steps.Count) { throw 'Review layer changed checklist step identities.' }
+    for ($i = 0; $i -lt $before.Steps.Count; $i++) {
+        $old = $before.Steps[$i]
+        $new = $after.Steps[$i]
+        if ($old.Id -cne $new.Id) { throw 'Review layer changed checklist step identities.' }
+        if ($old.Status -cne $new.Status -and
+            ($old.Id -cnotin $layerSteps -or $old.Role -eq 'human' -or
+                $old.Status -eq 'x' -or $new.Status -ne 'x')) {
+            throw "Review layer changed an unauthorized checklist step '$($old.Id)'."
+        }
+    }
+    $verdict = @(& $Verify ([pscustomobject]@{
+        LayerId = $LayerId; Root = $repo.Root; Head = $Head; BaseBranch = $baseBranch; BaseHead = $baseHead
+    }) $layer.Proof)
+    if ($verdict.Count -ne 1 -or $verdict[0] -isnot [bool] -or -not $verdict[0]) {
+        throw 'Current exact-source review-layer proof failed or supplied no verdict.'
+    }
+    Assert-CiCriteria $RevisionSet
+    & $assertSource
+    if ([string]::IsNullOrWhiteSpace($Approach) -or $Approach.Length -gt 1500 -or
+        [string]::IsNullOrWhiteSpace($WorkItemId)) { throw 'Layer publication requires concise approach and tracking prose.' }
+    [ordered]@{
+        planId = $delivery.PlanId; criteriaBaselineCommit = $delivery.CriteriaCommit; criteriaMarker = $delivery.Marker
+        layerId = $LayerId; branch = $layer.Branch; sourceSha = $Head
+        baseBranch = $baseBranch; baseSha = $baseHead; parentLayer = $layer.Parent
+        proof = @($layer.Proof); wholePlanReview = $delivery.Cut.WholePlanReview
+        title = "$($delivery.PlanId)/${LayerId}: $($layer.Outcome)"
+        body = "$($layer.Outcome)`n`n$Approach`n`nRelates to $WorkItemId"
+    }
+}
+
 Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
-    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation
+    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation,
+    Get-CiDeliveryPlan, Get-CiReviewLayerRequest

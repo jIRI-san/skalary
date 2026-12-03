@@ -95,6 +95,12 @@ function Get-FactoryLoopCriteriaBaseline {
     return $baseline
 }
 
+function Get-FactoryLoopDeliveryPlan {
+    param([string]$RepoRoot, [string]$PlanReference)
+    Import-Module (Join-Path (Get-FactoryLoopBaselineRoot) 'CiCoordination.psm1') -DisableNameChecking
+    Get-CiDeliveryPlan -RepoRoot $RepoRoot -PlanReference $PlanReference
+}
+
 function Test-FactoryLoopCriteriaBaselineUnchanged {
     [CmdletBinding()]
     param(
@@ -191,6 +197,7 @@ function Initialize-FactoryLoopChainCore {
         [Parameter(Mandatory)][string]$PlanReference,
         [Parameter(Mandatory)][string]$Branch,
         [Parameter(Mandatory)][string]$SourceSha,
+        [string]$PublicationOwner,
         [scriptblock]$Clock = { [datetime]::UtcNow }
     )
 
@@ -208,6 +215,11 @@ function Initialize-FactoryLoopChainCore {
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
     $config = Read-FactoryLoopConfiguration -RepoRoot $root
     $criteria = Get-FactoryLoopCriteriaBaseline -RepoRoot $root -PlanReference $PlanReference
+    $delivery = Get-FactoryLoopDeliveryPlan -RepoRoot $root -PlanReference $PlanReference
+    if ($delivery.Mode -ceq 'layers' -and
+        ($config.mode -cne 'live' -or [string]::IsNullOrWhiteSpace($PublicationOwner))) {
+        throw 'Layer delivery requires the project-owned preMerge boundary and one explicit host publication owner.'
+    }
     $provider = Get-FactoryLoopPreMergeProvider -RepoRoot $root -Configuration $config
     $request = [ordered]@{
         repoRoot = $root
@@ -219,6 +231,9 @@ function Initialize-FactoryLoopChainCore {
         sourceSha = $SourceSha
         criteriaBaselineCommit = [string]$criteria.BaselineCommit
         criteriaMarker = [string]$criteria.Marker
+    }
+    if ($delivery.Mode -ceq 'layers') {
+        $request.delivery = @{ cut = $delivery.Cut; publicationOwner = $PublicationOwner }
     }
 
     $path = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/checkpoint.json'
@@ -294,6 +309,11 @@ function Initialize-FactoryLoopChainCore {
         outcome = 'running'
         reason = $null
     }
+    if ($delivery.Mode -ceq 'layers') {
+        $checkpoint.reviewLayers = @{}
+        $checkpoint.stage = 'review-layers'
+        $checkpoint.outcome = 'waiting-for-accepted-layers'
+    }
     Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
     return $checkpoint
 }
@@ -307,6 +327,7 @@ function Initialize-FactoryLoopChain {
         [Parameter(Mandatory)][string]$PlanReference,
         [Parameter(Mandatory)][string]$Branch,
         [Parameter(Mandatory)][string]$SourceSha,
+        [string]$PublicationOwner,
         [scriptblock]$Clock = { [datetime]::UtcNow }
     )
     $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath '.factory-loop/loop.lock'
@@ -379,10 +400,20 @@ function Assert-FactoryLoopPreMergePullRequest {
         $PullRequest.autoMerge -isnot [bool] -or $PullRequest.autoMerge) {
         throw 'Pull-request original identity, open head or disabled auto-merge could not be established.'
     }
+    if ($Checkpoint.Contains('layerRequest') -and
+        ([string](Get-FactoryLoopObjectItem $PullRequest 'baseBranch') -cne [string]$Checkpoint.layerRequest.baseBranch -or
+        [string](Get-FactoryLoopObjectItem $PullRequest 'baseSha') -cne [string]$Checkpoint.layerRequest.baseSha)) {
+        throw 'Review-layer pull request targets a different parent/base.'
+    }
 }
 
 function Invoke-FactoryLoopPreMergeTick {
-    param([string]$RepoRoot, [System.Collections.IDictionary]$Checkpoint, [scriptblock]$Clock)
+    param([string]$RepoRoot, [System.Collections.IDictionary]$Checkpoint, [scriptblock]$Clock,
+        [System.Collections.IDictionary]$OwnerCheckpoint, [scriptblock]$ValidateSource)
+    $persist = {
+        $container = if ($OwnerCheckpoint) { $OwnerCheckpoint } else { $Checkpoint }
+        Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $container
+    }
     $operationId = "$($Checkpoint.chainId):pull-request:open:1"
     try {
         $configuration = Read-FactoryLoopConfiguration -RepoRoot $RepoRoot
@@ -407,6 +438,12 @@ function Invoke-FactoryLoopPreMergeTick {
             criteriaMarker = [string]$Checkpoint.criteriaMarker
             preMergeOnly = $true; autoMerge = $false; closeWorkItem = $false
         }
+        if ($Checkpoint.Contains('layerRequest')) {
+            foreach ($key in @('layerId', 'baseBranch', 'baseSha', 'parentLayer', 'title', 'body')) {
+                $payload[$key] = $Checkpoint.layerRequest[$key]
+            }
+        }
+        if ($ValidateSource) { & $ValidateSource }
         if ([string]$Checkpoint.stage -ceq 'create-pr') {
             $result = Invoke-FactoryLoopProjectCommand $RepoRoot $provider reconcile $operationId $payload
             $matches = Get-FactoryLoopAdapterDataItem $result 'pullRequests'
@@ -426,7 +463,8 @@ function Invoke-FactoryLoopPreMergeTick {
                 $Checkpoint.pendingOperation = [ordered]@{
                     domain = 'pull-request'; action = 'open'; operationId = $operationId; payload = $payload
                 }
-                Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+                & $Persist
+                if ($ValidateSource) { & $ValidateSource }
                 try {
                     $result = Invoke-FactoryLoopProjectCommand $RepoRoot $provider open $operationId $payload
                 }
@@ -434,7 +472,7 @@ function Invoke-FactoryLoopPreMergeTick {
                     Write-Warning "PR dispatch outcome is uncertain; next tick reconciles without another create. $($_.Exception.Message)"
                     $Checkpoint.outcome = 'inconclusive'
                     $Checkpoint.reason = 'pull-request-dispatch-uncertain'
-                    Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+                    & $Persist
                     return
                 }
                 if ($result.status -cne 'ok') { throw 'PR publication did not return a reconciled identity.' }
@@ -445,6 +483,7 @@ function Invoke-FactoryLoopPreMergeTick {
                 $pr = @($matches)[0]
             }
             Assert-FactoryLoopPreMergePullRequest $pr $provider $Checkpoint $operationId
+            if ($ValidateSource) { & $ValidateSource }
             $Checkpoint.pullRequestId = [string]$pr.id
             $Checkpoint.pullRequestProviderId = [string]$result.providerId
             $Checkpoint.pendingOperation = $null
@@ -497,7 +536,107 @@ function Invoke-FactoryLoopPreMergeTick {
         $Checkpoint.outcome = 'terminal-failure'
     }
     $Checkpoint.updatedAtUtc = ([datetime](& $Clock)).ToUniversalTime().ToString('o')
-    Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
+    & $Persist
+}
+
+function Invoke-FactoryLoopReviewLayer {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][string]$RunId,
+        [Parameter(Mandatory)][string]$WriterId,
+        [Parameter(Mandatory)][string]$LayerId,
+        [Parameter(Mandatory)][string]$Head,
+        [Parameter(Mandatory)][scriptblock]$Verify,
+        [Parameter(Mandatory)][string]$Approach,
+        [switch]$PublicationAuthorized
+    )
+    if (-not $PublicationAuthorized -or $env:AUTOPILOT_CONTAINER -eq 'true' -or
+        $env:APP_CI_WORKER -eq 'true' -or $env:APP_CI_SLICE_WORKER -eq 'true') {
+        throw 'Only the separately authorized host owner may publish review layers; workers and containers cannot.'
+    }
+    $root = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0].Root
+    $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/loop.lock'
+    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+        if (-not $checkpoint.Contains('reviewLayers') -or $checkpoint.stage -cne 'review-layers' -or
+            $checkpoint.chainId -cne $RunId -or $checkpoint.planReference -cne $RevisionSet.PlanId -or
+            $checkpoint.originalRequest.repoRoot -cne $root -or
+            $checkpoint.originalRequest.delivery.publicationOwner -cne $WriterId) {
+            throw 'Layer publication must retain the original run, criteria owner, consumer and sole host publisher.'
+        }
+        # The request builder also verifies the current Git baseline against this incoming set.
+        if ($RevisionSet.CriteriaCommit -cne $checkpoint.originalRequest.criteriaBaselineCommit -or
+            $RevisionSet.Marker -cne $checkpoint.originalRequest.criteriaMarker) {
+            throw 'Review-layer criteria do not match the original chain binding.'
+        }
+        $cut = $checkpoint.originalRequest.delivery.cut
+        $declared = @($cut.Layers | Where-Object Id -CEQ $LayerId)
+        if ($declared.Count -ne 1) { throw 'Undeclared review layer.' }
+        if ($declared[0].Parent) {
+            $parent = Get-FactoryLoopObjectItem $checkpoint.reviewLayers $declared[0].Parent
+            if ($null -eq $parent -or -not $parent.pullRequestId -or $parent.status -ceq 'blocked') {
+                throw 'Parent layer must have its accepted exact-head unmerged PR before the dependent opens.'
+            }
+        }
+        $arguments = @{
+            RevisionSet = $RevisionSet; LayerId = $LayerId; Head = $Head; Verify = $Verify
+            Approach = $Approach; WorkItemId = $checkpoint.workItemId; ExpectedCut = $cut
+        }
+        $request = Get-CiReviewLayerRequest @arguments
+        $integrationHead = (@(& git -C $root rev-parse HEAD) -join '').Trim()
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot bind layer publication integration head.' }
+        if ($request.parentLayer) {
+            if ($parent.expectedSourceSha -cne $request.baseSha) {
+                throw 'Parent layer must have its accepted exact-head unmerged PR before the dependent opens.'
+            }
+        }
+        $state = Get-FactoryLoopObjectItem $checkpoint.reviewLayers $LayerId
+        if ($null -eq $state) {
+            $state = [ordered]@{
+                chainId = "$RunId`:layer:$LayerId"; branch = $request.branch; expectedSourceSha = $Head
+                originalRequest = $checkpoint.originalRequest; workItemId = $checkpoint.workItemId
+                planReference = $checkpoint.planReference; criteriaBaselineCommit = $checkpoint.criteriaBaselineCommit
+                criteriaMarker = $checkpoint.criteriaMarker; layerRequest = $request
+                revision = 0; pollCount = 0; stage = 'create-pr'; status = 'active'; outcome = 'running'
+                reason = $null; pendingOperation = $null; pullRequestId = $null; pullRequestProviderId = $null
+                updatedAtUtc = $null
+            }
+            $checkpoint.reviewLayers[$LayerId] = $state
+        }
+        elseif ((ConvertTo-Json $state.layerRequest -Depth 20 -Compress) -cne
+            (ConvertTo-Json $request -Depth 20 -Compress)) {
+            throw 'Accepted layer request changed; recovery/restack requires explicit reconciliation.'
+        }
+        $validate = {
+            # The exact clean integration commit retains this call's checked criteria and proof.
+            foreach ($binding in @(
+                @{ Ref = 'HEAD'; Commit = $integrationHead }
+                @{ Ref = "refs/heads/$($request.branch)"; Commit = $request.sourceSha }
+                @{ Ref = "refs/heads/$($request.baseBranch)"; Commit = $request.baseSha }
+                @{ Ref = "refs/heads/$($cut.UltimateBase.Branch)"; Commit = $cut.UltimateBase.Commit }
+            )) {
+                $tip = @(& git -C $root rev-parse --verify "$($binding.Ref)^{commit}" 2>$null)
+                if ($LASTEXITCODE -ne 0 -or ($tip -join '') -cne $binding.Commit) {
+                    throw 'Layer source changed before publication.'
+                }
+            }
+            $dirty = @(& git -C $root status --porcelain --untracked-files=all)
+            if ($LASTEXITCODE -ne 0 -or $dirty.Count) { throw 'Layer integration checkout changed before publication.' }
+        }
+        if ($state.status -cnotin @('completed', 'blocked')) {
+            $state.pollCount++
+            Invoke-FactoryLoopPreMergeTick -RepoRoot $root -Checkpoint $state `
+                -Clock { [datetime]::UtcNow } -OwnerCheckpoint $checkpoint -ValidateSource $validate
+        }
+        [pscustomobject]@{
+            LayerId = $LayerId; Head = $Head; BaseBranch = $request.baseBranch; BaseHead = $request.baseSha
+            PullRequestId = $state.pullRequestId; Outcome = $state.outcome; Reason = $state.reason
+            WholePlanReady = $false; RequiresWholePlanReview = $request.wholePlanReview
+        }
+    }
+    finally { $lock.Dispose() }
 }
 
 function Invoke-FactoryLoopTerminalFeedback {
@@ -911,6 +1050,12 @@ function Invoke-FactoryLoopTick {
         $lockStream.Flush($true)
 
         $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+        if ($checkpoint.Contains('reviewLayers')) {
+            if ($Feedback) { throw 'Layer checks are not whole-plan terminal review or feedback authority.' }
+            return [pscustomobject]@{
+                outcome = 'waiting-for-host-layer-owner'; status = 'waiting'; stage = 'review-layers'; aiCalls = 0
+            }
+        }
         if ([string]$checkpoint.provider -ceq 'live') {
             if (-not $checkpoint.Contains('originalRequest') -or
                 [string]$checkpoint.originalRequest.repoRoot -cne $root) {
@@ -1992,6 +2137,7 @@ function Start-FactoryLoopRepairInvocation {
 Export-ModuleMember -Function @(
     'Initialize-FactoryLoopChain',
     'Invoke-FactoryLoopTick',
+    'Invoke-FactoryLoopReviewLayer',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'
 )

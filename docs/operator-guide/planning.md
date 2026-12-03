@@ -74,6 +74,36 @@ gate. `/dr` challenges the boundary and `/ci` stops on material drift, even if n
 An internal-only edit states "No caller-visible boundary change" and needs no invented interface or
 new approval. Reconfirm only affected promises when they change.
 
+## Reviewable PR layers
+
+Single PR is the default. Choose layers only when each cut is a reviewable vertical outcome, not a
+worker or checklist step. Confirm the parent branches, ultimate base, slice membership, focused proof
+and one final combined-source review in protected `assets/decisions.md`, within normal confirmation:
+
+````markdown
+```review-layers
+{
+  "Decision": "DEC-6",
+  "UltimateBase": { "Branch": "main" },
+  "WholePlanReview": "One exact combined-source review after all layers; no aggregate final PR.",
+  "Layers": [
+    { "Id": "A", "Outcome": "Import one record", "Branch": "feature/import", "Parent": null,
+      "Slices": ["import"], "Proof": ["test:Import.OneRecord"] },
+    { "Id": "B", "Outcome": "Read the imported record", "Branch": "feature/read", "Parent": "A",
+      "Slices": ["read"], "Proof": ["test:Read.ImportedRecord"] },
+    { "Id": "C", "Outcome": "Independent export", "Branch": "feature/export", "Parent": null,
+      "Slices": ["export"], "Proof": ["test:Export.OneRecord"] }
+  ]
+}
+```
+````
+
+The host pins the actual ultimate-base commit at admission; optionally confirm `Commit` explicitly.
+A can open unmerged after its proof. B targets A and shows only B; C targets the ultimate base without
+waiting for B. Only the separately authorized host publishes through the project's `preMerge` command.
+This plan choice grants no provider writes, merge or deployment. Changed cut/base requires scoped
+reconfirmation. Recovery/restack and live GitHub/ADO policy qualification are separate work.
+
 ## Decision-ready questions
 
 Ask about ambiguity before decomposition or drafting only when plausible readings change scope, acceptance,

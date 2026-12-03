@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T22:41:29.7473266Z",
+  "generatedAt": "2026-12-03T23:51:19.0792206Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -456,7 +456,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "93699db3702d60140f3d7d78d56c94fea8baa29552697b3d5585880fb68320ad",
+          "sha256": "4e6cddbabf0284760143b331bd7fe9b172830fba0a239a8cb760ad7d45ab2180",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -486,7 +486,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "eaf98a39b0ed341f43dc1f2cfa5be286756253ebbd2efd5154c9fdced1779e71",
+          "sha256": "6d5f2160495492a20cbecac2940053b7163d584aad0b48ea207d88fce23a3a5c",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -563,7 +563,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.186"
+      "version": "1.0.192"
     },
     {
       "author": "jIRI-san",
@@ -582,7 +582,7 @@
         },
         {
           "dest": "skills/cep/assets/decision-protocol.md",
-          "sha256": "5cb0320ff85de75017e249ef2fea3f39063e1f11a44ee7dd1db9e0f667dd0110",
+          "sha256": "c1a1d35bbb4e5e0842491a61c666275b453882de759f56a9396320eb43324aa0",
           "src": "skills/cip/assets/decision-protocol.md"
         },
         {
@@ -647,12 +647,12 @@
         },
         {
           "dest": "skills/cip/SKILL.md",
-          "sha256": "53bb37245b1985d596424ac98099557567a88ab67c5c2e2cc48840a252858ef9",
+          "sha256": "9d7077afd9f19d81e1e97590139173639add9f26c00f5c6afd86818da3ea36f3",
           "src": "skills/cip/SKILL.md"
         },
         {
           "dest": "skills/cip/assets/decision-protocol.md",
-          "sha256": "5cb0320ff85de75017e249ef2fea3f39063e1f11a44ee7dd1db9e0f667dd0110",
+          "sha256": "c1a1d35bbb4e5e0842491a61c666275b453882de759f56a9396320eb43324aa0",
           "src": "skills/cip/assets/decision-protocol.md"
         },
         {
@@ -739,7 +739,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.127"
+      "version": "1.0.128"
     },
     {
       "author": "jIRI-san",
@@ -897,7 +897,7 @@
         },
         {
           "dest": "skills/factory-loop/assets/operator-guide.md",
-          "sha256": "e6551878c461dd52f24f6716a949ca771f5bcb0c9d845cfb93ec61771d7d9b50",
+          "sha256": "15274ab5075e483d3fbdda94fcb7f4cb5b4c34748a1086ecf633a0a2d354a9e3",
           "src": "skills/factory-loop/assets/operator-guide.md"
         },
         {
@@ -907,7 +907,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1",
-          "sha256": "eaf98a39b0ed341f43dc1f2cfa5be286756253ebbd2efd5154c9fdced1779e71",
+          "sha256": "6d5f2160495492a20cbecac2940053b7163d584aad0b48ea207d88fce23a3a5c",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -942,7 +942,7 @@
         },
         {
           "dest": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1",
-          "sha256": "c6dbcfa586785b9c091673e0d45fe282830a52e8d3d56801906822831aa4c5d3",
+          "sha256": "7bbf89a1728931aba172980d052156889ba50b52fd9a082b432681471103ef83",
           "src": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1"
         },
         {
@@ -977,7 +977,7 @@
         },
         {
           "dest": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1",
-          "sha256": "220bedcecf50e106396ee96879d6bc538ba529852d34c38f89b7cc86f49cb593",
+          "sha256": "04be7de98df73326d31eaf12ef2e3aabbd3032141fd3f70c9c96c3fa0359d68b",
           "src": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1"
         },
         {
@@ -1039,7 +1039,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.36"
+      "version": "0.1.42"
     },
     {
       "author": "jIRI-san",

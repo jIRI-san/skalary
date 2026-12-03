@@ -111,6 +111,49 @@ progress atomically. No phase/child PR, recursive coordinator or whole-plan loop
 worktrees; shared writers and dependents wait. Attach at most three artifacts; target 400 words and
 narrow before 800. Explicit bootstrap phase/finalization visits retain their named contracts.
 
+## Opt-in review-layer delivery
+
+`Get-CiDeliveryPlan -RepoRoot <owner> -PlanReference <id>` reads the protected `review-layers`
+declaration, or returns `Mode: single` without changing the existing delivery path.
+For layers, map confirmed vertical outcomes to declared CI slices, not workers or checklist numbers.
+Keep the sole host publisher and the existing project-owned factory `preMerge` command.
+Start that chain with its original run ID and `-PublicationOwner <host-owner>`.
+
+The host imports the admitted factory runtime and calls `Invoke-FactoryLoopReviewLayer
+-RevisionSet <accepted-set> -RunId <original> -WriterId <host-owner> -LayerId <id> -Head <exact-sha>
+-Verify <current-proof-callback> -Approach <layer-only-prose> -PublicationAuthorized`.
+The callback receives `{ LayerId; Root; Head; BaseBranch; BaseHead }` and the confirmed typed proofs;
+return exactly one current Boolean verdict. This is trusted owner evidence, not a persisted receipt.
+`Root` is the object repository: exercise `Head` in a clean matching checkout or from immutable Git
+objects, never assume the integration worktree is that layer's source.
+The helper rechecks criteria, clean integration ancestry, exact accepted layer/parent heads, actual
+local branch refs and incremental diff scope before provider access and again before creation.
+`Slices` may group multiple implementation results into one review outcome; no worker publishes.
+From the declared parent to the layer head, accepted start/result ranges must compose without
+unaccepted product gaps, even inside an allowed file; only `plan.md` progress gaps are excluded.
+Checklist changes in the actual PR delta must complete only the layer's declared accepted step IDs;
+unrelated/human completions, reversals or changed step identities stop before provider access.
+Unprovable overlapping/disjoint ranges stop rather than inventing a restack or synthetic commit.
+Current Git criteria and the accepted set must match the chain's original criteria commit/marker,
+not merely a newly confirmed copy of the same cut.
+
+The lower request targets the ultimate base. B targets A's real branch and accepted head; independent
+C targets the ultimate base and may open while B is unfinished or waiting. Parent PR identity must
+exist before its dependent opens. Stable run/layer operations reconcile through the same command,
+and moved sources/cut or uncertain results withhold effects. The normal tick cannot create an
+aggregate PR for a layered chain. Layer green is not whole-plan readiness or terminal feedback.
+Return to the existing one exact-source whole-plan review and combined checks; do not make a human
+review all layers again in a duplicate final PR.
+
+Host-only publication requires a separate grant. Containers/workers never invoke this path.
+This route does not export live container work: stage host publication until verified return;
+early container layer publication is unsupported. Recovery/restack, changed lower-layer evidence,
+native GitHub stack membership and Azure Repos target policies need their separate qualification.
+The local `tests\skalary\fixtures\Invoke-ReviewLayersDemo.ps1` exercises actual CI acceptance and the
+project-owned command against real Git refs with simulated PRs; it makes no remote request.
+Separately selectable `SameFileGap`, `MultiSlice`, `ChecklistGap` and `ReconfirmedCriteria` scenarios
+replay same-file refusal, valid grouped ranges, unrelated checklist refusal and original criteria refusal.
+
 ## Retained isolated dispatch
 
 Launch from a separate owned transport worktree at the integration commit, not the integration
@@ -464,7 +507,8 @@ An all-child-archives resume still performs pending epic completion, not another
 Retained VS Code epic wrapper/provider proof remains unchanged.
 
 Only the coordinator owns delivery: after all requested-run completion gates and integrated journal/
-archive commits, use the app PR creation tool for at most one final PR. Preserve explicit push guards
+archive commits, single-PR runs use the app PR creation tool for at most one final PR.
+Opted-in layered runs use the host/project-owned path above and never create a duplicate final PR. Preserve explicit push guards
 and the established PR base; inspect an existing exact-run PR before creating another. No automatic
 GitHub merge, deployment or cleanup is authorized. Human live acceptance in the implementation plan
 remains blocking; static contract tests do not prove live app/runtime settings.
