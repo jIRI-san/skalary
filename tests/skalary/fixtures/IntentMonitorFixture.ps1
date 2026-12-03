@@ -7,7 +7,7 @@ function Invoke-IntentFixtureGit {
 }
 
 function New-IntentFixture {
-    param([string]$Root, [switch]$Recovery)
+    param([string]$Root, [switch]$Recovery, [switch]$Unattended, [switch]$MissingDependency)
     $repo = Join-Path $Root 'owner'
     $worker = Join-Path $Root 'worker'
     $plan = Join-Path $repo 'docs\implementation-plans\standalone-2026-12-03-abc123-intent'
@@ -63,6 +63,32 @@ No host test, live credential, publication, proxy service or paid reviewer.
 | RISK-1 | Reminder mistaken for control | High | High | Withhold actual command | 1.1 |
 '@
     Set-Content -LiteralPath (Join-Path $assets 'decisions.md') '# Decisions', '', '- DEC-1: Trust the local worker; only host publishes.'
+    if ($Unattended) {
+        Add-Content -LiteralPath (Join-Path $assets 'decisions.md') '- DEC-2: Finish local work unattended. Delegate reversible implementation choices; no merge, deploy, issue close, human steps or publication. Preserve unaffected work on a material ambiguity.'
+        Add-Content -LiteralPath (Join-Path $plan 'plan.md') '- [ ] 1.4 Human acceptance @human `S`'
+        Add-Content -LiteralPath (Join-Path $assets 'intent.md') "`n## Success signals`n`nOne exact accepted result survives restart.`n`n## Definition of done`n`nExhaust admitted independent work; return the material blocker."
+        Set-Content -LiteralPath (Join-Path $assets 'design.md') @'
+# Design
+
+## Components and boundaries
+
+The existing CI owner admits a Git pointer, owns the journal and integrates scoped worker results.
+
+## Program flow
+
+```mermaid
+flowchart LR
+  I[Selected issue] --> P[Confirmed Git plan] --> C[Ordinary CI] --> H[Decision handback]
+```
+'@
+        $confirm = Join-Path $PSScriptRoot '..\..\..\scripts\skalary\Set-PlanStage.ps1'
+        & $confirm -PlanFile (Join-Path $plan 'plan.md') -Stage drafted -ConfirmPlanningContext | Out-Null
+    }
+    if ($MissingDependency) {
+        $planFile = Join-Path $plan 'plan.md'
+        Set-Content -LiteralPath $planFile ((Get-Content -LiteralPath $planFile -Raw).Replace(
+            '<!-- cip-stage: drafted -->', "<!-- cip-stage: drafted -->`n<!-- depends-on: def456 -->")) -NoNewline
+    }
     Set-Content -LiteralPath (Join-Path $repo '.gitattributes') '* text=auto eol=lf'
     Set-Content -LiteralPath (Join-Path $repo 'implementation.txt') 'start'
     Set-Content -LiteralPath (Join-Path $repo 'app.ps1') '[pscustomobject]@{ Ready = $false; Value = 0 }'

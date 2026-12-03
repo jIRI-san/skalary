@@ -138,9 +138,21 @@ function New-CiRevisionSet {
         Owner = $Owner; PlanId = $baseline.PlanId
         CriteriaCommit = $baseline.BaselineCommit; Marker = $baseline.Marker
         Repositories = @($repos); Slices = @($slices)
-        Verification = @($Verification); Accepted = @(); ActiveSlices = @()
+        Verification = @($Verification); Accepted = @(); ActiveSlices = @(); BlockedSlices = @()
         RequiresJournalReconciliation = [bool]$Resume
     }
+}
+
+function Get-CiBlockedSlice {
+    param([object]$RevisionSet)
+    $blocked = @($RevisionSet.BlockedSlices)
+    do {
+        $previousCount = $blocked.Count
+        $blocked = @($blocked + @($RevisionSet.Slices | Where-Object {
+            @($_.Dependencies | Where-Object { $_ -cin $blocked }).Count
+        } | ForEach-Object Id) | Select-Object -Unique)
+    } while ($blocked.Count -ne $previousCount)
+    return $blocked
 }
 
 function Get-CiReadySlice {
@@ -153,6 +165,7 @@ function Get-CiReadySlice {
         throw 'Active slices must be unique declared identities.'
     }
     $ActiveSlice = @(@($ActiveSlice) + @($RevisionSet.ActiveSlices) | Select-Object -Unique)
+    $blocked = @(Get-CiBlockedSlice $RevisionSet)
     $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
@@ -160,7 +173,7 @@ function Get-CiReadySlice {
     $selected = @($RevisionSet.Slices | Where-Object Id -CIn $ActiveSlice)
     foreach ($slice in $RevisionSet.Slices) {
         $step = @($metadata.Steps | Where-Object Id -CEQ $slice.StepId)[0]
-        if ($slice.Id -cin $accepted -or $slice.Id -cin $ActiveSlice -or
+        if ($slice.Id -cin $accepted -or $slice.Id -cin $ActiveSlice -or $slice.Id -cin $blocked -or
             $step.Status -eq 'x' -or
             @($slice.Dependencies | Where-Object { $_ -cnotin $accepted }).Count -or
             @($step.After | Where-Object {
@@ -194,7 +207,7 @@ function Test-CiSliceResult {
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before result acceptance.' }
     $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $SliceId)
     $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
-    if ($slice.Count -ne 1 -or $SliceId -cin $accepted -or
+    if ($slice.Count -ne 1 -or $SliceId -cin $accepted -or $SliceId -cin @(Get-CiBlockedSlice $RevisionSet) -or
         @($slice[0].Dependencies | Where-Object { $_ -cnotin $accepted }).Count) {
         throw 'Slice is unknown, already accepted or dependency-blocked.'
     }
@@ -544,6 +557,9 @@ function Invoke-CiControlledBatch {
     if ((Read-CiGit $repo.Root @('rev-parse', 'HEAD')) -cne $Gate.IntegrationCommit -and
         $repo.Root -ne $Gate.WorkRoot) {
         $decision = 'insufficient-evidence'; $reason = 'Assigned/accepted source moved; refresh context before execution.'
+    }
+    elseif ($Gate.Slice.Id -cin @(Get-CiBlockedSlice $Gate.RevisionSet)) {
+        $decision = 'needs-operator'; $reason = 'A retained material choice blocks this slice or its prerequisite.'
     }
     elseif ($Gate.Paused) {
         $decision = 'needs-operator'; $reason = 'This slice remains paused; independent slices are unaffected.'

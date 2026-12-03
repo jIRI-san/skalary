@@ -61,7 +61,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
 
 ## Phase 3: Run an approved GitHub work item unattended
 
-- [ ] 3.1 Start from one issue and return reviewable decisions (REQ-6, REQ-7, RISK-5) `L`
+- [x] 3.1 Start from one issue and return reviewable decisions (REQ-6, REQ-7, RISK-5) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one explicitly selected GitHub work item points to one confirmed Git plan. The implementer starts at that plan and exhausts authorized work, not a mutable interpretation of the issue.

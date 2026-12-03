@@ -42,6 +42,28 @@ admitted visit gets a fresh worker, not a repeated integration. Bounded choices 
 `assets/unattended-decissions.md`; material intent/acceptance changes still require CIP reconfirmation.
 Exhaustion returns an incomplete decision/blocker handoff.
 
+For one explicitly selected GitHub issue, put the plan's immutable Git permalink in the issue after
+the plan confirmation is committed. The admitted owner verifies the repository, plan and reachable
+commit against the checkout and confirmed Git criteria; missing, multiple, mutable or stale pointers
+start nothing. Issue prose cannot authorize implementation or publication. Planning agrees the finish,
+delegated reversible choices and human-only boundaries; actual run/publication permission is separate.
+Issue-linked runs keep consequential assumptions, rationale, effects and blockers in the existing run
+journal rather than a second decisions log. Resume keeps the original binding, not later issue edits.
+The return handoff names the exact head, demonstrated results, observed PR/check refs (none if absent),
+revisable choices and remaining blockers. Independent admitted work can finish around a scoped blocker.
+The host remains the only publisher; no merge, deploy, issue close or human approval is delegated.
+
+Current qualification uses a local read-only provider fixture, not a live GitHub intake adapter:
+
+```powershell
+tests\skalary\fixtures\Invoke-UnattendedIssueDemo.ps1
+tests\skalary\fixtures\Invoke-UnattendedIssueDemo.ps1 -Scenario Multiple
+```
+
+The first command completes an independent disposable CI slice and resumes it in another process
+without repeating work; the second refuses before effects. #40 owns its separate decision-details UX
+and live issue-to-PR pilot; neither is required or claimed here.
+
 Every all-closed unarchived standalone or epic-child plan gets one finalization worker. Native local
 finalization owns evidence/review/compaction/learning/archive. For app Podman/Sandbox, the coordinator
 completes source-changing compaction and final evidence, then one direct CR using

@@ -1,7 +1,7 @@
 ---
 description: Architecture contract for direct review, evidence, criteria protection, and native orchestration.
 globs:
-  - "scripts/skalary/{DirectWorkflow,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,CiContainer,CiCoordination,CoordinationJournal}.ps*1"
+  - "scripts/skalary/{DirectWorkflow,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,CiContainer,CiCoordination,CiIssue,CoordinationJournal}.ps*1"
   - "plugins/{code-review,design-review,create-implementation-plan,continue-implementation,autopilot}/**"
 ---
 
@@ -28,6 +28,14 @@ globs:
   intent choice outside confirmed criteria preserves progress and stops with operator action `42`;
   `/cip` corrects only affected criteria through the existing confirmation flow, and execution resumes
   only after the Git baseline passes.
+- An explicitly selected GitHub issue supplies one immutable plan pointer, never mutable execution
+  instructions. Admission matches repository/origin, plan, reachable source and confirmed Git criteria
+  before effects; explicit resume retains the original owner-journal binding without rereading the
+  issue. Protected planning decisions bound unattended finish/discretion/human gates; a pointer grants
+  no publication. Consequential choices and observed source/check/PR evidence return in one handback.
+  Material blockers withhold affected slices/dependents, not independent admitted work. The existing
+  host alone publishes; no merge, deploy or auto-close. Local provider fixtures do not qualify a live
+  adapter or #40's separate UX/pilot.
 - Changed module/integration boundaries show caller/owner, rough shape, success/failure and acceptance
   in the design, linked to binding protected requirements/decisions. The normal final planning
   confirmation approves those promises; DR challenges them and execution stops on material semantic

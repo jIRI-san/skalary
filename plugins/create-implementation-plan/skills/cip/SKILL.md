@@ -33,6 +33,16 @@ selected operator wording separately from confirmed interpretation in the existi
 relevant historical intent without giving it veto power. Reuse `assets/design.md` as the operator-readable
 lightweight RFC; do not add a parallel authority.
 
+When unattended delivery is requested, include its finish (`local-work` or an explicitly admitted
+unmerged PR), delegated reversible choices and human-only boundaries in a protected `DEC-N` in
+`assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
+unaffected independent work may continue. No routine prompts, ticket prose, details request or
+planning confirmation grants publication, merge, deploy, issue-close or human-step authority.
+After the confirmation commit exists, an explicitly selected GitHub issue may hold one immutable
+plan permalink. Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
+rationale, consequences, demonstrated results and blockers for the operator's return. Issue #40
+owns decision-details UX; this agreement neither implements it nor requires an unconfirmed version.
+
 For every new or changed module/integration boundary, show a caller success and failure scenario and
 rough call/data sketch in the design: caller, owner, shape, failure behavior, acceptance and the
 complexity hidden by the owner. Link binding promises to the existing protected requirements or
