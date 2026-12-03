@@ -130,6 +130,11 @@ Pending waits; failed/cancelled/unknown or stale identity stops. Passed requires
 a `waiting` envelope with a passed check is conflicting readiness and stops. Authoritative green ends as
 `ready-for-human-merge`, not production-delivered. Terminal ticks never poll/publish again.
 
+When composing a GitHub or Azure Repos PR description, explain why the change is needed and its
+high-level technical approach. Add a known limitation only if it matters. Keep that prose short:
+do not render the reconciliation payload, commit SHAs, validation tables, or run logs as the body.
+Preserve required project template fields and non-closing work-item links.
+
 ### Factory-owned terminal feedback
 
 The admitted native journal and read-only feedback grant remain the original run authority.

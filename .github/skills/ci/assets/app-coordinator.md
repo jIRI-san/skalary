@@ -319,3 +319,8 @@ archive commits, use the app PR creation tool for at most one final PR. Preserve
 and the established PR base; inspect an existing exact-run PR before creating another. No automatic
 GitHub merge, deployment or cleanup is authorized. Human live acceptance in the implementation plan
 remains blocking; static contract tests do not prove live app/runtime settings.
+
+Write the PR description for the reviewer: why this change is needed, how it addresses that need
+at a high level, and any known limitation that affects its use or review. Omit the limitations section
+if there is nothing to report. Use a few sentences, not a validation table, commit list, or run log.
+Keep required work-item links and follow the target repository's required template.

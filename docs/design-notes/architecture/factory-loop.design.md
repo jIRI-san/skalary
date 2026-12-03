@@ -17,6 +17,8 @@ Skalary workflows, services, databases, agent swarms, or cross-plugin path frame
 Loopback adapters and demo providers are simulated and cannot represent live deployments. Live ADO
 or GitHub integrations are deliberately not bundled. A project-owned adapter is an explicit command
 configured by the consumer and must honor the shared JSON contract in the operator guide.
+The adapter keeps operational evidence separate from the PR description: the reviewer needs the
+intent, the broad technical approach, and any relevant limitation, not the checkpoint contents.
 
 ## Runtime flow
 

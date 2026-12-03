@@ -43,6 +43,9 @@ The parent integrates exact results serially, by fast-forward or ordinary local 
 combined evidence. A merge conflict stops without overwriting a sibling. No recursive
 coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
 
+An authorized PR description summarizes intent, high-level approach and relevant limitations. Exact
+commits and validation results still feed acceptance and recovery; they are not a reviewer-facing report.
+
 Slice result checks compare the dispatch-base checklist via `Get-PlanMetadata -PlanContent`, not
 later sibling progress in integration. They allow only one assigned ready AI mark, unchanged plan
 content and declared source writes. `ExpectedIntegrationCommit` binds the current integration head;

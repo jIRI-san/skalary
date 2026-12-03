@@ -23,6 +23,10 @@ focused evidence, report exact commits and blockers, and preserve exit `42`/`43`
 Finalization alone follows the terminal lifecycle below, without worker PR publication.
 Existing factory repair and non-app execution retain their own contracts.
 
+When authorized to author a PR, describe its intent and high-level approach in a few sentences.
+Mention known limitations only if relevant. Keep validation tables, commit lists and run logs in
+the evidence, not the PR description; preserve any required project template or work-item link.
+
 An explicitly admitted **whole-container CI parent** is not an App CI worker. Load the installed
 CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-run.json`; own only that declared run in
 the existing container. Native task children share its trust/credentials, use distinct worktrees
