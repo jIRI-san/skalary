@@ -27,7 +27,8 @@ applies_to:
   A waiting provider envelope cannot establish green readiness.
 - The default is still one PR. An explicitly confirmed review-layer cut reuses that same authorized
   host owner, lock, checkpoint and project command, with stable run/layer operation identities.
-  Each accepted layer binds current head, actual parent target and focused proof before effects;
+  Each accepted layer binds current head, accepted product ranges, actual parent target and focused proof
+  before effects. Current criteria commit/marker must match the original chain, even after reconfirmation;
   independent siblings need not wait for higher dependent layers. The adapter verifies head and target
   immediately before effects. No aggregate final PR, per-worker publication, container live export,
   terminal feedback from layer checks or inferred whole-plan readiness. Restack/recovery and live

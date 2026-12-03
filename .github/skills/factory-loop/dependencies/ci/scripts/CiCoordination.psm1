@@ -739,6 +739,10 @@ function Get-CiReviewLayerRequest {
     $baseBranch = if ($layer.Parent) { $requiredLayers[1].Branch } else { $ultimate.Branch }
     $baseHead = Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$baseBranch^{commit}")
     $integration = Read-CiGit $repo.Root @('rev-parse', 'HEAD')
+    $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $repo.Root
+    $progress = [IO.Path]::GetRelativePath($repo.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+    $allowed = @($progress) + @($RevisionSet.Slices | Where-Object Id -CIn $layer.Slices |
+        ForEach-Object WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
     $assertSource = {
         Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $integration | Out-Null
         if ($Head -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
@@ -761,11 +765,6 @@ function Get-CiReviewLayerRequest {
                 Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $accepted.ResultCommit, $integration) | Out-Null
             }
         }
-        # A valid ancestry alone can still leak unrelated integrated work into a PR.
-        $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $repo.Root
-        $progress = [IO.Path]::GetRelativePath($repo.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
-        $allowed = @($progress) + @($RevisionSet.Slices | Where-Object Id -CIn $layer.Slices |
-            ForEach-Object WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
         $paths = Read-CiGit $repo.Root @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $baseHead, $Head)
         if (-not $paths) { throw 'Review layer has no incremental delta.' }
         foreach ($path in $paths.Split("`n")) {
@@ -775,6 +774,29 @@ function Get-CiReviewLayerRequest {
         }
     }
     & $assertSource
+    $ranges = @($RevisionSet.Accepted | Where-Object SliceId -CIn $layer.Slices)
+    if ($ranges.Count -gt 1) {
+        $commits = (Read-CiGit $repo.Root @('rev-list', '--topo-order', '--reverse', "$baseHead..$Head")).Split("`n")
+        $rank = @{}
+        for ($i = 0; $i -lt $commits.Count; $i++) { $rank[$commits[$i]] = $i }
+        foreach ($range in $ranges) {
+            if (-not $rank.ContainsKey($range.ResultCommit)) {
+                throw 'Cannot prove a continuous accepted review-layer lineage.'
+            }
+        }
+        $ranges = @($ranges | Sort-Object { $rank[$_.ResultCommit] })
+    }
+    # Compose accepted product ranges from the actual PR base, not merely their allowed paths.
+    $cursor = $baseHead
+    foreach ($range in $ranges) {
+        if ($cursor -cne $range.StartCommit) {
+            $gap = Read-CiGit $repo.Root @('diff', '--name-only', '--no-renames', $cursor, $range.StartCommit,
+                '--', '.', ":(exclude)$progress")
+            if ($gap) { throw 'Review layer includes product changes outside its accepted start/result ranges.' }
+        }
+        $cursor = $range.ResultCommit
+    }
+    if ($cursor -cne $Head) { throw 'Cannot prove a continuous accepted review-layer lineage.' }
     $verdict = @(& $Verify ([pscustomobject]@{
         LayerId = $LayerId; Root = $repo.Root; Head = $Head; BaseBranch = $baseBranch; BaseHead = $baseHead
     }) $layer.Proof)

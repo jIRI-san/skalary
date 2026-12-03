@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [string]$DemoRoot,
-    [ValidateSet('All', 'IncrementalDiff', 'Guards', 'MovedTarget')][string]$Scenario = 'All'
+    [ValidateSet('All', 'IncrementalDiff', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria')]
+    [string]$Scenario = 'All'
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -39,6 +40,10 @@ try {
             @{ Id = 'C'; Outcome = 'Return independent C'; Branch = 'feature/C'; Parent = $null; Slices = @('c'); Proof = @('test:Demo.C') }
         )
     }
+    if ($Scenario -ceq 'MultiSlice') {
+        $cut.Layers[0].Slices = @('a', 'b')
+        $cut.Layers = @($cut.Layers | Where-Object Id -CNE B)
+    }
     $decisions = Join-Path $fixture.Plan 'assets\decisions.md'
     Add-Content $decisions ("`n- DEC-3: Opt in to vertical review layers; only the named host may publish unmerged PRs.`n`n" +
         '```review-layers' + "`n" + (ConvertTo-Json $cut -Depth 12) + "`n" + '```')
@@ -55,39 +60,77 @@ try {
     Invoke-IntentFixtureGit $root @('commit', '-qm', 'Confirm vertical delivery cut and project adapter') | Out-Null
     $base = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
     Invoke-IntentFixtureGit $root @('switch', '-qc', 'feature/delivery') | Out-Null
+    $sameFile = $Scenario -cin @('SameFileGap', 'MultiSlice')
+    $sliceDefinitions = @(
+        @{ Id = 'a'; StepId = '1.1'; Repo = 'local'; Dependencies = @()
+            WritePath = @(if ($sameFile) { 'implementation.txt' } elseif ($Scenario -ceq 'ReconfirmedCriteria') { 'A.ps1'; 'docs' } else { 'A.ps1' })
+            InterfaceOwner = 'local' }
+        @{ Id = 'b'; StepId = '1.2'; Repo = 'local'; Dependencies = @('a')
+            WritePath = @(if ($sameFile) { 'implementation.txt' } else { 'B.ps1' }); InterfaceOwner = 'local' }
+        @{ Id = 'c'; StepId = '1.3'; Repo = 'local'; Dependencies = @(); WritePath = @('C.ps1'); InterfaceOwner = 'local' }
+    )
     $set = New-CiRevisionSet -Owner local -PlanReference abc123 `
         -Repository @(@{ Id = 'local'; Root = $root; Branch = 'feature/delivery'; Base = $base }) `
-        -Slice @(
-            @{ Id = 'a'; StepId = '1.1'; Repo = 'local'; Dependencies = @(); WritePath = @('A.ps1'); InterfaceOwner = 'local' }
-            @{ Id = 'b'; StepId = '1.2'; Repo = 'local'; Dependencies = @('a'); WritePath = @('B.ps1'); InterfaceOwner = 'local' }
-            @{ Id = 'c'; StepId = '1.3'; Repo = 'local'; Dependencies = @(); WritePath = @('C.ps1'); InterfaceOwner = 'local' }
-        ) -Verification 'test:Demo.Combined'
+        -Slice $sliceDefinitions -Verification 'test:Demo.Combined'
     $start = Join-Path $repo 'plugins\factory-loop\skills\factory-loop\scripts\Start-FactoryLoopChain.ps1'
-    $null = & $start -RepoRoot $root -ChainId layer-demo -WorkItemId '#7' -PlanReference abc123 `
-        -Branch feature/delivery -SourceSha $base -PublicationOwner host-owner
+    $chain = & $start -RepoRoot $root -ChainId layer-demo -WorkItemId '#7' -PlanReference abc123 `
+        -Branch feature/delivery -SourceSha $base -PublicationOwner host-owner | ConvertFrom-Json
+    $dispatchBase = $base
+    if ($Scenario -ceq 'SameFileGap') {
+        Add-Content (Join-Path $root 'implementation.txt') 'OTHER-FEATURE'
+        Invoke-IntentFixtureGit $root @('add', '--', 'implementation.txt') | Out-Null
+        Invoke-IntentFixtureGit $root @('commit', '-qm', 'Unaccepted feature before A dispatch') | Out-Null
+        $dispatchBase = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+    }
+    if ($Scenario -ceq 'ReconfirmedCriteria') {
+        Add-Content (Join-Path $fixture.Plan 'assets\requirements.md') '- New confirmed requirement under the same layer cut.'
+        & $confirm -PlanFile $planFile -Stage drafted -ConfirmPlanningContext | Out-Null
+        Invoke-IntentFixtureGit $root @('add', '--', 'docs') | Out-Null
+        Invoke-IntentFixtureGit $root @('commit', '-qm', 'Confirm newer criteria without changing the layer cut') | Out-Null
+        $dispatchBase = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+        $set = New-CiRevisionSet -Owner local -PlanReference abc123 `
+            -Repository @(@{ Id = 'local'; Root = $root; Branch = 'feature/delivery'; Base = $dispatchBase }) `
+            -Slice $sliceDefinitions -Verification 'test:Demo.Combined'
+    }
     $workspaces = @{}
     $heads = @{}
-    $outcomes = if ($Scenario -ceq 'MovedTarget') { @('A') } else { @('A', 'C', 'B') }
+    $outcomes = if ($Scenario -cin @('MovedTarget', 'SameFileGap', 'ReconfirmedCriteria')) { @('A') }
+        elseif ($Scenario -ceq 'MultiSlice') { @('A', 'B') } else { @('A', 'C', 'B') }
     foreach ($id in $outcomes) {
-        $branchBase = if ($id -ceq 'B') { $heads.A } else { $base }
-        $workspace = Join-Path $DemoRoot $id
+        $branchBase = if ($id -ceq 'B') { $heads.A } else { $dispatchBase }
+        $continuingLayer = $Scenario -ceq 'MultiSlice' -and $id -ceq 'B'
+        $workspace = if ($continuingLayer) { $workspaces.A } else { Join-Path $DemoRoot $id }
         $workspaces[$id] = $workspace
-        Invoke-IntentFixtureGit $root @('worktree', 'add', '-qb', "feature/$id", $workspace, $branchBase) | Out-Null
-        $behavior = if ($id -ceq 'B') { '(& (Join-Path $PSScriptRoot ''A.ps1'')) + '' B''' } else { "'$id'" }
-        Set-Content (Join-Path $workspace "$id.ps1") $behavior
+        if (-not $continuingLayer) {
+            Invoke-IntentFixtureGit $root @('worktree', 'add', '-qb', "feature/$id", $workspace, $branchBase) | Out-Null
+        }
+        $productPath = if ($sameFile) { 'implementation.txt' } else { "$id.ps1" }
+        if ($sameFile) { Add-Content (Join-Path $workspace $productPath) "ACCEPTED-$id" }
+        else {
+            $behavior = if ($id -ceq 'B') { '(& (Join-Path $PSScriptRoot ''A.ps1'')) + '' B''' } else { "'$id'" }
+            Set-Content (Join-Path $workspace $productPath) $behavior
+        }
         $step = switch ($id) { A { '1.1' }; B { '1.2' }; C { '1.3' } }
         $workerPlan = Join-Path $workspace $planRelative
         Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace("[ ] $step", "[x] $step")) -NoNewline
-        Invoke-IntentFixtureGit $workspace @('add', '--', "$id.ps1", $planRelative) | Out-Null
+        Invoke-IntentFixtureGit $workspace @('add', '--', $productPath, $planRelative) | Out-Null
         Invoke-IntentFixtureGit $workspace @('commit', '-qm', "Implement vertical outcome $id") | Out-Null
         $integration = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
         $result = Test-CiSliceResult $set -SliceId $id.ToLowerInvariant() -WorkerRoot $workspace `
             -ExpectedIntegrationCommit $integration -ExpectedStartCommit $branchBase
         $heads[$id] = $result.ResultCommit
-        if ($id -ceq 'B') { $upperResult = $result; continue }
+        if ($id -ceq 'B' -and -not $continuingLayer) { $upperResult = $result; continue }
         Invoke-IntentFixtureGit $root @('merge', '--no-edit', $result.ResultCommit) | Out-Null
         $integrated = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
         Add-CiAcceptedSlice $set -Result $result -IntegrationCommit $integrated
+        if ($continuingLayer) { $heads.A = $result.ResultCommit }
+        if ($Scenario -ceq 'MultiSlice' -and $id -ceq 'A') {
+            Add-Content (Join-Path $root $planRelative) "`nOwner progress: A accepted; B ready."
+            Invoke-IntentFixtureGit $root @('add', '--', $planRelative) | Out-Null
+            Invoke-IntentFixtureGit $root @('commit', '-qm', 'Record owner progress between accepted layer ranges') | Out-Null
+            $heads.A = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+            Invoke-IntentFixtureGit $workspace @('merge', '--ff-only', $heads.A) | Out-Null
+        }
     }
     $verify = {
         param($Source, $Proof)
@@ -96,6 +139,9 @@ try {
         if ($LASTEXITCODE -ne 0 -or ($tip -join '') -cne $Source.Head) { return $false }
         $dirty = @(& git -C $workspace status --porcelain --untracked-files=all)
         if ($LASTEXITCODE -ne 0 -or $dirty.Count) { return $false }
+        if ($sameFile) {
+            return (Get-Content (Join-Path $workspace 'implementation.txt') -Raw).Contains('ACCEPTED-A')
+        }
         $expected = if ($Source.LayerId -ceq 'B') { 'A B' } else { $Source.LayerId }
         ($Proof -join ',') -ceq "test:Demo.$($Source.LayerId)" -and
             (& (Join-Path $workspace "$($Source.LayerId).ps1")) -ceq $expected
@@ -106,6 +152,24 @@ try {
         PublicationAuthorized = $true
     }
     $providerPath = Join-Path $root '.factory-loop\provider-fixture.json'
+    if ($Scenario -cin @('SameFileGap', 'MultiSlice', 'ReconfirmedCriteria')) {
+        $refusal = ''
+        try { $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A }
+        catch { $refusal = $_.Exception.Message }
+        $provider = if (Test-Path $providerPath) { Get-Content $providerPath -Raw | ConvertFrom-Json } else { $null }
+        $delivery = Get-CiDeliveryPlan -RepoRoot $root -PlanReference abc123
+        [pscustomobject]@{
+            Refusal = $refusal; Opens = $(if ($provider) { $provider.opens } else { 0 })
+            Accepted = $set.Accepted
+            Patch = Invoke-IntentFixtureGit $root @('diff', "$base...$($heads.A)", '--', 'implementation.txt')
+            OriginalCriteriaCommit = $chain.originalRequest.criteriaBaselineCommit
+            CurrentCriteriaCommit = $delivery.CriteriaCommit
+            OriginalMarker = $chain.originalRequest.criteriaMarker; CurrentMarker = $delivery.Marker
+            CutUnchanged = (ConvertTo-Json $delivery.Cut -Depth 20 -Compress) -ceq
+                (ConvertTo-Json $chain.originalRequest.delivery.cut -Depth 20 -Compress)
+        } | ConvertTo-Json -Depth 20
+        return
+    }
     if ($Scenario -ceq 'MovedTarget') {
         Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"move-layer-target"}'
         $blocked = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A

@@ -160,8 +160,12 @@ No live provider adapter or template translation is bundled.
 
 A targets the ultimate base; B targets A; independent C also targets the ultimate base without
 waiting for B. A must already have its accepted-head unmerged PR before B opens.
-Current source/proof/target checks precede provider calls; changed protected cut, unaccepted source
-or stale target stops. Layer-local check readiness is not combined whole-plan readiness.
+Current source/proof/target checks precede provider calls. The accepted start/result ranges must cover
+the product delta from the declared parent, not merely allowed paths; only `plan.md` progress gaps
+are excluded. Unprovable disjoint ranges stop without restacking. Current criteria and the incoming
+set must match the original chain's criteria commit/marker, even if a newer confirmation keeps the
+same cut. Changed protected cut, unaccepted source or stale target stops.
+Layer-local check readiness is not combined whole-plan readiness.
 Uncertain writes use the retained no-blind-retry rule. Restack/restart after lower feedback and
 provider-specific native membership/policies remain separately qualified, not inferred from this fixture.
 

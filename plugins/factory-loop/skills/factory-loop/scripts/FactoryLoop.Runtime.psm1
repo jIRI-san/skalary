@@ -566,6 +566,11 @@ function Invoke-FactoryLoopReviewLayer {
             $checkpoint.originalRequest.delivery.publicationOwner -cne $WriterId) {
             throw 'Layer publication must retain the original run, criteria owner, consumer and sole host publisher.'
         }
+        # The request builder also verifies the current Git baseline against this incoming set.
+        if ($RevisionSet.CriteriaCommit -cne $checkpoint.originalRequest.criteriaBaselineCommit -or
+            $RevisionSet.Marker -cne $checkpoint.originalRequest.criteriaMarker) {
+            throw 'Review-layer criteria do not match the original chain binding.'
+        }
         $cut = $checkpoint.originalRequest.delivery.cut
         $declared = @($cut.Layers | Where-Object Id -CEQ $LayerId)
         if ($declared.Count -ne 1) { throw 'Undeclared review layer.' }

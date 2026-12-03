@@ -38,4 +38,29 @@ Describe 'Opt-in reviewable vertical delivery' {
         $result.Opens | Should -Be 0
         $result.Actions | Should -Be @('reconcile')
     }
+    It 'test:ReviewLayers.SameFileRange refuses an accepted A whose earlier dispatch base carries an unrelated same-file feature' {
+        $result = & $demo -Scenario SameFileGap | ConvertFrom-Json
+        @($result.Accepted).Count | Should -Be 1
+        $result.Patch | Should -Match '\+OTHER-FEATURE'
+        $result.Patch | Should -Match '\+ACCEPTED-A'
+        $result.Refusal | Should -BeExactly 'Review layer includes product changes outside its accepted start/result ranges.'
+        $result.Opens | Should -Be 0
+    }
+    It 'test:ReviewLayers.MultiSlice preserves a declared layer made from two accepted same-file ranges' {
+        $result = & $demo -Scenario MultiSlice | ConvertFrom-Json
+        @($result.Accepted).Count | Should -Be 2
+        $result.Accepted[1].StartCommit | Should -Not -BeExactly $result.Accepted[0].ResultCommit
+        $result.Patch | Should -Match '\+ACCEPTED-A'
+        $result.Patch | Should -Match '\+ACCEPTED-B'
+        $result.Refusal | Should -BeNullOrEmpty
+        $result.Opens | Should -Be 1
+    }
+    It 'test:ReviewLayers.OriginalCriteria refuses new confirmed criteria under an unchanged cut on the original chain' {
+        $result = & $demo -Scenario ReconfirmedCriteria | ConvertFrom-Json
+        $result.CutUnchanged | Should -BeTrue
+        $result.CurrentCriteriaCommit | Should -Not -BeExactly $result.OriginalCriteriaCommit
+        $result.CurrentMarker | Should -Not -BeExactly $result.OriginalMarker
+        $result.Refusal | Should -BeExactly 'Review-layer criteria do not match the original chain binding.'
+        $result.Opens | Should -Be 0
+    }
 }

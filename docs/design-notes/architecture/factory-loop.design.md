@@ -74,8 +74,10 @@ The lower PR targets the ultimate base, the upper its accepted predecessor branc
 siblings can publish without the upper. Default tick waits for the host layer owner instead of opening
 an aggregate PR. Worker/container callers are refused; verified container return can be published by
 the separately admitted host. Per-layer checks return `WholePlanReady: false`; terminal feedback still
-needs the existing combined-source completion boundary. Changed cut, refs, proof or acceptance stop
-before publication. No restack/retarget algorithm, native membership or live-provider qualification
+needs the existing combined-source completion boundary. Current Git criteria and the incoming accepted
+set must both retain the original chain's criteria commit/marker; reconfirming the same cut is not a
+new grant on that chain. Changed cut, refs, proof, acceptance or uncovered product ranges stop before
+publication. No restack/retarget algorithm, native membership or live-provider qualification
 is claimed by this first local fixture.
 
 ## Repairs

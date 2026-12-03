@@ -129,6 +129,11 @@ objects, never assume the integration worktree is that layer's source.
 The helper rechecks criteria, clean integration ancestry, exact accepted layer/parent heads, actual
 local branch refs and incremental diff scope before provider access and again before creation.
 `Slices` may group multiple implementation results into one review outcome; no worker publishes.
+From the declared parent to the layer head, accepted start/result ranges must compose without
+unaccepted product gaps, even inside an allowed file; only `plan.md` progress gaps are excluded.
+Unprovable overlapping/disjoint ranges stop rather than inventing a restack or synthetic commit.
+Current Git criteria and the accepted set must match the chain's original criteria commit/marker,
+not merely a newly confirmed copy of the same cut.
 
 The lower request targets the ultimate base. B targets A's real branch and accepted head; independent
 C targets the ultimate base and may open while B is unfinished or waiting. Parent PR identity must
@@ -144,6 +149,8 @@ early container layer publication is unsupported. Recovery/restack, changed lowe
 native GitHub stack membership and Azure Repos target policies need their separate qualification.
 The local `tests\skalary\fixtures\Invoke-ReviewLayersDemo.ps1` exercises actual CI acceptance and the
 project-owned command against real Git refs with simulated PRs; it makes no remote request.
+Separately selectable `SameFileGap`, `MultiSlice` and `ReconfirmedCriteria` scenarios replay the
+same-file refusal, valid grouped ranges and original-chain criteria refusal.
 
 ## Retained isolated dispatch
 
