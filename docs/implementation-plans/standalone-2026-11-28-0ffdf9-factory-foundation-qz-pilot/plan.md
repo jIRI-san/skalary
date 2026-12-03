@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:5e579a095a17dbb30885b81b32eff201bbc5bdfaf176e707222b46cb2a1ea5f9 -->
+<!-- planning-confirmed: sha256:e6ae1923b9cdbf5ebe7ca2c9ff698d7e8f7f118d2c2b9a5a921464892bda1f0d -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
@@ -11,7 +11,7 @@
 - [Intent](assets/intent.md) · [Interfaces and flow](assets/design.md) · [Domain](assets/domain.md) · [Binding decisions](assets/decisions.md)
 - [Acceptance criteria](assets/requirements.md) · [Risks and stops](assets/risks.md) · [References](assets/references.md)
 
-**Finish line:** a verified, unmerged QZ PR, one automatic Skalary assessment, and the agreed retirements; not staging or production. Use the known-good execution route during development. Run focused fixture checks as each change lands. Gates 1.2 and 5.2 are deferred, not passed: qualify the finished candidate on both hosts together at 8.1a. No early reinstall or standalone plugin smoke run is required. Reserve live pilot writes for the separately authorized Phase 8.
+**Finish line:** a verified, unmerged QZ PR and one automatic Skalary assessment; not staging or production. Qualify the pinned Podman route at 8.1a. Automatic App startup is deferred, not passed, and is not on the pilot's critical path. Keep the existing tools until the separate cutover gate in Phase 9. Reserve live pilot writes for the separately authorized Phase 8.
 
 ## Phase 1: Make native plugins sufficient before deleting the fallback
 
@@ -120,13 +120,23 @@
   **Stop/escalate when:** remote cannot establish identity or check provenance. Do not retry an uncertain create blindly.
 
   </details>
+- [ ] 7.2 Admit the explicitly trusted QZ pilot token without changing the default (REQ-13, RISK-4) [after: 5.1] `M`
+  <details><summary>Implementation contract</summary>
 
-## Phase 8: Qualify both hosts on one substantial plan and prove the QZ pilot
+  **Outcome:** the production `ci-plan` start/resume path distinguishes ordinary Copilot-only admission from one host-approved QZ pilot credential with declared repository write access.
+  **Likely touchpoints:** `CiContainer.psm1`, native autopilot launcher, focused admission tests, direct-workflow architecture/runtime notes and container operator guidance.
+  **Constraints:** bind the grant to the actual run declaration per REQ-13. No global bypass, new public execution mode, ambient credential lookup, or change to the host-only publication steps. Use the external bootstrap to change Skalary, not the candidate under test.
+  **Verify:** exercise ordinary success, default refusal of a write token, exact pilot start/resume and refusal of wrong repo, plan/base, run, credential or image before container start. Use synthetic credentials; no remote permission probe. Build and inspect the successor native publisher/image with the existing toolchain; record exact identities before live qualification.
+  **Stop/escalate when:** a caller can reuse the exception outside that declaration or the native payload/image cannot be pinned.
 
-- [ ] 8.1 Approve the exact pilot and its authority (REQ-12, RISK-6, RISK-7) [after: 1.1, 2.2, 4.2, 5.1, 6.1, 7.1] @human `S`
+  </details>
+
+## Phase 8: Qualify the Podman CLI on the QZ plan and prove the pilot
+
+- [ ] 8.1 Approve the exact pilot and its authority (REQ-12, REQ-13, RISK-6, RISK-7) [after: 1.1, 2.2, 4.2, 5.1, 6.1, 7.1, 7.2] @human `S`
   <details><summary>Operator gate</summary>
 
-  **Steps:** select the QZ repo and reversible issue, plan and base, authoritative check and reproducer, allowed PR identity, authorized read-only feedback recipient and credit ceiling. Select the then-current publisher revision, native companions, both hosts and credential boundaries. Use the QZ plan for both hosts if representative; otherwise select one substantial disposable qualification plan. Confirm the pre-merge stopping point and exclusions for deployment and issue auto-close. Authorize only those operations.
+  **Steps:** select the QZ issue, plan and base, authoritative check and reproducer, PR identity, authorized read-only feedback recipient and spending guard. Bind the 7.2 native publisher, companions, exact rootless Podman image and trusted pilot grant to this run. Reconcile matching QZ criteria and successor P/Q first; do not reuse the old Copilot-only baseline. Do not select or launch a desktop worker. Confirm the pre-merge stopping point and exclusions for deployment and issue auto-close.
   **Verify:** named check is observable on that head; the adapter can reconcile a write, and the analyzer can read the authorized artifacts without publishing QZ payloads. Missing preconditions block Phase 8.2.
   **Rollback:** withhold or revoke pilot grants. Leave all earlier fixture evidence intact.
 
@@ -134,9 +144,9 @@
 - [ ] 8.1a Qualify native distribution and coordinator behavior together (REQ-1, REQ-5, REQ-7, RISK-1, RISK-4, RISK-7) [after: 8.1] @human `M`
   <details><summary>Operator gate</summary>
 
-  **Steps:** use the same approved multi-slice, two-phase plan on separate disposable worktrees from the same starting revision: one real app child using native plugins and one fresh CLI container using the same publisher revision. For QZ, record the clean plan-only baseline and its one local qualification child carrying the twelve verified legacy entrypoint removals. Check actual native binding and clean source before dispatch. No vendoring or loose skills in QZ, host cache mount or change to personal installs. Neither route publishes a pilot PR here. Exercise the denied-action and interrupted-resume cases against the same candidate.
-  **Verify:** for each host record actual host/CLI version, loaded plugin origin/revision, a real helper invoked, focused check and accepted commits. Observe overlap and the combined check; on Podman, verify credential scope, in-container delegation, one container for uninterrupted execution and one final `/cr` there. Refuse stale review or unsafe grants; resume verified work once or stop on runtime drift without host fallback. Listing skills or passing a mock is not qualification.
-  **Rollback:** on either host's failure retain the previous distribution, preserve commits and journal, and repeat only missing or invalidated evidence after correction. Do not retire the manager or publish the pilot from a partial pass.
+  **Steps:** start one real CLI parent in the pinned rootless Podman image at the clean qualification commit (the product baseline plus only the twelve verified removals). It owns the two-phase plan, in-container worker worktrees, serial integration and final `/cr`. Check actual native binding and clean source. No desktop worker, host plugin-cache or engine-socket mount, personal install, or publication here. Exercise the denied-action and interrupted-resume cases against the same candidate.
+  **Verify:** record host/CLI/image and plugin identities, declared write reach, live hosted Copilot access, actual helper, accepted commits, overlapping producer/reporter slices and their joined check. Exercise denial at a local gate, not by attempting a remote write. Require one container per uninterrupted run and source-bound final review inside it. Resume once or refuse drift; no host fallback. A loopback model or offline preflight is not a live implementation result.
+  **Rollback:** preserve commits, journal and recovery references; repeat only missing or invalidated evidence after correction. Do not retire tools or publish from a partial pass.
 
   </details>
 - [ ] 8.2 Run the authorized QZ change and inspect independent evidence (REQ-9, REQ-11, REQ-12, RISK-6) [after: 8.1a] `L`
@@ -144,15 +154,23 @@
 
   **Outcome:** one real unmerged PR at the accepted commit with the agreed green check; one automatic assessment of the finished QZ plan and journal.
   **Likely touchpoints:** authorized QZ worktree/consumer adapter, native coordinator, Skalary analysis session and this plan's `assets/qz-pilot.md`.
-  **Constraints:** no new service, broad credentials, merge, stage/prod change, real conditional repair deployment or automatic fix to Skalary. Respect exact spending and data scopes from 8.1.
-  **Verify:** after human acceptance of both hosts, transfer the selected implementation once onto the clean plan-only product baseline; do not merge the qualification branch or implement again. Compare product paths, modes and blobs with the selected result; exclude qualification setup and host metadata. Repeat focused and joined checks and obtain fresh source-bound review on the exact resulting product head. Only that head goes to the publisher, live smoke and status reporter. Replay the same handoff and reconcile to one PR and one assessment. Record authorized sanitized references to the original and transferred commits and observed outcomes; distinguish human verification from fixtures.
+  **Constraints:** no new service, additional credential grants, merge, stage/prod change, real conditional repair deployment or automatic fix to Skalary. REQ-13 ends at qualification and does not authorize publication. Respect exact spending and data scopes from 8.1.
+  **Verify:** after human acceptance of the Podman run, transfer its implementation once onto the clean product baseline; do not merge the qualification branch or implement again. Compare product paths, modes and blobs with the accepted result; exclude qualification setup and host metadata. Repeat focused and joined checks and obtain fresh source-bound review on the exact resulting product head. Only that head goes to the publisher, live smoke and status reporter. Replay the same handoff and reconcile to one PR and one assessment. Record authorized sanitized references to the original and transferred commits and observed outcomes; distinguish human verification from fixtures.
   **Stop/escalate when:** missing provider access, changed head, failed check, ambiguous post-write result or exhausted allowance. Report terminal provider failures to the opted-in analyzer. If only feedback is unavailable, preserve the delivery verdict, mark feedback pending and keep the combined pilot incomplete without another PR or delivery attempt.
 
   </details>
 
 ## Phase 9: Retire obsolete machinery behind the qualified replacement
 
-- [ ] 9.1 Retire the bespoke plugin manager and its active dependencies (REQ-1, REQ-2, RISK-1) [after: 8.1a] `L`
+- [ ] 9.0 Verify replacement coverage before retiring tools (REQ-1, REQ-10, RISK-1, RISK-5) [after: 8.2] @human `S`
+  <details><summary>Cutover gate, not a QZ delivery prerequisite</summary>
+
+  **Steps:** retain the manager and manual feedback tools until every route still covered by cutover has demonstrated its replacement, including the deferred App route. No new App probe is scheduled by the Podman pilot.
+  **Verify:** do not count manual agent selection, failed App startup or a successful Podman run as automatic App qualification. Any later decision to drop a supported route needs scoped reconfirmation, not a checked box.
+  **Rollback:** leave this gate open and the old tooling available; do not change the completed QZ delivery verdict.
+
+  </details>
+- [ ] 9.1 Retire the bespoke plugin manager and its active dependencies (REQ-1, REQ-2, RISK-1) [after: 9.0] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** native-only install/update/removal instructions, payloads and active checks. No functional dependency on stale copies.
@@ -162,7 +180,7 @@
   **Stop/escalate when:** the executor driving this change still resolves a soon-to-be-deleted helper.
 
   </details>
-- [ ] 9.2 Retire the self-improvement plugin without breaking finalization (REQ-10, RISK-5) [after: 6.1, 8.1a, 8.2] `M`
+- [ ] 9.2 Retire the self-improvement plugin without breaking finalization (REQ-10, RISK-5) [after: 6.1, 9.0] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** `/pfb` and `/si`, shortcuts, catalog entry, manual offers, exclusive readers/writers and obsolete evals disappear from active workflows.

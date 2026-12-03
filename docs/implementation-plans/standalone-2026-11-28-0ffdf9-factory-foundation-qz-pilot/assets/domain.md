@@ -8,7 +8,7 @@
 
 ## Actors and boundaries
 
-- Operator owns scope, interfaces, permissions, budgets and merge. Coordinator owns admission, bounded decisions, dispatch and integration. A worker owns one writable checkout by assignment, not by OS isolation. In-container siblings and test processes share a trust boundary. The PR publisher and deployment authority remain outside. A reviewer challenges the result; it cannot change the approved criteria.
+- Operator owns scope, interfaces, permissions, budgets and merge. Coordinator owns admission, bounded decisions, dispatch and integration. A worker owns one writable checkout by assignment, not by OS isolation. In-container siblings and tests share a trust boundary. The publisher/reporter roles stay on the host. For the trusted QZ pilot their separation from workers is behavioral, not a limit on the shared token. A reviewer challenges the result; it cannot change the approved criteria.
 - Consumer owns remote facts, PR publication and checks. Skalary analyzer has authorized read access to selected artifacts and emits advisory proposals only.
 
 ## Interfaces and ownership
@@ -18,4 +18,4 @@
 ## Invariants
 
 - Simulation and evidence of live execution are distinct. Receipt of a message is not completion. Delivery and feedback have separate outcomes.
-- Validate the result against the starting identity, accepted revision set and current scope. Do not recover approval from an old review report, overwrite unrelated work, or copy publisher credentials into the worker runtime or journal. Refuse work whose trust assumptions exceed the effective restrictions.
+- Validate the result against the starting identity, accepted revision set and current scope. Do not recover approval from an old review report, overwrite unrelated work, or put credentials in the journal. Ordinary workers receive no repository-write token; REQ-13 is a scoped exception, not authorization for worker publication.

@@ -19,6 +19,8 @@ A clean consumer runs an approved plan in context or inside one container, inclu
 - "yes, fianl code review in container, i agree"; "we keep /cr for final review and /dr for design reviews." — one final review in the selected execution environment; the host does not repeat Podman's review.
 - "i see this more like coordination journal"; "the /si and /pfb path is not working, we need this to have automatic"; "we can remove them althogther" — analyze opted-in terminal runs automatically, retire both commands and offer proposals rather than automatic edits.
 - Selected delivery boundary: **Foundation + QZ PR pilot**. This implementation plan is in Skalary. The product change and real provider adapter belong to the separately authorized consumer, not Skalary's plugin payload.
+- Pilot execution decision, 2026-12-02: **Make Podman the execution host.** The CLI parent and its native workers execute QZ; desktop cold-start qualification is deferred, not passed. The App may present human review and read-only analysis, but the pilot never depends on it creating a worker.
+- Credential decision: **"Trust the QZ pilot container with the token"**. For this pilot, trust the parent, workers and tests with the existing all-owned-repositories token, including its code, pull-request and workflow write permissions. Only the host is authorized to publish; that is a rule for these processes, not a restriction imposed by GitHub. All other runs keep the Copilot-only default. This selection revises planning, not the live dispatch or publication gate.
 
 ## Success signals
 
