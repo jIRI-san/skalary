@@ -209,17 +209,25 @@ The runner rereads actual acceptance, protected criteria and the last slice chec
 action. `Restore-CiJournalAcceptance` rebuilds accepted results from records rather than retaining
 an in-memory claim. Only commits to this journal may advance integration during an interrupted
 local recipe; other integration changes, changed recipes/proofs/accepted results or moved worker
-HEAD require reconciliation. Preserve dirty worker files. Commit journal-only progress in the
+HEAD or retained contents require reconciliation. Preserve dirty worker files. Commit journal-only progress in the
 owner checkout between visits; the owner remains clean for acceptance checks.
 
 Checkpoints before/after each command distinguish a completed cursor from an uncertain effect.
 Interruption after `started` but before `completed` returns insufficient evidence (`42`) without
 repeating the command, even when it may have run. This is not transactional exactly-once execution.
+The completed cursor binds the post-command worker source fingerprint separately from the
+pre-command proof observation. Reuse `Get-CiIntentObservation` without a proof callback to capture
+that acknowledgement; do not overwrite the proof baseline with it. Compare a fresh fingerprint
+before any resumed action **or an already-completed recipe's exit zero**, even when HEAD is
+unchanged. Missing acknowledgement fingerprints are not inferred from older checkpoints.
+No worker commit or additional state store is required.
 Completed commands stay skipped; a pending redirect retains its single correction allowance and
 its later measured effect, and a pause stays paused. Independent slices remain eligible.
 Healthy and unknown observations remain distinct; history is not current test/review authority.
 Stable event IDs deduplicate byte-equivalent redelivery; conflicting payloads and unknown/sensitive
-fields are refused, not stripped or inferred.
+fields are refused, not stripped or inferred. Replaying a retained pause without changed source,
+proof, gate/cursor or assessment facts appends nothing; repeat-only pause wording/activity does not
+become a new event under a new sequence ID. Changed observations remain recordable while paused.
 
 Replay `tests\skalary\fixtures\Invoke-IntentRecoveryDemo.ps1 -Scenario Redirect|Pause|Uncertain`
 with one literal scenario per invocation. Disposable worktrees contain an actually integrated
@@ -228,6 +236,10 @@ same journal and Git sources. `Redirect` interrupts after withholding the next a
 the bounded correction and observes its narrowed failing proof before release. `Pause` retains
 the stop and an earlier unknown observation; `Uncertain` preserves an unacknowledged effect without
 repeating it. These are local runner proofs, not App/Podman live or overlapping-worker qualification.
+The paired `Retained` and `ChangedBytes` scenarios run one command leaving `app.ps1` dirty, then
+reopen the actual journal in a fresh process with the same worker HEAD. Unchanged contents return
+zero without another command; restoring the original contents returns `42`, preserves that drift,
+and does not claim the completed cursor's effects are still present.
 Focused `test:IntentMonitor.ContextRecovery`, `test:IntentMonitor.JournalReplay` and
 `test:IntentMonitor.UncertainRecovery` cases live in `tests/skalary/IntentMonitorRecovery.Tests.ps1`;
 select one at a time to keep process/Git recovery within the focused deadline.

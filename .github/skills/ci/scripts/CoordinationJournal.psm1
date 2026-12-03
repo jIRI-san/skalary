@@ -129,7 +129,7 @@ function Assert-CiIntentCheckpoint {
     $fields = @('StartCommit', 'IntegrationCommit', 'NextProof', 'Accepted', 'Gate', 'Runner', 'Phase', 'ActionId')
     $gateFields = @('LastObservation', 'LastDecision', 'BestRemaining', 'ProofPassed', 'Unchanged', 'Redirected',
         'CorrectionPending', 'CorrectionRan', 'Paused')
-    $runnerFields = @('CommandDigest', 'Index', 'Correcting', 'CorrectionUsed', 'Trigger', 'Tools', 'Head')
+    $runnerFields = @('CommandDigest', 'Index', 'Correcting', 'CorrectionUsed', 'Trigger', 'Tools', 'Head', 'SourceDigest')
     $json = ConvertTo-CiJournalJson $Checkpoint
     if ($json.Length -gt 16384 -or @(Find-HighConfidenceSecret $json).Count -or
         @($Checkpoint.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
@@ -143,6 +143,7 @@ function Assert-CiIntentCheckpoint {
         $Checkpoint.StartCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
         $Checkpoint.IntegrationCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
         $Checkpoint.Runner.Head -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $Checkpoint.Runner.SourceDigest -cnotmatch '^[0-9a-f]{64}$' -or
         $Checkpoint.Runner.CommandDigest -cnotmatch '^[0-9a-f]{64}$' -or
         $Checkpoint.Runner.Trigger -cnotin @('start', 'first-commit', 'ten-tool-completions',
             'direction-change', 'bounded-correction', 'correction-effect') -or

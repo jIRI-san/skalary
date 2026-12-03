@@ -123,7 +123,9 @@ globs:
   observations, redirects/one correction, pauses and completed command cursors across fresh processes.
   Re-read actual accepted source separately from the step/plan; revalidate criteria and exact source.
   Unknown observations remain unknown. Started-but-unacknowledged effects stop for reconciliation
-  without repetition; recreating a gate cannot clear a journaled pause. Journal-only owner commits
+  without repetition; acknowledged cursors bind post-command retained contents, not only HEAD or
+  the pre-command observation, even before returning an already-completed recipe. Recreating a gate
+  cannot clear a journaled pause; replay with no new facts adds no checkpoint. Journal-only owner commits
   may advance between visits, not unaccepted source changes. This adds no state store or model call;
   real long-step/parallel and App/Podman qualification stay separate.
 - Workers, reviews and retained direct work use zero delegates by default. One combined delegate is normal only for a concrete

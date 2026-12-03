@@ -49,6 +49,7 @@ Describe 'Owner-journal local runner recovery' {
         $demo.Checkpoints[0].Gate.LastDecision.Progress | Should -BeFalse
         $demo.Checkpoints[-1].Gate.Paused | Should -BeTrue
         $demo.RecordsAfter | Should -Be $demo.RecordsBefore
+        $demo.RecordsBefore | Should -Be $demo.RecordsBeforeResume
         $demo.ConflictRefused | Should -BeTrue
     }
 
@@ -75,5 +76,33 @@ Describe 'Owner-journal local runner recovery' {
         $demo.FinishEffects | Should -Be 0
         $demo.Answer | Should -Be 0
         $demo.Resumed.Ready | Should -Be @('independent')
+    }
+
+    foreach ($case in @(
+        @{ Scenario = 'Retained'; ExitCode = 0; AppReady = $true }
+        @{ Scenario = 'ChangedBytes'; ExitCode = 42; AppReady = $false }
+    )) {
+        It "test:IntentMonitor.RetainedState.$($case.Scenario) binds completed dirty effects before returning completion" -TestCases $case {
+            param($Scenario, $ExitCode, $AppReady)
+            $demo = & (Join-Path $PSScriptRoot 'fixtures\Invoke-IntentRecoveryDemo.ps1') -Scenario $Scenario
+            $demo.First.ExitCode | Should -Be 0
+            $demo.First.Events[0].Executed | Should -BeTrue
+            $demo.FirstReady | Should -BeTrue
+            $demo.SameWorkerHead | Should -BeTrue
+            $demo.Checkpoints[-1].Phase | Should -Be completed
+            $demo.Resumed.ExitCode | Should -Be $ExitCode
+            $demo.Resumed.Events.Count | Should -Be ([int]($Scenario -eq 'ChangedBytes'))
+            if ($Scenario -eq 'ChangedBytes') {
+                $demo.Resumed.Events[0].Decision | Should -Be insufficient-evidence
+                $demo.Resumed.Events[0].Reason | Should -Match 'Retained worker contents changed'
+                $demo.Resumed.Events[0].Executed | Should -BeFalse
+            }
+            $demo.AppReady | Should -Be $AppReady
+            $demo.RecordsBefore | Should -Be $demo.RecordsBeforeResume
+            $demo.RecordsAfter | Should -Be $demo.RecordsBefore
+            $demo.FinishEffects | Should -Be 0
+            $demo.StepOpen | Should -BeTrue
+            $demo.Resumed.Ready | Should -Be @('independent')
+        }
     }
 }

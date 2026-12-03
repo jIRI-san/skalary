@@ -83,13 +83,16 @@ if ($null -ne $Journal) {
 $gate = New-CiIntentGate -RevisionSet $RevisionSet -SliceId $SliceId -WorkRoot $WorkRoot `
     -ExpectedStartCommit $ExpectedStartCommit -NextProof $NextProof -Checkpoint $checkpoint
 $state = @{ Index = 0; Correcting = $false; CorrectionUsed = $false; Trigger = 'start'
-    Tools = 0; Head = $ExpectedStartCommit; CommandDigest = $commandDigest }
+    Tools = 0; Head = $ExpectedStartCommit; SourceDigest = $gate.CurrentSourceDigest; CommandDigest = $commandDigest }
 if ($null -ne $checkpoint) {
     foreach ($property in $checkpoint.Runner.PSObject.Properties) { $state[$property.Name] = $property.Value }
     $head = @(& git -C $WorkRoot rev-parse HEAD)
     if ($LASTEXITCODE -ne 0) { throw 'Recovered runner source cannot be identified.' }
     if ($checkpoint.Phase -ceq 'started' -or $state.Head -cne $head[0]) {
         Stop-RunnerRecovery 'An interrupted action has an unknown effect or source moved; owner reconciliation is required.'
+    }
+    if ($state.SourceDigest -cne $gate.CurrentSourceDigest) {
+        Stop-RunnerRecovery 'Retained worker contents changed since acknowledgement; preserve them and reconcile without repeating effects.'
     }
 }
 
@@ -110,7 +113,29 @@ function Write-RunnerCheckpoint([string]$Phase, [string]$ActionId) {
     }
     # Freeze metadata before the mutable gate/cursor advances; command output is never journaled.
     $value = ConvertTo-Json -InputObject $value -Depth 40 -Compress | ConvertFrom-Json
-    $sequence = @(Read-CiCoordinationJournal -Journal $Journal).Count
+    $records = @(Read-CiCoordinationJournal -Journal $Journal)
+    if ($Phase -ceq 'decision' -and $gate.Paused) {
+        $previous = @($records | Select-Object -Skip 1 | Where-Object {
+            $_.SliceId -ceq $SliceId -and $_.Kind -ceq 'checkpoint'
+        } | Select-Object -Last 1)
+        if ($previous.Count -and $previous[0].IntentCheckpoint.Phase -ceq 'decision') {
+            $prior = $previous[0].IntentCheckpoint
+            $currentFacts = @($value.Gate | Select-Object * -ExcludeProperty LastDecision) +
+                @($value.Gate.LastDecision | Select-Object Actor, ActionId, Decision, ReopensDecision, MaterialChange)
+            $priorFacts = @($prior.Gate | Select-Object * -ExcludeProperty LastDecision) +
+                @($prior.Gate.LastDecision | Select-Object Actor, ActionId, Decision, ReopensDecision, MaterialChange)
+            $currentRunner = $value.Runner | Select-Object CommandDigest, Index, Correcting, CorrectionUsed,
+                Trigger, Tools, Head, SourceDigest
+            $priorRunner = $prior.Runner | Select-Object CommandDigest, Index, Correcting, CorrectionUsed,
+                Trigger, Tools, Head, SourceDigest
+            if ($prior.Gate.Paused -and
+                (ConvertTo-Json -InputObject $currentFacts -Depth 40 -Compress) -ceq
+                (ConvertTo-Json -InputObject $priorFacts -Depth 40 -Compress) -and
+                (ConvertTo-Json -InputObject $currentRunner -Compress) -ceq
+                (ConvertTo-Json -InputObject $priorRunner -Compress)) { return }
+        }
+    }
+    $sequence = $records.Count
     Add-CiJournalEvent -Journal $Journal -EventId "intent-$sequence" -Kind checkpoint -Outcome success `
         -SliceId $SliceId -Reason "Runner $Phase checkpoint; recorded claims are not approval." `
         -IntentCheckpoint $value | Out-Null
@@ -156,10 +181,18 @@ while ($state.Index -lt $Command.Count) {
                 $correcting = $state.Correcting
                 if ($correcting) { $state.Correcting = $false; $state.Trigger = 'correction-effect' }
                 else { $state.Index++ }
-                $head = @(& git -C $WorkRoot rev-parse HEAD)
-                if ($LASTEXITCODE -ne 0) { throw 'Runner source observation failed.' }
-                $committed = $head[0] -cne $state.Head
-                $state.Head = $head[0]
+                $head = if ($null -ne $Journal) {
+                    $retained = Get-CiIntentObservation -Gate $gate
+                    $state.SourceDigest = $retained.SourceDigest
+                    $retained.SourceCommit
+                }
+                else {
+                    $currentHead = @(& git -C $WorkRoot rev-parse HEAD)
+                    if ($LASTEXITCODE -ne 0) { throw 'Runner source observation failed.' }
+                    $currentHead[0]
+                }
+                $committed = $head -cne $state.Head
+                $state.Head = $head
                 if (-not $correcting) {
                     if ($committed) { $state.Trigger = 'first-commit' }
                     elseif ($state.Tools -ge 10) { $state.Trigger = 'ten-tool-completions' }
@@ -176,6 +209,7 @@ while ($state.Index -lt $Command.Count) {
     $result | Add-Member -NotePropertyName ObservedToolCompletions -NotePropertyValue $tools
     Write-Output $result
     if ($result.Decision -cne 'continue') {
+        $state.SourceDigest = $result.Observation.SourceDigest
         if ($result.Decision -ceq 'redirect' -and $Correction -and -not $state.CorrectionUsed) {
             $state.Correcting = $true; $state.CorrectionUsed = $true; $state.Trigger = 'bounded-correction'
             Write-RunnerCheckpoint decision $selected.Id

@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T20:28:47.7820642Z",
+  "generatedAt": "2026-12-03T20:50:20.9373276Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -456,7 +456,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "08b253910adac0774bbed372808c1f99256a8601671e4971e5cb29117eef9c44",
+          "sha256": "fe4a5ec021f0502b0f23d3b83565dc57763b1526706e61298bb500722717c3bb",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -486,12 +486,12 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "1ce101ea32038e217cdf2c1e6017c85e6246f5985f4ad89aded4064f4e53c2e8",
+          "sha256": "ba3082b9384271336b14303afc2d0e54f2c43273a4698ff4d79ddbb1328500c9",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
           "dest": "skills/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "6c7b0e5367ed51e7d00f82a62ef969fa47576d715ee5b5840602344355a6d5c4",
+          "sha256": "b17c068728498ff3a2444c1830d2148f2eb662e6b48d550261d2a1c956dd750a",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -511,7 +511,7 @@
         },
         {
           "dest": "skills/ci/scripts/Invoke-CiIntentRunner.ps1",
-          "sha256": "268ff8927454ea3edf4bea3a2bed22baa1558ef11e9a018f7b721d6a154bb780",
+          "sha256": "765c6b8ed2e40c9b0e235fef635629fda7cb8b0ec7c4523026eaa6d455e6cb50",
           "src": "skills/ci/scripts/Invoke-CiIntentRunner.ps1"
         },
         {
@@ -553,7 +553,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.179"
+      "version": "1.0.180"
     },
     {
       "author": "jIRI-san",
@@ -897,12 +897,12 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1",
-          "sha256": "1ce101ea32038e217cdf2c1e6017c85e6246f5985f4ad89aded4064f4e53c2e8",
+          "sha256": "ba3082b9384271336b14303afc2d0e54f2c43273a4698ff4d79ddbb1328500c9",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "6c7b0e5367ed51e7d00f82a62ef969fa47576d715ee5b5840602344355a6d5c4",
+          "sha256": "b17c068728498ff3a2444c1830d2148f2eb662e6b48d550261d2a1c956dd750a",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -1029,7 +1029,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.31"
+      "version": "0.1.32"
     },
     {
       "author": "jIRI-san",

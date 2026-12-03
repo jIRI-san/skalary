@@ -481,11 +481,12 @@ function New-CiIntentGate {
         Context = [pscustomobject]@{ Agreement = $agreement; CriteriaCommit = $RevisionSet.CriteriaCommit
             AssignedSource = $ExpectedStartCommit; OutcomeSequence = @($metadata.Steps)
             Assignment = @($metadata.Steps | Where-Object Id -CEQ $slice[0].StepId)[0]; Accepted = $accepted }
-        LastObservation = $null; LastDecision = $null
+        LastObservation = $null; LastDecision = $null; CurrentSourceDigest = ''
         BestRemaining = $null; ProofPassed = $false; Unchanged = 0; Redirected = $false
         CorrectionPending = $false; CorrectionRan = $false; Paused = $false
     }
     $gate.LastObservation = Get-CiIntentObservation -Gate $gate
+    $gate.CurrentSourceDigest = $gate.LastObservation.SourceDigest
     if ($null -ne $Checkpoint) {
         foreach ($property in $Checkpoint.Gate.PSObject.Properties) {
             $gate.($property.Name) = $property.Value
@@ -617,4 +618,4 @@ function Invoke-CiControlledBatch {
 }
 
 Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
-    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch
+    Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation

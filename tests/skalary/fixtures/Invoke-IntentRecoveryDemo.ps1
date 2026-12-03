@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidateSet('Redirect', 'Pause', 'Uncertain', 'MovedSource')][string]$Scenario = 'Redirect',
+    [ValidateSet('Redirect', 'Pause', 'Uncertain', 'MovedSource', 'Retained', 'ChangedBytes')][string]$Scenario = 'Redirect',
     [string]$OwnerRoot,
     [string]$WorkRoot,
     [string]$StartCommit,
@@ -31,6 +31,7 @@ if ($OwnerRoot) {
         $next
     )
     if ($Scenario -eq 'Uncertain') { $commands = @(Action uncertain-effect interrupted-effect) }
+    if ($Scenario -in @('Retained', 'ChangedBytes')) { $commands = @(Action prepare-proof prepare-proof) }
     $correction = Action bounded-correction $(if ($Scenario -eq 'Pause') { 'bookkeeping' } else { 'prepare-proof' })
     $observations = @{ Count = 0 }
     $assessmentCalls = [Collections.Generic.List[object]]::new()
@@ -133,14 +134,22 @@ try {
         }
         finally { $process.Dispose() }
     }
+    $originalApp = Get-Content -LiteralPath (Join-Path $fixture.Worker 'app.ps1') -Raw
     $first = Visit -First
+    $firstHead = Invoke-IntentFixtureGit $fixture.Worker @('rev-parse', 'HEAD')
+    $firstReady = (& (Join-Path $fixture.Worker 'app.ps1')).Ready
     Commit-Journal | Out-Null
+    $recordsBeforeResume = @(Read-CiCoordinationJournal $journal).Count
+    if ($Scenario -eq 'ChangedBytes') {
+        Set-Content -LiteralPath (Join-Path $fixture.Worker 'app.ps1') -Value $originalApp -NoNewline
+    }
     if ($Scenario -eq 'MovedSource') {
         Set-Content -LiteralPath (Join-Path $fixture.Root 'app.ps1') '[pscustomobject]@{ Ready = $true; Value = 999 }'
         Invoke-IntentFixtureGit $fixture.Root @('add', '--', 'app.ps1') | Out-Null
         Invoke-IntentFixtureGit $fixture.Root @('commit', '-qm', 'Unaccepted integration source change') | Out-Null
     }
     $resumed = Visit
+    $resumedHead = Invoke-IntentFixtureGit $fixture.Worker @('rev-parse', 'HEAD')
     $records = @(Read-CiCoordinationJournal $journal)
     $checkpoints = @($records | Select-Object -Skip 1 | Where-Object Kind -CEQ checkpoint)
     $last = $checkpoints[-1]
@@ -176,6 +185,8 @@ try {
         ExpectedAcceptedSource = $accepted; AssignedSource = $start
         Checkpoints = $checkpoints.IntentCheckpoint; RedeliverySequence = $redelivered.Sequence
         OriginalSequence = $last.Sequence; RecordsBefore = $records.Count; RecordsAfter = $countAfter
+        RecordsBeforeResume = $recordsBeforeResume; SameWorkerHead = $firstHead -ceq $resumedHead
+        FirstReady = $firstReady; AppReady = $actual.Ready
         ConflictRefused = $conflictRefused; Answer = $actual.Value
         UnknownFieldRefused = $unknownFieldRefused
         BookkeepingEffects = @($lines | Where-Object { $_ -eq 'bookkeeping only' }).Count

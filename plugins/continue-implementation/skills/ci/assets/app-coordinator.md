@@ -89,7 +89,11 @@ For explicitly persisted local batches, pass the existing coordinator-owned `-Jo
 the runner. Reopen it with current identity and `Resume-CiCoordinationJournal` after interruption or
 compaction. The runner reloads actual accepted revisions, agreement, observation/decision and command
 cursor; completed commands are not repeated. The owner journals before/after commands, without
-command text/output. Commit only journal metadata between visits, leaving dirty product work in its
+command text/output. The cursor also binds the acknowledged post-command source fingerprint,
+separate from the pre-command proof observation. Compare retained contents even when worker HEAD
+is unchanged and the recipe has no remaining commands; drift returns `42`, not success or a rerun.
+Replaying the same pause without new source/proof/assessment facts adds no checkpoint.
+Commit only journal metadata between visits, leaving dirty product work in its
 distinct worker checkout. Other integration changes or changed command/proof/source binding stop
 for reconciliation. A started command without acknowledgement has unknown effects: preserve it,
 return `42`, never run it again by assumption. Retain the single correction allowance and pending
