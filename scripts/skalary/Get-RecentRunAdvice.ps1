@@ -152,7 +152,7 @@ try {
                 $header = $records[0]
                 if (@($header.PSObject.Properties.Name | Where-Object {
                     $_ -cnotin @('Schema', 'RunId', 'WriterId', 'PlanId', 'CriteriaCommit', 'Marker',
-                        'Identity', 'Owner', 'Repositories', 'Slices', 'Verification', 'Feedback')
+                        'Identity', 'Owner', 'Repositories', 'Slices', 'Verification', 'Feedback', 'IssueAdmission')
                 }).Count -or $header.RunId -cne $runId -or $header.PlanId -cnotmatch '^[0-9a-f]{6}$' -or
                     $header.CriteriaCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
                     $header.Marker -cnotmatch '^sha256:[0-9a-f]{64}$') {

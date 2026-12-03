@@ -4,6 +4,20 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'CoordinationJournal.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -DisableNameChecking
+Import-Module (Join-Path $PSScriptRoot 'CiCoordination.psm1') -DisableNameChecking
+
+function ConvertTo-CiIssueAgreement {
+    param([hashtable]$Agreement)
+    $fields = @('Decision', 'Finish', 'Delegated', 'HumanOnly')
+    if (@($Agreement.Keys | Where-Object { $_ -cnotin $fields }).Count -or
+        @($fields | Where-Object { -not $Agreement.ContainsKey($_) }).Count) {
+        throw 'Unattended agreement must declare exactly Decision, Finish, Delegated and HumanOnly.'
+    }
+    [pscustomobject][ordered]@{
+        Decision = $Agreement.Decision; Finish = $Agreement.Finish
+        Delegated = @($Agreement.Delegated); HumanOnly = @($Agreement.HumanOnly)
+    }
+}
 
 function Read-CiIssueGit {
     param([string]$Root, [string[]]$Argument)
@@ -13,7 +27,7 @@ function Read-CiIssueGit {
 }
 
 function Assert-CiIssueSource {
-    param($RevisionSet, $Admission)
+    param($RevisionSet, $Admission, [switch]$Handback)
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $RevisionSet.PlanId
     if ($baseline.BaselineCommit -cne $RevisionSet.CriteriaCommit -or $baseline.Marker -cne $RevisionSet.Marker) {
@@ -27,10 +41,10 @@ function Assert-CiIssueSource {
     Read-CiIssueGit $owner.Root @('merge-base', '--is-ancestor', $baseline.BaselineCommit, $Admission.PlanCommit) | Out-Null
     Read-CiIssueGit $owner.Root @('merge-base', '--is-ancestor', $Admission.PlanCommit, 'HEAD') | Out-Null
     $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
-    if ($plan.IsArchived) { throw 'An archived issue plan cannot start another run.' }
+    if ($plan.IsArchived -and -not $Handback) { throw 'An archived issue plan cannot start another run.' }
     $relative = [IO.Path]::GetRelativePath($owner.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
-    if ($Admission.PlanPath -cne $relative) { throw 'Issue permalink names a different plan path.' }
-    $content = Read-CiIssueGit $owner.Root @('show', "$($Admission.PlanCommit):$relative")
+    if (-not $plan.IsArchived -and $Admission.PlanPath -cne $relative) { throw 'Issue permalink names a different plan path.' }
+    $content = Read-CiIssueGit $owner.Root @('show', "$($Admission.PlanCommit):$($Admission.PlanPath)")
     $markers = Get-PlanHeaderMarkers -Content $content
     if ($markers.PlanningConfirmed -cne $baseline.Marker -or $markers.PlanId -cne $baseline.PlanId) {
         throw 'Issue permalink is stale or does not name this confirmed plan.'
@@ -38,13 +52,22 @@ function Assert-CiIssueSource {
     foreach ($kind in @('Intent', 'Requirements', 'Risks', 'Decisions')) {
         $path = Resolve-PlanAssetPath -PlanDir $plan.Path -Kind $kind
         $asset = [IO.Path]::GetRelativePath($owner.Root, $path).Replace('\', '/')
-        $linked = Read-CiIssueGit $owner.Root @('rev-parse', "$($Admission.PlanCommit):$asset")
+        $insidePlan = [IO.Path]::GetRelativePath($plan.Path, $path).Replace('\', '/')
+        $originalAsset = $Admission.PlanPath.Substring(0, $Admission.PlanPath.LastIndexOf('/')) + "/$insidePlan"
+        $linked = Read-CiIssueGit $owner.Root @('rev-parse', "$($Admission.PlanCommit):$originalAsset")
         $current = Read-CiIssueGit $owner.Root @('hash-object', '--', $asset)
         if ($linked -cne $current) { throw 'Issue permalink has different confirmed criteria.' }
     }
     $decisions = Get-Content -LiteralPath (Resolve-PlanAssetPath -PlanDir $plan.Path -Kind Decisions) -Raw
     if ($decisions -cnotmatch ('(?<![A-Za-z0-9-])' + [regex]::Escape($Admission.Agreement.Decision) + '(?![A-Za-z0-9-])')) {
         throw 'Unattended agreement must cite a protected planning decision.'
+    }
+    $blocks = @([regex]::Matches($decisions, '(?ms)^```unattended-agreement[ \t]*\r?\n(?<json>.*?)^```[ \t]*\r?$'))
+    if ($blocks.Count -ne 1) { throw 'Issue plans require one protected unattended-agreement JSON block in decisions.md.' }
+    $confirmed = ConvertTo-CiIssueAgreement ($blocks[0].Groups['json'].Value | ConvertFrom-Json -AsHashtable)
+    if (($confirmed | ConvertTo-Json -Depth 6 -Compress) -cne
+        ($Admission.Agreement | ConvertTo-Json -Depth 6 -Compress)) {
+        throw 'Unattended finish or boundaries differ from the protected planning agreement.'
     }
 }
 
@@ -68,6 +91,7 @@ function Open-CiIssueRun {
         throw 'Selected issue belongs to a different repository.'
     }
     $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
+    if ($plan.IsArchived) { throw 'An archived issue plan cannot start another run, including implementation resume.' }
     $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $owner.Root
     if ($Resume) {
@@ -84,10 +108,7 @@ function Open-CiIssueRun {
         if ($admission.IssueUrl -cne $SelectedIssue -or $admission.Repository -cne $Repository -or
             $admission.PlanCommit -cne $PlanCommit -or
             ($admission.Agreement | ConvertTo-Json -Depth 6 -Compress) -cne
-            ([pscustomobject][ordered]@{
-                Decision = $Agreement.Decision; Finish = $Agreement.Finish
-                Delegated = @($Agreement.Delegated); HumanOnly = @($Agreement.HumanOnly)
-            } | ConvertTo-Json -Depth 6 -Compress)) {
+            ((ConvertTo-CiIssueAgreement $Agreement) | ConvertTo-Json -Depth 6 -Compress)) {
             throw 'Resume cannot replace the original issue, plan or unattended agreement.'
         }
     }
@@ -110,13 +131,15 @@ function Open-CiIssueRun {
         }
         $admission = [pscustomobject][ordered]@{
             IssueUrl = $SelectedIssue; Repository = $Repository; PlanCommit = $PlanCommit; PlanPath = $Matches.path
-            Agreement = [pscustomobject][ordered]@{
-                Decision = $Agreement.Decision; Finish = $Agreement.Finish
-                Delegated = @($Agreement.Delegated); HumanOnly = @($Agreement.HumanOnly)
-            }
+            Agreement = ConvertTo-CiIssueAgreement $Agreement
         }
     }
     Assert-CiIssueSource $RevisionSet $admission
+    if (-not $Resume -and ($owner.Base -cne $PlanCommit -or
+        (Read-CiIssueGit $owner.Root @('rev-parse', 'HEAD')) -cne $PlanCommit -or
+        (Read-CiIssueGit $owner.Root @('status', '--porcelain', '--untracked-files=all')))) {
+        throw 'Fresh issue admission requires the clean exact plan permalink commit as its authorized start.'
+    }
     $state = (& (Join-Path $PSScriptRoot 'Get-PlanState.ps1') -Reference $RevisionSet.PlanId -RepoRoot $owner.Root -Json) | ConvertFrom-Json
     if (-not $state.PlanningContext.CanProceed) { throw 'Issue plan is not currently confirmed for ordinary CI admission.' }
     if (-not $state.Admission.CanProceed -and -not ($Resume -and $state.Progress.IsComplete)) {
@@ -162,15 +185,69 @@ function Add-CiIssueDecision {
 }
 
 function Get-CiIssueHandback {
-    [CmdletBinding()]
-    param([Parameter(Mandatory)]$Run)
-    Assert-CiIssueSource $Run.Journal.RevisionSet $Run.Admission
-    $records = @(Read-CiCoordinationJournal $Run.Journal | Select-Object -Skip 1)
-    $owner = @($Run.Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Run.Journal.RevisionSet.Owner)[0]
-    $accepted = @($Run.Journal.RevisionSet.Accepted | ForEach-Object SliceId)
+    [CmdletBinding(DefaultParameterSetName = 'Run')]
+    param(
+        [Parameter(Mandatory, Position = 0, ParameterSetName = 'Run')]$Run,
+        [Parameter(Mandatory, ParameterSetName = 'Recorded')][string]$OwnerRoot,
+        [Parameter(Mandatory, ParameterSetName = 'Recorded')][string]$PlanReference,
+        [Parameter(Mandatory, ParameterSetName = 'Recorded')]
+        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
+        [hashtable]$RepositoryRoot
+    )
+    if ($PSCmdlet.ParameterSetName -ceq 'Run') {
+        $owner = @($Run.Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Run.Journal.Header.Owner)[0]
+        $OwnerRoot = $owner.Root; $PlanReference = $Run.Journal.Header.PlanId; $RunId = $Run.Journal.Header.RunId
+        $RepositoryRoot = @{}
+        foreach ($repo in $Run.Journal.RevisionSet.Repositories) { $RepositoryRoot[$repo.Id] = $repo.Root }
+    }
+    $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
+    $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
+    $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
+    $stream = Open-ConfinedPlanFile -Context $context -Path $path
+    try {
+        if ($stream.Length -gt 8MB) { throw 'Journal transport must be bounded metadata.' }
+        $buffer = [IO.MemoryStream]::new()
+        try { $stream.CopyTo($buffer); $all = @(Read-CiJournalTransport -Content $buffer.ToArray()) }
+        finally { $buffer.Dispose() }
+    } finally { $stream.Dispose() }
+    $header = $all[0]
+    if ($header.PlanId -cne $plan.Id -or $header.RunId -cne $RunId -or
+        $header.PSObject.Properties.Name -cnotcontains 'IssueAdmission' -or
+        ($PSCmdlet.ParameterSetName -ceq 'Run' -and
+            ($header | ConvertTo-Json -Depth 40 -Compress) -cne ($Run.Journal.Header | ConvertTo-Json -Depth 40 -Compress))) {
+        throw 'Read-only issue handback identity differs from the recorded run.'
+    }
+    if ($null -eq $RepositoryRoot -and $header.Repositories.Count -eq 1) {
+        $RepositoryRoot = @{ $header.Owner = $OwnerRoot }
+    }
+    if ($null -eq $RepositoryRoot -or $RepositoryRoot.Count -ne $header.Repositories.Count -or
+        @($RepositoryRoot.Keys | Where-Object { $_ -cnotin $header.Repositories.Id }).Count -or
+        (Resolve-Path -LiteralPath $RepositoryRoot[$header.Owner]).Path -ne (Resolve-Path -LiteralPath $OwnerRoot).Path) {
+        throw 'Read-only handback requires the exact recorded repository roots and owner.'
+    }
+    $repositories = @($header.Repositories | ForEach-Object {
+        @{ Id = $_.Id; Root = $RepositoryRoot[$_.Id]; Branch = $_.Branch; Base = $_.Base }
+    })
+    $slices = @($header.Slices | ForEach-Object {
+        @{ Id = $_.Id; StepId = $_.StepId; Repo = $_.Repo; Dependencies = @($_.Dependencies)
+            WritePath = @($_.WritePath); InterfaceOwner = $_.InterfaceOwner; Verification = @($_.Verification) }
+    })
+    $live = $PSCmdlet.ParameterSetName -ceq 'Run' -and -not $plan.IsArchived
+    $set = if ($live) { $Run.Journal.RevisionSet } else {
+        New-CiRevisionSet -Owner $header.Owner -PlanReference $header.PlanId -Repository $repositories `
+            -Slice $slices -Verification $header.Verification -Resume
+    }
+    if ($set.CriteriaCommit -cne $header.CriteriaCommit -or $set.Marker -cne $header.Marker) {
+        throw 'Recorded issue handback criteria changed.'
+    }
+    Assert-CiIssueSource $set $header.IssueAdmission -Handback
+    $journal = [pscustomobject]@{ Path = $path; Context = $context; Header = $header; RevisionSet = $set }
+    if (-not $live) { Restore-CiJournalAcceptance $journal -ReadOnly | Out-Null }
+    $records = @($all | Select-Object -Skip 1)
+    $accepted = @($set.Accepted | ForEach-Object SliceId)
     [pscustomobject]@{
-        RunId = $Run.Journal.Header.RunId; Admission = $Run.Admission
-        SourceCommit = Read-CiIssueGit $owner.Root @('rev-parse', 'HEAD')
+        RunId = $header.RunId; Admission = $header.IssueAdmission
+        SourceCommit = Read-CiIssueGit $OwnerRoot @('rev-parse', 'HEAD')
         Decisions = @($records | Where-Object { $_.PSObject.Properties.Name -contains 'UnattendedDecision' })
         Demonstrated = @($records | Where-Object { $_.Kind -cin @('verification', 'integrate') })
         Blockers = @($records | Where-Object {
@@ -178,10 +255,8 @@ function Get-CiIssueHandback {
             ($_.Outcome -cin @('failure', 'refused') -and (-not $_.SliceId -or $_.SliceId -cnotin $accepted))
         })
         Evidence = @($records | ForEach-Object References)
-        Accepted = @($Run.Journal.RevisionSet.Accepted)
-        RemainingSlices = @($Run.Journal.RevisionSet.Slices.Id | Where-Object {
-            $_ -cnotin @($Run.Journal.RevisionSet.Accepted | ForEach-Object SliceId)
-        })
+        Accepted = @($set.Accepted)
+        RemainingSlices = @($set.Slices.Id | Where-Object { $_ -cnotin $accepted })
         PublicationAuthorized = $false; RequiresCurrentEvidenceAndScopeReview = $true
     }
 }

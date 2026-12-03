@@ -38,8 +38,18 @@ unmerged PR), delegated reversible choices and human-only boundaries in a protec
 `assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
 unaffected independent work may continue. No routine prompts, ticket prose, details request or
 planning confirmation grants publication, merge, deploy, issue-close or human-step authority.
+For opt-in issue admission, include exactly one fenced `unattended-agreement` block containing JSON
+with `Decision`, `Finish`, `Delegated` and `HumanOnly` fields in that protected asset, for example:
+
+```unattended-agreement
+{"Decision":"DEC-2","Finish":"local-work","Delegated":["reversible implementation choices"],"HumanOnly":["merge","deploy","issue-close","human-steps","publication"]}
+```
+
+The admitted declaration must match the confirmed field values and ordered lists exactly; a decision
+ID or prose alone is not machine-verifiable agreement. Existing non-issue plans need no new block.
 After the confirmation commit exists, an explicitly selected GitHub issue may hold one immutable
-plan permalink. Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
+plan permalink. Fresh issue admission starts at that exact clean commit, not a later product revision.
+Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
 rationale, consequences, demonstrated results and blockers for the operator's return. Issue #40
 owns decision-details UX; this agreement neither implements it nor requires an unconfirmed version.
 

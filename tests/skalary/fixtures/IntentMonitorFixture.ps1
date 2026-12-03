@@ -7,7 +7,7 @@ function Invoke-IntentFixtureGit {
 }
 
 function New-IntentFixture {
-    param([string]$Root, [switch]$Recovery, [switch]$Unattended, [switch]$MissingDependency)
+    param([string]$Root, [switch]$Recovery, [switch]$Unattended, [switch]$MissingDependency, [switch]$SingleIssueStep)
     $repo = Join-Path $Root 'owner'
     $worker = Join-Path $Root 'worker'
     $plan = Join-Path $repo 'docs\implementation-plans\standalone-2026-12-03-abc123-intent'
@@ -65,7 +65,18 @@ No host test, live credential, publication, proxy service or paid reviewer.
     Set-Content -LiteralPath (Join-Path $assets 'decisions.md') '# Decisions', '', '- DEC-1: Trust the local worker; only host publishes.'
     if ($Unattended) {
         Add-Content -LiteralPath (Join-Path $assets 'decisions.md') '- DEC-2: Finish local work unattended. Delegate reversible implementation choices; no merge, deploy, issue close, human steps or publication. Preserve unaffected work on a material ambiguity.'
-        Add-Content -LiteralPath (Join-Path $plan 'plan.md') '- [ ] 1.4 Human acceptance @human `S`'
+        Add-Content -LiteralPath (Join-Path $assets 'decisions.md') @'
+
+```unattended-agreement
+{"Decision":"DEC-2","Finish":"local-work","Delegated":["reversible implementation choices"],"HumanOnly":["merge","deploy","issue-close","human-steps","publication"]}
+```
+'@
+        if ($SingleIssueStep) {
+            $planFile = Join-Path $plan 'plan.md'
+            Set-Content -LiteralPath $planFile ((Get-Content -LiteralPath $planFile -Raw) -replace
+                '(?ms)^- \[ \] 1\.1 .*', '- [ ] 1.3 Independent outcome `S`') -NoNewline
+        }
+        else { Add-Content -LiteralPath (Join-Path $plan 'plan.md') '- [ ] 1.4 Human acceptance @human `S`' }
         Add-Content -LiteralPath (Join-Path $assets 'intent.md') "`n## Success signals`n`nOne exact accepted result survives restart.`n`n## Definition of done`n`nExhaust admitted independent work; return the material blocker."
         Set-Content -LiteralPath (Join-Path $assets 'design.md') @'
 # Design
@@ -109,6 +120,7 @@ flowchart LR
         $slices += @{ Id = 'recovery'; StepId = '1.2'; Repo = 'local'; Dependencies = @('gate')
             WritePath = @('implementation.txt', 'app.ps1'); InterfaceOwner = 'local' }
     }
+    if ($SingleIssueStep) { $slices = @($slices | Where-Object Id -CEQ independent) }
     $set = New-CiRevisionSet -Owner local -PlanReference abc123 `
         -Repository @(@{ Id = 'local'; Root = $repo; Branch = 'main'; Base = $base }) `
         -Slice $slices -Verification 'local proof'

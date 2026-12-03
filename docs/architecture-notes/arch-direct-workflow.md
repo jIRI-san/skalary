@@ -30,9 +30,12 @@ globs:
   only after the Git baseline passes.
 - An explicitly selected GitHub issue supplies one immutable plan pointer, never mutable execution
   instructions. Admission matches repository/origin, plan, reachable source and confirmed Git criteria
-  before effects; explicit resume retains the original owner-journal binding without rereading the
+  before effects; fresh HEAD/base equal the clean permalink commit. Explicit resume retains the original owner-journal binding without rereading the
   issue. Protected planning decisions bound unattended finish/discretion/human gates; a pointer grants
-  no publication. Consequential choices and observed source/check/PR evidence return in one handback.
+  no publication. Opt-in protected agreement data binds actual finish and boundaries, not only a
+  decision name. Consequential choices and observed source/check/PR evidence return in one handback.
+  Committed archived runs remain readable with verified historical acceptance and original refs,
+  never executable; historical advice/handback confers no consent or current evidence.
   Material blockers withhold affected slices/dependents, not independent admitted work. The existing
   host alone publishes; no merge, deploy or auto-close. Local provider fixtures do not qualify a live
   adapter or #40's separate UX/pilot.

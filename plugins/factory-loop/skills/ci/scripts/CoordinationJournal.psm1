@@ -451,8 +451,8 @@ function Open-CiCoordinationJournal {
 
 function Read-CiCoordinationJournal {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$Journal)
-    $stream = Open-CiJournalStream $Journal
+    param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
+    $stream = if ($ReadOnly) { Open-ConfinedPlanFile -Context $Journal.Context -Path $Journal.Path } else { Open-CiJournalStream $Journal }
     try {
         $records = @(Get-CiJournalRecords $stream)
         if ((ConvertTo-CiJournalJson $records[0]) -cne (ConvertTo-CiJournalJson $Journal.Header)) {
@@ -606,10 +606,10 @@ function Add-CiJournalIntegration {
 
 function Restore-CiJournalAcceptance {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$Journal)
+    param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
     $Journal.RevisionSet.RequiresJournalReconciliation = $true
     $Journal.RevisionSet.Accepted = @()
-    $records = @(Read-CiCoordinationJournal $Journal)
+    $records = @(Read-CiCoordinationJournal $Journal -ReadOnly:$ReadOnly)
     $active = @()
     foreach ($entry in @($records | Select-Object -Skip 1)) {
         if (-not $entry.SliceId) { continue }
@@ -642,6 +642,9 @@ function Restore-CiJournalAcceptance {
         $planPath = [IO.Path]::GetRelativePath(
             @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0].Root,
             (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+        if ($ReadOnly -and $plan.IsArchived -and $Journal.Header.PSObject.Properties.Name -contains 'IssueAdmission') {
+            $planPath = $Journal.Header.IssueAdmission.PlanPath
+        }
         if ($result.Repo -ceq $Journal.Header.Owner) {
             $oldText = @(& git -C $repo.Root show "$($result.StartCommit):$planPath")
             if ($LASTEXITCODE -ne 0) { throw 'Missing journal dispatch plan revision.' }

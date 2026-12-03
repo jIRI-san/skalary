@@ -45,23 +45,33 @@ Exhaustion returns an incomplete decision/blocker handoff.
 For one explicitly selected GitHub issue, put the plan's immutable Git permalink in the issue after
 the plan confirmation is committed. The admitted owner verifies the repository, plan and reachable
 commit against the checkout and confirmed Git criteria; missing, multiple, mutable or stale pointers
-start nothing. Issue prose cannot authorize implementation or publication. Planning agrees the finish,
+start nothing. Start fresh at that exact clean permalink commit, not a later product revision.
+Issue prose cannot authorize implementation or publication. Planning agrees the finish,
 delegated reversible choices and human-only boundaries; actual run/publication permission is separate.
+Opt-in issue plans confirm those exact values in one `unattended-agreement` JSON block in protected
+`assets/decisions.md` (see CIP); reusing a decision ID cannot change the agreed finish or boundaries.
 Issue-linked runs keep consequential assumptions, rationale, effects and blockers in the existing run
 journal rather than a second decisions log. Resume keeps the original binding, not later issue edits.
 The return handoff names the exact head, demonstrated results, observed PR/check refs (none if absent),
 revisable choices and remaining blockers. Independent admitted work can finish around a scoped blocker.
 The host remains the only publisher; no merge, deploy, issue close or human approval is delegated.
+After normal committed archival, read-only handback by owner root, plan ID and original run ID still
+returns the immutable binding and verified historical accepted results. A checked box alone is not
+accepted source. Archives cannot start or resume implementation; historical decisions remain evidence,
+not consent.
 
 Current qualification uses a local read-only provider fixture, not a live GitHub intake adapter:
 
 ```powershell
 tests\skalary\fixtures\Invoke-UnattendedIssueDemo.ps1
 tests\skalary\fixtures\Invoke-UnattendedIssueDemo.ps1 -Scenario Multiple
+tests\skalary\fixtures\Invoke-UnattendedBoundaryDemo.ps1 -Scenario Archive
 ```
 
 The first command completes an independent disposable CI slice and resumes it in another process
-without repeating work; the second refuses before effects. #40 owns its separate decision-details UX
+without repeating work; the second refuses before effects. The third implements and verifies a complete
+disposable plan, archives it through the ordinary helper, reads it in a fresh process and refuses execution.
+#40 owns its separate decision-details UX
 and live issue-to-PR pilot; neither is required or claimed here.
 
 Every all-closed unarchived standalone or epic-child plan gets one finalization worker. Native local

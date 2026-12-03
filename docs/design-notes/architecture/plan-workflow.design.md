@@ -117,11 +117,16 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 Selected-issue entry uses `CiIssue.psm1` `Open-CiIssueRun`: one explicit GitHub URL and host-supplied
 read-only provider, one immutable plan permalink, the checkout origin, reachable commit and exact
-Git criteria baseline. Wrong/missing/multiple/stale/unconfirmed/unrelated pointers refuse before
+Git criteria baseline. Fresh admission requires both clean HEAD and revision-set base to equal the
+permalink commit; verified same-run descendant progress remains resumable.
+Wrong/missing/multiple/stale/unconfirmed/unrelated pointers refuse before
 effects. The ticket body is never execution input. The result is ordinary CI plan state plus the
 existing owner journal; there is no second launcher, poller, credential flow or publisher.
 
 CIP confirms unattended finish, delegated choices and human-only boundaries in a protected `DEC-N`.
+Opt-in issue plans carry one fenced `unattended-agreement` JSON block in `assets/decisions.md`
+(`Decision`, `Finish`, `Delegated`, `HumanOnly`); admission compares all values and ordered lists,
+not prose classification or decision ID alone. Non-issue confirmed plans are unchanged.
 The coordinator explicitly binds that declaration at issue admission; planning and issue text confer
 no run/publication grant. The journal's optional `IssueAdmission` retains the binding. Explicit resume
 rereads Git and that original record, never the later ticket body, and restores accepted slices
@@ -130,6 +135,11 @@ and consequence. `needs-human` blocks the affected slice/dependents only. Handba
 actual demonstrations/acceptance, observed PR/check refs, decisions and unresolved blockers; journal
 claims are not current green checks or approval. No merge/deploy/auto-close. Local disposable fixture
 qualification is separate from a live provider and #40's independently confirmed UX/pilot.
+Read-only handback also resolves a committed archived run by owner root, plan and run ID. It keeps
+original permalink paths for historical source/checklist verification and current confined paths for
+reads; normal accepted-source reconstruction rejects completed checklists without accepted refs.
+It never reopens execution or writes the archived journal. The recent-run advice reader accepts the
+validated optional admission header and exposes typed decisions only as untrusted historical evidence.
 
 Before mutation `/ci` and every autopilot mode run `Test-PlanCriteriaBaseline`, locating the unique
 confirmation commit and comparing both index and worktree immutable criteria through Git clean filters.
