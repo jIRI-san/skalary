@@ -36,7 +36,7 @@ Describe 'planning direct structural evals' {
             }).Count | Should -Be 2
     }
 
-    It 'eval:PlanningReview.CIP runs the mandatory two-pass review before confirmation' {
+    It 'eval:PlanningReview.CIP requires design review and evaluates only a nonempty finding set' {
         $script:cip | Should -Match '(?s)complete draft.*?pre-confirmation-review'
         $script:cip | Should -Match '(?s)secondary-model-high`/high.*?primary-model-high`/high'
         $script:cip | Should -Match 'one operator choice'
@@ -44,8 +44,10 @@ Describe 'planning direct structural evals' {
         $script:cip | Should -Match '(?s)selected edits.*?planning-confirmed'
 
         foreach ($token in @(
-                'exactly these two calls in this order',
-                'If either pass fails, is interrupted',
+                'Explicitly no findings:** skip the applicability pass and the edit-selection question',
+                'One or more findings:** dispatch the applicability evaluator once with every finding',
+                'Missing or ambiguous result:** stop visibly',
+                'If either required call fails, is interrupted',
                 'or is incomplete',
                 'all evidence-backed design findings',
                 'fix`, `simplify`, `defer`, or `ignore',

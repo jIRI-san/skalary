@@ -29,8 +29,10 @@ steps; see [workshop.design.md](workshop.design.md).
 
 `/cep` keeps epics as indexes of sibling plans. `/cip` confirms intent, requirements, risks, and
 decisions before writing `planning-confirmed`. After the complete draft, it performs one mandatory
-`secondary-model-high`/high read-only design review and one `primary-model-high`/high applicability pass
-before the operator's single selected-edit choice and final confirmation. Epic children add bounded
+`secondary-model-high`/high read-only design review. Only findings need a `primary-model-high`/high
+applicability pass and one selected-edit choice. An explicit no-findings result from a complete review
+skips both; outstanding decisions and final confirmation still belong to the operator. A missing,
+ambiguous, failed, interrupted, or incomplete result stops planning. Epic children add bounded
 coherency to the same reviewer call: epic intent and only targeted sibling intent, interfaces,
 dependencies, decisions, and relevant current completed implementation. Every finding remains visible;
 recommendations are `fix`, `simplify`, `defer`, or `ignore`. The pass is conversational advice only: no

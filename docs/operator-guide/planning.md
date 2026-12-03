@@ -19,11 +19,13 @@ sequenceDiagram
     Operator->>CIP: Plan reference
     CIP->>Operator: Confirm current intent and language meanings
     CIP->>Reviewer: One read-only design review
-    Reviewer-->>CIP: All evidence-backed findings
-    CIP->>Evaluator: Evaluate every finding in project context
-    Evaluator-->>CIP: fix/simplify/defer/ignore recommendations
-    CIP->>Operator: One consolidated selected-edit choice
-    Operator-->>CIP: Selected edits
+    Reviewer-->>CIP: All findings or explicitly none after complete review
+    opt Review has findings
+        CIP->>Evaluator: Evaluate every finding in project context
+        Evaluator-->>CIP: fix/simplify/defer/ignore recommendations
+        CIP->>Operator: One consolidated selected-edit choice
+        Operator-->>CIP: Selected edits
+    end
     CIP->>Operator: Confirm intent, requirements, risks, decisions together
     Operator-->>CIP: Confirm
     CIP->>Git: Write planning-confirmed marker and commit
@@ -54,7 +56,7 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 | Domain | Important entities, terms, relationships, and ownership | `assets/domain.md` |
 | Design | Boundaries, data/control flow, alternatives, tradeoffs | `assets/design.md` and decisions |
 | Criteria | Requirements, risks, decisions, and typed acceptance evidence | Implementation-ready draft |
-| Pre-confirmation review | Complete draft; design findings and applicability recommendations | One selected-edit choice; no rerun |
+| Pre-confirmation review | Findings and recommendations, if any | One selected-edit choice for findings; none for an explicit no-findings result |
 | Final | Current intent, requirements, risks, and decisions together after selected edits | `planning-confirmed` marker |
 
 If a correction changes confirmed criteria, reopen the affected confirmation in `/cip`; do not weaken
@@ -156,12 +158,14 @@ stage/confirmation markers, and vertical checklist. Evidence markers are exactly
 Standalone DR is not a fixed review panel: select it only when a concrete unresolved design risk would make
 the plan unsafe or not implementation-ready. Its report is advisory; planning owns correction.
 
-Every complete `/cip` draft instead runs one planning-owned read-only `secondary-model-high`/high design
-review followed by one `primary-model-high`/high applicability pass before final confirmation. Epic children
+Every complete `/cip` draft instead gets one planning-owned read-only `secondary-model-high`/high design
+review. If it explicitly reports no findings, skip the second pass and edit selection. Any open decision
+still goes to the operator before final confirmation. If it reports findings, one `primary-model-high`/high
+applicability pass evaluates them all. Epic children
 use the same review call with epic intent and targeted sibling intent, interfaces, dependencies, decisions,
 and relevant current completed implementation; it does not read every sibling or mutate the epic. The
 operator sees every finding with a `fix`, `simplify`, `defer`, or `ignore` recommendation in one choice.
-Only selected edits change the current plan. A failed or incomplete call stops planning visibly; no retry,
+Only selected edits change the current plan. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly; no retry,
 clean requirement, review state, or post-edit rerun is added.
 
 The final confirmation marker is the Git checkpoint. Execution later locates the unique commit that

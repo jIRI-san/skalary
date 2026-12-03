@@ -60,12 +60,14 @@ If the requested model is unavailable, stop visibly; never retry it through anot
 Independent review means a fresh context, not model diversity.
 
 After the complete draft and before final confirmation, run the mandatory planning-owned protocol in
-[`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). It is exactly one
-`secondary-model-high`/high read-only design pass followed by one `primary-model-high`/high applicability
-pass. Present every finding and recommendation in one operator choice, edit only selected current-plan
-changes, and never rerun the protocol. If either pass fails or is incomplete, stop visibly.
+[`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). Always run one
+`secondary-model-high`/high read-only design pass. If the completed review explicitly reports no
+findings, skip applicability and the edit-selection question; carry open decisions into normal operator
+confirmation. If there are findings, run one `primary-model-high`/high applicability pass. Present
+every finding and recommendation in one operator choice, edit only selected changes, and never rerun
+the protocol. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly.
 
-After the selected edits, confirm the current intent, requirements, risks, and decisions together. Persist
+After any selected edits, confirm the current intent, requirements, risks, and decisions together. Persist
 the existing planning-confirmed marker only after that confirmation. Show changed caller-visible
 promises and their criterion references in this same final confirmation, not a second approval gate.
 A later material deviation reopens only the affected promise/criteria through scoped `/cip`

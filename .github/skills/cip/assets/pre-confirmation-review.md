@@ -9,11 +9,21 @@ new validation requirement. Do not invoke it after `planning-confirmed`.
 | Pass | Alias | Reasoning effort | Responsibility |
 |---|---|---:|---|
 | Read-only reviewer | `secondary-model-high` | high | Report every evidence-backed design finding |
-| Applicability evaluator | `primary-model-high` | high | Evaluate every finding and recommend the smallest useful action |
+| Applicability evaluator | `primary-model-high` | high | When the review has findings, evaluate each and recommend the smallest useful action |
 
-Dispatch exactly these two calls in this order. Do not add a Judge, panel, corroboration pass, retry,
-replacement fleet, or post-edit rerun. If either pass fails, is interrupted, or is incomplete, state the
-named failure and stop without fabricating a result or continuing to confirmation.
+Always dispatch the design reviewer once. Ask for every finding across the applicable scope, or
+an explicit statement that the completed review found none. Route its result as follows:
+
+- **Explicitly no findings:** skip the applicability pass and the edit-selection question. Surface any
+  outstanding operator decisions before final confirmation; a review cannot decide or approve them.
+- **One or more findings:** dispatch the applicability evaluator once with every finding, then present
+  the consolidated choice below. This includes intent drift or epic-coherency findings even when there
+  are no technical findings.
+- **Missing or ambiguous result:** stop visibly. Silence, a partial review, or a contradictory summary
+  is not an explicit no-findings result.
+
+If either required call fails, is interrupted, or is incomplete, state the failure and stop before
+confirmation. Do not add a Judge, panel, corroboration pass, retry, replacement fleet, or post-edit rerun.
 
 Both aliases currently bind GPT-6.1 Sol. Separate contexts provide independent evidence, not model
 diversity; model unavailability stops the protocol rather than retrying through another alias.

@@ -91,7 +91,7 @@ Generated from `registry.json` by `scripts/skalary/Build-Registry.ps1`.
 | `autopilot` | 1.3.63 | partial | code-review, create-implementation-plan | 45 | Self-contained direct-workflow autonomous plan executor. |
 | `code-review` | 1.0.93 | stable | — | 9 | Risk-selected code review with direct advisory Markdown. |
 | `continue-implementation` | 1.0.171 | stable | autopilot, code-review, create-implementation-plan | 18 | Direct plan implementation workflow with Git criteria protection. |
-| `create-implementation-plan` | 1.0.123 | stable | design-review | 28 | Direct implementation and epic plan creation. |
+| `create-implementation-plan` | 1.0.124 | stable | design-review | 28 | Direct implementation and epic plan creation. |
 | `design-notes` | 1.1.6 | stable | — | 7 | Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it. |
 | `design-review` | 1.0.96 | stable | — | 8 | Risk-selected design review with direct advisory Markdown. |
 | `factory-loop` | 0.1.24 | partial | autopilot | 23 | Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates. |

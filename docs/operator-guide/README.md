@@ -59,7 +59,7 @@ The plan layout and marker grammar are defined by
 | Workshop selection and handoff | Operator inspects comparable runnable slices and selects a retained branch/worktree | No implicit winner, merge, cleanup, or CIP invocation | Correct/reapprove, select, or reject; request CIP with an explicit handoff |
 | Intent and epic cut | Operator confirms the current goal/cut | Planning remains open | Answer the focused question |
 | Language gate | Absolutes are confirmed invariants or conditional rules; fuzzy terms are observable | No draft | Clarify through `/cep` or `/cip` |
-| Pre-confirmation planning review | Both mandatory read-only design and applicability calls complete; operator selects edits | Visible incomplete stop; no `planning-confirmed` marker | Resolve the named failure, then resume `/cip` |
+| Pre-confirmation planning review | Design review explicitly finds nothing, or applicability evaluates every finding for operator selection | Missing, ambiguous or incomplete result stops planning; no `planning-confirmed` marker | Resolve the named failure, then resume `/cip` |
 | Final planning confirmation | Intent, requirements, risks, and decisions confirmed together after selected review edits | No `planning-confirmed` marker | Revise and reconfirm in `/cip` |
 | Plan validation/admission | Plan structure, dependency, and stage are valid | `refused` or `blocked` | Fix planning/dependency state |
 | Git criteria baseline | Unique marker-introducing commit; four criteria files match through Git clean filters and are committed | `refused`, operator action (`42` in autonomous mode) | Return to `/cip`; commit a new confirmation |

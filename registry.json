@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T12:39:22.6689347Z",
+  "generatedAt": "2026-12-03T16:48:15.5865497Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -632,7 +632,7 @@
         },
         {
           "dest": "skills/cip/SKILL.md",
-          "sha256": "137aaf7c41e808f6f5d81d8e790dfba40c212ccf9a409df1d7989ebc6ae7c3c5",
+          "sha256": "cfcffefebf04c2a77bddd04b89d32a943a3a7793bf5c43e3c40c93df3db109a7",
           "src": "skills/cip/SKILL.md"
         },
         {
@@ -652,7 +652,7 @@
         },
         {
           "dest": "skills/cip/assets/pre-confirmation-review.md",
-          "sha256": "aca088803b360264f4fd3f6ed3c963c1a435221d84271b544518452dabcff064",
+          "sha256": "d05a8cb6118409bf253d238b9b9d281fd965351ea65a84c1347d93aa7e716db0",
           "src": "skills/cip/assets/pre-confirmation-review.md"
         },
         {
@@ -724,7 +724,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.123"
+      "version": "1.0.124"
     },
     {
       "author": "jIRI-san",

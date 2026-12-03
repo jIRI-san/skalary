@@ -30,7 +30,7 @@ suite, and premium eval remain separate requests.
 |---|---|---|
 | Standalone `/cr` | `uncommitted`, `branch`, commit count/batch, or file/folder paths | Chat unless the operator explicitly requests saving |
 | Standalone `/dr` | Explicit plan, session plan, or chat design | Chat unless explicitly saved |
-| `/cip` pre-confirmation review | Complete draft; design plus bounded epic coherency for child plans | One read-only finding set, then planning-owned applicability and operator selection |
+| `/cip` pre-confirmation review | Complete draft; design plus bounded epic coherency for child plans | Applicability and operator edit selection only for reported findings |
 | Non-terminal plan review | One concrete changed-scope risk | `assets/reviews/phase-<N>.md` |
 | Terminal plan review | Whole completed plan, exactly once | `assets/reviews/final.md` |
 
@@ -61,8 +61,10 @@ one replacement after corrective source changes. The terminal phase skips post-p
 finalization runs one whole-plan event. Never rerun unchanged scope.
 
 The `/cip` pre-confirmation review is separate from implementation-time report cadence. It always runs once
-after the complete draft and before planning-confirmed: `secondary-model-high`/high reviews read-only, then
-`primary-model-high`/high evaluates every finding using project context and Simplicity First. For epic
+after the complete draft and before planning-confirmed: `secondary-model-high`/high reviews read-only.
+If the complete review explicitly reports no findings, skip applicability and edit selection, not final
+confirmation. Otherwise, a complete finding set goes to `primary-model-high`/high for evaluation using
+project context and Simplicity First. A missing or unclear result stops planning. For epic
 children, the reviewer uses only epic intent and targeted sibling intent, interfaces, dependencies,
 decisions, and relevant current delivered behavior. `/cip` shows all findings in one consolidated
 fix/simplify/defer/ignore choice and edits only selected current-plan changes. It creates no report,

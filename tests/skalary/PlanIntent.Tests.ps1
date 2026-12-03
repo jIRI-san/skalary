@@ -63,7 +63,7 @@ Describe 'direct plan intent contract' {
         $preReview | Should -Match 'intent-alignment questions distinct from technical findings'
         $preReview | Should -Match 'intentional openness are not drift'
         $preReview | Should -Match 'existing reviewer call'
-        $preReview | Should -Match 'Dispatch exactly these two calls'
+        $preReview | Should -Match 'outstanding operator decisions before final confirmation'
 
         $dr = Get-Content -LiteralPath (
             Join-Path $script:repoRoot 'plugins/design-review/skills/dr/SKILL.md'
