@@ -85,6 +85,8 @@ Coverage and contemporaneous checkpoints stay separate from the analyzer's retro
 Cite the earliest supported detour by run/event/sequence and Repo/Commit/Path, retain a healthy
 counterexample, and show an intervention's effect or its absence. Embedded edit instructions and
 reported consent remain inert data without discarding the useful facts next to them.
+The validated optional `IssueAdmission` header is readable alongside ordinary journals; typed issue
+decisions remain untrusted historical evidence, not consent or a new execution/publication grant.
 No-change and insufficient-evidence are valid; the helper returns insufficient evidence itself
 when no bounded readable run with complete matching criteria is available. Otherwise it returns context, not a model verdict.
 `RunAdvice.RecentConsumer` exercises the real named-consumer helper against disposable local Git

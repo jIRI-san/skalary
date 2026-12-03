@@ -124,6 +124,55 @@ function ConvertTo-CiJournalJson {
     ConvertTo-Json -InputObject $Value -Depth 40 -Compress
 }
 
+function Assert-CiIssueMetadata {
+    param($Admission, $Decision)
+    if ($null -ne $Admission) {
+        $fields = @('IssueUrl', 'Repository', 'PlanCommit', 'PlanPath', 'Agreement')
+        $agreementFields = @('Decision', 'Finish', 'Delegated', 'HumanOnly')
+        if (@($Admission.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
+            @($fields | Where-Object { $_ -cnotin $Admission.PSObject.Properties.Name }).Count -or
+            $Admission.Repository -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
+            $Admission.IssueUrl -cnotmatch ('^https://github\.com/' + [regex]::Escape($Admission.Repository) + '/issues/[1-9][0-9]*$') -or
+            $Admission.PlanCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            $Admission.PlanPath -cnotmatch '^docs/implementation-plans/[A-Za-z0-9_./-]+/plan\.md$' -or
+            $Admission.PlanPath.Split('/') -contains '..' -or
+            @($Admission.Agreement.PSObject.Properties.Name | Where-Object { $_ -cnotin $agreementFields }).Count -or
+            @($agreementFields | Where-Object { $_ -cnotin $Admission.Agreement.PSObject.Properties.Name }).Count -or
+            $Admission.Agreement.Decision -cnotmatch '^DEC-[1-9][0-9]*$' -or
+            $Admission.Agreement.Finish -cnotin @('local-work', 'unmerged-pr') -or
+            -not @($Admission.Agreement.Delegated).Count -or
+            @(@('merge', 'deploy', 'issue-close', 'human-steps') | Where-Object {
+                $_ -cnotin $Admission.Agreement.HumanOnly
+            }).Count) {
+            throw 'Issue admission requires an exact issue/plan and explicit bounded unattended agreement.'
+        }
+        $values = @($Admission.Agreement.Delegated) + @($Admission.Agreement.HumanOnly)
+        $metadata = $Admission
+    }
+    elseif ($null -ne $Decision) {
+        $fields = @('Criterion', 'Choice', 'Assumption', 'Rationale', 'Consequence', 'Disposition')
+        if (@($Decision.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
+            @($fields | Where-Object { $_ -cnotin $Decision.PSObject.Properties.Name }).Count -or
+            $Decision.Criterion -cnotmatch '^(?:REQ|DEC|RISK)-[1-9][0-9]*$' -or
+            $Decision.Disposition -cnotin @('delegated', 'needs-human')) {
+            throw 'Unattended decisions require a criterion, disposition and meaningful handback.'
+        }
+        $values = @($Decision.Choice, $Decision.Assumption, $Decision.Rationale, $Decision.Consequence)
+        $metadata = $Decision
+    }
+    else { throw 'Missing issue metadata.' }
+    foreach ($value in $values) {
+        if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value) -or
+            $value.Length -gt 240 -or $value -match '[\r\n`{}<>]') {
+            throw 'Unattended agreement and decisions must be bounded metadata, not source or logs.'
+        }
+    }
+    $json = ConvertTo-CiJournalJson $metadata
+    if ($json.Length -gt 8192 -or @(Find-HighConfidenceSecret $json).Count) {
+        throw 'Invalid or sensitive unattended metadata.'
+    }
+}
+
 function Assert-CiIntentCheckpoint {
     param($Checkpoint)
     $fields = @('StartCommit', 'IntegrationCommit', 'NextProof', 'Accepted', 'Gate', 'Runner', 'Phase', 'ActionId')
@@ -232,11 +281,14 @@ function Get-CiJournalRecords {
     if (-not $records.Count -or $records[0].Schema -cne 'skalary/coordination-journal@1') {
         throw 'Unknown coordination journal format.'
     }
+    if ($records[0].PSObject.Properties.Name -contains 'IssueAdmission') {
+        Assert-CiIssueMetadata -Admission $records[0].IssueAdmission
+    }
     $seen = @()
     for ($i = 1; $i -lt $records.Count; $i++) {
         $entry = $records[$i]
         $fields = @('RunId', 'WriterId', 'EventId', 'Kind', 'Outcome', 'SliceId', 'Reason',
-            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint')
+            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint', 'UnattendedDecision')
         if (@($entry.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
             $entry.EventId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
             $entry.Kind -cnotin @('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
@@ -258,18 +310,28 @@ function Get-CiJournalRecords {
             Assert-CiIntentCheckpoint $entry.IntentCheckpoint
         }
         elseif ($entry.Kind -ceq 'checkpoint') { throw 'Missing intent checkpoint metadata.' }
+        if ($entry.PSObject.Properties.Name -contains 'UnattendedDecision') {
+            if ($records[0].PSObject.Properties.Name -cnotcontains 'IssueAdmission' -or
+                $entry.Kind -cne 'decision' -or $entry.SliceId -cnotin $records[0].Slices.Id -or
+                $entry.Outcome -cne $(if ($entry.UnattendedDecision.Disposition -ceq 'needs-human') { 'needs-human' } else { 'success' })) {
+                throw 'Unattended decision must belong to its issue run and affected slice.'
+            }
+            Assert-CiIssueMetadata -Decision $entry.UnattendedDecision
+        }
         foreach ($reference in $entry.References) {
             $referenceFields = @('Kind', 'Repo', 'Value', 'Available')
             $valid = switch ($reference.Kind) {
                 commit { $reference.Value -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -and [bool]$reference.Repo }
                 evidence { $reference.Value -cmatch '^(?:test:[A-Za-z0-9._-]+|review:(?:cr|dr))$' }
                 session { $reference.Value -cmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' }
+                'pull-request' { $reference.Value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$' }
+                check { $reference.Value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:actions/runs|runs)/[1-9][0-9]*$' }
                 default { $reference.Value -cmatch '^assets/[A-Za-z0-9._-]+\.(?:md|json|jsonl)$' }
             }
             $withheld = $reference.Value -ceq '[WITHHELD:invalid-or-sensitive-reference]' -and
                 $reference.Available -is [bool] -and -not $reference.Available
             if (@($reference.PSObject.Properties.Name | Where-Object { $_ -cnotin $referenceFields }).Count -or
-                $reference.Kind -cnotin @('commit', 'evidence', 'artifact', 'usage', 'session', 'decision', 'review') -or
+                $reference.Kind -cnotin @('commit', 'evidence', 'artifact', 'usage', 'session', 'decision', 'review', 'pull-request', 'check') -or
                 $reference.Available -isnot [bool] -or (-not $valid -and -not $withheld) -or
                 ($reference.Repo -and $reference.Repo -cnotin $records[0].Repositories.Id)) {
                 throw 'Journal contains an invalid metadata reference.'
@@ -298,6 +360,7 @@ function Open-CiCoordinationJournal {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$WriterId,
         [Parameter(Mandatory)][object]$Identity,
         [object]$Feedback,
+        [object]$IssueAdmission,
         [switch]$Resume
     )
     $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
@@ -356,6 +419,10 @@ function Open-CiCoordinationJournal {
         }
         $header | Add-Member -NotePropertyName Feedback -NotePropertyValue $Feedback
     }
+    if ($null -ne $IssueAdmission) {
+        Assert-CiIssueMetadata -Admission $IssueAdmission
+        $header | Add-Member -NotePropertyName IssueAdmission -NotePropertyValue $IssueAdmission
+    }
     $json = ConvertTo-CiJournalJson $header
     if (@(Find-HighConfidenceSecret $json).Count -or $json -match '(?i)"(?:prompt|transcript|source|token|password)"\s*:') {
         throw 'Journal declaration contains sensitive or non-metadata content.'
@@ -384,8 +451,8 @@ function Open-CiCoordinationJournal {
 
 function Read-CiCoordinationJournal {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$Journal)
-    $stream = Open-CiJournalStream $Journal
+    param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
+    $stream = if ($ReadOnly) { Open-ConfinedPlanFile -Context $Journal.Context -Path $Journal.Path } else { Open-CiJournalStream $Journal }
     try {
         $records = @(Get-CiJournalRecords $stream)
         if ((ConvertTo-CiJournalJson $records[0]) -cne (ConvertTo-CiJournalJson $Journal.Header)) {
@@ -416,6 +483,7 @@ function Add-CiJournalEvent {
         [string]$SliceId = '',
         [hashtable[]]$Reference = @(),
         [object]$IntentCheckpoint,
+        [object]$UnattendedDecision,
         [switch]$IfNew
     )
     if ($SliceId -and $SliceId -cnotin $Journal.Header.Slices.Id) { throw 'Undeclared journal slice.' }
@@ -427,7 +495,7 @@ function Add-CiJournalEvent {
         $withheld += 'reason'
     }
     $refs = foreach ($ref in $Reference) {
-        if ($ref.Kind -cnotin @('commit', 'evidence', 'artifact', 'usage', 'session', 'decision', 'review')) {
+        if ($ref.Kind -cnotin @('commit', 'evidence', 'artifact', 'usage', 'session', 'decision', 'review', 'pull-request', 'check')) {
             throw 'Journal accepts metadata references, never source, prompts or transcripts.'
         }
         $repo = if ($ref.ContainsKey('Repo')) { [string]$ref.Repo } else { '' }
@@ -438,6 +506,8 @@ function Add-CiJournalEvent {
             commit { $value -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -and [bool]$repo }
             evidence { $value -cmatch '^(?:test:[A-Za-z0-9._-]+|review:(?:cr|dr))$' }
             session { $value -cmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' }
+            'pull-request' { $value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$' }
+            check { $value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:actions/runs|runs)/[1-9][0-9]*$' }
             default { $value -cmatch '^assets/[A-Za-z0-9._-]+\.(?:md|json|jsonl)$' }
         }
         if (-not $valid -or @(Find-HighConfidenceSecret $value).Count) {
@@ -463,6 +533,15 @@ function Add-CiJournalEvent {
         $body | Add-Member -NotePropertyName IntentCheckpoint -NotePropertyValue $IntentCheckpoint
     }
     elseif ($Kind -ceq 'checkpoint') { throw 'Missing intent checkpoint metadata.' }
+    if ($null -ne $UnattendedDecision) {
+        if ($Journal.Header.PSObject.Properties.Name -cnotcontains 'IssueAdmission' -or
+            $Kind -cne 'decision' -or -not $SliceId -or
+            $Outcome -cne $(if ($UnattendedDecision.Disposition -ceq 'needs-human') { 'needs-human' } else { 'success' })) {
+            throw 'Unattended decision must belong to its issue run and affected slice.'
+        }
+        Assert-CiIssueMetadata -Decision $UnattendedDecision
+        $body | Add-Member -NotePropertyName UnattendedDecision -NotePropertyValue $UnattendedDecision
+    }
     $stream = Open-CiJournalStream $Journal
     try {
         $records = @(Get-CiJournalRecords $stream)
@@ -474,6 +553,9 @@ function Add-CiJournalEvent {
             $oldBody = $prior[0] | Select-Object RunId, WriterId, EventId, Kind, Outcome, SliceId, Reason, References, Withheld
             if ($prior[0].PSObject.Properties.Name -contains 'IntentCheckpoint') {
                 $oldBody | Add-Member -NotePropertyName IntentCheckpoint -NotePropertyValue $prior[0].IntentCheckpoint
+            }
+            if ($prior[0].PSObject.Properties.Name -contains 'UnattendedDecision') {
+                $oldBody | Add-Member -NotePropertyName UnattendedDecision -NotePropertyValue $prior[0].UnattendedDecision
             }
             if ((ConvertTo-CiJournalJson $oldBody) -cne (ConvertTo-CiJournalJson $body)) {
                 throw 'Journal event identity reused with different content.'
@@ -492,6 +574,9 @@ function Add-CiJournalEvent {
         }
         elseif ($SliceId -and $Kind -cin @('integrate', 'refused')) {
             $Journal.RevisionSet.ActiveSlices = @($Journal.RevisionSet.ActiveSlices | Where-Object { $_ -cne $SliceId })
+        }
+        if ($null -ne $UnattendedDecision -and $Outcome -ceq 'needs-human') {
+            $Journal.RevisionSet.BlockedSlices = @(@($Journal.RevisionSet.BlockedSlices) + $SliceId | Select-Object -Unique)
         }
         return $body
     }
@@ -521,10 +606,10 @@ function Add-CiJournalIntegration {
 
 function Restore-CiJournalAcceptance {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$Journal)
+    param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
     $Journal.RevisionSet.RequiresJournalReconciliation = $true
     $Journal.RevisionSet.Accepted = @()
-    $records = @(Read-CiCoordinationJournal $Journal)
+    $records = @(Read-CiCoordinationJournal $Journal -ReadOnly:$ReadOnly)
     $active = @()
     foreach ($entry in @($records | Select-Object -Skip 1)) {
         if (-not $entry.SliceId) { continue }
@@ -557,6 +642,9 @@ function Restore-CiJournalAcceptance {
         $planPath = [IO.Path]::GetRelativePath(
             @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0].Root,
             (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+        if ($ReadOnly -and $plan.IsArchived -and $Journal.Header.PSObject.Properties.Name -contains 'IssueAdmission') {
+            $planPath = $Journal.Header.IssueAdmission.PlanPath
+        }
         if ($result.Repo -ceq $Journal.Header.Owner) {
             $oldText = @(& git -C $repo.Root show "$($result.StartCommit):$planPath")
             if ($LASTEXITCODE -ne 0) { throw 'Missing journal dispatch plan revision.' }
@@ -617,6 +705,9 @@ function Restore-CiJournalAcceptance {
     }
     $Journal.RevisionSet.RequiresJournalReconciliation = $false
     $Journal.RevisionSet.ActiveSlices = $active
+    $Journal.RevisionSet.BlockedSlices = @($records | Where-Object {
+        $_.PSObject.Properties.Name -contains 'UnattendedDecision' -and $_.Outcome -ceq 'needs-human'
+    } | ForEach-Object SliceId | Select-Object -Unique)
     [pscustomobject]@{
         Status = 'reconciled'; Accepted = @($Journal.RevisionSet.Accepted); ActiveSlice = $active
         RequiresCurrentEvidenceAndScopeReview = $true
