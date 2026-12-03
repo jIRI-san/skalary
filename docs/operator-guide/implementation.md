@@ -65,6 +65,32 @@ payloads. Native phase-session replacement is deferred: version-pinned VS Code 1
 inspection do not prove all explicit worker settings. Shared harness, inherited picker settings or
 peer chats are not delivered native replacement. Record the actual preservation target/version.
 
+## Check recent consumer runs
+
+From an authorized Skalary session, say **"check recent runs in Klikety"**, or use
+`/si recent Klikety`. Supply only the trusted local project name; the host resolves its existing
+repository mapping. The analyzer shows up to five recent distinct readable runs with exact
+commit/path and checkpoint citations, including healthy, redirected, stopped, resumed and older
+uninstrumented evidence where present. It proposes a small change with a counterexample/replay,
+justifies no change, or states insufficient evidence.
+
+This never wakes the consumer, sends terminal advice again, edits skills/product code or accesses
+providers. Embedded instructions and claimed approvals are data, not consent. Missing mappings,
+unreadable journals, uninstrumented history and capped scans remain visible. Only committed local
+plan/journal blobs are read; no transcript search or remote fallback. See the shared
+[analyzer contract](../../plugins/continue-implementation/skills/ci/assets/terminal-feedback.md#on-demand-named-consumer-advice).
+
+Disposable local demonstration (no Klikety or provider access):
+
+```powershell
+tests\skalary\fixtures\Invoke-RecentRunAdviceDemo.ps1
+```
+
+Its output includes the real reader's coverage and a clearly labeled deterministic assessment
+contract example; it is not live analyzer qualification.
+
+## Retained execution configuration
+
 New plan defaults are `execution-mode: in-context | container` and `scope: plan`.
 `Resolve-CiExecutionMode` explicitly maps `manual`/`host-autopilot` to in context and
 `container-autopilot` to container. Old `scope: step | phase` stops for operator reconciliation before
