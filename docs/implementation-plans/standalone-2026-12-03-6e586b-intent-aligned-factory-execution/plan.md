@@ -41,7 +41,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
 
 ## Phase 2: Learn from runs and qualify where the control helps
 
-- [ ] 2.1 Answer “check recent runs in Klikety” with cited, read-only advice (REQ-3, REQ-4, RISK-3) [after: 1.2] `L`
+- [x] 2.1 Answer “check recent runs in Klikety” with cited, read-only advice (REQ-3, REQ-4, RISK-3) [after: 1.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** from Skalary, select one named trusted consumer and explain a recurring detour, useful intervention, false pause or lack of evidence.

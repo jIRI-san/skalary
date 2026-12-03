@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T20:50:20.9373276Z",
+  "generatedAt": "2026-12-03T21:43:25.2514177Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -451,7 +451,7 @@
       "files": [
         {
           "dest": "skills/ci/SKILL.md",
-          "sha256": "3690bee38ab9d3452d35c6be961d9697a828d9ab8417f1da61b9452ead63d0e4",
+          "sha256": "d56f7086f7a76b86dbf21cd9d4da50f79dc304ee7a624a43ec0b2609e9044d65",
           "src": "skills/ci/SKILL.md"
         },
         {
@@ -471,7 +471,7 @@
         },
         {
           "dest": "skills/ci/assets/terminal-feedback.md",
-          "sha256": "28eb0b7e7a0c91de23cc2ffd8ebcd5f39dca6bb4cabec4acd61646f6934649e1",
+          "sha256": "e2ae91585d75a0c8682beb9b954b339e520add388132e9f7359fe25800e15ac8",
           "src": "skills/ci/assets/terminal-feedback.md"
         },
         {
@@ -510,6 +510,11 @@
           "src": "skills/ci/scripts/Get-PlanState.ps1"
         },
         {
+          "dest": "skills/ci/scripts/Get-RecentRunAdvice.ps1",
+          "sha256": "f228ef74318af95e24dfd830d90a2b94de8475c0dbfad0156ea4c34e347293c2",
+          "src": "skills/ci/scripts/Get-RecentRunAdvice.ps1"
+        },
+        {
           "dest": "skills/ci/scripts/Invoke-CiIntentRunner.ps1",
           "sha256": "765c6b8ed2e40c9b0e235fef635629fda7cb8b0ec7c4523026eaa6d455e6cb50",
           "src": "skills/ci/scripts/Invoke-CiIntentRunner.ps1"
@@ -526,7 +531,7 @@
         },
         {
           "dest": "skills/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "e727a6c519172d729cf24999aa752e9f6c65d7648f764603f035bca7d5612c4c",
+          "sha256": "975c37642100dcd33309b8bde8eedbd9661d27103666875c584ae4d681ca508b",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -553,7 +558,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.180"
+      "version": "1.0.183"
     },
     {
       "author": "jIRI-san",
@@ -922,7 +927,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "e727a6c519172d729cf24999aa752e9f6c65d7648f764603f035bca7d5612c4c",
+          "sha256": "975c37642100dcd33309b8bde8eedbd9661d27103666875c584ae4d681ca508b",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -1029,7 +1034,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.32"
+      "version": "0.1.34"
     },
     {
       "author": "jIRI-san",
@@ -1252,7 +1257,7 @@
       "dependencies": [
         "create-implementation-plan"
       ],
-      "description": "Stateless post-plan feedback and bounded local self-improvement from the recent-learning handoff.",
+      "description": "Read-only recent consumer run advice, stateless post-plan feedback and bounded local self-improvement.",
       "evals": {
         "status": "none"
       },
@@ -1284,7 +1289,7 @@
         },
         {
           "dest": "skills/si/SKILL.md",
-          "sha256": "4025a298856f4d1fae5f9f9f5b09fadf13f422a9bcf19c91ef35b6ec26a728a1",
+          "sha256": "133a689f8bf95a6767bfa54a51652bf03621f4ce42b93e2cd01c5f8455866167",
           "src": "skills/si/SKILL.md"
         },
         {
@@ -1327,7 +1332,7 @@
         "self-improvement",
         "skill"
       ],
-      "version": "1.0.88"
+      "version": "1.0.91"
     },
     {
       "author": "jIRI-san",

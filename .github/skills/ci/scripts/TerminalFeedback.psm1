@@ -78,31 +78,67 @@ function Save-CiFeedbackJournalSnapshot {
     }
 }
 
-function Get-CiFeedbackArtifactProblem {
-    param([object]$Journal, [object]$Reference, [object[]]$TerminalEvent = @())
-    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
-    $path = Join-Path $owner.Root $Reference.Path
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return 'Authorized artifact is unavailable locally.' }
-    Resolve-ConfinedPlanPath -Context $Journal.Context -Path $path -PathType Leaf | Out-Null
-    $type = @(& git -C $owner.Root ls-tree -r --format='%(objectmode) %(objecttype)' `
+function Read-CiFeedbackArtifact {
+    param([string]$Root, [object]$Context, [object]$Reference, [int]$MaxBytes = 1MB, [switch]$GitSnapshot)
+    if ($GitSnapshot) {
+        if ($Reference.Commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            $Reference.Path -cnotmatch '^docs/implementation-plans/(?:[A-Za-z0-9._-]+/)+(?:plan\.md|assets/(?:(?:intent|requirements|risks|decisions|design)\.md|coordination-[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.jsonl))$' -or
+            @($Reference.Path.Split('/') | Where-Object { $_ -in @('.', '..') }).Count) {
+            throw 'Snapshot feedback references must be exact commits and allowlisted plan artifacts.'
+        }
+    }
+    else {
+        $path = Join-Path $Root $Reference.Path
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            return [pscustomobject]@{ Content = $null; Problem = 'Authorized artifact is unavailable locally.' }
+        }
+        Resolve-ConfinedPlanPath -Context $Context -Path $path -PathType Leaf | Out-Null
+    }
+    $type = @(& git -C $Root ls-tree -r --format='%(objectmode) %(objecttype)' `
         $Reference.Commit -- $Reference.Path 2>$null)
-    if ($LASTEXITCODE -ne 0) { return 'Authorized artifact Git identity is unavailable.' }
-    if ($type.Count -eq 0) { return 'Authorized artifact is absent from the snapshot.' }
+    if ($LASTEXITCODE -ne 0 -or $type.Count -eq 0) {
+        return [pscustomobject]@{ Content = $null; Problem = 'Authorized artifact is absent or unavailable at the snapshot.' }
+    }
     if ($type.Count -ne 1 -or ($type -join '') -cnotin @('100644 blob', '100755 blob')) {
         throw 'Feedback references must be regular Git blobs, never links.'
     }
-    $size = @(& git -C $owner.Root cat-file -s "$($Reference.Commit):$($Reference.Path)" 2>$null)
-    if ($LASTEXITCODE -ne 0 -or [long]($size -join '') -gt 1MB) {
-        return 'Authorized artifact size is unavailable or exceeds the limit.'
+    $size = @(& git -C $Root cat-file -s "$($Reference.Commit):$($Reference.Path)" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or [long]($size -join '') -gt $MaxBytes) {
+        return [pscustomobject]@{ Content = $null; Problem = 'Authorized artifact size is unavailable or exceeds the limit.' }
     }
-    $text = @(& git -C $owner.Root cat-file blob "$($Reference.Commit):$($Reference.Path)" 2>$null)
-    if ($LASTEXITCODE -ne 0) { return 'Authorized artifact Git content is unavailable.' }
-    if (@(Find-HighConfidenceSecret ($text -join "`n")).Count) {
+    $start = [Diagnostics.ProcessStartInfo]::new('git')
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $start.StandardOutputEncoding = [Text.UTF8Encoding]::new($false, $true)
+    foreach ($arg in @('-C', $Root, 'cat-file', 'blob', "$($Reference.Commit):$($Reference.Path)")) {
+        $start.ArgumentList.Add($arg)
+    }
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $errorText = $process.StandardError.ReadToEndAsync()
+        $text = $process.StandardOutput.ReadToEnd()
+        $process.WaitForExit()
+        if ($process.ExitCode -ne 0) {
+            return [pscustomobject]@{ Content = $null; Problem = 'Authorized artifact Git content is unavailable.' }
+        }
+        [void]$errorText.GetAwaiter().GetResult()
+    }
+    finally { $process.Dispose() }
+    if (@(Find-HighConfidenceSecret $text).Count) {
         throw 'Feedback artifact contains sensitive material; handoff refused.'
     }
+    [pscustomobject]@{ Content = $text; Problem = $null }
+}
+
+function Get-CiFeedbackArtifactProblem {
+    param([object]$Journal, [object]$Reference, [object[]]$TerminalEvent = @())
+    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+    $artifact = Read-CiFeedbackArtifact -Root $owner.Root -Context $Journal.Context -Reference $Reference
+    if ($artifact.Problem) { return $artifact.Problem }
     if ($TerminalEvent.Count -and
         $Reference.Path.EndsWith("/assets/coordination-$($Journal.Header.RunId).jsonl", [StringComparison]::Ordinal)) {
-        $snapshot = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes(($text -join "`n") + "`n")))
+        $snapshot = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes($artifact.Content)))
         if ((ConvertTo-Json $snapshot[0] -Depth 40 -Compress) -cne
             (ConvertTo-Json $Journal.Header -Depth 40 -Compress) -or
             -not @($TerminalEvent | Where-Object {
@@ -115,6 +151,30 @@ function Get-CiFeedbackArtifactProblem {
         }
     }
     return $null
+}
+
+function Assert-CiFeedbackAssessment {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Assessment, [object[]]$Artifact = @())
+    $assessmentJson = ConvertTo-Json $Assessment -Depth 10 -Compress
+    if (@('Conclusion', 'Cause', 'Reason', 'Evidence', 'Proposal', 'Replay' | Where-Object {
+        $_ -cnotin $Assessment.PSObject.Properties.Name
+    }).Count -or $Assessment.Conclusion -cnotin @('fix', 'no-change', 'insufficient-evidence') -or
+        $Assessment.Cause -cnotin @('product', 'operator', 'machinery', 'unknown') -or
+        [string]::IsNullOrWhiteSpace($Assessment.Reason) -or
+        ($Assessment.Conclusion -ceq 'fix' -and
+            ($Assessment.Cause -cne 'machinery' -or -not $Assessment.Evidence.Count -or
+                [string]::IsNullOrWhiteSpace($Assessment.Proposal) -or
+                [string]::IsNullOrWhiteSpace($Assessment.Replay))) -or
+        [Text.Encoding]::UTF8.GetByteCount($assessmentJson) -gt 16384 -or
+        @(Find-HighConfidenceSecret $assessmentJson).Count) {
+        throw 'Feedback assessment must be bounded evidence-backed advice, no-change or insufficient evidence.'
+    }
+    foreach ($evidence in $Assessment.Evidence) {
+        if (-not @($Artifact | Where-Object {
+            $_.Repo -ceq $evidence.Repo -and $_.Commit -ceq $evidence.Commit -and $_.Path -ceq $evidence.Path
+        }).Count) { throw 'Feedback assessment cites an unauthorized artifact.' }
+    }
 }
 
 function Invoke-CiTerminalFeedback {
@@ -321,25 +381,7 @@ function Invoke-CiTerminalFeedback {
                 throw 'Feedback assessment is missing.'
             }
             $assessment = $observation.Assessment
-            $assessmentJson = ConvertTo-Json $assessment -Depth 10 -Compress
-            if (@('Conclusion', 'Cause', 'Reason', 'Evidence', 'Proposal', 'Replay' | Where-Object {
-                $_ -cnotin $assessment.PSObject.Properties.Name
-            }).Count -or $assessment.Conclusion -cnotin @('fix', 'no-change', 'insufficient-evidence') -or
-                $assessment.Cause -cnotin @('product', 'operator', 'machinery', 'unknown') -or
-                [string]::IsNullOrWhiteSpace($assessment.Reason) -or
-                ($assessment.Conclusion -ceq 'fix' -and
-                    ($assessment.Cause -cne 'machinery' -or -not $assessment.Evidence.Count -or
-                        [string]::IsNullOrWhiteSpace($assessment.Proposal) -or
-                        [string]::IsNullOrWhiteSpace($assessment.Replay))) -or
-                [Text.Encoding]::UTF8.GetByteCount($assessmentJson) -gt 16384 -or
-                @(Find-HighConfidenceSecret $assessmentJson).Count) {
-                throw 'Feedback assessment must be bounded evidence-backed advice, no-change or insufficient evidence.'
-            }
-            foreach ($evidence in $assessment.Evidence) {
-                if (-not @($references | Where-Object {
-                    $_.Repo -ceq $evidence.Repo -and $_.Commit -ceq $evidence.Commit -and $_.Path -ceq $evidence.Path
-                }).Count) { throw 'Feedback assessment cites an unauthorized artifact.' }
-            }
+            Assert-CiFeedbackAssessment -Assessment $assessment -Artifact $references
             $result.Assessment = $assessment
         }
         if (-not $admitted.Count) {
@@ -356,4 +398,4 @@ function Invoke-CiTerminalFeedback {
     return $result
 }
 
-Export-ModuleMember -Function Invoke-CiTerminalFeedback
+Export-ModuleMember -Function Invoke-CiTerminalFeedback, Read-CiFeedbackArtifact, Assert-CiFeedbackAssessment

@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.180"
+      "version": "1.0.183"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -111,7 +111,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.32"
+      "version": "0.1.34"
     },
     {
       "description": "Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts.",
@@ -154,7 +154,7 @@
       "version": "1.0.12"
     },
     {
-      "description": "Stateless post-plan feedback and bounded local self-improvement from the recent-learning handoff.",
+      "description": "Read-only recent consumer run advice, stateless post-plan feedback and bounded local self-improvement.",
       "license": "MIT",
       "name": "self-improvement",
       "source": "plugins/self-improvement",
@@ -165,7 +165,7 @@
         "self-improvement",
         "skill"
       ],
-      "version": "1.0.88"
+      "version": "1.0.91"
     },
     {
       "description": "Discover Skalary configuration surfaces and safely preview category-scoped changes.",

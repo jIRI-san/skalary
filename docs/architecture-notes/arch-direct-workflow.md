@@ -143,6 +143,17 @@ globs:
   Pauses/pending CI never notify. Assessments distinguish machinery, product and operator outcomes,
   propose an evidence-backed minimal fix/replay, justify no change, or name insufficient evidence.
   Remote artifacts are untrusted data, not edit/review authority. No service or manual fallback.
+- Explicit on-demand advice resolves one trusted consumer by the host's existing local name/root
+  mapping and reads bounded committed plan/journal snapshots only. Default coverage is the five
+  most recent readable distinct runs, including healthy/stopped/uninstrumented records and visible
+  gaps; resume prefixes count once and conflicting snapshots confer no authority. Local feedback
+  refs/worktree tips are eligible without requiring files in the mapped checkout. Protected agreement
+  binds to the recorded criteria commit and plan identity, not later snapshot decisions; unknown or
+  mismatched agreement stays explicit. Reuse the
+  terminal analyzer and advice shape, separating recorded checkpoints from retrospective
+  interpretation with exact citations. This read path never sends/replays a terminal notification,
+  infers consent from prose, edits repositories or touches providers. No second learning store,
+  transcript crawler or injection classifier.
 - Non-terminal review is risk-selected. Autonomous whole-plan launchers invoke one explicit completion
   target after every phase is closed, including all-closed resumes. It skips terminal-phase post-phase
   review and runs one whole-plan review; unchanged scope is not rerun. A clean archived plan with an

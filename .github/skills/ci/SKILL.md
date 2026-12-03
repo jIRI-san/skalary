@@ -14,6 +14,10 @@ enabled native autopilot plugin at the admitted publisher revision. Helpers live
 in `<autopilot-root>/skills/autopilot/scripts`. Never resolve resources from the consumer checkout.
 Enable the declared companion set explicitly; missing roots or revision mismatch stop with `42`.
 
+An explicit named-consumer recent-run advice request is read-only, not `/ci` execution.
+Follow **On-demand named-consumer advice** in [`./assets/terminal-feedback.md`](./assets/terminal-feedback.md);
+do not dispatch workers or terminal notifications.
+
 Resolve state and admission with existing deterministic plan scripts. Before any checklist, branch,
 worktree, log, or source mutation, call installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline`. Refuse missing, uncommitted, ambiguous, or byte-drifted intent,
