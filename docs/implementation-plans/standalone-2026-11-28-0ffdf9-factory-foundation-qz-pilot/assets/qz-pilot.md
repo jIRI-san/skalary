@@ -138,3 +138,50 @@ No Credential Manager access, real token, QZ checkout/execution, remote write or
 used. Phase 8 remains unchecked. Before any live launch the coordinator must reconcile matching QZ
 criteria and successor P/Q, explicitly approve this publisher/image and create a fresh exact-run
 grant at 8.1. The predecessor publisher/image and grant are baselines, not reusable admission.
+
+## 2026-12-03: corrected single-owner successor
+
+Independent acceptance found that the first 7.2 successor allowed a second fresh start with
+the same declaration/grant while its first container remained retained. The `5811c8bb` /
+`1b63e1b0...` pins above are historical development evidence, not the accepted launcher.
+
+Corrected native publisher: `jIRI-san/skalary@9376ea488b1c021d4f8e91836a381324c37a25c7`.
+Only pilot creation now reserves `skalary-ci-qz-<run-id>` through Podman's atomic name ownership
+on the admitted connection, without `--replace`, removal or check-then-create ownership logic.
+A duplicate fresh start returns `42`, preserving the original attempt, input, labels and work.
+Resume must name that original owner and pass the existing explicit decision/recovery checks.
+Ordinary random naming is unchanged. `RepositoryWrite` now requires exactly three ordered string
+elements; `@('code,pull-requests,workflows')` is refused. The existing direct-workflow architecture
+note now distinguishes ordinary credentials from the technically write-capable, behaviorally
+local-only pilot; its maturity remains `provisional`.
+
+Replacement pins, superseding the earlier 7.2 pins:
+
+- Native revision: `9376ea488b1c021d4f8e91836a381324c37a25c7`, with the same six companions/order.
+  Autopilot `1.3.63`, CI `1.0.171`, factory `0.1.24`.
+- Exact image: `sha256:5cbae8dd0ab958a69e19e7e0c9eaaa2ff6b9c2e80f1fa11df4bee51de42a60ab`.
+- Local tag: `localhost/skalary-autopilot:qz-token-9376ea488b1c`, built from that committed archive
+  on rootless `podman-machine-default`, `linux/amd64`, user `autopilot`.
+- Native payload SHA-256: `0e79bcdaa39e5f3249319fb90c8796c888a7fed6296b4aafd2cb2a5ab54ab9c5`.
+  All 182 baked native files again matched the exact immutable archive.
+- CLI remains `1.0.119`, executable SHA-256
+  `0829e4954f9a39901fb976436356c314137c06052fd1e050f83a3f988768aef3`.
+  Use the replacement image's own `native-source.json` materialization-root binding.
+
+All six current pilot production-launcher fixture cases passed, including duplicate fresh start,
+unchanged retained input/source, alternate-owner denial, refusal without an explicit decision,
+successful verified resume, missing/changed bindings and the joined-array negative. Ordinary
+Copilot-only start/resume and forbidden-capability checks passed. Syntax, registry, distribution
+no-drift and container contract checks passed; typed evidence and the corrected exact-source
+nonterminal direct review passed. Focused transport runs retained the existing slow warnings,
+without changing timeouts.
+
+On the replacement image all 21 network-disabled toolchain cases and the native agent loopback
+turn passed. Read-only payload and credential-free image/home checks passed. Separately, two
+concurrent real Podman **create-only** requests for the same disposable name returned `0` and
+`125`: exactly one unchanged owner existed, it never ran, and it was removed after inspection.
+That probe supplied no credentials, mounts, worker execution or QZ payload.
+
+Protected criteria remain unchanged and Phase 8 remains unchecked. No real token/QZ, remote write,
+human approval or finalization was used. Reconcile QZ criteria/P/Q and explicitly approve this
+replacement publisher/image and a fresh exact-run grant before any live dispatch.
