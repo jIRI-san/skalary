@@ -142,11 +142,82 @@ not passed. The deferral does not establish runtime support or relax future roll
 
 ## Dubious decisions
 
+The opt-in local intent gate trusts the owner's declared next proof and decision-conflict labels.
+It checks actual source/scope activity and proof-bound obligation reduction, but does not infer semantic relevance
+from arbitrary commands or contain a trusted callback. A dishonest label or bypass can evade it.
+This keeps the first runner proof small; revisit only with observed missed detours, not a generic
+classifier or host-wide enforcement claim.
+
 The journal trusts the single coordinator's short metadata summaries and observed host/image
 identity. File exclusivity is append serialization, not a multi-process ownership/security service;
 it cannot prevent a trusted caller impersonating the same writer ID. Existing physical plan-file
 guards precede append opens; no new native interop or transactional remote log is introduced.
 Journal records remain advisory and never restore a live review verdict.
+
+## Opt-in local intent checkpoints
+
+`CiCoordination.psm1` also owns the in-memory `New-CiIntentGate` / `Invoke-CiControlledBatch` pair.
+It reuses the revision set, dependency readiness, Git criteria baseline and confined plan reads;
+no new scheduler, policy store or journal writer. Bind the original protected agreement, assignment,
+next demonstration, assigned start and accepted predecessors separately. Recreate context at handoff
+or compaction from the current revision set, never from a summary claiming acceptance.
+The first constructor requires a clean exact assignment; lost in-flight state preserves work and
+stops for owner reconciliation, never a new gate that clears an intervention.
+
+`Invoke-CiIntentRunner.ps1 -OptIn` is the actual single-slice local command entrypoint; it owns the gate
+and command batching, rather than asking workers to label their own detours. Inspect at start and
+before the next batch after the first observed commit or ten scheduled command completions, whichever
+comes first, plus before an owner-declared direction change. Opaque command internals are not counted.
+The owner supplies commands and one optional bounded corrective command. Criteria are checked before
+each command. After redirect, inspect the correction's actual effect before the pending batch.
+
+Every declared `DirectionChange`, including a first/corrective command, requires the trusted owner's
+fresh read-only `-AssessDirection(proposal, context, allowedWritePath)` callback. It sees the actual
+command and loaded protected agreement/assignment/source/scope. Return one complete hashtable:
+`Proof`, `WritePath`, `ReopensDecision`, boolean `MaterialChange`. Explicit empty arrays mean no
+writes or reopened decisions. Feed that disposition to the existing gate; never substitute the
+original proof/full scope for an unassessed proposal. Missing/multiple/incomplete assessments withhold
+with `insufficient-evidence`, exit `42`. Prior measured progress or the bounded correction does not
+authorize another direction; reassess before release. An aligned direction continues without input.
+
+Source hashes and commits record activity only. The runner-owned proof observer returns stable
+`Remaining` obligation IDs alongside its status, concrete blocker and evidence reference. A strict
+subset of the best known failed set is progress even while the overall check still fails; an initial
+failure establishes a baseline, not progress. A new passing proof advances it. Unknown/missing
+observations and changes to blocker prose, references or arbitrary test totals do not. Preserve the
+best known set so regressions/repeated claims cannot recycle progress. Two non-progress observations
+redirect once; continued churn after the one corrective command pauses only that gate. An independent
+slice can still execute. Waiting checks are not terminated. Semantic decisions remain explicit and
+owner-only; no natural-language verdict is inferred, and no model call is made.
+
+Commands submitted to this entrypoint are **runner-controlled**. App conversations, arbitrary tool
+calls and opaque command internals are **observation-only**; no hook is installed and no real-host
+qualification is implied. Material changes need operator authority; moved source is insufficient
+evidence. Broader intervention persistence and deduplicated replay belong to plan step 1.2.
+
+Focused cases in `tests/skalary/IntentMonitor.Tests.ps1` are selected individually with
+`scripts/skalary/Run-UnitTests.ps1 -TestPath tests/skalary/IntentMonitor.Tests.ps1
+-TestName '*test:IntentMonitor.ProgressDecision*'` or `'*test:IntentMonitor.ContextRecovery*'`.
+Separate bounded cases cover actual runner correction/cadence, churn, stalls and waiting.
+Replay without Pester using `tests\skalary\fixtures\Invoke-IntentMonitorDemo.ps1 -Scenario Churn`,
+`-Scenario Correction` or `-Scenario DirectionChange`. Each runs the actual entrypoint in a disposable
+Git worktree while step 1.1 remains open. Ten bookkeeping commands with the same failing proof cause
+`finish-runnable-proof` to be withheld. One bookkeeping-only correction still does not narrow the
+proof: pause that slice while an independent command runs. In the first-commit replay, the owner
+correction makes the local app runnable while its answer remains wrong; that measured reduction
+releases `finish-runnable-proof`, which produces the observed answer `42`. No worker supplies a
+different proof label or `ReopensDecision` to cause those interventions.
+The paired `-Scenario DirectionProposal -DirectionAssessment reopened|aligned` replay runs the same
+`prepare-proof` first, then the same benign proposed command. Despite measured narrowing, a reopened
+decision withholds it while the aligned assessment releases it. `missing`/`ambiguous` withhold, and
+`-Scenario DirectionFirst -DirectionAssessment missing` withholds the first flagged command.
+The existing direction-change replay with `-DirectionAssessment reopened` verifies that even a
+measurably useful bounded correction cannot release the still-conflicting proposal.
+The exact three bounded historical paraphrases and source/hash-prefix references live in
+[`intent-monitor-prefixes.json`](../../../tests/skalary/fixtures/intent-monitor-prefixes.json).
+They contain no later correction: taskbar turns 399-401, proxy turns 131-134 and legitimate
+duplicate-start correction turn 142. Their direction labels are explicit replay assessments,
+not claims of automatic natural-language judgment or live prevention on those historical runs.
 
 ## Whole-container CI
 

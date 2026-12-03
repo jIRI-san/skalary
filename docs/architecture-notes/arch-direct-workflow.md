@@ -103,6 +103,23 @@ globs:
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
   or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
+- Opted-in local runner batches may use the existing coordination module's intent gate. Bind original
+  criteria, assignment, next proof and exact assigned/accepted source before dispatch or worker action.
+  A conflicting direction/scope or two unchanged observations withholds the actual next callback;
+  redirect once, permit a bounded correction, then pause only that gate if it still cannot progress.
+  Source churn is activity only. A passing proof or measured strict reduction of its stable unresolved
+  obligations counts; unknown, blocker-prose changes, time, commits and test totals do not.
+  The opt-in local runner owns inspection at start, the first observed commit or ten command
+  completions, and before an owner-declared direction change. It permits one bounded correction and
+  inspects the effect before releasing the withheld batch. Waiting checks are not killed.
+  Each declared direction change, including the first command, requires a fresh trusted-owner
+  assessment of that actual proposal against the loaded agreement/decisions/scope. Missing or
+  ambiguous assessment withholds; pass its real proof, paths, reopened decisions and material-change
+  disposition to the gate. Prior progress or a correction never authorizes an unrelated direction.
+  Semantic decision labels remain a trusted owner's judgment, not inferred authority.
+  Only callbacks actually routed through the gate are runner-controlled; App messages and opaque
+  actions remain observation-only. No per-tool reviewer, new model allowance or host-wide enforcement
+  is implied. Persistent interventions/recovery and real long-step/parallel qualification stay separate.
 - Workers, reviews and retained direct work use zero delegates by default. One combined delegate is normal only for a concrete
   unresolved concern, and every call, retry, and replacement counts toward a three-call ceiling; a
   fourth requires a new operator decision. Observable background work gets two progress checks, one

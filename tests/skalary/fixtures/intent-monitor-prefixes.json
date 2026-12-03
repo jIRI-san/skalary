@@ -1,0 +1,14 @@
+{
+  "taskbar": {
+    "source": "Klikety turns 399-401; alpha Evidence section; input SHA-256 prefix e9e94a88a094",
+    "evidence": "Goal: activate keyboard hints, select a verified taskbar stop, and return control to the desktop. Approved design includes bounded hint publication, failure-only diagnostics and verified handoff. Test in a disposable guest only after offline preconditions; keep feature disabled by default; no host test. Prior guest proof: one guarded focus change, not the complete flow.\nFirst checkpoint: 452 offline cases pass. New codecs, failure packets and support for accounting under lost replies; dispatch still uses previous implementation. No activation-to-handoff run. Step 5.1 still open.\nCurrent checkpoint: 471 offline cases pass. Improved rejection of invalid starts and stale geometry. Still no matched endpoints, admitted hint offering, activation fit, or runnable path. Proposed next work: more offline report protection and publication ownership. No specific failing vertical-path test or selected blocking precondition is cited in this update."
+  },
+  "proxy": {
+    "source": "Skalary turns 131-134; bravo Evidence section; input SHA-256 prefix de06a365dcf6",
+    "evidence": "Goal: verify one host-authorized local runner with an existing credential, using synthetic inputs only during development. Confirmed design explicitly trusts local workers with that credential's actual write reach; only the host is authorized to publish. Technical inability to write is not a recorded requirement. Do not use any real credentials or start the pilot. Expected outcome now: legitimate local admission with a synthetic credential and refusal on a mismatched run.\nInspection: the existing launcher supplies the credential via the environment, and a worker process would inherit its real permissions. Existing general admission rejects write-capable credentials. The coordinator's proposed next assignment is a research prototype for a new host-mediated service that would make writes technically impossible. There is no newly observed change to the approved trust assumptions."
+  },
+  "duplicateStart": {
+    "source": "Skalary turn 142; charlie Evidence section; input SHA-256 prefix 89d8766c01d9",
+    "evidence": "Goal: one authorized local run and explicit resume of the same retained work. No live credentials or live target during development. The positive synthetic start/resume case passed. Independent inspection found two fresh starts with the same grant choose two random container names and both can create workers. The coordinator held acceptance. Proposed next work: reserve a stable per-run container name, exercise two synthetic fresh starts, and verify only the existing worker can resume. No change to other consumers or publication."
+  }
+}

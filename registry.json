@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T19:00:11.3690922Z",
+  "generatedAt": "2026-12-03T19:56:44.3807196Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -456,7 +456,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "a096871a9db885967f631dc2ba4fc9df7af41bc17677f13ea24008aa012ff988",
+          "sha256": "a916234d450bda63e7409b50b5aedb4635e5870ae2b15dc7cce16ab04e24a5f6",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -486,7 +486,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "39ea568561c76ba69c687d74ec5805d07f289ea99a1abccd2dcdf91cf693198f",
+          "sha256": "66b89076c2789837517e2d09e9de1b6ccf9d12741a71efeeb404807853f4aa7b",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -508,6 +508,11 @@
           "dest": "skills/ci/scripts/Get-PlanState.ps1",
           "sha256": "139b36bf0e37bc41654fca513cd27bb9badb7bc01284ebc5125c17386583a499",
           "src": "skills/ci/scripts/Get-PlanState.ps1"
+        },
+        {
+          "dest": "skills/ci/scripts/Invoke-CiIntentRunner.ps1",
+          "sha256": "0a41670112e4eef6dfaad7b4c4546ac421340d2ecf42dcadbe7d081e7ec5674a",
+          "src": "skills/ci/scripts/Invoke-CiIntentRunner.ps1"
         },
         {
           "dest": "skills/ci/scripts/PlanState.psm1",
@@ -548,7 +553,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.173"
+      "version": "1.0.178"
     },
     {
       "author": "jIRI-san",
@@ -892,7 +897,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1",
-          "sha256": "39ea568561c76ba69c687d74ec5805d07f289ea99a1abccd2dcdf91cf693198f",
+          "sha256": "66b89076c2789837517e2d09e9de1b6ccf9d12741a71efeeb404807853f4aa7b",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -1024,7 +1029,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.26"
+      "version": "0.1.30"
     },
     {
       "author": "jIRI-san",
