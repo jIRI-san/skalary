@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T21:28:49.6772677Z",
+  "generatedAt": "2026-12-03T21:43:25.2514177Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -471,7 +471,7 @@
         },
         {
           "dest": "skills/ci/assets/terminal-feedback.md",
-          "sha256": "cf3a630bb5c385463d10497d8013e0e7d63488e39bdd8ba4c3552f4a2ddffac1",
+          "sha256": "e2ae91585d75a0c8682beb9b954b339e520add388132e9f7359fe25800e15ac8",
           "src": "skills/ci/assets/terminal-feedback.md"
         },
         {
@@ -511,7 +511,7 @@
         },
         {
           "dest": "skills/ci/scripts/Get-RecentRunAdvice.ps1",
-          "sha256": "8c57fa65b0ece5959b1fb604fd23ee293fdb29678068762ede9e116f011b3d57",
+          "sha256": "f228ef74318af95e24dfd830d90a2b94de8475c0dbfad0156ea4c34e347293c2",
           "src": "skills/ci/scripts/Get-RecentRunAdvice.ps1"
         },
         {
@@ -531,7 +531,7 @@
         },
         {
           "dest": "skills/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "7844df0feb3a70d834cef88e78d7e17abe967ff561eaf54e2167fb160cbee763",
+          "sha256": "975c37642100dcd33309b8bde8eedbd9661d27103666875c584ae4d681ca508b",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -558,7 +558,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.182"
+      "version": "1.0.183"
     },
     {
       "author": "jIRI-san",
@@ -927,7 +927,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/TerminalFeedback.psm1",
-          "sha256": "7844df0feb3a70d834cef88e78d7e17abe967ff561eaf54e2167fb160cbee763",
+          "sha256": "975c37642100dcd33309b8bde8eedbd9661d27103666875c584ae4d681ca508b",
           "src": "skills/ci/scripts/TerminalFeedback.psm1"
         },
         {
@@ -1034,7 +1034,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.33"
+      "version": "0.1.34"
     },
     {
       "author": "jIRI-san",

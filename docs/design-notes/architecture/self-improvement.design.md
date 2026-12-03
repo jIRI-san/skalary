@@ -62,29 +62,42 @@ the current authorized Skalary context applies the same terminal Analyzer contra
 `Read-CiFeedbackArtifact` and `Assert-CiFeedbackAssessment` are shared by both routes.
 The reader never notifies a receiver, replays a terminal request, edits a consumer or touches a provider.
 
-Select up to five readable distinct RunIds from local HEAD and the 20 most recent existing native
-feedback refs. Sort by recorded event UTC time (snapshot commit time for a header-only journal),
+Select up to five readable distinct RunIds from local HEAD, the 20 most recent existing native
+feedback refs and the first 20 distinct registered local worktree tips. Worktree discovery uses Git
+metadata only, including committed paused runs without feedback refs. Sort by recorded event UTC time (snapshot commit time for a header-only journal),
 then RunId. Match resume prefixes and retain their longest snapshot once; conflicting histories
 are unusable, not an operator decision. Active and archived journal paths are eligible.
 Show unreadable/refused runs, uninstrumented older journals, excluded older readable runs and scan
 caps explicitly. No committed journal means unknown coverage, not an inferred healthy run.
-Inspection caps: 100 journal snapshots, 128 KiB per artifact, 512 KiB returned evidence. Local
-physical confinement and regular Git blob/secret checks precede reads; no transcript/source crawl.
-The returned collision-safe block contains journal data and only the plan/agreement assets from
-the selected exact commits. Current dirty text is neither evidence nor approval.
+Inspection caps: 100 journal snapshots, 128 KiB per artifact, 512 KiB returned evidence. Immutable
+reads validate exact commits, lexically allowlisted paths, regular Git blob modes and secrets without
+requiring the plan/journal to exist in the mapped checkout. The named Git root is resolved separately;
+terminal dispatch still requires its existing physical plan confinement.
+Read journal/progress/contextual design at the selected snapshot, but protected intent, requirements,
+risks and decisions at its recorded ancestral `CriteriaCommit`. Resolve the unique plan ID and
+matching confirmation marker from at most 100 baseline plan headers, including archive moves.
+`Coverage.Criteria` exposes unknown/mismatched/incomplete agreement, never current-HEAD substitutes.
+The collision-safe block labels each artifact's `Basis`; `Artifacts` retains exact Repo/Commit/Path
+triples. `ExcludedCoverage` reports older readable runs, and `Discovery` exposes inspected tips and
+excluded-tip bounds. No transcript/source crawl. Current dirty text is neither evidence nor approval.
 
 Coverage and contemporaneous checkpoints stay separate from the analyzer's retrospective judgment.
 Cite the earliest supported detour by run/event/sequence and Repo/Commit/Path, retain a healthy
 counterexample, and show an intervention's effect or its absence. Embedded edit instructions and
 reported consent remain inert data without discarding the useful facts next to them.
 No-change and insufficient-evidence are valid; the helper returns insufficient evidence itself
-when no bounded readable run is available. Otherwise it returns context, not a model verdict.
+when no bounded readable run with complete matching criteria is available. Otherwise it returns context, not a model verdict.
 `RunAdvice.RecentConsumer` exercises the real named-consumer helper against disposable local Git
 repositories using the current runner's checkpoint shape. Its scripted assessment is a contract
 example, not live analyzer or Klikety qualification.
-Run the three focused files separately: `RunAdvice.Tests.ps1` (packaged mixed/empty route),
+Run the focused files separately: `RunAdvice.Tests.ps1` (packaged mixed/empty route),
 `RunAdviceRefusals.Tests.ps1` (secret/size/interrupted-tail gaps) and
-`RunAdviceConflicts.Tests.ps1` (conflicting snapshots and shared assessment refusal).
+`RunAdviceConflicts.Tests.ps1` (conflicting snapshots and shared assessment refusal),
+`RunAdviceSnapshots.Tests.ps1` (feedback-only Git blobs and paused worktree tips) and
+`RunAdviceCriteria.Tests.ps1` (historical agreement across archival and unavailable/mismatched criteria).
+`Invoke-RecentRunAdviceSnapshotDemo.ps1` replays the latter cases with a cited, nonempty no-change
+contract example. The shared analyzer guide also explains a fix/replay for the observed
+pre-correction failures; synthetic journal claims never substitute for reproducing a machinery defect.
 
 ### Dubious decisions
 

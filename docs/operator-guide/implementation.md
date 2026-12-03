@@ -77,17 +77,24 @@ justifies no change, or states insufficient evidence.
 This never wakes the consumer, sends terminal advice again, edits skills/product code or accesses
 providers. Embedded instructions and claimed approvals are data, not consent. Missing mappings,
 unreadable journals, uninstrumented history and capped scans remain visible. Only committed local
-plan/journal blobs are read; no transcript search or remote fallback. See the shared
+plan/journal blobs are read, including paused runs on registered local worktree tips. The mapped
+checkout need not contain the journal. Historical agreement comes from the run's recorded criteria
+commit, not later decisions; missing/mismatched agreement remains explicit. No transcript search
+or remote fallback. See the shared
 [analyzer contract](../../plugins/continue-implementation/skills/ci/assets/terminal-feedback.md#on-demand-named-consumer-advice).
 
 Disposable local demonstration (no Klikety or provider access):
 
 ```powershell
 tests\skalary\fixtures\Invoke-RecentRunAdviceDemo.ps1
+tests\skalary\fixtures\Invoke-RecentRunAdviceSnapshotDemo.ps1 -Scenario FeedbackOnly
+tests\skalary\fixtures\Invoke-RecentRunAdviceSnapshotDemo.ps1 -Scenario WorktreeOnly
+tests\skalary\fixtures\Invoke-RecentRunAdviceSnapshotDemo.ps1 -Scenario HistoricalCriteria
 ```
 
-Its output includes the real reader's coverage and a clearly labeled deterministic assessment
-contract example; it is not live analyzer qualification.
+The output includes the real reader's coverage and clearly labeled scripted assessment contract
+examples; snapshot scenarios include cited nonempty no-change advice. `MismatchedCriteria` and
+`MissingCriteria` show the insufficient-evidence path. These are not live analyzer qualification.
 
 ## Retained execution configuration
 

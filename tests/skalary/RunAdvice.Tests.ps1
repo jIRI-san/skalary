@@ -37,6 +37,9 @@ Describe 'Named trusted consumer read-only run advice' {
         @($context.Artifacts | Where-Object Path -NotMatch '/(?:plan\.md|assets/(?:coordination-[A-Za-z0-9._-]+\.jsonl|(?:intent|design|requirements|risks|decisions)\.md))$').Count |
             Should -Be 0
         $context.Limitations | Should -Contain '1 older readable distinct runs were not selected.'
+        $context.ExcludedCoverage.Count | Should -Be 1
+        $context.ExcludedCoverage[0].RunId | Should -Be older-excluded
+        $context.ExcludedCoverage[0].Status | Should -Be excluded-older
         (ConvertTo-Json $result.Before -Compress) | Should -BeExactly (ConvertTo-Json $result.After -Compress)
         $result.AssessmentIsFixture | Should -BeTrue
         $result.AssessmentContractExample.Conclusion | Should -Be insufficient-evidence

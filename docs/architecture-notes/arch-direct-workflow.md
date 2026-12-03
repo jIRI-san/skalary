@@ -146,7 +146,10 @@ globs:
 - Explicit on-demand advice resolves one trusted consumer by the host's existing local name/root
   mapping and reads bounded committed plan/journal snapshots only. Default coverage is the five
   most recent readable distinct runs, including healthy/stopped/uninstrumented records and visible
-  gaps; resume prefixes count once and conflicting snapshots confer no authority. Reuse the
+  gaps; resume prefixes count once and conflicting snapshots confer no authority. Local feedback
+  refs/worktree tips are eligible without requiring files in the mapped checkout. Protected agreement
+  binds to the recorded criteria commit and plan identity, not later snapshot decisions; unknown or
+  mismatched agreement stays explicit. Reuse the
   terminal analyzer and advice shape, separating recorded checkpoints from retrospective
   interpretation with exact citations. This read path never sends/replays a terminal notification,
   infers consent from prose, edits repositories or touches providers. No second learning store,

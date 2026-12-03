@@ -79,12 +79,21 @@ function Save-CiFeedbackJournalSnapshot {
 }
 
 function Read-CiFeedbackArtifact {
-    param([string]$Root, [object]$Context, [object]$Reference, [int]$MaxBytes = 1MB)
-    $path = Join-Path $Root $Reference.Path
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        return [pscustomobject]@{ Content = $null; Problem = 'Authorized artifact is unavailable locally.' }
+    param([string]$Root, [object]$Context, [object]$Reference, [int]$MaxBytes = 1MB, [switch]$GitSnapshot)
+    if ($GitSnapshot) {
+        if ($Reference.Commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            $Reference.Path -cnotmatch '^docs/implementation-plans/(?:[A-Za-z0-9._-]+/)+(?:plan\.md|assets/(?:(?:intent|requirements|risks|decisions|design)\.md|coordination-[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.jsonl))$' -or
+            @($Reference.Path.Split('/') | Where-Object { $_ -in @('.', '..') }).Count) {
+            throw 'Snapshot feedback references must be exact commits and allowlisted plan artifacts.'
+        }
     }
-    Resolve-ConfinedPlanPath -Context $Context -Path $path -PathType Leaf | Out-Null
+    else {
+        $path = Join-Path $Root $Reference.Path
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+            return [pscustomobject]@{ Content = $null; Problem = 'Authorized artifact is unavailable locally.' }
+        }
+        Resolve-ConfinedPlanPath -Context $Context -Path $path -PathType Leaf | Out-Null
+    }
     $type = @(& git -C $Root ls-tree -r --format='%(objectmode) %(objecttype)' `
         $Reference.Commit -- $Reference.Path 2>$null)
     if ($LASTEXITCODE -ne 0 -or $type.Count -eq 0) {
