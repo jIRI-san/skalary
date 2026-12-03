@@ -124,6 +124,96 @@ function ConvertTo-CiJournalJson {
     ConvertTo-Json -InputObject $Value -Depth 40 -Compress
 }
 
+function Assert-CiIntentCheckpoint {
+    param($Checkpoint)
+    $fields = @('StartCommit', 'IntegrationCommit', 'NextProof', 'Accepted', 'Gate', 'Runner', 'Phase', 'ActionId')
+    $gateFields = @('LastObservation', 'LastDecision', 'BestRemaining', 'ProofPassed', 'Unchanged', 'Redirected',
+        'CorrectionPending', 'CorrectionRan', 'Paused')
+    $runnerFields = @('CommandDigest', 'Index', 'Correcting', 'CorrectionUsed', 'Trigger', 'Tools', 'Head')
+    $json = ConvertTo-CiJournalJson $Checkpoint
+    if ($json.Length -gt 16384 -or @(Find-HighConfidenceSecret $json).Count -or
+        @($Checkpoint.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
+        @($fields | Where-Object { $_ -cnotin $Checkpoint.PSObject.Properties.Name }).Count -or
+        @($Checkpoint.Gate.PSObject.Properties.Name | Where-Object { $_ -cnotin $gateFields }).Count -or
+        @($gateFields | Where-Object { $_ -cnotin $Checkpoint.Gate.PSObject.Properties.Name }).Count -or
+        @($Checkpoint.Runner.PSObject.Properties.Name | Where-Object { $_ -cnotin $runnerFields }).Count -or
+        @($runnerFields | Where-Object { $_ -cnotin $Checkpoint.Runner.PSObject.Properties.Name }).Count -or
+        $Checkpoint.Phase -cnotin @('started', 'completed', 'decision') -or
+        $Checkpoint.ActionId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
+        $Checkpoint.StartCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $Checkpoint.IntegrationCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $Checkpoint.Runner.Head -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $Checkpoint.Runner.CommandDigest -cnotmatch '^[0-9a-f]{64}$' -or
+        $Checkpoint.Runner.Trigger -cnotin @('start', 'first-commit', 'ten-tool-completions',
+            'direction-change', 'bounded-correction', 'correction-effect') -or
+        $Checkpoint.Runner.Index -lt 0 -or $Checkpoint.Runner.Tools -lt 0 -or $Checkpoint.Gate.Unchanged -lt 0) {
+        throw 'Invalid or sensitive intent checkpoint metadata; preserve the journal and reconcile.'
+    }
+    foreach ($value in @($Checkpoint.NextProof)) {
+        if ([string]::IsNullOrWhiteSpace($value) -or $value.Length -gt 240 -or $value -match '[\r\n`{}<>]') {
+            throw 'Intent checkpoint proof must be bounded metadata.'
+        }
+    }
+    foreach ($value in @($Checkpoint.Runner.Correcting, $Checkpoint.Runner.CorrectionUsed,
+        $Checkpoint.Gate.ProofPassed, $Checkpoint.Gate.Redirected, $Checkpoint.Gate.CorrectionPending,
+        $Checkpoint.Gate.CorrectionRan, $Checkpoint.Gate.Paused)) {
+        if ($value -isnot [bool]) { throw 'Intent checkpoint requires explicit boolean state.' }
+    }
+    $decision = $Checkpoint.Gate.LastDecision
+    if (@($decision.PSObject.Properties.Name | Where-Object {
+        $_ -cnotin @('Actor', 'ActionId', 'Decision', 'Reason', 'Progress', 'Activity', 'Resolved',
+            'ReopensDecision', 'MaterialChange')
+    }).Count -or $decision.Actor -cnotin @('coordinator', 'worker') -or
+        $decision.ActionId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
+        $decision.Decision -cnotin @('continue', 'redirect', 'needs-operator', 'insufficient-evidence') -or
+        $decision.Reason.Length -gt 240 -or $decision.Reason -match '[\r\n`{}<>]' -or
+        $decision.Progress -isnot [bool] -or $decision.Activity -isnot [bool] -or
+        $decision.MaterialChange -isnot [bool]) {
+        throw 'Intent checkpoint decision is malformed.'
+    }
+    foreach ($item in @($decision.Resolved) + @($decision.ReopensDecision)) {
+        if ($item -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw 'Invalid intent checkpoint decision reference.' }
+    }
+    foreach ($accepted in $Checkpoint.Accepted) {
+        if (@($accepted.PSObject.Properties.Name | Where-Object {
+            $_ -cnotin @('SliceId', 'Repo', 'ResultCommit')
+        }).Count -or -not $accepted.SliceId -or -not $accepted.Repo -or
+            $accepted.ResultCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+            throw 'Intent checkpoint accepted source is malformed.'
+        }
+    }
+    $observation = $Checkpoint.Gate.LastObservation
+    if (@($observation.PSObject.Properties.Name | Where-Object {
+        $_ -cnotin @('SourceCommit', 'SourceDigest', 'Check', 'Measured', 'Remaining', 'ChangedPath')
+    }).Count -or $observation.SourceCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $observation.SourceDigest -cnotmatch '^[0-9a-f]{64}$' -or $observation.Measured -isnot [bool]) {
+        throw 'Intent checkpoint observation is malformed.'
+    }
+    foreach ($item in @($Checkpoint.Gate.BestRemaining) + @($observation.Remaining)) {
+        if ($null -ne $item -and $item -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
+            throw 'Intent checkpoint obligations must be metadata identifiers.'
+        }
+    }
+    foreach ($path in $observation.ChangedPath) {
+        if ($path -notmatch '^[A-Za-z0-9_.-]+(?:[/\\][A-Za-z0-9_.-]+)*$' -or
+            $path.Split(@('/', '\')) -contains '..') { throw 'Invalid intent checkpoint changed path.' }
+    }
+    if ($null -ne $observation.Check) {
+        $check = $observation.Check
+        if (@($check.PSObject.Properties.Name | Where-Object {
+            $_ -cnotin @('Proof', 'Status', 'Blocker', 'Reference', 'Remaining')
+        }).Count -or $check.Proof -cne $Checkpoint.NextProof -or
+            $check.Status -cnotin @('passed', 'failed', 'running', 'unknown')) {
+            throw 'Intent checkpoint check is not proof-bound metadata.'
+        }
+        foreach ($value in @([string]$check.Blocker, [string]$check.Reference)) {
+            if ($value.Length -gt 240 -or $value -match '[\r\n`{}<>]') {
+                throw 'Intent checkpoint check must not contain logs or source.'
+            }
+        }
+    }
+}
+
 function Get-CiJournalRecords {
     param([IO.Stream]$Stream)
     $Stream.Position = 0
@@ -145,11 +235,11 @@ function Get-CiJournalRecords {
     for ($i = 1; $i -lt $records.Count; $i++) {
         $entry = $records[$i]
         $fields = @('RunId', 'WriterId', 'EventId', 'Kind', 'Outcome', 'SliceId', 'Reason',
-            'References', 'Withheld', 'Sequence', 'TimeUtc')
+            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint')
         if (@($entry.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
             $entry.EventId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
             $entry.Kind -cnotin @('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
-                'terminal', 'interrupted', 'restart', 'refused', 'verification', 'feedback') -or
+                'terminal', 'interrupted', 'restart', 'refused', 'verification', 'feedback', 'checkpoint') -or
             $entry.Outcome -cnotin @('started', 'success', 'failure', 'waiting', 'needs-human', 'offline-rebundle', 'refused') -or
             $entry.Reason.Length -gt 240 -or $entry.Reason -match '[\r\n`{}<>]' -or
             @(Find-HighConfidenceSecret (ConvertTo-CiJournalJson $entry)).Count) {
@@ -160,6 +250,13 @@ function Get-CiJournalRecords {
             throw 'Coordination journal ordering, event identity or writer changed.'
         }
         $seen += $entry.EventId
+        if ($entry.PSObject.Properties.Name -contains 'IntentCheckpoint') {
+            if ($entry.Kind -cne 'checkpoint' -or $entry.SliceId -cnotin $records[0].Slices.Id) {
+                throw 'Intent checkpoint must name a declared slice.'
+            }
+            Assert-CiIntentCheckpoint $entry.IntentCheckpoint
+        }
+        elseif ($entry.Kind -ceq 'checkpoint') { throw 'Missing intent checkpoint metadata.' }
         foreach ($reference in $entry.References) {
             $referenceFields = @('Kind', 'Repo', 'Value', 'Available')
             $valid = switch ($reference.Kind) {
@@ -311,12 +408,13 @@ function Add-CiJournalEvent {
         [Parameter(Mandatory)][object]$Journal,
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$EventId,
         [Parameter(Mandatory)][ValidateSet('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
-            'terminal', 'interrupted', 'restart', 'refused', 'verification', 'feedback')][string]$Kind,
+            'terminal', 'interrupted', 'restart', 'refused', 'verification', 'feedback', 'checkpoint')][string]$Kind,
         [Parameter(Mandatory)][ValidateSet('started', 'success', 'failure', 'waiting', 'needs-human',
             'offline-rebundle', 'refused')][string]$Outcome,
         [Parameter(Mandatory)][string]$Reason,
         [string]$SliceId = '',
         [hashtable[]]$Reference = @(),
+        [object]$IntentCheckpoint,
         [switch]$IfNew
     )
     if ($SliceId -and $SliceId -cnotin $Journal.Header.Slices.Id) { throw 'Undeclared journal slice.' }
@@ -358,6 +456,12 @@ function Add-CiJournalEvent {
         Kind = $Kind; Outcome = $Outcome; SliceId = $SliceId; Reason = $Reason
         References = @($refs); Withheld = @($withheld)
     }
+    if ($null -ne $IntentCheckpoint) {
+        if ($Kind -cne 'checkpoint' -or -not $SliceId) { throw 'Checkpoint requires its slice and event kind.' }
+        Assert-CiIntentCheckpoint $IntentCheckpoint
+        $body | Add-Member -NotePropertyName IntentCheckpoint -NotePropertyValue $IntentCheckpoint
+    }
+    elseif ($Kind -ceq 'checkpoint') { throw 'Missing intent checkpoint metadata.' }
     $stream = Open-CiJournalStream $Journal
     try {
         $records = @(Get-CiJournalRecords $stream)
@@ -367,6 +471,9 @@ function Add-CiJournalEvent {
         $prior = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ $EventId)
         if ($prior.Count) {
             $oldBody = $prior[0] | Select-Object RunId, WriterId, EventId, Kind, Outcome, SliceId, Reason, References, Withheld
+            if ($prior[0].PSObject.Properties.Name -contains 'IntentCheckpoint') {
+                $oldBody | Add-Member -NotePropertyName IntentCheckpoint -NotePropertyValue $prior[0].IntentCheckpoint
+            }
             if ((ConvertTo-CiJournalJson $oldBody) -cne (ConvertTo-CiJournalJson $body)) {
                 throw 'Journal event identity reused with different content.'
             }
@@ -415,6 +522,7 @@ function Restore-CiJournalAcceptance {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Journal)
     $Journal.RevisionSet.RequiresJournalReconciliation = $true
+    $Journal.RevisionSet.Accepted = @()
     $records = @(Read-CiCoordinationJournal $Journal)
     $active = @()
     foreach ($entry in @($records | Select-Object -Skip 1)) {

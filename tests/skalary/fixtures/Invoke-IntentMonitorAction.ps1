@@ -1,7 +1,8 @@
 #requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$WorkRoot,
-    [Parameter(Mandatory)][ValidateSet('bookkeeping', 'commit-bookkeeping', 'prepare-proof', 'finish-proof', 'independent')]
+    [Parameter(Mandatory)][ValidateSet('bookkeeping', 'commit-bookkeeping', 'prepare-proof', 'finish-proof', 'independent',
+        'interrupted-effect')]
     [string]$Action
 )
 $ErrorActionPreference = 'Stop'
@@ -30,4 +31,8 @@ switch ($Action) {
         Add-Content -LiteralPath $file 'permitted-finish'
     }
     'independent' { Set-Content -LiteralPath (Join-Path $WorkRoot 'independent.txt') 'independent action ran' }
+    'interrupted-effect' {
+        Add-Content -LiteralPath $file 'uncertain-effect'
+        throw 'fixture: effect completed but response lost'
+    }
 }

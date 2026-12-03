@@ -29,7 +29,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
   **Stop/escalate when:** the host can only report activity after the fact. Label that route observation-only rather than claiming prevention.
 
   </details>
-- [ ] 1.2 Preserve decisions, interventions and useful progress across handoff (REQ-1, REQ-2, REQ-3, RISK-2) [after: 1.1] `M`
+- [x] 1.2 Preserve decisions, interventions and useful progress across handoff (REQ-1, REQ-2, REQ-3, RISK-2) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** resume or refresh context without reopening a settled decision, losing a blocker or confusing a planned outcome with an accepted one.

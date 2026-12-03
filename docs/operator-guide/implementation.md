@@ -179,6 +179,14 @@ the agent. Focused repository commands use the behavior documented in
 
 ## Validation, evidence, and phase close
 
+An opted-in local command runner may receive the coordinator's existing `-Journal` handle for
+fresh-context recovery. It preserves accepted predecessor source separately from planned progress,
+observations, a pending redirect/correction, pauses and completed command cursors. Reopen the same
+run with current identity; commit only owner-journal metadata between visits and preserve dirty
+product work in its distinct checkout. Unknown effects require reconciliation, not repetition or
+a fresh gate. The owner remains the sole writer; App messages/opaque tools are not intercepted.
+This is local runner support, not live App/Podman or parallel qualification.
+
 Run the smallest existing validation selected from changed files and committed metadata. Do not widen
 to broad or premium routes automatically. Direct evidence accepts only:
 

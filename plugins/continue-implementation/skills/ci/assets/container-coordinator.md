@@ -18,6 +18,12 @@ Build the revision set through `New-CiRevisionSet` using the declared repos/slic
 restart use `-Resume` and the original bases, then `Resume-CiCoordinationJournal` with the mapped
 roots and freshly collected identity. Reconcile outstanding assignments before dispatch; do not
 reconstruct accepted results from conversation or duplicate a completed slice.
+An explicitly opted-in local `Invoke-CiIntentRunner.ps1 -Journal <owner-handle>` can retain its
+controlled batch cursor, proof observations and interventions through this same journal. Only its
+owner writes; delegates do not receive journal authority. Resume from actual accepted sources and
+the retained checkpoint, never a fresh gate that clears a redirect/pause. Preserve unknown command
+effects and return `42` rather than repeating them. This local helper proof does not qualify live
+Podman interception, restore a lost terminal review or change container/host resume admission.
 
 Open `Open-CiContainerRun` with the run/writer/identity/ordered scope, `-JournalFinalization` and
 the host's explicit `Feedback` admission (or null opt-out). The new host declaration binds
