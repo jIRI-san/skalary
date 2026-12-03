@@ -183,7 +183,10 @@ For Podman supply `-DockerImageId` as `sha256:` followed by the full 64-hex `.Id
 `podman image inspect`, never a mutable tag. The legacy journal field name is retained for readers;
 do not resume a retained container from another engine. Use the actual serving
 app build for app host identity, and the executable loaded by the execution owner, not a PATH guess
-or wrapper alone. The getter reads the CLI version/hash and read-only native payload digest, not
+or wrapper alone. On Windows, pass the actual `copilot-runtime.exe` host when the App uses the
+split SDK runtime: the getter checks process ancestry, reads its stamped product version, and
+fingerprints both the executable and the loaded sibling `runtime.node`. A nearby `copilot.exe`
+is not a substitute. The getter reads the CLI identity and read-only native payload digest, not
 personal installs. Bounded successful Copilot version output may include its normal update notice;
 only the single canonical version is stored. Failure, missing/ambiguous versions and unknown extra
 output stop. Fixtures with recorded output are development checks, not qualification.

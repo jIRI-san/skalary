@@ -27,6 +27,25 @@ function ConvertFrom-CiCliVersion {
     return $versions[0]
 }
 
+function Get-CiAppRuntimeHash {
+    param([IO.FileInfo]$Cli, $Process)
+    while ($null -ne $Process -and $Process.Path -ine $Cli.FullName) { $Process = $Process.Parent }
+    if ($null -eq $Process) { throw 'Journal App runtime host is not in the executing process ancestry.' }
+    $modulePath = Join-Path $Cli.DirectoryName 'runtime.node'
+    $loaded = @($Process.Modules | Where-Object { $_.ModuleName -ieq 'runtime.node' })
+    if ($loaded.Count -ne 1 -or $loaded[0].FileName -ine $modulePath) {
+        throw 'Journal App runtime requires its actual loaded runtime.node beside the host executable.'
+    }
+    $component = Get-Item -LiteralPath $modulePath -ErrorAction Stop
+    if ($component -isnot [IO.FileInfo] -or ($component.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Journal App runtime component must be a regular file.'
+    }
+    $hashes = foreach ($file in $Cli, $component) {
+        (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+    }
+    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($hashes -join ':'))).ToLowerInvariant()
+}
+
 function Get-CiRuntimeIdentity {
     [CmdletBinding()]
     param(
@@ -62,8 +81,15 @@ function Get-CiRuntimeIdentity {
     if ($cli -isnot [IO.FileInfo] -or ($cli.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Journal CLI identity requires a regular executable file.'
     }
-    $output = @(& $cli.FullName --version 2>&1 | ForEach-Object { [string]$_ })
-    $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $LASTEXITCODE
+    if ($Runtime -ceq 'app' -and $IsWindows -and $cli.Name -ieq 'copilot-runtime.exe') {
+        # The SDK host loads its engine in-process and does not implement --version.
+        $cliHash = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID)
+        $version = ConvertFrom-CiCliVersion -Output @($cli.VersionInfo.ProductVersion) -ExitCode 0
+    } else {
+        $output = @(& $cli.FullName --version 2>&1 | ForEach-Object { [string]$_ })
+        $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $LASTEXITCODE
+        $cliHash = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
     $payload = foreach ($companion in $NativeCompanions) {
         if ($companion -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid native companion identity.' }
         $root = Join-Path $NativeRoot "plugins\$companion"
@@ -85,7 +111,7 @@ function Get-CiRuntimeIdentity {
     }
     [pscustomobject][ordered]@{
         Runtime = $Runtime; HostVersion = $HostVersion; CliVersion = $version
-        CliSha256 = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        CliSha256 = $cliHash
         NativeRevision = $NativeRevision; NativeCompanions = @($NativeCompanions)
         NativePayloadSha256 = [Convert]::ToHexString(
             [Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($payload -join "`n"))).ToLowerInvariant()

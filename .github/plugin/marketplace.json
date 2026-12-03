@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.172"
+      "version": "1.0.173"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -111,7 +111,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.25"
+      "version": "0.1.26"
     },
     {
       "description": "Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts.",

@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T18:05:42.7680134Z",
+  "generatedAt": "2026-12-03T19:00:11.3690922Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -456,7 +456,7 @@
         },
         {
           "dest": "skills/ci/assets/app-coordinator.md",
-          "sha256": "37ab75eeb988685ba661385a564c5f66c5f31539f0975d56a2703be80965f05e",
+          "sha256": "a096871a9db885967f631dc2ba4fc9df7af41bc17677f13ea24008aa012ff988",
           "src": "skills/ci/assets/app-coordinator.md"
         },
         {
@@ -491,7 +491,7 @@
         },
         {
           "dest": "skills/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "4918d90f2916ad19e8d6e413eb3266f3c675c2401c998a6515c56cac07eeea27",
+          "sha256": "7dacd52fce8e18f7787f4cb1cde51b976ca17d6cf219fdec1653606961ced52b",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -548,7 +548,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.172"
+      "version": "1.0.173"
     },
     {
       "author": "jIRI-san",
@@ -897,7 +897,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CoordinationJournal.psm1",
-          "sha256": "4918d90f2916ad19e8d6e413eb3266f3c675c2401c998a6515c56cac07eeea27",
+          "sha256": "7dacd52fce8e18f7787f4cb1cde51b976ca17d6cf219fdec1653606961ced52b",
           "src": "skills/ci/scripts/CoordinationJournal.psm1"
         },
         {
@@ -1024,7 +1024,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.25"
+      "version": "0.1.26"
     },
     {
       "author": "jIRI-san",

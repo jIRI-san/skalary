@@ -608,6 +608,23 @@ exit 0
                 ConvertFrom-CiCliVersion -ExitCode 0 -Output @('1.0.99-2') | Should -Be '1.0.99-2'
             }
         }
+        It 'binds the split App host and its loaded engine, not merely a sibling file' {
+            InModuleScope CoordinationJournal -Parameters @{TestRoot=$TestDrive} {
+                param($TestRoot)
+                $cli = New-Item -Path (Join-Path $TestRoot 'copilot-runtime.exe') -Value 'host'
+                $engine = New-Item -Path (Join-Path $TestRoot 'runtime.node') -Value 'engine'
+                $module = [pscustomobject]@{ModuleName='runtime.node'; FileName=$engine.FullName}
+                $owner = [pscustomobject]@{Path=$cli.FullName; Modules=@($module); Parent=$null}
+                $child = [pscustomobject]@{Path='test-shell'; Parent=$owner}
+                $before = Get-CiAppRuntimeHash $cli $child
+                Set-Content -LiteralPath $engine.FullName -Value 'changed engine'
+                (Get-CiAppRuntimeHash $cli $child) | Should -Not -Be $before
+                $module.FileName = 'another/runtime.node'
+                { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*loaded runtime.node*'
+                $child.Parent = $null
+                { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*ancestry*'
+            }
+        }
         It 'rejects failure, missing, ambiguous, extra and oversized version responses' {
             InModuleScope CoordinationJournal {
                 { ConvertFrom-CiCliVersion -ExitCode 3 -Output @('GitHub Copilot CLI 1.0.99-2.') } | Should -Throw

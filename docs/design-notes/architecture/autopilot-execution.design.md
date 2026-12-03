@@ -43,6 +43,11 @@ The parent integrates exact results serially, by fast-forward or ordinary local 
 combined evidence. A merge conflict stops without overwriting a sibling. No recursive
 coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
 
+On Windows the split App runtime has no `--version` command. Journal admission takes its
+version from the executing `copilot-runtime.exe` product stamp after checking ancestry and the
+loaded sibling `runtime.node`. `CliSha256` hashes the two lowercase SHA-256 digests in host/engine
+order, separated by a colon. Standalone CLI identities retain their original version probe and hash.
+
 An authorized PR description summarizes intent, high-level approach and relevant limitations. Exact
 commits and validation results still feed acceptance and recovery; they are not a reviewer-facing report.
 
