@@ -62,6 +62,11 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 If a correction changes confirmed criteria, reopen the affected confirmation in `/cip`; do not weaken
 an acceptance test during implementation.
 
+Look for the first demonstration in the checklist: what can a caller do, where, and what result
+will they see? For example, "import one sample in the local test database and read the row back"
+demonstrates an importer; "build the parser" alone does not. A prerequisite can come first if the
+plan says why the demonstration cannot run without it. No separate demo approval is needed.
+
 For a changed module or integration, `/cip` shows who calls which owner, a rough call/data sketch,
 caller success and failure cases, and acceptance. Binding promises live in the protected requirements
 or decisions; the design links them. You approve them in the normal final confirmation, not a second

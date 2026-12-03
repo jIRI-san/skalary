@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T16:48:15.5865497Z",
+  "generatedAt": "2026-12-03T17:33:38.3673769Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -577,7 +577,7 @@
         },
         {
           "dest": "skills/cep/assets/plan-template.md",
-          "sha256": "fb3f556413e2bd0835c07e5fda9b788285dfb029c09f4bd9fa3470beac541005",
+          "sha256": "7b850de9e7edb71d9abb3e84e502f97094853baf0122a49deff70d4ce81ecc53",
           "src": "skills/cip/assets/plan-template.md"
         },
         {
@@ -632,7 +632,7 @@
         },
         {
           "dest": "skills/cip/SKILL.md",
-          "sha256": "cfcffefebf04c2a77bddd04b89d32a943a3a7793bf5c43e3c40c93df3db109a7",
+          "sha256": "5ba3fb36caad21a9aea313b875c7ab53befd472a31cbeee3b27d1ba9829a4e74",
           "src": "skills/cip/SKILL.md"
         },
         {
@@ -647,7 +647,7 @@
         },
         {
           "dest": "skills/cip/assets/plan-template.md",
-          "sha256": "fb3f556413e2bd0835c07e5fda9b788285dfb029c09f4bd9fa3470beac541005",
+          "sha256": "7b850de9e7edb71d9abb3e84e502f97094853baf0122a49deff70d4ce81ecc53",
           "src": "skills/cip/assets/plan-template.md"
         },
         {
@@ -724,7 +724,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.124"
+      "version": "1.0.125"
     },
     {
       "author": "jIRI-san",

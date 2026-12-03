@@ -22,6 +22,11 @@ criteria-file edits. Only scoped CIP reconfirmation and a new committed baseline
 Internal-only work states "No caller-visible boundary change" with its reason; it adds no invented
 interface, file, schema, second approval gate or unchanged-boundary re-pin.
 
+MVP-first means the earliest feasible slice demonstrates one usable behavior in a permitted environment.
+The plan names the observation that proves it and ties any preceding prerequisite to that demonstration.
+This is drafting guidance, not a phase barrier: independent work stays ready, existing approvals still
+apply, and later slices retain the rest of the confirmed scope.
+
 `/ws` may provide one selected prototype as draft input. CIP verifies the selected branch, worktree,
 and commit, stops on mismatch for an operator decision, reconfirms intent, and plans remaining
 production work. A workshop's sketches and checks never become confirmed criteria or completed

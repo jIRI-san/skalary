@@ -30,6 +30,9 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 1: Name
 <!-- worktree: (recorded by /ci when worktree is created) -->
+<!-- First demonstration: name the smallest usable end-to-end behavior in Outcome and the permitted
+     environment and observable result in Verify (or in the step text for a small change).
+     If a prerequisite comes first, name what it unblocks. -->
 <!-- Steps with no [after:] annotation can start immediately, including later phases.
      The coordinator declares disjoint write paths before parallel dispatch; shared/unknown writers wait.
      A human gate blocks its explicit dependents, not unrelated later work. -->

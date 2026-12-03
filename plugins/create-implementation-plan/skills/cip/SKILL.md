@@ -59,6 +59,12 @@ aliases to exact host identifiers before replacement; equal bindings are not ava
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 
+Draft MVP-first vertical steps: lead with the smallest usable behavior a caller can exercise end to end.
+In the plan, name that behavior, the permitted environment, and what the caller will observe if it works.
+Use the existing Outcome and Verify details, or the step text for a small change. If a prerequisite
+must come first, say what prevents the demonstration and how the prerequisite unblocks it. Later
+slices still cover the full approved outcome; the first demonstration is not a new approval gate.
+
 After the complete draft and before final confirmation, run the mandatory planning-owned protocol in
 [`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). Always run one
 `secondary-model-high`/high read-only design pass. If the completed review explicitly reports no
@@ -73,8 +79,8 @@ promises and their criterion references in this same final confirmation, not a s
 A later material deviation reopens only the affected promise/criteria through scoped `/cip`
 reconfirmation and its confirmation commit; unchanged boundaries need no re-pin.
 Typed evidence remains exactly
-`test:`, `file:`, and `review:`. Draft MVP-first vertical steps and retain script-owned validation/stage
-mutations. Every discovered edge case must resolve to a requirement, risk, or explicit non-goal. Give
+`test:`, `file:`, and `review:`. Retain script-owned validation/stage mutations.
+Every discovered edge case must resolve to a requirement, risk, or explicit non-goal. Give
 each nontrivial AI step a compact details block naming its outcome, likely touchpoints, constraints, and
 verification. For uncertain or high-risk work, name the concrete condition that stops execution and
 escalates rather than asking the implementation model to infer it. Any later criteria correction returns
