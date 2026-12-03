@@ -115,6 +115,19 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 ## Execution
 
+Reviewable delivery is opt-in. CIP confirms one `review-layers` JSON block in protected decisions:
+`Decision`, `UltimateBase` (`Branch`, optional `Commit`), `WholePlanReview`, and vertical `Layers`
+with `Id`, `Outcome`, `Branch`, `Parent`, `Slices`, typed `Proof`. No block means single PR.
+`Get-CiDeliveryPlan` validates this cut; the actual ultimate-base commit is pinned at run admission.
+`Get-CiReviewLayerRequest` checks accepted exact heads and integration ancestry, parent refs and
+incremental write scope, then runs the caller's focused current proof and rechecks source.
+One layer may group multiple worker results. The host factory boundary consumes that request,
+not the worker. A -> ultimate base, B -> A and unrelated C -> ultimate base preserve incremental
+diffs and independent work. Layer green never substitutes for the one whole-plan review/combined
+checks or terminal feedback; no duplicate aggregate PR. Container publication waits for verified
+return. `tests/skalary/fixtures/Invoke-ReviewLayersDemo.ps1` is an offline, real-Git demonstration;
+lower-layer recovery/restack and live GitHub/ADO qualification remain separate.
+
 Selected-issue entry uses `CiIssue.psm1` `Open-CiIssueRun`: one explicit GitHub URL and host-supplied
 read-only provider, one immutable plan permalink, the checkout origin, reachable commit and exact
 Git criteria baseline. Fresh admission requires both clean HEAD and revision-set base to equal the

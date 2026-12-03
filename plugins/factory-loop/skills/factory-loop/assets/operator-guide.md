@@ -135,6 +135,36 @@ high-level technical approach. Add a known limitation only if it matters. Keep t
 do not render the reconciliation payload, commit SHAs, validation tables, or run logs as the body.
 Preserve required project template fields and non-closing work-item links.
 
+### Opt-in review layers
+
+Only a protected CIP `review-layers` cut enables this mode. `Start-FactoryLoopChain.ps1` adds
+`-PublicationOwner <sole-host-id>` and pins the cut and actual ultimate base in the original request.
+Use the existing explicit `mode: live` project-command boundary even for a simulated provider;
+this names the protocol, not live qualification. A layered chain cannot use the deployment loopback.
+
+The authorized CI host calls exported `Invoke-FactoryLoopReviewLayer` with its accepted `RevisionSet`,
+original `RunId`, matching `WriterId`, selected `LayerId`, exact `Head`, current `Verify` callback,
+concise layer-specific `Approach` and separate `PublicationAuthorized` switch. The host alone owns
+all layer operations under the existing project lock/checkpoint. Workers and containers cannot publish.
+Default tick only waits for this owner; it never creates an aggregate final PR or reports terminal
+feedback from per-layer checks.
+
+The same `reconcile`, `open`, `checks` contract adds `layerId`, `parentLayer`, `baseBranch`, `baseSha`,
+`title` and `body` to the request. The operation key is
+`<run>:layer:<id>:pull-request:open:1`. Reconcile by that key, never every PR on the branch or repo.
+Every returned `data.pullRequest` must also echo the exact `baseBranch` and `baseSha`.
+The project command must inspect provider head **and target** immediately before effects and refuse
+concurrent movement. Preserve `autoMerge: false`, non-closing tracking, and repository template
+requirements. `title`/`body` describe only this vertical outcome and its approach, not the entire plan.
+No live provider adapter or template translation is bundled.
+
+A targets the ultimate base; B targets A; independent C also targets the ultimate base without
+waiting for B. A must already have its accepted-head unmerged PR before B opens.
+Current source/proof/target checks precede provider calls; changed protected cut, unaccepted source
+or stale target stops. Layer-local check readiness is not combined whole-plan readiness.
+Uncertain writes use the retained no-blind-retry rule. Restack/restart after lower feedback and
+provider-specific native membership/policies remain separately qualified, not inferred from this fixture.
+
 ### Factory-owned terminal feedback
 
 The admitted native journal and read-only feedback grant remain the original run authority.

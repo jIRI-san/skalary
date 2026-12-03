@@ -60,6 +60,24 @@ operator approval for the exact accepted digest, then production identity and ac
 Missing access, stale identity, uncertain query coverage, or unverified deployment-trigger exclusion
 are blockers—not success-shaped defaults.
 
+## Review-layer publication
+
+Single PR remains unchanged without a protected `review-layers` block. Opt-in start pins the cut,
+actual ultimate base and explicit publication owner in `originalRequest`; layer state stays inside
+the same checkpoint/lock. `Invoke-FactoryLoopReviewLayer` consumes the CI accepted revision set and
+current proof through bundled `CiCoordination.psm1`, then reuses `Invoke-FactoryLoopPreMergeTick` and
+the project-owned `preMerge` command. The command receives layer-specific title/body, exact head and
+`baseBranch`/`baseSha`, and echoes target identity in every returned PR. It must compare provider refs
+immediately before effects. Run/layer operation keys isolate PR reconciliation without a new publisher.
+
+The lower PR targets the ultimate base, the upper its accepted predecessor branch, and independent
+siblings can publish without the upper. Default tick waits for the host layer owner instead of opening
+an aggregate PR. Worker/container callers are refused; verified container return can be published by
+the separately admitted host. Per-layer checks return `WholePlanReady: false`; terminal feedback still
+needs the existing combined-source completion boundary. Changed cut, refs, proof or acceptance stop
+before publication. No restack/retarget algorithm, native membership or live-provider qualification
+is claimed by this first local fixture.
+
 ## Repairs
 
 Initial implementation follows ordinary `/ci` admission after initial plan confirmation. The

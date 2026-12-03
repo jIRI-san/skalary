@@ -25,6 +25,13 @@ applies_to:
   for human merge, with no deployment, repair, auto-merge, closing links or item closure.
   Fresh admission verifies the local branch/head; tick cannot execute a copied checkpoint in another root.
   A waiting provider envelope cannot establish green readiness.
+- The default is still one PR. An explicitly confirmed review-layer cut reuses that same authorized
+  host owner, lock, checkpoint and project command, with stable run/layer operation identities.
+  Each accepted layer binds current head, actual parent target and focused proof before effects;
+  independent siblings need not wait for higher dependent layers. The adapter verifies head and target
+  immediately before effects. No aggregate final PR, per-worker publication, container live export,
+  terminal feedback from layer checks or inferred whole-plan readiness. Restack/recovery and live
+  provider-specific stack/branch policies require separate proof.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production

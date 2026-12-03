@@ -44,6 +44,14 @@ globs:
   confirmation approves those promises; DR challenges them and execution stops on material semantic
   drift even with unchanged criteria bytes. Internal-only work invents no interface or extra approval
   gate; scoped reconfirmation is required only for a changed promise.
+- Single PR remains the default. An opt-in protected vertical layer cut names outcomes, slice membership,
+  actual parent/base, per-layer proof and one whole-plan review boundary. One separately authorized host
+  publishes accepted exact-source layers through the project-owned pre-merge boundary; dependent B
+  targets A's branch, independent C may target the ultimate base without waiting on B.
+  Stale/unaccepted source or changed cut cannot release publication. Workers/containers never publish;
+  container layers wait for verified return. Per-layer checks do not replace combined exact-source
+  review or release terminal feedback, and layered runs never add an aggregate final PR.
+  Local Git/simulated-provider proof is not live stack, restack or Azure Repos qualification.
 - After a complete `/cip` draft and before final confirmation, one mandatory planning-owned,
   read-only `secondary-model-high`/high design review runs. A completed review explicitly reporting no
   findings skips applicability and edit selection, not outstanding operator decisions or final confirmation.
