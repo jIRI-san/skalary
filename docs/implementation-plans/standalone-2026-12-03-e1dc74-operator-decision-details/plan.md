@@ -28,7 +28,7 @@
   **Stop/escalate when:** A requested outcome would change protected criteria rather than explain an existing option. Preserve the pending decision and reopen only the affected criteria.
 
   </details>
-- [ ] 1.2 Carry the same choice across existing decision surfaces without prompting delegated work (REQ-1, REQ-2, REQ-3, RISK-1, RISK-2) [after: 1.1] `M`
+- [x] 1.2 Carry the same choice across existing decision surfaces without prompting delegated work (REQ-1, REQ-2, REQ-3, RISK-1, RISK-2) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The consequential-choice rule travels with the applicable shipped guidance, including an interactive resume from a human-only gate. A routine delegated choice still runs without a prompt.

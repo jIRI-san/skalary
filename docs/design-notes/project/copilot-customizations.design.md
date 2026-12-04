@@ -34,6 +34,14 @@ Questions render as Markdown in the conversation, with separate paragraphs and n
 labels; pickers receive only the short question and matching ordered labels so plain-text tool fields
 cannot flatten the decision brief. Without a picker, the rendered numbered list remains the fallback.
 CIP/CEP share one installed protocol; independently installed plugins carry the concise contract.
+At consequential gates, including yes/no, that contract explains per-option goal/intent effects up
+front, identifies proposals/missing context, and includes `I need more details`. It expands tradeoffs,
+alignment/deviation and authorization limits without consent, then repeats unchanged substantive
+labels/order/default plus itself. Repeated requests, absence or mixed/ambiguous replies cannot advance
+criteria, checklist or dependent work. Original handlers/permissions and human-only stops survive
+interactive resume; independent already-admitted work and routine reversible delegated choices gain
+no new prompt or block. The operator-guide resume walkthrough is local illustrative evidence;
+text/parity checks do not claim observed VS Code or CLI picker behavior.
 
 Canonical reusable PowerShell lives in `scripts/skalary/`; generated closures are manifest-declared.
 `DirectWorkflow.psm1` with `PlanState.psm1`/`SecretGuard.psm1` serves CR, DR, CI, and autopilot; the

@@ -200,6 +200,7 @@ Describe 'direct plan intent contract' {
             @{ Source = 'plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md'; Installed = '.github/skills/cip/assets/pre-confirmation-review.md' }
             @{ Source = 'plugins/create-implementation-plan/skills/cep/SKILL.md'; Installed = '.github/skills/cep/SKILL.md' }
             @{ Source = 'plugins/design-review/skills/dr/SKILL.md'; Installed = '.github/skills/dr/SKILL.md' }
+            @{ Source = 'plugins/code-review/skills/cr/SKILL.md'; Installed = '.github/skills/cr/SKILL.md' }
             @{ Source = 'plugins/continue-implementation/skills/ci/SKILL.md'; Installed = '.github/skills/ci/SKILL.md' }
             @{ Source = 'plugins/autopilot/skills/autopilot/SKILL.md'; Installed = '.github/skills/autopilot/SKILL.md' }
             @{ Source = 'plugins/autopilot/agents/autopilot.agent.md'; Installed = '.github/agents/autopilot.agent.md' }

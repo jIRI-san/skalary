@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-10-11T11:46:42.5423589Z",
+  "generatedAt": "2026-12-04T07:34:56.1283328Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -130,7 +130,7 @@
       "files": [
         {
           "dest": "agents/autopilot.agent.md",
-          "sha256": "890fdb5806f0b018022452e6b39278481d54b49d24ec8102c1a0d68329fa45ff",
+          "sha256": "17376cfd5d9141da50e400f0fbe5165d9100f2ccf96847547ba829cdd284a852",
           "src": "agents/autopilot.agent.md"
         },
         {
@@ -351,7 +351,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.40"
+      "version": "1.3.41"
     },
     {
       "author": "jIRI-san",
@@ -378,7 +378,7 @@
         },
         {
           "dest": "skills/cr/SKILL.md",
-          "sha256": "74eac953bf37fd9ef14b0832e65bc8c1ae6b9d48af40637ee93192ec2e3a31ba",
+          "sha256": "61f37c896cfc8a478581969ea736c4e8fbd9091916245ca266740b2ebc062b97",
           "src": "skills/cr/SKILL.md"
         },
         {
@@ -415,7 +415,7 @@
         "prompt",
         "review"
       ],
-      "version": "1.0.89"
+      "version": "1.0.90"
     },
     {
       "author": "jIRI-san",
@@ -431,7 +431,7 @@
       "files": [
         {
           "dest": "skills/ci/SKILL.md",
-          "sha256": "94fac5a764a0d026ed6ab6fa28fb275827edea4968bb4726fa941188c615a1b5",
+          "sha256": "aa4199a7d97c757c14b86e30be8a53aed30aa5659964368445e65b138a02f812",
           "src": "skills/ci/SKILL.md"
         },
         {
@@ -498,7 +498,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.134"
+      "version": "1.0.135"
     },
     {
       "author": "jIRI-san",
@@ -517,7 +517,7 @@
         },
         {
           "dest": "skills/cep/assets/decision-protocol.md",
-          "sha256": "5cb0320ff85de75017e249ef2fea3f39063e1f11a44ee7dd1db9e0f667dd0110",
+          "sha256": "11587108aeb82b1c953387f3739fd730dc1458e00d37cbe97a14cd6ba95531dc",
           "src": "skills/cip/assets/decision-protocol.md"
         },
         {
@@ -587,7 +587,7 @@
         },
         {
           "dest": "skills/cip/assets/decision-protocol.md",
-          "sha256": "5cb0320ff85de75017e249ef2fea3f39063e1f11a44ee7dd1db9e0f667dd0110",
+          "sha256": "11587108aeb82b1c953387f3739fd730dc1458e00d37cbe97a14cd6ba95531dc",
           "src": "skills/cip/assets/decision-protocol.md"
         },
         {
@@ -674,7 +674,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.117"
+      "version": "1.0.118"
     },
     {
       "author": "jIRI-san",
@@ -771,7 +771,7 @@
         },
         {
           "dest": "skills/dr/SKILL.md",
-          "sha256": "3cde7bbc12c281b0e8fcfb72bdbf814671c198e307eb8ac12fdfc6294845dfcb",
+          "sha256": "fb5c8c863e4436ef5bec6e4f212222c0e391313b2be118f8d70cdb2d17ccecdb",
           "src": "skills/dr/SKILL.md"
         },
         {
@@ -808,7 +808,7 @@
         "design-review",
         "prompt"
       ],
-      "version": "1.0.91"
+      "version": "1.0.92"
     },
     {
       "author": "jIRI-san",

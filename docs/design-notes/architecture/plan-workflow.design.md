@@ -37,6 +37,15 @@ and matching ordered labels, not the full brief, because tool fields may flatten
 a picker retain the rendered numbered list. CIP's installed decision protocol owns the example; CI
 carries the concise presentation contract.
 
+Consequential gates, including yes/no, explain each option's preservation/change against the goal and
+recorded intent up front; proposals/missing context remain explicit. `I need more details` expands the
+tradeoff, alignment/deviation and authorization limits, then re-offers unchanged substantive labels,
+order and default plus itself. Repeat requests, absence and ambiguous/mixed replies grant no approval,
+criteria/checklist advance or dependent work; a substantive selection uses the original handler.
+The shared CIP/CEP protocol owns the full worked exchange; independently installed guidance carries
+only the concise contract, not another protocol. Focused `DecisionDetails.*` tests check that contract,
+installed parity and the local resume example; they are not live-host picker evidence.
+
 The existing reviewer also compares captured operator wording/confirmed interpretations with the draft, calling
 out unsupported additions, omissions, scope shifts, and material ambiguity separately from technical
 findings. Bounded discretion and intentional openness are not drift; the alignment lens adds no call.
@@ -105,6 +114,9 @@ Staged confirmation-marker drift is refused; checklist, stage, and worktree mark
 Execution follows confirmed intent and bounded discretion. A newly exposed material choice outside them
 preserves progress and stops with operator action `42`; only `/cip` corrects affected criteria and creates
 the existing reconfirmed baseline before execution resumes.
+Routine reversible delegated work needs no prompt. A human-only/material-intent stop retains operator
+action on interactive resume: explanation blocks neither less nor more than the original affected
+action and dependents; independent already-admitted work remains allowed. No execution plumbing changes.
 `Invoke-DirectEvidence` evaluates current supplied tests/files and an active complete clean exact-scope
 review. Persisted reports are advisory.
 

@@ -30,10 +30,29 @@ aliases to exact host identifiers before replacement; equal bindings are not ava
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 
-For a complex predefined operator choice, provide current context, a concrete example, benefits, pros/cons,
-recommendation/default, effort 1-10, and complexity 1-10. Add Mermaid only when relationships or sequencing matter. Pass
-the same ordered list to `vscode_askQuestions` in VS Code or number it in Copilot CLI. Ask free-form
-input one focused question at a time.
+At each consequential operator choice (including a consequential yes/no), name the plan or task goal
+and explain what each substantive option preserves or changes and why. Use recorded intent when
+available; otherwise identify the stated goal, proposals and missing context without inventing approval.
+Include `I need more details`. It requests explanation, not consent: expand the practical and technical
+tradeoff, intent alignment/deviation and authorization limits; then re-offer the same substantive
+labels, order and default plus the details option. Repeat on further requests. Recommendation,
+timeout, dismissal, absence or ambiguity (including a mixed details/selection reply) is not approval:
+keep the affected gate pending or respect cancellation, with no criteria/checklist/dependent-work
+advance. A later unambiguous selection returns to the original handler and existing permission checks.
+Routine reversible choices already delegated within confirmed criteria proceed without a prompt.
+Human-only gates block the affected action and dependents, not independent already-admitted work.
+A headless human-only or material-intent stop remains operator action; interactive resume explains
+without clearing the gate. Reviewers remain read-only; explanation or selection does not authorize edits.
+
+Present every operator question as rendered Markdown in the conversation: a short heading, the focused
+question in its own paragraph, and numbered options with bold labels and blank lines between options.
+For a complex predefined choice, provide current context, a concrete example, benefits, pros/cons,
+recommendation/default, effort 1-10, and complexity 1-10. Add Mermaid only when relationships or sequencing
+affect the decision. Show the Markdown brief before invoking the input tool; pass only the short question
+and option labels, not the full brief. Use `vscode_askQuestions` in VS Code or `ask_user` in Copilot CLI
+when available, keeping the same ordered labels and context. Without a picker, keep the rendered
+numbered list and accept the number or exact label. Ask free-form input one focused question at a time;
+keep trivial yes/no prompts concise.
 
 Reviewers are read-only. They may not edit reviewed code, plans, manifests, or policy. The orchestrator's
 only write is a plan-associated report through the installed sibling `DirectWorkflow.psm1` function
