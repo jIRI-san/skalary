@@ -377,3 +377,26 @@ Fresh run `qz-d1ead9-20261204-06` uses the same pinned runtime and original qual
 Declaration `2a905aeb9ad940f5076f8f7e37843a630487feafc665f01630d529b19fddfeba` adds the
 fractional round-trip and interrupted-replacement checks at their owning steps and at the join.
 No write scopes or protected criteria changed. Offline evidence does not close 8.1a.
+
+### Why snapshot rounds replace implementation replays
+
+| Hosted run | Container start to join dispatch | Container start to exit | Outcome |
+|---|---:|---:|---|
+| 05 | 32m 54s | 37m 52s | Join exposed fractional timestamp loss. |
+| 06 | 27m 13s | 28m 44s | Join dispatched; CLI background wait timed out before a join result. |
+
+The measured delay was predominantly **before** the test. Do not spend a hosted invocation
+reimplementing contracts, cluster lifecycle or the producer/reporter to answer a join question.
+The first isolated timed round took **10.2 seconds** from invoking Podman through exit, including
+fresh checkout, mounting the two pinned corrections, exact-boundary checks, and the real joined
+test with stubbed transports. It did not use a model, prove hosted timing, or produce a final review.
+An independent `podman-ci-path-smoke.py --review-only` round took **39.1 seconds** from the host
+driver through export. It exercised the actual native CR skill read, HEAD, scope helper and diff
+against a loopback model, without starting an implementation delegate. It is not a review verdict.
+
+Preparation recipe for the proposed snapshot (not a launch grant):
+
+1. Keep P `af722050df40fe867a8fcfcc4a49b5a49edec18c` and Q `e9fdea3fe5a5920e863303f1699c81f0487ab673` unchanged. Recovery 05's bundle SHA-256 is `2a930ca6c71e6728ad92a66e71007e6d224f87444489e18f69025a28bd2155e7`; its clean integration head is `e2774c08bbeff41fac0e52584d3664f98aa53dd6`.
+2. Relative to Q, recover the 22 product files only. Exclude both the old `plan.md` delta and run journal. Apply the corrected validator (`100644`, Git blob `5fa6d3a279e2f128f5ff0756765e302e4d17f917`) and add the corrected join (`100644`, `756da841d960c52f895556d6665a0eb7991a4056`). Keep diagnostic-only inputs outside the product. Confirm provenance, review the inventory and stop on unexpected differences.
+3. Before adding **any** new planning metadata, the 23-path product-only overlay on Q has tree `e6ff20e57480227b0c3907b23788338d6a05e2dd`. SHA-256 of Git's LF-terminated `diff --cached --raw --full-index --abbrev=40 --no-renames <Q>` is `c1a2e47ad69f56675dcce05ce81df2a1ca19acf1262423a750317d03753bd5cd` (19 additions, four modifications, all final modes `100644`). This tree is not an executable plan or a claim that the product is complete. Pin the separate short-plan baseline and resulting clean commit S after joint confirmation.
+4. Time an offline join from launcher entry through recorded result. Use the pinned image `1dc9e94d…` with network disabled and no credential; check out S, run the fractional/duplicate/one-tick-short regression and actual `Join.Tests.ps1`, and record exit and elapsed time. Spend a hosted start only for behavior that requires a real CLI/model (or an owner correction). Require a current complete-source review and return for sign-off, never a sum of unrelated green probes.

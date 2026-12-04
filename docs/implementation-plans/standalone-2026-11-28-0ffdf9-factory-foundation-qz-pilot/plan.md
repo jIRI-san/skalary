@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:7451706bc7529088a878afbda101a0cf1641c6bdcd2a25e583442b46f6e08ec6 -->
+<!-- planning-confirmed: sha256:e5014b47db494fd0d45b50d6c95ba9929dc1a4f36609801d65b9ddfb09a95c0c -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
@@ -141,12 +141,12 @@
   **Rollback:** withhold or revoke pilot grants. Leave all earlier fixture evidence intact.
 
   </details>
-- [ ] 8.1a Qualify native distribution and coordinator behavior together (REQ-1, REQ-5, REQ-7, RISK-1, RISK-4, RISK-7) [after: 8.1] @human `M`
+- [ ] 8.1a Qualify the open behavior on a pinned QZ snapshot (REQ-1, REQ-5, REQ-7, REQ-12, REQ-13, RISK-1, RISK-4, RISK-7, RISK-8) [after: 8.1] @human `M`
   <details><summary>Operator gate</summary>
 
-  **Steps:** start one real CLI parent in the pinned rootless Podman image at the clean qualification commit (the product baseline plus only the twelve verified removals). It owns the two-phase plan, in-container worker worktrees, serial integration and final `/cr`. Check actual native binding and clean source. No desktop worker, host plugin-cache or engine-socket mount, personal install, or publication here. Exercise the denied-action and interrupted-resume cases against the same candidate.
-  **Verify:** record host/CLI/image and plugin identities, declared write reach, live hosted Copilot access, actual helper, accepted commits, overlapping producer/reporter slices and their joined check. Exercise denial at a local gate, not by attempting a remote write. Require one container per uninterrupted run and source-bound final review inside it. Resume once or refuse drift; no host fallback. A loopback model or offline preflight is not a live implementation result.
-  **Rollback:** preserve commits, journal and recovery references; repeat only missing or invalidated evidence after correction. Do not retire tools or publish from a partial pass.
+  **Steps:** confirm matching QZ criteria and pin the prepared snapshot, original product-diff base, runtime and grant. Start with the one failing behavior: real producer JSON → real reporter, with stubbed external effects. For a reviewer-path defect, probe the real native role against a small known diff instead. Do not rebuild settled slices. Record one-time preparation separately from each round.
+  **Verify:** measure invocation through recorded result, including startup, checks and export. Target ≤600 seconds per round; report overruns and failures separately. For local sign-off, require current focused and joined checks, one live in-container `/cr` on the **whole assembled product delta** and a verified return on its exact source. A targeted probe, old review, timeout or checklist alone is not sign-off. Reuse earlier overlap/denial/resume observations only where their source or runtime boundary remains applicable.
+  **Rollback:** preserve the failing source, recovery and original P/Q. Narrow the next round to the defect or stop on changed scope, exhausted budget or missing authority. No publication or retirement.
 
   </details>
 - [ ] 8.2 Run the authorized QZ change and inspect independent evidence (REQ-9, REQ-11, REQ-12, RISK-6) [after: 8.1a] `L`

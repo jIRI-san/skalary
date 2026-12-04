@@ -24,6 +24,7 @@ A clean consumer runs an approved plan in context or inside one container, inclu
 
 ## Success signals
 
+- Operator, 2026-12-04: "5-10mins should be the target"; selected "Qualify from a pinned, prepared QZ snapshot". Time one named question from launcher invocation to recorded result. Do not rebuild QZ to retest its join or inspect its reviewer. This supersedes the earlier substantial-plan qualification as a per-attempt workload, not the product checks, live final review or human sign-off.
 - No copied Skalary skills mask missing helpers on either host. Runtime choice is independent of the approved product outcome.
 - Parallel siblings overlap safely; failure, denial, interruption, source drift and missing evidence never become completion.
 - An operator can trace a QZ result to the issue, required check, exact PR head, child decisions and one Skalary assessment, without reading chat history.
