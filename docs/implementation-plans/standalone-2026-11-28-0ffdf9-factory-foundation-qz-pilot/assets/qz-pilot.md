@@ -249,3 +249,23 @@ journal and exact blocker event and therefore cannot resume this attempt. Do not
 or start a replacement silently. 8.1a remains open. Any successor CLI permission change must stay
 bounded to the required run paths and demonstrate an actual headless native guide read before a
 new live attempt is admitted.
+
+### Scoped headless access and replacement preparation
+
+The previous named container remains stopped at 42 with no journal. The corrected owner loads
+the same native companions and explicitly grants the CLI their immutable `/opt/skalary` root,
+`/tmp/ci-state` (mapped input and result), `/tmp/ci-workers`, each declared foreign checkout,
+and an optional admitted feed. It does not grant `/`, all of `/tmp`, or all CLI paths.
+The host copies completion only from the new result location. No transport guard was removed.
+
+The six-plugin backport is `e9a1ffc7fd9ca93b0f6bd7fa3f5be803bde49764`, native payload SHA-256
+`476405bf5e665ef33176b9d7f2dc6bc19f547d4400ec83318066c82096ffe3a5`, rootless image
+`sha256:c8d3eeadc9c3515a2869d010b51f2c553b7062ba905c738ea6eaf0e6b0e14807`. All 182 baked
+files matched Git and all 21 network-disabled toolchain cases passed. CLI `1.0.119` is unchanged.
+The integration branch's `podman-ci-path-smoke.py` drives the actual entrypoint and CLI with a
+local model fixture, no real token and no external network. The old image denied the guide read.
+The successor read the guide, manifest, mapped declaration, owner and peer repos and feed; ran
+the native plan helper; created a Git worker checkout; wrote/read a worker file and wrote to the
+result directory. An unrelated read-only mount was denied. No real review or completion result
+was fabricated. Separate transport tests covered verified resume, feed delivery and duplicate refusal.
+This proves the exercised permission paths, not live model decisions or delivery.

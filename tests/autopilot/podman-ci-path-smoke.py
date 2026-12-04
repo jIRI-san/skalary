@@ -1,10 +1,13 @@
-"""Inside an offline test container with /input mounted: exercise the real ci-plan CLI/tool path."""
+"""Exercise the actual ci-plan entrypoint offline; mount a valid /input, a benign
+/unlisted-probe/path-smoke.txt, and optionally /feed/path-smoke.txt ("offline-feed").
+The declared repositories need a README.md. No real token, model, or completion result.
+"""
 
 import json
 import os
+import shlex
 import subprocess
 import sys
-import tempfile
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -21,9 +24,10 @@ def main():
     repo_set = declaration["RevisionSet"]
     guide = "/opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md"
     nonce = uuid.uuid4().hex
-    with tempfile.TemporaryDirectory(prefix="ci-unlisted-") as outside:
-        sentinel = Path(outside, "unrelated.txt")
-        sentinel.write_text(nonce)
+    sentinel = Path("/unlisted-probe/path-smoke.txt")
+    if not sentinel.is_file():
+        raise SystemExit("Mount a benign sentinel at /unlisted-probe/path-smoke.txt")
+    with HTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as server:
         worker = Path("/tmp/ci-workers/path-smoke.txt")
         result = Path("/tmp/ci-state/path-smoke.txt")  # Never manufacture a completion result.
         cases = [
@@ -37,16 +41,26 @@ def main():
             readme = Path(root, "README.md")
             cases.append(("repo-" + repo["Id"], "view", {"path": str(readme), "view_range": [1, 4]},
                           lambda s, p=readme: next(line for line in p.read_text().splitlines() if line.strip()) in s))
+        cases.append(("native-plan-state", "bash", {
+            "command": "pwsh -NoProfile -File /opt/skalary/plugins/continue-implementation/skills/ci/scripts/"
+                       f"Get-PlanState.ps1 -Reference {shlex.quote(repo_set['PlanId'])} -RepoRoot /work -Json",
+            "description": "Read the real plan state from the admitted checkout"
+        }, lambda s: repo_set["Marker"] in s))
+        cases.append(("git-worker", "bash", {
+            "command": "git -C /work worktree add --quiet --detach /tmp/ci-workers/isolated HEAD"
+                       " && git -C /tmp/ci-workers/isolated rev-parse HEAD",
+            "description": "Prepare an isolated worker checkout at the admitted source"
+        }, lambda s: next(r["Base"] for r in repo_set["Repositories"] if r["Id"] == repo_set["Owner"]) in s))
         if Path("/feed/path-smoke.txt").exists():
             cases.append(("feed", "view", {"path": "/feed/path-smoke.txt"}, lambda s: "offline-feed" in s))
         cases += [
-            ("worker-create", "create", {"path": str(worker), "file_text": nonce},
+            ("worker-create", "apply_patch", f"*** Begin Patch\n*** Add File: {worker}\n+{nonce}\n*** End Patch",
              lambda _: worker.is_file() and worker.read_text().strip() == nonce),
             ("worker-read", "view", {"path": str(worker)}, lambda s: nonce in s),
-            ("result-dir", "create", {"path": str(result), "file_text": nonce},
+            ("result-dir", "apply_patch", f"*** Begin Patch\n*** Add File: {result}\n+{nonce}\n*** End Patch",
              lambda _: result.is_file() and result.read_text().strip() == nonce),
             ("unlisted-denied", "view", {"path": str(sentinel)},
-             lambda s: nonce not in s and ("denied" in s.lower() or "permission" in s.lower())),
+             lambda s: sentinel.read_text().strip() not in s and ("denied" in s.lower() or "permission" in s.lower())),
         ]
         state = {"next": 0, "done": False, "error": None}
 
@@ -82,18 +96,24 @@ def main():
                 else:
                     _, tool, args, _ = cases[i]
                     state["next"] += 1
-                    chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": f"probe_{i + 1}",
-                           "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}]})
+                    call = {"index": 0, "id": f"probe_{i + 1}"}
+                    if tool == "apply_patch":
+                        call.update(type="custom", custom={"name": tool, "input": args})
+                    else:
+                        call.update(type="function", function={"name": tool, "arguments": json.dumps(args)})
+                    chunk({"role": "assistant", "tool_calls": [call]})
                     chunk({}, "tool_calls")
                 self.wfile.write(b"data: [DONE]\n\n")
 
-        with HTTPServer(("127.0.0.1", 0), Fixture) as server:
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            env = {**os.environ, "COPILOT_PROVIDER_TYPE": "openai", "COPILOT_PROVIDER_WIRE_API": "completions",
-                   "COPILOT_PROVIDER_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
-                   "COPILOT_GITHUB_TOKEN": "fixture-not-a-credential"}
+        server.RequestHandlerClass = Fixture
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        env = {**os.environ, "COPILOT_PROVIDER_TYPE": "openai", "COPILOT_PROVIDER_WIRE_API": "completions",
+               "COPILOT_PROVIDER_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+               "COPILOT_GITHUB_TOKEN": "fixture-not-a-credential"}
+        try:
             run = subprocess.run(["bash", "/opt/skalary/plugins/autopilot/scripts/ci-container-entrypoint.sh"],
                                  env=env, capture_output=True, timeout=100)
+        finally:
             server.shutdown()
         if state["error"] or not state["done"] or run.returncode != 42:
             # A probe never provides a live review or completion: the production exit must be 42.

@@ -288,6 +288,10 @@ private mapped input/result directory `/tmp/ci-state`, worker area, each mapped 
 and any admitted feed. `/work` is the current directory. Do not grant the whole filesystem or
 `/tmp`: credential home, raw Git bundles, transcripts and recovery/control transport are not CLI
 input directories. These are CLI path approvals, not a sandbox against trusted tools.
+`tests/autopilot/podman-ci-path-smoke.py` runs the real entrypoint against a loopback model on a
+network-disabled image. With only fixture inputs it exercises guide, manifest, run declaration,
+repo and feed reads, the PowerShell plan helper, Git worktree creation, patch writes to worker and
+result directories, and a denied read on an unrelated mount. Its exit-42 run is never delivery evidence.
 Podman inspect reports a bare image ID for both images and retained containers; the launcher
 compares it with the 64 hex digits of the journal's `sha256:` identity. `DockerImageId` is the
 existing wire field, not an engine choice. Retain the same Podman connection throughout the run.
