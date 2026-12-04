@@ -199,6 +199,12 @@ Describe 'Plan assets layout' {
                     Should -Match 'Every discovered edge case'
                 (Get-Content -LiteralPath (Join-Path $assetsDir 'risks.md') -Raw) |
                     Should -Match 'stop/escalation condition'
+                $design = Get-Content -LiteralPath (Join-Path $assetsDir 'design.md') -Raw
+                $design | Should -Match 'caller -> owner'
+                $design | Should -Match 'success and failure scenarios'
+                $design | Should -Match 'protected criteria'
+                $design | Should -Match 'No caller-visible boundary change'
+                $design | Should -Match 'not a separate approval gate'
                 Test-Path -LiteralPath (Join-Path $assetsDir 'reviews') |
                     Should -BeFalse -Because 'Reviews are conditional output, not an empty scaffold'
 

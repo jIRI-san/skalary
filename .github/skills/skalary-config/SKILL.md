@@ -8,13 +8,17 @@ context: fork
 
 # Skalary configuration
 
+Bind `<config-root>` to this loaded native skill's base and `<autopilot-root>` to the admitted
+autopilot companion plugin at the same publisher revision. Pass `-AutopilotRoot` for autopilot
+configuration/auth operations; absent native resources stop instead of reading consumer copies.
+
 Read [the configuration catalog](./assets/catalog.md) to identify the accepted category. The catalog is
 descriptive; it does not authorize paths or define executable behavior.
 
 Run the installed read-only command directly, with one category:
 
 ```powershell
-.github/skills/skalary-config/scripts/Read-SkalaryConfig.ps1 -Action show -Category autopilot -RepoRoot .
+<config-root>/scripts/Read-SkalaryConfig.ps1 -Action show -Category autopilot -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
 Available read-only actions are `show`, `validate`, `diff`, and `preview`. For routine mutation, use
@@ -22,8 +26,8 @@ the closed command below with only `autopilot`, `local-review-standards`, or `mo
 no arbitrary path and writes only after an in-memory preview digest is supplied to `apply`.
 
 ```powershell
-.github/skills/skalary-config/scripts/Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot .
-.github/skills/skalary-config/scripts/Set-SkalaryConfig.ps1 -Action apply -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -ExpectedDigest '<preview-digest>' -ProposedAction edit -RepoRoot .
+<config-root>/scripts/Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot . -AutopilotRoot <autopilot-root>
+<config-root>/scripts/Set-SkalaryConfig.ps1 -Action apply -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -ExpectedDigest '<preview-digest>' -ProposedAction edit -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
 `bootstrap` previews only the selected missing file; apply it with `-Action apply -ProposedAction bootstrap`
@@ -40,7 +44,7 @@ for example `New-StoredCredential -Target 'copilot-autopilot' -UserName 'autopil
 After setup, validate availability without exposing the token:
 
 ```powershell
-.github/skills/skalary-config/scripts/Test-AutopilotAuth.ps1 -RepoRoot .
+<config-root>/scripts/Test-AutopilotAuth.ps1 -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
 Accepted categories are `autopilot`, `models-reviews`, `local-review-standards`,

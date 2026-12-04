@@ -1,6 +1,6 @@
 #!/bin/bash
-# container-entrypoint.sh — Autonomous plan execution inside Docker container
-# Invoked by: docker run ... /usr/local/bin/container-entrypoint.sh <plan-slug> <mode>
+# container-entrypoint.sh — Autonomous plan execution inside Podman container
+# Invoked by: podman run ... /usr/local/bin/container-entrypoint.sh <plan-slug> <mode>
 #
 # Environment variables expected:
 #   GH_TOKEN / COPILOT_GITHUB_TOKEN — GitHub auth
@@ -12,6 +12,22 @@
 #   REPO_REMOTE — git remote URL to clone
 
 set -euo pipefail
+
+native_plugin_args() {
+    local source_root="$1" name names
+    [ -f "${source_root}/native-source.json" ] || {
+        echo "ERROR: Native publisher handoff is missing." >&2; return 42;
+    }
+    names="$(jq -er '.Companions | select(length > 0) | .[]' "${source_root}/native-source.json")" || {
+        echo "ERROR: Native companion declaration is invalid." >&2; return 42;
+    }
+    while IFS= read -r name; do
+        [ -f "${source_root}/plugins/${name}/plugin.json" ] || {
+            echo "ERROR: Missing native companion '${name}'." >&2; return 42;
+        }
+        printf '%s\n' --plugin-dir "${source_root}/plugins/${name}"
+    done <<< "${names}"
+}
 
 stage_recoverable_work() {
     local repo_path="$1"
@@ -27,7 +43,7 @@ phase_needs_execution() {
     local plan_path="$1"
     local phase_number="$2"
     local repo_root="${3:-.}"
-    local state_script="${AUTOPILOT_PHASE_STATE_SCRIPT:-/usr/local/lib/autopilot/Get-PhaseExecutionState.ps1}"
+    local state_script="${AUTOPILOT_PHASE_STATE_SCRIPT:-/opt/skalary/plugins/autopilot/skills/autopilot/scripts/Get-PhaseExecutionState.ps1}"
     local state_output
     local invocation_state
     local state_args=()
@@ -190,6 +206,13 @@ if [[ "${BASH_SOURCE[0]}" != "$0" ]]; then
 fi
 
 PLAN_SLUG="${1:?Usage: container-entrypoint.sh <plan-slug> <mode>}"
+NATIVE_PLUGIN_OUTPUT="$(native_plugin_args /opt/skalary)" || exit $?
+mapfile -t NATIVE_PLUGIN_ARGS <<< "${NATIVE_PLUGIN_OUTPUT}"
+export AUTOPILOT_PHASE_STATE_SCRIPT=/opt/skalary/plugins/autopilot/skills/autopilot/scripts/Get-PhaseExecutionState.ps1
+if [ ! -f "${AUTOPILOT_PHASE_STATE_SCRIPT}" ]; then
+    echo "ERROR: Native phase-state helper is missing." >&2
+    exit 42
+fi
 MODE="${2:?Usage: container-entrypoint.sh <plan-slug> <mode>}"
 BRANCH="${REPO_BRANCH:-feature/${PLAN_SLUG}}"
 REPO_REMOTE="${REPO_REMOTE:?REPO_REMOTE env var required}"
@@ -283,8 +306,8 @@ git config user.name "${GIT_USER_NAME:-autopilot}"
 git config user.email "${GIT_USER_EMAIL:-autopilot@noreply}"
 
 # --- Work preservation on termination ---
-# The host enforces the whole-run cap with `docker stop --time 30`, which sends
-# SIGTERM to this script. Without a handler the run dies holding every commit made
+# A host-initiated `podman stop` sends SIGTERM to this script.
+# Without a handler the run dies holding every commit made
 # since the last push, and those commits vanish with the container. Bash also
 # defers traps while a foreground child runs, so each `copilot` call below is
 # backgrounded and waited on — otherwise this handler could never fire.
@@ -487,7 +510,7 @@ for TARGET in "${EXECUTION_TARGETS[@]}"; do
         PROMPT="App CI worker. ${PROMPT}. Execute only this target directly at expected worker HEAD ${APP_CI_EXPECTED_HEAD}, with original source ancestry ${EXPECTED_START_COMMIT}. No recursive coordinator, other phase, worker PR, PR merge or deployment. Phase work never finalizes. The app coordinator verifies and integrates committed evidence locally; report exact commits and blockers."
         if [ "${MODE}" = "app-finalization" ]; then
             export APP_CI_LIFECYCLE_ONLY=true
-            PROMPT="${PROMPT} Isolated lifecycle only: the coordinator already completed compaction, final evidence and the sole clean terminal review at ${EXPECTED_START_COMMIT}. DO NOT REVIEW AGAIN or change source, criteria, checklist or reports. Validate unchanged-source current evidence; commit learning with Source ${EXPECTED_START_COMMIT} immediately after that commit, then separately commit the archive. Source drift or missing coordinator admission stops with 42."
+            PROMPT="${PROMPT} Isolated lifecycle only: the coordinator already completed compaction, final evidence and the sole clean terminal review at ${EXPECTED_START_COMMIT}. DO NOT REVIEW AGAIN or change source, criteria, checklist or reports. Validate unchanged-source current evidence; commit only journal/usage metadata, then separately commit the archive of that reviewed source. Do not invoke /pfb, /si or Write-RecentLearning.ps1 or create or require a learning commit. Report reviewed source/run identity, archive commit and blockers. Source drift or missing coordinator admission stops with 42."
         fi
     fi
     SHARE_PATH="./${TRANSCRIPT}"
@@ -513,10 +536,11 @@ for TARGET in "${EXECUTION_TARGETS[@]}"; do
         fi
 
         copilot -p "${TARGET_PROMPT}" \
+            "${NATIVE_PLUGIN_ARGS[@]}" \
             "${MODEL_ARGS[@]}" \
             --context "${COPILOT_CONTEXT}" \
             --effort "${COPILOT_REASONING_EFFORT}" \
-            --agent autopilot \
+            --agent autopilot:autopilot \
             --session-id "${TARGET_SESSION_ID}" \
             --no-ask-user \
             --usage-output-file="${USAGE_OUTPUT}" \

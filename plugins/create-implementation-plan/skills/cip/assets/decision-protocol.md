@@ -18,6 +18,22 @@ It is an authoring conversation, not a runtime policy checker.
 - For `/cep`, put epic intent in `epic.md`'s existing Goal and Decomposition notes. A child `/cip`
   carries only relevant inherited intent with the epic ID/path and section as provenance.
 
+## Opt-in reviewable delivery
+
+Keep one PR unless the operator chooses a vertical cut. In the normal final confirmation, include one
+`review-layers` fenced JSON block in protected `assets/decisions.md`: `Decision` (`DEC-N`),
+`UltimateBase` (`Branch`, optional exact `Commit`), `WholePlanReview`, and `Layers`.
+Each layer has `Id`, `Outcome`, `Branch`, `Parent` (another layer ID or null for the ultimate base),
+`Slices` (one or more declared CI slice IDs), and typed `Proof` IDs. Names and membership are explicit;
+they are not generated from workers or checklist numbers. Branches and slice membership are unique.
+Explain A -> B versus independent C -> ultimate base; C need not wait for B.
+
+Run admission pins the actual ultimate-base commit when planning names only its branch. The host
+revalidates each exact accepted head, target and current proof before effects. Layer review may start
+unmerged before higher work finishes, but combined checks and one exact-source whole-plan review
+still gate final readiness/feedback. There is no aggregate final PR. A changed cut/base outside the
+confirmed agreement returns to scoped CIP confirmation; no silent replanning or provider grant.
+
 ## Historical intent reconciliation
 
 - Search the existing plan index with a focused filter that includes intent, then inspect only relevant

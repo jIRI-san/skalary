@@ -124,10 +124,9 @@ Describe 'SimpleWorkflow.OperatorGuide' {
                 'Completion/archive')) {
             $script:content['README.md'] | Should -Match ([regex]::Escape($gate))
         }
-        foreach ($mode in @('Interactive (approve each step)', 'Autopilot (autoapprove)',
-                'Host autopilot', 'Container autopilot', 'Sandbox autopilot',
-                'next-phase', 'whole-plan', 'scope: step | phase | plan',
-                'AUTOPILOT_CONTAINER', 'AUTOPILOT_DISABLE_HOST')) {
+        foreach ($mode in @('**In context**', '**Container**', 'unavailable until',
+                'Resolve-CiExecutionMode', 'operator reconciliation', 'dependency-ready',
+                'next-phase', 'whole-plan', 'AUTOPILOT_CONTAINER', 'AUTOPILOT_DISABLE_HOST')) {
             $script:content['implementation.md'] | Should -Match ([regex]::Escape($mode))
         }
         foreach ($outcome in @('completed', 'refused', 'blocked', 'stuck', 'interrupted',
@@ -184,7 +183,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         $reviews | Should -Match 'Budget exhaustion'
     }
 
-    It 'test:PlanningReview.Documentation documents the pre-confirmation two-call boundary' {
+    It 'test:PlanningReview.Documentation documents the conditional applicability pass' {
         $planning = $script:content['planning.md']
         $reviews = $script:content['reviews.md']
         $readme = $script:content['README.md']
@@ -192,6 +191,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         foreach ($token in @(
                 'secondary-model-high`/high',
                 'primary-model-high`/high',
+                'explicitly reports no findings, skip the second pass and edit selection',
                 'fix`, `simplify`, `defer`, or `ignore',
                 'Only selected edits change the current plan',
                 'no retry,',

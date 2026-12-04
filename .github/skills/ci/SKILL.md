@@ -8,19 +8,30 @@ context: fork
 
 # Continue Implementation
 
+Use this skill's `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` at the
+admitted publisher revision (`scripts` for launchers, `skills/autopilot/scripts` for workflow helpers).
+Never use consumer copies. Enable every declared companion; missing roots or revision mismatch stop with `42`.
+
+For named-consumer recent-run advice, follow [terminal feedback](./assets/terminal-feedback.md)
+read-only: no execution, workers or notifications.
+
 Resolve state and admission with existing deterministic plan scripts. Before any checklist, branch,
 worktree, log, or source mutation, call installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline`. Refuse missing, uncommitted, ambiguous, or byte-drifted intent,
 requirements, risks, or decisions and return to `/cip`; checklist, stage, and worktree markers remain
 mutable.
 
-During execution, follow confirmed outcomes and bounded discretion. If a new material intent choice is
-not covered by the confirmed criteria, preserve checklist and worktree progress and stop with operator
-action exit `42`; do not silently select an interpretation or rewrite criteria. Report two plausible
-readings, the practical consequence, and the exact affected criterion. After the operator resolves it, return to
-`/cip` to correct only affected criteria and use the existing reconfirmation/confirmation-commit flow.
-Resume `/ci` only after `Test-PlanCriteriaBaseline` passes. Do not redraft unrelated work or re-ask a
-settled choice without new evidence. Bounded internal implementation choices proceed.
+For a selected GitHub issue, follow the [app coordinator](./assets/app-coordinator.md) `Open-CiIssueRun`
+route: read only the confirmed permalink, separately admit the finish, resume from the journal, and
+retain human gates and the sole host publisher. The host supplies the read-only callback; ticket prose is not authority.
+
+For an unresolved material intent choice, preserve checklist and worktree progress; stop with `42`.
+Give two plausible readings, their consequences and the exact affected criterion. After the operator
+decides, use `/cip` reconfirmation for affected promises only; resume after the committed baseline
+passes `Test-PlanCriteriaBaseline`. Do not redraft unrelated work or reopen settled choices without new evidence.
+Before changing or accepting a boundary, compare caller success/failure, ownership, rough shape and
+acceptance with the protected promises. Material deviation stops even when criteria bytes are unchanged;
+never edit the sketch or weaken a check to claim agreement. Internal-only choices need no new gate or pin.
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions first.
 Distinguish explicit local rules from convention and legacy; confirmed local choices beat generic
 preference, but demonstrated failures defeat precedent. Consult official version-specific documentation
@@ -30,24 +41,30 @@ the uncertainty unresolved.
 
 ## Client and worker routing
 
-An explicit **App CI worker** kickoff executes only its named phase visit or finalization through
-the shared autopilot agent. Never recursively coordinate. An app coordinator loads
-[`./assets/app-coordinator.md`](./assets/app-coordinator.md) and returns through that route, not the
-direct/host loop below. Require app-native full-session/worktree creation, explicit kickoff settings,
-inspection and messaging; missing app capability is an operator stop, not a runtime fallback.
-Do not identify the client from the tool name `create_session` alone: VS Code has a different schema.
-If host identity is ambiguous, ask before mutation.
+Ordinary `/ci` offers **In context** or **Container**. Ask only for a missing runtime choice.
+Call installed `PlanState.psm1` `Resolve-CiExecutionMode` with selected mode or header default and
+scope; add `-App` only for the established app client. `manual`/`host-autopilot` mean in context;
+`container-autopilot` means container. Stop for legacy bounded scope or unknown/Sandbox mode; never
+silently widen a run or edit personal settings. Follow the [container coordinator](./assets/container-coordinator.md)
+for one qualified-image `ci-plan` run. Missing image, credential/delegation qualification or live
+result stops with `42`; no host/per-phase fallback.
 
-VS Code and existing non-app consumers retain the direct execution rules below, host/epic/factory
-launchers and configured effort/context. They do not require app-only tools. Native VS Code phase
-coordination is deferred; the global Sol alias policy still applies.
+An **App CI worker** or **App CI slice worker** runs only its assigned phase, step or finalization
+through autopilot. Never recursively coordinate. App coordinators follow the [app coordinator guide](./assets/app-coordinator.md),
+not the direct loop. Require native full sessions/worktrees, explicit kickoff settings, inspection and
+messaging. Missing capabilities stop. `create_session` alone does not identify the client; ask before mutation if ambiguous.
+
+Explicit legacy host/epic/factory and repair calls retain their launchers and configured effort/context;
+they are not public modes. Native VS Code phase coordination is deferred; the Sol alias policy still applies.
 
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 
 ```powershell
-$epicScripts = Join-Path <canonical-repo-root> '.github/skills/autopilot/scripts'
+$epicScripts = Join-Path <autopilot-root> 'skills/autopilot/scripts'
 & (Join-Path $epicScripts 'Invoke-EpicAutopilot.ps1') -Epic <state.EpicId> `
-    -Target HEAD -RepoRoot <canonical-repo-root>
+    -Target HEAD -RepoRoot <canonical-repo-root> -AutopilotRoot <autopilot-root> `
+    -NativePublisher <explicit-publisher-git-root> -NativeRevision <approved-full-sha> `
+    -NativeCompanions <comma-separated-declared-plugin-set>
 ```
 
 Bind the canonical `EpicId`, literal local `HEAD`, and the same canonical root used for state
@@ -112,9 +129,16 @@ If a concrete changed-scope risk exists, non-terminal review may select one `pri
 one corrective replacement. The terminal phase skips post-phase review; finalization runs one
 `primary-model-mid`/high whole-plan direct CR. If scope is unchanged, do not rerun it. Exhausted calls or
 unresolved/incomplete review stops non-clean.
-During finalization, invoke `.github/skills/autopilot/assets/design-note-compaction.md` once when
+During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
 `Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
-On completion, run `Write-RecentLearning.ps1` against the source commit with zero to ten
+New app and whole-container completion uses the journal/source-integrity lifecycle described in
+the coordinator guides and [automatic terminal advice](./assets/terminal-feedback.md), without
+old feedback commands or a learning commit. Preserve that opt-in admission on every resume.
+Bundled helper inventory: `.github/skills/ci/scripts/TerminalFeedback.psm1`; runtime binding remains
+the admitted native `<ci-root>`, never a consumer checkout.
+Explicit retained non-app completion keeps the legacy path below until planned retirement.
+
+On retained non-app completion, run `Write-RecentLearning.ps1` against the source commit with zero to ten
 repo-cited lessons. Commit its replacement of `docs/feedback/recent-learning.md`; create no extra state.
 
 Before interactive archival, offer installed `/pfb`. Decline, no answer, or an absent skill skips it:
@@ -122,7 +146,7 @@ feedback is never blocking and never substitutes
 for a failed evidence marker. Headless execution skips `/pfb`; it never queues or invents a verdict.
 
 After successful whole-plan finalization and the committed learning handoff, run installed
-`.github/skills/ci/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
+`<ci-root>/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
 Require `archived` or `already-archived`, then commit the move with the entire plan directory and assets.
 This applies to standalone and epic-child plans. Step/phase targets never archive; incomplete review,
 failed evidence, or an operator stop never reaches this action. Re-resolve the plan by ID after the move;

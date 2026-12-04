@@ -56,8 +56,9 @@ localizable base ID.
 
 `/cip` may explicitly select DR's pre-confirmation reviewer role after a complete draft. That one
 `secondary-model-high`/high call remains read-only and advisory: it returns all evidence-backed design
-findings and, for an epic child, bounded targeted coherency findings. `/cip` then owns the one
-`primary-model-high`/high applicability pass, operator selection, and current-plan edits. No clean verdict,
+findings and, for an epic child, bounded targeted coherency findings. When there are findings, `/cip`
+owns the `primary-model-high`/high applicability pass, operator selection, and current-plan edits.
+A complete review explicitly reporting none needs no evaluator or edit selection. No clean verdict,
 report, retry, rerun, finding state, or standalone `/dr` routing change follows from this caller mode.
 The reviewer compares selected operator wording and confirmed interpretations with the draft, distinguishing
 unsupported additions, omissions, scope shifts, and consequential ambiguity from technical findings.

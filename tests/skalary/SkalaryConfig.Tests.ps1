@@ -6,6 +6,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
     BeforeAll {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
         $script:pluginRoot = Join-Path $script:repoRoot 'plugins/skalary-config'
+        $script:autopilotRoot = Join-Path $script:repoRoot 'plugins/autopilot'
         $script:catalog = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'skills/skalary-config/assets/catalog.md') -Raw
         $script:skill = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'skills/skalary-config/SKILL.md') -Raw
         $script:reader = Join-Path $script:pluginRoot 'skills/skalary-config/scripts/Read-SkalaryConfig.ps1'
@@ -28,7 +29,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
     }
 
     It 'test:SkalaryConfig.ReadOnly discovers source state without exposing credential values' {
-        $result = & $script:reader -Action show -Category autopilot -RepoRoot $script:repoRoot | ConvertFrom-Json
+        $result = & $script:reader -Action show -Category autopilot -RepoRoot $script:repoRoot -AutopilotRoot $script:autopilotRoot | ConvertFrom-Json
         $result.Layout | Should -Be 'source'
         $result.Precedence | Should -Match 'overrides'
         $result.SourceDigest | Should -Match '^[a-f0-9]{64}$'
@@ -105,10 +106,10 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $config | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $configPath -Encoding utf8NoBOM
 
         $preview = & (Join-Path $fixture 'plugins/skalary-config/skills/skalary-config/scripts/Set-SkalaryConfig.ps1') `
-            -Action preview -Category autopilot -RepoRoot $fixture -ChangesJson '{"model":"primary-model-low"}' | ConvertFrom-Json
+            -Action preview -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $fixture -ChangesJson '{"model":"primary-model-low"}' | ConvertFrom-Json
         $preview.Diff | Should -Match 'primary-model-low'
         $apply = & (Join-Path $fixture 'plugins/skalary-config/skills/skalary-config/scripts/Set-SkalaryConfig.ps1') `
-            -Action apply -Category autopilot -RepoRoot $fixture -ExpectedDigest $preview.SourceDigest `
+            -Action apply -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $fixture -ExpectedDigest $preview.SourceDigest `
             -ChangesJson '{"model":"primary-model-low"}' | ConvertFrom-Json
         $apply.Result | Should -Match 'Applied canonical'
         $written = Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json
@@ -116,35 +117,35 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $written.unrelated | Should -Be 'preserve-me'
 
         $resetPreview = & (Join-Path $fixture 'plugins/skalary-config/skills/skalary-config/scripts/Set-SkalaryConfig.ps1') `
-            -Action reset -Category autopilot -RepoRoot $fixture -Key model | ConvertFrom-Json
+            -Action reset -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $fixture -Key model | ConvertFrom-Json
         & (Join-Path $fixture 'plugins/skalary-config/skills/skalary-config/scripts/Set-SkalaryConfig.ps1') `
-            -Action apply -Category autopilot -RepoRoot $fixture -ExpectedDigest $resetPreview.SourceDigest `
+            -Action apply -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $fixture -ExpectedDigest $resetPreview.SourceDigest `
             -ProposedAction reset -Key model | Out-Null
         (Get-Content -LiteralPath $configPath -Raw | ConvertFrom-Json).model | Should -Be 'primary-model-mid'
 
         $beforeCancel = [System.IO.File]::ReadAllBytes($configPath)
-        & (Join-Path $fixture 'plugins/skalary-config/skills/skalary-config/scripts/Set-SkalaryConfig.ps1') -Action cancel -Category autopilot -RepoRoot $fixture | Out-Null
+        & (Join-Path $fixture 'plugins/skalary-config/skills/skalary-config/scripts/Set-SkalaryConfig.ps1') -Action cancel -Category autopilot -RepoRoot $fixture -AutopilotRoot $script:autopilotRoot | Out-Null
         [System.IO.File]::ReadAllBytes($configPath) | Should -Be $beforeCancel
     }
 
     It 'test:SkalaryConfig.Mutation refuses stale previews and executable or long-context settings without acknowledgement' {
         {
-            & $script:writer -Action preview -Category autopilot -RepoRoot $script:repoRoot `
+            & $script:writer -Action preview -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $script:repoRoot `
                 -ExpectedDigest ('0' * 64) -ChangesJson '{"model":"primary-model-low"}' | Out-Null
         } | Should -Throw '*SourceChanged*'
         {
-            & $script:writer -Action preview -Category autopilot -RepoRoot $script:repoRoot `
+            & $script:writer -Action preview -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $script:repoRoot `
                 -ChangesJson '{"build":"npm run dangerous"}' | Out-Null
         } | Should -Throw '*AcknowledgeExecutableSettings*'
         {
-            & $script:writer -Action preview -Category autopilot -RepoRoot $script:repoRoot `
+            & $script:writer -Action preview -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $script:repoRoot `
                 -ChangesJson '{"context":"long_context"}' | Out-Null
         } | Should -Throw '*AcknowledgeLongContextCost*'
     }
 
     It 'test:SkalaryConfig.Failures requires a digest and reports direct recovery without rollback' {
         {
-            & $script:writer -Action apply -Category autopilot -RepoRoot $script:repoRoot `
+            & $script:writer -Action apply -Category autopilot -AutopilotRoot $script:autopilotRoot -RepoRoot $script:repoRoot `
                 -ChangesJson '{"model":"primary-model-low"}' | Out-Null
         } | Should -Throw '*Apply requires the SourceDigest*'
 
@@ -260,7 +261,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         }
 
         $reader = Join-Path $consumer '.github/skills/skalary-config/scripts/Read-SkalaryConfig.ps1'
-        $result = & $reader -Action validate -Category autopilot -RepoRoot $consumer | ConvertFrom-Json
+        $result = & $reader -Action validate -Category autopilot -RepoRoot $consumer -AutopilotRoot $script:autopilotRoot | ConvertFrom-Json
         $result.Layout | Should -Be 'installed-consumer'
         $result.InstalledConsumerAvailable | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $consumer 'plugins') | Should -BeFalse

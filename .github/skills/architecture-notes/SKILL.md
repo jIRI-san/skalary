@@ -28,10 +28,9 @@ context: fork
 - Tier index: `docs/architecture-notes/.architecture-notes.md`.
 - Contracts: existing JSON files under `schemas/architecture/` follow the documented field
   convention below. Do not add schemas; prefer a terse Markdown architecture note for new boundaries.
-- Scripts (script-mediated mutation). In an installed plugin and the dogfood mirror these live
-  next to the skill at `skills/architecture-notes/scripts/`; in the plugin source tree they live
-  at `plugins/architecture-notes/scripts/`. Resolve `<scripts>` to whichever exists. **If neither
-  resolves, HALT** — never hand-roll validation or write a contract past a missing gate.
+- Scripts (script-mediated mutation). Bind `<scripts>` to `../../scripts` relative to this loaded
+  native skill base, not the consumer checkout. **If missing, HALT** — never hand-roll validation
+  or write a contract past a missing gate.
   - `Copy-ArchScaffold.ps1` — scaffolds the tier index into the repo, never overwriting.
   - `Test-ArchContract.ps1` — checks a legacy contract against the documented field convention and
     locked-content digest; it does **not** authorize a lock (see Step 4).

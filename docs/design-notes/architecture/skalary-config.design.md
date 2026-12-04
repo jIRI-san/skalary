@@ -26,6 +26,11 @@ build/test/runtime/container settings need an explicit warning acknowledgement, 
 an explicit cost acknowledgement. `Test-AutopilotAuth.ps1` retrieves a credential internally through the
 installed autopilot reader, composes its validator, and returns only target availability and capabilities.
 
+Autopilot is an explicitly enabled native companion. Autopilot discovery, mutation and authentication
+receive `-AutopilotRoot` from the admitted source set; defaults/schema/auth helpers never come from the
+consumer checkout. Missing roots/resources stop visibly. Only writable `.autopilot.json` remains
+consumer-owned; previews bind both current config and native example bytes.
+
 The remaining category routes are read-only owner handoffs. Terminal approval discovery parses JSONC
 and lists only exact approved `Get`/`Find`/`Test`/`Validate` skill scripts before naming
 `Set-ScriptApproval.ps1`. Eval discovery reports credential target names and Waza model/judge bindings

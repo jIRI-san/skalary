@@ -19,11 +19,13 @@ sequenceDiagram
     Operator->>CIP: Plan reference
     CIP->>Operator: Confirm current intent and language meanings
     CIP->>Reviewer: One read-only design review
-    Reviewer-->>CIP: All evidence-backed findings
-    CIP->>Evaluator: Evaluate every finding in project context
-    Evaluator-->>CIP: fix/simplify/defer/ignore recommendations
-    CIP->>Operator: One consolidated selected-edit choice
-    Operator-->>CIP: Selected edits
+    Reviewer-->>CIP: All findings or explicitly none after complete review
+    opt Review has findings
+        CIP->>Evaluator: Evaluate every finding in project context
+        Evaluator-->>CIP: fix/simplify/defer/ignore recommendations
+        CIP->>Operator: One consolidated selected-edit choice
+        Operator-->>CIP: Selected edits
+    end
     CIP->>Operator: Confirm intent, requirements, risks, decisions together
     Operator-->>CIP: Confirm
     CIP->>Git: Write planning-confirmed marker and commit
@@ -54,11 +56,53 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 | Domain | Important entities, terms, relationships, and ownership | `assets/domain.md` |
 | Design | Boundaries, data/control flow, alternatives, tradeoffs | `assets/design.md` and decisions |
 | Criteria | Requirements, risks, decisions, and typed acceptance evidence | Implementation-ready draft |
-| Pre-confirmation review | Complete draft; design findings and applicability recommendations | One selected-edit choice; no rerun |
+| Pre-confirmation review | Findings and recommendations, if any | One selected-edit choice for findings; none for an explicit no-findings result |
 | Final | Current intent, requirements, risks, and decisions together after selected edits | `planning-confirmed` marker |
 
 If a correction changes confirmed criteria, reopen the affected confirmation in `/cip`; do not weaken
 an acceptance test during implementation.
+
+Look for the first demonstration in the checklist: what can a caller do, where, and what result
+will they see? For example, "import one sample in the local test database and read the row back"
+demonstrates an importer; "build the parser" alone does not. A prerequisite can come first if the
+plan says why the demonstration cannot run without it. No separate demo approval is needed.
+
+For a changed module or integration, `/cip` shows who calls which owner, a rough call/data sketch,
+caller success and failure cases, and acceptance. Binding promises live in the protected requirements
+or decisions; the design links them. You approve them in the normal final confirmation, not a second
+gate. `/dr` challenges the boundary and `/ci` stops on material drift, even if no criteria file changed.
+An internal-only edit states "No caller-visible boundary change" and needs no invented interface or
+new approval. Reconfirm only affected promises when they change.
+
+## Reviewable PR layers
+
+Single PR is the default. Choose layers only when each cut is a reviewable vertical outcome, not a
+worker or checklist step. Confirm the parent branches, ultimate base, slice membership, focused proof
+and one final combined-source review in protected `assets/decisions.md`, within normal confirmation:
+
+````markdown
+```review-layers
+{
+  "Decision": "DEC-6",
+  "UltimateBase": { "Branch": "main" },
+  "WholePlanReview": "One exact combined-source review after all layers; no aggregate final PR.",
+  "Layers": [
+    { "Id": "A", "Outcome": "Import one record", "Branch": "feature/import", "Parent": null,
+      "Slices": ["import"], "Proof": ["test:Import.OneRecord"] },
+    { "Id": "B", "Outcome": "Read the imported record", "Branch": "feature/read", "Parent": "A",
+      "Slices": ["read"], "Proof": ["test:Read.ImportedRecord"] },
+    { "Id": "C", "Outcome": "Independent export", "Branch": "feature/export", "Parent": null,
+      "Slices": ["export"], "Proof": ["test:Export.OneRecord"] }
+  ]
+}
+```
+````
+
+The host pins the actual ultimate-base commit at admission; optionally confirm `Commit` explicitly.
+A can open unmerged after its proof. B targets A and shows only B; C targets the ultimate base without
+waiting for B. Only the separately authorized host publishes through the project's `preMerge` command.
+This plan choice grants no provider writes, merge or deployment. Changed cut/base requires scoped
+reconfirmation. Recovery/restack and live GitHub/ADO policy qualification are separate work.
 
 ## Decision-ready questions
 
@@ -163,12 +207,14 @@ stage/confirmation markers, and vertical checklist. Evidence markers are exactly
 Standalone DR is not a fixed review panel: select it only when a concrete unresolved design risk would make
 the plan unsafe or not implementation-ready. Its report is advisory; planning owns correction.
 
-Every complete `/cip` draft instead runs one planning-owned read-only `secondary-model-high`/high design
-review followed by one `primary-model-high`/high applicability pass before final confirmation. Epic children
+Every complete `/cip` draft instead gets one planning-owned read-only `secondary-model-high`/high design
+review. If it explicitly reports no findings, skip the second pass and edit selection. Any open decision
+still goes to the operator before final confirmation. If it reports findings, one `primary-model-high`/high
+applicability pass evaluates them all. Epic children
 use the same review call with epic intent and targeted sibling intent, interfaces, dependencies, decisions,
 and relevant current completed implementation; it does not read every sibling or mutate the epic. The
 operator sees every finding with a `fix`, `simplify`, `defer`, or `ignore` recommendation in one choice.
-Only selected edits change the current plan. A failed or incomplete call stops planning visibly; no retry,
+Only selected edits change the current plan. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly; no retry,
 clean requirement, review state, or post-edit rerun is added.
 
 The final confirmation marker is the Git checkpoint. Execution later locates the unique commit that

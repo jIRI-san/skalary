@@ -18,10 +18,40 @@ applies_to:
   live provider integrations, hosted Skalary service, database, or agent swarm.
 - A mutation has a durable operation ID before dispatch. Restart reconciliation must recover the
   same provider identity or stop visibly as inconclusive.
+- Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
+  Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
+  progress never resets that identity. An uncertain create is reconciled, never blindly repeated.
+  The configured required check identifies that exact open PR/head. Green is terminal readiness
+  for human merge, with no deployment, repair, auto-merge, closing links or item closure.
+  Fresh admission verifies the local branch/head; tick cannot execute a copied checkpoint in another root.
+  A waiting provider envelope cannot establish green readiness.
+- The default is still one PR. An explicitly confirmed review-layer cut reuses that same authorized
+  host owner, lock, checkpoint and project command, with stable run/layer operation identities.
+  Each accepted layer binds current head, accepted product ranges, actual parent target and focused proof
+  before effects. Current criteria commit/marker must match the original chain, even after reconfirmation;
+  independent siblings need not wait for higher dependent layers. The adapter verifies head and target
+  immediately before effects. No aggregate final PR, per-worker publication, container live export,
+  terminal feedback from layer checks or inferred whole-plan readiness. Source-preserving repair
+  keeps the same PR/operation/provider identity, invalidates descendants, and checks current parent
+  and head. Unknown reconciliation never opens a replacement PR. Combined readiness needs fresh
+  layer checks, actual combined checks, every actual owner-plan step/human gate completed and one
+  active exact-source whole-plan review. Optional readiness feedback and ordinary terminal retries
+  use the existing owner once for the plan, bound to the original run and unchanged source/base refs;
+  no aggregate PR or feedback from unfinished gates. Ref rewriting, multi-range repair,
+  retargeting, native membership and live provider-specific policies are not inferred.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production
   validation and evidence must identify the same immutable merge-derived artifact.
+- Opted-in pre-merge runs own their terminal advisory handoff: readiness for human merge or terminal
+  failure, never an implementation-stage success/failure notification or pending CI.
+  The factory owner may observe emitted implementation failure facts and hand off once.
+  Existing authorized session/trigger delivery
+  reconciles one run/revision key; missing analysis access leaves feedback pending and delivery unchanged.
+  One chain binds one admitted journal run. The native owner commits bounded observed PR/check metadata
+  and dispatch intent without moving product heads or staging unrelated content. Snapshot creation
+  does not grant access or publication; terminal replay cannot retarget or discard an attempted handoff.
+  Advice grants no edits, publication, merge or deployment authority.
 - Evidence is sanitized, secret-screened, separate from deployment-triggering branches, and
   published before issue closure. Unverified access or branch exclusion blocks progress.
 - Deterministic tests use actual local Git/code acceptance, injected clocks, and simulated providers;

@@ -2,7 +2,7 @@
 .SYNOPSIS
     Container-mode orchestrator for autonomous plan execution.
 .DESCRIPTION
-    Builds the Docker image, runs the blocking container process, and extracts
+    Builds the Podman image, runs the blocking container process, and extracts
     transcripts on completion.
 .PARAMETER PlanSlug
     The plan folder name (e.g. '002-persistent-storage-for-job-data').
@@ -22,7 +22,7 @@ param(
     [string]$PlanSlug,
 
     [Parameter(Mandatory)]
-    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization')]
+    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization', 'ci-plan')]
     [string]$Mode,
 
     [ValidateRange(0, 999)]
@@ -30,6 +30,8 @@ param(
 
     [Parameter(Mandatory)]
     [PSCustomObject]$Config,
+
+    [Parameter(Mandatory)][PSCustomObject]$NativeSource,
 
     [Parameter(Mandatory)]
     [string]$Token,
@@ -46,6 +48,11 @@ param(
 
     [string]$Run,
 
+    [object]$ContainerDeclaration,
+    [object]$ContainerCapabilities,
+    [string]$ResumeContainer,
+    [object]$ResumeDecision,
+
     [switch]$TrustedInternalRetry,
 
     # When set, mount this host package-feed read-only at /feed and run the
@@ -57,6 +64,13 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'autopilot-dispatch.ps1')
 
+if ($Mode -ceq 'ci-plan') {
+    & (Join-Path $PSScriptRoot 'launch-ci-container.ps1') -NativeSource $NativeSource `
+        -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $Token `
+        -FeedPath $FeedPath -ResumeContainer $ResumeContainer -ResumeDecision $ResumeDecision
+    exit $LASTEXITCODE
+}
+
 $RepoRoot = git rev-parse --show-toplevel
 if ($Mode -in @('app-phase', 'app-finalization')) {
     if (-not $ExpectedStartCommit -or $Config.model -cne 'gpt-6.1-sol' -or
@@ -66,7 +80,7 @@ if ($Mode -in @('app-phase', 'app-finalization')) {
         throw 'App container worker requires explicit source and Sol high/default target.'
     }
 }
-$ImageName = "autopilot-$(Split-Path $RepoRoot -Leaf)".ToLower()
+$ImageName = ("autopilot-$(Split-Path $RepoRoot -Leaf)".ToLowerInvariant() -replace '[^a-z0-9]+', '-').TrimEnd('-')
 $ContainerName = Get-AutopilotContainerName -Run $Run
 if ($Mode -in @('app-phase', 'app-finalization')) {
     $ContainerName += '-' + [guid]::NewGuid().ToString('N')
@@ -91,12 +105,12 @@ $exitCode = 1
 
 try {
     # --- Build image ---
-    Write-Host "Building Docker image: $ImageName"
-    $bundleRoot = Join-Path $PSScriptRoot '..'
+    Write-Host "Building Podman image: $ImageName"
+    $bundleRoot = Join-Path $NativeSource.Root 'plugins/autopilot'
     $dockerfilePath = Join-Path $bundleRoot 'devcontainer/Dockerfile'
 
     # Handle dockerfileExtensions - generate extended Dockerfile if needed
-    $buildContext = $bundleRoot
+    $buildContext = $NativeSource.Root
     $actualDockerfile = $dockerfilePath
 
     if ($Config.PSObject.Properties.Name -contains 'dockerfileExtensions' -and $Config.dockerfileExtensions -and $Config.dockerfileExtensions.Count -gt 0) {
@@ -111,7 +125,7 @@ try {
     }
 
     # Resolve the latest published Copilot CLI version so each build picks up new
-    # releases automatically. Passed as a build-arg; Docker only busts the npm
+    # releases automatically. Passed as a build-arg; Podman only busts the npm
     # install layer when the version actually changes. Falls back to the
     # Dockerfile's pinned default if the npm registry is unreachable.
     # npm writes notices to stderr, which would abort under $ErrorActionPreference
@@ -136,8 +150,9 @@ try {
         Write-Warning "Could not resolve latest Copilot CLI version from npm; using Dockerfile default."
     }
 
-    docker build @buildArgs -t $ImageName -f $actualDockerfile $buildContext
-    if ($LASTEXITCODE -ne 0) { throw "Docker build failed." }
+    # Buildah honors the Dockerfile's Bash SHELL instruction in Docker image format, not OCI.
+    podman build --format=docker --http-proxy=false --layers @buildArgs -t $ImageName -f $actualDockerfile $buildContext
+    if ($LASTEXITCODE -ne 0) { throw "Podman build failed." }
 
     # --- Prepare env file ---
     Write-Host "Preparing environment file..."
@@ -156,38 +171,28 @@ try {
 
     # --- Run container ---
     Write-Host "Starting container: $ContainerName"
-    $dockerArgs = @(
-        'run', '-t'
+    $podmanArgs = @(
+        'run', '--pull=never', '--http-proxy=false', '-t'
         '--name', $ContainerName
         '--env-file', $EnvFilePath
     )
     if ($Mode -in @('app-phase', 'app-finalization')) {
-        $dockerArgs += @('-e', "AUTOPILOT_WORK_BRANCH=$Branch", '-e', 'APP_CI_WORKER=true')
-        if ($Mode -eq 'app-phase') { $dockerArgs += @('-e', "APP_CI_PHASE=$Phase") }
+        $podmanArgs += @('-e', "AUTOPILOT_WORK_BRANCH=$Branch", '-e', 'APP_CI_WORKER=true')
+        if ($Mode -eq 'app-phase') { $podmanArgs += @('-e', "APP_CI_PHASE=$Phase") }
     }
     if ($FeedPath) {
         # Read-only mount: the entrypoint copies /feed to a writable cache, so the
         # mounted feed itself is never mutated by the disposable runtime.
-        $dockerArgs += @('-v', "${FeedPath}:/feed:ro")
+        $podmanArgs += @('-v', "${FeedPath}:/feed:ro")
     }
-    $dockerArgs += @(
+    $podmanArgs += @(
         $ImageName
         '/usr/local/bin/container-entrypoint.sh', $PlanSlug, $Mode
     )
 
     # The container call is the synchronous host/operator interruption boundary.
-    $dockerProcess = Start-Process -FilePath 'docker' -ArgumentList $dockerArgs -NoNewWindow -PassThru
-    # Cache the native process handle now so $dockerProcess.ExitCode remains
-    # readable after the process exits. Without this, Start-Process -PassThru
-    # returns $null for ExitCode once the process has terminated.
-    $null = $dockerProcess.Handle
-
-    $dockerProcess.WaitForExit()
-    $exitCode = $dockerProcess.ExitCode
-    if ($null -eq $exitCode) {
-        Write-Warning "Could not read container exit code; treating as failure."
-        $exitCode = 1
-    }
+    & podman @podmanArgs
+    $exitCode = $LASTEXITCODE
     Write-Host "Container exited with code: $exitCode"
 
     # --- Extract transcripts ---
@@ -200,12 +205,12 @@ try {
     $ErrorActionPreference = 'Continue'
     # Copy all transcript files (ignore errors for missing files)
     foreach ($i in $phaseNumbers) {
-        docker cp "${ContainerName}:/work/session-transcript-phase${i}.md" $TranscriptsDir 2>$null
-        docker cp "${ContainerName}:/work/session-transcript-phase${i}-completion.md" $TranscriptsDir 2>$null
+        podman cp "${ContainerName}:/work/session-transcript-phase${i}.md" $TranscriptsDir 2>$null
+        podman cp "${ContainerName}:/work/session-transcript-phase${i}-completion.md" $TranscriptsDir 2>$null
     }
-    docker cp "${ContainerName}:/work/session-transcript-completion.md" $TranscriptsDir 2>$null
+    podman cp "${ContainerName}:/work/session-transcript-completion.md" $TranscriptsDir 2>$null
     if ($Mode -in @('app-phase', 'app-finalization')) {
-        docker cp "${ContainerName}:/tmp/autopilot-transcripts/." $TranscriptsDir 2>$null
+        podman cp "${ContainerName}:/tmp/autopilot-transcripts/." $TranscriptsDir 2>$null
         if ($LASTEXITCODE -ne 0) {
             Write-Warning "App transcripts unavailable; retaining '$ContainerName' for inspection."
         }
@@ -214,7 +219,7 @@ try {
 
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    docker cp "${ContainerName}:/tmp/autopilot-usage/." $UsageStagingDir 2>$null
+    podman cp "${ContainerName}:/tmp/autopilot-usage/." $UsageStagingDir 2>$null
     $usageCopyExit = $LASTEXITCODE
     $ErrorActionPreference = $prevEAP
     if ($usageCopyExit -ne 0) {
@@ -229,7 +234,7 @@ try {
         'autopilot-preservation-' + [guid]::NewGuid().ToString('N')
     )
     $ErrorActionPreference = 'Continue'
-    docker cp "${ContainerName}:/tmp/autopilot-preservation-failed" $preservationMarker 2>$null
+    podman cp "${ContainerName}:/tmp/autopilot-preservation-failed" $preservationMarker 2>$null
     $preservationFailed = Test-Path -LiteralPath $preservationMarker -PathType Leaf
     Remove-Item -LiteralPath $preservationMarker -Force -ErrorAction SilentlyContinue
     if ($preservationFailed -or $usageCopyExit -ne 0 -or $Mode -in @('app-phase', 'app-finalization')) {
@@ -237,7 +242,7 @@ try {
     }
     else {
         Write-Host "Removing container: $ContainerName"
-        docker rm $ContainerName 2>$null
+        podman rm $ContainerName 2>$null
     }
     $ErrorActionPreference = $prevEAP
 

@@ -230,7 +230,7 @@ autopilot_target_close_state() {
     local phase_state
     local phase_state_status
     local repo_root="${AUTOPILOT_REPO_ROOT:-.}"
-    local state_script="${AUTOPILOT_PHASE_STATE_SCRIPT:-${repo_root}/.github/skills/autopilot/scripts/Get-PhaseExecutionState.ps1}"
+    local state_script="${AUTOPILOT_PHASE_STATE_SCRIPT:-$(dirname "${BASH_SOURCE[0]}")/../skills/autopilot/scripts/Get-PhaseExecutionState.ps1}"
     local active_plan_dir
     local plan_root
     local plan_slug

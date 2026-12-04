@@ -11,14 +11,13 @@ works from either the repository plugin directory or Copilot CLI's global plugin
 pass `-RepoRoot` explicitly; setup and run state belong to that consumer, never to the global plugin
 payload.
 
-Install the existing `create-implementation-plan` plugin through the normal plugin manager for idea
-intake. Factory-loop setup explicitly bootstraps the existing CI plan-baseline modules into the
-selected consumer; do not copy dependencies into the global plugin directory or change other
-plugins' path rules. Initial work uses ordinary `/ci`.
+Enable the existing `create-implementation-plan` native plugin for idea intake.
+Factory-loop uses its native CI baseline closure; setup never copies that closure into the consumer
+or changes other plugins' path rules. Initial work uses ordinary `/ci`.
 
 Preview then apply setup using the digest returned by preview. Setup creates only missing paths below
 `.factory-loop/` and `scripts/factory-loop/`, and bootstraps the existing plan-baseline scripts under
-`.github/skills/ci/scripts/`. It preserves consumer edits on rerun and stores no credentials. It does not claim live readiness until project-owned commands are configured and their access checks
+the native factory-loop baseline closure; no CI skills are copied to the consumer. It preserves consumer edits on rerun and stores no credentials. It does not claim live readiness until project-owned commands are configured and their access checks
 pass.
 
 For a failed build or a confirmed deployed defect with a stable adapter-provided build lineage ID, an
@@ -60,15 +59,194 @@ identity. A failed pull-request check must also provide a stable `data.checks.bu
 survives successor heads and PRs; without it, bounded repair is blocked. Never put credential
 values in configuration or adapter output.
 
-The bundled loopback adapter is local-only. To use live commands, set each command path in the
-project-owned configuration and have the command use the operator's existing authenticated CLI or
-credential store. Validate access and write reconciliation with the project owner; Skalary does not
-provide provider-specific setup or credential handling.
+The bundled loopback adapter is local-only. Live mode is **pre-merge only**, with one explicitly
+selected project-owned PowerShell command. The core supplies no live connector or credentials.
+The project owner separately qualifies provider access, permissions and pipeline-trigger exclusions.
+Configuring a path does not grant CLI, SSH, publication or deployment access.
+
+### Pre-merge start and tick
+
+Keep the default `mode: loopback` for the complete simulated lifecycle. For an authorized pre-merge
+run, configure the selected consumer's existing `.factory-loop/factory-loop.json`:
+
+```json
+{
+  "mode": "live",
+  "preMerge": {
+    "providerId": "project-provider",
+    "repositoryId": "owner/repository",
+    "requiredCheck": "required-ci"
+  },
+  "commands": { "adapter": "scripts/factory-loop/ProjectProvider.ps1" }
+}
+```
+
+These are fields within the existing configuration, not a replacement for its required schema and
+intervals. The command must be a regular confined `scripts/factory-loop/*.ps1` file. Start binds its
+path and SHA-256 along with the explicit consumer root, mode, provider/repository/check, original
+work item, plan reference, branch, reviewed source SHA and criteria commit/marker. Reusing a chain ID
+compares that whole original request, even after progress; mismatch never resets the checkpoint or
+publishes. Older checkpoints without original-request identity cannot be restarted by guessing.
+Start and tick share the project lock.
+Every new checkpoint requires the actual local feature branch to point at the reviewed SHA.
+An identical-originals restart returns its existing progress without rebinding to a later head.
+Live tick also refuses a checkpoint copied to a different consumer root before any project command.
+
+Use the normal `Start-FactoryLoopChain.ps1` and `Invoke-FactoryLoopTick.ps1` entrypoints. Live tick
+does not use injected runners or dispatch any deployment, repair, merge or closure domain.
+It first calls `pull-request/reconcile` using the original `chain:pull-request:open:1` operation ID.
+Payload includes provider, repositoryId, itemId, branch, sourceSha, requiredCheck, criteriaBaselineCommit,
+criteriaMarker and explicit `preMergeOnly: true`, `autoMerge: false`, `closeWorkItem: false`.
+No closing links may be added to the PR. The adapter must query that operation's remote identity
+and branch/head with complete coverage before responding:
+
+```json
+{
+  "authoritative": true,
+  "pullRequests": [{
+    "id": "PR-1", "status": "open", "provider": "project-provider",
+    "repositoryId": "owner/repository", "branch": "feature/fix",
+    "sourceSha": "<full reviewed SHA>", "operationId": "chain:pull-request:open:1",
+    "autoMerge": false
+  }]
+}
+```
+
+This is the response envelope's `data`. An authoritative empty array with `status: not-found`
+permits the **first** `open`; its response carries the same identity as `data.pullRequest`.
+The envelope's nonempty `providerId` identifies that PR and must remain identical for checks.
+One matching reconciliation adopts the PR without a create; multiple or conflicting identities,
+incomplete query coverage and missing access stop. Persisted dispatch intent precedes `open`.
+Lost or malformed responses leave an inconclusive checkpoint; next tick reconciles.
+If that dispatched operation has no recoverable PR, it stops rather than retrying even when a
+crash happened before creation. Operator investigation is required; editing/resetting the checkpoint
+is not automatic recovery.
+
+`checks` carries the original payload plus pullRequestId. Return authoritative coverage,
+the same current `data.pullRequest`, and `data.checks` containing `name`, `pullRequestId`,
+`headSha`, and `status: pending|passed|failed`. Bind the named required check to that exact PR/head;
+aggregated checks without this provenance are insufficient. The local branch must still match too.
+Pending waits; failed/cancelled/unknown or stale identity stops. Passed requires an `ok` envelope;
+a `waiting` envelope with a passed check is conflicting readiness and stops. Authoritative green ends as
+`ready-for-human-merge`, not production-delivered. Terminal ticks never poll/publish again.
+
+When composing a GitHub or Azure Repos PR description, explain why the change is needed and its
+high-level technical approach. Add a known limitation only if it matters. Keep that prose short:
+do not render the reconciliation payload, commit SHAs, validation tables, or run logs as the body.
+Preserve required project template fields and non-closing work-item links.
+
+### Opt-in review layers
+
+Only a protected CIP `review-layers` cut enables this mode. `Start-FactoryLoopChain.ps1` adds
+`-PublicationOwner <sole-host-id>` and pins the cut and actual ultimate base in the original request.
+Use the existing explicit `mode: live` project-command boundary even for a simulated provider;
+this names the protocol, not live qualification. A layered chain cannot use the deployment loopback.
+
+The authorized CI host calls exported `Invoke-FactoryLoopReviewLayer` with its accepted `RevisionSet`,
+original `RunId`, matching `WriterId`, selected `LayerId`, exact `Head`, current `Verify` callback,
+concise layer-specific `Approach` and separate `PublicationAuthorized` switch. The host alone owns
+all layer operations under the existing project lock/checkpoint. Workers and containers cannot publish.
+Default tick waits for this owner until combined readiness; it never creates an aggregate final PR or reports terminal
+feedback from per-layer checks.
+
+The same `reconcile`, `open`, `checks` contract adds `layerId`, `parentLayer`, `baseBranch`, `baseSha`,
+`title` and `body` to the request. The operation key is
+`<run>:layer:<id>:pull-request:open:1`. Reconcile by that key, never every PR on the branch or repo.
+Every returned `data.pullRequest` must also echo the exact `baseBranch` and `baseSha`.
+The project command must inspect provider head **and target** immediately before effects and refuse
+concurrent movement. Preserve `autoMerge: false`, non-closing tracking, and repository template
+requirements. `title`/`body` describe only this vertical outcome and its approach, not the entire plan.
+No live provider adapter or template translation is bundled.
+
+A targets the ultimate base; B targets A; independent C also targets the ultimate base without
+waiting for B. A must already have its accepted-head unmerged PR before B opens.
+Current source/proof/target checks precede provider calls. The accepted start/result ranges must cover
+the product delta from the declared parent, not merely allowed paths; only `plan.md` progress gaps
+are excluded. Checklist changes from actual PR base to head may complete only that layer's accepted
+step IDs; unrelated completions, reversals, human marks or changed step identities stop.
+Unprovable disjoint ranges stop without restacking. Current criteria and the incoming
+set must match the original chain's criteria commit/marker, even if a newer confirmation keeps the
+same cut. Changed protected cut, unaccepted source or stale target stops.
+Layer-local check readiness is not combined whole-plan readiness.
+
+For feedback, the host prepares and integrates clean, source-preserving local commits first.
+Call `Update-CiReviewLayerRevision -RevisionSet <set> -LayerId <id> -ExpectedHead <old-head>
+-ExpectedBaseHead <old-base> -Head <new-head> -Verify <current-proof>` bottom-up. This updates only
+the in-memory accepted range after successful verification. On restart, restore the original
+journal acceptance and reapply this check bottom-up against the checkpoint's current exact refs;
+never replace old journal integration records with the repaired range. It supports one accepted
+slice per layer and fast-forward history.
+An upper layer must retain exactly its previous binary incremental patch against the new parent.
+Conflicting/concurrent upper edits are preserved and refused, not resolved automatically.
+The helper does not change Git refs or publish them.
+
+The same publication owner then calls `Invoke-FactoryLoopReviewLayer -ReconcileChangedSource`.
+No new target, prose, cut or provider is admitted. Durable invalidation removes affected green
+checks, including descendants, before reconciliation; restart continues that same request.
+The adapter must observe the original PR at the new actual source/base refs. Absence, conflicting
+identity, missing coverage or unsupported repair stops without a second create. The adapter owns
+any separately authorized remote ref publication and must compare expected refs before effects.
+No live ref-writing adapter, retargeting or native stack membership is bundled.
+
+Layer `checks` additionally returns `data.checks.baseBranch` and `baseSha`, tied to the actual
+target used by that check, not copied from the caller or guessed from current branch state.
+`-Recheck` refreshes a previously green layer. The host calls `Test-FactoryLoopReviewLayers` with
+the same run/writer, `ExpectedHead`, per-layer `Verify`, actual `VerifyCombined`, the original
+layer-to-`Approach` map, `PublicationAuthorized`, and its active whole-plan `ActiveReviewResult`.
+Every declared PR must already exist; this readiness route supports one repository with every
+declared slice covered by the cut. Readiness requires fresh provider checks, actual combined
+behavior and one clean CR whose source is the exact owner HEAD and whose scope is `plan:<id>`.
+Every step in the actual owner plan must be completed, including human acceptance and AI work omitted
+from the revision set; this command never marks them. Refs are checked after combined verification too.
+Pass the existing admitted `Feedback` argument set to hand off through the opted-in terminal owner
+once for the plan. Without it, readiness remains available and feedback is not sent.
+Successful readiness binds the exact combined source and layer head/base refs. Retry pending or
+uncertain feedback through ordinary `Invoke-FactoryLoopTick -Feedback <same-arguments>` calls,
+including after restart: the original journal/key reconciles without resending or an aggregate PR.
+Ticks require unchanged criteria, complete plan, exact refs and clean product source; only the bound
+feedback journal may be dirty. Do not rerun readiness over a modified terminal journal. Once a handoff
+is bound, source repair is refused rather than silently retargeting the review or analysis.
+No merge or live qualification follows from readiness.
+Offline proofs do not qualify GitHub/ADO native membership, policies or remote repair writes.
+
+### Factory-owned terminal feedback
+
+The admitted native journal and read-only feedback grant remain the original run authority.
+The existing session/trigger facility may pass its in-memory argument set to the public tick:
+
+```powershell
+<factory-root>/scripts/Invoke-FactoryLoopTick.ps1 -RepoRoot <consumer> -Feedback @{
+  Journal = $journal
+  WriterId = $admittedWriter
+  TerminalRevision = $acceptedSourceSet
+  ArtifactRevision = $admittedArtifactBases
+}
+```
+
+Use the same authorized `CanRead/Dispatch/Reconcile` callbacks, or native
+`BeginDispatch/ReadAccessVerified/Observation` arguments, accepted by Phase 6. No new sender or
+credential setup is introduced. Pending CI emits no terminal event or analysis.
+The first opted-in tick binds this chain to that admitted journal run/header and exact source set;
+chain and run IDs need not match. A second valid run cannot retarget terminal replay.
+At readiness/failure tick appends bounded, actually observed PR/check facts and one terminal event,
+then calls `Invoke-CiTerminalFeedback -CallerStage factory`. Unsafe fact text uses existing journal
+redaction, never provider payload export.
+
+The native owner creates the terminal journal-only snapshot automatically from the admitted committed
+bases (normally the accepted source set). A private Git index and local `refs/skalary/feedback/<key>`
+retain it without changing the product branch or staging unrelated content. The owner also commits
+dispatch intent before sending and observed admission afterward. No operator Git step or artifact
+pointer update is required. Reuse the admitted bases or returned pinned snapshot; never substitute
+the moving metadata tip. Replay refuses changed snapshots or regressed journal metadata.
+The existing transport must verify access to the returned exact artifact refs; local snapshot creation
+does not grant receiver access or publish a ref. Uncertain delivery reconciles, never resends.
+Missing Git/access/receiver keeps feedback pending with PR delivery unchanged. Live provider/analyzer
+qualification remains separate from disposable-command tests.
 
 Run loopback commands directly with a stable operation ID:
 
 ```powershell
-.github/skills/factory-loop/scripts/Invoke-FactoryLoopAdapter.ps1 `
+<factory-root>/scripts/Invoke-FactoryLoopAdapter.ps1 `
   -Domain work-item -Action create -OperationId feature-17:item:create `
   -RepoRoot <demo-repository> -PayloadJson '{"title":"Discount total"}'
 ```

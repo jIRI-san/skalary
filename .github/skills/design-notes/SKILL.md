@@ -30,7 +30,7 @@ Read the argument that follows `/design-notes` and run exactly one workflow:
 Run the bundled owner through an argument array:
 
 ```powershell
-& ./.github/skills/design-notes/scripts/Initialize-DesignNotes.ps1 -RepoRoot (Get-Location)
+<loaded-skill-base>/scripts/Initialize-DesignNotes.ps1 -RepoRoot (Get-Location)
 ```
 
 It creates `docs/design-notes/` and `docs/design-notes/project/` from the installed templates,

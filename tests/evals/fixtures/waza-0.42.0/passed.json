@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.9",
+  "eval_name": "standalone-release-smoke",
+  "config": { "runs_per_test": 1, "model_id": "", "engine_type": "mock", "timeout_sec": 10 },
+  "summary": { "total_tests": 1, "succeeded": 1, "failed": 0, "errors": 0, "skipped": 0 },
+  "tasks": [
+    {
+      "test_id": "selected-case",
+      "display_name": "Offline passing case",
+      "status": "passed",
+      "runs": [
+        {
+          "run_number": 1,
+          "attempts": 1,
+          "status": "passed",
+          "validations": {
+            "mock-response": { "identifier": "mock-response", "type": "text", "score": 1, "weight": 1, "passed": true, "feedback": "All text checks passed", "duration_ms": 0 },
+            "selected-grade": { "identifier": "selected-grade", "type": "text", "score": 1, "weight": 1, "passed": true, "feedback": "All text checks passed", "duration_ms": 0 }
+          },
+          "checkpoints": [
+            {
+              "after_turn": 1,
+              "status": "passed",
+              "validations": {
+                "draft-response": { "identifier": "draft-response", "type": "text", "score": 1, "weight": 1, "passed": true, "feedback": "All text checks passed", "duration_ms": 0 }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

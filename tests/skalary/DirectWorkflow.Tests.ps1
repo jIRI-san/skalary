@@ -256,6 +256,57 @@ Describe 'Dormant direct workflow core' {
         } | Should -Throw '*Confirmed intent differs from Git-filtered baseline*'
     }
 
+    It 'test:PlanInterfaces.BoundaryChange protects caller promises and admits only scoped reconfirmation' {
+        $fixture = New-DirectWorkflowFixture -Id 'a1c120' -ValidCriteria
+        $requirements = Join-Path $fixture.AssetsDir 'requirements.md'
+        $decisions = Join-Path $fixture.AssetsDir 'decisions.md'
+        $designPath = Join-Path $fixture.AssetsDir 'design.md'
+        $stageScript = Join-Path $repoRoot 'scripts\skalary\Set-PlanStage.ps1'
+        $promise = 'Caller sends expectedHead to the PR owner; EnsureOpen returns samePR, conflict or unknown without a second write.'
+        $intentPath = Join-Path $fixture.AssetsDir 'intent.md'
+        Set-Content $intentPath "# Intent`n`n## Goal`n`nReconcile one PR.`n`n## Desired outcome`n`nA caller-visible result.`n`n## Success signals`n`nNo repeated write.`n`n## Non-goals`n`nNo deployment.`n`n## Definition of done`n`nCurrent result identity." -NoNewline
+        Set-Content $requirements "# Requirements`n`n| ID | Requirement | Acceptance Criteria | Phases/Steps |`n|---|---|---|---|`n| REQ-1 | Caller boundary | $promise ``test:fixture`` | 1.1 |" -NoNewline
+        Set-Content $decisions "# Decisions`n`n- The owner hides remote reconciliation. Unknown is not success." -NoNewline
+        Set-Content $designPath "# Design`n`n## Components and boundaries`n`nCaller -> PR owner: EnsureOpen(expectedHead). Success: samePR. Failure: conflict or unknown. Acceptance: REQ-1 and the owner decision.`n`n## Program flow`n`n``````mermaid`nflowchart TD`n A[Caller] --> B[Owner]`n``````" -NoNewline
+        & $stageScript -PlanFile $fixture.PlanPath -Stage drafted -ConfirmPlanningContext | Out-Null
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @(
+            'add', '--', $fixture.PlanPath, $intentPath, $requirements, $decisions, $designPath
+        ) | Out-Null
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('commit', '-qm', 'approve caller promise') | Out-Null
+        $approved = (Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference)
+        $approved.Status | Should -Be 'ready'
+        $intentBefore = [IO.File]::ReadAllText((Join-Path $fixture.AssetsDir 'intent.md'))
+        $risksBefore = [IO.File]::ReadAllText((Join-Path $fixture.AssetsDir 'risks.md'))
+
+        Set-Content (Join-Path $fixture.Root 'private-helper.ps1') '# No caller-visible boundary change: private helper layout only.'
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('add', '--', 'private-helper.ps1') | Out-Null
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('commit', '-qm', 'internal-only edit') | Out-Null
+        (Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference).Marker |
+            Should -BeExactly $approved.Marker
+
+        Set-Content $requirements ([IO.File]::ReadAllText($requirements).Replace(
+                'without a second write', 'with automatic retry on unknown')) -NoNewline
+        {
+            Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference
+        } | Should -Throw '*Confirmed requirements differs*Return to /cip*'
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('add', '--', $requirements) | Out-Null
+        {
+            Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference
+        } | Should -Throw '*staged Git-filtered baseline*'
+
+        & $stageScript -PlanFile $fixture.PlanPath -Stage drafted -ConfirmPlanningContext | Out-Null
+        {
+            Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference
+        } | Should -Throw '*uncommitted planning-confirmed marker*'
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('add', '--', $fixture.PlanPath) | Out-Null
+        Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('commit', '-qm', 'operator reconfirms affected promise') | Out-Null
+        $corrected = Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference
+        $corrected.Status | Should -Be 'ready'
+        $corrected.Marker | Should -Not -Be $approved.Marker
+        [IO.File]::ReadAllText((Join-Path $fixture.AssetsDir 'intent.md')) | Should -BeExactly $intentBefore
+        [IO.File]::ReadAllText((Join-Path $fixture.AssetsDir 'risks.md')) | Should -BeExactly $risksBefore
+    }
+
     It 'test:SimpleWorkflow.CriteriaProtection refuses each protected criteria mutation independently' {
         foreach ($name in @('intent', 'requirements', 'risks', 'decisions')) {
             $fixture = New-DirectWorkflowFixture -Id (
@@ -309,6 +360,29 @@ Describe 'Dormant direct workflow core' {
             Test-PlanCriteriaBaseline -RepoRoot $fixture.Root `
                 -PlanReference $fixture.PlanReference
         } | Should -Throw '*Confirmed intent differs from Git-filtered baseline*'
+    }
+
+    It 'refuses unmerged criteria even when the checkout retains baseline bytes' {
+        $fixture = New-DirectWorkflowFixture -Id 'a1c115'
+        $path = [IO.Path]::GetRelativePath($fixture.Root,
+            (Join-Path $fixture.AssetsDir 'intent.md')).Replace('\', '/')
+        $blob = Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('rev-parse', ":$path")
+        $records = @("0 $('0' * 40)`t$path", "100644 $blob 1`t$path",
+            "100644 $blob 2`t$path", "100644 $blob 3`t$path")
+        $start = [Diagnostics.ProcessStartInfo]::new((Get-Command git -CommandType Application)[0].Source)
+        $start.RedirectStandardInput = $true
+        foreach ($arg in @('-C', $fixture.Root, 'update-index', '--index-info')) { $start.ArgumentList.Add($arg) }
+        $process = [Diagnostics.Process]::Start($start)
+        try {
+            $process.StandardInput.Write(($records -join "`n") + "`n")
+            $process.StandardInput.Close()
+            $process.WaitForExit()
+            $process.ExitCode | Should -Be 0
+        }
+        finally { $process.Dispose() }
+        @(Invoke-DirectFixtureGit -Root $fixture.Root -Argument @('ls-files', '--unmerged')).Count | Should -Be 3
+        { Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference $fixture.PlanReference } |
+            Should -Throw '*invalid or unmerged Git blob*'
     }
 
     It 'refuses a staged confirmation marker hidden behind baseline checkout bytes' {

@@ -145,6 +145,18 @@ Replace every TBD and confirm the result with the operator before detailed plan 
 
 - TBD
 
+## Caller-visible interface changes
+
+<!--
+For each new/changed module or integration boundary, show caller -> owner, a rough call/data sketch,
+success and failure scenarios, and acceptance. Link each binding promise to a requirement or decision
+in the protected criteria. Describe the complexity the owner hides; private implementation stays delegated.
+For internal-only work, state "No caller-visible boundary change" and why; do not invent an interface.
+Present these promises in the existing final planning confirmation, not a separate approval gate.
+-->
+
+- TBD
+
 ## Program flow
 
 ```mermaid
@@ -271,7 +283,7 @@ if (-not $TemplatePath) {
     # A repo-root plugins/ fallback would work only while dogfooding and hide a broken bundle.
     $templateCandidates = @(
         (Join-Path $PSScriptRoot '..' 'assets' 'plan-template.md')
-        (Join-Path $repoRootPath '.github/skills/cip/assets/plan-template.md')
+        (Join-Path $PSScriptRoot '..' '..' 'cip' 'assets' 'plan-template.md')
     )
     foreach ($candidate in $templateCandidates) {
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {

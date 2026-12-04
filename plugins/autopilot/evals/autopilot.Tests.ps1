@@ -32,6 +32,6 @@ Describe 'autopilot direct structural evals' {
 
     It 'uses a synchronous host boundary without elapsed agent kills' {
         ($script:runtime -join "`n") |
-            Should -Not -Match 'planTimeout|PHASE_TIMEOUT|timed out after|docker kill'
+            Should -Not -Match 'planTimeout|PHASE_TIMEOUT|timed out after|podman kill'
     }
 }

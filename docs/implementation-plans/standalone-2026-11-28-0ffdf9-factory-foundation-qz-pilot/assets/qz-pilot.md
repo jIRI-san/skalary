@@ -1,0 +1,187 @@
+# QZ pilot: authorization and evidence
+
+## Original approval (2026-11-30; engine and pins superseded below)
+
+- Target: [jIRI-san/qz#3](https://github.com/jIRI-san/qz/issues/3). Original QZ base: `main@78d90995bcd5b600607c167889df07ca3226dbe0`. Recheck before dispatch; do not silently substitute another base.
+- Skalary publisher: `jIRI-san/skalary@73e48087ea02ef54733684bd2d5c824bd8097fd4`. Native companions: `autopilot`, `continue-implementation`, `create-implementation-plan`, `design-review`, `code-review`, `factory-loop`. No personal plugin changes or vendoring into QZ.
+- Initial approval: **Approve the bounded pilot**, **5,000 Copilot credits total**, not per host. The operator subsequently clarified that the spending guard for this test is preventing a runaway, not proving an enforceable real-time meter in the App. Retain the figure as a planning limit where usage is observable; no new allowance was requested. Do not infer usage from missing data or loosen credential boundaries.
+- Runaway guard: one coordinator, one disposable App setup/probe and one fresh CLI container for the same confirmed plan; no duplicate implementation outside those runs. Use bounded checks and inspect progress/available usage at handoffs. Do not automatically retry an unchanged failure, replace idle sessions, or issue repeated paid calls while waiting. Stop on repeated/no-progress work, unexpected fan-out, or observed spend approaching the planning limit.
+- Compare the native App and a fresh CLI container using the same confirmed QZ issue plan and starting revision in separate worktrees. Neither comparison run publishes. Human acceptance of both hosts remains a separate gate.
+- Local reproduction: two authenticated QZ nodes, one disposable Docker-backed kind cluster, pilot-owned services and storage. A temporary checksum-verified kind binary is allowed. Check each node separately for distinct IDs, mutual visibility, and agreement on the leader. Clean up only pilot-owned resources.
+- After successful qualification and human acceptance: one publisher, `feature/qz-3-local-kind` to `main`, one unmerged QZ PR; a separate reporter for `qz/local-k8s-smoke` on the exact tested head. Verify provider access, identity, trigger exclusions, and reconciliation before a live write. No publisher/reporter credentials in the implementation container, image, or pods.
+- Feedback owner: factory pre-merge lifecycle. Read-only destination: this existing Skalary session (`f65ba40d-621c-40ea-8244-2ad269f8a03b`). Only the confirmed plan and its sanitized run journal at exact revisions; no product source, credentials, or transcripts. One advisory assessment, no automatic edits.
+- Exclusions: no merge, issue closure, registry push, shared cluster, staging, AKS, or production.
+
+## Evidence status
+
+The issue was open and there were no open QZ PRs at admission. The issue-linked planning worktree started at the approved QZ base. A read-only native payload was materialized from the exact Skalary publisher. Materialization is not proof that the App or container loaded it.
+
+**App admission stopped before implementation.** On desktop App 1.5.0, the QZ session produced a two-phase draft (SHA-256 `7fb598b8ec55ac9ec595f263421a507fb0d3e3c0ac428c1c0a41ecf991c25071`): image/lifecycle, then authenticated smoke/reporting. The coordinator verified the draft digest and clean QZ worktree at the approved base. The draft is not a confirmed shared QZ plan.
+
+The exposed session metadata did not establish the six active plugin origins or an enforceable share of the aggregate credit ceiling. The [App customization guide](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app#adding-plugins) describes installation and enablement, not the revision this session loaded. The [SDK session limit](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/session-limits) is a per-session soft cap checked after calls. At this stop there had been no paid implementation dispatch, kind cluster, PR, status, or assessment.
+
+**Approved validation retry:** remove only colliding Skalary skill/agent definitions on the disposable QZ qualification branch, never from the product PR. Enable the pinned native plugins without altering personal installs. In a fresh App session, compare the actually resolved component paths/bytes with the candidate and execute a real helper from that origin. Repeat independently in the fresh CLI container, not the kind cluster. A materialized plugin directory, a menu entry or a standalone CLI result is not App proof. The absent App credit meter is no longer an admission blocker by itself.
+
+**Qualification setup:** QZ `jiri-san-qz-native-app-qualification@a7b75c125fd5a78129207e3912abe7d74663646b` is a clean direct child of the original base. The only changes remove seven same-name skill entrypoints, three agent entrypoints and two prompt shortcuts. Nothing was copied into QZ, pushed or installed personally. All 182 files in the six external candidate packages matched their publisher Git blobs. A fresh App worktree must inherit this qualification branch, not `main`. Removing duplicates does not activate a marketplace. The App launcher available here has no per-session plugin-directory option. GitHub documents repository-scoped [plugin defaults](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference#repository-settings-githubcopilotsettingsjson); this App has not demonstrated a scoped binding to this external candidate, so no unbound session was dispatched.
+
+**Container preparation only:** built the native runner from the six-package source on the local Docker engine with `COPILOT_CLI_VERSION=1.0.117`. Image `sha256:7c5101fbdcd3e1576ef11e32cb95ab94503465f48476702ca6c6a3bb7cad9009` is `linux/amd64`, user `autopilot`. No QZ code, credentials or registry push was needed. This is not a two-host qualification result.
+
+**2026-12-01: container origin and helper verified.** With that exact image, an empty CLI home, no network, no credentials and no host plugin-cache mount, CLI 1.0.117 reported `autopilot`, `ci`, `cip`, `cep`, `cr`, `dr` and `factory-loop` as enabled plugin skills. Each resolved under its expected `/opt/skalary/plugins/<companion>/skills/` directory, and all seven `SKILL.md` hashes matched the publisher. From the CLI-resolved `ci` directory, `scripts/Test-Plan.ps1` matched SHA-256 `735fdc247cf7dbdd792ba500059d9c3ce4a467246053ecec24bee462a2aecb3c` and passed `-Stage Draft` on a disposable export of Skalary plan `0ffdf9`. This tests native discovery and helper execution only, not the live QZ plan, delegation, terminal review or recovery.
+
+The qualification worktree had neither shared nor local plugin settings when rechecked. A separate disposable CLI-home experiment with only local defaults and a read-only candidate directory returned no candidate skills without established repository trust; that is not a finding about the App. A worktree-local preference and a probe in the App that reads it remain separate from the successful explicit-directory container check.
+
+The existing QZ qualification worktree at `a7b75c12` has one untracked file: `.github/copilot/settings.local.json` (493 bytes, SHA-256 `15bca77cc54c2aeec6b9d0fb31da43e0ea0ac28fd603d9f6b6f3c8a605b003df`). It selects the pinned local catalog and enables only the six named companions. It does not travel to another worktree. Keep it for qualification and remove it only if its size and digest still match.
+
+**2026-12-01: App origin and helper verified.** In the retained qualification session, App 1.5.0's native skill loader returned seven paths under the six approved packages, and all 182 package files matched the publisher. The validator adjacent to the resolved `/ci` skill matched the same SHA-256 as in the container. It accepted a valid disposable draft (exit 0) and rejected a draft referring to nonexistent `REQ-2` (exit 1). The coordinator checked the seven skill hashes, the helper, and both fixtures against that session's `native-validator-probe/result.json` (SHA-256 `d78e7c35b400919e4a4d9a0aa8e05fa414c2450fec1f6a8727d18f443261272f`). No QZ implementation, delegation, trust decision, or usage figure is inferred from this result.
+
+**2026-12-02: QZ plan boundary decision.** The operator selected **Revise the QZ plan boundary** for `d1ead9`. The unconfirmed draft (`71dacad7...`) serialized all steps and required an open PR before container final review. The revised shared plan must allow disjoint smoke and reporter work against one agreed evidence format, then verify them together. Both hosts finish implementation and local checks without publishing. The live kind smoke, failed-run cleanup, exact-head status, and one unmerged PR remain mandatory for the issue in 8.2, on one accepted QZ head after human acceptance of 8.1a. Retain the selected successful-attempt status semantics, per-pod auth/timing evidence, and explicit Docker provider. This decision is not confirmation of the revised criteria.
+
+**2026-12-02: final QZ plan confirmation.** The operator selected **Confirm this plan** for `d1ead9` on QZ base `78d90995bcd5b600607c167889df07ca3226dbe0`, after the boundary revision. Confirmed eight-file draft SHA-256: `f30c162d5cb1206b619b3ddb6bea876aa1120313b384d7d677e752c9ec2995a9`; protected criteria digest: `ede22d0114cfadb9c0ad40ad7e819d576d3b80b96ec9f22902e521f8c4bb294c`. This covers intent, requirements, risks and caller-visible decisions. Steps 2.1 and 2.2 fork after 1.3, and 2.3 verifies them together. Record the script-owned confirmation in one local QZ plan-only commit; do not treat the pre-confirmation draft digest as that commit or as evidence of implementation.
+
+**Shared baseline:** QZ commit `4fca212d5d9accdd270d01be484ee9e809dbf620` has sole parent `78d90995bcd5b600607c167889df07ca3226dbe0`, adds only the eight `d1ead9` files, and leaves the issue worktree clean. The pinned external baseline checker returned `ready` at that commit with the confirmed marker; step 1.1 has no unmet dependencies.
+
+**Implementation admission stopped before step 1.1.** The shared commit restores the tracked project entrypoints excluded from the earlier successful App probe (`a7b75c12`). Repository-local plugin enablement does not override same-name project skills/agents, and its untracked settings file does not automatically follow a new worker checkout. No clean, supported candidate binding was established on the shared HEAD. The pinned Docker launcher clones and checks out each entire admitted base, not the App probe's filesystem view. The container precedence probe on this base could not run: the local Docker Desktop Linux endpoint was unavailable, including after one bounded start attempt. No Copilot-only grant was presented/qualified; the general host GitHub credential was not used. No implementation worker, run journal, source commit, or remote effect resulted.
+
+Pending: reconcile the common execution baseline with the origin and product-scope constraints; restore the local engine and qualify a Copilot-only grant; run both hosts and obtain human acceptance; then verify the real PR, head-bound status, keyed assessment and replay. The successful origin probes remain valid for their original environments, not proof on a different checkout.
+
+**2026-12-02: Podman prerequisite supersedes the earlier Docker run instructions.** Historical Docker results above are not Podman evidence. Skalary migration `c7f486aa3a31189cb62edbc9fa1c992b7eaae748` built native image `sha256:b25bde09fe62d9507688534a668b241c9fceef9a0bb6251643593b467814278d` on the existing local rootless Podman connection (client 6.2.0, server 6.2.1). All 21 offline toolchain cases passed. The shipped entrypoint invoked the real Copilot CLI 1.0.117 agent `autopilot:autopilot`, completed one loopback model-fixture turn, emitted transcript/usage, and stopped with `42` because the fixture did not complete the phase. No hosted inference, genuine credential, external Git write or QZ cluster was used.
+
+QZ testing prerequisite `49fe4ca2fd3cedcf54924231b24e4daa0c8d038e` is a separate local commit on `78d90995`. The Windows Podman API pipe used the rootful store, not Skalary's rootless store. QZ passed 23 runtime guard cases and one real single-node leadership test with its containerized dependencies and cleanup. This does not qualify Compose, kind, the two-replica smoke, or a credentialed whole-plan run. Reconcile this product prerequisite into the common product baseline, not the qualification-only cleanup. Reconfirm the Podman provider, runtime pins and permission boundaries before resuming the live pilot.
+
+The operator selected **Include the QZ test migration in the pilot PR**. Keep it as a distinct product prerequisite, keep the twelve qualification deletions off the product branch, and leave the one-PR/no-merge boundary intact. Earlier Docker pins and proof do not establish native App loading, container grant scope or kind compatibility for the new engine and publisher.
+
+**2026-12-02: combined Podman confirmation.** The operator selected **Confirm both Podman revisions**. Skalary `0ffdf9` criteria: `5e579a095a17dbb30885b81b32eff201bbc5bdfaf176e707222b46cb2a1ea5f9`. QZ `d1ead9` criteria: `ff99f59e9c7e448b846966de6b258c76d79c1e11b412f4a8260c37da123080a2`; eight-file draft: `4c4d4ea7a2b0f12b560e9730a082710fa4105589922c5ad34c1e470131af60e7` on `587a0739c3d1699809c59ae9495a2fffa40e342c`. Its 14-path prerequisite delta matches `49fe4ca2`. Both qualification hosts use Skalary publisher `c7f486aa3a31189cb62edbc9fa1c992b7eaae748`, never the old Docker pin. Live kind must use the explicitly verified local rootless Podman connection/store; no Docker or rootful fallback. This authorizes materializing the plan-only QZ confirmation and its local twelve-deletion qualification child. It does not qualify either host, supply a container credential or release the publication gate.
+
+**Confirmed Podman starts:** product `P = e6fc25398034999d90603291947338e41e68cad3` on `jiri-san-local-kubernetes-pilot`; qualification `Q = 4a28dc311831b66b0542bd0d6b7472c752a6ea99` on local `jiri-san-qz-podman-qualification`. The coordinator verified P is a clean eight-file plan-only child of `587a0739`, Q is P's sole-parent child, their plan trees are identical, and the complete P-to-Q delta matches the approved twelve-deletion manifest (`66d75881...`). Both execution hosts start at Q; neither publishes it.
+
+**Podman admission at Q, offline portion:** the pinned rootless runner cloned a read-only Git bundle advertising only the Q branch, checked out Q with a clean index/worktree, resolved all seven skills from the six explicit native plugin directories, and invoked the discovered CI baseline helper. It returned `ready` for `d1ead9`, baseline P and the confirmed Podman marker. The probe ran without network, model calls, shared engine socket or credentials. The temporary bundle and probe container were removed. The App execution session was created from Q; its own native admission and both hosts' substantial implementation evidence remain outstanding. No live container launch was attempted with the general host GitHub credential.
+
+**App admission at Q, after reopen:** the App loader resolved `ci`, `autopilot`, `cip`, `dr`, `cr` and `factory-loop` from the six `c7f486aa` package roots. The session verified 182 package files and the catalog; its loader-adjacent `Test-Plan.ps1 -Stage Draft` passed on `d1ead9`, and `Test-PlanCriteriaBaseline` returned P with the confirmed marker. `Assert-CiCheckout` then correctly refused: `Coordination requires a clean repository/worktree root.` The only dirty path was the agent-created, untracked `.github/copilot/settings.local.json` (493 bytes, SHA-256 `39a233c0fcaeaeb6e9438f7af7997b5ca3b7039680ebf0ea8739d5675f3d80b6`). No implementation step or worker was admitted. A reversible check must establish current native binding and a clean checkout at the same time; the earlier load is not proof after changing the startup file.
+
+**Reversible startup cleanup:** in the same App process the coordinator moved its verified preference to session storage. At unchanged Q, normal Git status was empty, a first native `cep` invocation resolved to the pinned package, the adjacent plan checks passed, and the unmodified `New-CiRevisionSet` admitted the initial step's declared scope and checks. This establishes clean coordinator preparation without ignoring a file. It does not show which custom agent a fresh full App worker actually selects: `autopilot` skill discovery is not worker-agent selection, and a new worktree does not inherit the local preference. The coordinator restored the exact preference bytes without changing tracked files; the reversible backup was retained. No worker, journal or implementation result exists. Do not repeat this coordinator probe as a substitute for worker evidence.
+
+**Fresh App worker diagnostic, not implementation:** one worktree was prepared at Q without a kickoff. The probe reported `agent=null` and `agent_scope=null` in the session record and no agent in its bootstrap record. It observed Sol/high and interactive mode, but no selected plugin-owned `autopilot` profile. The 182 package files and catalog matched the pin. The catalog advertises 15 entries; all six enabled companions were present, and the other nine directories were absent. This explains the shape of the discovery warning, not why no agent was selected. Temporarily moving the local preference proved a clean Q, but the worker could not independently establish fresh native binding in that state. It restored the original bytes. Step 1.1 remains unchecked; no implementation or publication occurred. No further probe is scheduled. This result is specific to the prepared idle-session path, not a finding about every App kickoff.
+
+**Operator retry, same worker:** manual selection succeeded. The App reported `autopilot:autopilot` selected from the live marketplace (native selection event `534de78d-e183-4cc8-9e1d-3f8c006b192c` at `2026-12-02T17:19:23.783Z`, one active matching owner). The probe matched the applied agent profile to `c7f486aa` (11,614 bytes, SHA-256 `2a5247f86252387ee1533078c1a91c4a59a15c74568479a18cfe7b61b1e56ca9`) and freshly resolved all seven skills while the checkout was clean at Q. It then restored the unchanged worktree-local preference. Observed: `gpt-6.1-sol`, high effort, interactive; `context_tier=null`, not an explicitly recorded `default`. This supersedes the earlier current-session selection result, not the cold-start result. Autonomous first-prompt worker selection and explicit context remain unproved; no implementation step, review, or live gate was credited.
+
+**Automatic App kickoff, one attempt:** On App 1.5.0 at `2026-12-02T17:37:13Z`, the coordinator requested a fresh worktree worker with `agent=autopilot:autopilot`, `model=gpt-6.1-sol`, `reasoning_effort=high`, `context_tier=default`, and `mode=interactive`. `create_session` created workspace `30b1aca9-c9c2-453d-abda-2014f94ba6a3` but reported `failed to start its Copilot session. The local workspace was kept.` The retained worktree was clean at Q with no local override. No worker turn ran, so no effective agent, model, context or helper invocation was observed. The session result supplied no underlying error or trust decision; the absence of an override does not establish a cause. No retry or manual wakeup was attempted. The next diagnostic is the App launch error for that workspace and timestamp, not another origin probe. This does not invalidate the earlier manual selection or Podman evidence.
+
+**Operator-requested retry:** At `2026-12-02T18:10:37.523Z`, the same kickoff settings produced the same failure before the first worker turn. Workspace `9dc5cf6a-fd1e-4272-8df0-7e2d90fad599` was retained and verified clean at Q. The App returned no underlying startup error. Neither attempt established which agent or settings a fresh worker applied. No further attempt, manual wakeup, or implementation followed.
+
+**2026-12-02: Copilot CLI upgrade for the Podman pilot.** npm's public `latest` tag resolved to `@github/copilot@1.0.119`. The new rootless runner is `localhost/skalary-autopilot:podman-c7f486aa-cli-1.0.119`, immutable ID `sha256:6b78faff36cb6613a3cd9af2080fafca01bfd183881d807f1312ba6faad059cd`. It was built with `COPILOT_CLI_VERSION=1.0.119` from the unchanged, admitted six-companion snapshot at `c7f486aa3a31189cb62edbc9fa1c992b7eaae748`; `15184fc5` updates the default for future builds. The native runtime identity helper reported CLI SHA-256 `0829e4954f9a39901fb976436356c314137c06052fd1e050f83a3f988768aef3` and native payload SHA-256 `b3f7b151677c709f5432098b00f84b7db6efd00710fce1dcb650526e33a9e775`.
+
+On this exact image, all 21 toolchain checks passed. The production entrypoint ran the real `autopilot:autopilot` agent against an offline model fixture, emitted transcript/usage, and returned the expected `42` for an unfinished phase. In a separate network-disabled checkout at Q, CLI 1.0.119 resolved all seven native skills and the CI helper returned the confirmed baseline P. Use the new ID for a **fresh** run and bind live capability evidence to its identity; do not resume a 1.0.117 session against it or carry over a credential qualification. The old `b25bde09...` image remains available for rollback. These observations are not hosted inference, a QZ implementation, or live kind/PR evidence.
+
+**2026-12-02: full toolchain refresh.** New rootless image `localhost/skalary-autopilot:tools-2c8f85e35f46`, ID `sha256:2c1e73d04b32e8fa33c9ac60dda24075422f2e8d0171c5cc5126e0bce3db2457`, was built without cache from publisher `2c8f85e35f46fa434e685171d4ad90c3a46d3dde` (autopilot plugin `1.3.59`). Observed as the non-root agent: gh `2.106.0`, Pester `6.2.0`, Node LTS `26.14.0`, npm `12.2.3`, Podman remote CLI `6.2.1`, PowerShell `7.7.0`, .NET 10 SDK `10.0.404`/runtime `10.0.15` and Copilot CLI `1.0.119`. All 28 tools installed through APT matched fresh Debian 13/Microsoft repository candidates; no host tooling was replaced.
+
+The 21 image smoke cases, Pester 6 unit evidence and three structural eval cases passed on the new image. The production entrypoint completed an offline native-agent turn and stopped with `42` on unfinished work. At clean Q all seven native skill origins and the real baseline helper passed; it returned P. Runtime identity reported native payload SHA-256 `73dce4f447310c6975dde838ee25c522c65187cbc353285a7b111fba22f6176d` and CLI SHA-256 `0829e4954f9a39901fb976436356c314137c06052fd1e050f83a3f988768aef3`. Use the new publisher and image together for fresh admission. The preceding `6b78faff...` image is retained for rollback, not in-place resume. No hosted credential, live QZ run or remote publication was involved.
+
+**Pilot resumed after the toolchain upgrade (planning only).** The operator selected Podman as the execution host. The pending Skalary revision makes 8.1a a real container implementation and human acceptance gate and moves deferred App proof to the separate cutover gate; it does not mark App startup successful. QZ `d1ead9` at product baseline `e6fc2539` still explicitly requires both hosts. Reconfirm matching criteria before creating successor product/qualification commits or dispatching. The rootless image above is present. No dedicated Copilot-only credential was supplied to this session or qualified for that image. Do not use the host GitHub token or send secrets through chat. No live run or provider write has started.
+
+**Credential decision (planning only; supersedes the Copilot-only requirement for this pilot).** Read-only checks established private-QZ read access. The operator reported code, pull-request and workflow write access across all owned repositories and selected **Trust the QZ pilot container with the token**. No push, status, deployment or other write was tried; hosted inference and direct status/deployment grants were not established. Trusted processes could use those writes, including against another repository, but are not authorized to do so. The host publisher and exact-head reporter remain separate gated actions after human acceptance. No token was injected. The existing publisher/image rejects the grant. Step 7.2 proposes a scoped launcher change and successor pin; QZ REQ-9 and the two criteria baselines must agree before the live run. This decision changes neither marker and authorizes no dispatch or publication.
+
+## 2026-12-03: step 7.2 successor, local development evidence only
+
+Implemented source/native publisher: `jIRI-san/skalary@5811c8bbc65f9bca7e3602540b63350f42ccfd5c`.
+Its parent is the assigned clean integration baseline `4a4b5966167cd8bd56b8546741a6ede1cee6baa7`.
+The external `b36464be` bootstrap baseline helper repeatedly returned `ready` for `0ffdf9`,
+criteria commit `4a4b5966`, marker
+`sha256:e6ae1923b9cdbf5ebe7ca2c9ff698d7e8f7f118d2c2b9a5a921464892bda1f0d`.
+Protected intent, requirements, risks and decisions were not changed.
+
+The host may explicitly pass `ContainerPilotGrant` for QZ issue 3 / `d1ead9`, containing the
+complete original declaration snapshot and credential hash. Start/resume binds the exact target,
+qualification base, criteria, run, scope, native/runtime/image and credential. Without that argument
+ordinary write-token refusal remains. Pilot reach declares code, PR and workflow writes across all
+operator-owned repositories, `Publisher = true`, `GitCredentials = true` and
+`Deploy = 'unqualified'`; neither direct status/deployment rights nor harmless downstream workflows
+are inferred. The existing ACL-restricted env-file still passes only `COPILOT_GITHUB_TOKEN`.
+No proxy, broker, token provisioning, ambient credential lookup or global-default change was added.
+The host remains the only authorized publisher/reporter; parent/workers/tests receive local-work
+authority, not remote-write authority.
+
+Successor pins:
+
+- Native companions, in order: `autopilot`, `continue-implementation`, `create-implementation-plan`,
+  `design-review`, `code-review`, `factory-loop`. Autopilot `1.3.62`, CI `1.0.170`, factory `0.1.23`.
+- Rootless Podman connection: `podman-machine-default`; observed client `6.2.0`, server `6.2.1`.
+- Local tag: `localhost/skalary-autopilot:qz-token-5811c8bbc65f`.
+- Exact image: `sha256:1b63e1b0d611c4bd90954779be26e7fbfd1be7f4705ce4c9b3be045a44dd4303`,
+  `linux/amd64`, non-root user `autopilot`.
+- Observed CLI `1.0.119`, executable SHA-256
+  `0829e4954f9a39901fb976436356c314137c06052fd1e050f83a3f988768aef3`.
+- Observed native payload SHA-256
+  `023bf422da04d322015778e720d2ee527483da6575c43efa6fe7fe7265563876`.
+  All 182 baked native files matched the immutable publisher archive. The image's
+  `/opt/skalary/native-source.json` retains its original materialization root for the exact
+  `ImageNativeSourceRoot` binding; read it rather than substituting a later snapshot path.
+
+Focused evidence passed: five `test:CiContainer.QzPilotAdmission` production-launcher cases
+(synthetic token, disposable Git repositories and fake Podman transport), ordinary Copilot-only
+start/resume, default forbidden-capability refusal, the container manifest contract, changed-file
+syntax, registry validation, and no-drift bundle/marketplace/dogfood checks. Refusals cover wrong
+repository, plan, qualification base, criteria commit/marker, run, credential, image, native revision,
+scope, issue, missing grant binding, false reach, unsupported deployment reach and changed/missing
+retained labels, before create/start. Exact resume keeps the synthetic human gate unchecked.
+The existing env-file carried only the synthetic token and was removed on return.
+Overlarge/parallel test selections hit the existing 60-second deadline; narrowed serial selections
+passed without raising it. Some transport cases still report the existing 30-second slow warning.
+Required typed evidence and the nonterminal exact-source direct review passed at `5811c8bb`.
+
+The successor image passed all 21 network-disabled toolchain smoke cases and the real native
+`autopilot:autopilot` CLI turn against the loopback model fixture (`PODMAN_AGENT_OK`).
+Runtime identity verified read-only native resources and a credential-free image/home.
+These are not hosted-inference, real QZ implementation, engine-dependent product-test, live
+credential-scope or final-review qualification results.
+
+No Credential Manager access, real token, QZ checkout/execution, remote write or human approval was
+used. Phase 8 remains unchecked. Before any live launch the coordinator must reconcile matching QZ
+criteria and successor P/Q, explicitly approve this publisher/image and create a fresh exact-run
+grant at 8.1. The predecessor publisher/image and grant are baselines, not reusable admission.
+
+## 2026-12-03: corrected single-owner successor
+
+Independent acceptance found that the first 7.2 successor allowed a second fresh start with
+the same declaration/grant while its first container remained retained. The `5811c8bb` /
+`1b63e1b0...` pins above are historical development evidence, not the accepted launcher.
+
+Corrected native publisher: `jIRI-san/skalary@9376ea488b1c021d4f8e91836a381324c37a25c7`.
+Only pilot creation now reserves `skalary-ci-qz-<run-id>` through Podman's atomic name ownership
+on the admitted connection, without `--replace`, removal or check-then-create ownership logic.
+A duplicate fresh start returns `42`, preserving the original attempt, input, labels and work.
+Resume must name that original owner and pass the existing explicit decision/recovery checks.
+Ordinary random naming is unchanged. `RepositoryWrite` now requires exactly three ordered string
+elements; `@('code,pull-requests,workflows')` is refused. The existing direct-workflow architecture
+note now distinguishes ordinary credentials from the technically write-capable, behaviorally
+local-only pilot; its maturity remains `provisional`.
+
+Replacement pins, superseding the earlier 7.2 pins:
+
+- Native revision: `9376ea488b1c021d4f8e91836a381324c37a25c7`, with the same six companions/order.
+  Autopilot `1.3.63`, CI `1.0.171`, factory `0.1.24`.
+- Exact image: `sha256:5cbae8dd0ab958a69e19e7e0c9eaaa2ff6b9c2e80f1fa11df4bee51de42a60ab`.
+- Local tag: `localhost/skalary-autopilot:qz-token-9376ea488b1c`, built from that committed archive
+  on rootless `podman-machine-default`, `linux/amd64`, user `autopilot`.
+- Native payload SHA-256: `0e79bcdaa39e5f3249319fb90c8796c888a7fed6296b4aafd2cb2a5ab54ab9c5`.
+  All 182 baked native files again matched the exact immutable archive.
+- CLI remains `1.0.119`, executable SHA-256
+  `0829e4954f9a39901fb976436356c314137c06052fd1e050f83a3f988768aef3`.
+  Use the replacement image's own `native-source.json` materialization-root binding.
+
+All six current pilot production-launcher fixture cases passed, including duplicate fresh start,
+unchanged retained input/source, alternate-owner denial, refusal without an explicit decision,
+successful verified resume, missing/changed bindings and the joined-array negative. Ordinary
+Copilot-only start/resume and forbidden-capability checks passed. Syntax, registry, distribution
+no-drift and container contract checks passed; typed evidence and the corrected exact-source
+nonterminal direct review passed. Focused transport runs retained the existing slow warnings,
+without changing timeouts.
+
+On the replacement image all 21 network-disabled toolchain cases and the native agent loopback
+turn passed. Read-only payload and credential-free image/home checks passed. Separately, two
+concurrent real Podman **create-only** requests for the same disposable name returned `0` and
+`125`: exactly one unchanged owner existed, it never ran, and it was removed after inspection.
+That probe supplied no credentials, mounts, worker execution or QZ payload.
+
+Protected criteria remain unchanged and Phase 8 remains unchecked. No real token/QZ, remote write,
+human approval or finalization was used. Reconcile QZ criteria/P/Q and explicitly approve this
+replacement publisher/image and a fresh exact-run grant before any live dispatch.

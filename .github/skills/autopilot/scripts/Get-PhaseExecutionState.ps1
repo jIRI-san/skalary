@@ -10,6 +10,8 @@ param(
 
     [switch]$AllowIndependentAi,
 
+    [switch]$DependencyReady,
+
     [string]$RepoRoot = (git rev-parse --show-toplevel)
 )
 
@@ -71,7 +73,7 @@ try {
         $next = Get-NextStep -Metadata $metadata `
             -HasUncommittedChanges:(-not [string]::IsNullOrWhiteSpace(($gitStatus -join '')))
         $noReadyAi = $false
-        if ($AllowIndependentAi -and $next.Step -and $next.Step.Phase -eq $phaseHeading[0]) {
+        if ($DependencyReady -or ($AllowIndependentAi -and $next.Step -and $next.Step.Phase -eq $phaseHeading[0])) {
             $completed = @($metadata.Steps | Where-Object { $_.Status -eq 'x' })
             $completeIds = @($completed | ForEach-Object { $_.Id })
             $ready = @($steps | Where-Object {
@@ -90,9 +92,16 @@ try {
         }
         $planningContext = Get-PlanningContextState -PlanDir $plan.Path -RepoRoot $repoRootFull `
             -Inventory $inventory
+        if ($DependencyReady -and $noReadyAi) {
+            $next = Get-NextStep -Metadata ([pscustomobject]@{
+                    Steps = @($metadata.Steps | Where-Object Status -EQ 'x') +
+                    @($steps | Where-Object Status -NE 'x')
+                }) -HasUncommittedChanges:(-not [string]::IsNullOrWhiteSpace(($gitStatus -join '')))
+            $next.BlockedByAfter = $false
+        }
         $admission = Get-PhaseAdmission -Plan $plan -Metadata $metadata -Markers $markers `
             -NextStep $next -PlanningContext $planningContext -Inventory $inventory `
-            -RepoRoot $repoRootFull
+            -RepoRoot $repoRootFull -DependencyReady:$DependencyReady
         if (-not $admission.CanProceed -or $admission.PhaseNumber -ne $Phase) {
             $reason = if ([string]::IsNullOrWhiteSpace([string]$admission.Reason)) {
                 "Canonical admission selected phase $($admission.PhaseNumber)."
@@ -102,7 +111,7 @@ try {
             }
             throw "Phase $Phase is not admitted: $reason"
         }
-        if ($AllowIndependentAi -and $noReadyAi) {
+        if (($AllowIndependentAi -or $DependencyReady) -and $noReadyAi) {
             Write-Output 'operator-action'
             return
         }

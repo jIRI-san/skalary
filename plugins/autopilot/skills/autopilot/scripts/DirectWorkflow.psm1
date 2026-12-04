@@ -32,22 +32,27 @@ function Invoke-DirectGit {
     }
 }
 
-function Get-GitBlobId {
+function Get-GitCriteriaBlobs {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][string]$Revision,
-        [Parameter(Mandatory)][string]$RelativePath
+        [Parameter(Mandatory)][string[]]$RelativePath,
+        [string]$Revision
     )
 
-    $blob = Invoke-DirectGit -RepoRoot $RepoRoot -Argument @(
-        'rev-parse', '--verify', "$Revision`:$RelativePath"
-    ) -AllowFailure
-    if ($blob.ExitCode -ne 0 -or $blob.Output.Count -ne 1 -or
-        $blob.Output[0] -cnotmatch '^[0-9a-f]{40,64}$') {
-        throw "Confirmed criteria file '$RelativePath' is missing from baseline commit '$Revision'."
+    $arguments = if ($Revision) { @('ls-tree', '-r', '-z', $Revision, '--') } else {
+        @('ls-files', '--stage', '-z', '--')
     }
-
-    return $blob.Output[0]
+    $result = Invoke-DirectGit -RepoRoot $RepoRoot -Argument ($arguments + $RelativePath)
+    $blobs = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $pattern = if ($Revision) { '^[0-9]{6} blob (?<hash>[0-9a-f]{40}|[0-9a-f]{64})\t(?<path>.+)$' } else {
+        '^[0-9]{6} (?<hash>[0-9a-f]{40}|[0-9a-f]{64}) 0\t(?<path>.+)$'
+    }
+    foreach ($entry in ($result.Output -join "`n").Split("`0")) {
+        if (-not $entry) { continue }
+        if ($entry -cnotmatch "(?s)$pattern") { throw 'Confirmed criteria has an invalid or unmerged Git blob entry.' }
+        $blobs.Add($Matches.path, $Matches.hash)
+    }
+    return ,$blobs
 }
 
 function Get-ConfinedPlanText {
@@ -166,17 +171,14 @@ function Test-PlanCriteriaBaseline {
     $currentPlanDirectory = Split-Path -Path $planPath -Parent
     $baselinePlanDirectory = Split-Path -Path $baselinePlanPath -Parent
 
+    # Resolve-DirectPlan already checked inventory and confinement; validate each leaf below.
     $criteria = [ordered]@{
-        Intent = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Intent `
-            -RepoRoot $resolved.RepoRoot
-        Requirements = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Requirements `
-            -RepoRoot $resolved.RepoRoot
-        Risks = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Risks `
-            -RepoRoot $resolved.RepoRoot
-        Decisions = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Decisions `
-            -RepoRoot $resolved.RepoRoot
+        Intent = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Intent
+        Requirements = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Requirements
+        Risks = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Risks
+        Decisions = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Decisions
     }
-    foreach ($entry in $criteria.GetEnumerator()) {
+    $files = foreach ($entry in $criteria.GetEnumerator()) {
         $confined = Resolve-ConfinedPlanPath -Context $resolved.Context -Path $entry.Value -PathType Leaf
         $relativePath = [System.IO.Path]::GetRelativePath(
             $resolved.RepoRoot,
@@ -187,23 +189,28 @@ function Test-PlanCriteriaBaseline {
             $confined.Item.FullName
         ).Replace('\', '/')
         $baselineRelativePath = "$baselinePlanDirectory/$planRelativePath".Replace('\', '/')
-        $baselineBlob = Get-GitBlobId -RepoRoot $resolved.RepoRoot `
-            -Revision $baselineCommit -RelativePath $baselineRelativePath
-        $indexBlob = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
-            'rev-parse', '--verify', ":$relativePath"
-        ) -AllowFailure
-        $worktreeBlob = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
-            'hash-object', "--path=$relativePath", '--', $confined.Item.FullName
-        ) -AllowFailure
-        if ($indexBlob.ExitCode -ne 0 -or $indexBlob.Output.Count -ne 1 -or
-            $worktreeBlob.ExitCode -ne 0 -or $worktreeBlob.Output.Count -ne 1) {
-            throw "Unable to compare confirmed $($entry.Key.ToLowerInvariant()) with baseline commit '$baselineCommit'."
+        [pscustomobject]@{ Kind = $entry.Key.ToLowerInvariant(); Path = $relativePath; BaselinePath = $baselineRelativePath }
+    }
+    $baselineBlobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot `
+        -Revision $baselineCommit -RelativePath $files.BaselinePath
+    $indexBlobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot -RelativePath $files.Path
+    $worktreeBlobs = Invoke-DirectGit -RepoRoot $resolved.RepoRoot `
+        -Argument (@('hash-object', '--') + $files.Path)
+    if ($worktreeBlobs.Output.Count -ne $files.Count -or
+        @($worktreeBlobs.Output | Where-Object { $_ -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' }).Count) {
+        throw "Unable to compare confirmed criteria with baseline commit '$baselineCommit'."
+    }
+    for ($i = 0; $i -lt $files.Count; $i++) {
+        $file = $files[$i]
+        if (-not $baselineBlobs.ContainsKey($file.BaselinePath)) {
+            throw "Confirmed criteria file '$($file.BaselinePath)' is missing from baseline commit '$baselineCommit'."
         }
-        if ($indexBlob.Output[0] -cne $baselineBlob) {
-            throw "Confirmed $($entry.Key.ToLowerInvariant()) differs from staged Git-filtered baseline commit '$baselineCommit'. Return to /cip."
+        $baselineBlob = $baselineBlobs[$file.BaselinePath]
+        if (-not $indexBlobs.ContainsKey($file.Path) -or $indexBlobs[$file.Path] -cne $baselineBlob) {
+            throw "Confirmed $($file.Kind) differs from staged Git-filtered baseline commit '$baselineCommit'. Return to /cip."
         }
-        if ($worktreeBlob.Output[0] -cne $baselineBlob) {
-            throw "Confirmed $($entry.Key.ToLowerInvariant()) differs from Git-filtered baseline commit '$baselineCommit'. Return to /cip."
+        if ($worktreeBlobs.Output[$i] -cne $baselineBlob) {
+            throw "Confirmed $($file.Kind) differs from Git-filtered baseline commit '$baselineCommit'. Return to /cip."
         }
     }
 

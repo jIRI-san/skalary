@@ -5,6 +5,10 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
+Resolve `<autopilot-scripts>` from this loaded native plugin's
+`skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
+publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.
+
 Resolve the selected plan and run installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.
@@ -19,13 +23,40 @@ focused evidence, report exact commits and blockers, and preserve exit `42`/`43`
 Finalization alone follows the terminal lifecycle below, without worker PR publication.
 Existing factory repair and non-app execution retain their own contracts.
 
+When authorized to author a PR, describe its intent and high-level approach in a few sentences.
+Mention known limitations only if relevant. Keep validation tables, commit lists and run logs in
+the evidence, not the PR description; preserve any required project template or work-item link.
+
+An explicitly admitted **whole-container CI parent** is not an App CI worker. Load the installed
+CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-run.json`; own only that declared run in
+the existing container. Native task children share its trust/credentials, use distinct worktrees
+and never integrate or publish. At most two implementation delegates and one terminal review,
+including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Podman.
+Keep the original live source-set review binding through learning/archive and emit completion only
+through installed `CiContainer.psm1`. Losing live authority stops with `42`, never reconstructs it.
+Effective Copilot-only grants are qualified for the whole container by default; no Git/publisher/deploy
+auth. The sole host-bound QZ issue 3 / `d1ead9` pilot may instead declare code, PR and workflow writes
+across all operator-owned repositories through the existing injected token. Read the actual capability
+declaration and installed whole-container guide: this is trusted local work, not credential attenuation.
+Direct status/deployment rights remain unqualified. Parent/workers/tests cannot publish, dispatch workflows
+or deploy; the host's separate publication gate remains unchanged.
+
+An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
+distinct clean worktree, admitted native tuple and criteria baseline. Execute only its one named
+dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
+approval or unfinished dependency from another worker. Commit source plus that step's progress
+atomically and report exact commits/evidence or blocker. No sibling integration, human checklist
+marks, PR, delegation or finalization. The coordinator checks `Test-AppCiWorkerResult -StepId`
+against the dispatch base and current integration head, then owns combined evidence and integration.
+
 For `APP_CI_LIFECYCLE_ONLY=true` in an isolated app finalization, the trusted coordinator has already
 completed conditional compaction, current final evidence and the sole clean terminal review at the
 expected starting commit. Validate exact unchanged source and current evidence; do not review again,
-compact or edit source/criteria/checklist/reports. Commit learning referencing that expected source
-as its immediate child, then separately commit the archive. Missing admission or source drift stops
-with `42`. Skip only the review/compaction portions below; retain all evidence, learning, archive,
-permission and incomplete-outcome guards. Native app and retained non-app finalization are unchanged.
+compact or edit source/criteria/checklist/reports. On the new app route archive that exact source
+with journal/usage metadata only; do not invoke old feedback commands or the learning writer.
+Report reviewed source/run identity for the parent's blob-integrity acceptance. Missing admission or source drift stops
+with `42`. Skip only the review/compaction portions below; retain all evidence, source-integrity, archive,
+permission and incomplete-outcome guards. Retained non-app finalization keeps its legacy learning guard.
 
 When `FACTORY_LOOP_REPAIR_MODE=true`, the existing launcher has admitted one corrective call for
 the supplied incident and stable build lineage. Revalidate `Test-PlanCriteriaBaseline`, then repair
@@ -41,6 +72,11 @@ practical consequence, and the exact affected criterion; do not decide silently 
 criteria. After the operator resolves it, `/cip` corrects only the affected criteria through the existing
 reconfirmation/confirmation-commit flow. Resume only after the Git criteria baseline passes; do not
 redraft unrelated work or repeat settled questions without new evidence.
+Compare changed caller boundaries with their protected requirement/decision promises and design
+success/failure scenarios before implementation and acceptance. Material drift stops with `42` even
+when criteria bytes are unchanged; do not silently revise a sketch or weaken evidence. Scoped `/cip`
+reconfirmation and its commit admit the corrected promise. Internal-only edits with unchanged caller
+behavior need no invented interface, additional approval gate or re-pin.
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions before generic
 technology advice. Distinguish explicit local rules, conventions, and legacy; confirmed local choices
 beat generic preference, while demonstrated failures defeat precedent. Consult official version-specific
@@ -114,8 +150,15 @@ compaction protocol exactly once if its Git/index helper reports an implementati
 `docs/design-notes/**`. A cross-note merge/delete is never self-approved: leave its proposed Git diff
 visible and exit `42` for operator action. Changes only under `docs/operator-guide/**` do not trigger it.
 
-On successful plan completion, invoke installed
-`.github/skills/autopilot/scripts/Write-RecentLearning.ps1` after the full completed source commit
+New App CI finalization and whole-container CI use reviewed-source/journal archival directly,
+without `/pfb`, `/si` or a learning commit. The host/coordinator alone owns the opted-in
+terminal session handoff after acceptance or observed terminal failure; workers never launch an
+analyzer. Factory-owned implementation success/failure emits facts only; the pre-merge terminal
+owner alone calls `-CallerStage factory` to request analysis.
+Retained non-app execution keeps the legacy lifecycle below until its planned retirement.
+
+On successful retained non-app plan completion, invoke installed
+`<autopilot-scripts>/Write-RecentLearning.ps1` after the full completed source commit
 exists to replace `docs/feedback/recent-learning.md`. Supply at most 10 concise lessons, each with a
 repo-relative citation to evidence or changed
 context at that commit; zero lessons writes the explicit empty marker. Commit the replacement. Never
@@ -124,7 +167,7 @@ append it or write auxiliary history, recovery, or lifecycle state.
 Headless completion skips `/pfb`; it never queues or invents an operator verdict. Interactive `/ci`
 may offer the installed skill separately, and feedback never substitutes for implementation evidence.
 After successful whole-plan finalization and the committed learning handoff, invoke installed
-`.github/skills/autopilot/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
+`<autopilot-scripts>/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
 <canonical-repo-root>`. Require `archived` or `already-archived`; commit the directory move and all
 assets with existing staging/push guards. Standalone and epic-child plans use the same helper.
 Never archive from a phase target, incomplete review, failed evidence, or operator stop.

@@ -79,7 +79,7 @@ Describe 'Invoke-WazaEvals' {
             $capture | Should -BeGreaterOrEqual 0
             $capture | Should -BeLessThan $resolve
             $restore | Should -BeGreaterThan $resolve
-            $text | Should -Match "(?s)finally\s*\{[^}]*SetEnvironmentVariable\('COPILOT_GITHUB_TOKEN'.*SetEnvironmentVariable\('GH_TOKEN'"
+            $text | Should -Match "(?s)finally\s*\{.*Remove-Item Env:COPILOT_GITHUB_TOKEN.*SetEnvironmentVariable\('COPILOT_GITHUB_TOKEN'.*Remove-Item Env:GH_TOKEN.*SetEnvironmentVariable\('GH_TOKEN'"
         }
     }
 
@@ -201,6 +201,172 @@ Describe 'Invoke-WazaEvals' {
             $a = New-WazaRunArgument -SpecPath 'e.yaml' -OutputDir 'out' -IsAdversarial
             ($a -join ' ') | Should -Not -Match '--skill'
             ($a -join ' ') | Should -Not -Match '--model'
+        }
+    }
+
+    It 'test:EvalTools.ReleaseCompatibility checks six standalone hashes and selected task/grade results offline' {
+        $fixtures = Join-Path $here 'fixtures/waza-0.42.0'
+        $manifest = Import-PowerShellDataFile (Join-Path $repoDir 'tools/eval-tools.psd1')
+        $wazaPin = $manifest.Tools | Where-Object Name -EQ waza
+        $wazaPin.Version | Should -BeExactly '0.42.0'
+        $wazaPin.Tag | Should -BeExactly 'v0.42.0'
+        $wazaPin.ChecksumProvenance |
+            Should -BeExactly 'https://github.com/microsoft/waza/releases/download/v0.42.0/checksums.txt'
+        $published = @{}
+        foreach ($line in Get-Content -LiteralPath (Join-Path $fixtures 'checksums.txt')) {
+            $match = [regex]::Match($line, '^(?<hash>[0-9a-f]{64})  (?<file>.+)$')
+            $match.Success | Should -BeTrue
+            $published[$match.Groups['file'].Value] = $match.Groups['hash'].Value
+        }
+        $published.Count | Should -Be 6
+        $wazaPin.Assets.Count | Should -Be 6
+        foreach ($asset in $wazaPin.Assets.Values) {
+            $asset.Sha256 | Should -BeExactly $published[$asset.File]
+        }
+
+        $specDir = Join-Path $TestDrive 'release-contract'
+        [void](New-Item -ItemType Directory -Path (Join-Path $specDir 'tasks') -Force)
+        $spec = Join-Path $specDir 'eval.yaml'
+        @(
+            'skill: release-smoke'
+            'tasks:'
+            '  - tasks/*.yaml'
+            'graders:'
+            '  - type: text'
+            '    name: mock-response'
+        ) -join "`n" | Set-Content -LiteralPath $spec
+        $taskPath = Join-Path $specDir 'tasks/selected.yaml'
+        @(
+            'id: selected-case'
+            'inputs:'
+            '  prompt: |'
+            '    name: not-a-grader'
+            'checkpoints:'
+            '  - after_turn: 1'
+            '    on_failure: continue'
+            '    graders:'
+            '      - type: text'
+            '        name: draft-response'
+            'graders:'
+            '  - type: text'
+            '    name: selected-grade'
+        ) -join "`n" | Set-Content -LiteralPath $taskPath
+        $expected = Get-WazaExpectedTask -SpecPath $spec -Case selected-case
+        $expected['selected-case'].Final | Should -Be @('mock-response', 'selected-grade')
+        $expected['selected-case'].Checkpoints[1] | Should -Be @('draft-response')
+        $declaredTask = Get-Content -LiteralPath $taskPath -Raw
+        $declaredTask.Replace('    name: selected-grade', '    # missing grader name') |
+            Set-Content -LiteralPath $taskPath
+        { Get-WazaExpectedTask -SpecPath $spec -Case selected-case } | Should -Throw '*explicit names*'
+        $declaredTask | Set-Content -LiteralPath $taskPath
+
+        $out = Join-Path $TestDrive 'result-output'
+        $nested = Join-Path $out '2026-11-29T110534.522'
+        [void](New-Item -ItemType Directory -Path $nested -Force)
+        $resultPath = Join-Path $nested '.json'
+        $passingText = Get-Content -LiteralPath (Join-Path $fixtures 'passed.json') -Raw
+        $passingText | Set-Content -LiteralPath $resultPath
+        $check = Get-WazaResultOutcome -OutputDir $out -ExpectedTask $expected
+        $check.Passed | Should -BeTrue -Because $check.Reason
+        $check.Executed | Should -BeTrue
+        (Get-ExecutedOutcome -Executed ([int]$check.Executed) -Failed ([int](-not $check.Passed))).ExitCode |
+            Should -Be 0
+
+        foreach ($file in @('failed.json', 'empty.json', 'malformed.json')) {
+            Copy-Item -LiteralPath (Join-Path $fixtures $file) -Destination $resultPath -Force
+            $cases = if ($file -eq 'failed.json') {
+                @{ 'failed-case' = @{ Final = @('mock-response', 'selected-grade'); Checkpoints = @{} } }
+            }
+            else { $expected }
+            $check = Get-WazaResultOutcome -OutputDir $out -ExpectedTask $cases
+            $check.Passed | Should -BeFalse -Because $file
+            (Get-ExecutedOutcome -Executed ([int]$check.Executed) -Failed 1).ExitCode | Should -Not -Be 0
+        }
+
+        $mutations = @(
+            { param($r) $r.schemaVersion = '2.0' },
+            { param($r) $r.Remove('tasks') },
+            { param($r) $r.tasks = @{} },
+            { param($r) $r.tasks[0].test_id = 'unselected-case' },
+            { param($r) $r.tasks += $r.tasks[0] },
+            { param($r) $r.tasks[0].Remove('runs') },
+            { param($r) $r.tasks[0].runs = @() },
+            { param($r) $r.tasks[0].runs = @{} },
+            { param($r) $r.tasks[0].runs[0].Remove('status') },
+            { param($r) $r.tasks[0].runs[0].status = 'skipped' },
+            { param($r) $r.tasks[0].runs[0].Remove('validations') },
+            { param($r) $r.tasks[0].runs[0].validations.Clear() },
+            { param($r) $r.tasks[0].runs[0].validations = @() },
+            { param($r) $r.tasks[0].runs[0].validations.Remove('selected-grade') },
+            { param($r) $r.tasks[0].runs[0].validations.Remove('mock-response') },
+            { param($r) $r.tasks[0].runs[0].validations['selected-grade'].Remove('passed') },
+            { param($r) $r.tasks[0].runs[0].validations['selected-grade'].passed = $false },
+            { param($r) $r.tasks[0].runs[0].validations['selected-grade'].Remove('score') },
+            { param($r) $r.tasks[0].runs[0].validations['selected-grade'].score = '1' },
+            { param($r) $r.tasks[0].runs[0].validations['selected-grade'].identifier = 'other-grade' },
+            { param($r) $r.tasks[0].runs[0].Remove('checkpoints') },
+            { param($r) $r.tasks[0].runs[0].checkpoints[0].validations.Clear() },
+            { param($r) $r.tasks[0].runs[0].checkpoints[0].validations['draft-response'].passed = $false },
+            { param($r) $r.tasks[0].runs[0].checkpoints[0].after_turn = '1' }
+        )
+        foreach ($mutate in $mutations) {
+            $record = $passingText | ConvertFrom-Json -AsHashtable
+            & $mutate $record | Out-Null
+            $record | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $resultPath
+            $check = Get-WazaResultOutcome -OutputDir $out -ExpectedTask $expected
+            $check.Passed | Should -BeFalse -Because $mutate.ToString()
+            $check.Reason | Should -Not -BeNullOrEmpty
+        }
+        '{ broken json' | Set-Content -LiteralPath $resultPath
+        (Get-WazaResultOutcome -OutputDir $out -ExpectedTask $expected).Passed | Should -BeFalse
+        Remove-Item -LiteralPath $resultPath
+        $check = Get-WazaResultOutcome -OutputDir $out -ExpectedTask $expected
+        $check.Executed | Should -BeFalse
+        $check.Passed | Should -BeFalse
+
+        $passingText | Set-Content -LiteralPath $resultPath
+        $passingText | Set-Content -LiteralPath (Join-Path $out 'adversarial.json')
+        (Get-WazaResultOutcome -OutputDir $out -ExpectedTask $expected).Passed | Should -BeFalse
+        $check = Get-WazaResultOutcome -OutputDir $out -IsAdversarial -CommonGrade mock-response
+        $check.Passed | Should -BeTrue -Because $check.Reason
+
+        # TestDrive providers and a local function exercise aggregation without Waza/auth.
+        $runRoot = Join-Path $TestDrive 'release-runner'
+        $runnerDir = Join-Path $runRoot 'scripts/skalary'
+        $pluginDir = Join-Path $runRoot 'plugins/fixture/evals/waza'
+        [void](New-Item -ItemType Directory -Path $runnerDir -Force)
+        [void](New-Item -ItemType Directory -Path (Join-Path $pluginDir 'tasks') -Force)
+        Copy-Item -LiteralPath $scriptFile -Destination $runnerDir
+        Copy-Item -LiteralPath $spec -Destination (Join-Path $pluginDir 'eval.yaml')
+        Copy-Item -LiteralPath $taskPath -Destination (Join-Path $pluginDir 'tasks/selected.yaml')
+        "function Invoke-EnsureEvalTools { @{ ResolvedPaths = @() } }" |
+            Set-Content -LiteralPath (Join-Path $runnerDir 'Ensure-EvalTools.ps1')
+        "function Resolve-EvalToken { @{ Source = 'gh'; Token = 'offline-fixture' } }" |
+            Set-Content -LiteralPath (Join-Path $runnerDir 'Resolve-EvalToken.ps1')
+        foreach ($scenario in @(
+                @{ File = 'passed.json'; NativeExit = 0; Exit = 0; Executed = 1 },
+                @{ File = $null; NativeExit = 0; Exit = 3; Executed = 0 },
+                @{ File = 'malformed.json'; NativeExit = 0; Exit = 1; Executed = 1 },
+                @{ File = 'empty.json'; NativeExit = 0; Exit = 3; Executed = 0 },
+                @{ File = 'passed.json'; NativeExit = 1; Exit = 1; Executed = 1 })) {
+            $recordPath = if ($scenario.File) { Join-Path $fixtures $scenario.File }
+            $result = & {
+                param($Root, $RecordPath, $NativeExit)
+                . (Join-Path $Root 'scripts/skalary/Invoke-WazaEvals.ps1')
+                function Get-Date { [datetime]'2026-11-29T11:05:34' }
+                function waza {
+                    if ($RecordPath) {
+                        $destination = $args[[array]::IndexOf($args, '--output-dir') + 1]
+                        $directory = Join-Path $destination '2026-11-29T110534.522'
+                        [void](New-Item -ItemType Directory -Path $directory -Force)
+                        Copy-Item -LiteralPath $RecordPath -Destination (Join-Path $directory 'model.json')
+                    }
+                    $global:LASTEXITCODE = $NativeExit
+                }
+                Invoke-WazaEvals -RepoRoot $Root -Plugin fixture -Case selected-case -Quick
+            } $runRoot $recordPath $scenario.NativeExit
+            $result.ExitCode | Should -Be $scenario.Exit
+            $result.Executed | Should -Be $scenario.Executed
         }
     }
 

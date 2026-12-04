@@ -27,11 +27,15 @@ Describe 'App CI retained runtime contracts' {
         $sandbox | Should -Match 'lost expected-start ancestry'
         $sandbox | Should -Match 'runExitCode = 43'
     }
-    It 'refuses altered settings before starting Docker or Windows Sandbox' {
+    It 'refuses altered settings before starting Podman or Windows Sandbox' {
         $config = [pscustomobject]@{ model = 'wrong'; context = 'default'; reasoningEffort = 'high' }
+        $source = [pscustomobject]@{
+            Root = Join-Path $TestDrive 'native-source'
+            Companions = @('autopilot', 'continue-implementation')
+        }
         foreach ($name in @('launch-container.ps1', 'launch-sandbox.ps1')) {
             { & (Join-Path $script:repo "plugins\autopilot\scripts\$name") `
-                -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -Token fixture `
+                -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -NativeSource $source -Token fixture `
                 -ExpectedStartCommit ('a' * 40) } | Should -Throw '*Sol high/default*'
         }
     }
@@ -40,16 +44,19 @@ Describe 'App CI retained runtime contracts' {
         $sandbox | Should -Match 'if \(`\$appWorker\) \{\s+`\$env:APP_CI_LIFECYCLE_ONLY = ''true'''
         foreach ($script in @($container, $sandbox)) {
             $script | Should -Match 'DO NOT REVIEW AGAIN'
-            $script | Should -Match 'immediately after that commit'
+            $script | Should -Match 'commit only journal/usage metadata'
             $script | Should -Match 'separately commit the archive'
+            $script | Should -Match 'Do not invoke /pfb, /si or Write-RecentLearning.ps1 or create or require a learning commit'
+            $script | Should -Not -Match 'commit learning with Source'
         }
         $agent = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $agent | Should -Match 'APP_CI_LIFECYCLE_ONLY=true'
-        $agent | Should -Match 'Native app and retained non-app finalization are unchanged'
+        $agent | Should -Match 'Retained non-app finalization keeps its legacy learning guard'
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $guide | Should -Match 'Write-DirectReviewReport -ResultOnly'
         $guide | Should -Match '\-ActiveReviewResult'
         $guide | Should -Match 'before selecting the clean completed source'
+        $guide | Should -Match 'New app finalization neither creates nor requires\s+a learning commit'
     }
     It 'test:AppCi.EpicLocalExecution retains app local archive proof and the non-app wrapper' {
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
@@ -148,8 +155,8 @@ Describe 'App CI retained runtime contracts' {
     }
     It 'test:AppCi.LocalHostReplacement keeps app local orchestration out of host and epic launchers' {
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
-        $guide | Should -Match 'legacy `host` selection means native local'
-        $guide | Should -Match 'do not change VS Code'
+        $guide | Should -Match 'Legacy `host-autopilot` means in context'
+        $guide | Should -Match 'Do not change VS Code'
         $guide | Should -Match 'Do not invoke the competing host-only epic wrapper'
         $guide | Should -Not -Match 'launch-host\.ps1'
         $guide | Should -Match 'Only the coordinator owns delivery'
@@ -171,11 +178,12 @@ Describe 'App CI retained runtime contracts' {
         $note | Should -Match 'existing direct/host/epic/factory routes'
         $note | Should -Match 'human gates, not results inferred from static tests'
     }
-    It 'test:AppCi.SingleCoordinator binds serial ownership and refuses recursive workers' {
+    It 'test:AppCi.SingleCoordinator binds parallel slices to one integration owner and refuses recursive workers' {
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $skill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
-        $guide | Should -Match 'Use only one worker at a time'
-        $guide | Should -Match 'If ownership is\s+ambiguous, stop with `42`'
+        $guide | Should -Match 'One parent owns all\s+integration writes'
+        $guide | Should -Match 'multiple disjoint workers running in distinct\s+worktrees'
+        $guide | Should -Match 'If ownership is ambiguous, stop with `42`'
         $skill | Should -Match 'Never recursively coordinate'
     }
     It 'test:AppCi.UnsupportedHost refuses missing native capability rather than silently changing isolation' {

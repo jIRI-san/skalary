@@ -24,7 +24,7 @@ Describe 'Decision-ready questions and active policy language' {
         $fixture = Read-PolicyFixture 'language-audit'
 
         $skill | Should -Match 'Before drafting'
-        $skill | Should -Match 'Do not draft an unconfirmed absolute or an\s*unobservable fuzzy requirement'
+        ($skill -replace '\s+', ' ') | Should -Match 'Do not draft an unconfirmed absolute or an unobservable fuzzy requirement'
         foreach ($term in @('always', 'never', 'must', 'shall', 'required', 'only',
                 'cannot', 'do not', 'refuse', 'prohibit')) {
             $protocol | Should -Match "\b$term"

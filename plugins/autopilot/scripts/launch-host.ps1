@@ -24,6 +24,8 @@ param(
     [Parameter(Mandatory)]
     [PSCustomObject]$Config,
 
+    [Parameter(Mandatory)][PSCustomObject]$NativeSource,
+
     [Parameter(Mandatory)]
     [string]$Token,
 
@@ -166,7 +168,7 @@ function Assert-FactoryRepairCriteriaBaseline {
         [Parameter(Mandatory)][string]$PlanReference
     )
 
-    $modulePath = Join-Path $Root '.github/skills/ci/scripts/DirectWorkflow.psm1'
+    $modulePath = Join-Path $NativeSource.Root 'plugins/continue-implementation/skills/ci/scripts/DirectWorkflow.psm1'
     if (-not (Test-Path -LiteralPath $modulePath -PathType Leaf)) {
         throw 'Factory repair requires the locally bootstrapped CI plan validator.'
     }
@@ -209,6 +211,9 @@ function Invoke-CopilotPhase {
         [switch]$Finalization
     )
 
+    foreach ($name in $NativeSource.Companions) {
+        $ExtraArgs += @('--plugin-dir', (Join-Path $NativeSource.Root "plugins/$name"))
+    }
     $transcriptName = if ($Finalization) {
         'session-transcript-finalization.md'
     } else {
@@ -247,7 +252,7 @@ $prompt
             '-p',
             (ConvertTo-CmdQuotedToken -Token $prompt),
             '--agent',
-            'autopilot',
+            'autopilot:autopilot',
             '--no-ask-user',
             '--allow-all',
             '--context',
@@ -278,7 +283,7 @@ $prompt
             '-p',
             (ConvertTo-PowerShellQuotedToken -Token $prompt),
             '--agent',
-            'autopilot',
+            'autopilot:autopilot',
             '--no-ask-user',
             '--allow-all',
             '--context',
@@ -301,7 +306,7 @@ $prompt
         $psi.ArgumentList.Add('-p')
         $psi.ArgumentList.Add($prompt)
         $psi.ArgumentList.Add('--agent')
-        $psi.ArgumentList.Add('autopilot')
+        $psi.ArgumentList.Add('autopilot:autopilot')
         $psi.ArgumentList.Add('--no-ask-user')
         $psi.ArgumentList.Add('--allow-all')
         $psi.ArgumentList.Add('--context')
@@ -388,7 +393,7 @@ $prompt
 # --- Main execution ---
 $hostCommand = Resolve-HostCommand
 Write-Host "Using Copilot launcher: $($hostCommand.Path) [$($hostCommand.Type)]"
-$phaseStateScript = Join-Path $PSScriptRoot 'Get-PhaseExecutionState.ps1'
+$phaseStateScript = Join-Path $NativeSource.Root 'plugins/autopilot/skills/autopilot/scripts/Get-PhaseExecutionState.ps1'
 $ledgerPlanFolder = Join-Path $RepoRoot "docs/implementation-plans/$PlanSlug"
 
 $phasesExecuted = 0

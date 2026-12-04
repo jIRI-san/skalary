@@ -2,9 +2,9 @@
 <!-- plan-id: <6hex> -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
-<!-- Optional execution metadata — defaults used by /ci mode selection -->
-<!-- execution-mode: manual | host-autopilot | container-autopilot | sandbox-autopilot -->
-<!-- scope: step | phase | plan -->
+<!-- Optional runtime default for /ci: exactly two public choices; phases remain checkpoints. -->
+<!-- execution-mode: in-context | container -->
+<!-- scope: plan -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- Offline package bundling (autonomous container/sandbox plans): list expected new third-party packages so they can be batched and the offline rebundle round-trip fires at most once. Use `none` when the plan adds no packages. -->
@@ -17,6 +17,8 @@
 - Intent — [assets/intent.md](assets/intent.md)
 - Domain model — [assets/domain.md](assets/domain.md)
 - Approved design — [assets/design.md](assets/design.md)
+  Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
+  internal-only work states "No caller-visible boundary change". The normal final confirmation approves them.
 - Requirements — [assets/requirements.md](assets/requirements.md)
 - Risks — [assets/risks.md](assets/risks.md)
 - Decisions — [assets/decisions.md](assets/decisions.md) (extended rationale in `assets/decisions/<topic>.md`)
@@ -28,7 +30,12 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 1: Name
 <!-- worktree: (recorded by /ci when worktree is created) -->
-<!-- Steps with no [after:] annotation can start immediately and run in parallel. -->
+<!-- First demonstration: name the smallest usable end-to-end behavior in Outcome and the permitted
+     environment and observable result in Verify (or in the step text for a small change).
+     If a prerequisite comes first, name what it unblocks. -->
+<!-- Steps with no [after:] annotation can start immediately, including later phases.
+     The coordinator declares disjoint write paths before parallel dispatch; shared/unknown writers wait.
+     A human gate blocks its explicit dependents, not unrelated later work. -->
 <!-- Roles: @ai-agent (default, not annotated) or @human (explicit).
      Nontrivial AI steps carry a compact details block with Outcome, Likely touchpoints, Constraints,
      Verify, and—when uncertain or high risk—Stop/escalate when. Omit it for self-explanatory S work. -->

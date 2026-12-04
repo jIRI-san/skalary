@@ -24,7 +24,7 @@ Describe 'New-Plan scaffolding' {
     It 'test:PlanFolderPrefix.NewCreationAndCompatibility creates a standalone-prefixed folder with a plan-id anchor' {
         $repo = New-TempRepo
         try {
-            $created = & $scriptPath -Title 'My Cool Plan' -Slug 'My Cool Plan!!' -Date '2026-07-01' -RepoRoot $repo
+            $created = & $scriptPath -TemplatePath $realTemplate -Title 'My Cool Plan' -Slug 'My Cool Plan!!' -Date '2026-07-01' -RepoRoot $repo
             $created.PlanId | Should -Match '^[0-9a-f]{6}$'
             $created.Slug | Should -Be 'my-cool-plan'
             $created.FolderPrefix | Should -Be 'standalone'
@@ -44,7 +44,7 @@ Describe 'New-Plan scaffolding' {
     It 'test:new-plan-scaffold honors an explicit -PlanId' {
         $repo = New-TempRepo
         try {
-            $created = & $scriptPath -Title 'Fixed Id' -Slug 'fixed-id' -Date '2026-07-02' -PlanId 'abcd12' -RepoRoot $repo
+            $created = & $scriptPath -TemplatePath $realTemplate -Title 'Fixed Id' -Slug 'fixed-id' -Date '2026-07-02' -PlanId 'abcd12' -RepoRoot $repo
             $created.PlanId | Should -Be 'abcd12'
             $created.FolderName | Should -Be 'standalone-2026-07-02-abcd12-fixed-id'
         }
@@ -57,7 +57,7 @@ Describe 'New-Plan scaffolding' {
         $repo = New-TempRepo
         try {
             $plansRoot = [System.IO.Path]::GetFullPath((Join-Path $repo 'docs/implementation-plans'))
-            $created = & $scriptPath -Title 'Evil' -Slug '../../../../etc/passwd' -Date '2026-07-03' -RepoRoot $repo
+            $created = & $scriptPath -TemplatePath $realTemplate -Title 'Evil' -Slug '../../../../etc/passwd' -Date '2026-07-03' -RepoRoot $repo
 
             $created.Slug | Should -Be 'etc-passwd'
             $created.FolderName | Should -Match '^standalone-2026-07-03-[0-9a-f]{6}-etc-passwd$'
@@ -86,7 +86,7 @@ Describe 'New-Plan scaffolding' {
     It 'refuses to overwrite an existing plan without -Force' {
         $repo = New-TempRepo
         try {
-            $first = & $scriptPath -Title 'One' -Slug 'dup' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo
+            $first = & $scriptPath -TemplatePath $realTemplate -Title 'One' -Slug 'dup' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo
             { & $scriptPath -Title 'Two' -Slug 'dup' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo } | Should -Throw
             $first.PlanId | Should -Be 'aaaa11'
         }
@@ -98,8 +98,8 @@ Describe 'New-Plan scaffolding' {
     It 're-enters the same prefixed folder only when -Force is explicit' {
         $repo = New-TempRepo
         try {
-            $first = & $scriptPath -Title 'One' -Slug 'same' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo
-            $second = & $scriptPath -Title 'Two' -Slug 'same' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo -Force
+            $first = & $scriptPath -TemplatePath $realTemplate -Title 'One' -Slug 'same' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo
+            $second = & $scriptPath -TemplatePath $realTemplate -Title 'Two' -Slug 'same' -Date '2026-07-05' -PlanId 'aaaa11' -RepoRoot $repo -Force
             $second.Path | Should -Be $first.Path
             $second.FolderName | Should -Be 'standalone-2026-07-05-aaaa11-same'
         }
@@ -133,7 +133,7 @@ Describe 'New-Plan scaffolding' {
         $repo = New-TempRepo
         try {
             & $newEpicScript -Title 'Parent' -Slug 'parent' -Date '2026-07-05' -EpicId 'fedcba' -RepoRoot $repo | Out-Null
-            $created = & $scriptPath -Title 'Child' -Slug 'child' -Date '2026-07-06' -PlanId 'aaaa11' -EpicId 'FEDCBA' -RepoRoot $repo
+            $created = & $scriptPath -TemplatePath $realTemplate -Title 'Child' -Slug 'child' -Date '2026-07-06' -PlanId 'aaaa11' -EpicId 'FEDCBA' -RepoRoot $repo
 
             $created.FolderPrefix | Should -Be 'fedcba'
             $created.EpicId | Should -Be 'fedcba'
@@ -193,7 +193,7 @@ Describe 'New-Plan scaffolding' {
     It 'test:new-plan-scaffold stamps the scaffolded stage through the single anchor writer' {
         $repo = New-TempRepo
         try {
-            $created = & $scriptPath -Title 'Stamped' -Slug 'stamped' -Date '2026-07-06' -RepoRoot $repo
+            $created = & $scriptPath -TemplatePath $realTemplate -Title 'Stamped' -Slug 'stamped' -Date '2026-07-06' -RepoRoot $repo
             $created.Stage | Should -Be 'scaffolded'
 
             $content = Get-Content -LiteralPath $created.PlanFile -Raw

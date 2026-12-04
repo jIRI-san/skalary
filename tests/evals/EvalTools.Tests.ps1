@@ -39,24 +39,24 @@ Describe 'Ensure-EvalTools' {
 
     Context 'test:evaltools-resolve — per-tool version decisions' {
         It 'test:evaltools-resolve marks a present-at-pin exact tool as ok' {
-            $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion '0.38.0'
+            $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion '0.42.0'
             $d.Action | Should -Be 'ok'
         }
 
         It 'test:evaltools-resolve runs an older exact tool as-is (never auto-changes)' {
-            $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion '0.37.0'
+            $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion '0.38.0'
             $d.Action | Should -Be 'run-as-is'
         }
 
         It 'test:evaltools-resolve surfaces a newer exact tool as newer (check-updates only)' {
-            $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion '0.39.0'
+            $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion '0.43.0'
             $d.Action | Should -Be 'newer'
         }
 
         It 'test:evaltools-resolve plans an install when a tool is missing' {
             $d = Resolve-EvalToolDecision -Tool $script:waza -InstalledVersion $null
             $d.Action | Should -Be 'install'
-            $d.Version | Should -Be '0.38.0'
+            $d.Version | Should -Be '0.42.0'
         }
 
         It 'test:evaltools-resolve treats a floor tool at/above MinVersion as ok' {
@@ -73,17 +73,17 @@ Describe 'Ensure-EvalTools' {
     Context 'test:evaltools-resolve — approval gating (missing + no approval => skip)' {
         It 'test:evaltools-resolve denies install without approval when non-interactive' {
             $env:WAZA_EVAL_APPROVE_INSTALL = ''
-            Get-ApprovalDecision -ToolName 'waza' -Version '0.38.0' | Should -BeFalse
+            Get-ApprovalDecision -ToolName 'waza' -Version '0.42.0' | Should -BeFalse
         }
 
         It 'test:evaltools-resolve approves via the -Approve switch' {
-            Get-ApprovalDecision -ToolName 'waza' -Version '0.38.0' -Approve | Should -BeTrue
+            Get-ApprovalDecision -ToolName 'waza' -Version '0.42.0' -Approve | Should -BeTrue
         }
 
         It 'test:evaltools-resolve approves via WAZA_EVAL_APPROVE_INSTALL=1' {
             $env:WAZA_EVAL_APPROVE_INSTALL = '1'
             try {
-                Get-ApprovalDecision -ToolName 'waza' -Version '0.38.0' | Should -BeTrue
+                Get-ApprovalDecision -ToolName 'waza' -Version '0.42.0' | Should -BeTrue
             }
             finally {
                 $env:WAZA_EVAL_APPROVE_INSTALL = ''
@@ -140,7 +140,7 @@ Describe 'Ensure-EvalTools' {
 
     Context 'test:schema-compat-assert — pinned binary must support the specs schemaVersion' {
         It 'test:schema-compat-assert accepts an already-compatible migrate result' {
-            Test-SchemaCompat -MigrateOutput 'eval.yaml is already compatible with schemaVersion 1.2; no migration needed.' -TargetSchema '1.2' | Should -BeTrue
+            Test-SchemaCompat -MigrateOutput 'eval.yaml uses schemaVersion 1.2, which is compatible with waza schemaVersion 1.4; no migration needed.' -TargetSchema '1.2' | Should -BeTrue
         }
 
         It 'test:schema-compat-assert accepts a successful migration' {
@@ -188,7 +188,7 @@ Describe 'Ensure-EvalTools' {
 
     Context 'ConvertFrom-ToolVersionOutput' {
         It 'parses the waza version banner' {
-            ConvertFrom-ToolVersionOutput -Text 'waza version 0.38.0' | Should -Be '0.38.0'
+            ConvertFrom-ToolVersionOutput -Text 'waza version 0.42.0' | Should -Be '0.42.0'
         }
 
         It 'parses the gh version banner' {

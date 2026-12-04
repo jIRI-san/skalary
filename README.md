@@ -25,7 +25,7 @@ For the human workflow from planning through implementation and review, start wi
 [operator guide](docs/operator-guide/README.md).
 
 In the Copilot app, `/ci` coordinates serial fresh GPT-6.1 Sol/high/default phase and finalization
-sessions, verifies local fast-forward integration, and owns one final requested-run PR. Docker and
+sessions, verifies local fast-forward integration, and owns one final requested-run PR. Podman and
 Windows Sandbox remain isolated CLI workers behind the app. VS Code retains its existing execution
 route; new native coordination there is deferred. See [implementation](docs/operator-guide/implementation.md)
 and the required [live acceptance gates](docs/operator-guide/app-ci-acceptance.md).
@@ -72,6 +72,7 @@ pwsh -NoProfile -File scripts/skalary/Find-Plugin.ps1 -Query review
 
 ### Plugin-specific prerequisites
 
+- Container autopilot uses Podman. Check `podman info` on the intended connection; on Windows or macOS, start the existing local machine with `podman machine start`. See the [build and smoke commands](docs/design-notes/architecture/autopilot-container-toolchain.design.md#container-rules).
 - `code-review` and `design-review`: require PowerShell 7.6+ before reviewer dispatch.
 - `process-pr-comments`: requires GitHub CLI (`gh`) installed and authenticated for the current user (`gh auth login`), because the plugin resolves auth exclusively via `gh auth token`.
 
@@ -86,19 +87,19 @@ Generated from `registry.json` by `scripts/skalary/Build-Registry.ps1`.
 <!-- BEGIN SKALARY PLUGIN CATALOG -->
 | Plugin | Version | Status | Dependencies | Files | Description |
 |--------|---------|--------|--------------|-------|-------------|
-| `architecture-notes` | 1.0.12 | partial | — | 13 | Architecture notes toolkit — skill-first authoring of interface-level architectural contracts and ADRs, with a parallel docs/architecture-notes tier. /can and /uan are thin prompt wrappers over the skill. |
-| `autopilot` | 1.3.41 | partial | code-review, create-implementation-plan | 41 | Self-contained direct-workflow autonomous plan executor. |
-| `code-review` | 1.0.90 | stable | — | 9 | Risk-selected code review with direct advisory Markdown. |
-| `continue-implementation` | 1.0.135 | stable | autopilot, code-review, create-implementation-plan | 12 | Direct plan implementation workflow with Git criteria protection. |
-| `create-implementation-plan` | 1.0.118 | stable | design-review | 28 | Direct implementation and epic plan creation. |
-| `design-notes` | 1.1.5 | stable | — | 7 | Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it. |
-| `design-review` | 1.0.92 | stable | — | 8 | Risk-selected design review with direct advisory Markdown. |
-| `factory-loop` | 0.1.10 | partial | — | 18 | Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates. |
+| `architecture-notes` | 1.0.13 | partial | — | 13 | Architecture notes toolkit — skill-first authoring of interface-level architectural contracts and ADRs, with a parallel docs/architecture-notes tier. /can and /uan are thin prompt wrappers over the skill. |
+| `autopilot` | 1.3.65 | partial | code-review, create-implementation-plan | 45 | Self-contained direct-workflow autonomous plan executor. |
+| `code-review` | 1.0.94 | stable | — | 9 | Risk-selected code review with direct advisory Markdown. |
+| `continue-implementation` | 1.0.196 | stable | autopilot, code-review, create-implementation-plan | 21 | Direct plan implementation workflow with Git criteria protection. |
+| `create-implementation-plan` | 1.0.129 | stable | design-review | 28 | Direct implementation and epic plan creation. |
+| `design-notes` | 1.1.6 | stable | — | 7 | Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it. |
+| `design-review` | 1.0.97 | stable | — | 8 | Risk-selected design review with direct advisory Markdown. |
+| `factory-loop` | 0.1.46 | partial | autopilot | 23 | Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates. |
 | `plugin-manager` | 1.0.31 | stable | — | 15 | Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts. |
-| `process-pr-comments` | 1.0.3 | stable | — | 2 | Process PR comments skill for classifying, fixing, and replying to review feedback. |
-| `repository-maintenance` | 1.0.8 | stable | — | 13 | Operator-controlled repository survey, drift, dead-code, and improvement proposals. |
-| `self-improvement` | 1.0.85 | stable | create-implementation-plan | 12 | Stateless post-plan feedback and bounded local self-improvement from the recent-learning handoff. |
-| `skalary-config` | 1.0.6 | stable | — | 5 | Discover Skalary configuration surfaces and safely preview category-scoped changes. |
-| `work-hierarchy-sync` | 1.0.29 | stable | — | 4 | Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal. |
+| `process-pr-comments` | 1.0.4 | stable | — | 2 | Process PR comments skill for classifying, fixing, and replying to review feedback. |
+| `repository-maintenance` | 1.0.12 | stable | — | 13 | Operator-controlled repository survey, drift, dead-code, and improvement proposals. |
+| `self-improvement` | 1.0.91 | stable | create-implementation-plan | 12 | Read-only recent consumer run advice, stateless post-plan feedback and bounded local self-improvement. |
+| `skalary-config` | 1.0.7 | stable | autopilot | 5 | Discover Skalary configuration surfaces and safely preview category-scoped changes. |
+| `work-hierarchy-sync` | 1.0.32 | stable | — | 4 | Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal. |
 | `workshop` | 1.0.3 | stable | — | 2 | Explore up to three approved, runnable prototypes in isolated worktrees, compare their integration, and hand the selected draft to /cip. |
 <!-- END SKALARY PLUGIN CATALOG -->

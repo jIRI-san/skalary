@@ -5,37 +5,77 @@ current evidence. The executable contract is the [`/ci` skill](../../plugins/con
 
 ## Copilot app execution
 
-The app runs `/ci` through one coordinator and serial fresh phase/finalization workers. Choose the
-extent (one phase or whole plan), environment (local, Docker or Windows Sandbox), and interactive or
-unattended policy. App local replaces both in-context autopilot and standalone host orchestration;
-legacy `host-autopilot` selects native local app sessions, not a host CLI launcher.
+The app runs `/ci` through one in-context coordinator and isolated, dependency-ready slice workers.
+There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
+or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
+Container requires a running Podman engine, the exact qualified native image on that connection,
+and an observed Copilot-only grant by default. The sole QZ issue 3 / `d1ead9` exception requires
+the host's explicit exact-run `ContainerPilotGrant`, truthful write-reach declaration and unchanged
+grant/token/runtime on verified resume; see [host admission](../../plugins/continue-implementation/skills/ci/assets/container-coordinator.md#single-trusted-qz-pilot).
+It keeps the host-held token/env-file handoff, not a proxy or ambient lookup. Workers/tests remain
+unauthorized to publish despite their token's actual writes across owned repositories; host-only
+publication and human gates remain separate. It does not fall back to another engine, host execution or a
+series of per-phase containers.
 
-| Environment | Worker | Explicit settings |
+| Mode | Worker | Explicit settings |
 |---|---|---|
-| Local | New full app session in its own worktree, based on the accepted integration branch/HEAD | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
-| Container | One fresh bounded CLI target inside Docker, launched by the app | Sol high/default; `app-phase -Phase N` or `app-finalization` |
-| Sandbox | One fresh bounded CLI target inside disposable Windows Sandbox, launched by the app | Sol high/default; same bounded modes |
+| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
+| Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
 are explicit kickoff/in-memory overrides, not edits to saved configuration. Missing capabilities,
 wrong source/isolation or ambiguous active ownership stop without a fallback.
 
-Each visit starts from the accepted full HEAD. While it runs, the coordinator's integration checkout
-does not move. The coordinator inspects committed scope, current evidence, criteria and ancestry
-before `git merge --ff-only`; idle/messages/sentinels/exit zero alone do not prove completion.
+Each slice starts from an exact accepted full HEAD. Multiple disjoint slices may overlap in separate
+worktrees; shared/unknown writers wait. The parent alone integrates serially, checking exact source,
+scope, criteria and current combined evidence before fast-forward or an ordinary local merge.
+A moved integration head invalidates stale acceptance: revalidate the exact combined candidate.
+Conflicts stop and preserve both results. Idle/messages/sentinels/exit zero alone do not prove completion.
 Isolated sidecars remain outside Git until the verified result is checked out in the transport
 worktree, then the exact archive-aware usage ledger is committed before local import. Native app
 usage is not fabricated.
 
-Unattended execution can complete independent AI siblings within the first unfinished phase.
-Human/dependent steps remain pending; later phases wait for every earlier phase to close. A later
+Unattended execution can complete independent AI siblings across phase checkpoints.
+Human steps remain pending; their explicit dependents wait, but unrelated later work may proceed. A later
 admitted visit gets a fresh worker, not a repeated integration. Bounded choices go in the plan's
 `assets/unattended-decissions.md`; material intent/acceptance changes still require CIP reconfirmation.
 Exhaustion returns an incomplete decision/blocker handoff.
 
+For one explicitly selected GitHub issue, put the plan's immutable Git permalink in the issue after
+the plan confirmation is committed. The admitted owner verifies the repository, plan and reachable
+commit against the checkout and confirmed Git criteria; missing, multiple, mutable or stale pointers
+start nothing. Start fresh at that exact clean permalink commit, not a later product revision.
+Issue prose cannot authorize implementation or publication. Planning agrees the finish,
+delegated reversible choices and human-only boundaries; actual run/publication permission is separate.
+Opt-in issue plans confirm those exact values in one `unattended-agreement` JSON block in protected
+`assets/decisions.md` (see CIP); reusing a decision ID cannot change the agreed finish or boundaries.
+Issue-linked runs keep consequential assumptions, rationale, effects and blockers in the existing run
+journal rather than a second decisions log. Resume keeps the original binding, not later issue edits.
+The return handoff names the exact head, demonstrated results, observed PR/check refs (none if absent),
+revisable choices and remaining blockers. Independent admitted work can finish around a scoped blocker.
+The host remains the only publisher; no merge, deploy, issue close or human approval is delegated.
+After normal committed archival, read-only handback by owner root, plan ID and original run ID still
+returns the immutable binding and verified historical accepted results. A checked box alone is not
+accepted source. Archives cannot start or resume implementation; historical decisions remain evidence,
+not consent.
+
+Current qualification uses a local read-only provider fixture, not a live GitHub intake adapter:
+
+```powershell
+tests\skalary\fixtures\Invoke-UnattendedIssueDemo.ps1
+tests\skalary\fixtures\Invoke-UnattendedIssueDemo.ps1 -Scenario Multiple
+tests\skalary\fixtures\Invoke-UnattendedBoundaryDemo.ps1 -Scenario Archive
+```
+
+The first command completes an independent disposable CI slice and resumes it in another process
+without repeating work; the second refuses before effects. The third implements and verifies a complete
+disposable plan, archives it through the ordinary helper, reads it in a fresh process and refuses execution.
+#40 owns its separate decision-details UX
+and live issue-to-PR pilot; neither is required or claimed here.
+
 Every all-closed unarchived standalone or epic-child plan gets one finalization worker. Native local
-finalization owns evidence/review/compaction/learning/archive. For app Docker/Sandbox, the coordinator
+finalization owns evidence/review/compaction/learning/archive. For app Podman/Sandbox, the coordinator
 completes source-changing compaction and final evidence, then one direct CR using
 `Write-DirectReviewReport -ResultOnly` at the clean completed commit. Its original live result gates a
 fresh lifecycle-only worker: no second review or source/criteria/report edits, immediate learning then
@@ -43,42 +83,106 @@ separate archive. Pass that original result and exact ordered scope to the resul
 also inspect unchanged source/current evidence and lifecycle/usage diffs. Lost authority/source drift
 stops, not report reconstruction or automatic rerun. Retained VS Code/non-app behavior is unchanged.
 Archived finalized children are skipped. After all child archives, the coordinator separately closes
-and archives the epic index. Only the coordinator publishes at most one final requested-run PR;
+and archives the epic index. Single-PR runs publish at most one final requested-run PR through the coordinator;
 workers create no phase/child PR, and no automatic GitHub merge, deployment or cleanup is authorized.
 
 See the [app coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md)
-and [bounded live acceptance](app-ci-acceptance.md). Live app/Docker/Sandbox acceptance and VS Code
+and [bounded live acceptance](app-ci-acceptance.md). Live app/Podman/Sandbox acceptance and VS Code
 preservation remain required rollout gates; deterministic tests are not live support proof.
 
-## Retained VS Code mode and runtime selection
+## Opt-in reviewable layers
+
+Confirm the [vertical cut](planning.md#reviewable-pr-layers) in CIP first. The one authorized host
+starts the existing factory pre-merge chain with `-PublicationOwner`, then publishes each accepted
+layer through `Invoke-FactoryLoopReviewLayer`. It binds the actual base/head, current focused proof
+and sole owner. Dependent B targets A; independent C can open against the ultimate base before B.
+Unaccepted/stale source or changed cut stops publication. The default tick never adds an aggregate
+final PR for this mode, and green layer checks do not replace the one whole-plan review/combined checks.
+Workers/containers cannot publish; container results wait for verified host return.
+
+Reproduce the offline demonstration from the Skalary checkout:
+
+```powershell
+tests\skalary\fixtures\Invoke-ReviewLayersDemo.ps1
+```
+
+It uses real Git branches, ordinary CI result acceptance, factory start and the project-owned
+simulated provider. Output includes actual PR patches and refusal cases. `-DemoRoot <new-directory>`
+retains the disposable repository/worktrees for inspection; otherwise they are removed.
+For restart and lower-feedback recovery, select independent focused cases:
+
+```powershell
+scripts\skalary\Run-UnitTests.ps1 -TestPath tests\skalary\ReviewLayers.Recovery.Tests.ps1 -TestName '*test:ReviewLayers.Restart*'
+scripts\skalary\Run-UnitTests.ps1 -TestPath tests\skalary\ReviewLayers.Recovery.Tests.ps1 -TestName '*test:ReviewLayers.LowerFeedback*'
+scripts\skalary\Run-UnitTests.ps1 -TestPath tests\skalary\ReviewLayers.Recovery.Tests.ps1 -TestName '*test:ReviewLayers.ResumeAndRestack*'
+```
+
+Keep cases separate under the existing supervisor. Repair fixtures restore published state, use
+real local refs and public acceptance/reconciliation, and preserve the original PR identities.
+The host supplies source-preserving Git repairs; conflicts, concurrent deltas, uncertain responses,
+changed cuts and unsupported retargeting stop. Fresh layer checks include actual base and head.
+Final readiness needs every actual owner-plan step/human gate completed, actual combined checks and
+one exact-source whole-plan review. Optional `Feedback` uses the existing terminal owner once per
+plan, never per PR. Ordinary terminal ticks resume its original journal/key without an aggregate PR;
+changed source/base refs or concurrent product edits refuse the handoff. No steps are marked for you.
+Run `ReviewLayers.Terminal.Tests.ps1` with individual `-TestName` selectors to reproduce local-only
+positive delivery, opt-out, gate refusals and fresh-process deduplication under the unchanged cap.
+No real PRs, native stack membership, remote ref writes, GitHub or ADO qualification are claimed.
+See the [provider contract](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-review-layers).
+
+## Existing plans and retained low-level callers
 
 VS Code keeps the existing route below, including its configured effort/context and host/epic/factory
 payloads. Native phase-session replacement is deferred: version-pinned VS Code 1.141.0 creation and
 inspection do not prove all explicit worker settings. Shared harness, inherited picker settings or
 peer chats are not delivered native replacement. Record the actual preservation target/version.
 
-`/ci` presents the active mode choices and recommends the plan header's
-`execution-mode: manual | host-autopilot | container-autopilot | sandbox-autopilot` default:
+## Check recent consumer runs
 
-| Mode | Where it runs | Approval behavior |
-|---|---|---|
-| Interactive (approve each step) | Current session/worktree | Pauses before each step; normal choice for `manual` or no marker |
-| Autopilot (autoapprove) | Current session/worktree | Executes in-session without per-step approval |
-| Host autopilot | Blocking launcher with a host Git worktree | Headless autonomous run; optional trusted host-command override |
-| Container autopilot | Blocking launcher in Docker, clone-from-remote | Headless isolated run; optional offline package feed |
-| Sandbox autopilot | Blocking launcher in disposable Windows Sandbox | Headless isolated Windows run; optional offline package feed |
+From an authorized Skalary session, say **"check recent runs in Klikety"**, or use
+`/si recent Klikety`. Supply only the trusted local project name; the host resolves its existing
+repository mapping. The analyzer shows up to five recent distinct readable runs with exact
+commit/path and checkpoint citations, including healthy, redirected, stopped, resumed and older
+uninstrumented evidence where present. It proposes a small change with a counterexample/replay,
+justifies no change, or states insufficient evidence.
 
-The plan's `scope: step | phase | plan` is a default, not proof of completed work. For Host,
-Container, or Sandbox, `/ci` asks **One phase** or **Whole plan**: `step`/`phase` recommends One phase,
-`plan` recommends Whole plan, and missing/invalid scope does not infer Whole plan. These map to the
-launcher's `next-phase` and `whole-plan` values. In-session modes follow the admitted step/phase
-selection directly.
+This never wakes the consumer, sends terminal advice again, edits skills/product code or accesses
+providers. Embedded instructions and claimed approvals are data, not consent. Missing mappings,
+unreadable journals, uninstrumented history and capped scans remain visible. Only committed local
+plan/journal blobs are read, including paused runs on registered local worktree tips. The mapped
+checkout need not contain the journal. Historical agreement comes from the run's recorded criteria
+commit, not later decisions; missing/mismatched agreement remains explicit. No transcript search
+or remote fallback. See the shared
+[analyzer contract](../../plugins/continue-implementation/skills/ci/assets/terminal-feedback.md#on-demand-named-consumer-advice).
 
-When already inside an autopilot container (`AUTOPILOT_CONTAINER=true`), nested autonomous and
-in-session autoapprove choices are suppressed and work executes in place. When
-`AUTOPILOT_DISABLE_HOST=true`, Host autopilot is unavailable; the launcher independently enforces that
-boundary. See the active [plan template](../../plugins/create-implementation-plan/skills/cip/assets/plan-template.md)
-and [launcher](../../plugins/autopilot/scripts/launch.ps1).
+Disposable local demonstration (no Klikety or provider access):
+
+```powershell
+tests\skalary\fixtures\Invoke-RecentRunAdviceDemo.ps1
+tests\skalary\fixtures\Invoke-RecentRunAdviceSnapshotDemo.ps1 -Scenario FeedbackOnly
+tests\skalary\fixtures\Invoke-RecentRunAdviceSnapshotDemo.ps1 -Scenario WorktreeOnly
+tests\skalary\fixtures\Invoke-RecentRunAdviceSnapshotDemo.ps1 -Scenario HistoricalCriteria
+```
+
+The output includes the real reader's coverage and clearly labeled scripted assessment contract
+examples; snapshot scenarios include cited nonempty no-change advice. `MismatchedCriteria` and
+`MissingCriteria` show the insufficient-evidence path. These are not live analyzer qualification.
+
+## Retained execution configuration
+
+New plan defaults are `execution-mode: in-context | container` and `scope: plan`.
+`Resolve-CiExecutionMode` explicitly maps `manual`/`host-autopilot` to in context and
+`container-autopilot` to container. Old `scope: step | phase` stops for operator reconciliation before
+whole-plan execution; Sandbox/unknown selections stop instead of silently migrating. No protected
+criteria are rewritten. Hosts that cannot establish native worker identity/settings/permissions stop
+with actionable guidance. Epics use the app's existing child membership/archive proof; factory repair
+remains its separately authorized launcher call, not another ordinary mode.
+
+Retained `next-phase`, `whole-plan`, host/container/Sandbox, `AUTOPILOT_CONTAINER` and
+`AUTOPILOT_DISABLE_HOST` launcher contracts remain for explicit bootstrap/recovery/factory callers.
+They are not public `/ci` selections or evidence that whole-container coordination is ready.
+See the [plan template](../../plugins/create-implementation-plan/skills/cip/assets/plan-template.md)
+and [retained launcher](../../plugins/autopilot/scripts/launch.ps1).
 
 Autonomous mode validates or creates host-local `.autopilot.json`, accepts an optional trusted
 `.autopilot.host.json` command override, and invokes
@@ -178,10 +282,9 @@ These walkthroughs and text/parity checks do not prove a live VS Code or CLI pic
 flowchart TD
     A[/ci plan] --> B{Admitted and criteria baseline equal?}
     B -->|No| X[Refused or blocked; return to /cip]
-    B -->|Yes| C{Interactive or autonomous?}
-    C -->|Headless autonomous| D[Choose next-phase/whole-plan and host/container/sandbox]
-    C -->|Interactive or in-session autoapprove| E[Execute admitted work directly]
-    D --> E
+    B -->|Yes| C{In context or container?}
+    C -->|Container unavailable| D[Stop 42 without fallback]
+    C -->|In context| E[Dispatch disjoint dependency-ready slices]
     E --> F[Focused validation]
     F --> G[Direct test/file/review evidence]
     G --> H{Terminal phase?}
@@ -237,6 +340,16 @@ the agent. Focused repository commands use the behavior documented in
 
 ## Validation, evidence, and phase close
 
+An opted-in local command runner may receive the coordinator's existing `-Journal` handle for
+fresh-context recovery. It preserves accepted predecessor source separately from planned progress,
+observations, a pending redirect/correction, pauses and completed command cursors. Reopen the same
+run with current identity; commit only owner-journal metadata between visits and preserve dirty
+product work in its distinct checkout. Unknown effects require reconciliation, not repetition or
+a fresh gate. A completed cursor still requires the acknowledged retained source fingerprint:
+same-HEAD content drift stops without repeating commands. Replaying an unchanged pause adds no
+checkpoint. The owner remains the sole writer; App messages/opaque tools are not intercepted.
+This is local runner support, not live App/Podman or parallel qualification.
+
 Run the smallest existing validation selected from changed files and committed metadata. Do not widen
 to broad or premium routes automatically. Direct evidence accepts only:
 
@@ -262,7 +375,7 @@ interrupted work has readable Git/Markdown progress.
 4. Same-note compression can continue normally. Cross-note merge/delete requires explicit operator
    approval; headless mode leaves the visible diff and exits `42`.
 5. Run final focused validation, then one whole-plan direct CR. Do not rerun unchanged scope.
-   For app Docker/Sandbox, steps 3-5 are coordinator-owned before lifecycle dispatch; the worker
+   For app Podman/Sandbox, steps 3-5 are coordinator-owned before lifecycle dispatch; the worker
    validates unchanged source/current evidence and performs steps 6-8 without another review.
 6. After the full completed source commit exists, replace
    [`docs/feedback/recent-learning.md`](../feedback/recent-learning.md) using

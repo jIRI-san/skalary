@@ -1,6 +1,6 @@
 {
   "name": "factory-loop",
-  "version": "0.1.10",
+  "version": "0.1.46",
   "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -9,7 +9,7 @@
     "delivery",
     "skill"
   ],
-  "dependencies": [],
+  "dependencies": ["autopilot"],
   "status": "partial",
   "files": [
     {
@@ -63,6 +63,26 @@
     {
       "src": "skills/ci/scripts/SecretGuard.psm1",
       "dest": "skills/factory-loop/dependencies/ci/scripts/SecretGuard.psm1"
+    },
+    {
+      "src": "skills/ci/scripts/TerminalFeedback.psm1",
+      "dest": "skills/factory-loop/dependencies/ci/scripts/TerminalFeedback.psm1"
+    },
+    {
+      "src": "skills/ci/scripts/CoordinationJournal.psm1",
+      "dest": "skills/factory-loop/dependencies/ci/scripts/CoordinationJournal.psm1"
+    },
+    {
+      "src": "skills/ci/scripts/CiCoordination.psm1",
+      "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1"
+    },
+    {
+      "src": "skills/ci/scripts/CiContainer.psm1",
+      "dest": "skills/factory-loop/dependencies/ci/scripts/CiContainer.psm1"
+    },
+    {
+      "src": "skills/ci/scripts/Test-AppCiWorkerResult.ps1",
+      "dest": "skills/factory-loop/dependencies/ci/scripts/Test-AppCiWorkerResult.ps1"
     },
     {
       "src": "skills/factory-loop/scripts/New-FactoryLoopDemo.ps1",

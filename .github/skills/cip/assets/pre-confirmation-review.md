@@ -9,11 +9,21 @@ new validation requirement. Do not invoke it after `planning-confirmed`.
 | Pass | Alias | Reasoning effort | Responsibility |
 |---|---|---:|---|
 | Read-only reviewer | `secondary-model-high` | high | Report every evidence-backed design finding |
-| Applicability evaluator | `primary-model-high` | high | Evaluate every finding and recommend the smallest useful action |
+| Applicability evaluator | `primary-model-high` | high | When the review has findings, evaluate each and recommend the smallest useful action |
 
-Dispatch exactly these two calls in this order. Do not add a Judge, panel, corroboration pass, retry,
-replacement fleet, or post-edit rerun. If either pass fails, is interrupted, or is incomplete, state the
-named failure and stop without fabricating a result or continuing to confirmation.
+Always dispatch the design reviewer once. Ask for every finding across the applicable scope, or
+an explicit statement that the completed review found none. Route its result as follows:
+
+- **Explicitly no findings:** skip the applicability pass and the edit-selection question. Surface any
+  outstanding operator decisions before final confirmation; a review cannot decide or approve them.
+- **One or more findings:** dispatch the applicability evaluator once with every finding, then present
+  the consolidated choice below. This includes intent drift or epic-coherency findings even when there
+  are no technical findings.
+- **Missing or ambiguous result:** stop visibly. Silence, a partial review, or a contradictory summary
+  is not an explicit no-findings result.
+
+If either required call fails, is interrupted, or is incomplete, state the failure and stop before
+confirmation. Do not add a Judge, panel, corroboration pass, retry, replacement fleet, or post-edit rerun.
 
 Both aliases currently bind GPT-6.1 Sol. Separate contexts provide independent evidence, not model
 diversity; model unavailability stops the protocol rather than retrying through another alias.
@@ -31,6 +41,12 @@ Identify unsupported additions, omissions, scope shifts, or material ambiguity a
 statement and draft section. Keep intent-alignment questions distinct from technical findings. Explicit
 bounded discretion, deferment, non-goals, and intentional openness are not drift; do not invent a
 commitment or reopen a settled choice without new evidence. This lens stays in the existing reviewer call.
+
+For changed module/integration boundaries, challenge the caller success/failure scenarios, ownership,
+rough shape and acceptance against protected requirements/decisions. Call out a missing binding promise
+or a sketch that changes it; check that the owner hides complexity rather than exporting an implementation
+recipe. Internal-only work needs a justified no-boundary-change statement, not an invented interface or
+extra approval gate. Include this in the existing design pass, never an additional review.
 
 For a plan without an epic marker, apply the design lens only. For a child with a resolvable
 `<!-- epic: <id> -->` marker, add the epic-coherency lens to this same call:

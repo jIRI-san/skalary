@@ -16,7 +16,7 @@ param(
     [string]$PlanSlug,
 
     [Parameter(Mandatory)]
-    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization')]
+    [ValidateSet('whole-plan', 'next-phase', 'app-phase', 'app-finalization', 'ci-plan')]
     [string]$Mode,
 
     [ValidateRange(0, 999)]
@@ -35,6 +35,17 @@ param(
 
     [string]$Run,
 
+    [Parameter(Mandatory)][string]$NativePublisher,
+    [Parameter(Mandatory)][string]$NativeRevision,
+    [Parameter(Mandatory)][string]$NativeCompanions,
+
+    [object]$ContainerDeclaration,
+    [object]$ContainerCapabilities,
+    [string]$ContainerToken,
+    [object]$ContainerPilotGrant,
+    [string]$ResumeContainer,
+    [object]$ResumeDecision,
+
     [switch]$FactoryRepair,
 
     [ValidateRange(1, 99)]
@@ -45,7 +56,22 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = git rev-parse --show-toplevel
-$ScriptDir = $PSScriptRoot
+try {
+    if ($FactoryRepair -and 'factory-loop' -cnotin ($NativeCompanions -split ',')) {
+        throw "Missing native companion 'factory-loop' for repair."
+    }
+    Import-Module (Join-Path $PSScriptRoot 'NativePluginSource.psm1') -Force
+    $NativeSource = New-NativePluginSource -Publisher $NativePublisher -Revision $NativeRevision -Companions ($NativeCompanions -split ',') -LauncherPath $PSCommandPath
+}
+catch {
+    Write-Error "Native source admission failed: $($_.Exception.Message)" -ErrorAction Continue
+    exit 42
+}
+try {
+$AutopilotRoot = Join-Path $NativeSource.Root 'plugins/autopilot'
+$ScriptDir = Join-Path $AutopilotRoot 'scripts'
+Import-Module (Join-Path $AutopilotRoot 'skills/autopilot/scripts/DirectWorkflow.psm1') -Force -DisableNameChecking
+$initialBaseline = Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanSlug
 
 # --- Validate slug ---
 if ($PlanSlug -notmatch '^[a-z0-9-]+$') {
@@ -97,6 +123,24 @@ if (-not (Test-Path (Join-Path $PlanFolder 'plan.md'))) {
 }
 $PlanPath = Join-Path $PlanFolder 'plan.md'
 
+if ($Mode -ceq 'ci-plan') {
+    if ($Runtime -cne 'container' -or $FactoryRepair -or $PSBoundParameters.ContainsKey('Phase') -or
+        $WorkerBranch -or $ExpectedPullRequestBase -or
+        $null -eq $ContainerDeclaration -or $null -eq $ContainerCapabilities -or -not $ContainerToken) {
+        Write-Error 'Whole-container CI requires an explicit qualified run and capability grant; no legacy fallback.' -ErrorAction Continue
+        exit 42
+    }
+    if ($ContainerDeclaration.RevisionSet.PlanId -cne $initialBaseline.PlanId) {
+        Write-Error 'Whole-container declaration does not match the requested plan.' -ErrorAction Continue
+        exit 42
+    }
+    & (Join-Path $ScriptDir 'launch-ci-container.ps1') -NativeSource $NativeSource `
+        -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $ContainerToken `
+        -PilotGrant $ContainerPilotGrant `
+        -ResumeContainer $ResumeContainer -ResumeDecision $ResumeDecision
+    exit $LASTEXITCODE
+}
+
 # --- Load and validate config ---
 $ConfigPath = Join-Path $RepoRoot '.autopilot.json'
 if (-not (Test-Path $ConfigPath)) {
@@ -125,12 +169,12 @@ if ($Config.reasoningEffort -notin @('low', 'medium', 'high', 'xhigh', 'max')) {
     exit 1
 }
 
-$SchemaPath = Join-Path $RepoRoot '.github/skills/autopilot/schemas/autopilot.schema.json'
+$SchemaPath = Join-Path $AutopilotRoot './schemas/autopilot.schema.json'
 if (-not (Test-Path -LiteralPath $SchemaPath -PathType Leaf)) {
     Write-Error "Autopilot schema not found: $SchemaPath"
     exit 1
 }
-$ModelAliasesPath = Join-Path $RepoRoot '.github/skills/autopilot/assets/model-aliases.psd1'
+$ModelAliasesPath = Join-Path $AutopilotRoot 'skills/autopilot/assets/model-aliases.psd1'
 if (-not (Test-Path -LiteralPath $ModelAliasesPath -PathType Leaf)) {
     Write-Error "Autopilot model aliases not found: $ModelAliasesPath"
     exit 1
@@ -235,19 +279,23 @@ if ($effectiveRuntime -eq 'host' -and $env:AUTOPILOT_DISABLE_HOST -eq 'true') {
     exit 1
 }
 
-# --- Docker pre-flight (container mode) ---
+# --- Podman pre-flight (container mode) ---
 if ($effectiveRuntime -eq 'container') {
-    Write-Host "Checking Docker daemon..."
-    $prevEAP = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    docker info > $null 2>&1
-    $dockerExit = $LASTEXITCODE
-    $ErrorActionPreference = $prevEAP
-    if ($dockerExit -ne 0) {
-        Write-Error "Docker daemon not available. Start Docker Desktop or switch to host mode."
+    Write-Host "Checking Podman engine..."
+    if (-not (Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
+        Write-Error 'Container mode requires the Podman CLI on PATH.'
         exit 1
     }
-    Write-Host "Docker OK."
+    $prevEAP = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    podman info > $null 2>&1
+    $podmanExit = $LASTEXITCODE
+    $ErrorActionPreference = $prevEAP
+    if ($podmanExit -ne 0) {
+        Write-Error "Podman engine not available. Check the Podman connection; on Windows or macOS start your Podman machine."
+        exit 1
+    }
+    Write-Host "Podman OK."
 }
 
 # --- Sandbox pre-flight ---
@@ -333,9 +381,9 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "Auth OK."
 
 if ($FactoryRepair) {
-    $factoryRuntime = Join-Path $RepoRoot '.github/skills/factory-loop/scripts/FactoryLoop.Runtime.psm1'
+    $factoryRuntime = Join-Path $NativeSource.Root 'plugins/factory-loop/skills/factory-loop/scripts/FactoryLoop.Runtime.psm1'
     if (-not (Test-Path -LiteralPath $factoryRuntime -PathType Leaf)) {
-        Write-Error "Factory-loop runtime is missing. Run factory-loop setup first: $factoryRuntime"
+        Write-Error "Native factory-loop runtime is missing: $factoryRuntime"
         exit 1
     }
     try {
@@ -360,6 +408,7 @@ $dispatchParams = @{
     PlanSlug = $PlanSlug
     Mode = $Mode
     Config = $Config
+    NativeSource = $NativeSource
     Token = $Token
     Branch = "feature/$PlanSlug"
     StartBranch = if ($Branch) { $Branch } else { git branch --show-current }
@@ -450,3 +499,7 @@ $exitCode = Invoke-AutopilotDispatch -Launch $Launch -PrepareFeed $PrepareFeed -
 Write-Host ""
 Write-Host "=== Autopilot finished with exit code: $exitCode ==="
 exit $exitCode
+}
+finally {
+    Remove-Item -LiteralPath $NativeSource.Root -Recurse -Force
+}

@@ -26,6 +26,9 @@ When the user says **"update docs"**:
 - Technical terms exact
 - Code blocks unchanged
 - Errors quoted exact
+- PR descriptions: explain why the change is needed and the high-level approach in a few sentences.
+  Mention a known limitation only when it matters to the reviewer. Leave validation tables, commit
+  lists, and execution logs out of the description. For a stacked PR, describe only its layer.
 
 **Do NOT apply** when: warning about security, confirming irreversible actions, multi-step sequences where fragment order risks misread, user is confused.
 

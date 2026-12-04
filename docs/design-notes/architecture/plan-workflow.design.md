@@ -2,7 +2,7 @@
 description: Direct plan creation and execution using Git criteria, Markdown progress, and current evidence.
 globs:
   - docs/implementation-plans/**
-  - scripts/skalary/{PlanState,Test-Plan,DirectWorkflow,Get-PlanIndex,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,Write-RecentLearning,Archive-Plan,New-Plan,New-Epic}.ps*1
+  - scripts/skalary/{PlanState,Test-Plan,DirectWorkflow,CiIssue,Get-PlanIndex,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,Write-RecentLearning,Archive-Plan,New-Plan,New-Epic}.ps*1
   - plugins/{create-implementation-plan,continue-implementation}/**
 ---
 
@@ -13,6 +13,20 @@ and is excluded from design-note compaction.
 
 ## Planning
 
+Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
+`New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden
+complexity in `assets/design.md`; binding promises live in protected requirements/decisions and the
+sketch links them. CIP shows them, its existing design pass and standalone DR challenge them, and CI/
+autopilot compare implementation and acceptance to them. Semantic drift stops with `42` even without
+criteria-file edits. Only scoped CIP reconfirmation and a new committed baseline admit a changed promise.
+Internal-only work states "No caller-visible boundary change" with its reason; it adds no invented
+interface, file, schema, second approval gate or unchanged-boundary re-pin.
+
+MVP-first means the earliest feasible slice demonstrates one usable behavior in a permitted environment.
+The plan names the observation that proves it and ties any preceding prerequisite to that demonstration.
+This is drafting guidance, not a phase barrier: independent work stays ready, existing approvals still
+apply, and later slices retain the rest of the confirmed scope.
+
 `/ws` may provide one selected prototype as draft input. CIP verifies the selected branch, worktree,
 and commit, stops on mismatch for an operator decision, reconfirms intent, and plans remaining
 production work. A workshop's sketches and checks never become confirmed criteria or completed
@@ -20,8 +34,10 @@ steps; see [workshop.design.md](workshop.design.md).
 
 `/cep` keeps epics as indexes of sibling plans. `/cip` confirms intent, requirements, risks, and
 decisions before writing `planning-confirmed`. After the complete draft, it performs one mandatory
-`secondary-model-high`/high read-only design review and one `primary-model-high`/high applicability pass
-before the operator's single selected-edit choice and final confirmation. Epic children add bounded
+`secondary-model-high`/high read-only design review. Only findings need a `primary-model-high`/high
+applicability pass and one selected-edit choice. An explicit no-findings result from a complete review
+skips both; outstanding decisions and final confirmation still belong to the operator. A missing,
+ambiguous, failed, interrupted, or incomplete result stops planning. Epic children add bounded
 coherency to the same reviewer call: epic intent and only targeted sibling intent, interfaces,
 dependencies, decisions, and relevant current completed implementation. Every finding remains visible;
 recommendations are `fix`, `simplify`, `defer`, or `ignore`. The pass is conversational advice only: no
@@ -108,6 +124,52 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 ## Execution
 
+Reviewable delivery is opt-in. CIP confirms one `review-layers` JSON block in protected decisions:
+`Decision`, `UltimateBase` (`Branch`, optional `Commit`), `WholePlanReview`, and vertical `Layers`
+with `Id`, `Outcome`, `Branch`, `Parent`, `Slices`, typed `Proof`. No block means single PR.
+`Get-CiDeliveryPlan` validates this cut; the actual ultimate-base commit is pinned at run admission.
+`Get-CiReviewLayerRequest` checks accepted exact heads and integration ancestry, parent refs and
+incremental write scope. It composes accepted start/result product ranges from the actual PR base:
+only `plan.md` progress may differ across gaps, including the first dispatch base. Allowed paths
+alone cannot admit an unrelated same-file change. `Get-PlanMetadata` also compares checklist states
+at the actual PR base/head: only declared accepted layer steps may become complete; unrelated
+completions, reversals, human marks or changed step identities stop. Other prose is not classified.
+Multiple results are ordered by Git ancestry;
+unprovable overlapping/disjoint product ranges stop, without restacking or synthesizing commits.
+It then runs the caller's focused current proof and rechecks source.
+One layer may group multiple worker results. The host factory boundary consumes that request,
+not the worker. A -> ultimate base, B -> A and unrelated C -> ultimate base preserve incremental
+diffs and independent work. Layer green never substitutes for the one whole-plan review/combined
+checks or terminal feedback; no duplicate aggregate PR. Container publication waits for verified
+return. `tests/skalary/fixtures/Invoke-ReviewLayersDemo.ps1` is an offline, real-Git demonstration;
+lower-layer recovery/restack and live GitHub/ADO qualification remain separate.
+
+Selected-issue entry uses `CiIssue.psm1` `Open-CiIssueRun`: one explicit GitHub URL and host-supplied
+read-only provider, one immutable plan permalink, the checkout origin, reachable commit and exact
+Git criteria baseline. Fresh admission requires both clean HEAD and revision-set base to equal the
+permalink commit; verified same-run descendant progress remains resumable.
+Wrong/missing/multiple/stale/unconfirmed/unrelated pointers refuse before
+effects. The ticket body is never execution input. The result is ordinary CI plan state plus the
+existing owner journal; there is no second launcher, poller, credential flow or publisher.
+
+CIP confirms unattended finish, delegated choices and human-only boundaries in a protected `DEC-N`.
+Opt-in issue plans carry one fenced `unattended-agreement` JSON block in `assets/decisions.md`
+(`Decision`, `Finish`, `Delegated`, `HumanOnly`); admission compares all values and ordered lists,
+not prose classification or decision ID alone. Non-issue confirmed plans are unchanged.
+The coordinator explicitly binds that declaration at issue admission; planning and issue text confer
+no run/publication grant. The journal's optional `IssueAdmission` retains the binding. Explicit resume
+rereads Git and that original record, never the later ticket body, and restores accepted slices
+without repeating their work. Typed consequential decisions retain criterion, assumption, rationale
+and consequence. `needs-human` blocks the affected slice/dependents only. Handback returns exact head,
+actual demonstrations/acceptance, observed PR/check refs, decisions and unresolved blockers; journal
+claims are not current green checks or approval. No merge/deploy/auto-close. Local disposable fixture
+qualification is separate from a live provider and #40's independently confirmed UX/pilot.
+Read-only handback also resolves a committed archived run by owner root, plan and run ID. It keeps
+original permalink paths for historical source/checklist verification and current confined paths for
+reads; normal accepted-source reconstruction rejects completed checklists without accepted refs.
+It never reopens execution or writes the archived journal. The recent-run advice reader accepts the
+validated optional admission header and exposes typed decisions only as untrusted historical evidence.
+
 Before mutation `/ci` and every autopilot mode run `Test-PlanCriteriaBaseline`, locating the unique
 confirmation commit and comparing both index and worktree immutable criteria through Git clean filters.
 Staged confirmation-marker drift is refused; checklist, stage, and worktree markers may change.
@@ -120,18 +182,31 @@ action and dependents; independent already-admitted work remains allowed. No exe
 `Invoke-DirectEvidence` evaluates current supplied tests/files and an active complete clean exact-scope
 review. Persisted reports are advisory.
 
-App CI uses the installed app coordinator asset: serial fresh phase/finalization sessions,
-explicit Sol/high/default settings, exact source binding, stateless Git/checklist result checks and
-current local evidence before fast-forward. Docker/Sandbox remain bounded CLI targets launched from
-owned transport checkouts; VS Code's direct/host/epic/config routes remain. New native VS Code
-coordination is deferred, not inferred from shared harness.
+Ordinary CI exposes exactly in context/container through `Resolve-CiExecutionMode`. Legacy
+manual/host defaults map to in context; container defaults map to the unavailable whole-container
+route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather than silently widen.
+Hosts without exact app session capabilities and separately authorized factory repair calls receive
+actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-App readiness uses `Get-PhaseExecutionState.ps1 -AllowIndependentAi`: select only ready AI siblings
+App CI uses scoped fresh worktrees with explicit Sol/high/default settings, exact source/native
+binding and one parent integration writer. `Get-PlanExecutionWave` selects dependency-ready AI steps
+across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
+unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
+The coordinator alone runs current scope/combined evidence, then fast-forwards or locally merges exact
+sibling commits; conflicts stop with both results retained. `Test-AppCiWorkerResult -StepId -WritePath
+-ExpectedIntegrationCommit` checks one ready AI step against its dispatch-base checklist, source scope
+and current integration head. A moved head invalidates the old check and requires exact combined
+revalidation; a worker's verdict grants no approval. Cross-repo barriers/journal and whole-container
+ownership remain later slices.
+
+Bootstrap readiness uses `Get-PhaseExecutionState.ps1 -AllowIndependentAi`: select only ready AI siblings
 in the first unfinished phase, retaining all completed steps as prerequisite context for
 `Get-NextStep`, then reuse canonical phase/dependency/criteria admission. Filtering to ready steps
 alone loses completed human/AI dependencies, including earlier-phase prerequisites, and falsely blocks
 admission. When no AI is ready, return `operator-action`, not a closed phase. Calls without the switch
-retain existing first-step semantics. Later phases never bypass earlier human work. App epics use dependency facts
+retain existing first-step semantics. This retained phase route does not bypass earlier human work. New `-DependencyReady` admission
+removes only the earlier-phase veto: a later independent step may run during a human wait, while
+explicit dependents, plan dependencies and criteria remain blocking. App epics use dependency facts
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 
@@ -154,7 +229,7 @@ After the completed source commit, CI/autopilot run `Write-RecentLearning.ps1`, 
 source identity, citations, secrets, and 10-item/16-KiB limits before replacing the strict Markdown
 handoff (`None.` for zero lessons).
 
-App Docker/Sandbox finalization differs from native/non-app ownership: coordinator compaction precedes
+App Podman/Sandbox finalization differs from native/non-app ownership: coordinator compaction precedes
 the sole result-only source review, then one lifecycle-only worker validates unchanged source and
 commits immediate learning followed by separate archive. Original live review authority/source/scope
 are checked before accepting those commits; no saved report or automatic rerun repairs lost authority.

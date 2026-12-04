@@ -19,7 +19,7 @@
         "prompt",
         "skill"
       ],
-      "version": "1.0.12"
+      "version": "1.0.13"
     },
     {
       "description": "Self-contained direct-workflow autonomous plan executor.",
@@ -33,7 +33,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.41"
+      "version": "1.3.65"
     },
     {
       "description": "Risk-selected code review with direct advisory Markdown.",
@@ -46,7 +46,7 @@
         "prompt",
         "review"
       ],
-      "version": "1.0.90"
+      "version": "1.0.94"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.135"
+      "version": "1.0.196"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -71,7 +71,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.118"
+      "version": "1.0.129"
     },
     {
       "description": "Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it.",
@@ -85,7 +85,7 @@
         "prompt",
         "skill"
       ],
-      "version": "1.1.5"
+      "version": "1.1.6"
     },
     {
       "description": "Risk-selected design review with direct advisory Markdown.",
@@ -98,7 +98,7 @@
         "design-review",
         "prompt"
       ],
-      "version": "1.0.92"
+      "version": "1.0.97"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
@@ -111,7 +111,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.10"
+      "version": "0.1.46"
     },
     {
       "description": "Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts.",
@@ -138,7 +138,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.3"
+      "version": "1.0.4"
     },
     {
       "description": "Operator-controlled repository survey, drift, dead-code, and improvement proposals.",
@@ -151,10 +151,10 @@
         "review",
         "skill"
       ],
-      "version": "1.0.8"
+      "version": "1.0.12"
     },
     {
-      "description": "Stateless post-plan feedback and bounded local self-improvement from the recent-learning handoff.",
+      "description": "Read-only recent consumer run advice, stateless post-plan feedback and bounded local self-improvement.",
       "license": "MIT",
       "name": "self-improvement",
       "source": "plugins/self-improvement",
@@ -165,7 +165,7 @@
         "self-improvement",
         "skill"
       ],
-      "version": "1.0.85"
+      "version": "1.0.91"
     },
     {
       "description": "Discover Skalary configuration surfaces and safely preview category-scoped changes.",
@@ -178,7 +178,7 @@
         "skalary",
         "skill"
       ],
-      "version": "1.0.6"
+      "version": "1.0.7"
     },
     {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
@@ -193,7 +193,7 @@
         "skill",
         "sync"
       ],
-      "version": "1.0.29"
+      "version": "1.0.32"
     },
     {
       "description": "Explore up to three approved, runnable prototypes in isolated worktrees, compare their integration, and hand the selected draft to /cip.",

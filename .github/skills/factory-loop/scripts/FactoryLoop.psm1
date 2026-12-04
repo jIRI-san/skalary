@@ -27,7 +27,6 @@ function Resolve-FactoryLoopConsumerPath {
     $normalized = $RelativePath.Replace('\', '/').Trim('/')
     if (-not ($normalized.StartsWith('.factory-loop/', [System.StringComparison]::Ordinal) -or
             $normalized.StartsWith('scripts/factory-loop/', [System.StringComparison]::Ordinal) -or
-            $normalized.StartsWith('.github/skills/ci/scripts/', [System.StringComparison]::Ordinal) -or
             $normalized.StartsWith('docs/factory-loop/evidence/', [System.StringComparison]::Ordinal))) {
         throw "Consumer path is outside factory-loop setup ownership: $RelativePath"
     }
@@ -65,11 +64,10 @@ function Get-FactoryLoopTemplateRoot {
     return $root
 }
 
-function Get-FactoryLoopSetupFiles {
+function Get-FactoryLoopBaselineRoot {
     [CmdletBinding()]
     param()
 
-    $templateRoot = Get-FactoryLoopTemplateRoot
     $dependencyRoots = @(
         (Join-Path $PSScriptRoot '..\..\ci\scripts'),
         (Join-Path $PSScriptRoot '..\dependencies\ci\scripts')
@@ -80,6 +78,19 @@ function Get-FactoryLoopSetupFiles {
     if (-not $dependencyRoot) {
         throw 'The bundled continue-implementation baseline dependency is missing from the factory-loop plugin.'
     }
+    foreach ($name in @('DirectWorkflow.psm1', 'PlanState.psm1', 'SecretGuard.psm1')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $dependencyRoot $name) -PathType Leaf)) {
+            throw "The native factory-loop baseline helper is missing: $name"
+        }
+    }
+    return [System.IO.Path]::GetFullPath($dependencyRoot)
+}
+
+function Get-FactoryLoopSetupFiles {
+    [CmdletBinding()]
+    param()
+
+    $templateRoot = Get-FactoryLoopTemplateRoot
     $files = @(
         [pscustomobject]@{
             RelativePath = '.factory-loop/factory-loop.json'
@@ -94,12 +105,6 @@ function Get-FactoryLoopSetupFiles {
             SourcePath = Join-Path $templateRoot 'demo/Invoke-Acceptance.ps1'
         }
     )
-    foreach ($name in @('DirectWorkflow.psm1', 'PlanState.psm1', 'SecretGuard.psm1')) {
-        $files += [pscustomobject]@{
-            RelativePath = ".github/skills/ci/scripts/$name"
-            SourcePath = Join-Path $dependencyRoot $name
-        }
-    }
     return $files
 }
 
@@ -1039,6 +1044,7 @@ function Invoke-FactoryLoopLoopback {
 }
 
 Export-ModuleMember -Function @(
+    'Get-FactoryLoopBaselineRoot',
     'Resolve-FactoryLoopConsumerPath',
     'Get-FactoryLoopSetupPreview',
     'Invoke-FactoryLoopSetup',

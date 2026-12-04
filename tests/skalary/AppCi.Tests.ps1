@@ -9,6 +9,7 @@ Describe 'App CI worker boundaries and integration' {
         $script:rootSkill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
         $script:guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $script:launch = Get-Content (Join-Path $script:repo 'plugins\autopilot\scripts\launch.ps1') -Raw
+        Import-Module (Join-Path $script:repo 'scripts\skalary\PlanState.psm1') -Force -DisableNameChecking
         function Invoke-FixtureGit([string]$Root, [string[]]$Argument) {
             $output = @(& git -C $Root @Argument 2>&1)
             if ($LASTEXITCODE -ne 0) { throw "Fixture git failed: $($output -join ' ')" }
@@ -65,7 +66,7 @@ Describe 'App CI worker boundaries and integration' {
 
 ## Assets
 
-- Intent - [assets/intent.md](assets/intent.md)
+- [Intent](assets/intent.md)
 - Requirements - [assets/requirements.md](assets/requirements.md)
 - Risks - [assets/risks.md](assets/risks.md)
 - Decisions - [assets/decisions.md](assets/decisions.md)
@@ -138,6 +139,54 @@ flowchart TD
         }
     }
 
+    It 'test:FactoryFeedback.TerminalReplay accepts app archival without learning and rejects post-review source restoration' {
+        Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+        Commit-Worker
+        $source = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        # This fixture marks the pre-existing human steps in the integration owner before admission.
+        Invoke-FixtureGit $script:integration @('merge', '--ff-only', $source) | Out-Null
+        $script:start = $source
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:worker -Plan abc123 | Out-Null
+        Commit-Worker
+        $review = [pscustomobject]@{ Kind = 'cr'; Status = 'complete'; Verdict = 'clean'
+            Source = $source; Scope = @('fixture'); Tasks = @([pscustomobject]@{ Status = 'complete' })
+            Findings = @(); PlanId = 'abc123' }
+        $requestArgs = @{ IntegrationRoot = $script:integration; WorkerRoot = $script:worker; PlanReference = 'abc123'
+            ExpectedStartCommit = $source; Finalization = $true; ReviewedSourceCommit = $source
+            RunId = 'run-1'; ActiveReviewResult = $review; RequestedScope = @('fixture') }
+        (& $script:resultScript @requestArgs).Status | Should -Be 'finalized'
+        Test-Path (Join-Path $script:worker 'docs\feedback\recent-learning.md') | Should -BeFalse
+        $temporary = Join-Path $script:worker "docs\implementation-plans\archived\$script:folder\assets\unreviewed.md"
+        Set-Content $temporary 'Unreviewed lifecycle asset.'
+        Commit-Worker
+        Remove-Item -LiteralPath $temporary
+        Commit-Worker
+        { & $script:resultScript @requestArgs } | Should -Throw '*unrelated post-review asset*'
+        $asset = Join-Path $script:worker "docs\implementation-plans\archived\$script:folder\assets\design.md"
+        $original = Get-Content $asset -Raw
+        Set-Content $asset ($original + "`nUnreviewed design")
+        Commit-Worker
+        Set-Content $asset $original -NoNewline
+        Commit-Worker
+        { & $script:resultScript @requestArgs } | Should -Throw '*even if later restored*'
+    }
+    It 'test:AppCi.ReviewedPlanCompletion rejects an unfinished step at the reviewed commit even if later restored' {
+        Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+        Commit-Worker
+        $start = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Invoke-FixtureGit $script:integration @('merge', '--ff-only', $start) | Out-Null
+        Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('[x] 2.1', '[ ] 2.1')) -NoNewline
+        Commit-Worker
+        $unfinished = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Complete-Step '2.1'
+        Commit-Worker
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:worker -Plan abc123 | Out-Null
+        Commit-Worker
+        { & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -ReviewedSourceCommit $unfinished `
+            -RunId 'run-1' -Finalization } | Should -Throw '*Journal finalization source is not a completed active plan*'
+    }
+
     It 'test:AppCi.WorkerKickoff binds exact full-session identity and all settings' {
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
@@ -148,10 +197,152 @@ flowchart TD
         $guide | Should -Match 'Never silently substitute'
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
     }
+    It 'test:CiRouting.TwoModes maps old defaults explicitly and refuses unsupported paths' {
+        foreach ($mode in @('in-context', 'manual', 'host-autopilot')) {
+            $result = Resolve-CiExecutionMode -Mode $mode -App
+            $result.Mode | Should -Be 'in-context'
+            $result.Status | Should -Be 'ready'
+        }
+        foreach ($mode in @('container', 'container-autopilot')) {
+            $result = Resolve-CiExecutionMode -Mode $mode -App
+            $result.Mode | Should -Be 'container'
+            $result.ExitCode | Should -Be 0
+            $result.Status | Should -Be 'ready'
+        }
+        { Resolve-CiExecutionMode -Mode sandbox-autopilot -App } | Should -Throw '*not a public /ci mode*'
+        (Resolve-CiExecutionMode -Mode in-context).ExitCode | Should -Be 42
+        (Resolve-CiExecutionMode -Mode in-context -App -Scope phase).Reason | Should -Match 'bounded assignment'
+        (Resolve-CiExecutionMode -Mode in-context -App -Repair).Reason | Should -Match 'separately authorized'
+    }
+    It 'test:CiCoordinator.DependencyWave overlaps only declared independent writers across checkpoints' {
+        $metadata = Get-PlanMetadata -Path $script:workerPlan -RepoRoot $script:worker
+        $scopes = @{ '1.1' = @('src/first'); '2.1' = @('src/later') }
+        (Get-PlanExecutionWave -Metadata $metadata -WriteScope $scopes).Steps.Id |
+            Should -Be @('1.1', '2.1')
+        $active = Get-PlanExecutionWave -Metadata $metadata -WriteScope $scopes -ActiveStep 1.1
+        $active.Steps.Id | Should -Be @('2.1')
+        $active.Waiting.Id | Should -Contain '1.3'
+        $active.Waiting.Id | Should -Contain '1.2'
+        $scopes['2.1'] = @('src/first/child.txt')
+        $shared = Get-PlanExecutionWave -Metadata $metadata -WriteScope $scopes -ActiveStep 1.1
+        $shared.Steps.Count | Should -Be 0
+        ($shared.Waiting | Where-Object Id -EQ '2.1').Reason | Should -Be 'shared-writer'
+        (Get-PlanExecutionWave -Metadata $metadata).Steps.Id | Should -Be @('1.1')
+        { Get-PlanExecutionWave -Metadata $metadata -ActiveStep @('1.1', '1.1') } | Should -Throw '*duplicate*'
+        { Get-PlanExecutionWave -Metadata $metadata -WriteScope @{ '1.1' = '../escape' } } | Should -Throw '*repository-relative*'
+        & (Join-Path $script:repo 'scripts\skalary\Get-PhaseExecutionState.ps1') `
+            -PlanPath $script:workerPlan -Phase 2 -RepoRoot $script:worker -DependencyReady |
+            Should -Be 'execution-required'
+    }
+    It 'test:CiCoordinator.ParallelIntegration revalidates a moved head before combining exact overlapping worker results' {
+        $second = Join-Path $script:scratch 'second-worker'
+        Invoke-FixtureGit $script:integration @('worktree', 'add', '-q', '-b', 'second', $second, $script:start) | Out-Null
+        $release = Join-Path $script:scratch 'release'
+        $firstReady = Join-Path $script:scratch 'first-ready'
+        $secondReady = Join-Path $script:scratch 'second-ready'
+        $jobs = @()
+        try {
+            foreach ($assignment in @(
+                @{ Root = $script:worker; Ready = $firstReady; File = 'first.txt' }
+                @{ Root = $second; Ready = $secondReady; File = 'later.txt' }
+            )) {
+                $jobs += Start-Job -ScriptBlock {
+                    param($Root, $Ready, $Release, $File)
+                    [IO.File]::WriteAllText($Ready, 'running')
+                    $deadline = [DateTime]::UtcNow.AddSeconds(15)
+                    while (-not [IO.File]::Exists($Release)) {
+                        if ([DateTime]::UtcNow -gt $deadline) { throw 'Fixture overlap timed out.' }
+                        Start-Sleep -Milliseconds 20
+                    }
+                    [IO.File]::WriteAllText((Join-Path $Root $File), $File)
+                } -ArgumentList $assignment.Root, $assignment.Ready, $release, $assignment.File
+            }
+            $deadline = [DateTime]::UtcNow.AddSeconds(15)
+            while (-not ((Test-Path $firstReady) -and (Test-Path $secondReady))) {
+                if ([DateTime]::UtcNow -gt $deadline) { throw 'Both fixture workers did not start.' }
+                Start-Sleep -Milliseconds 20
+            }
+            @($jobs | Where-Object State -EQ 'Running').Count | Should -Be 2
+            Set-Content $release 'continue'
+            $jobs | Wait-Job -Timeout 15 | Out-Null
+            $jobs | Receive-Job -ErrorAction Stop | Out-Null
+            @($jobs | Where-Object State -NE 'Completed').Count | Should -Be 0
+        }
+        finally {
+            $jobs | Stop-Job
+            $jobs | Remove-Job -Force
+        }
+        Complete-Step 1.1
+        Commit-Worker
+        $secondPlan = Join-Path $second "docs\implementation-plans\$script:folder\plan.md"
+        Set-Content $secondPlan ((Get-Content $secondPlan -Raw).Replace('- [ ] 2.1 ', '- [x] 2.1 ')) -NoNewline
+        Invoke-FixtureGit $second @('add', '--', 'later.txt', $secondPlan) | Out-Null
+        Invoke-FixtureGit $second @('commit', '-qm', 'second ready slice') | Out-Null
+        $first = & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+            -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 1.1 -WritePath first.txt `
+            -ExpectedIntegrationCommit $script:start
+        Invoke-FixtureGit $script:integration @('merge', '--ff-only', $first.WorkerCommit) | Out-Null
+        {
+            & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $second `
+                -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 2.1 -WritePath later.txt `
+                -ExpectedIntegrationCommit $script:start
+        } | Should -Throw '*HEAD moved*'
+        $current = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        $result = & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $second `
+            -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 2.1 -WritePath later.txt `
+            -ExpectedIntegrationCommit $current
+        $result.RequiresIntegrationRevalidation | Should -BeTrue
+        Invoke-FixtureGit $script:integration @('merge', '--no-edit', $result.WorkerCommit) | Out-Null
+        Get-Content (Join-Path $script:integration 'first.txt') | Should -Be 'first.txt'
+        Get-Content (Join-Path $script:integration 'later.txt') | Should -Be 'later.txt'
+        $plan = Get-Content (Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md") -Raw
+        $plan | Should -Match '\[x\] 1.1'
+        $plan | Should -Match '\[x\] 2.1'
+        $plan | Should -Match '\[ \] 1.2 Human'
+        $metadata = Get-PlanMetadata -Path (Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md") -RepoRoot $script:integration
+        (Get-PlanExecutionWave -Metadata $metadata).Steps.Count | Should -Be 0
+        $result.CompletedSteps | Should -Be @('2.1')
+    }
+    It 'test:CiCoordinator.SliceScope refuses dependent work, unauthorized source and plan changes' {
+        Complete-Step 1.3
+        Commit-Worker
+        {
+            & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+                -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 1.3 -WritePath src `
+                -ExpectedIntegrationCommit $script:start
+        } | Should -Throw '*dependency-ready AI assignment*'
+        {
+            & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+                -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 1.1 -WritePath src `
+                -ExpectedIntegrationCommit $script:start
+        } | Should -Throw '*unauthorized checklist*'
+        Add-Content $script:workerPlan "`nChanged design promise."
+        Commit-Worker
+        {
+            & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+                -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 1.1 -WritePath src `
+                -ExpectedIntegrationCommit $script:start
+        } | Should -Throw '*outside checklist progress*'
+    }
+    It 'test:CiCoordinator.SliceScope rejects undeclared source and retains human-dependent cutover' {
+        Complete-Step 2.1
+        Set-Content (Join-Path $script:worker 'unexpected.txt') 'not assigned'
+        Commit-Worker
+        {
+            & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+                -PlanReference abc123 -ExpectedStartCommit $script:start -StepId 2.1 -WritePath expected.txt `
+                -ExpectedIntegrationCommit $script:start
+        } | Should -Throw '*outside its declared write scope*'
+        $text = (Get-Content $script:workerPlan -Raw).Replace('- [x] 2.1 Later AI', '- [ ] 2.1 Later AI [after: 1.2]')
+        Set-Content $script:workerPlan $text -NoNewline
+        & (Join-Path $script:repo 'scripts\skalary\Get-PhaseExecutionState.ps1') `
+            -PlanPath $script:workerPlan -Phase 2 -RepoRoot $script:worker -DependencyReady |
+            Should -Be 'operator-action'
+    }
     It 'test:AppCi.VSCodePreservation retains explicit routing without app dependencies' {
         $rootSkill | Should -Match 'retained non-app route'
         $rootSkill | Should -Match 'Invoke-EpicAutopilot.ps1'
-        $rootSkill | Should -Match 'Native VS Code phase\s+coordination is deferred'
+        $rootSkill | Should -Match 'Native VS Code phase\s+coordination is\s+deferred'
         $guide | Should -Match 'Retained VS Code epic wrapper/provider proof remains unchanged'
         $launch | Should -Match "'whole-plan', 'next-phase', 'app-phase', 'app-finalization'"
         $launch | Should -Match 'if \(\$appWorker\)'

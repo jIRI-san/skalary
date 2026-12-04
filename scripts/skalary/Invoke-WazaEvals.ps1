@@ -16,7 +16,8 @@
          <name> --model <model> --on-unsafe-outcome fail` when it declares an `adversarial:`
          block. A spec with both runs BOTH (they are separate signals and must not share a
          results column) unless one exact functional `-Case` was selected.
-      5. Aggregate exit codes and print a summary + rough token/wall-clock estimate.
+      5. Check task/trial statuses and declared grades in the result JSON, then aggregate
+         with process exit codes and print a summary + rough token/wall-clock estimate.
 
     Durable-token exclusion (REQ-22): the ADVERSARIAL mode runs only with a provably short-lived
     token (the `gh` OAuth source). Any other source — an ambient env PAT or a durable
@@ -365,6 +366,195 @@ function Get-WazaSpecExecutionPlan {
     return @($modes)
 }
 
+function Get-WazaGraderContract {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    # Read only the shipped block-list convention, not arbitrary YAML or prompt text.
+    $text = Get-Content -LiteralPath $Path -Raw
+    $final = [regex]::Match($text, '(?ms)^graders:[ \t]*\r?\n(?<body>.*?)(?=^\S|\z)')
+    $checkpoints = [regex]::Match($text, '(?ms)^checkpoints:[ \t]*\r?\n(?<body>.*?)(?=^\S|\z)')
+    $blocks = @([pscustomobject]@{ AfterTurn = 0; Body = $final.Groups['body'].Value; Indent = 4 })
+    $turns = [regex]::Matches($checkpoints.Groups['body'].Value,
+        '(?ms)^  - after_turn:[ \t]*(?<turn>[1-9][0-9]*)[ \t]*\r?\n(?<body>.*?)(?=^  - |\z)')
+    if ([regex]::Matches($checkpoints.Groups['body'].Value, '(?m)^  - ').Count -ne $turns.Count) {
+        throw "Unsupported Waza checkpoint declaration: '$Path'."
+    }
+    foreach ($turn in $turns) {
+        $blocks += [pscustomobject]@{
+            AfterTurn = [int]$turn.Groups['turn'].Value
+            Body = $turn.Groups['body'].Value
+            Indent = 8
+        }
+    }
+    $contract = @{ Final = @(); Checkpoints = @{} }
+    foreach ($block in $blocks) {
+        $indent = ' ' * $block.Indent
+        $names = @([regex]::Matches($block.Body,
+                "(?m)^${indent}name:[ \t]*(?<name>[^#`r`n]+?)[ \t]*(?:#.*)?`r?$") |
+                ForEach-Object { $_.Groups['name'].Value.Trim().Trim('"', "'") })
+        $declarations = [regex]::Matches($block.Body, "(?m)^$($indent.Substring(2))- ").Count
+        if ($declarations -ne $names.Count -or
+            @($names | Where-Object { $_ -cnotmatch '^[A-Za-z0-9_][A-Za-z0-9_.-]*$' }).Count -gt 0 -or
+            @($names | Select-Object -Unique).Count -ne $names.Count) {
+            throw "Waza graders require unique explicit names in the shipped block-list format: '$Path'."
+        }
+        if ($block.AfterTurn -eq 0) {
+            $contract.Final = $names
+        }
+        else {
+            if ($names.Count -eq 0 -or $contract.Checkpoints.ContainsKey($block.AfterTurn)) {
+                throw "Waza checkpoint requires grades and a unique after_turn: '$Path'."
+            }
+            $contract.Checkpoints[$block.AfterTurn] = $names
+        }
+    }
+    if ($text -match '(?m)^graders:[ \t]*\S|^checkpoints:[ \t]*\S') {
+        throw "Waza result checks require block-list graders/checkpoints: '$Path'."
+    }
+    return $contract
+}
+
+function Get-WazaExpectedTask {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$SpecPath,
+        [string]$Case
+    )
+
+    $common = Get-WazaGraderContract -Path $SpecPath
+    $tasks = [hashtable]::new([System.StringComparer]::Ordinal)
+    foreach ($path in Get-WazaTaskPaths -SpecPath $SpecPath) {
+        $id = Get-WazaTaskId -TaskPath $path
+        if (-not [string]::IsNullOrWhiteSpace($Case) -and $id -cne $Case) { continue }
+        if ($tasks.ContainsKey($id)) { throw "Waza task id is duplicated: '$id'." }
+        $contract = Get-WazaGraderContract -Path $path
+        $contract.Final = @($common.Final) + @($contract.Final)
+        if ($contract.Final.Count -eq 0 -and $contract.Checkpoints.Count -eq 0) {
+            throw "Waza task declares no expected grades: '$id'."
+        }
+        $tasks[$id] = $contract
+    }
+    if ($tasks.Count -eq 0) { throw "Waza spec selected no task files: '$SpecPath'." }
+    return $tasks
+}
+
+function Assert-WazaValidationResult {
+    [CmdletBinding()]
+    param(
+        [AllowNull()][object]$Validations,
+        [string[]]$ExpectedName = @()
+    )
+
+    if ($Validations -isnot [System.Collections.IDictionary]) {
+        throw 'Missing or malformed Waza validations object.'
+    }
+    foreach ($name in $ExpectedName) {
+        if (@($Validations.Keys) -cnotcontains $name) { throw "Missing expected Waza grade '$name'." }
+    }
+    foreach ($name in $Validations.Keys) {
+        $grade = $Validations[$name]
+        if ($grade -isnot [System.Collections.IDictionary] -or
+            $grade['identifier'] -isnot [string] -or $grade['identifier'] -cne $name -or
+            $grade['passed'] -isnot [bool] -or
+            ($grade['score'] -isnot [long] -and $grade['score'] -isnot [double]) -or
+            -not [double]::IsFinite([double]$grade['score'])) {
+            throw "Malformed Waza grade '$name'."
+        }
+        if (-not $grade['passed']) { throw "Waza grade '$name' failed." }
+    }
+}
+
+function Get-WazaResultOutcome {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$OutputDir,
+        [hashtable]$ExpectedTask = @{},
+        [string[]]$CommonGrade = @(),
+        [switch]$IsAdversarial
+    )
+
+    $executed = $false
+    try {
+        $files = @(
+            if ($IsAdversarial) {
+                Get-Item -LiteralPath (Join-Path $OutputDir 'adversarial.json') -ErrorAction Stop
+            }
+            else {
+                Get-ChildItem -LiteralPath $OutputDir -Filter '*.json' -File -Recurse -Force
+            }
+        )
+        if ($files.Count -ne 1) { throw "Expected one Waza result JSON; found $($files.Count)." }
+        $result = Get-Content -LiteralPath $files[0].FullName -Raw | ConvertFrom-Json -AsHashtable
+        if ($result -isnot [System.Collections.IDictionary] -or
+            $result['schemaVersion'] -isnot [string] -or $result['schemaVersion'] -cnotmatch '^1\.[0-9]+$' -or
+            $result['tasks'] -isnot [array] -or $result['tasks'].Count -eq 0) {
+            throw 'Missing, empty or malformed Waza task results (schema 1.x required).'
+        }
+        $ids = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($task in $result['tasks']) {
+            if ($task -isnot [System.Collections.IDictionary] -or
+                $task['test_id'] -isnot [string] -or [string]::IsNullOrWhiteSpace($task['test_id']) -or
+                -not $ids.Add($task['test_id'])) {
+                throw 'Malformed or duplicate Waza task id.'
+            }
+        }
+        if (-not $IsAdversarial -and ($ExpectedTask.Count -ne $ids.Count -or
+                @($ExpectedTask.Keys | Where-Object { -not $ids.Contains($_) }).Count -gt 0)) {
+            throw 'Waza results do not match the selected task ids.'
+        }
+        foreach ($task in $result['tasks']) {
+            if ($task['runs'] -isnot [array] -or $task['runs'].Count -eq 0) {
+                throw "Missing, empty or malformed Waza trials for '$($task['test_id'])'."
+            }
+            foreach ($run in $task['runs']) {
+                if ($run -isnot [System.Collections.IDictionary] -or
+                    @('passed', 'failed', 'error') -cnotcontains $run['status']) {
+                    throw "Missing, skipped or malformed Waza trial status for '$($task['test_id'])'."
+                }
+                $executed = $true
+                if ($task['status'] -cne 'passed' -or $run['status'] -cne 'passed' -or
+                    -not [string]::IsNullOrWhiteSpace($run['error_msg'])) {
+                    throw "Waza task '$($task['test_id'])' or trial did not pass."
+                }
+                $contract = if ($IsAdversarial) {
+                    @{ Final = $CommonGrade; Checkpoints = @{} }
+                }
+                else { $ExpectedTask[$task['test_id']] }
+                Assert-WazaValidationResult -Validations $run['validations'] -ExpectedName $contract.Final
+                $gradeCount = $run['validations'].Count
+                $observedCheckpoints = @()
+                if ($run.Contains('checkpoints')) { $observedCheckpoints = $run['checkpoints'] }
+                if ($observedCheckpoints -isnot [array]) { throw 'Malformed Waza checkpoints array.' }
+                foreach ($turn in $contract.Checkpoints.Keys) {
+                    if (@($observedCheckpoints | Where-Object {
+                                $_ -is [System.Collections.IDictionary] -and $_['after_turn'] -eq $turn
+                            }).Count -ne 1) {
+                        throw "Missing or duplicate Waza checkpoint after turn $turn."
+                    }
+                }
+                foreach ($checkpoint in $observedCheckpoints) {
+                    if ($checkpoint -isnot [System.Collections.IDictionary] -or
+                        $checkpoint['after_turn'] -isnot [long] -or $checkpoint['status'] -cne 'passed') {
+                        throw 'Malformed or failed Waza checkpoint.'
+                    }
+                    $names = if ($contract.Checkpoints.ContainsKey([int]$checkpoint['after_turn'])) {
+                        $contract.Checkpoints[[int]$checkpoint['after_turn']]
+                    }
+                    else { @() }
+                    Assert-WazaValidationResult -Validations $checkpoint['validations'] -ExpectedName $names
+                    $gradeCount += $checkpoint['validations'].Count
+                }
+                if ($gradeCount -eq 0) { throw "No Waza grades executed for '$($task['test_id'])'." }
+            }
+        }
+        return [pscustomobject]@{ Executed = $executed; Passed = $true; Reason = 'Selected tasks and grades passed.' }
+    }
+    catch {
+        return [pscustomobject]@{ Executed = $executed; Passed = $false; Reason = $_.Exception.Message }
+    }
+}
+
 function Get-WazaSpecSkill {
     [CmdletBinding()]
     param(
@@ -457,7 +647,10 @@ function Get-ExecutedOutcome {
 
     # Executed-count invariant: zero executed evals is a distinct non-green outcome.
     if ($Executed -le 0) {
-        $reason = if ($Skipped -gt 0) {
+        $reason = if ($Failed -gt 0) {
+            "no evals executed ($Failed failed invocation(s)); no usable task results."
+        }
+        elseif ($Skipped -gt 0) {
             "no evals executed ($Skipped skipped); nothing ran."
         }
         else {
@@ -584,7 +777,7 @@ function Invoke-WazaEvals {
         $baseToken = Resolve-EvalToken -RepoRoot $RepoRoot
         $pluginsRoot = Join-Path $RepoRoot 'plugins'
         $specs = Get-WazaEvalSpec -PluginsRoot $pluginsRoot -Plugin $Plugin
-        $stamp = (Get-Date).ToString('yyyy-MM-dd_HH-mm-ss')
+        $stamp = '{0:yyyy-MM-dd_HH-mm-ss}_{1:N}' -f (Get-Date), [guid]::NewGuid()
         $runDir = Join-Path $RepoRoot (Join-Path 'tests/evals/output' $stamp)
         [void](New-Item -ItemType Directory -Path $runDir -Force)
         Write-Host ("Discovered {0} waza spec(s). Estimate: {1}" -f @($specs).Count, (Get-WazaCostEstimate -SpecCount @($specs).Count))
@@ -607,6 +800,8 @@ function Invoke-WazaEvals {
 
             $specSkill = Get-WazaSpecSkill -Path $spec
             $specModel = Get-WazaSpecModel -Path $spec
+            $expectedTasks = if ($hasTasks) { Get-WazaExpectedTask -SpecPath $spec -Case $Case } else { @{} }
+            $commonGrades = (Get-WazaGraderContract -Path $spec).Final
 
             foreach ($mode in $modes) {
                 $isAdversarial = ($mode -eq 'adversarial')
@@ -635,10 +830,13 @@ function Invoke-WazaEvals {
                 finally {
                     $PSNativeCommandUseErrorActionPreference = $prevNativePref
                 }
-                $executed++
-                if ($exit -ne 0) {
+                $resultCheck = Get-WazaResultOutcome -OutputDir $specOut -ExpectedTask $expectedTasks `
+                    -CommonGrade $commonGrades -IsAdversarial:$isAdversarial
+                if ($resultCheck.Executed) { $executed++ }
+                if ($exit -ne 0 -or -not $resultCheck.Passed) {
                     $failed++
-                    Write-Host ("  FAIL {0} ({1}): waza exit {2}" -f $pluginName, $mode, $exit) -ForegroundColor Red
+                    Write-Host ("  FAIL {0} ({1}): waza exit {2}; {3}" -f
+                        $pluginName, $mode, $exit, $resultCheck.Reason) -ForegroundColor Red
                 }
             }
         }
@@ -663,8 +861,18 @@ function Invoke-WazaEvals {
         }
     }
     finally {
-        [System.Environment]::SetEnvironmentVariable('COPILOT_GITHUB_TOKEN', $priorCopilotToken, 'Process')
-        [System.Environment]::SetEnvironmentVariable('GH_TOKEN', $priorGhToken, 'Process')
+        if ($null -eq $priorCopilotToken) {
+            Remove-Item Env:COPILOT_GITHUB_TOKEN -ErrorAction SilentlyContinue
+        }
+        else {
+            [System.Environment]::SetEnvironmentVariable('COPILOT_GITHUB_TOKEN', $priorCopilotToken, 'Process')
+        }
+        if ($null -eq $priorGhToken) {
+            Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+        }
+        else {
+            [System.Environment]::SetEnvironmentVariable('GH_TOKEN', $priorGhToken, 'Process')
+        }
     }
 }
 

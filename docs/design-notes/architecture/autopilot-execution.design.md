@@ -4,23 +4,101 @@ globs:
   - plugins/autopilot/**
   - plugins/continue-implementation/skills/**
   - .github/{agents/autopilot.agent.md,skills/autopilot/**,skills/ci/**}
-  - scripts/skalary/{EpicAutopilot,Invoke-EpicAutopilot,Get-PhaseExecutionState,DirectWorkflow}.ps*1
+  - scripts/skalary/{EpicAutopilot,Invoke-EpicAutopilot,Get-PhaseExecutionState,DirectWorkflow,CiContainer,CiCoordination,CoordinationJournal}.ps*1
   - .autopilot*.json
 ---
 
 # Autonomous plan execution
 
+## Native resource handoff
+
+The coordinator passes `NativePublisher` (explicit local Git materialization), `NativeRevision`
+(full approved commit) and `NativeCompanions` (comma-separated declared native set) to `launch.ps1`.
+`NativePluginSource.psm1` archives that revision, validates the loaded launcher and all declared
+resources/dependencies, and makes the disposable snapshot files read-only outside the consumer checkout. It never resolves
+companions automatically or uses consumer/global cached copies. Configuration and criteria remain
+consumer-owned; schemas, aliases and factory repair helpers come from the admitted native roots.
+
+Host CLI loads those roots with `--plugin-dir`; Sandbox maps the archive read-only; Podman builds
+from it and copies the same native set into non-writable `/opt/skalary`. Phase helpers stay in
+`skills/autopilot/scripts`, not an assumed root launcher closure. The retained epic wrapper passes
+the same source arguments and explicit autopilot root. This changes resource location only, not the
+current phase/review/execution ownership. Real host qualification remains a human gate.
+Noninteractive CLI launchers select `--agent autopilot:autopilot`: the bare name can fail with
+`No such agent: autopilot` in a clean native plugin environment even when skill discovery succeeds.
+
 ## App-first coordination
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
-App local workers are fresh full native sessions/worktrees with explicit Sol/high/default/interactive
-kickoff and integration-branch/full-HEAD binding. The coordinator holds its checkout unchanged,
-verifies current scoped evidence and stateless `Test-AppCiWorkerResult.ps1` Git/checklist checks, then
-fast-forwards serially. No journal, recursive coordinator, worker PR or fabricated usage.
+Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`
+maps old defaults explicitly; old bounded scope requires reconciliation and unsupported hosts stop.
+Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
+qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
-App readiness retains all completed human/AI steps as dependency context when selecting ready
+App local slice workers are fresh full native sessions/worktrees with explicit Sol/high/default/
+interactive kickoff and integration-branch/full-HEAD/native-tuple binding. One parent declares ready
+step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
+IDs, allows disjoint dependency-ready steps across phases and serializes shared/unknown writers.
+The parent integrates exact results serially, by fast-forward or ordinary local merge, with current
+combined evidence. A merge conflict stops without overwriting a sibling. No recursive
+coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
+
+On Windows the split App runtime has no `--version` command. Journal admission takes its
+version from the executing `copilot-runtime.exe` product stamp after checking ancestry and the
+loaded sibling `runtime.node`. `CliSha256` hashes the two lowercase SHA-256 digests in host/engine
+order, separated by a colon. Standalone CLI identities retain their original version probe and hash.
+
+An authorized PR description summarizes intent, high-level approach and relevant limitations. Exact
+commits and validation results still feed acceptance and recovery; they are not a reviewer-facing report.
+
+Slice result checks compare the dispatch-base checklist via `Get-PlanMetadata -PlanContent`, not
+later sibling progress in integration. They allow only one assigned ready AI mark, unchanged plan
+content and declared source writes. `ExpectedIntegrationCommit` binds the current integration head;
+movement invalidates the old check and requires ancestry/scope/interface and combined evidence
+revalidation. `RequiresIntegrationRevalidation` is a signal, not acceptance proof.
+
+`CiCoordination.psm1` binds the owner plan baseline to an explicit ordered repo/base/branch set,
+slice dependencies, write scopes, interface owners and combined checks before dispatch. Owner results
+reuse the app slice checker; foreign results prove clean ancestry and scope without copied owner-plan
+authority. The parent records exact integrated results; accepted IDs do not become ready again.
+The default barrier waits on every declared result and runs one live callback over all current exact heads.
+Slice checks are declared before dispatch (defaulting to combined checks); `RequiredSlice` selects
+a prerequisite group without requiring unfinished dependents. `Complete-CiForeignStep` requires
+all foreign slices for one owner AI step and fresh declared evidence over every exact repo head,
+then marks only that owner step. Commit the mark before dispatch so the app checker sees real
+`[after:]` prerequisites at the worker's start commit. Human gates and failed/partial progress stay
+unchecked. A recorded integration alone cannot complete owner progress.
+A late base move requires new explicit heads and fresh combined evidence; partial failure preserves
+accepted work, not a successful barrier. Interface semantics remain protected by the owner criteria
+and coordinator inspection, not an extra checksum/approval framework. Repo integration stays serial
+and separate from remote publication. Two-repo tests are development evidence, not live qualification.
+
+`CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
+The portable header carries criteria and ordered repo/base/branch/slice/interface/check declarations,
+actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
+and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
+Copilot banner/update notice and stores only its single canonical version; failed, absent,
+ambiguous or unknown output is refused. The header omits local roots. One coordinator owns stable
+run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
+Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
+withheld/missing refs explain dispatch, waits, redirects, decisions, reviews and terminal failures.
+No source, prompts, transcripts, credentials, guessed cost or duplicate approval authority.
+
+The journal integration wrapper calls the real acceptance helper before recording exact
+dispatch/result/integration refs. Journal-only progress is committed between worker intervals so
+Git acceptance stays clean. Dependent dispatch binds its actual current start, not the original
+repo base. Restart uses only the journal plus an explicit root map and newly collected runtime
+identity: revalidate criteria, branches, ancestry, declared source/checklist scope and accepted
+commits, then require fresh interface/evidence/review checks. Outstanding dispatches stay active
+until authoritative session/result reconciliation records a refusal or integration; interruption
+does not permit duplicate work. Changed runtime/native/image/writer, incomplete evidence or a
+partial JSONL tail stops without resetting/truncating or switching runtimes.
+
+Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
 same-phase and earlier-phase prerequisites remain visible to canonical admission.
+New `-DependencyReady` admission removes only phase order, retaining plan/step prerequisites and
+criteria. An independent later step can run during a human wait; dependent cutover still waits.
 
 App container/Sandbox dispatch uses `app-phase`/`app-finalization` from a distinct owned transport
 checkout, with explicit source/head/work branch. Settings override only the in-memory config.
@@ -37,21 +115,26 @@ the inspected worker head. The coordinator imports/commits the archive-aware led
 local acceptance; it never creates a stale active-plan ledger. App containers remain recoverable,
 with unique names per visit. Sandbox retains a Git bundle plus tracked recovery patch and ordinary
 non-ignored untracked files; links fail visibly. Neither runtime auto-stages dirty app work.
-The result checker requires this completed active source, its immediately following learning commit
-and a separate later archive commit; current review/evidence still belongs to the caller.
+New app result acceptance takes `ReviewedSourceCommit` and `RunId`, requiring that completed active
+source and byte-identical archival at every lifecycle commit. Only journal/usage metadata may change;
+the legacy writer and learning-commit dependency are absent. Retained callers without that binding
+keep the old source/learning/archive ordering; current review/evidence still belongs to the caller.
+Both routes parse steps from the plan blob at the claimed source commit, not the later archived
+checklist. Asset links such as `- [Intent](assets/intent.md)` are not steps.
 
 VS Code's existing direct/host/epic/factory routes and configured effort/context remain; new native
 VS Code coordination is deferred because 1.141 creation/inspection cannot prove exact worker settings.
 Required shared launchers remain installed. Live app/isolated acceptance and VS Code preservation
 are human gates, not results inferred from static tests.
 
-For app Docker/Sandbox finalization only, coordinator compaction/source edits precede final evidence
+For app Podman/Sandbox finalization only, coordinator compaction/source edits precede final evidence
 and the sole CR at the clean completed source. `Write-DirectReviewReport -ResultOnly` returns its
 validated live object without a report write. The original result and exact source/ordered scope gate
 one lifecycle-only target; `APP_CI_LIFECYCLE_ONLY=true` prevents duplicate review/compaction/source edits.
-Learning immediately parents that source, then archive is separate. Result acceptance supplies the
+New app lifecycle archives that source directly, with journal/usage metadata and no old feedback
+commands. Result acceptance supplies the
 original `ActiveReviewResult` and `RequestedScope` to the existing checker, which refuses missing,
-non-clean, stale or wrong-scope authority and a changed learning source. The caller still inspects
+non-clean, stale or wrong-scope authority and changed reviewed source. The caller still inspects
 actual source preservation, current bytes and lifecycle/usage scope. Lost live authority stops without
 reconstruction or automatic unchanged-scope rerun. Native and retained non-app review ownership stays.
 
@@ -61,6 +144,275 @@ not passed. The deferral does not establish runtime support or relax future roll
 
 ## Dubious decisions
 
+The opt-in local intent gate trusts the owner's declared next proof and decision-conflict labels.
+It checks actual source/scope activity and proof-bound obligation reduction, but does not infer semantic relevance
+from arbitrary commands or contain a trusted callback. A dishonest label or bypass can evade it.
+This keeps the first runner proof small; revisit only with observed missed detours, not a generic
+classifier or host-wide enforcement claim.
+
+The journal trusts the single coordinator's short metadata summaries and observed host/image
+identity. File exclusivity is append serialization, not a multi-process ownership/security service;
+it cannot prevent a trusted caller impersonating the same writer ID. Existing physical plan-file
+guards precede append opens; no new native interop or transactional remote log is introduced.
+Journal records remain advisory and never restore a live review verdict.
+
+## Opt-in local intent checkpoints
+
+`CiCoordination.psm1` also owns the in-memory `New-CiIntentGate` / `Invoke-CiControlledBatch` pair.
+It reuses the revision set, dependency readiness, Git criteria baseline and confined plan reads;
+no new scheduler, policy store or journal writer. Bind the original protected agreement, assignment,
+next demonstration, assigned start and accepted predecessors separately. Recreate context at handoff
+or compaction from the current revision set, never from a summary claiming acceptance.
+The first constructor requires a clean exact assignment. Recovery uses the same owner's journal,
+not a new gate that clears an intervention.
+
+`Invoke-CiIntentRunner.ps1 -OptIn` is the actual single-slice local command entrypoint; it owns the gate
+and command batching, rather than asking workers to label their own detours. Inspect at start and
+before the next batch after the first observed commit or ten scheduled command completions, whichever
+comes first, plus before an owner-declared direction change. Opaque command internals are not counted.
+The owner supplies commands and one optional bounded corrective command. Criteria are checked before
+each command. After redirect, inspect the correction's actual effect before the pending batch.
+
+Every declared `DirectionChange`, including a first/corrective command, requires the trusted owner's
+fresh read-only `-AssessDirection(proposal, context, allowedWritePath)` callback. It sees the actual
+command and loaded protected agreement/assignment/source/scope. Return one complete hashtable:
+`Proof`, `WritePath`, `ReopensDecision`, boolean `MaterialChange`. Explicit empty arrays mean no
+writes or reopened decisions. Feed that disposition to the existing gate; never substitute the
+original proof/full scope for an unassessed proposal. Missing/multiple/incomplete assessments withhold
+with `insufficient-evidence`, exit `42`. Prior measured progress or the bounded correction does not
+authorize another direction; reassess before release. An aligned direction continues without input.
+
+Source hashes and commits record activity only. The runner-owned proof observer returns stable
+`Remaining` obligation IDs alongside its status, concrete blocker and evidence reference. A strict
+subset of the best known failed set is progress even while the overall check still fails; an initial
+failure establishes a baseline, not progress. A new passing proof advances it. Unknown/missing
+observations and changes to blocker prose, references or arbitrary test totals do not. Preserve the
+best known set so regressions/repeated claims cannot recycle progress. Two non-progress observations
+redirect once; continued churn after the one corrective command pauses only that gate. An independent
+slice can still execute. Waiting checks are not terminated. Semantic decisions remain explicit and
+owner-only; no natural-language verdict is inferred, and no model call is made.
+
+Commands submitted to this entrypoint are **runner-controlled**. App conversations, arbitrary tool
+calls and opaque command internals are **observation-only**; no hook is installed and no real-host
+qualification is implied. Material changes need operator authority; moved source is insufficient
+evidence. Persistence is separately opted into with the existing owner journal handle.
+
+### Journal-bound local recovery
+
+The owner may pass `-Journal <handle>` to the runner for a distinct slice worktree. The same
+single writer appends bounded `checkpoint` metadata alongside ordinary run events. Each record
+binds assigned start, exact accepted predecessor results, integration revision, proof, gate
+observation/decision and command cursor. The command recipe is a digest, never executable text,
+arguments, output or a transcript. Criteria/assignment remain in their original plan and journal
+header; planned completion is not acceptance.
+
+On fresh context/process, recollect runtime/native identity and use `Resume-CiCoordinationJournal`.
+The runner rereads actual acceptance, protected criteria and the last slice checkpoint before an
+action. `Restore-CiJournalAcceptance` rebuilds accepted results from records rather than retaining
+an in-memory claim. Only commits to this journal may advance integration during an interrupted
+local recipe; other integration changes, changed recipes/proofs/accepted results or moved worker
+HEAD or retained contents require reconciliation. Preserve dirty worker files. Commit journal-only progress in the
+owner checkout between visits; the owner remains clean for acceptance checks.
+
+Checkpoints before/after each command distinguish a completed cursor from an uncertain effect.
+Interruption after `started` but before `completed` returns insufficient evidence (`42`) without
+repeating the command, even when it may have run. This is not transactional exactly-once execution.
+The completed cursor binds the post-command worker source fingerprint separately from the
+pre-command proof observation. Reuse `Get-CiIntentObservation` without a proof callback to capture
+that acknowledgement; do not overwrite the proof baseline with it. Compare a fresh fingerprint
+before any resumed action **or an already-completed recipe's exit zero**, even when HEAD is
+unchanged. Missing acknowledgement fingerprints are not inferred from older checkpoints.
+No worker commit or additional state store is required.
+Completed commands stay skipped; a pending redirect retains its single correction allowance and
+its later measured effect, and a pause stays paused. Independent slices remain eligible.
+Healthy and unknown observations remain distinct; history is not current test/review authority.
+Stable event IDs deduplicate byte-equivalent redelivery; conflicting payloads and unknown/sensitive
+fields are refused, not stripped or inferred. Replaying a retained pause without changed source,
+proof, gate/cursor or assessment facts appends nothing; repeat-only pause wording/activity does not
+become a new event under a new sequence ID. Changed observations remain recordable while paused.
+
+Replay `tests\skalary\fixtures\Invoke-IntentRecoveryDemo.ps1 -Scenario Redirect|Pause|Uncertain`
+with one literal scenario per invocation. Disposable worktrees contain an actually integrated
+predecessor and an open dependent step. Separate PowerShell processes reconstruct only from the
+same journal and Git sources. `Redirect` interrupts after withholding the next action, then resumes
+the bounded correction and observes its narrowed failing proof before release. `Pause` retains
+the stop and an earlier unknown observation; `Uncertain` preserves an unacknowledged effect without
+repeating it. These are local runner proofs, not App/Podman live or overlapping-worker qualification.
+The paired `Retained` and `ChangedBytes` scenarios run one command leaving `app.ps1` dirty, then
+reopen the actual journal in a fresh process with the same worker HEAD. Unchanged contents return
+zero without another command; restoring the original contents returns `42`, preserves that drift,
+and does not claim the completed cursor's effects are still present.
+Focused `test:IntentMonitor.ContextRecovery`, `test:IntentMonitor.JournalReplay` and
+`test:IntentMonitor.UncertainRecovery` cases live in `tests/skalary/IntentMonitorRecovery.Tests.ps1`;
+select one at a time to keep process/Git recovery within the focused deadline.
+
+Focused cases in `tests/skalary/IntentMonitor.Tests.ps1` are selected individually with
+`scripts/skalary/Run-UnitTests.ps1 -TestPath tests/skalary/IntentMonitor.Tests.ps1
+-TestName '*test:IntentMonitor.ProgressDecision*'` or `'*test:IntentMonitor.ContextRecovery*'`.
+Separate bounded cases cover actual runner correction/cadence, churn, stalls and waiting.
+Replay without Pester using `tests\skalary\fixtures\Invoke-IntentMonitorDemo.ps1 -Scenario Churn`,
+`-Scenario Correction` or `-Scenario DirectionChange`. Each runs the actual entrypoint in a disposable
+Git worktree while step 1.1 remains open. Ten bookkeeping commands with the same failing proof cause
+`finish-runnable-proof` to be withheld. One bookkeeping-only correction still does not narrow the
+proof: pause that slice while an independent command runs. In the first-commit replay, the owner
+correction makes the local app runnable while its answer remains wrong; that measured reduction
+releases `finish-runnable-proof`, which produces the observed answer `42`. No worker supplies a
+different proof label or `ReopensDecision` to cause those interventions.
+The paired `-Scenario DirectionProposal -DirectionAssessment reopened|aligned` replay runs the same
+`prepare-proof` first, then the same benign proposed command. Despite measured narrowing, a reopened
+decision withholds it while the aligned assessment releases it. `missing`/`ambiguous` withhold, and
+`-Scenario DirectionFirst -DirectionAssessment missing` withholds the first flagged command.
+The existing direction-change replay with `-DirectionAssessment reopened` verifies that even a
+measurably useful bounded correction cannot release the still-conflicting proposal.
+The exact three bounded historical paraphrases and source/hash-prefix references live in
+[`intent-monitor-prefixes.json`](../../../tests/skalary/fixtures/intent-monitor-prefixes.json).
+They contain no later correction: taskbar turns 399-401, proxy turns 131-134 and legitimate
+duplicate-start correction turn 142. Their direction labels are explicit replay assessments,
+not claims of automatic natural-language judgment or live prevention on those historical runs.
+
+## Whole-container CI
+
+`launch.ps1` dispatches `ci-plan` before legacy configuration, credential lookup, remote Git setup
+or offline rebundling. `launch-ci-container.ps1` uses an explicitly qualified exact image, one
+container and one CLI parent session across phases, internal native worktrees, checks and final CR.
+Source crosses as read-only Git bundles advertising only each admitted integration branch at its
+original base and necessary ancestry; unrelated branches/tags/stash/remote refs are excluded.
+Recovery adds only this run's `skalary-ci-<run-id>-*` branches and `refs/skalary/ci/<run-id>/` refs.
+Native plugin-source materialization remains separate. No host checkout, home/cache or engine socket is mounted.
+Podman inspect reports a bare image ID for both images and retained containers; the launcher
+compares it with the 64 hex digits of the journal's `sha256:` identity. `DockerImageId` is the
+existing wire field, not an engine choice. Retain the same Podman connection throughout the run.
+The retained bootstrap launchers are unchanged and remain available through cutover.
+
+Admission carries the original revision set, run/writer, ordered scope, qualified runtime identity,
+and original `native-source.json` root baked into the image. `Get-CiRuntimeIdentity` accepts that
+explicit path mapping only at `/opt/skalary` in container mode; publisher/revision/companions and
+read-only payload/actual executable hashes remain checked. The npm CLI link resolves to its actual
+executable for identity. Resume restarts the same retained image/container/session, not another
+phase process, newly built image or host route.
+
+An operator-qualified effective grant binds the credential hash and exact identity to observed
+Copilot access and denied Git/publisher/deploy reach. Unknown grants stop; names or successful
+login are insufficient. Its separate explicit `Tools` grant enables in-container CLI tools,
+not publication or destructive-action approval. The environment injects only `COPILOT_GITHUB_TOKEN`,
+without `GH_TOKEN`, ADO auth or legacy authenticated Git. Bundled origins are removed. The image's
+credential-free home and native task capability require live qualification at 8.1a. Siblings and
+tests share trust; prompts/worktrees do not isolate them from the allowed credential.
+
+REQ-13 adds only the host's explicit `ContainerPilotGrant` for QZ issue 3 / `d1ead9`.
+It contains the complete original declaration snapshot, repository/issue and token hash.
+Admission matches all declaration bytes (including bases, criteria, run, scope, native/CLI/image)
+and the single checkout's canonical QZ origin before any Podman operation. No grant means the
+unchanged Copilot-only refusal. Pilot capabilities truthfully set `Publisher`/`GitCredentials`
+true, `Deploy = 'unqualified'`, `RepositoryScope = 'all-operator-owned-repositories'` and
+`RepositoryWrite = @('code', 'pull-requests', 'workflows')`. Direct status/deployment reach remains
+unknown; workflow writes can have downstream effects. The capability declaration travels in the
+run input, and retained labels bind both capabilities and pilot grant on resume.
+Pilot creation uses the stable `skalary-ci-qz-<run-id>` name on the admitted Podman connection.
+Podman's atomic create/name reservation, without replacement or deletion, refuses a duplicate
+fresh start with `42` and preserves the original mount, attempt and work. Only explicit resume
+of that name may pass the existing stopped-container/blocker checks. Ordinary random names stay
+unchanged. `RepositoryWrite` must contain exactly the three ordered string elements, not a joined
+permission string hidden in one array element.
+The existing host-held token/env-file handoff is unchanged: no broker, ambient lookup, extra
+credential or global default. This is trusted local execution, not token attenuation.
+Parent/workers/tests are forbidden remote writes; only the separately gated host publisher/reporter
+may publish. Synthetic production-path fixtures are not live QZ qualification.
+
+Installed `CiContainer.psm1` reuses the revision-set/journal helpers. The parent integrates declared
+ready slices serially, records current evidence, leaves human gates unchecked and uses at most two
+implementation delegates plus one terminal review, including retries. Source-changing compaction
+and evidence precede the sole result-only CR. The original live object binds every reviewed repo
+head; an advisory scope digest/review journal event does not restore its authority. New whole-container
+admission sets `JournalFinalization = true` and `Open-CiContainerRun -JournalFinalization`; that mode
+is bound in the run's event, live binding and returned result. Commit the review journal, then
+archive separately, without old feedback commands or the legacy learning writer. Explicit legacy
+admission still exercises the former ordering until planned retirement.
+
+Completion transport goes out of Git at `/tmp/ci-result.json` only after live review, clean heads,
+current evidence and allowed lifecycle checks. The blocking host invocation verifies original
+attempt/run/identity/base/scope, exact returned source/results, unchanged human/checklist authority,
+declared writes and source-preserving journal/archive commits. It disables global Git filters/hooks during returned
+checkout and executes no consumer tests/review. Post-review foreign changes, source writes, changed
+plan assets, dirty returns and missing/stale live review are refused. The JSON is transport from
+this observed invocation, not a reusable review receipt.
+
+After successful lifecycle validation the parent reopens the archived journal, commits its
+terminal-success refs as metadata, then validates the final clean result without another CR.
+The shell records stopped/interrupted refs and retains a separate exact usage file per invocation.
+Lifecycle verification reads source/final blob identities in bulk and one tree per intermediate
+commit, reusing the final tree within that check. Every protected asset must occur exactly once at
+its active or archived path with its original blob identity at every stage; later restoration does
+not excuse an earlier change. Only journal/usage metadata retain their existing exemptions.
+Clean branch/HEAD/dirty state comes from one porcelain-v2 Git snapshot. Missing or stale review
+metadata and missing terminal-success authority are refused before expensive completion checks;
+every successful return still passes current criteria, evidence, source and lifecycle validation.
+
+Nonzero stops preserve container filesystem, bundles, journal, transcript and exact usage.
+`42` means operator action, `43` offline rebundle, `143` interruption; other failures stay nonzero.
+Before returning, the launcher copies committed progress, bounded journal/blocker refs and available
+usage to a host recovery directory. Native validation binds the packet to run/attempt/identity/bases
+and exact bundle/usage hashes; `Accepted=false` explicitly separates recovery from approval.
+Dirty product work and transcripts remain in the retained container. Export failure returns `70`
+with the original exit; missing journal/blocker is reported and cannot admit a response.
+
+Resume requires the same retained container plus `ResumeDecision`: exact blocker event, bounded reason
+and optional explicit human-only host approval SHA/package feed. The launcher binds the response to the
+current stopped packet digest and attempt before copying it; native preparation verifies exact heads
+before applying it. A linear host commit chain may advance only existing human checklist marks in
+`plan.md`, never AI progress, source or criteria. Inbound `resume.json`/`approval.bundle` live under
+`/tmp/ci-control/`, created by the existing nonroot entrypoint user before the first pause.
+Its nonsticky, user-owned directory permits unlinking Podman's root-owned copied files without
+`sudo` or wider grants. Native receipt consumes both files after applying the decision; no fresh
+response means no replay. Inbound controls never enter recovery exports.
+Native relay preserves completed AI marks and commits
+only human/journal metadata, then restores actual accepted slices through ordinary journal reconciliation.
+Original bases stay immutable; explicit approval authority is carried on every later resume and final
+acceptance. Arbitrary new heads or criteria changes stay stopped for normal reconfirmation.
+Supplied feeds are copied out of tree without host restore or image replacement. Missing retained
+container is explicit `42`, not a fresh run or success; committed recovery cannot restore dirty files,
+CLI session or live review authority.
+No automatic staging/push, image rebuild, host consumer restore or unqualified retry occurs.
+Lost terminal authority stops without journal reconstruction or automatic review repetition.
+Focused `CiContainer.SingleRunReview` and split `CiContainer.Transport*` fixtures are development
+evidence. The lifecycle fixture seeds learning and the archive move as real Git commits, maps its
+already-admitted journal after that move, and invokes every production acceptance/refusal check;
+writer-specific admission stays in its own tests. Protected filenames with spaces are included.
+They are not Podman qualification. Transport fixtures invoke the real native launcher using disposable
+Git roots and a scoped fake Podman command; no consumer command or live Podman runs on the host.
+
+## Automatic terminal feedback
+
+The CI native terminal-feedback guide binds consumer opt-in, one authorized read-only destination,
+confined owner plan/journal refs and terminal ownership in the portable journal before execution.
+`TerminalFeedback.psm1` emits a stable run/source-revision key and immutable terminal artifact refs,
+records pending/attempt/admission metadata, and reconciles uncertain session delivery without resending.
+Native app prepare/begin/observe calls use the actual session tools; an existing host session/trigger
+command can bind callbacks. Neither path invents a daemon or calls the manual feedback commands.
+
+The integration owner sends only after accepted finalization/terminal failure; workers never analyze.
+The container host uses the launcher's verified `FeedbackTerminal` and exact returned root/revision
+mapping after successful acceptance. A verified nonzero failure exposes only its failure refs and
+recovery snapshot, still `Accepted = false`; inspect those bundles in a distinct host checkout without
+executing consumer tests. Pauses, rebundle and interruption produce no terminal handoff.
+Missing access/journal/receiver remains pending/unavailable, with the delivery verdict unchanged.
+`FeedbackTerminal.CallerStage` marks emitted implementation facts; they are not notification authority.
+Factory-owned implementation success and failure are suppressed by the helper's default
+`implementation` stage. Only the pre-merge owner calls `-CallerStage factory` after observing readiness
+or terminal failure, including an implementation failure. Provider start/tick wiring remains separate.
+
+New app archival reuses `Assert-CiArchivedPlanSource`, the container's bulk source/asset integrity
+checker, with the exact reviewed source. No legacy learning file is read or permitted to change.
+Fixtures preserve historical legacy coverage and exercise both journal-only finalization routes.
+They do not qualify live app, Podman, QZ or paid analysis.
+
+### Dubious decisions
+
+Effective capability qualification is a trusted operator observation, not a general credential
+scanner. The host trusts the mutually trusted container parent's live result transport; a sibling
+could forge it. Binding identity/source/scope and refusing stale transport protects accidental drift,
+not malicious same-container actors. This avoids a signing service or separate security principal.
+
 Isolated app lifecycle workers trust the coordinator's live clean-review admission; they do not
 receive an independent review object. This trusted single-operator tradeoff avoids cross-process
 review payload machinery. Exact source, immediate learning ancestry and current scope/evidence still
@@ -68,9 +420,10 @@ gate acceptance. Interrupted/lost authority blocks instead of inventing a reusab
 
 ## Retained non-app execution
 
-`/ci` selects one runtime and a one-phase or whole-plan extent. The autopilot skill accepts that
-choice without a second menu, validates or creates host-local configuration, and invokes the existing
-blocking launcher.
+Retained low-level callers select a runtime and bounded target explicitly; ordinary `/ci` no longer
+offers those host/Sandbox/extent choices. The autopilot skill routes in-context ownership to the app,
+requires qualified whole-container admission and preserves explicitly admitted bootstrap/epic/
+factory calls without changing host-local configuration or claiming live qualification.
 
 The launcher retains host, container, and Windows Sandbox modes; auth, branch, offline rebundling,
 explicit staging/push, destructive-action approval, custom-host validation, and isolation remain.

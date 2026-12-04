@@ -1,7 +1,7 @@
 {
   "name": "self-improvement",
-  "version": "1.0.85",
-  "description": "Stateless post-plan feedback and bounded local self-improvement from the recent-learning handoff.",
+  "version": "1.0.91",
+  "description": "Read-only recent consumer run advice, stateless post-plan feedback and bounded local self-improvement.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [

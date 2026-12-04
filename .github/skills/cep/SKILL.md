@@ -8,20 +8,23 @@ context: fork
 
 # Create Epic Plan
 
+Bind `<cep-root>` to this loaded skill's native base. Own helpers are `<cep-root>/scripts`;
+shared assets live in its native sibling `../cip/assets`. Missing assets stop, never use consumer copies.
+
 Keep the epic an index of independently executable sibling plans. Discover prior work only through a
 filtered index or explicit IDs; load at most three selected current Markdown artifacts through
-`.github/skills/cep/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Preserve confinement, secret
+`<cep-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Preserve confinement, secret
 screening, untrusted framing, accepted-only provenance, and current-intent/contract precedence.
 
 Before drafting, follow the shared planning protocol installed at
-`.github/skills/cep/assets/decision-protocol.md`. It defines host-equivalent complex choices and the
+`<cep-root>/../cip/assets/decision-protocol.md`. It defines host-equivalent complex choices and the
 absolute/fuzzy language confirmation gate. Do not draft an unconfirmed absolute or an unobservable fuzzy
 requirement. Catch consequential interpretation ambiguity before decomposition. Capture epic intent in
 the existing `epic.md` Goal and Decomposition notes, and reconcile relevant plan/epic history through the
 bounded filtered index and reader. A child `/cip` carries only relevant inherited wording and provenance.
 
 After intent confirmation, decompose directly with zero delegated calls. Resolve aliases through
-[`model-aliases.psd1`](./assets/model-aliases.psd1) before passing a host model. If a concrete unresolved
+[`model-aliases.psd1`](../cip/assets/model-aliases.psd1) before passing a host model. If a concrete unresolved
 choice spans design and acceptance criteria, use one combined `primary-model-mid`/high design-and-requirements
 call; `secondary-model-mid` is its replacement. Use `primary-model-high`/high only for cross-subsystem work still
 unresolved after evidence-backed standard work, and one `secondary-model-high`/high pass only for a named

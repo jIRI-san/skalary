@@ -86,15 +86,15 @@ review are required, not an old Markdown report. With publication permission abs
 After explicit permission, the coordinator may create one PR on the agreed base, never a phase PR.
 Resume again: archived plan, integrated results and existing exact-run PR are not repeated.
 
-## Docker gate (6.2)
+## Podman gate (6.2)
 
 Use an independently confirmed copy of the fixture and an owned transport worktree at `H0`. Approve
-Docker, the existing auth/toolchain configuration, and publication of only the named source/work
+Podman, the existing auth/toolchain configuration, and publication of only the named source/work
 refs. Configure the existing offline feed and rebundle cap where the fixture exercises packages.
 The app invokes the installed launcher; the operator does not manually run CLI phases.
 
 Inspect each uniquely named container and actual CLI flags: Sol/high/default, original ancestry,
-current expected worker HEAD, `app-phase -Phase N` or `app-finalization`. Docker isolation is real;
+current expected worker HEAD, `app-phase -Phase N` or `app-finalization`. Podman isolation is real;
 the app process sandbox or cloud sandbox does not substitute. Repeat the native human/partial/resume
 sequence with fresh bounded invocations and no legacy PR-close loop.
 
@@ -109,7 +109,7 @@ transport worktree before importing usage; commit the exact ledger, then verify 
 and fast-forward integration. Reimport the same execution: its count/credits do not increase.
 Finalization usage follows the archived plan, never recreating an active plan folder.
 
-For app Docker/Sandbox finalization, the coordinator completes any authorized source-changing
+For app Podman/Sandbox finalization, the coordinator completes any authorized source-changing
 compaction and final evidence before its sole source-bound CR. The existing review producer's
 `-ResultOnly` returns the actual live result without a report write. Admit one lifecycle-only worker
 at that exact clean reviewed commit; no second review/compaction/source/report edits. Learning must be
@@ -136,7 +136,7 @@ and real Sol/high/default CLI invocations at their exact heads; no native attach
 sentinel/exit marker alone is not acceptance. Inspect current commits/evidence and controlled Git
 transport before advancing integration.
 
-Exercise bounded offline rebundle and usage idempotence as in Docker. Verify output survives
+Exercise bounded offline rebundle and usage idempotence as in Podman. Verify output survives
 teardown: transcripts, exact sidecars, `worker-result.bundle`, and, for a controlled dirty failure,
 the tracked recovery patch plus ordinary non-ignored untracked files. Verify the bundle before
 import; dirty recovery is inspection-only, not automatically published or accepted. Missing/corrupt
