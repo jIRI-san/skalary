@@ -52,6 +52,7 @@ if ($baseline.BaselineCommit -cne $set.CriteriaCommit -or $baseline.Marker -cne 
     Write-Error 'Whole-container admission changed criteria or native identity.' -ErrorAction Continue
     exit 42
 }
+$hostAutoCrlf = @{}
 foreach ($repo in $set.Repositories) {
     $expectedHost = if ($repo.Id -ceq $set.Owner -and $approvalCommit) { $approvalCommit } else { $repo.Base }
     if ($repo.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
@@ -61,6 +62,13 @@ foreach ($repo in $set.Repositories) {
         Write-Error 'Whole-container dispatch/resume requires exact clean declared bases and branches.' -ErrorAction Continue
         exit 42
     }
+    # Keep only Git's built-in text normalization for this existing checkout. The
+    # returned bundle is inspected without host system/global config or filters.
+    $autoCrlf = & git -C $repo.Root config --type=bool-or-str --default=false --get core.autocrlf
+    if ($LASTEXITCODE -ne 0 -or $autoCrlf -notin @('true', 'false', 'input')) {
+        throw "Cannot determine host checkout line-ending policy for '$($repo.Id)'."
+    }
+    $hostAutoCrlf[$repo.Id] = $autoCrlf.ToLowerInvariant()
 }
 
 function Invoke-CiPodman([string[]]$Argument) {
@@ -240,7 +248,7 @@ try {
         $roots[$repo.Id] = $root
     }
     $accepted = Test-CiContainerResult -Declaration $Declaration -Result $result -AttemptId $attempt `
-        -ReturnedRoot $roots -ExitCode $exitCode -HostApprovalCommit $approvalCommit
+        -ReturnedRoot $roots -ExitCode $exitCode -HostApprovalCommit $approvalCommit -HostAutoCrlf $hostAutoCrlf
     $accepted | Add-Member -NotePropertyName ReturnedRoot -NotePropertyValue $roots
     $accepted | Add-Member -NotePropertyName FeedbackTerminal -NotePropertyValue ([pscustomobject]@{
         Terminal = 'complete'; CallerStage = 'implementation'; RunId = $Declaration.RunId; Sources = $result.Sources

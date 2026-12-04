@@ -89,7 +89,9 @@ flowchart TD
         Set-Content (Join-Path $assets 'risks.md') "# Risks`n`n| ID | Risk | Likelihood | Impact | Mitigation | Steps |`n|---|---|---|---|---|---|`n| RISK-1 | Drift | Low | Low | Check source | 1.1, 2.1 |"
         Set-Content (Join-Path $assets 'decisions.md') "# Decisions`n`n- No publication."
         Set-Content (Join-Path $assets 'extra notes.md') 'Protected asset with a space in its path.'
-        Set-Content (Join-Path $hostRoot '.gitattributes') '* text=auto eol=lf'
+        Set-Content (Join-Path $hostRoot '.gitattributes') @('* text=auto eol=lf','host-lines.txt !text !eol')
+        $hostLines = Join-Path $hostRoot 'host-lines.txt'
+        [IO.File]::WriteAllText($hostLines, "one`ntwo`n")
         Set-Content (Join-Path $hostRoot 'version.txt') 'v1'
         Invoke-FixtureGit $hostRoot @('init', '-q', '--initial-branch=main') | Out-Null
         Invoke-FixtureGit $hostRoot @('config', 'user.name', 'Fixture') | Out-Null
@@ -184,6 +186,23 @@ None.
         $roots = @{ owner = $workerRoot }
         (Test-CiContainerResult $declaration -Result $result -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0).Accepted |
             Should -BeTrue
+        if ($JournalFinalization) {
+            # Simulate disabling a system-wide autocrlf=true on return. The index
+            # contains LF; CRLF in this host checkout was clean at admission.
+            Invoke-FixtureGit $hostRoot @('config', 'core.autocrlf', 'false') | Out-Null
+            Remove-Item -LiteralPath $hostLines
+            Invoke-FixtureGit $hostRoot @('-c','core.autocrlf=true','checkout-index','-f','-u','--','host-lines.txt') | Out-Null
+            [IO.File]::SetLastWriteTimeUtc($hostLines, [DateTime]::UtcNow.AddMinutes(-1))
+            $admitted = @{ owner = 'true' }
+            { Test-CiContainerResult $declaration $result attempt-1 $roots 0 } | Should -Throw '*became dirty*'
+            (Test-CiContainerResult $declaration $result attempt-1 $roots 0 -HostAutoCrlf $admitted).Accepted |
+                Should -BeTrue
+            [IO.File]::WriteAllText($hostLines, "real edit`r`ntwo`r`n")
+            { Test-CiContainerResult $declaration $result attempt-1 $roots 0 -HostAutoCrlf $admitted } |
+                Should -Throw '*became dirty*'
+            Remove-Item -LiteralPath $hostLines
+            Invoke-FixtureGit $hostRoot @('checkout-index','-f','-u','--','host-lines.txt') | Out-Null
+        }
         { Test-CiContainerResult $declaration -Result $null -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0 } |
             Should -Throw '*missing*'
         { Test-CiContainerResult $declaration -Result $result -AttemptId attempt-2 -ReturnedRoot $roots -ExitCode 0 } |

@@ -33,7 +33,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.69"
+      "version": "1.3.70"
     },
     {
       "description": "Risk-selected code review with direct advisory Markdown.",
@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.200"
+      "version": "1.0.201"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -111,7 +111,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.46"
+      "version": "0.1.47"
     },
     {
       "description": "Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts.",

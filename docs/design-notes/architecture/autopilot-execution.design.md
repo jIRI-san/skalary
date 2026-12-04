@@ -290,6 +290,10 @@ and any admitted feed. `/work` is the current directory. Do not grant the whole 
 input directories. Worker Git worktrees are outside `/work` and outside temporary storage: a parent
 tool write under `/tmp` did not establish that implementation delegates could work there.
 These are CLI path approvals, not a sandbox against trusted tools.
+On successful return, bundle inspection disables system/global Git configuration. The original
+host checkout's final `git status` retains only its admitted `core.autocrlf` value (`true`,
+`false` or `input`); do not change the checkout, ignore whitespace, or restore external filters.
+Actual edits and untracked files still block acceptance.
 Set `COPILOT_AUTO_UPDATE=false` before native identity measurement and keep it through the CLI,
 export and resume: a newer cached CLI must not replace the admitted version mid-run. Native
 preparation commits journal-only admission on the clean owner base before the first model turn so

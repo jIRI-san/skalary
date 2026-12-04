@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-04T18:24:37.2216472Z",
+  "generatedAt": "2026-12-04T21:46:53.6005953Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -305,7 +305,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch-ci-container.ps1",
-          "sha256": "fd005cb59d9020e5f590894c8e319536612065bc165e17a7fcfc7190d2ae65ad",
+          "sha256": "ae204ff96558718c466e52074253f2770425b1041d36d95f91deb4a97984c55c",
           "src": "scripts/launch-ci-container.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.69"
+      "version": "1.3.70"
     },
     {
       "author": "jIRI-san",
@@ -481,7 +481,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiContainer.psm1",
-          "sha256": "80e99266fe84b16d22814794942ca359e4582bba9fc5a8dfc7f047e4d93e9d21",
+          "sha256": "cf9d6f609d5e8bd29f4f11abb3f60c048d887861bafa56ee3239de88ecad51fd",
           "src": "skills/ci/scripts/CiContainer.psm1"
         },
         {
@@ -563,7 +563,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.200"
+      "version": "1.0.201"
     },
     {
       "author": "jIRI-san",
@@ -902,7 +902,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiContainer.psm1",
-          "sha256": "80e99266fe84b16d22814794942ca359e4582bba9fc5a8dfc7f047e4d93e9d21",
+          "sha256": "cf9d6f609d5e8bd29f4f11abb3f60c048d887861bafa56ee3239de88ecad51fd",
           "src": "skills/ci/scripts/CiContainer.psm1"
         },
         {
@@ -1039,7 +1039,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.46"
+      "version": "0.1.47"
     },
     {
       "author": "jIRI-san",

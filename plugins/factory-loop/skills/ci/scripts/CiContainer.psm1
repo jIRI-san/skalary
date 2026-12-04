@@ -670,7 +670,7 @@ function Test-CiContainerResult {
         [Parameter(Mandatory)][AllowNull()][object]$Result,
         [Parameter(Mandatory)][string]$AttemptId,
         [Parameter(Mandatory)][hashtable]$ReturnedRoot,
-        [Parameter(Mandatory)][int]$ExitCode, [string]$HostApprovalCommit = '')
+        [Parameter(Mandatory)][int]$ExitCode, [string]$HostApprovalCommit = '', [hashtable]$HostAutoCrlf)
     if ($ExitCode -ne 0) {
         return [pscustomobject]@{ Status = switch ($ExitCode) { 42 { 'needs-human' } 43 { 'offline-rebundle' } 143 { 'interrupted' } default { 'failed' } }
             ExitCode = $ExitCode; Accepted = $false }
@@ -702,8 +702,16 @@ function Test-CiContainerResult {
     }
     $repos = foreach ($repo in $set.Repositories) {
         $expectedHost = if ($repo.Id -ceq $set.Owner -and $HostApprovalCommit) { $HostApprovalCommit } else { $repo.Base }
+        $statusArgs = @('status', '--porcelain', '--untracked-files=all')
+        if ($null -ne $HostAutoCrlf) {
+            $policy = $HostAutoCrlf[$repo.Id]
+            if ($policy -isnot [string] -or $policy -cnotin @('true', 'false', 'input')) {
+                throw 'Missing or invalid admitted host checkout line-ending policy.'
+            }
+            $statusArgs = @('-c', "core.autocrlf=$policy") + $statusArgs
+        }
         if ((Read-CiContainerGit $repo.Root @('rev-parse', 'HEAD')) -cne $expectedHost -or
-            (Read-CiContainerGit $repo.Root @('status', '--porcelain', '--untracked-files=all'))) {
+            (Read-CiContainerGit $repo.Root $statusArgs)) {
             throw 'Container host base moved or became dirty.'
         }
         $root = (Resolve-Path -LiteralPath $ReturnedRoot[$repo.Id]).Path
