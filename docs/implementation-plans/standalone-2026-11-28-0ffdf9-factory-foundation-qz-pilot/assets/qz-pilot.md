@@ -269,3 +269,23 @@ the native plan helper; created a Git worker checkout; wrote/read a worker file 
 result directory. An unrelated read-only mount was denied. No real review or completion result
 was fabricated. Separate transport tests covered verified resume, feed delivery and duplicate refusal.
 This proves the exercised permission paths, not live model decisions or delivery.
+
+The operator approved replacement `qz-d1ead9-20261204-02` on that image, preserving owner 01.
+The hosted CLI read the guide and mapped declaration, then stopped on a new path-consent request
+while inspecting the installed CLI package. No implementation slice was accepted. The CLI
+stopped at 42; recovery export then refused a changed runtime identity and the owner exited 70.
+No valid recovery packet exists for 02. Its cache had acquired CLI 1.0.120 while the admitted
+version was 1.0.119; no installed native plugin or system CLI file change was observed. The
+preserved usage sidecar reports 26,894,240,000 nano-AIU and one user request. Keep both owners;
+do not bypass the identity check, restart either container, or treat a usage file as acceptance.
+
+**Offline follow-up, not a third run.** Integration fix `38ab931c` pins the bundled executable
+and plugin versions throughout startup and export (`COPILOT_AUTO_UPDATE=false`), scopes access to
+the root-owned CLI package, and commits the run's initial admission journal before the first
+model turn. The pilot backport `0e28220da7c46f54015aa94c1b9ccbef523323e5` produced image
+`sha256:7137a4d2ec87039e6417ee68c4d1d4dcf8bacd698727228e7ea75ea66445c7d0` and native digest
+`fe3b672ad7f96554fd29fadd5edf3835ea3cb1d4bec800b6fdcd9f6b7da972e4`. The real offline CLI
+read the guide, inspected the pinned package, reopened the actual journal and found the first
+ready slice. A deliberate early stop exported the journal and blocker, without a completion
+result. The unrelated mount remained denied. All 182 native files and 21 toolchain checks passed.
+This image has not done hosted QZ implementation. A replacement needs its own exact-run admission.
