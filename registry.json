@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-03T23:51:19.0792206Z",
+  "generatedAt": "2026-12-04T04:48:29.7567690Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -486,7 +486,7 @@
         },
         {
           "dest": "skills/ci/scripts/CiCoordination.psm1",
-          "sha256": "6d5f2160495492a20cbecac2940053b7163d584aad0b48ea207d88fce23a3a5c",
+          "sha256": "f647bb5afa38ed1bd83ca36c566da5e9797b59d410243733b60cccda4eb5d670",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -563,7 +563,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.192"
+      "version": "1.0.194"
     },
     {
       "author": "jIRI-san",
@@ -897,7 +897,7 @@
         },
         {
           "dest": "skills/factory-loop/assets/operator-guide.md",
-          "sha256": "15274ab5075e483d3fbdda94fcb7f4cb5b4c34748a1086ecf633a0a2d354a9e3",
+          "sha256": "7b5aad7a639a1c933291a9b27d6b4ab1383466c0eb5463c6c48e85801ac9de35",
           "src": "skills/factory-loop/assets/operator-guide.md"
         },
         {
@@ -907,7 +907,7 @@
         },
         {
           "dest": "skills/factory-loop/dependencies/ci/scripts/CiCoordination.psm1",
-          "sha256": "6d5f2160495492a20cbecac2940053b7163d584aad0b48ea207d88fce23a3a5c",
+          "sha256": "f647bb5afa38ed1bd83ca36c566da5e9797b59d410243733b60cccda4eb5d670",
           "src": "skills/ci/scripts/CiCoordination.psm1"
         },
         {
@@ -942,7 +942,7 @@
         },
         {
           "dest": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1",
-          "sha256": "7bbf89a1728931aba172980d052156889ba50b52fd9a082b432681471103ef83",
+          "sha256": "608397c62fd5dc1b08c18da1c1ca6b2aed1e7fbda891ec86a1fae9df1818e13f",
           "src": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1"
         },
         {
@@ -1039,7 +1039,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.42"
+      "version": "0.1.44"
     },
     {
       "author": "jIRI-san",

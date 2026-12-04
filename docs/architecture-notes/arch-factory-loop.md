@@ -31,8 +31,12 @@ applies_to:
   before effects. Current criteria commit/marker must match the original chain, even after reconfirmation;
   independent siblings need not wait for higher dependent layers. The adapter verifies head and target
   immediately before effects. No aggregate final PR, per-worker publication, container live export,
-  terminal feedback from layer checks or inferred whole-plan readiness. Restack/recovery and live
-  provider-specific stack/branch policies require separate proof.
+  terminal feedback from layer checks or inferred whole-plan readiness. Source-preserving repair
+  keeps the same PR/operation/provider identity, invalidates descendants, and checks current parent
+  and head. Unknown reconciliation never opens a replacement PR. Combined readiness needs fresh
+  layer checks, actual combined checks and one active exact-source whole-plan review; the existing
+  terminal owner alone hands off feedback once for the plan. Ref rewriting, multi-range repair,
+  retargeting, native membership and live provider-specific policies are not inferred.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production

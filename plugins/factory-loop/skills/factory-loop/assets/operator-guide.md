@@ -168,8 +168,37 @@ Unprovable disjoint ranges stop without restacking. Current criteria and the inc
 set must match the original chain's criteria commit/marker, even if a newer confirmation keeps the
 same cut. Changed protected cut, unaccepted source or stale target stops.
 Layer-local check readiness is not combined whole-plan readiness.
-Uncertain writes use the retained no-blind-retry rule. Restack/restart after lower feedback and
-provider-specific native membership/policies remain separately qualified, not inferred from this fixture.
+
+For feedback, the host prepares and integrates clean, source-preserving local commits first.
+Call `Update-CiReviewLayerRevision -RevisionSet <set> -LayerId <id> -ExpectedHead <old-head>
+-ExpectedBaseHead <old-base> -Head <new-head> -Verify <current-proof>` bottom-up. This updates only
+the in-memory accepted range after successful verification. On restart, restore the original
+journal acceptance and reapply this check bottom-up against the checkpoint's current exact refs;
+never replace old journal integration records with the repaired range. It supports one accepted
+slice per layer and fast-forward history.
+An upper layer must retain exactly its previous binary incremental patch against the new parent.
+Conflicting/concurrent upper edits are preserved and refused, not resolved automatically.
+The helper does not change Git refs or publish them.
+
+The same publication owner then calls `Invoke-FactoryLoopReviewLayer -ReconcileChangedSource`.
+No new target, prose, cut or provider is admitted. Durable invalidation removes affected green
+checks, including descendants, before reconciliation; restart continues that same request.
+The adapter must observe the original PR at the new actual source/base refs. Absence, conflicting
+identity, missing coverage or unsupported repair stops without a second create. The adapter owns
+any separately authorized remote ref publication and must compare expected refs before effects.
+No live ref-writing adapter, retargeting or native stack membership is bundled.
+
+Layer `checks` additionally returns `data.checks.baseBranch` and `baseSha`, tied to the actual
+target used by that check, not copied from the caller or guessed from current branch state.
+`-Recheck` refreshes a previously green layer. The host calls `Test-FactoryLoopReviewLayers` with
+the same run/writer, `ExpectedHead`, per-layer `Verify`, actual `VerifyCombined`, the original
+layer-to-`Approach` map, `PublicationAuthorized`, and its active whole-plan `ActiveReviewResult`.
+Every declared PR must already exist; this readiness route supports one repository with every
+declared slice covered by the cut. Readiness requires fresh provider checks, actual combined
+behavior and one clean CR whose source is the exact owner HEAD and whose scope is `plan:<id>`.
+Refs are checked after combined verification too. This returns readiness, never an aggregate PR,
+merge or terminal notification; the existing opted-in terminal owner hands off once for the plan.
+Offline proofs do not qualify GitHub/ADO native membership, policies or remote repair writes.
 
 ### Factory-owned terminal feedback
 

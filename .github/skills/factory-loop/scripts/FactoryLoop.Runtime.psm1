@@ -457,7 +457,7 @@ function Invoke-FactoryLoopPreMergeTick {
                 if ($result.status -cne 'not-found') {
                     throw 'PR reconciliation did not establish authoritative absence.'
                 }
-                if ($null -ne $Checkpoint.pendingOperation) {
+                if ($null -ne $Checkpoint.pendingOperation -or $Checkpoint.pullRequestId) {
                     throw 'Prior PR dispatch has no recoverable identity; refusing to retry an uncertain create.'
                 }
                 $Checkpoint.pendingOperation = [ordered]@{
@@ -483,6 +483,11 @@ function Invoke-FactoryLoopPreMergeTick {
                 $pr = @($matches)[0]
             }
             Assert-FactoryLoopPreMergePullRequest $pr $provider $Checkpoint $operationId
+            if ($Checkpoint.pullRequestId -and
+                ($Checkpoint.pullRequestId -cne [string]$pr.id -or
+                $Checkpoint.pullRequestProviderId -cne [string]$result.providerId)) {
+                throw 'Layer reconciliation changed the original PR/provider identity.'
+            }
             if ($ValidateSource) { & $ValidateSource }
             $Checkpoint.pullRequestId = [string]$pr.id
             $Checkpoint.pullRequestProviderId = [string]$result.providerId
@@ -509,6 +514,12 @@ function Invoke-FactoryLoopPreMergeTick {
                 [string](Get-FactoryLoopObjectItem $checks 'name') -cne [string]$provider.requiredCheck) {
                 throw 'Required check provenance is missing or stale for the accepted PR head.'
             }
+            if ($Checkpoint.Contains('layerRequest') -and
+                ([string](Get-FactoryLoopObjectItem $checks 'baseSha') -cne [string]$Checkpoint.layerRequest.baseSha -or
+                [string](Get-FactoryLoopObjectItem $checks 'baseBranch') -cne [string]$Checkpoint.layerRequest.baseBranch)) {
+                throw 'Required layer check provenance is stale for the actual parent/base.'
+            }
+            if ($ValidateSource) { & $ValidateSource }
             $checkStatus = [string](Get-FactoryLoopObjectItem $checks 'status')
             $Checkpoint.observedCheck = [ordered]@{
                 name = [string]$provider.requiredCheck
@@ -549,6 +560,8 @@ function Invoke-FactoryLoopReviewLayer {
         [Parameter(Mandatory)][string]$Head,
         [Parameter(Mandatory)][scriptblock]$Verify,
         [Parameter(Mandatory)][string]$Approach,
+        [switch]$ReconcileChangedSource,
+        [switch]$Recheck,
         [switch]$PublicationAuthorized
     )
     if (-not $PublicationAuthorized -or $env:AUTOPILOT_CONTAINER -eq 'true' -or
@@ -607,7 +620,48 @@ function Invoke-FactoryLoopReviewLayer {
         }
         elseif ((ConvertTo-Json $state.layerRequest -Depth 20 -Compress) -cne
             (ConvertTo-Json $request -Depth 20 -Compress)) {
-            throw 'Accepted layer request changed; recovery/restack requires explicit reconciliation.'
+            if (-not $ReconcileChangedSource -or -not $state.pullRequestId -or $state.pendingOperation -or
+                $state.status -ceq 'blocked') {
+                throw 'Accepted layer request changed; recovery/restack requires explicit reconciliation.'
+            }
+            foreach ($key in @('planId', 'criteriaBaselineCommit', 'criteriaMarker', 'layerId', 'branch',
+                'baseBranch', 'parentLayer', 'proof', 'wholePlanReview', 'title', 'body')) {
+                if ((ConvertTo-Json $state.layerRequest[$key] -Compress) -cne
+                    (ConvertTo-Json $request[$key] -Compress)) {
+                    throw 'Layer repair cannot retarget or change its original publication agreement.'
+                }
+            }
+            foreach ($pair in @(@($state.expectedSourceSha, $Head), @($state.layerRequest.baseSha, $request.baseSha))) {
+                $null = & git -C $root merge-base --is-ancestor $pair[0] $pair[1]
+                if ($LASTEXITCODE -ne 0) { throw 'Layer repair is not source-preserving; explicit reconciliation required.' }
+            }
+            $state.expectedSourceSha = $Head
+            $state.layerRequest = $request
+            $state.stage = 'create-pr'; $state.status = 'active'; $state.outcome = 'rechecking'
+            $state.reason = $null
+            [void]$state.Remove('observedCheck')
+            # Descendant green cannot survive a changed lower source, even before its next visit.
+            $affected = @($LayerId)
+            do {
+                $count = $affected.Count
+                $affected = @($affected + @($cut.Layers | Where-Object Parent -CIn $affected |
+                    ForEach-Object Id) | Select-Object -Unique)
+            } while ($count -ne $affected.Count)
+            foreach ($id in $affected) {
+                $dependent = Get-FactoryLoopObjectItem $checkpoint.reviewLayers $id
+                if ($null -ne $dependent) {
+                    if ($dependent.status -cne 'blocked') {
+                        $dependent.stage = 'create-pr'; $dependent.status = 'active'; $dependent.outcome = 'rechecking'
+                    }
+                    [void]$dependent.Remove('observedCheck')
+                }
+            }
+            Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
+        }
+        if ($Recheck -and $state.status -ceq 'completed') {
+            $state.status = 'active'; $state.stage = 'awaiting-checks'; $state.outcome = 'rechecking'
+            [void]$state.Remove('observedCheck')
+            Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
         }
         $validate = {
             # The exact clean integration commit retains this call's checked criteria and proof.
@@ -634,6 +688,66 @@ function Invoke-FactoryLoopReviewLayer {
             LayerId = $LayerId; Head = $Head; BaseBranch = $request.baseBranch; BaseHead = $request.baseSha
             PullRequestId = $state.pullRequestId; Outcome = $state.outcome; Reason = $state.reason
             WholePlanReady = $false; RequiresWholePlanReview = $request.wholePlanReview
+        }
+    }
+    finally { $lock.Dispose() }
+}
+
+function Test-FactoryLoopReviewLayers {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][string]$RunId,
+        [Parameter(Mandatory)][string]$WriterId,
+        [Parameter(Mandatory)][hashtable]$ExpectedHead,
+        [Parameter(Mandatory)][scriptblock]$Verify,
+        [Parameter(Mandatory)][scriptblock]$VerifyCombined,
+        [Parameter(Mandatory)][hashtable]$Approach,
+        [AllowNull()][object]$ActiveReviewResult,
+        [switch]$PublicationAuthorized
+    )
+    $root = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0].Root
+    $delivery = Get-FactoryLoopDeliveryPlan -RepoRoot $root -PlanReference $RevisionSet.PlanId
+    if ($delivery.Mode -cne 'layers') { throw 'Single-PR delivery has no layer readiness action.' }
+    if ($RevisionSet.Repositories.Count -ne 1 -or
+        @($RevisionSet.Slices.Id | Where-Object { $_ -cnotin @($delivery.Cut.Layers | ForEach-Object Slices) }).Count) {
+        throw 'Layer readiness requires one repository and a cut covering every declared slice.'
+    }
+    $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+    foreach ($layer in $delivery.Cut.Layers) {
+        $state = Get-FactoryLoopObjectItem $checkpoint.reviewLayers $layer.Id
+        if ($null -eq $state -or -not $state.pullRequestId) {
+            throw 'Whole-plan readiness cannot publish a missing layer.'
+        }
+    }
+    $bindings = @()
+    foreach ($layer in $delivery.Cut.Layers) {
+        $head = (@(& git -C $root rev-parse --verify "refs/heads/$($layer.Branch)^{commit}") -join '')
+        if ($LASTEXITCODE -ne 0) { throw 'Whole-plan readiness cannot identify a declared layer.' }
+        $result = Invoke-FactoryLoopReviewLayer -RevisionSet $RevisionSet -RunId $RunId -WriterId $WriterId `
+            -LayerId $layer.Id -Head $head -Verify $Verify -Approach $Approach[$layer.Id] `
+            -Recheck -PublicationAuthorized:$PublicationAuthorized
+        if ($result.Outcome -cne 'ready-for-human-merge') { throw 'Whole-plan readiness requires current checks for every layer.' }
+        $bindings += $result
+    }
+    $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/loop.lock'
+    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        $combined = Test-CiRevisionSet -RevisionSet $RevisionSet -ExpectedHead $ExpectedHead -Verify $VerifyCombined
+        if ($combined.Status -cne 'verified') { throw 'Whole-plan readiness requires actual combined checks.' }
+        $evidence = Invoke-DirectEvidence -RepoRoot $root -Marker review:cr -ActiveReviewResult $ActiveReviewResult `
+            -CurrentSource $ExpectedHead[$RevisionSet.Owner] -RequestedScope @("plan:$($RevisionSet.PlanId)")
+        if (-not $evidence.Success) { throw 'Whole-plan readiness requires one clean exact-source whole-plan review.' }
+        foreach ($binding in $bindings) {
+            foreach ($ref in @(@{ Branch = @($delivery.Cut.Layers | Where-Object Id -CEQ $binding.LayerId)[0].Branch
+                    Head = $binding.Head }, @{ Branch = $binding.BaseBranch; Head = $binding.BaseHead })) {
+                $tip = (@(& git -C $root rev-parse --verify "refs/heads/$($ref.Branch)^{commit}") -join '')
+                if ($LASTEXITCODE -ne 0 -or $tip -cne $ref.Head) { throw 'Layer refs moved during combined readiness checks.' }
+            }
+        }
+        [pscustomobject]@{
+            WholePlanReady = $true; Revisions = $combined.Revisions; PullRequests = @($bindings.PullRequestId)
+            TerminalFeedbackOwner = $WriterId; TerminalFeedbackScope = "plan:$($RevisionSet.PlanId)"
         }
     }
     finally { $lock.Dispose() }
@@ -2137,7 +2251,7 @@ function Start-FactoryLoopRepairInvocation {
 Export-ModuleMember -Function @(
     'Initialize-FactoryLoopChain',
     'Invoke-FactoryLoopTick',
-    'Invoke-FactoryLoopReviewLayer',
+    'Invoke-FactoryLoopReviewLayer', 'Test-FactoryLoopReviewLayers',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'
 )

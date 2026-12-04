@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [string]$DemoRoot,
-    [ValidateSet('All', 'IncrementalDiff', 'IndependentSibling', 'LayerReadiness', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')]
+    [ValidateSet('All', 'IncrementalDiff', 'IndependentSibling', 'LayerReadiness', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap',
+        'Resume', 'ResumeUpper', 'CombinedReadiness', 'CombinedFailure', 'StaleWholeReview', 'MovedReadinessRef',
+        'LowerFeedback', 'ResumeAndRestack', 'RepairConflict', 'ConcurrentRepair', 'StaleBase', 'UncertainRepair')]
     [string]$Scenario = 'All'
 )
 Set-StrictMode -Version Latest
@@ -41,11 +43,14 @@ try {
         )
     }
     $grouped = $Scenario -cin @('MultiSlice', 'ChecklistGap')
+    $readiness = $Scenario -cin @('CombinedReadiness', 'CombinedFailure', 'StaleWholeReview', 'MovedReadinessRef')
+    $repair = $Scenario -cin @('Resume', 'ResumeUpper', 'LowerFeedback', 'ResumeAndRestack', 'RepairConflict', 'ConcurrentRepair', 'StaleBase', 'UncertainRepair')
+    if ($repair) { $cut.Layers = @($cut.Layers | Where-Object { $_.Id -cne 'C' -and ($Scenario -cne 'Resume' -or $_.Id -ceq 'A') }) }
     if ($grouped) {
         $cut.Layers[0].Slices = @('a', 'b')
         $cut.Layers = @($cut.Layers | Where-Object Id -CNE B)
     }
-    if ($Scenario -ceq 'LayerReadiness') { $cut.Layers = @($cut.Layers | Where-Object Id -CEQ A) }
+    if ($Scenario -ceq 'LayerReadiness' -or $readiness) { $cut.Layers = @($cut.Layers | Where-Object Id -CEQ A) }
     $decisions = Join-Path $fixture.Plan 'assets\decisions.md'
     Add-Content $decisions ("`n- DEC-3: Opt in to vertical review layers; only the named host may publish unmerged PRs.`n`n" +
         '```review-layers' + "`n" + (ConvertTo-Json $cut -Depth 12) + "`n" + '```')
@@ -54,7 +59,7 @@ try {
         param($match)
         $match.Value + "`n`n`n`n"
     })
-    if ($Scenario -ceq 'LayerReadiness') {
+    if ($Scenario -cin @('LayerReadiness', 'Resume') -or $readiness) {
         $separated = $separated -replace '(?m)^- \[ \] 1\.[23] [^\r\n]*\r?\n', ''
     }
     Set-Content $planFile $separated -NoNewline
@@ -74,7 +79,7 @@ try {
             WritePath = @(if ($sameFile) { 'implementation.txt' } else { 'B.ps1' }); InterfaceOwner = 'local' }
         @{ Id = 'c'; StepId = '1.3'; Repo = 'local'; Dependencies = @(); WritePath = @('C.ps1'); InterfaceOwner = 'local' }
     )
-    if ($Scenario -ceq 'LayerReadiness') { $sliceDefinitions = @($sliceDefinitions | Where-Object Id -CEQ a) }
+    if ($Scenario -cin @('LayerReadiness', 'Resume') -or $readiness) { $sliceDefinitions = @($sliceDefinitions | Where-Object Id -CEQ a) }
     $set = New-CiRevisionSet -Owner local -PlanReference abc123 `
         -Repository @(@{ Id = 'local'; Root = $root; Branch = 'feature/delivery'; Base = $base }) `
         -Slice $sliceDefinitions -Verification 'test:Demo.Combined'
@@ -100,9 +105,9 @@ try {
     }
     $workspaces = @{}
     $heads = @{}
-    $outcomes = if ($Scenario -cin @('LayerReadiness', 'MovedTarget', 'SameFileGap', 'ReconfirmedCriteria')) { @('A') }
+    $outcomes = if ($Scenario -cin @('LayerReadiness', 'Resume', 'MovedTarget', 'SameFileGap', 'ReconfirmedCriteria') -or $readiness) { @('A') }
         elseif ($Scenario -ceq 'IndependentSibling') { @('C') }
-        elseif ($grouped -or $Scenario -ceq 'IncrementalDiff') { @('A', 'B') } else { @('A', 'C', 'B') }
+        elseif ($grouped -or $repair -or $Scenario -ceq 'IncrementalDiff') { @('A', 'B') } else { @('A', 'C', 'B') }
     foreach ($id in $outcomes) {
         $branchBase = if ($id -ceq 'B') { $heads.A } else { $dispatchBase }
         $continuingLayer = $grouped -and $id -ceq 'B'
@@ -123,13 +128,21 @@ try {
         Invoke-IntentFixtureGit $workspace @('add', '--', $productPath, $planRelative) | Out-Null
         Invoke-IntentFixtureGit $workspace @('commit', '-qm', "Implement vertical outcome $id") | Out-Null
         $integration = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
-        $result = Test-CiSliceResult $set -SliceId $id.ToLowerInvariant() -WorkerRoot $workspace `
-            -ExpectedIntegrationCommit $integration -ExpectedStartCommit $branchBase
+        $result = if ($repair -or $readiness) {
+            [pscustomobject]@{
+                SliceId = $id.ToLowerInvariant(); Repo = 'local'; StartCommit = $branchBase
+                ResultCommit = (Invoke-IntentFixtureGit $workspace @('rev-parse', 'HEAD')); IntegrationCommit = $integration
+            }
+        } else {
+            Test-CiSliceResult $set -SliceId $id.ToLowerInvariant() -WorkerRoot $workspace `
+                -ExpectedIntegrationCommit $integration -ExpectedStartCommit $branchBase
+        }
         $heads[$id] = $result.ResultCommit
         if ($id -ceq 'B' -and -not $continuingLayer) { $upperResult = $result; continue }
         Invoke-IntentFixtureGit $root @('merge', '--no-edit', $result.ResultCommit) | Out-Null
         $integrated = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
-        Add-CiAcceptedSlice $set -Result $result -IntegrationCommit $integrated
+        if ($repair -or $readiness) { $result.IntegrationCommit = $integrated; $set.Accepted += $result }
+        else { Add-CiAcceptedSlice $set -Result $result -IntegrationCommit $integrated }
         if ($continuingLayer) { $heads.A = $result.ResultCommit }
         if ($grouped -and $id -ceq 'A') {
             $ownerPlan = Join-Path $root $planRelative
@@ -143,6 +156,7 @@ try {
             Invoke-IntentFixtureGit $workspace @('merge', '--ff-only', $heads.A) | Out-Null
         }
     }
+    $proofState = @{ Lower = 'A'; Calls = @() }
     $verify = {
         param($Source, $Proof)
         $workspace = $workspaces[$Source.LayerId]
@@ -153,7 +167,9 @@ try {
         if ($sameFile) {
             return (Get-Content (Join-Path $workspace 'implementation.txt') -Raw).Contains('ACCEPTED-A')
         }
-        $expected = if ($Source.LayerId -ceq 'B') { 'A B' } else { $Source.LayerId }
+        $proofState.Calls += @{ Layer = $Source.LayerId; Head = $Source.Head; Base = $Source.BaseHead }
+        $expected = if ($Source.LayerId -ceq 'B') { "$($proofState.Lower) B" }
+            elseif ($Source.LayerId -ceq 'A') { $proofState.Lower } else { $Source.LayerId }
         ($Proof -join ',') -ceq "test:Demo.$($Source.LayerId)" -and
             (& (Join-Path $workspace "$($Source.LayerId).ps1")) -ceq $expected
     }.GetNewClosure()
@@ -163,6 +179,213 @@ try {
         PublicationAuthorized = $true
     }
     $providerPath = Join-Path $root '.factory-loop\provider-fixture.json'
+    if ($repair) {
+        if ($Scenario -ceq 'Resume') {
+            Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"crash-after"}'
+            $lost = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A -WarningAction SilentlyContinue
+            $restart = & $start -RepoRoot $root -ChainId layer-demo -WorkItemId '#7' -PlanReference abc123 `
+                -Branch feature/delivery -SourceSha $base -PublicationOwner host-owner | ConvertFrom-Json
+            Import-Module (Join-Path $repo 'plugins\factory-loop\skills\factory-loop\scripts\FactoryLoop.Runtime.psm1') -Force -DisableNameChecking
+            Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"passed"}'
+            $adopted = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
+            $state = Get-Content $providerPath -Raw | ConvertFrom-Json
+            [pscustomobject]@{
+                Lost = $lost.Outcome; Opens = $state.opens; Adopted = $adopted.PullRequestId
+                OriginalIds = @($state.pullRequests | ForEach-Object id)
+            } | ConvertTo-Json -Depth 10
+            return
+        }
+        Invoke-IntentFixtureGit $root @('merge', '--no-edit', $upperResult.ResultCommit) | Out-Null
+        $upperResult.IntegrationCommit = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+        $set.Accepted += $upperResult
+        # Restore an already-published two-PR checkpoint. Creation/restart has its own public-path case.
+        $checkpointPath = Join-Path $root '.factory-loop\checkpoint.json'
+        $checkpoint = Get-Content $checkpointPath -Raw | ConvertFrom-Json -AsHashtable
+        $provider = @{ opens = 2; pullRequests = @(); calls = @() }
+        foreach ($layer in $cut.Layers) {
+            $parentHead = if ($layer.Parent) { $heads.A } else { $base }
+            $parentBranch = if ($layer.Parent) { 'feature/A' } else { 'main' }
+            $request = [ordered]@{
+                planId = $set.PlanId; criteriaBaselineCommit = $set.CriteriaCommit; criteriaMarker = $set.Marker
+                layerId = $layer.Id; branch = $layer.Branch; sourceSha = $heads[$layer.Id]
+                baseBranch = $parentBranch; baseSha = $parentHead; parentLayer = $layer.Parent
+                proof = @($layer.Proof); wholePlanReview = $cut.WholePlanReview
+                title = "$($set.PlanId)/$($layer.Id): $($layer.Outcome)"
+                body = "$($layer.Outcome)`n`n$($common.Approach)`n`nRelates to #7"
+            }
+            $prId = if ($layer.Id -ceq 'A') { 'PR-1' } else { 'PR-2' }
+            $checkpoint.reviewLayers[$layer.Id] = [ordered]@{
+                chainId = "layer-demo:layer:$($layer.Id)"; branch = $layer.Branch; expectedSourceSha = $heads[$layer.Id]
+                originalRequest = $checkpoint.originalRequest; workItemId = '#7'; planReference = $set.PlanId
+                criteriaBaselineCommit = $set.CriteriaCommit; criteriaMarker = $set.Marker; layerRequest = $request
+                revision = 0; pollCount = 2; stage = 'ready-for-human-merge'; status = 'completed'
+                outcome = 'ready-for-human-merge'; reason = $null; pendingOperation = $null
+                pullRequestId = $prId; pullRequestProviderId = "fixture:$prId"; updatedAtUtc = $null
+                observedCheck = @{ name = 'layer-check'; status = 'passed'; envelope = 'ok' }
+            }
+            $provider.pullRequests += @{
+                id = $prId; status = 'open'; provider = 'fixture'; repositoryId = 'fixture/consumer'
+                branch = $layer.Branch; sourceSha = $heads[$layer.Id]; autoMerge = $false
+                operationId = "layer-demo:layer:$($layer.Id):pull-request:open:1"
+                baseBranch = $parentBranch; baseSha = $parentHead
+                diff = (Invoke-IntentFixtureGit $root @('diff', "$parentHead...$($heads[$layer.Id])"))
+            }
+        }
+        $checkpoint | ConvertTo-Json -Depth 40 | Set-Content $checkpointPath
+        $provider | ConvertTo-Json -Depth 30 | Set-Content $providerPath
+        if ($Scenario -ceq 'ResumeUpper') {
+            [void]$checkpoint.reviewLayers.Remove('B')
+            $checkpoint | ConvertTo-Json -Depth 40 | Set-Content $checkpointPath
+            $provider.pullRequests = @($provider.pullRequests | Where-Object branch -CNE feature/B)
+            $provider.opens = 1
+            $provider | ConvertTo-Json -Depth 30 | Set-Content $providerPath
+            Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"crash-after"}'
+            $lost = Invoke-FactoryLoopReviewLayer @common -LayerId B -Head $heads.B -WarningAction SilentlyContinue
+            Import-Module (Join-Path $repo 'plugins\factory-loop\skills\factory-loop\scripts\FactoryLoop.Runtime.psm1') -Force -DisableNameChecking
+            Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"passed"}'
+            $adopted = Invoke-FactoryLoopReviewLayer @common -LayerId B -Head $heads.B
+            $state = Get-Content $providerPath -Raw | ConvertFrom-Json
+            [pscustomobject]@{
+                Lost = $lost.Outcome; Opens = $state.opens; Adopted = $adopted.PullRequestId
+                OriginalIds = @($state.pullRequests | ForEach-Object id)
+            } | ConvertTo-Json -Depth 10
+            return
+        }
+        $old = @{ A = $heads.A; B = $heads.B }
+        Set-Content (Join-Path $workspaces.A 'A.ps1') "'A2'"
+        Invoke-IntentFixtureGit $workspaces.A @('add', '--', 'A.ps1') | Out-Null
+        Invoke-IntentFixtureGit $workspaces.A @('commit', '-qm', 'Accepted lower-layer feedback') | Out-Null
+        $heads.A = Invoke-IntentFixtureGit $workspaces.A @('rev-parse', 'HEAD')
+        Invoke-IntentFixtureGit $root @('merge', '--no-edit', $heads.A) | Out-Null
+        $proofState.Lower = 'A2'
+        $lowerVisit = $Scenario -cin @('LowerFeedback', 'ConcurrentRepair', 'UncertainRepair')
+        if ($lowerVisit) {
+            $lowerRepair = Update-CiReviewLayerRevision $set -LayerId A -ExpectedHead $old.A -ExpectedBaseHead $base `
+                -Head $heads.A -Verify $verify
+        } else {
+            @($set.Accepted | Where-Object SliceId -CEQ a)[0].ResultCommit = $heads.A
+            @($set.Accepted | Where-Object SliceId -CEQ a)[0].IntegrationCommit = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+            $checkpoint.reviewLayers.A.expectedSourceSha = $heads.A
+            $checkpoint.reviewLayers.A.layerRequest.sourceSha = $heads.A
+            $checkpoint.reviewLayers.A.status = 'active'; $checkpoint.reviewLayers.A.stage = 'awaiting-checks'
+            $checkpoint.reviewLayers.A.outcome = 'waiting-for-checks'
+            $checkpoint.reviewLayers.B.status = 'active'; $checkpoint.reviewLayers.B.stage = 'create-pr'
+            $checkpoint.reviewLayers.B.outcome = 'rechecking'
+            [void]$checkpoint.reviewLayers.B.Remove('observedCheck')
+            $checkpoint | ConvertTo-Json -Depth 40 | Set-Content $checkpointPath
+            $provider.pullRequests[0].sourceSha = $heads.A
+            $provider | ConvertTo-Json -Depth 30 | Set-Content $providerPath
+        }
+        $mode = switch ($Scenario) {
+            ConcurrentRepair { 'concurrent-layer-head' }
+            UncertainRepair { 'uncertain-absence' }
+            default { 'follow-layer-refs' }
+        }
+        if ($Scenario -ceq 'UncertainRepair') {
+            $provider = Get-Content $providerPath -Raw | ConvertFrom-Json -AsHashtable
+            $provider.pullRequests = @($provider.pullRequests | Where-Object branch -CNE feature/A)
+            $provider | ConvertTo-Json -Depth 30 | Set-Content $providerPath
+        }
+        Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') (ConvertTo-Json @{ mode = $mode })
+        $lowerReconciled = if ($lowerVisit) {
+            Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A -ReconcileChangedSource
+        } else { [pscustomobject]@{ Outcome = 'waiting-for-checks' } }
+        $invalidated = Get-Content $checkpointPath -Raw | ConvertFrom-Json
+        if ($Scenario -ceq 'LowerFeedback') {
+            [pscustomobject]@{
+                Outcome = $lowerReconciled.Outcome; PullRequestId = $lowerReconciled.PullRequestId
+                UpperInvalidated = $invalidated.reviewLayers.B.outcome
+                UpperOldCheckRemoved = -not ($invalidated.reviewLayers.B.PSObject.Properties.Name -contains 'observedCheck')
+                ActualBehavior = (& (Join-Path $workspaces.A 'A.ps1'))
+                Head = $heads.A; AcceptedHead = @($set.Accepted | Where-Object SliceId -CEQ a)[0].ResultCommit
+            } | ConvertTo-Json -Depth 10
+            return
+        }
+        if ($Scenario -cin @('ConcurrentRepair', 'UncertainRepair')) {
+            $state = Get-Content $providerPath -Raw | ConvertFrom-Json
+            [pscustomobject]@{
+                Outcome = $lowerReconciled.Outcome; Reason = $lowerReconciled.Reason; Opens = $state.opens
+                Actions = @($state.calls | ForEach-Object action); WorkPreserved = (Test-Path (Join-Path $workspaces.B 'B.ps1'))
+            } | ConvertTo-Json -Depth 10
+            return
+        }
+        if ($Scenario -ceq 'RepairConflict') {
+            Set-Content (Join-Path $workspaces.B 'B.ps1') "'CONCURRENT'"
+            Invoke-IntentFixtureGit $workspaces.B @('add', '--', 'B.ps1') | Out-Null
+            Invoke-IntentFixtureGit $workspaces.B @('commit', '-qm', 'Concurrent upper-layer work') | Out-Null
+        }
+        Invoke-IntentFixtureGit $workspaces.B @('merge', '--no-edit', $heads.A) | Out-Null
+        $heads.B = Invoke-IntentFixtureGit $workspaces.B @('rev-parse', 'HEAD')
+        Invoke-IntentFixtureGit $root @('merge', '--no-edit', $heads.B) | Out-Null
+        $refusal = ''
+        try {
+            $upperRepair = Update-CiReviewLayerRevision $set -LayerId B -ExpectedHead $old.B -ExpectedBaseHead $old.A `
+                -Head $heads.B -Verify $verify
+        } catch { $refusal = $_.Exception.Message }
+        if ($Scenario -ceq 'RepairConflict') {
+            [pscustomobject]@{
+                Refusal = $refusal; ActualHead = (Invoke-IntentFixtureGit $workspaces.B @('rev-parse', 'HEAD'))
+                CandidateHead = $heads.B; ActualBehavior = (& (Join-Path $workspaces.B 'B.ps1'))
+                AcceptedHead = @($set.Accepted | Where-Object SliceId -CEQ b)[0].ResultCommit; PreviousHead = $old.B
+            } | ConvertTo-Json -Depth 10
+            return
+        }
+        if ($refusal) { throw $refusal }
+        $upperReconciled = Invoke-FactoryLoopReviewLayer @common -LayerId B -Head $heads.B -ReconcileChangedSource
+        if ($Scenario -ceq 'StaleBase') {
+            Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"stale-layer-base"}'
+        }
+        $upperRechecked = Invoke-FactoryLoopReviewLayer @common -LayerId B -Head $heads.B
+        if ($Scenario -ceq 'StaleBase') {
+            [pscustomobject]@{ Outcome = $upperRechecked.Outcome; Reason = $upperRechecked.Reason } |
+                ConvertTo-Json -Depth 10
+            return
+        }
+        $state = Get-Content $providerPath -Raw | ConvertFrom-Json
+        [pscustomobject]@{
+            OriginalIds = @($state.pullRequests | ForEach-Object id); Opens = $state.opens
+            Lower = $lowerReconciled; Upper = $upperRechecked
+            UpperInvalidated = $invalidated.reviewLayers.B.outcome
+            UpperOldCheckRemoved = -not ($invalidated.reviewLayers.B.PSObject.Properties.Name -contains 'observedCheck')
+            PullRequests = $state.pullRequests; NewLowerHead = $heads.A; NewUpperHead = $heads.B
+            ProofCalls = $proofState.Calls
+            CombinedBehavior = (& (Join-Path $root 'B.ps1'))
+            WholePlanReady = $false; LiveProviderQualified = $false; Root = $(if ($retain) { $root } else { 'removed' })
+        } | ConvertTo-Json -Depth 30
+        return
+    }
+    if ($readiness) {
+        $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
+        $combinedProof = @{ Calls = 0 }
+        $combinedVerify = {
+            param($Revisions, $Checks)
+            $combinedProof.Calls++
+            if ($Scenario -ceq 'MovedReadinessRef') {
+                $null = & git -C $root update-ref refs/heads/feature/A $base $heads.A
+                if ($LASTEXITCODE -ne 0) { throw 'Fixture cannot move the layer during combined verification.' }
+            }
+            $Scenario -cne 'CombinedFailure' -and ($Checks -join ',') -ceq 'test:Demo.Combined' -and @($Revisions).Count -eq 1 -and
+                (& (Join-Path $root 'A.ps1')) -ceq 'A'
+        }.GetNewClosure()
+        $finalHead = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+        # Protocol test data, not a performed review or terminal acceptance.
+        $review = if ($Scenario -cin @('StaleWholeReview', 'MovedReadinessRef')) {
+            [pscustomobject]@{
+                Kind = 'cr'; Status = 'complete'; Verdict = 'clean'; Scope = @('plan:abc123')
+                Source = $(if ($Scenario -ceq 'StaleWholeReview') { $base } else { $finalHead })
+                Tasks = @([pscustomobject]@{ Status = 'complete' }); Findings = @()
+            }
+        } else { $null }
+        $refusal = ''
+        try {
+            $null = Test-FactoryLoopReviewLayers -RevisionSet $set -RunId layer-demo -WriterId host-owner `
+                -ExpectedHead @{ local = $finalHead } -Verify $verify -VerifyCombined $combinedVerify `
+                -Approach @{ A = $common.Approach } -ActiveReviewResult $review -PublicationAuthorized
+        } catch { $refusal = $_.Exception.Message }
+        [pscustomobject]@{ CombinedCalls = $combinedProof.Calls; Refusal = $refusal; WholePlanReady = $false } |
+            ConvertTo-Json -Depth 10
+        return
+    }
     if ($Scenario -ceq 'IndependentSibling') {
         $acceptedAtOpen = @($set.Accepted | ForEach-Object SliceId)
         $sibling = Invoke-FactoryLoopReviewLayer @common -LayerId C -Head $heads.C
