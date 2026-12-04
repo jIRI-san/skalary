@@ -89,7 +89,13 @@ slices or remove stop markers before this admission. Lost live terminal-review a
 
 Once every step is complete, run conditional design-note compaction and current focused evidence
 before selecting the clean completed **source set**. Run native `/cr` once, inside this parent
-environment, over the original declared scope and every exact repository head. Preserve the live
+environment, over the original declared scope and every exact repository head. In the
+`code-review:cr` kickoff, name `/opt/skalary/plugins/code-review/skills/cr/SKILL.md` as the
+first direct file read. Supply each mapped repo root, declared base and clean head. Read the
+diff between those exact commits with `git -C` at the mapped root; resolve the scope helper
+from the admitted code-review plugin, not from the checkout. Do not list neighboring directories,
+guess a default branch, or widen path permissions. A denied required read still stops the review.
+Preserve the live
 object returned by `Write-DirectReviewReport -ResultOnly`; add the actually reviewed ordered
 `Revisions` (`Repo`, `Commit`) to that object. Never recover a clean verdict from a Markdown report,
 JSON file or transcript. Non-clean, missing or changed-source results stop, not rerun automatically.

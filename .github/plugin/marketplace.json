@@ -46,7 +46,7 @@
         "prompt",
         "review"
       ],
-      "version": "1.0.94"
+      "version": "1.0.95"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.199"
+      "version": "1.0.200"
     },
     {
       "description": "Direct implementation and epic plan creation.",

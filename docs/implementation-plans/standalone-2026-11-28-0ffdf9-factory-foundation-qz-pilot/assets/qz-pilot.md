@@ -322,3 +322,36 @@ Prepared, not launched: `qz-d1ead9-20261204-04`, declaration SHA-256
 The original QZ base, seven slices, checks, CLI, feedback destination and write limits are
 unchanged. No credential was read for preparation; two of the three additional hosted
 invocations remained at this point.
+
+### Run 04: all seven slices accepted; terminal review incomplete
+
+The hosted parent accepted the producer and reporter from their shared base, then the join
+and handoff. Its first stop was a CLI `background_task_wait_timeout` (600 s). No reviewer had
+started. Only one interrupted smoke-test fixture directory was dirty; no tracked source changed.
+An explicitly approved same-owner resume restored all seven acceptances rather than redispatching
+them. The sole `code-review:cr` task then started. Its initial shell command appended
+`ls -la ../skills/cr` to otherwise valid Git and native-skill checks. From `/work`, that path is
+not the installed CR plugin. The command was denied; a direct read of the actual native skill
+succeeded. The reviewer returned incomplete, not a verdict on QZ code.
+
+Verified stop: attempt `cfe7db5f-1989-4754-a5b3-ca90b058770f`, exit 42, event
+`stop-42-07dccd0cde2d`, clean retained head `6a96d5a4eda5979b3a7907d9aab09e31ef3c61d6`.
+No archive, accepted transport, live cluster, product transfer or publication. Preserve the
+failed review event; a new run allowance does not make this same owner eligible for another
+terminal review. The operator allowed up to five additional hosted invocations for the fix,
+without changing the original total spending, source, credential or local-only boundaries.
+
+On the unchanged 04 image, the real review child in a network-disabled rehearsal could execute
+the Git and absolute-path prefix; appending only the relative lookup reproduced the headless
+permission denial. No new directory or shell approval is required to read the installed skill.
+
+On successor publisher `3d480721910eb42eabd12156c40694a6fb03fcc5`, the parent names the
+absolute CR skill and exact repo endpoints; the CR agent resolves the link from its installed
+file, not the consumer checkout. Image `sha256:1dc9e94d20b0da5b34bbf6b50172dc95781a19a31e265a35443566ad60413639`,
+native payload `bb07d9bce405ef79b5a2b1da86a6fdf7d1481b9e8d40629466860a704831392b`,
+CLI 1.0.119 unchanged. In the network-disabled fixture, `code-review:cr` read its skill, checked
+HEAD, ran the native scope helper and inspected the Git diff; an unrelated mount remained denied.
+All 182 native files matched Git and all 21 toolchain cases passed. No verdict was manufactured.
+Prepared original-base run `qz-d1ead9-20261204-05`, declaration SHA-256
+`6265b819b906ce7b3add0f6140fcf52634c38a045031836558b9b4a804dbf4c5`. Its seven slices and
+checks match 04; it does not inherit 04's review or acceptances.

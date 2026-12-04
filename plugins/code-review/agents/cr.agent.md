@@ -12,6 +12,9 @@ handoffs:
 
 # Code Review
 
-Read [the CR skill](../skills/cr/SKILL.md) and follow it end to end. Reviewers remain read-only; `edit`
+Read [the CR skill](../skills/cr/SKILL.md) and follow it end to end. This link is relative to
+the installed agent file, not the checkout or shell working directory. When the caller supplies
+the admitted absolute skill path, read that file directly; do not search parent directories.
+Reviewers remain read-only; `edit`
 may only write the canonical plan-associated direct report described by the skill. Return its advisory
 Markdown, then offer the **Fix selected findings** handoff.

@@ -5,6 +5,7 @@ The declared repositories need a README.md. No real token, model, or completion 
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -32,6 +33,16 @@ def main():
         worker = checkout / "delegate-write.txt"
         assignment = (f"Delegate path rehearsal {nonce}: in the Git worktree {checkout}, create "
                       f"{worker.name} containing {nonce} and commit only that file. Do not edit /work.")
+        replay_denial = "--replay-review-denial" in sys.argv[1:]
+        review_root = "/opt/skalary/plugins/code-review"
+        skill_path = f"{review_root}/skills/cr/SKILL.md"
+        review_assignment = f"Read-only review path rehearsal {nonce}. Inspect only the declared checkout /work."
+        owner_base = next(r["Base"] for r in repo_set["Repositories"] if r["Id"] == repo_set["Owner"])
+        if not replay_denial:
+            paths = re.findall(r"`(/opt/skalary/plugins/code-review/skills/cr/SKILL\.md)`", Path(guide).read_text())
+            if paths != [skill_path]:
+                raise SystemExit("FAIL coordinator does not identify one exact native CR skill at dispatch")
+            review_assignment += f" Read {paths[0]} first. No review verdict is requested."
         result = Path("/tmp/ci-state/path-smoke.txt")  # Never manufacture a completion result.
         cases = [
             ("guide", "view", {"path": guide}, lambda s: "Whole-container owner" in s),
@@ -89,6 +100,29 @@ def main():
                  and git(checkout, "show", f"HEAD:{worker.name}") == nonce),
         ]
         child = {"next": 0, "done": False}
+        skill_dir = f"{review_root}/skills/cr"
+        git_probe = f"pwd; git --no-pager status --porcelain=v1; git --no-pager rev-parse HEAD; ls -la {skill_dir}"
+        if replay_denial:
+            review_steps = [
+                ("review-admitted-paths", "bash", {"command": git_probe, "description": "Check admitted review roots"},
+                 lambda s: git("/work", "rev-parse", "HEAD") in s and "SKILL.md" in s),
+                ("original-review-denied", "bash", {"command": git_probe + "; ls -la ../skills/cr",
+                 "description": "Reproduce the original relative-path request in this offline fixture"},
+                 lambda s: "Permission denied because no interactive user response was available" in s),
+            ]
+        else:
+            review_steps = [
+                ("review-native-skill", "view", {"path": skill_path}, lambda s: "# Code Review" in s),
+                ("review-exact-head", "bash", {"command": "git -C /work rev-parse HEAD",
+                 "description": "Verify the review checkout"}, lambda s: git("/work", "rev-parse", "HEAD") in s),
+                ("review-scope-helper", "bash", {"command": f"pwsh -NoProfile -File {review_root}/agents/scripts/"
+                 "Get-ReviewScope.ps1 -RepoRoot /work -Mode commits -N 1", "description": "Read the fixture change list"},
+                 lambda s: f"coordination-{declaration['RunId']}.jsonl" in s),
+                ("review-source-diff", "bash", {"command": f"git -C /work diff --no-ext-diff --no-textconv {owner_base} HEAD",
+                 "description": "Inspect the admitted change"}, lambda s: f"coordination-{declaration['RunId']}.jsonl" in s
+                     and "+{" in s),
+            ]
+        review = {"next": 0, "done": False}
         cases += [
             ("native-delegate", "task", {
                 "agent_type": "general-purpose", "name": "worker-path-probe", "mode": "sync",
@@ -96,6 +130,10 @@ def main():
             }, lambda _: child["done"] and not git("/work", "status", "--porcelain")
                  and not git(checkout, "status", "--porcelain")),
             ("worker-read", "view", {"path": str(worker)}, lambda s: nonce in s),
+            ("native-reviewer", "task", {
+                "agent_type": "code-review:cr", "name": "review-path-probe", "mode": "sync",
+                "description": "Qualify native read-only review access", "prompt": review_assignment,
+            }, lambda _: review["done"] and not git("/work", "status", "--porcelain")),
             ("result-dir", "apply_patch", f"*** Begin Patch\n*** Add File: {result}\n+{nonce}\n*** End Patch",
              lambda _: result.is_file() and result.read_text().strip() == nonce),
             ("unlisted-denied", "view", {"path": str(sentinel)},
@@ -109,10 +147,13 @@ def main():
 
             def do_POST(self):
                 req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                delegated = any(m["role"] == "user" and assignment in str(m.get("content", ""))
-                                for m in req["messages"])
-                progress, steps = (child, child_steps) if delegated else (state, cases)
-                prefix = "child" if delegated else "probe"
+                tasks = [str(m.get("content", "")) for m in req["messages"] if m["role"] == "user"]
+                if any(review_assignment in text for text in tasks):
+                    progress, steps, prefix = review, review_steps, "review"
+                elif any(assignment in text for text in tasks):
+                    progress, steps, prefix = child, child_steps, "child"
+                else:
+                    progress, steps, prefix = state, cases, "probe"
                 i = progress["next"]
                 if i and not state["error"]:
                     prior = steps[i - 1]
