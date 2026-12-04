@@ -298,7 +298,8 @@ even a first-turn permission refusal has a recoverable journal. The agent reopen
 network-disabled image. With only fixture inputs it exercises guide, manifest, run declaration,
 repo and feed reads, the PowerShell plan helper, Git worktree creation, a native general-purpose task
 writing and committing in its assigned checkout, a result-directory write, and a denied read on an
-unrelated mount. A real `code-review:cr` task reads its installed skill, checks the Git head,
+unrelated mount. Use `--review-only` on the same entrypoint/fixture to skip producer and
+other unrelated probes when diagnosing review access. A real `code-review:cr` task reads its installed skill, checks the Git head,
 invokes the native scope helper and reads the change. `--replay-review-denial` isolates the
 old working-directory-relative probe in that same role. Neither mode issues a review verdict.
 Its scripted model and exit-42 run are not hosted behavior or delivery evidence.

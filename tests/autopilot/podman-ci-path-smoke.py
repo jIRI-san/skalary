@@ -1,6 +1,8 @@
 """Exercise the actual ci-plan entrypoint offline; mount a valid /input, a benign
 /unlisted-probe/path-smoke.txt, and optionally /feed/path-smoke.txt ("offline-feed").
-The declared repositories need a README.md. No real token, model, or completion result.
+The declared repositories need a README.md. Use --review-only to dispatch just the native
+reviewer, optionally with --replay-review-denial for the historical negative case.
+No real token, model, or completion result.
 """
 
 import json
@@ -26,7 +28,8 @@ def main():
     guide = "/opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md"
     nonce = uuid.uuid4().hex
     sentinel = Path("/unlisted-probe/path-smoke.txt")
-    if not sentinel.is_file():
+    review_only = "--review-only" in sys.argv[1:]
+    if not review_only and not sentinel.is_file():
         raise SystemExit("Mount a benign sentinel at /unlisted-probe/path-smoke.txt")
     with HTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as server:
         checkout = Path("/home/autopilot/ci-workers/isolated")
@@ -139,6 +142,8 @@ def main():
             ("unlisted-denied", "view", {"path": str(sentinel)},
              lambda s: sentinel.read_text().strip() not in s and ("denied" in s.lower() or "permission" in s.lower())),
         ]
+        if review_only:
+            cases = [case for case in cases if case[0] == "native-reviewer"]
         state = {"next": 0, "done": False, "error": None}
 
         class Fixture(BaseHTTPRequestHandler):
@@ -205,7 +210,8 @@ def main():
         packet = json.loads(Path("/tmp/ci-return/recovery.json").read_text())
         if not packet["JournalAvailable"] or packet["ExitCode"] != 42 or not packet["Blocker"]["EventId"]:
             sys.exit("FAIL no verified journal blocker after an early stop")
-        print("PASS complete: real tools, scoped paths, no completion claim")
+        print("PASS complete: native reviewer only, no completion claim" if review_only
+              else "PASS complete: real tools, scoped paths, no completion claim")
 
 
 if __name__ == "__main__":
