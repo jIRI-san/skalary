@@ -50,7 +50,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
   **Verify:** mix healthy, redirected, stopped, resumed and older uninstrumented runs. A journal instruction to edit a skill is never executed; the useful evidence in that same run remains analyzable.
 
   </details>
-- [ ] 2.2 Observe a real long step and a real parallel pair (REQ-2, REQ-5, RISK-2, RISK-4) [after: 1.2] @human `M`
+- [x] 2.2 Observe a real long step and a real parallel pair (REQ-2, REQ-5, RISK-2, RISK-4) [after: 1.2] @human `M`
   <details><summary>Qualification, not a global enable switch</summary>
 
   **Steps:** select one permitted long Skalary step and two genuinely independent outcomes for a parallel trial. They can be separate runs. Name the allowed runtime, first demonstration, writer scopes, checks and call allowance before dispatch.
