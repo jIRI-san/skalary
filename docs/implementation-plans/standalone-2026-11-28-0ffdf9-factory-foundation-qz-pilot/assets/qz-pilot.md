@@ -416,3 +416,12 @@ mock path separator failure is not part of this Linux proof. The prepared `--rev
 took **34.1 seconds** through export: the native role listed all inherited product paths from
 Q1 and inspected a `README.md` patch absent from the S-to-head diff. This is path and provenance
 proof, not a clean code review. The live round must still bind the whole product review to I.
+
+**Hosted short-01:** 751.15 seconds (12m31s) from invocation through recorded stop, not a
+10-minute pass. The sole step passed and integrated. The native reviewer inspected the whole
+product from Q1 at `c540f36f7e0253b21d11c1e0f14f8839396d6da8`; seven successful diff
+requests used Q1 and no review tool was denied. Its verdict was **findings**, not clean:
+candidate manifests were read from the mutable checkout, the evidence validator did not
+bind issuer to run, and the zero-node kind failure lost the promised recovery path. Preserve
+the clean recovery head `39fdfb0ed4e62fe5c0358f012c0ca7b8f2f4f478`. Any new attempt must
+address these named defects on changed source; do not repeat review on the stopped owner.
