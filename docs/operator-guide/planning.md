@@ -100,7 +100,13 @@ function Get-MissingPluginOutput {
         $required += $manifestPath
         $required += $files | ForEach-Object { ".github/$($_.dest)" }
     }
-    $required | Sort-Object -Unique | Where-Object { $_ -cnotin $WritePath }
+    $allowed = @($WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
+    foreach ($output in ($required | Sort-Object -Unique)) {
+        if (-not @($allowed | Where-Object {
+            $output.Equals($_, [StringComparison]::OrdinalIgnoreCase) -or
+                $output.StartsWith("$_/", [StringComparison]::OrdinalIgnoreCase)
+        }).Count) { $output }
+    }
 }
 ```
 
