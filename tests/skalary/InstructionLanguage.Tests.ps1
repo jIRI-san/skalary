@@ -116,6 +116,102 @@ Describe 'Decision-ready questions and active policy language' {
         }
     }
 
+    It 'test:DecisionDetails.Brief explains each consequential option against intent before asking' {
+        $protocol = Read-RepoText 'plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md'
+        $protocol | Should -Match 'including a consequential yes/no'
+        $protocol | Should -Match 'name the plan or task goal\s+in the initial brief'
+        $protocol | Should -Match 'per substantive option what it preserves or changes and why'
+        $protocol | Should -Match 'recorded intent and decisions when available'
+        $protocol | Should -Match 'Without an approved plan, use the stated task goal'
+        $protocol | Should -Match 'identify proposals or missing context'
+        $protocol | Should -Match 'do not invent recorded intent or approval'
+        $protocol | Should -Match 'exact option label `I need more details`'
+
+        $brief = [regex]::Match($protocol,
+            '(?s)### Initial brief\r?\n(?<brief>.*?)### First details request').Groups['brief'].Value
+        $brief | Should -Match 'draft promises failed uploads will return immediately for manual\s+retry'
+        $brief | Should -Match 'proposed, not an approved implementation or deployment plan'
+        $brief | Should -Match '(?s)1\. \*\*Keep one attempt\*\*.*Preserves the promised immediate failure report and manual retry'
+        $brief | Should -Match '(?s)2\. \*\*Retry twice\*\*.*Delays the failure notice, changing the immediate-reporting promise'
+        $brief | Should -Match '(?m)^3\. \*\*I need more details\*\*\r?$'
+    }
+
+    It 'test:DecisionDetails.ScopeAndHosts preserves shipped host parity and delegated work boundaries' {
+        $surfaces = @(
+            @{ Source = '.github/copilot-instructions.md' }
+            @{ Source = 'plugins/continue-implementation/skills/ci/SKILL.md'; Installed = '.github/skills/ci/SKILL.md' }
+            @{ Source = 'plugins/code-review/skills/cr/SKILL.md'; Installed = '.github/skills/cr/SKILL.md' }
+            @{ Source = 'plugins/design-review/skills/dr/SKILL.md'; Installed = '.github/skills/dr/SKILL.md' }
+            @{ Source = 'plugins/autopilot/agents/autopilot.agent.md'; Installed = '.github/agents/autopilot.agent.md' }
+        )
+        foreach ($surface in $surfaces) {
+            $text = (Read-RepoText $surface.Source) -replace '\s+', ' '
+            foreach ($pattern in @(
+                    'including a consequential yes/no',
+                    'plan or task goal',
+                    'each substantive option preserves or changes and why',
+                    'recorded intent',
+                    'proposals and missing context',
+                    'I need more details',
+                    'explanation, not consent',
+                    'practical and technical tradeoff',
+                    'intent alignment/deviation and authorization limits',
+                    'same substantive labels, order and default',
+                    'Repeat on further requests',
+                    'Recommendation, timeout, dismissal, absence or ambiguity',
+                    'mixed details/selection reply',
+                    'keep the affected gate pending or respect cancellation',
+                    'no criteria/checklist/dependent-work advance',
+                    'unambiguous selection returns to the original handler and existing permission checks',
+                    'delegated within confirmed criteria proceed without a prompt',
+                    'Human-only gates block the affected action and dependents, not independent already-admitted work',
+                    'headless human-only or material-intent stop remains operator action',
+                    'interactive resume explains without clearing the gate',
+                    'before invoking the input tool',
+                    'only the short question and option labels',
+                    'vscode_askQuestions', 'ask_user', 'Copilot CLI',
+                    'Without a picker', 'number or exact label', 'one focused question'
+                )) {
+                $text | Should -Match $pattern -Because "$($surface.Source) must retain the choice and authority boundary"
+            }
+            if ($surface.ContainsKey('Installed')) {
+                Read-RepoText $surface.Installed | Should -BeExactly (Read-RepoText $surface.Source)
+            }
+        }
+        $protocol = Read-RepoText 'plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md'
+        foreach ($path in @('.github/skills/cip/assets/decision-protocol.md',
+                '.github/skills/cep/assets/decision-protocol.md')) {
+            Read-RepoText $path | Should -BeExactly $protocol
+        }
+    }
+
+    It 'walks an interactive human-gate resume without claiming live picker evidence' {
+        $guide = Read-RepoText 'docs/operator-guide/implementation.md'
+        $example = [regex]::Match($guide,
+            '(?s)### Local human-gate exercise\r?\n(?<example>.*?)## Retained direct execution flow'
+        ).Groups['example'].Value
+        $example | Should -Match 'non-mutating illustration, not live host/UI evidence'
+        $labels = @([regex]::Matches($example, '(?m)^\d\. \*\*(?<label>.+)\*\*\r?$') |
+                ForEach-Object { $_.Groups['label'].Value })
+        $labels | Should -Be @('Deploy', 'Keep pending', 'I need more details')
+        $example = $example -replace '\s+', ' '
+        $example | Should -Match '\*\*Default:\*\* Keep pending'
+        $example | Should -Match 'Deploy.*release goal'
+        $example | Should -Match 'Keep pending.*preserves the current environment'
+        foreach ($hostName in @('VS Code', 'Copilot CLI')) {
+            $example | Should -Match ([regex]::Escape(
+                    "| $hostName picker contract | Deploy; Keep pending; I need more details |"))
+        }
+        $example | Should -Match 'number `3` or exact label `I need more details`'
+        $example | Should -Match 'number `1` or exact label `Deploy`'
+        $example | Should -Match 'First details request.*Pending.*unchanged'
+        $example | Should -Match 'Second details request.*Pending.*unchanged'
+        $example | Should -Match 'Absent, dismissed or mixed reply.*Pending.*unchanged'
+        $example | Should -Match 'No approval, criteria change, checklist advance or dependent deployment work'
+        $example | Should -Match 'independent, already-admitted packaging work continues without a prompt'
+        $example | Should -Match 'original deployment handler and its existing permission checks'
+    }
+
     It 'shares the planning protocol through both installed skill destinations' {
         $manifest = Read-RepoText 'plugins/create-implementation-plan/plugin.json' | ConvertFrom-Json
         $protocolMappings = @($manifest.files | Where-Object {

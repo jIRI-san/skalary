@@ -55,13 +55,32 @@ It is an authoring conversation, not a runtime policy checker.
   are not obvious, present current context, a concrete example, expected benefits, each option's pros and
   cons, a recommendation/default, `effort: <1-10>`, and `complexity: <1-10>`. Add a Mermaid diagram only
   when relationships or sequencing affect the decision.
+- For each consequential operator choice, including a consequential yes/no, name the plan or task goal
+  in the initial brief. Explain per substantive option what it preserves or changes and why, using
+  recorded intent and decisions when available. Without an approved plan, use the stated task goal,
+  identify proposals or missing context, and do not invent recorded intent or approval. Include the
+  exact option label `I need more details` alongside the substantive options.
+- A details request is explanation, not a decision or consent. Expand the practical and technical
+  tradeoff, alignment with or deviation from captured intent, and what each answer would and would not
+  authorize. Re-offer the same substantive labels in their original order with the same default and
+  `I need more details`. Repeat this loop for successive details requests; do not infer a substantive
+  selection from the recommendation, a timeout, dismissal, absence, or an ambiguous reply (including
+  details mixed with a substantive selection). Keep the affected decision pending or respect cancellation.
+  Explanation grants no decision, approval, criteria change, checklist advance, or dependent work.
+  A later unambiguous substantive selection returns to the original gate and its existing handler;
+  it does not bypass confirmation or permission checks. If an outcome needs protected criteria changed,
+  preserve progress and reopen only the affected criteria through the existing reconfirmation flow.
+- Apply this at an existing operator gate, not to routine reversible choices already delegated within
+  confirmed criteria. A human-only gate still blocks the affected action and its dependents; independent,
+  already-admitted work may continue. Do not add a new approval checkpoint.
 - Present the same ordered labels and context in both hosts. Show the Markdown brief before invoking
   the input tool; pass only the short question and option labels to the tool, not the full brief.
   Use `vscode_askQuestions` in VS Code or `ask_user` in Copilot CLI when available. Without a picker,
   keep the rendered numbered list and accept the number or exact label. Do not rely on Markdown
   rendering inside tool fields; the picker collects the answer, not the decision brief.
 - If the answer is free-form, ask one focused question at a time. If a yes/no choice is trivial and its
-  consequence is already explicit, ask it directly without expanding it into a decision brief.
+  consequence is already explicit, ask it directly without expanding it into a decision brief; a
+  consequential yes/no still includes `I need more details`.
 - For a broad, under-specified request that is not a predefined decision, ask the single highest-leverage
   missing question first. Do not turn every useful planning input into a checklist or a menu of possible
   project scopes; continue with another focused question only after the operator answers if material ambiguity
@@ -76,7 +95,8 @@ Example of the rendered brief (the fence illustrates the source, not the operato
 
 Should failed uploads retry automatically?
 
-**Context:** Uploads currently fail after one attempt.
+**Context:** Uploads currently fail after one attempt. The stated task goal is recovery from brief
+connection drops; no approved plan promises immediate failure reporting.
 
 **Example:** A brief connection drop could succeed on a second attempt.
 
@@ -84,17 +104,102 @@ Should failed uploads retry automatically?
 
    **Benefits:** Recovers from brief connection drops.
    **Tradeoff:** A failed upload takes longer to report.
+   **Goal alignment:** Improves recovery but changes failure timing; this is a proposal, not approval.
    **Effort:** 2/10. **Complexity:** 2/10.
 
 2. **Keep one attempt**
 
    **Benefits:** Immediate failure feedback; no extra retry logic.
    **Tradeoff:** The operator must retry brief connection failures.
+   **Goal alignment:** Preserves failure timing but leaves the recovery goal dependent on manual retry.
    **Effort:** 1/10. **Complexity:** 1/10.
+
+3. **I need more details**
+
+   Explains the options without choosing either or approving work.
 ```
 
 The input tool receives only `Should failed uploads retry automatically?` and the ordered labels
-`Retry twice (Recommended)`, `Keep one attempt`.
+`Retry twice (Recommended)`, `Keep one attempt`, `I need more details`.
+
+## Worked exchange: pending planning choice
+
+This is a local, non-mutating illustration, not a live host interaction or a real confirmation.
+Each numbered list is rendered in the conversation; a picker receives only the short question and
+those labels. The substantive default stays `Keep one attempt` throughout.
+
+### Initial brief
+
+Should the draft retain immediate failure reporting?
+
+**Goal and captured intent:** The draft promises failed uploads will return immediately for manual
+retry. This draft is proposed, not an approved implementation or deployment plan.
+
+**Example:** A connection drop may clear before an automatic second or third attempt.
+
+**Default:** Keep one attempt.
+
+1. **Keep one attempt**
+
+   **Benefits and alignment:** Preserves the promised immediate failure report and manual retry.
+   **Tradeoff:** Transient failures need operator effort.
+   **Effort:** 1/10. **Complexity:** 1/10.
+
+2. **Retry twice**
+
+   **Benefits:** Two automatic retries may recover a transient failure.
+   **Tradeoff and deviation:** Delays the failure notice, changing the immediate-reporting promise.
+   **Effort:** 2/10. **Complexity:** 2/10.
+
+3. **I need more details**
+
+   Explains the tradeoff; the planning decision remains pending.
+
+### First details request
+
+**Operator:** I need more details
+
+**Explanation:** Keeping one attempt returns the first failure without a retry loop, preserving the
+draft's timing promise but leaving recovery to manual retry. Retrying twice makes up to three attempts,
+which may recover a brief outage but keeps the operator waiting through the extra attempts. That is a
+deviation from captured intent, not only an implementation detail. Selecting `Keep one attempt` would
+retain the proposed promise; selecting `Retry twice` would propose a scoped revision for confirmation.
+Neither answer approves implementation or deployment.
+
+**Gate:** Pending. No decision, approval, criteria change, checklist advance, or dependent work.
+Independent, already-admitted work is unaffected.
+
+**Default:** Keep one attempt.
+
+1. **Keep one attempt**
+
+2. **Retry twice**
+
+3. **I need more details**
+
+### Second details request
+
+**Operator:** I need more details
+
+**Explanation:** For a short outage, extra attempts could avoid a manual retry. For a persistent outage,
+they add waiting before the same failure is reported; the draft states no acceptable delay, so do not
+invent one. Keeping one attempt retains prompt reporting, not automatic recovery. Retrying twice trades
+that promise for automatic recovery attempts and needs a scoped draft revision, then confirmation.
+Neither answer approves implementation or deployment. Asking again has selected neither option.
+
+**Gate:** Pending. No decision, approval, criteria change, checklist advance, or dependent work.
+
+**Default:** Keep one attempt.
+
+1. **Keep one attempt**
+
+2. **Retry twice**
+
+3. **I need more details**
+
+A later unambiguous `Retry twice` returns to the original planning gate: propose the affected revision,
+then use its existing confirmation process. A mixed reply such as `Retry twice, but I need more details`
+is ambiguous and leaves the decision pending; it does not authorize the revision.
 
 ## Language confirmation
 
