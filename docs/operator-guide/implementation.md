@@ -74,6 +74,46 @@ disposable plan, archives it through the ordinary helper, reads it in a fresh pr
 #40 owns its separate decision-details UX
 and live issue-to-PR pilot; neither is required or claimed here.
 
+### Read an archived issue handback
+
+In PowerShell 7, set `$nativeRoot` to the coordinator-admitted read-only native source and
+`$ownerRoot` to a clean historical checkout outside the product tree. The reader also checks the
+recorded branch: detached HEAD is not enough. For the real #40 worked case, use a temporary local
+clone on `jiri-san-issue-40-delivery` at original published head
+`962b7e8874884fa275b34dc06e091845fbf23352`, not today's integration head.
+
+```powershell
+Import-Module (Join-Path $nativeRoot 'plugins\continue-implementation\skills\ci\scripts\CiIssue.psm1')
+$handback = Get-CiIssueHandback -OwnerRoot $ownerRoot -PlanReference e1dc74 -RunId issue40-e1dc74-r2
+$handback | Select-Object RunId, SourceCommit, Accepted, RemainingSlices,
+    PublicationAuthorized, RequiresCurrentEvidenceAndScopeReview
+$handback.Blockers | Format-List Sequence, EventId, Outcome, Reason
+
+$plan = 'docs\implementation-plans\archived\standalone-2026-12-03-e1dc74-operator-decision-details'
+$journal = Join-Path $ownerRoot "$plan\assets\coordination-issue40-e1dc74-r2.jsonl"
+Get-Content -LiteralPath $journal | ConvertFrom-Json |
+    Where-Object EventId -In @('archive-acceptance-refused', 'archive-checker-recovery',
+        'finalized', 'observed-pr') |
+    Sort-Object Sequence |
+    Select-Object Sequence, TimeUtc, EventId, Outcome, Reason, References |
+    ConvertTo-Json -Depth 6
+```
+
+The handback verifies two accepted slices (`planning-choice`, `host-choices`) with no remaining
+slices; completed Markdown boxes alone cannot establish that acceptance. `Blockers` still includes
+sequence 9, `archive-acceptance-refused`: the checker mistook asset links for unfinished steps.
+Read it alongside sequence 10, `archive-checker-recovery` (success), and sequence 11, `finalized`
+(terminal success). Those later records document checker-only recovery and acceptance of the
+existing archive, not a repeated implementation or review.
+
+Sequence 12, `observed-pr`, records [#41](https://github.com/jIRI-san/skalary/pull/41) open against
+`main` at `4e23342309fd01fd1cb51e4f2ac222b750d11fb7` on `2026-12-04T08:04:17.4404274Z`.
+This is the latest **recorded** outcome, not a current GitHub/check-status query. Historical
+refusals remain visible without making the recovered run unfinished. `PublicationAuthorized`
+stays false and `RequiresCurrentEvidenceAndScopeReview` stays true; this read authorizes no
+implementation resume, publication retry, merge or deployment. Remove the temporary clone afterward.
+For another archived run, substitute its owner checkout, plan ID, run ID and journal path.
+
 Every all-closed unarchived standalone or epic-child plan gets one finalization worker. Native local
 finalization owns evidence/review/compaction/learning/archive. For app Podman/Sandbox, the coordinator
 completes source-changing compaction and final evidence, then one direct CR using
