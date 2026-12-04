@@ -70,7 +70,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
   **Verify:** from a disposable checkout, a matching reference admits the intended run; missing, ambiguous or stale plans stop before mutation. A reversible choice needs no prompt; a material change blocks its dependents only. Resume does not duplicate work or PRs.
 
   </details>
-- [ ] 3.2 Verify the selected issue-to-unmerged-PR pilot (REQ-6, REQ-7, RISK-5) [after: 3.1] @human `M`
+- [x] 3.2 Verify the selected issue-to-unmerged-PR pilot (REQ-6, REQ-7, RISK-5) [after: 3.1] @human `M`
   <details><summary>Separate issue-owned delivery</summary>
 
   **Steps:** use Skalary issue #40 and its own plan `e1dc74` after its own confirmation, reachable plan permalink and explicit run/publication admission. If its clean-branch pilot finishes first, inspect that exact result instead of running or publishing it again.
