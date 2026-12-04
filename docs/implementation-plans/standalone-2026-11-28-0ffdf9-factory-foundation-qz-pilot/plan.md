@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:e6ae1923b9cdbf5ebe7ca2c9ff698d7e8f7f118d2c2b9a5a921464892bda1f0d -->
+<!-- planning-confirmed: sha256:7451706bc7529088a878afbda101a0cf1641c6bdcd2a25e583442b46f6e08ec6 -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
@@ -137,7 +137,7 @@
   <details><summary>Operator gate</summary>
 
   **Steps:** select the QZ issue, plan and base, authoritative check and reproducer, PR identity, authorized read-only feedback recipient and spending guard. Bind the 7.2 native publisher, companions, exact rootless Podman image and trusted pilot grant to this run. Reconcile matching QZ criteria and successor P/Q first; do not reuse the old Copilot-only baseline. Do not select or launch a desktop worker. Confirm the pre-merge stopping point and exclusions for deployment and issue auto-close.
-  **Verify:** named check is observable on that head; the adapter can reconcile a write, and the analyzer can read the authorized artifacts without publishing QZ payloads. Missing preconditions block Phase 8.2.
+  **Verify:** before local launch, check P/Q ancestry and cleanup, the exact runtime and one-run authority. Record the intended PR identity, `qz/local-k8s-smoke` success criteria, reproducer and allowed read-only feedback artifacts. Neither a live PR nor a published status is required here; do not make a provider write to prove admission.
   **Rollback:** withhold or revoke pilot grants. Leave all earlier fixture evidence intact.
 
   </details>
@@ -155,7 +155,7 @@
   **Outcome:** one real unmerged PR at the accepted commit with the agreed green check; one automatic assessment of the finished QZ plan and journal.
   **Likely touchpoints:** authorized QZ worktree/consumer adapter, native coordinator, Skalary analysis session and this plan's `assets/qz-pilot.md`.
   **Constraints:** no new service, additional credential grants, merge, stage/prod change, real conditional repair deployment or automatic fix to Skalary. REQ-13 ends at qualification and does not authorize publication. Respect exact spending and data scopes from 8.1.
-  **Verify:** after human acceptance of the Podman run, transfer its implementation once onto the clean product baseline; do not merge the qualification branch or implement again. Compare product paths, modes and blobs with the accepted result; exclude qualification setup and host metadata. Repeat focused and joined checks and obtain fresh source-bound review on the exact resulting product head. Only that head goes to the publisher, live smoke and status reporter. Replay the same handoff and reconcile to one PR and one assessment. Record authorized sanitized references to the original and transferred commits and observed outcomes; distinguish human verification from fixtures.
+  **Verify:** after human acceptance of the Podman run, transfer its implementation once onto the clean product baseline; do not merge the qualification branch or implement again. Compare product paths, modes and blobs with the accepted result; exclude qualification setup and host metadata. Repeat focused and joined checks and obtain fresh source-bound review on the exact resulting product head. Before any separately authorized host write, verify the project publisher can reconcile a lost response and the reporter can check the actual PR head. Run the real two-node smoke and observe `qz/local-k8s-smoke` on that unchanged head. Replay the same handoff and reconcile to one unmerged PR and one read-only assessment. Missing live capabilities block this step; fixture results cannot satisfy it.
   **Stop/escalate when:** missing provider access, changed head, failed check, ambiguous post-write result or exhausted allowance. Report terminal provider failures to the opted-in analyzer. If only feedback is unavailable, preserve the delivery verdict, mark feedback pending and keep the combined pilot incomplete without another PR or delivery attempt.
 
   </details>
