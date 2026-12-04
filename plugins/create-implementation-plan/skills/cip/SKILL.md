@@ -50,8 +50,7 @@ ID or prose alone is not machine-verifiable agreement. Existing non-issue plans 
 After the confirmation commit exists, an explicitly selected GitHub issue may hold one immutable
 plan permalink. Fresh issue admission starts at that exact clean commit, not a later product revision.
 Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
-rationale, consequences, demonstrated results and blockers for the operator's return. Issue #40
-owns decision-details UX; this agreement neither implements it nor requires an unconfirmed version.
+rationale, consequences, demonstrated results and blockers for the operator's return.
 
 Single PR is the default. When review layers are requested, confirm vertical outcomes, slice membership,
 true parent/base, per-layer proof and the one whole-plan review boundary in the existing protected

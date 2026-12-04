@@ -122,6 +122,18 @@ boundary the change does not introduce. Do not demand authentication, signing, a
 trails, rollback journals, multi-tenant isolation, remote CI, or multi-operator coordination without
 that boundary.
 
+For consequential review choices, including yes/no, explain each option's effect on the plan or task
+goal before asking; distinguish recorded intent from proposals or missing context. Include
+`I need more details`: explain technical/practical tradeoffs, alignment/deviation and authorization
+limits, then re-offer the same substantive labels, order and default plus that option. Repeated
+details requests, absence and ambiguous/mixed replies leave the original gate pending; they approve no
+edits, criteria changes or dependent work. Reviewers remain read-only after an answer.
+Delegated reversible choices gain no new prompt; human-only gates block their action and dependents,
+not independent already-admitted work. Headless gates remain operator stops on interactive resume.
+Render the Markdown brief first; VS Code `vscode_askQuestions` and CLI `ask_user` receive only the short
+question and matching ordered labels when available. Without a picker, accept the number or exact
+label from the same numbered list. Free-form input stays one focused question.
+
 When safer machinery materially increases complexity, present the operator with the simple option,
 safer option, concrete threat addressed, residual risk, benefits, pros/cons, and effort/complexity
 scores from 1–10. Defense in depth alone does not block.

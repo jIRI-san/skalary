@@ -457,6 +457,16 @@ its existing admission and completion behavior.
 A complex operator stop exits `42` with context, example, benefits, pros/cons, recommendation/default,
 effort and complexity from 1–10, and Mermaid only when relationships or sequencing matter. Interactive
 resume shows the same ordered choices; free-form input asks one focused question.
+Each consequential gate, including yes/no, explains per-option goal/intent preservation or change up
+front and includes `I need more details`. Explanation expands tradeoffs, alignment/deviation and
+authorization limits, then repeats unchanged substantive labels/order/default plus that option.
+Repeat requests, absence and mixed/ambiguous replies leave operator action `42` pending on interactive
+resume, without approval, criteria/checklist advance or dependent work. An unambiguous substantive
+answer uses the original handler and permission checks. Render the Markdown brief before a short
+question/ordered-label picker (`vscode_askQuestions` or CLI `ask_user`); without a picker, retain the
+numbered fallback. Routine reversible delegated choices proceed without a prompt; a human-only gate blocks
+only affected/dependent work, not independent already-admitted work. This is guidance, not new runtime
+state, a scheduler or permission plumbing.
 This includes newly exposed material intent choices outside confirmed criteria or bounded discretion:
 preserve progress, identify the affected criterion, and return through `/cip` for only that correction and
 the existing confirmation baseline before resuming. Do not silently choose an interpretation or redraft.

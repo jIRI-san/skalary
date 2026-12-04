@@ -128,8 +128,22 @@ For a complex predefined choice, both VS Code and Copilot CLI receive the same o
 5. `effort: 1-10` and `complexity: 1-10`;
 6. Mermaid only when relationships or sequence affect the choice.
 
-VS Code uses `vscode_askQuestions`; CLI renders a numbered list. Free-form input is one focused
-question at a time. A trivial yes/no remains short. See the
+For every consequential operator choice, including a consequential yes/no, the initial brief names the
+plan or task goal and explains what each substantive option preserves or changes and why. It uses
+recorded intent and decisions when available; without an approved plan, proposals and missing context
+stay explicit. `I need more details` expands the practical/technical tradeoff, intent alignment or
+deviation, and what each answer would and would not authorize. It then re-offers the same substantive
+labels, order and default plus the details option, as often as requested.
+
+Explanation is not consent: a recommendation, timeout, dismissal, absence or ambiguous/mixed reply
+does not confirm criteria, advance the checklist or start dependent work. A later unambiguous
+substantive answer returns to the original gate; a change to protected criteria still needs the
+existing scoped reconfirmation. Routine reversible delegated choices need no new prompt.
+
+Render the Markdown brief first. Both hosts' pickers receive only the short question and matching
+ordered labels: `vscode_askQuestions` in VS Code or `ask_user` in Copilot CLI when available.
+Without a picker, use the same numbered list and accept the number or exact label. Free-form input is
+one focused question at a time. A trivial yes/no remains short. See the
 [shared decision protocol](../../plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md).
 
 ## Absolute and fuzzy language

@@ -204,3 +204,12 @@ globs:
   receive the same context, example, benefits, pros/cons, recommendation/default, effort and complexity
   scores, plus Mermaid only when relationships or sequencing matter. Free-form input remains one focused
   question at a time.
+- At each consequential operator gate, including yes/no, the initial brief relates each substantive
+  option to the plan/task goal and recorded intent, distinguishing proposals and missing context.
+  `I need more details` explains tradeoffs, alignment/deviation and authorization limits, then re-offers
+  unchanged substantive labels/order/default plus itself. Repeated explanation, recommendation,
+  absence or ambiguity grants no approval, criteria/checklist advance or dependent work. An unambiguous
+  answer uses the original handler and permission checks. Hosts render the brief before short-question/
+  ordered-label pickers; without a picker, retain the same numbered list. Delegated reversible work gains no
+  prompt; human-only/material-intent gates retain operator action on interactive resume and block only
+  affected/dependent work, not independent already-admitted work. No new state or permission mechanism.

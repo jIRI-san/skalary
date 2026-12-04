@@ -26,6 +26,16 @@ Complex predefined choices remain host-equivalent: context, example, benefits, p
 recommendation/default, 1–10 effort/complexity, and Mermaid only when structure matters. Free-form
 input asks one focused question.
 
+Consequential review choices, including yes/no, relate each option to the goal and recorded intent
+before asking, with proposals/missing context explicit. `I need more details` expands tradeoffs,
+alignment/deviation and authorization limits, then repeats the same substantive labels/order/default
+plus itself. Repeat requests, absence or ambiguous/mixed replies grant no consent, criteria/checklist
+advance or dependent work; a substantive answer uses the original handler and permissions. Reviewers
+remain read-only. Render the brief before short-question/ordered-label pickers in VS Code and CLI;
+without one, retain the same numbered list. Delegated reversible choices gain no prompt; a resumed
+human gate blocks affected/dependent work, not independent already-admitted work. Standalone CR/DR
+carry the concise contract without acquiring a dependency on the full CIP/CEP protocol.
+
 Plan reports are advisory `assets/reviews/phase-<N>.md` or `final.md`.
 `Write-DirectReviewReport` confines writes and emits fixed `Source`, `Scope`, `Completed tasks`,
 `Findings`, and `Verdict` headings. Verdict is `clean`, `findings`, or `incomplete`; source is one full

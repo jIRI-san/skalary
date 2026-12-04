@@ -34,6 +34,19 @@ When the user says **"update docs"**:
 
 ## Operator Choices and Commands
 
+- At each consequential operator choice (including a consequential yes/no), name the plan or task goal
+  and explain what each substantive option preserves or changes and why. Use recorded intent when
+  available; otherwise identify the stated goal, proposals and missing context without inventing approval.
+  Include `I need more details`. It requests explanation, not consent: expand the practical and technical
+  tradeoff, intent alignment/deviation and authorization limits; then re-offer the same substantive
+  labels, order and default plus the details option. Repeat on further requests. Recommendation,
+  timeout, dismissal, absence or ambiguity (including a mixed details/selection reply) is not approval:
+  keep the affected gate pending or respect cancellation, with no criteria/checklist/dependent-work
+  advance. A later unambiguous selection returns to the original handler and existing permission checks.
+- Routine reversible choices already delegated within confirmed criteria proceed without a prompt.
+  Human-only gates block the affected action and dependents, not independent already-admitted work.
+  A headless human-only or material-intent stop remains operator action; interactive resume explains
+  without clearing the gate.
 - If a predefined choice is complex because its consequences, terminology, relationships, or sequencing
   are not obvious, include current context, a concrete example, expected benefits, each option's pros and
   cons, a recommendation/default, `effort: <1-10>`, and `complexity: <1-10>`. Add Mermaid only when
