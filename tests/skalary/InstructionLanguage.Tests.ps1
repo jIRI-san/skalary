@@ -116,6 +116,26 @@ Describe 'Decision-ready questions and active policy language' {
         }
     }
 
+    It 'test:DecisionDetails.Brief explains each consequential option against intent before asking' {
+        $protocol = Read-RepoText 'plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md'
+        $protocol | Should -Match 'including a consequential yes/no'
+        $protocol | Should -Match 'name the plan or task goal\s+in the initial brief'
+        $protocol | Should -Match 'per substantive option what it preserves or changes and why'
+        $protocol | Should -Match 'recorded intent and decisions when available'
+        $protocol | Should -Match 'Without an approved plan, use the stated task goal'
+        $protocol | Should -Match 'identify proposals or missing context'
+        $protocol | Should -Match 'do not invent recorded intent or approval'
+        $protocol | Should -Match 'exact option label `I need more details`'
+
+        $brief = [regex]::Match($protocol,
+            '(?s)### Initial brief\r?\n(?<brief>.*?)### First details request').Groups['brief'].Value
+        $brief | Should -Match 'draft promises failed uploads will return immediately for manual\s+retry'
+        $brief | Should -Match 'proposed, not an approved implementation or deployment plan'
+        $brief | Should -Match '(?s)1\. \*\*Keep one attempt\*\*.*Preserves the promised immediate failure report and manual retry'
+        $brief | Should -Match '(?s)2\. \*\*Retry twice\*\*.*Delays the failure notice, changing the immediate-reporting promise'
+        $brief | Should -Match '(?m)^3\. \*\*I need more details\*\*\r?$'
+    }
+
     It 'shares the planning protocol through both installed skill destinations' {
         $manifest = Read-RepoText 'plugins/create-implementation-plan/plugin.json' | ConvertFrom-Json
         $protocolMappings = @($manifest.files | Where-Object {

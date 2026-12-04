@@ -122,6 +122,49 @@ Describe 'direct plan intent contract' {
         $preReview | Should -Match 'input tool receives only the short question and\s+option labels'
     }
 
+    It 'test:DecisionDetails.NonApproving keeps successive explanations at the original pending gate' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $protocol | Should -Match 'explanation, not a decision or consent'
+        $protocol | Should -Match 'practical and technical\s+tradeoff, alignment with or deviation from captured intent'
+        $protocol | Should -Match 'what each answer would and would not\s+authorize'
+        $protocol | Should -Match 'same substantive labels in their original order with the same default'
+        $protocol | Should -Match 'Repeat this loop for successive details requests'
+        $protocol | Should -Match 'recommendation, a timeout, dismissal, absence, or an ambiguous reply'
+        $protocol | Should -Match 'details mixed with a substantive selection'
+        $protocol | Should -Match 'Keep the affected decision pending or respect cancellation'
+        $protocol | Should -Match 'unambiguous substantive selection returns to the original gate and its existing handler'
+        $protocol | Should -Match 'does not bypass confirmation or permission checks'
+        $protocol | Should -Match 'reopen only the affected criteria through the existing reconfirmation flow'
+        $protocol | Should -Match 'not to routine reversible choices already delegated within\s+confirmed criteria'
+        $protocol | Should -Match 'human-only gate still blocks the affected action and its dependents'
+        $protocol | Should -Match 'independent,\s+already-admitted work may continue'
+
+        $exchange = [regex]::Match($protocol,
+            '(?s)## Worked exchange: pending planning choice\r?\n(?<exchange>.*?)## Language confirmation'
+        ).Groups['exchange'].Value
+        $exchange | Should -Match 'non-mutating illustration, not a live host interaction or a real confirmation'
+        $turns = @([regex]::Matches($exchange,
+                '(?s)### (?:Initial brief|First details request|Second details request)\r?\n(?<turn>.*?)(?=### |\z)'))
+        $turns.Count | Should -Be 3
+        foreach ($turn in $turns) {
+            $text = $turn.Groups['turn'].Value
+            $labels = @([regex]::Matches($text, '(?m)^\d\. \*\*(?<label>.+)\*\*\r?$') |
+                    ForEach-Object { $_.Groups['label'].Value })
+            $labels | Should -Be @('Keep one attempt', 'Retry twice', 'I need more details')
+            $text | Should -Match '(?m)^\*\*Default:\*\* Keep one attempt\.\r?$'
+        }
+        foreach ($turn in $turns[1..2]) {
+            $text = $turn.Groups['turn'].Value
+            $text | Should -Match '\*\*Operator:\*\* I need more details'
+            $text | Should -Match '\*\*Gate:\*\* Pending\. No decision, approval, criteria change, checklist advance, or dependent work'
+            $text | Should -Match 'Neither answer approves implementation or deployment'
+        }
+        $exchange | Should -Match 'up to three attempts'
+        $exchange | Should -Match 'draft states no acceptable delay, so do not\s+invent one'
+        $exchange | Should -Match 'A later unambiguous `Retry twice` returns to the original planning gate'
+        $exchange | Should -Match '(?s)mixed reply.*is ambiguous and leaves the decision pending'
+    }
+
     It 'test:new-plan-scaffolds-intent writes all confirmed intent sections' {
         $ast = [System.Management.Automation.Language.Parser]::ParseFile(
             $script:newPlan,

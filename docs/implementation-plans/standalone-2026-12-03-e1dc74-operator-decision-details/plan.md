@@ -14,7 +14,7 @@
 
 ## Phase 1: Explain a choice without taking it
 
-- [ ] 1.1 Demonstrate a pending planning choice, explanation and unchanged re-offer (REQ-1, REQ-2, RISK-1) `M`
+- [x] 1.1 Demonstrate a pending planning choice, explanation and unchanged re-offer (REQ-1, REQ-2, RISK-1) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** In a local, non-mutating planning example, the operator can tell what each option does to the goal before choosing, ask for more detail twice, and still face the original decision.
