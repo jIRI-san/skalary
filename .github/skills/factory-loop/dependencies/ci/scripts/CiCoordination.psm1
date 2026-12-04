@@ -834,6 +834,77 @@ function Get-CiReviewLayerRequest {
     }
 }
 
+function Update-CiReviewLayerRevision {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][string]$LayerId,
+        [Parameter(Mandatory)][string]$ExpectedHead,
+        [Parameter(Mandatory)][string]$ExpectedBaseHead,
+        [Parameter(Mandatory)][string]$Head,
+        [Parameter(Mandatory)][scriptblock]$Verify
+    )
+    if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile accepted sources before layer repair.' }
+    $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
+    $delivery = Get-CiDeliveryPlan -RepoRoot $repo.Root -PlanReference $RevisionSet.PlanId
+    if ($delivery.Mode -cne 'layers') { throw 'Single-PR delivery has no layer repair action.' }
+    $selected = @($delivery.Cut.Layers | Where-Object Id -CEQ $LayerId)
+    if ($selected.Count -ne 1 -or $selected[0].Slices.Count -ne 1) {
+        throw 'Layer repair currently requires one declared accepted slice; preserve other cuts for explicit reconciliation.'
+    }
+    $layer = $selected[0]
+    $prior = @($RevisionSet.Accepted | Where-Object SliceId -CEQ $layer.Slices[0])
+    if ($prior.Count -ne 1 -or $prior[0].ResultCommit -cne $ExpectedHead) {
+        throw 'Layer repair acceptance moved; preserve concurrent work.'
+    }
+    $baseBranch = if ($layer.Parent) {
+        @($delivery.Cut.Layers | Where-Object Id -CEQ $layer.Parent)[0].Branch
+    } else { $delivery.Cut.UltimateBase.Branch }
+    $baseHead = Read-CiGit $repo.Root @('rev-parse', '--verify', "refs/heads/$baseBranch^{commit}")
+    $integration = Read-CiGit $repo.Root @('rev-parse', 'HEAD')
+    Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $integration | Out-Null
+    foreach ($commit in @($ExpectedHead, $ExpectedBaseHead, $Head)) {
+        if ($commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { throw 'Layer repair requires exact commits.' }
+    }
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $ExpectedBaseHead, $ExpectedHead) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $ExpectedBaseHead, $baseHead) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $ExpectedHead, $Head) | Out-Null
+    Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $Head, $integration) | Out-Null
+    if ($baseHead -cne $ExpectedBaseHead) {
+        # A merge may carry the corrected parent, but cannot quietly change the upper layer's delta.
+        $oldPatch = Read-CiGit $repo.Root @('diff', '--binary', '--no-ext-diff', $ExpectedBaseHead, $ExpectedHead)
+        $newPatch = Read-CiGit $repo.Root @('diff', '--binary', '--no-ext-diff', $baseHead, $Head)
+        if ($oldPatch -cne $newPatch -or $prior[0].StartCommit -cne $ExpectedBaseHead) {
+            throw 'Restack changed the accepted incremental delta; preserve work for explicit conflict/feedback resolution.'
+        }
+    }
+    else {
+        $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $repo.Root
+        $progress = [IO.Path]::GetRelativePath($repo.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+        if (Read-CiGit $repo.Root @('diff', '--name-only', $ExpectedHead, $Head, '--', $progress)) {
+            throw 'Layer feedback cannot change plan or checklist content.'
+        }
+    }
+    $candidate = $RevisionSet.PSObject.Copy()
+    $candidate.Accepted = @($RevisionSet.Accepted | ForEach-Object {
+        if ($_.SliceId -ceq $layer.Slices[0]) {
+            [pscustomobject]@{
+                SliceId = $_.SliceId; Repo = $_.Repo
+                StartCommit = $(if ($baseHead -cne $ExpectedBaseHead) { $baseHead } else { $_.StartCommit })
+                ResultCommit = $Head; IntegrationCommit = $integration
+            }
+        } else { $_ }
+    })
+    $request = Get-CiReviewLayerRequest -RevisionSet $candidate -LayerId $LayerId -Head $Head `
+        -Verify $Verify -Approach 'Recheck the accepted feedback against its declared parent.' -WorkItemId $RevisionSet.PlanId
+    $RevisionSet.Accepted = $candidate.Accepted
+    [pscustomobject]@{
+        LayerId = $LayerId; PreviousHead = $ExpectedHead; Head = $Head
+        PreviousBaseHead = $ExpectedBaseHead; BaseHead = $request.baseSha
+        RequiresPublicationReconciliation = $true; WholePlanReady = $false
+    }
+}
+
 Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
     Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation,
-    Get-CiDeliveryPlan, Get-CiReviewLayerRequest
+    Get-CiDeliveryPlan, Get-CiReviewLayerRequest, Update-CiReviewLayerRevision

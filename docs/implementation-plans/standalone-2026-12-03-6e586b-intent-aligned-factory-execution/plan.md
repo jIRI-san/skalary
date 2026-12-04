@@ -90,7 +90,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
   **Verify:** using real local Git refs and a simulated provider, the second PR diff contains only the second behavior; an unrelated sibling does not wait on it. Single-PR plans still open at most one PR.
 
   </details>
-- [ ] 4.2 Recover and recheck a changed lower layer (REQ-8, REQ-9, RISK-6) [after: 4.1] `L`
+- [x] 4.2 Recover and recheck a changed lower layer (REQ-8, REQ-9, RISK-6) [after: 4.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** lost create responses, restart and lower-layer feedback do not duplicate PRs, overwrite concurrent edits or preserve a stale green check.

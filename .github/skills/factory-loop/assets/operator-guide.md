@@ -146,7 +146,7 @@ The authorized CI host calls exported `Invoke-FactoryLoopReviewLayer` with its a
 original `RunId`, matching `WriterId`, selected `LayerId`, exact `Head`, current `Verify` callback,
 concise layer-specific `Approach` and separate `PublicationAuthorized` switch. The host alone owns
 all layer operations under the existing project lock/checkpoint. Workers and containers cannot publish.
-Default tick only waits for this owner; it never creates an aggregate final PR or reports terminal
+Default tick waits for this owner until combined readiness; it never creates an aggregate final PR or reports terminal
 feedback from per-layer checks.
 
 The same `reconcile`, `open`, `checks` contract adds `layerId`, `parentLayer`, `baseBranch`, `baseSha`,
@@ -168,8 +168,46 @@ Unprovable disjoint ranges stop without restacking. Current criteria and the inc
 set must match the original chain's criteria commit/marker, even if a newer confirmation keeps the
 same cut. Changed protected cut, unaccepted source or stale target stops.
 Layer-local check readiness is not combined whole-plan readiness.
-Uncertain writes use the retained no-blind-retry rule. Restack/restart after lower feedback and
-provider-specific native membership/policies remain separately qualified, not inferred from this fixture.
+
+For feedback, the host prepares and integrates clean, source-preserving local commits first.
+Call `Update-CiReviewLayerRevision -RevisionSet <set> -LayerId <id> -ExpectedHead <old-head>
+-ExpectedBaseHead <old-base> -Head <new-head> -Verify <current-proof>` bottom-up. This updates only
+the in-memory accepted range after successful verification. On restart, restore the original
+journal acceptance and reapply this check bottom-up against the checkpoint's current exact refs;
+never replace old journal integration records with the repaired range. It supports one accepted
+slice per layer and fast-forward history.
+An upper layer must retain exactly its previous binary incremental patch against the new parent.
+Conflicting/concurrent upper edits are preserved and refused, not resolved automatically.
+The helper does not change Git refs or publish them.
+
+The same publication owner then calls `Invoke-FactoryLoopReviewLayer -ReconcileChangedSource`.
+No new target, prose, cut or provider is admitted. Durable invalidation removes affected green
+checks, including descendants, before reconciliation; restart continues that same request.
+The adapter must observe the original PR at the new actual source/base refs. Absence, conflicting
+identity, missing coverage or unsupported repair stops without a second create. The adapter owns
+any separately authorized remote ref publication and must compare expected refs before effects.
+No live ref-writing adapter, retargeting or native stack membership is bundled.
+
+Layer `checks` additionally returns `data.checks.baseBranch` and `baseSha`, tied to the actual
+target used by that check, not copied from the caller or guessed from current branch state.
+`-Recheck` refreshes a previously green layer. The host calls `Test-FactoryLoopReviewLayers` with
+the same run/writer, `ExpectedHead`, per-layer `Verify`, actual `VerifyCombined`, the original
+layer-to-`Approach` map, `PublicationAuthorized`, and its active whole-plan `ActiveReviewResult`.
+Every declared PR must already exist; this readiness route supports one repository with every
+declared slice covered by the cut. Readiness requires fresh provider checks, actual combined
+behavior and one clean CR whose source is the exact owner HEAD and whose scope is `plan:<id>`.
+Every step in the actual owner plan must be completed, including human acceptance and AI work omitted
+from the revision set; this command never marks them. Refs are checked after combined verification too.
+Pass the existing admitted `Feedback` argument set to hand off through the opted-in terminal owner
+once for the plan. Without it, readiness remains available and feedback is not sent.
+Successful readiness binds the exact combined source and layer head/base refs. Retry pending or
+uncertain feedback through ordinary `Invoke-FactoryLoopTick -Feedback <same-arguments>` calls,
+including after restart: the original journal/key reconciles without resending or an aggregate PR.
+Ticks require unchanged criteria, complete plan, exact refs and clean product source; only the bound
+feedback journal may be dirty. Do not rerun readiness over a modified terminal journal. Once a handoff
+is bound, source repair is refused rather than silently retargeting the review or analysis.
+No merge or live qualification follows from readiness.
+Offline proofs do not qualify GitHub/ADO native membership, policies or remote repair writes.
 
 ### Factory-owned terminal feedback
 

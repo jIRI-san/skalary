@@ -109,8 +109,26 @@ tests\skalary\fixtures\Invoke-ReviewLayersDemo.ps1
 It uses real Git branches, ordinary CI result acceptance, factory start and the project-owned
 simulated provider. Output includes actual PR patches and refusal cases. `-DemoRoot <new-directory>`
 retains the disposable repository/worktrees for inspection; otherwise they are removed.
-No real PRs, native stack membership, restack/restart-after-feedback, GitHub or ADO qualification
-are claimed. See the [provider contract](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-review-layers).
+For restart and lower-feedback recovery, select independent focused cases:
+
+```powershell
+scripts\skalary\Run-UnitTests.ps1 -TestPath tests\skalary\ReviewLayers.Recovery.Tests.ps1 -TestName '*test:ReviewLayers.Restart*'
+scripts\skalary\Run-UnitTests.ps1 -TestPath tests\skalary\ReviewLayers.Recovery.Tests.ps1 -TestName '*test:ReviewLayers.LowerFeedback*'
+scripts\skalary\Run-UnitTests.ps1 -TestPath tests\skalary\ReviewLayers.Recovery.Tests.ps1 -TestName '*test:ReviewLayers.ResumeAndRestack*'
+```
+
+Keep cases separate under the existing supervisor. Repair fixtures restore published state, use
+real local refs and public acceptance/reconciliation, and preserve the original PR identities.
+The host supplies source-preserving Git repairs; conflicts, concurrent deltas, uncertain responses,
+changed cuts and unsupported retargeting stop. Fresh layer checks include actual base and head.
+Final readiness needs every actual owner-plan step/human gate completed, actual combined checks and
+one exact-source whole-plan review. Optional `Feedback` uses the existing terminal owner once per
+plan, never per PR. Ordinary terminal ticks resume its original journal/key without an aggregate PR;
+changed source/base refs or concurrent product edits refuse the handoff. No steps are marked for you.
+Run `ReviewLayers.Terminal.Tests.ps1` with individual `-TestName` selectors to reproduce local-only
+positive delivery, opt-out, gate refusals and fresh-process deduplication under the unchanged cap.
+No real PRs, native stack membership, remote ref writes, GitHub or ADO qualification are claimed.
+See the [provider contract](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-review-layers).
 
 ## Existing plans and retained low-level callers
 

@@ -457,7 +457,7 @@ function Invoke-FactoryLoopPreMergeTick {
                 if ($result.status -cne 'not-found') {
                     throw 'PR reconciliation did not establish authoritative absence.'
                 }
-                if ($null -ne $Checkpoint.pendingOperation) {
+                if ($null -ne $Checkpoint.pendingOperation -or $Checkpoint.pullRequestId) {
                     throw 'Prior PR dispatch has no recoverable identity; refusing to retry an uncertain create.'
                 }
                 $Checkpoint.pendingOperation = [ordered]@{
@@ -483,6 +483,11 @@ function Invoke-FactoryLoopPreMergeTick {
                 $pr = @($matches)[0]
             }
             Assert-FactoryLoopPreMergePullRequest $pr $provider $Checkpoint $operationId
+            if ($Checkpoint.pullRequestId -and
+                ($Checkpoint.pullRequestId -cne [string]$pr.id -or
+                $Checkpoint.pullRequestProviderId -cne [string]$result.providerId)) {
+                throw 'Layer reconciliation changed the original PR/provider identity.'
+            }
             if ($ValidateSource) { & $ValidateSource }
             $Checkpoint.pullRequestId = [string]$pr.id
             $Checkpoint.pullRequestProviderId = [string]$result.providerId
@@ -509,6 +514,12 @@ function Invoke-FactoryLoopPreMergeTick {
                 [string](Get-FactoryLoopObjectItem $checks 'name') -cne [string]$provider.requiredCheck) {
                 throw 'Required check provenance is missing or stale for the accepted PR head.'
             }
+            if ($Checkpoint.Contains('layerRequest') -and
+                ([string](Get-FactoryLoopObjectItem $checks 'baseSha') -cne [string]$Checkpoint.layerRequest.baseSha -or
+                [string](Get-FactoryLoopObjectItem $checks 'baseBranch') -cne [string]$Checkpoint.layerRequest.baseBranch)) {
+                throw 'Required layer check provenance is stale for the actual parent/base.'
+            }
+            if ($ValidateSource) { & $ValidateSource }
             $checkStatus = [string](Get-FactoryLoopObjectItem $checks 'status')
             $Checkpoint.observedCheck = [ordered]@{
                 name = [string]$provider.requiredCheck
@@ -549,6 +560,8 @@ function Invoke-FactoryLoopReviewLayer {
         [Parameter(Mandatory)][string]$Head,
         [Parameter(Mandatory)][scriptblock]$Verify,
         [Parameter(Mandatory)][string]$Approach,
+        [switch]$ReconcileChangedSource,
+        [switch]$Recheck,
         [switch]$PublicationAuthorized
     )
     if (-not $PublicationAuthorized -or $env:AUTOPILOT_CONTAINER -eq 'true' -or
@@ -607,7 +620,53 @@ function Invoke-FactoryLoopReviewLayer {
         }
         elseif ((ConvertTo-Json $state.layerRequest -Depth 20 -Compress) -cne
             (ConvertTo-Json $request -Depth 20 -Compress)) {
-            throw 'Accepted layer request changed; recovery/restack requires explicit reconciliation.'
+            if (-not $ReconcileChangedSource -or -not $state.pullRequestId -or $state.pendingOperation -or
+                $state.status -ceq 'blocked') {
+                throw 'Accepted layer request changed; recovery/restack requires explicit reconciliation.'
+            }
+            if ($checkpoint.Contains('feedbackBinding')) {
+                throw 'Layer source cannot change after the plan terminal handoff was bound.'
+            }
+            foreach ($key in @('planId', 'criteriaBaselineCommit', 'criteriaMarker', 'layerId', 'branch',
+                'baseBranch', 'parentLayer', 'proof', 'wholePlanReview', 'title', 'body')) {
+                if ((ConvertTo-Json $state.layerRequest[$key] -Compress) -cne
+                    (ConvertTo-Json $request[$key] -Compress)) {
+                    throw 'Layer repair cannot retarget or change its original publication agreement.'
+                }
+            }
+            foreach ($pair in @(@($state.expectedSourceSha, $Head), @($state.layerRequest.baseSha, $request.baseSha))) {
+                $null = & git -C $root merge-base --is-ancestor $pair[0] $pair[1]
+                if ($LASTEXITCODE -ne 0) { throw 'Layer repair is not source-preserving; explicit reconciliation required.' }
+            }
+            $state.expectedSourceSha = $Head
+            $state.layerRequest = $request
+            $state.stage = 'create-pr'; $state.status = 'active'; $state.outcome = 'rechecking'
+            $state.reason = $null
+            [void]$state.Remove('observedCheck')
+            [void]$checkpoint.Remove('wholePlanReadiness')
+            $checkpoint.status = 'active'; $checkpoint.outcome = 'running'
+            # Descendant green cannot survive a changed lower source, even before its next visit.
+            $affected = @($LayerId)
+            do {
+                $count = $affected.Count
+                $affected = @($affected + @($cut.Layers | Where-Object Parent -CIn $affected |
+                    ForEach-Object Id) | Select-Object -Unique)
+            } while ($count -ne $affected.Count)
+            foreach ($id in $affected) {
+                $dependent = Get-FactoryLoopObjectItem $checkpoint.reviewLayers $id
+                if ($null -ne $dependent) {
+                    if ($dependent.status -cne 'blocked') {
+                        $dependent.stage = 'create-pr'; $dependent.status = 'active'; $dependent.outcome = 'rechecking'
+                    }
+                    [void]$dependent.Remove('observedCheck')
+                }
+            }
+            Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
+        }
+        if ($Recheck -and $state.status -ceq 'completed') {
+            $state.status = 'active'; $state.stage = 'awaiting-checks'; $state.outcome = 'rechecking'
+            [void]$state.Remove('observedCheck')
+            Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
         }
         $validate = {
             # The exact clean integration commit retains this call's checked criteria and proof.
@@ -634,6 +693,155 @@ function Invoke-FactoryLoopReviewLayer {
             LayerId = $LayerId; Head = $Head; BaseBranch = $request.baseBranch; BaseHead = $request.baseSha
             PullRequestId = $state.pullRequestId; Outcome = $state.outcome; Reason = $state.reason
             WholePlanReady = $false; RequiresWholePlanReview = $request.wholePlanReview
+        }
+    }
+    finally { $lock.Dispose() }
+}
+
+function Assert-FactoryLoopLayerPlanComplete {
+    param([string]$RepoRoot, [string]$PlanReference)
+    Import-Module (Join-Path (Get-FactoryLoopBaselineRoot) 'PlanState.psm1') -DisableNameChecking
+    $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $RepoRoot
+    $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $RepoRoot
+    $unfinished = @($metadata.Steps | Where-Object Status -CNE x)
+    if (-not $metadata.Steps.Count -or $unfinished.Count) {
+        throw "Whole-plan readiness requires every owner-plan step and human gate completed: $($unfinished.Id -join ', ')."
+    }
+}
+
+function Assert-FactoryLoopLayerReadinessCurrent {
+    param([string]$RepoRoot, [System.Collections.IDictionary]$Checkpoint)
+    Assert-FactoryLoopLayerPlanComplete $RepoRoot $Checkpoint.planReference
+    if ($Checkpoint.originalRequest.repoRoot -cne $RepoRoot -or
+        -not (Test-FactoryLoopCriteriaBaselineUnchanged -RepoRoot $RepoRoot -Checkpoint $Checkpoint)) {
+        throw 'Layer terminal readiness lost its original consumer or criteria authority.'
+    }
+    $ready = $Checkpoint.wholePlanReadiness
+    $cut = $Checkpoint.originalRequest.delivery.cut
+    if ($ready.sourceSha -cne $Checkpoint.expectedSourceSha -or
+        ($ready.layers.Id -join ',') -cne (($cut.Layers | ForEach-Object Id) -join ',')) {
+        throw 'Layer terminal readiness source or declared cut changed.'
+    }
+    $branch = @(& git -C $RepoRoot symbolic-ref --short HEAD)
+    if ($LASTEXITCODE -ne 0 -or ($branch -join '') -cne $Checkpoint.branch) {
+        throw 'Layer terminal integration branch changed.'
+    }
+    $bindings = @(@{ Ref = 'HEAD'; Head = $ready.sourceSha },
+        @{ Ref = "refs/heads/$($cut.UltimateBase.Branch)"; Head = $cut.UltimateBase.Commit })
+    foreach ($layer in $ready.layers) {
+        $state = Get-FactoryLoopObjectItem $Checkpoint.reviewLayers $layer.Id
+        if ($null -eq $state -or $state.status -cne 'completed' -or
+            $state.outcome -cne 'ready-for-human-merge' -or
+            $state.layerRequest.sourceSha -cne $layer.Head -or $state.layerRequest.baseSha -cne $layer.BaseHead -or
+            $state.layerRequest.baseBranch -cne $layer.BaseBranch -or
+            $state.observedCheck.status -cne 'passed' -or $state.observedCheck.envelope -cne 'ok') {
+            throw 'Layer terminal readiness no longer has the accepted exact-source checks.'
+        }
+        $bindings += @{ Ref = "refs/heads/$($state.branch)"; Head = $layer.Head }
+        $bindings += @{ Ref = "refs/heads/$($layer.BaseBranch)"; Head = $layer.BaseHead }
+    }
+    foreach ($binding in $bindings) {
+        $tip = @(& git -C $RepoRoot rev-parse --verify "$($binding.Ref)^{commit}")
+        if ($LASTEXITCODE -ne 0 -or ($tip -join '') -cne $binding.Head) {
+            throw 'Layer refs moved after whole-plan readiness.'
+        }
+    }
+    $changed = @(& git -C $RepoRoot diff --name-only HEAD)
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect terminal source changes.' }
+    $untracked = @(& git -C $RepoRoot ls-files --others --exclude-standard)
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect terminal untracked source.' }
+    $journalPath = ''
+    if ($Checkpoint.Contains('feedbackBinding')) {
+        Import-Module (Join-Path (Get-FactoryLoopBaselineRoot) 'PlanState.psm1') -DisableNameChecking
+        $plan = Resolve-Plan -Reference $Checkpoint.planReference -RepoRoot $RepoRoot
+        $journalPath = [IO.Path]::GetRelativePath($RepoRoot,
+            (Join-Path $plan.Path "assets\coordination-$($Checkpoint.feedbackBinding.runId).jsonl")).Replace('\', '/')
+    }
+    if (@((@($changed) + @($untracked)) | Where-Object { $_ -cne $journalPath }).Count) {
+        throw 'Layer terminal source changed outside its admitted feedback journal.'
+    }
+}
+
+function Test-FactoryLoopReviewLayers {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RevisionSet,
+        [Parameter(Mandatory)][string]$RunId,
+        [Parameter(Mandatory)][string]$WriterId,
+        [Parameter(Mandatory)][hashtable]$ExpectedHead,
+        [Parameter(Mandatory)][scriptblock]$Verify,
+        [Parameter(Mandatory)][scriptblock]$VerifyCombined,
+        [Parameter(Mandatory)][hashtable]$Approach,
+        [AllowNull()][object]$ActiveReviewResult,
+        [hashtable]$Feedback,
+        [switch]$PublicationAuthorized
+    )
+    $root = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0].Root
+    $delivery = Get-FactoryLoopDeliveryPlan -RepoRoot $root -PlanReference $RevisionSet.PlanId
+    if ($delivery.Mode -cne 'layers') { throw 'Single-PR delivery has no layer readiness action.' }
+    Assert-FactoryLoopLayerPlanComplete $root $RevisionSet.PlanId
+    if ($RevisionSet.Repositories.Count -ne 1 -or
+        @($RevisionSet.Slices.Id | Where-Object { $_ -cnotin @($delivery.Cut.Layers | ForEach-Object Slices) }).Count) {
+        throw 'Layer readiness requires one repository and a cut covering every declared slice.'
+    }
+    $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+    foreach ($layer in $delivery.Cut.Layers) {
+        $state = Get-FactoryLoopObjectItem $checkpoint.reviewLayers $layer.Id
+        if ($null -eq $state -or -not $state.pullRequestId) {
+            throw 'Whole-plan readiness cannot publish a missing layer.'
+        }
+    }
+    $bindings = @()
+    foreach ($layer in $delivery.Cut.Layers) {
+        $head = (@(& git -C $root rev-parse --verify "refs/heads/$($layer.Branch)^{commit}") -join '')
+        if ($LASTEXITCODE -ne 0) { throw 'Whole-plan readiness cannot identify a declared layer.' }
+        $result = Invoke-FactoryLoopReviewLayer -RevisionSet $RevisionSet -RunId $RunId -WriterId $WriterId `
+            -LayerId $layer.Id -Head $head -Verify $Verify -Approach $Approach[$layer.Id] `
+            -Recheck -PublicationAuthorized:$PublicationAuthorized
+        if ($result.Outcome -cne 'ready-for-human-merge') { throw 'Whole-plan readiness requires current checks for every layer.' }
+        $bindings += $result
+    }
+    $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/loop.lock'
+    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        $combined = Test-CiRevisionSet -RevisionSet $RevisionSet -ExpectedHead $ExpectedHead -Verify $VerifyCombined
+        if ($combined.Status -cne 'verified') { throw 'Whole-plan readiness requires actual combined checks.' }
+        $evidence = Invoke-DirectEvidence -RepoRoot $root -Marker review:cr -ActiveReviewResult $ActiveReviewResult `
+            -CurrentSource $ExpectedHead[$RevisionSet.Owner] -RequestedScope @("plan:$($RevisionSet.PlanId)")
+        if (-not $evidence.Success) { throw 'Whole-plan readiness requires one clean exact-source whole-plan review.' }
+        Assert-FactoryLoopLayerPlanComplete $root $RevisionSet.PlanId
+        foreach ($binding in $bindings) {
+            foreach ($ref in @(@{ Branch = @($delivery.Cut.Layers | Where-Object Id -CEQ $binding.LayerId)[0].Branch
+                    Head = $binding.Head }, @{ Branch = $binding.BaseBranch; Head = $binding.BaseHead })) {
+                $tip = (@(& git -C $root rev-parse --verify "refs/heads/$($ref.Branch)^{commit}") -join '')
+                if ($LASTEXITCODE -ne 0 -or $tip -cne $ref.Head) { throw 'Layer refs moved during combined readiness checks.' }
+            }
+        }
+        $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+        if ($checkpoint.Contains('wholePlanReadiness') -and
+            $checkpoint.wholePlanReadiness.sourceSha -cne $ExpectedHead[$RevisionSet.Owner]) {
+            throw 'Whole-plan readiness cannot retarget its previously accepted source.'
+        }
+        $checkpoint.wholePlanReadiness = [ordered]@{
+            sourceSha = $ExpectedHead[$RevisionSet.Owner]
+            layers = @($bindings | ForEach-Object {
+                [ordered]@{ Id = $_.LayerId; Head = $_.Head; BaseBranch = $_.BaseBranch; BaseHead = $_.BaseHead }
+            })
+        }
+        $checkpoint.expectedSourceSha = $ExpectedHead[$RevisionSet.Owner]
+        $checkpoint.status = 'completed'; $checkpoint.outcome = 'ready-for-human-merge'; $checkpoint.reason = $null
+        Assert-FactoryLoopLayerReadinessCurrent $root $checkpoint
+        Write-FactoryLoopCheckpoint -RepoRoot $root -Checkpoint $checkpoint
+        $advice = $null
+        try { $advice = Invoke-FactoryLoopTerminalFeedback $root $checkpoint $Feedback }
+        catch {
+            Write-Warning "Factory delivery is unchanged; feedback remains pending. $($_.Exception.Message)"
+            $advice = [pscustomobject]@{ Status = 'pending'; Reason = $_.Exception.Message }
+        }
+        [pscustomobject]@{
+            WholePlanReady = $true; Revisions = $combined.Revisions; PullRequests = @($bindings.PullRequestId)
+            TerminalFeedbackOwner = $WriterId; TerminalFeedbackScope = "plan:$($RevisionSet.PlanId)"
+            Feedback = $advice
         }
     }
     finally { $lock.Dispose() }
@@ -1051,10 +1259,13 @@ function Invoke-FactoryLoopTick {
 
         $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
         if ($checkpoint.Contains('reviewLayers')) {
-            if ($Feedback) { throw 'Layer checks are not whole-plan terminal review or feedback authority.' }
-            return [pscustomobject]@{
-                outcome = 'waiting-for-host-layer-owner'; status = 'waiting'; stage = 'review-layers'; aiCalls = 0
+            if (-not $checkpoint.Contains('wholePlanReadiness')) {
+                if ($Feedback) { throw 'Layer checks are not whole-plan terminal review or feedback authority.' }
+                return [pscustomobject]@{
+                    outcome = 'waiting-for-host-layer-owner'; status = 'waiting'; stage = 'review-layers'; aiCalls = 0
+                }
             }
+            Assert-FactoryLoopLayerReadinessCurrent $root $checkpoint
         }
         if ([string]$checkpoint.provider -ceq 'live') {
             if (-not $checkpoint.Contains('originalRequest') -or
@@ -2137,7 +2348,7 @@ function Start-FactoryLoopRepairInvocation {
 Export-ModuleMember -Function @(
     'Initialize-FactoryLoopChain',
     'Invoke-FactoryLoopTick',
-    'Invoke-FactoryLoopReviewLayer',
+    'Invoke-FactoryLoopReviewLayer', 'Test-FactoryLoopReviewLayers',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'
 )

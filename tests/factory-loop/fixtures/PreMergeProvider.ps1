@@ -60,6 +60,19 @@ elseif ($Action -ceq 'reconcile') {
         git -C $root update-ref "refs/heads/$($payload.baseBranch)" $payload.sourceSha $payload.baseSha
         if ($LASTEXITCODE -ne 0) { throw 'Fixture could not move the declared target during reconciliation.' }
     }
+    if ($scenario.mode -cin @('follow-layer-refs', 'stale-layer-base', 'concurrent-layer-head', 'changed-layer-id')) {
+        foreach ($pr in @($state.pullRequests | Where-Object operationId -CEQ $OperationId)) {
+            $pr.sourceSha = (@(& git -C $root rev-parse --verify "refs/heads/$($pr.branch)") -join '')
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture cannot observe current layer source.' }
+            $pr.baseSha = (@(& git -C $root rev-parse --verify "refs/heads/$($pr.baseBranch)") -join '')
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture cannot observe current layer target.' }
+            $pr.diff = (@(& git -C $root --no-pager diff "$($pr.baseSha)...$($pr.sourceSha)" --) -join "`n")
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture cannot read repaired incremental diff.' }
+            if ($scenario.mode -ceq 'concurrent-layer-head') { $pr.sourceSha = 'f' * 40 }
+            if ($scenario.mode -ceq 'changed-layer-id') { $pr.id = 'PR-other' }
+        }
+        Save-State
+    }
     $data.pullRequests = @($state.pullRequests | Where-Object operationId -CEQ $OperationId)
     if ($scenario.mode -ceq 'ambiguous') { $data.pullRequests = @($state.pullRequests) + @($state.pullRequests) }
     if (-not $data.pullRequests.Count) { $status = 'not-found' }
@@ -75,6 +88,11 @@ else {
         name = $payload.requiredCheck; pullRequestId = $pr.id; headSha = $pr.sourceSha
         status = if ($scenario.mode -cin @('pending', 'waiting-pending')) { 'pending' }
             elseif ($scenario.mode -ceq 'failed') { 'failed' } else { 'passed' }
+    }
+    if ($payload.ContainsKey('layerId')) {
+        $data.checks.baseSha = $pr.baseSha
+        $data.checks.baseBranch = $pr.baseBranch
+        if ($scenario.mode -ceq 'stale-layer-base') { $data.checks.baseSha = 'd' * 40 }
     }
     if ($scenario.mode -ceq 'stale-check') { $data.checks.headSha = 'e' * 40 }
     if ($scenario.mode -ceq 'wrong-check') { $data.checks.name = 'unqualified' }
