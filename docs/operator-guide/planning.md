@@ -74,6 +74,53 @@ gate. `/dr` challenges the boundary and `/ci` stops on material drift, even if n
 An internal-only edit states "No caller-visible boundary change" and needs no invented interface or
 new approval. Reconfirm only affected promises when they change.
 
+## Discover generated write scope before dispatch
+
+For declared non-script plugin payload edits, include generated outputs before sealing the assignment's
+`WritePath`. From the repository root in PowerShell 7, pass actual canonical source paths and the proposed
+scope to this read-only helper. Include predecessor payloads whose installed copies this assignment refreshes.
+It reports output/manifest gaps, not permission to change them; canonical edits, tests and docs still need
+their own scope. Script edits also require discovering the `Sync-PluginScripts.ps1` bundle closure.
+
+```powershell
+function Get-MissingPluginOutput {
+    param(
+        [Parameter(Mandatory)][string[]]$SourcePath,
+        [Parameter(Mandatory)][string[]]$WritePath
+    )
+    $ErrorActionPreference = 'Stop'
+    $required = @('registry.json', '.github/plugin/marketplace.json', 'README.md')
+    foreach ($path in $SourcePath) {
+        if ($path -cnotmatch '^(plugins/[^/]+)/(.+)$') { throw "Invalid source: $path" }
+        $manifestPath = "$($Matches[1])/plugin.json"
+        $src = $Matches[2]
+        $manifest = Get-Content -LiteralPath ($manifestPath.Replace('/', '\')) -Raw | ConvertFrom-Json
+        $files = @($manifest.files | Where-Object src -CEQ $src)
+        if (-not $files.Count) { throw "Unmapped source: $path" }
+        $required += $manifestPath
+        $required += $files | ForEach-Object { ".github/$($_.dest)" }
+    }
+    $required | Sort-Object -Unique | Where-Object { $_ -cnotin $WritePath }
+}
+```
+
+Call `Get-MissingPluginOutput -SourcePath $sourcePaths -WritePath $proposedWritePath` with your draft's
+path arrays (Git-style `/` separators), before dispatch, against the same source revision.
+Manifest `files[].src`/`dest` supplies every installed destination, including fan-out; owner manifests
+may need patch bumps. The three catalog paths come from `Build-Registry.ps1` (registry and README)
+and `Build-Marketplace.ps1`. README scope covers the generated `BEGIN/END SKALARY PLUGIN CATALOG`
+block, not arbitrary prose. Resolve missing paths with the scope owner before dispatch; use the existing
+sync/build pipeline only after admission, never hand-edit generated files.
+
+**Local-only historical proof:** the original issue #40 `host-choices` proposal is retained at
+`0af9f1224972dad387cc3117ce779b66c1688ddc`, in the first JSONL header of plan `e1dc74`'s
+`assets/coordination-issue40-e1dc74.jsonl`. This is not a guaranteed public ref. Its four host payloads
+(CI, DR, CR skills and autopilot agent), plus predecessor `planning-choice`'s CIP decision protocol,
+map through five manifests to six installed paths (the protocol goes to both CIP and CEP).
+Comparing those destinations, five manifests and three catalog outputs with that original proposal
+yields 14 required paths and only root `README.md` missing. Later corrected headers are not the original
+proposal; the parameterized helper above does not depend on that local object.
+
 ## Reviewable PR layers
 
 Single PR is the default. Choose layers only when each cut is a reviewable vertical outcome, not a
