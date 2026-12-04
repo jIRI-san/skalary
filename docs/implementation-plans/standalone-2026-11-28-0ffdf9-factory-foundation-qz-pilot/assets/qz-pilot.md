@@ -355,3 +355,25 @@ All 182 native files matched Git and all 21 toolchain cases passed. No verdict w
 Prepared original-base run `qz-d1ead9-20261204-05`, declaration SHA-256
 `6265b819b906ce7b3add0f6140fcf52634c38a045031836558b9b4a804dbf4c5`. Its seven slices and
 checks match 04; it does not inherit 04's review or acceptances.
+
+### Run 05: joined evidence exposed a timestamp defect
+
+The corrected runtime accepted contracts, lifecycle, checkpoint, reporter and producer.
+The join exercised the actual producer and reporter with stubbed transports. It refused
+valid chronology before writing status: the JSON reader returned typed dates and the validator
+passed them to a string parser, losing fractional seconds. Its owner was the already accepted
+contracts slice; the join could not change it. Run 05 stopped at 42 without a terminal review.
+Verified recovery: attempt `7ebcf328-6a3c-4d67-9c33-3df34664856c`, clean integration
+`e2774c08bbeff41fac0e52584d3664f98aa53dd6`, retained join worktree, no publication.
+
+In a separate network-disabled copy of that recovery, preserving typed timestamps fixed the
+same-second observation ordering across JSON. A one-tick-short window and duplicate instants
+still failed. The interrupted-replacement fixture also needed its missing private state file
+outside the public evidence directory so the test reached attempt invalidation, not an earlier
+path refusal. With just those two diagnostic changes the full producer-to-reporter join passed
+in three independent processes. The recovered owner and product baseline were not patched.
+
+Fresh run `qz-d1ead9-20261204-06` uses the same pinned runtime and original qualification base.
+Declaration `2a905aeb9ad940f5076f8f7e37843a630487feafc665f01630d529b19fddfeba` adds the
+fractional round-trip and interrupted-replacement checks at their owning steps and at the join.
+No write scopes or protected criteria changed. Offline evidence does not close 8.1a.
