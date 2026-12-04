@@ -42,6 +42,11 @@ function Read-Git {
     return ($output -join "`n").Trim()
 }
 
+function Test-SourcePlanComplete([string]$content) {
+    $metadata = Get-PlanMetadata -Path $beforePath -RepoRoot $integration -PlanContent $content
+    return (Get-PlanProgress -Metadata $metadata).IsComplete
+}
+
 $integration = (Resolve-Path -LiteralPath $IntegrationRoot).Path
 $worker = (Resolve-Path -LiteralPath $WorkerRoot).Path
 foreach ($root in @($integration, $worker)) {
@@ -147,7 +152,7 @@ if ($Finalization) {
         }
         Read-Git $worker @('merge-base', '--is-ancestor', $ExpectedStartCommit, $ReviewedSourceCommit) | Out-Null
         $sourcePlan = Read-Git $worker @('show', "${ReviewedSourceCommit}:$relativeBefore")
-        if ([regex]::IsMatch($sourcePlan, '(?m)^\s*- \[(?!x\])')) {
+        if (-not (Test-SourcePlanComplete $sourcePlan)) {
             throw 'Journal finalization source is not a completed active plan.'
         }
         Import-Module (Join-Path $PSScriptRoot 'CiContainer.psm1') -DisableNameChecking
@@ -182,7 +187,7 @@ if ($Finalization) {
     }
     $activePath = [System.IO.Path]::GetRelativePath($integration, $before.PlanPath).Replace('\', '/')
     $sourcePlan = Read-Git $worker @('show', "${sourceHead}:${activePath}")
-    if ([regex]::IsMatch($sourcePlan, '(?m)^\s*- \[(?!x\])')) {
+    if (-not (Test-SourcePlanComplete $sourcePlan)) {
         throw 'Finalization learning source is not a completed active plan.'
     }
     Read-Git $worker @('show', "${learningCommit}:${activePath}") | Out-Null

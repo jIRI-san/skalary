@@ -119,6 +119,8 @@ New app result acceptance takes `ReviewedSourceCommit` and `RunId`, requiring th
 source and byte-identical archival at every lifecycle commit. Only journal/usage metadata may change;
 the legacy writer and learning-commit dependency are absent. Retained callers without that binding
 keep the old source/learning/archive ordering; current review/evidence still belongs to the caller.
+Both routes parse steps from the plan blob at the claimed source commit, not the later archived
+checklist. Asset links such as `- [Intent](assets/intent.md)` are not steps.
 
 VS Code's existing direct/host/epic/factory routes and configured effort/context remain; new native
 VS Code coordination is deferred because 1.141 creation/inspection cannot prove exact worker settings.

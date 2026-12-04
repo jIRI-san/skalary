@@ -66,7 +66,7 @@ Describe 'App CI worker boundaries and integration' {
 
 ## Assets
 
-- Intent - [assets/intent.md](assets/intent.md)
+- [Intent](assets/intent.md)
 - Requirements - [assets/requirements.md](assets/requirements.md)
 - Risks - [assets/risks.md](assets/risks.md)
 - Decisions - [assets/decisions.md](assets/decisions.md)
@@ -170,6 +170,23 @@ flowchart TD
         Commit-Worker
         { & $script:resultScript @requestArgs } | Should -Throw '*even if later restored*'
     }
+    It 'test:AppCi.ReviewedPlanCompletion rejects an unfinished step at the reviewed commit even if later restored' {
+        Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+        Commit-Worker
+        $start = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Invoke-FixtureGit $script:integration @('merge', '--ff-only', $start) | Out-Null
+        Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('[x] 2.1', '[ ] 2.1')) -NoNewline
+        Commit-Worker
+        $unfinished = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Complete-Step '2.1'
+        Commit-Worker
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:worker -Plan abc123 | Out-Null
+        Commit-Worker
+        { & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -ReviewedSourceCommit $unfinished `
+            -RunId 'run-1' -Finalization } | Should -Throw '*Journal finalization source is not a completed active plan*'
+    }
+
     It 'test:AppCi.WorkerKickoff binds exact full-session identity and all settings' {
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
