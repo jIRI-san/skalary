@@ -204,3 +204,13 @@ replacement publisher/image and a fresh exact-run grant before any live dispatch
   nodes with mutual visibility and a stable common leader. Only a separate 8.2 host grant can publish
   `qz/local-k8s-smoke` on the exact product head and send one assessment of the plan and sanitized
   journal to this Skalary session. No live PR, check or adapter capability is claimed at admission.
+
+The approved launch stopped on the host (exit 1) before container creation:
+`No plan matches slug 'standalone-2026-12-01-d1ead9-local-kubernetes-pilot'.`
+The public launcher at `9376ea48` passes its documented folder-name argument to baseline lookup
+as a plan reference. The full folder exists but is not a resolvable slug; `d1ead9` and
+`local-kubernetes-pilot` each resolve the correct baseline but neither is the literal folder the
+launcher subsequently requires. Read-only replay confirmed both sides at the unchanged Q.
+The host retrieved the named token for the approved invocation; the transport did not run or
+inject it. No named QZ container, model call, QZ implementation, cluster or remote write resulted.
+This is not 8.1a success or a retained run to resume. Do not retry unchanged or bypass admission.
