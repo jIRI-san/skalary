@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$DemoRoot,
-    [ValidateSet('All', 'IncrementalDiff', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')]
+    [ValidateSet('All', 'IncrementalDiff', 'IndependentSibling', 'LayerReadiness', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')]
     [string]$Scenario = 'All'
 )
 Set-StrictMode -Version Latest
@@ -17,9 +17,9 @@ if (-not $DemoRoot) { $DemoRoot = Join-Path ([IO.Path]::GetTempPath()) ('review-
 if (Test-Path -LiteralPath $DemoRoot) { throw 'DemoRoot must be a new disposable directory.' }
 $fixture = $null
 try {
-    $fixture = New-IntentFixture -Root $DemoRoot -Recovery -Unattended
+    $fixture = New-IntentFixture -Root $DemoRoot -Recovery -Unattended -SourceOnly
     $root = $fixture.Root
-    $default = Get-CiDeliveryPlan -RepoRoot $root -PlanReference abc123
+    $default = if ($Scenario -cin @('All', 'Guards')) { Get-CiDeliveryPlan -RepoRoot $root -PlanReference abc123 }
     $setup = Invoke-FactoryLoopSetup -Action preview -RepoRoot $root
     Invoke-FactoryLoopSetup -Action apply -RepoRoot $root -ExpectedDigest $setup.digest | Out-Null
     Copy-Item (Join-Path $repo 'tests\factory-loop\fixtures\PreMergeProvider.ps1') `
@@ -45,6 +45,7 @@ try {
         $cut.Layers[0].Slices = @('a', 'b')
         $cut.Layers = @($cut.Layers | Where-Object Id -CNE B)
     }
+    if ($Scenario -ceq 'LayerReadiness') { $cut.Layers = @($cut.Layers | Where-Object Id -CEQ A) }
     $decisions = Join-Path $fixture.Plan 'assets\decisions.md'
     Add-Content $decisions ("`n- DEC-3: Opt in to vertical review layers; only the named host may publish unmerged PRs.`n`n" +
         '```review-layers' + "`n" + (ConvertTo-Json $cut -Depth 12) + "`n" + '```')
@@ -53,6 +54,9 @@ try {
         param($match)
         $match.Value + "`n`n`n`n"
     })
+    if ($Scenario -ceq 'LayerReadiness') {
+        $separated = $separated -replace '(?m)^- \[ \] 1\.[23] [^\r\n]*\r?\n', ''
+    }
     Set-Content $planFile $separated -NoNewline
     $planRelative = [IO.Path]::GetRelativePath($root, $planFile)
     $confirm = Join-Path $repo 'scripts\skalary\Set-PlanStage.ps1'
@@ -70,6 +74,7 @@ try {
             WritePath = @(if ($sameFile) { 'implementation.txt' } else { 'B.ps1' }); InterfaceOwner = 'local' }
         @{ Id = 'c'; StepId = '1.3'; Repo = 'local'; Dependencies = @(); WritePath = @('C.ps1'); InterfaceOwner = 'local' }
     )
+    if ($Scenario -ceq 'LayerReadiness') { $sliceDefinitions = @($sliceDefinitions | Where-Object Id -CEQ a) }
     $set = New-CiRevisionSet -Owner local -PlanReference abc123 `
         -Repository @(@{ Id = 'local'; Root = $root; Branch = 'feature/delivery'; Base = $base }) `
         -Slice $sliceDefinitions -Verification 'test:Demo.Combined'
@@ -95,8 +100,9 @@ try {
     }
     $workspaces = @{}
     $heads = @{}
-    $outcomes = if ($Scenario -cin @('MovedTarget', 'SameFileGap', 'ReconfirmedCriteria')) { @('A') }
-        elseif ($grouped) { @('A', 'B') } else { @('A', 'C', 'B') }
+    $outcomes = if ($Scenario -cin @('LayerReadiness', 'MovedTarget', 'SameFileGap', 'ReconfirmedCriteria')) { @('A') }
+        elseif ($Scenario -ceq 'IndependentSibling') { @('C') }
+        elseif ($grouped -or $Scenario -ceq 'IncrementalDiff') { @('A', 'B') } else { @('A', 'C', 'B') }
     foreach ($id in $outcomes) {
         $branchBase = if ($id -ceq 'B') { $heads.A } else { $dispatchBase }
         $continuingLayer = $grouped -and $id -ceq 'B'
@@ -157,6 +163,34 @@ try {
         PublicationAuthorized = $true
     }
     $providerPath = Join-Path $root '.factory-loop\provider-fixture.json'
+    if ($Scenario -ceq 'IndependentSibling') {
+        $acceptedAtOpen = @($set.Accepted | ForEach-Object SliceId)
+        $sibling = Invoke-FactoryLoopReviewLayer @common -LayerId C -Head $heads.C
+        $state = Get-Content $providerPath -Raw | ConvertFrom-Json
+        [pscustomobject]@{
+            Independent = $sibling; AcceptedAtOpen = $acceptedAtOpen
+            DeclaredLayers = @($cut.Layers | ForEach-Object Id)
+            PullRequests = $state.pullRequests; Opens = $state.opens
+        } | ConvertTo-Json -Depth 20
+        return
+    }
+    if ($Scenario -ceq 'LayerReadiness') {
+        $opened = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
+        $green = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
+        $beforeTicks = Get-Content $providerPath -Raw | ConvertFrom-Json
+        $tick = Invoke-FactoryLoopTick -RepoRoot $root
+        $again = Invoke-FactoryLoopTick -RepoRoot $root
+        $afterTicks = Get-Content $providerPath -Raw | ConvertFrom-Json
+        [pscustomobject]@{
+            Opened = $opened; Green = $green
+            DeclaredSlices = @($cut.Layers | ForEach-Object Slices)
+            AcceptedSlices = @($set.Accepted | ForEach-Object SliceId)
+            Tick = $tick.outcome; Again = $again.outcome
+            OpensBeforeTicks = $beforeTicks.opens; OpensAfterTicks = $afterTicks.opens
+            CallsBeforeTicks = @($beforeTicks.calls).Count; CallsAfterTicks = @($afterTicks.calls).Count
+        } | ConvertTo-Json -Depth 20
+        return
+    }
     if ($Scenario -cin @('SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')) {
         $refusal = ''
         try { $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A }
@@ -260,12 +294,22 @@ try {
         return
     }
     $lower = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
-    $sibling = Invoke-FactoryLoopReviewLayer @common -LayerId C -Head $heads.C
+    $sibling = if ($Scenario -ceq 'All') { Invoke-FactoryLoopReviewLayer @common -LayerId C -Head $heads.C }
     $beforeUpper = Get-Content $providerPath -Raw | ConvertFrom-Json
     $acceptedBeforeUpper = @($set.Accepted | ForEach-Object SliceId)
     Invoke-IntentFixtureGit $root @('merge', '--no-edit', $upperResult.ResultCommit) | Out-Null
     Add-CiAcceptedSlice $set -Result $upperResult -IntegrationCommit (Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD'))
     $upper = Invoke-FactoryLoopReviewLayer @common -LayerId B -Head $heads.B
+    if ($Scenario -ceq 'IncrementalDiff') {
+        $state = Get-Content $providerPath -Raw | ConvertFrom-Json
+        [pscustomobject]@{
+            Lower = $lower; Upper = $upper
+            BeforeUpper = @($beforeUpper.pullRequests | ForEach-Object branch)
+            AcceptedBeforeUpper = $acceptedBeforeUpper; Opens = $state.opens
+            PullRequests = $state.pullRequests; LiveProviderQualified = $false
+        } | ConvertTo-Json -Depth 25
+        return
+    }
     $upperGreen = Invoke-FactoryLoopReviewLayer @common -LayerId B -Head $heads.B
     $tick = Invoke-FactoryLoopTick -RepoRoot $root
     $again = Invoke-FactoryLoopTick -RepoRoot $root

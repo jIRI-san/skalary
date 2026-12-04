@@ -7,7 +7,8 @@ function Invoke-IntentFixtureGit {
 }
 
 function New-IntentFixture {
-    param([string]$Root, [switch]$Recovery, [switch]$Unattended, [switch]$MissingDependency, [switch]$SingleIssueStep)
+    param([string]$Root, [switch]$Recovery, [switch]$Unattended, [switch]$MissingDependency,
+        [switch]$SingleIssueStep, [switch]$SourceOnly)
     $repo = Join-Path $Root 'owner'
     $worker = Join-Path $Root 'worker'
     $plan = Join-Path $repo 'docs\implementation-plans\standalone-2026-12-03-abc123-intent'
@@ -109,6 +110,9 @@ flowchart LR
     Invoke-IntentFixtureGit $repo @('add', '--', '.gitattributes', 'implementation.txt', 'app.ps1', 'docs') | Out-Null
     Invoke-IntentFixtureGit $repo @('commit', '-qm', 'Confirmed fixture') | Out-Null
     $base = Invoke-IntentFixtureGit $repo @('rev-parse', 'HEAD')
+    if ($SourceOnly) {
+        return [pscustomobject]@{ Root = $repo; Worker = $null; Base = $base; Set = $null; Plan = $plan }
+    }
     Invoke-IntentFixtureGit $repo @('worktree', 'add', '-q', '-b', 'worker', $worker, $base) | Out-Null
     $slices = @(
         @{ Id = 'gate'; StepId = '1.1'; Repo = 'local'; Dependencies = @()
