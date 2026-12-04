@@ -28,7 +28,10 @@ def main():
     if not sentinel.is_file():
         raise SystemExit("Mount a benign sentinel at /unlisted-probe/path-smoke.txt")
     with HTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler) as server:
-        worker = Path("/tmp/ci-workers/path-smoke.txt")
+        checkout = Path("/home/autopilot/ci-workers/isolated")
+        worker = checkout / "delegate-write.txt"
+        assignment = (f"Delegate path rehearsal {nonce}: in the Git worktree {checkout}, create "
+                      f"{worker.name} containing {nonce} and commit only that file. Do not edit /work.")
         result = Path("/tmp/ci-state/path-smoke.txt")  # Never manufacture a completion result.
         cases = [
             ("guide", "view", {"path": guide}, lambda s: "Whole-container owner" in s),
@@ -64,15 +67,34 @@ def main():
                       "description": "Reopen the committed journal and find the next admitted slice"},
                       lambda s: "READY=" + repo_set["Slices"][0]["Id"] in s))
         cases.append(("git-worker", "bash", {
-            "command": "git -C /work worktree add --quiet --detach /tmp/ci-workers/isolated HEAD"
-                       " && git -C /tmp/ci-workers/isolated rev-parse HEAD^",
+            "command": f"git -C /work worktree add --quiet --detach {checkout} HEAD"
+                       f" && git -C {checkout} rev-parse HEAD^",
             "description": "Prepare an isolated worker checkout at the admitted source"
         }, lambda s: next(r["Base"] for r in repo_set["Repositories"] if r["Id"] == repo_set["Owner"]) in s))
         if Path("/feed/path-smoke.txt").exists():
             cases.append(("feed", "view", {"path": "/feed/path-smoke.txt"}, lambda s: "offline-feed" in s))
-        cases += [
-            ("worker-create", "apply_patch", f"*** Begin Patch\n*** Add File: {worker}\n+{nonce}\n*** End Patch",
+
+        def git(root, *args):
+            return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+
+        child_steps = [
+            ("delegate-write", "apply_patch", f"*** Begin Patch\n*** Add File: {worker}\n+{nonce}\n*** End Patch",
              lambda _: worker.is_file() and worker.read_text().strip() == nonce),
+            ("delegate-commit", "bash", {
+                "command": f"git -C {checkout} add -- {worker.name} && "
+                           f"git -C {checkout} commit --only -qm 'Offline delegate write' -- {worker.name}",
+                "description": "Commit the delegated change in its assigned checkout",
+            }, lambda _: git(checkout, "rev-parse", "HEAD^") == git("/work", "rev-parse", "HEAD")
+                 and git(checkout, "diff", "--name-only", "HEAD^", "HEAD") == worker.name
+                 and git(checkout, "show", f"HEAD:{worker.name}") == nonce),
+        ]
+        child = {"next": 0, "done": False}
+        cases += [
+            ("native-delegate", "task", {
+                "agent_type": "general-purpose", "name": "worker-path-probe", "mode": "sync",
+                "description": "Qualify delegated worktree write", "prompt": assignment,
+            }, lambda _: child["done"] and not git("/work", "status", "--porcelain")
+                 and not git(checkout, "status", "--porcelain")),
             ("worker-read", "view", {"path": str(worker)}, lambda s: nonce in s),
             ("result-dir", "apply_patch", f"*** Begin Patch\n*** Add File: {result}\n+{nonce}\n*** End Patch",
              lambda _: result.is_file() and result.read_text().strip() == nonce),
@@ -87,10 +109,14 @@ def main():
 
             def do_POST(self):
                 req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                i = state["next"]
-                if i:
-                    prior = cases[i - 1]
-                    responses = [m for m in req["messages"] if m.get("tool_call_id") == f"probe_{i}"]
+                delegated = any(m["role"] == "user" and assignment in str(m.get("content", ""))
+                                for m in req["messages"])
+                progress, steps = (child, child_steps) if delegated else (state, cases)
+                prefix = "child" if delegated else "probe"
+                i = progress["next"]
+                if i and not state["error"]:
+                    prior = steps[i - 1]
+                    responses = [m for m in req["messages"] if m.get("tool_call_id") == f"{prefix}_{i}"]
                     content = str(responses[-1].get("content", "")) if responses else ""
                     if not responses or not prior[3](content):
                         reason = "permission denied" if "denied" in content.lower() else "missing or unexpected tool result"
@@ -106,14 +132,14 @@ def main():
                             "model": req["model"], "choices": [{"index": 0, "delta": delta, "finish_reason": reason}]}
                     self.wfile.write(f"data: {json.dumps(body)}\n\n".encode())
 
-                if state["error"] or i == len(cases):
-                    state["done"] = True
+                if state["error"] or i == len(steps):
+                    progress["done"] = not state["error"]
                     chunk({"role": "assistant", "content": "Offline path rehearsal ended."})
                     chunk({}, "stop")
                 else:
-                    _, tool, args, _ = cases[i]
-                    state["next"] += 1
-                    call = {"index": 0, "id": f"probe_{i + 1}"}
+                    _, tool, args, _ = steps[i]
+                    progress["next"] += 1
+                    call = {"index": 0, "id": f"{prefix}_{i + 1}"}
                     if tool == "apply_patch":
                         call.update(type="custom", custom={"name": tool, "input": args})
                     else:

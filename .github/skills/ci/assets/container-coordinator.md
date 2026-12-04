@@ -44,7 +44,8 @@ Get-CiReadySlice $set
 Keep the original `JournalFinalization = true` and feedback grant unchanged. Read confirmed
 criteria and caller scenarios. `Get-CiReadySlice` selects disjoint
 dependency-ready work across phases. Use native CLI task delegation in distinct Git worktrees
-under `/tmp/ci-workers`, never app sessions or nested Podman. At most two implementation delegates
+under `/home/autopilot/ci-workers`, outside the integration checkout and temporary storage. Give
+each implementation delegate its absolute checkout path; never use app sessions or nested Podman. At most two implementation delegates
 plus the sole terminal review (three calls including retries); default to direct parent work.
 Name worker branches `skalary-ci-<run-id>-<slice-id>`; only the declared integration branch and
 this run's `refs/heads/skalary-ci-<run-id>-*`/`refs/skalary/ci/<run-id>/` refs may cross back.

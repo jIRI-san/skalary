@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-04T15:42:50.1273861Z",
+  "generatedAt": "2026-12-04T17:07:34.1427021Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -280,7 +280,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/ci-container-entrypoint.sh",
-          "sha256": "7e2417da9348398fb6ef97eee2a3ea62f18407c4d811c4cb267349696b71a910",
+          "sha256": "b6ef3edb753f9b96e68c167388499ede3a9a876a6b870cce3b5726af94bf43df",
           "src": "scripts/ci-container-entrypoint.sh"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.68"
+      "version": "1.3.69"
     },
     {
       "author": "jIRI-san",
@@ -461,7 +461,7 @@
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "67655955bcc1a49de735e91cea6f184d5cdf7f8d8ce2035323e33aae42b773ec",
+          "sha256": "5dcda2e8e98e3b371a3dd78f0d29a05839df357669c7f67749822b3b4d17281a",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -563,7 +563,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.198"
+      "version": "1.0.199"
     },
     {
       "author": "jIRI-san",

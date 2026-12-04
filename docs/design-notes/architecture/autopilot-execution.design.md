@@ -284,18 +284,21 @@ Native plugin-source materialization remains separate. No host checkout, home/ca
 For headless reads, loading a native plugin does not grant filesystem access. Pass each admitted
 plugin to `--plugin-dir` and the read-only native payload (including its identity manifest) to
 `--add-dir`. Whole-container tooling also names the root-owned CLI package directory,
-private mapped input/result directory `/tmp/ci-state`, worker area, each mapped foreign repo,
+private mapped input/result directory `/tmp/ci-state`, `/home/autopilot/ci-workers`, each mapped foreign repo,
 and any admitted feed. `/work` is the current directory. Do not grant the whole filesystem or
 `/tmp`: credential home, raw Git bundles, transcripts and recovery/control transport are not CLI
-input directories. These are CLI path approvals, not a sandbox against trusted tools.
+input directories. Worker Git worktrees are outside `/work` and outside temporary storage: a parent
+tool write under `/tmp` did not establish that implementation delegates could work there.
+These are CLI path approvals, not a sandbox against trusted tools.
 Set `COPILOT_AUTO_UPDATE=false` before native identity measurement and keep it through the CLI,
 export and resume: a newer cached CLI must not replace the admitted version mid-run. Native
 preparation commits journal-only admission on the clean owner base before the first model turn so
 even a first-turn permission refusal has a recoverable journal. The agent reopens that same journal.
 `tests/autopilot/podman-ci-path-smoke.py` runs the real entrypoint against a loopback model on a
 network-disabled image. With only fixture inputs it exercises guide, manifest, run declaration,
-repo and feed reads, the PowerShell plan helper, Git worktree creation, patch writes to worker and
-result directories, and a denied read on an unrelated mount. Its exit-42 run is never delivery evidence.
+repo and feed reads, the PowerShell plan helper, Git worktree creation, a native general-purpose task
+writing and committing in its assigned checkout, a result-directory write, and a denied read on an
+unrelated mount. Its scripted model and exit-42 run are not hosted behavior or delivery evidence.
 Podman inspect reports a bare image ID for both images and retained containers; the launcher
 compares it with the 64 hex digits of the journal's `sha256:` identity. `DockerImageId` is the
 existing wire field, not an engine choice. Retain the same Podman connection throughout the run.

@@ -289,3 +289,36 @@ read the guide, inspected the pinned package, reopened the actual journal and fo
 ready slice. A deliberate early stop exported the journal and blocker, without a completion
 result. The unrelated mount remained denied. All 182 native files and 21 toolchain checks passed.
 This image has not done hosted QZ implementation. A replacement needs its own exact-run admission.
+
+### Run 03: Phase 1 retained; offline delegate qualification
+
+The hosted parent `qz-d1ead9-20261204-03` on `7137a4d2` accepted `contracts`, `lifecycle`
+and `checkpoint`. Both native general-purpose tasks started at `0931bb05898852deccc7b9deaccb5d264387956b`.
+Both reported that temporary worktree writes were prohibited; neither produced a change. The
+owner stopped at 42. The verified recovery packet for attempt `1cc6f243-5d49-41db-a092-1f1ad37f1405`
+has a clean integration head `7167efde1216b8b50e355ee3e9255b143e07aa94`, a journal and
+blocker, and `Accepted = false`. Its parent usage file reports 137,070,570,000 nano-AIU and
+one user request. Keep this owner and the two earlier stopped owners. No Phase 2 result,
+joined proof, terminal review, product transfer or publication occurred.
+
+The successor puts worker worktrees in `/home/autopilot/ci-workers`, outside `/tmp` and the
+integration checkout. The path grant replaces the temporary worker grant; it does not include
+the whole home or a host mount. The unchanged predecessor denied the rehearsal at worktree
+creation on the new path. With publisher `f94e025f3b73c34c703b7883fe134c475a7721cd`,
+image `sha256:dca69eadbe3c0f95c70c64f2775fe461b94456fc3ee9e179b5f42f49f9030d37`
+and native payload `7652493f5bdc1f5b89e053e984f723864e15552ab6e0a6c5e1aab2580506faf1`,
+the production CLI dispatched an actual general-purpose task. Its own tool calls patched and
+committed a new file in the assigned worktree. The commit had exactly the expected parent,
+path and contents; the integration checkout stayed clean and the unrelated mount was denied.
+All 182 native files matched Git, all 21 offline toolchain cases passed, CLI 1.0.119 unchanged.
+
+This was a network-disabled, scripted-model rehearsal, not a fourth hosted QZ run or human
+acceptance of 8.1a. The changed image cannot resume 03; a fresh run from the declared qualification
+base does not inherit 03's journal or slice acceptances. Do not substitute its recovery head for
+that base or treat a replacement declaration as a credential grant.
+
+Prepared, not launched: `qz-d1ead9-20261204-04`, declaration SHA-256
+`fdf3a15bf712777a38ae207b0790f9987dccd0d34f4548287dfc017b901d6cb6`.
+The original QZ base, seven slices, checks, CLI, feedback destination and write limits are
+unchanged. No credential was read for preparation; two of the three additional hosted
+invocations remained at this point.

@@ -23,7 +23,7 @@ ci_container_cli_args() {
     local cli
     cli="$(readlink -f "$(command -v copilot)")" || return 42
     [[ "$cli" == /usr/local/lib/node_modules/@github/copilot/npm-loader.js ]] || return 42
-    printf '%s\n' --add-dir /opt/skalary --add-dir "${cli%/*}" --add-dir "$state" --add-dir /tmp/ci-workers
+    printf '%s\n' --add-dir /opt/skalary --add-dir "${cli%/*}" --add-dir "$state" --add-dir /home/autopilot/ci-workers
     repos="$(jq -r '.Declaration.RevisionSet | .Owner as $owner | .Repositories[] | select(.Id != $owner) | .Id' "$input")" || return 42
     while IFS= read -r repo; do
         [[ -n "$repo" ]] || continue
@@ -56,7 +56,7 @@ export GH_CONFIG_DIR=/tmp/ci-no-git-auth
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 export COPILOT_AUTO_UPDATE=false
 unset COPILOT_ALLOW_ALL
-mkdir -p /tmp/ci-return /tmp/autopilot-usage /tmp/autopilot-transcripts /tmp/ci-workers /tmp/ci-state
+mkdir -p /tmp/ci-return /tmp/autopilot-usage /tmp/autopilot-transcripts /home/autopilot/ci-workers /tmp/ci-state
 ci_container_prepare_control_directory /tmp/ci-control
 [ ! -f /tmp/ci-state/ci-result.json ] || {
     echo "ERROR: Lost live terminal result; do not replay completed review or finalization." >&2; exit 42;
