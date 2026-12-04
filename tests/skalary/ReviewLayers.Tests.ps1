@@ -3,26 +3,42 @@ Describe 'Opt-in reviewable vertical delivery' {
     BeforeAll {
         $script:demo = Join-Path $PSScriptRoot 'fixtures\Invoke-ReviewLayersDemo.ps1'
     }
-    It 'test:ReviewLayers.IncrementalDiff publishes A, independent C, then only B against A through the project boundary' {
+    It 'test:ReviewLayers.IncrementalDiff publishes A against main and only B against A through the project boundary' {
         $result = & $demo -Scenario IncrementalDiff | ConvertFrom-Json
         $result.Lower.BaseBranch | Should -BeExactly main
         $result.Upper.BaseBranch | Should -BeExactly feature/A
-        $result.Independent.BaseBranch | Should -BeExactly main
-        $result.BeforeUpper | Should -Be @('feature/A', 'feature/C')
-        $result.AcceptedBeforeUpper | Should -Be @('a', 'c')
+        $result.BeforeUpper | Should -Be @('feature/A')
+        $result.AcceptedBeforeUpper | Should -Be @('a')
         $prs = $result.PullRequests
         $prs[0].diff | Should -Match 'diff --git a/A.ps1 b/A.ps1'
         $prs[0].diff | Should -Not -Match 'diff --git a/[BC].ps1'
-        $prs[2].diff | Should -Match 'diff --git a/B.ps1 b/B.ps1'
-        $prs[2].diff | Should -Not -Match 'diff --git a/[AC].ps1'
-        $prs[1].diff | Should -Match 'diff --git a/C.ps1 b/C.ps1'
-        $prs[1].diff | Should -Not -Match 'diff --git a/[AB].ps1'
-        $result.Opens | Should -Be 3
-        $result.Tick | Should -BeExactly waiting-for-host-layer-owner
-        $result.WholePlanReady | Should -BeFalse
-        $result.UpperGreen.Outcome | Should -BeExactly ready-for-human-merge
-        $result.UpperGreen.WholePlanReady | Should -BeFalse
+        $prs[1].diff | Should -Match 'diff --git a/B.ps1 b/B.ps1'
+        $prs[1].diff | Should -Not -Match 'diff --git a/[AC].ps1'
+        $result.Opens | Should -Be 2
         $result.LiveProviderQualified | Should -BeFalse
+    }
+    It 'test:ReviewLayers.IndependentSibling publishes the real C diff against main before B acceptance' {
+        $result = & $demo -Scenario IndependentSibling | ConvertFrom-Json
+        $result.DeclaredLayers | Should -Be @('A', 'B', 'C')
+        $result.AcceptedAtOpen | Should -Be @('c')
+        $result.Independent.BaseBranch | Should -BeExactly main
+        $result.PullRequests[0].branch | Should -BeExactly feature/C
+        $result.PullRequests[0].diff | Should -Match 'diff --git a/C.ps1 b/C.ps1'
+        $result.PullRequests[0].diff | Should -Not -Match 'diff --git a/[AB].ps1'
+        $result.Opens | Should -Be 1
+    }
+    It 'test:ReviewLayers.LayerReadiness keeps layer green separate from whole-plan readiness and never opens an aggregate PR' {
+        $result = & $demo -Scenario LayerReadiness | ConvertFrom-Json
+        $result.DeclaredSlices | Should -Be @('a')
+        $result.AcceptedSlices | Should -Be $result.DeclaredSlices
+        $result.Opened.WholePlanReady | Should -BeFalse
+        $result.Green.Outcome | Should -BeExactly ready-for-human-merge
+        $result.Green.WholePlanReady | Should -BeFalse
+        $result.Tick | Should -BeExactly waiting-for-host-layer-owner
+        $result.Again | Should -BeExactly waiting-for-host-layer-owner
+        $result.OpensBeforeTicks | Should -Be 1
+        $result.OpensAfterTicks | Should -Be 1
+        $result.CallsAfterTicks | Should -Be $result.CallsBeforeTicks
     }
     It 'test:ReviewLayers.Guards withholds stale or unaccepted sources and preserves the single-PR default' {
         $result = & $demo -Scenario Guards | ConvertFrom-Json
