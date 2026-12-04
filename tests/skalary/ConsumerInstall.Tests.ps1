@@ -101,6 +101,35 @@ Describe 'native plugin consumer resource helpers' {
         }
     }
 
+    It 'test:NativePlugins.LaunchFolder checks the declared plan against its literal active folder before transport' {
+        $consumer = Join-Path $TestDrive 'launch-folder-consumer'
+        New-Item -ItemType Directory $consumer | Out-Null
+        git -C $consumer init -q
+        $plan = & $script:nativePlanner -Title 'Pilot' -Slug 'pilot' -PlanId abc127 -RepoRoot $consumer
+        $planDir = Split-Path $plan.PlanFile
+        Import-Module (Join-Path $script:nativeRoot 'continue-implementation\skills\ci\scripts\PlanState.psm1') -DisableNameChecking
+        $digest = Get-PlanningContextDigest -PlanDir $planDir
+        $text = (Get-Content $plan.PlanFile -Raw).Replace('planning-confirmed: pending', "planning-confirmed: sha256:$digest")
+        Set-Content $plan.PlanFile $text -NoNewline
+        git -C $consumer add -- docs/implementation-plans
+        git -C $consumer -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Fixture plan baseline'
+        if ($LASTEXITCODE) { throw 'Fixture plan commit failed.' }
+        $launcher = Join-Path $script:nativeRoot 'autopilot\scripts\launch.ps1'
+        $arguments = @{ PlanSlug = (Split-Path $planDir -Leaf); Mode = 'ci-plan'; Runtime = 'container'
+            NativePublisher = $script:publisher; NativeRevision = $script:nativeRevision
+            NativeCompanions = ($script:nativeNames -join ',') }
+        Push-Location $consumer
+        try {
+            # The next admission guard must refuse: this test supplies no token and starts no container.
+            $output = @(& $launcher @arguments -ErrorAction Continue 2>&1)
+            $LASTEXITCODE | Should -Be 42
+            ($output -join "`n") | Should -Match 'Whole-container CI requires an explicit qualified run'
+            Add-Content (Join-Path $planDir 'assets\decisions.md') 'Unconfirmed edit.'
+            { & $launcher @arguments } | Should -Throw '*differs from Git-filtered baseline*'
+        }
+        finally { Pop-Location }
+    }
+
     It 'test:NativePlugins.CleanConsumer.SourceRefusal rejects missing companions, invalid revisions and native payload gaps' {
         $set = @($script:nativeNames | Where-Object { $_ -cne 'design-review' })
         { New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $set } |

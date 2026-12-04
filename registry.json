@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-04T08:39:01.2017819Z",
+  "generatedAt": "2026-12-04T13:22:00.9506696Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -325,7 +325,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch.ps1",
-          "sha256": "1dfbcceb558fe6df45a6c4efb672bd23b7ff4f0716714b6ef21d94c8b1bca7f1",
+          "sha256": "c7ed50bf1002fbf638d957ed86ce518a23e71b1519a696ae4bc1a1690e050d20",
           "src": "scripts/launch.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.65"
+      "version": "1.3.66"
     },
     {
       "author": "jIRI-san",

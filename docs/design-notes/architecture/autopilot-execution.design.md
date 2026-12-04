@@ -272,7 +272,9 @@ not claims of automatic natural-language judgment or live prevention on those hi
 
 ## Whole-container CI
 
-`launch.ps1` dispatches `ci-plan` before legacy configuration, credential lookup, remote Git setup
+`launch.ps1 -PlanSlug` selects an exact active plan folder; baseline checks use that inventory
+entry's canonical plan ID, not its date-prefixed folder name. Archived folders cannot launch.
+The launcher dispatches `ci-plan` before legacy configuration, credential lookup, remote Git setup
 or offline rebundling. `launch-ci-container.ps1` uses an explicitly qualified exact image, one
 container and one CLI parent session across phases, internal native worktrees, checks and final CR.
 Source crosses as read-only Git bundles advertising only each admitted integration branch at its

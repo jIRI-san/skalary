@@ -71,7 +71,6 @@ try {
 $AutopilotRoot = Join-Path $NativeSource.Root 'plugins/autopilot'
 $ScriptDir = Join-Path $AutopilotRoot 'scripts'
 Import-Module (Join-Path $AutopilotRoot 'skills/autopilot/scripts/DirectWorkflow.psm1') -Force -DisableNameChecking
-$initialBaseline = Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanSlug
 
 # --- Validate slug ---
 if ($PlanSlug -notmatch '^[a-z0-9-]+$') {
@@ -116,12 +115,17 @@ if ($Run) {
     }
 }
 
-$PlanFolder = Join-Path $RepoRoot "docs/implementation-plans/$PlanSlug"
-if (-not (Test-Path (Join-Path $PlanFolder 'plan.md'))) {
-    Write-Error "Plan not found: $PlanFolder/plan.md"
+Import-Module (Join-Path $AutopilotRoot 'skills/autopilot/scripts/PlanState.psm1') -DisableNameChecking
+$activePlan = @(Get-PlanInventory -RepoRoot $RepoRoot | Where-Object {
+    -not $_.IsArchived -and $_.FolderName -ceq $PlanSlug
+})
+if ($activePlan.Count -ne 1) {
+    Write-Error "Expected one active plan folder named '$PlanSlug'."
     exit 1
 }
+$PlanFolder = $activePlan[0].Path
 $PlanPath = Join-Path $PlanFolder 'plan.md'
+$initialBaseline = Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $activePlan[0].Id
 
 if ($Mode -ceq 'ci-plan') {
     if ($Runtime -cne 'container' -or $FactoryRepair -or $PSBoundParameters.ContainsKey('Phase') -or
@@ -389,7 +393,7 @@ if ($FactoryRepair) {
     try {
         Import-Module -Name $factoryRuntime -Force -DisableNameChecking
         $factoryRepairInvocation = Start-FactoryLoopRepairInvocation `
-            -RepoRoot $RepoRoot -PlanReference $PlanSlug
+            -RepoRoot $RepoRoot -PlanReference $initialBaseline.PlanId
     }
     catch {
         Write-Error "Factory repair admission failed: $_"
