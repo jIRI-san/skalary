@@ -281,6 +281,13 @@ Source crosses as read-only Git bundles advertising only each admitted integrati
 original base and necessary ancestry; unrelated branches/tags/stash/remote refs are excluded.
 Recovery adds only this run's `skalary-ci-<run-id>-*` branches and `refs/skalary/ci/<run-id>/` refs.
 Native plugin-source materialization remains separate. No host checkout, home/cache or engine socket is mounted.
+For headless reads, loading a native plugin does not grant filesystem access. Pass each admitted
+plugin to `--plugin-dir` and the read-only native payload (including its identity manifest) to
+`--add-dir`. Whole-container tooling also names the
+private mapped input/result directory `/tmp/ci-state`, worker area, each mapped foreign repo,
+and any admitted feed. `/work` is the current directory. Do not grant the whole filesystem or
+`/tmp`: credential home, raw Git bundles, transcripts and recovery/control transport are not CLI
+input directories. These are CLI path approvals, not a sandbox against trusted tools.
 Podman inspect reports a bare image ID for both images and retained containers; the launcher
 compares it with the 64 hex digits of the journal's `sha256:` identity. `DockerImageId` is the
 existing wire field, not an engine choice. Retain the same Podman connection throughout the run.
@@ -331,7 +338,7 @@ is bound in the run's event, live binding and returned result. Commit the review
 archive separately, without old feedback commands or the legacy learning writer. Explicit legacy
 admission still exercises the former ordering until planned retirement.
 
-Completion transport goes out of Git at `/tmp/ci-result.json` only after live review, clean heads,
+Completion transport goes out of Git at `/tmp/ci-state/ci-result.json` only after live review, clean heads,
 current evidence and allowed lifecycle checks. The blocking host invocation verifies original
 attempt/run/identity/base/scope, exact returned source/results, unchanged human/checklist authority,
 declared writes and source-preserving journal/archive commits. It disables global Git filters/hooks during returned

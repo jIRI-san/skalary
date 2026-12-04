@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-04T13:22:00.9506696Z",
+  "generatedAt": "2026-12-04T14:14:52.6993812Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -130,7 +130,7 @@
       "files": [
         {
           "dest": "agents/autopilot.agent.md",
-          "sha256": "e2bb3a3c4ac2c0c41809fd6927aea88fa7c98e4de8ea23f153295f9135762c02",
+          "sha256": "f65812b8a1cd8220a8a172fc10d0c728947b56093bf9f56c1ad88d8a603e65ee",
           "src": "agents/autopilot.agent.md"
         },
         {
@@ -280,7 +280,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/ci-container-entrypoint.sh",
-          "sha256": "c638b725fccba1393ec3cbb5df41c4488e11b5b0972833410f2e3fdf3f169b7b",
+          "sha256": "c80be3195acef2b45a8f1115ba91281eee2b5fbebf48eb4973590f37cd537a03",
           "src": "scripts/ci-container-entrypoint.sh"
         },
         {
@@ -290,7 +290,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/container-entrypoint.sh",
-          "sha256": "2e7b96f4e99086ab80ba5d67bee7d2a3d5aa994d32d6560227e9d3182cfd21dd",
+          "sha256": "24e5be7869750a453206f215917880ba997caca9fba95f801c74aea18cc8705a",
           "src": "scripts/container-entrypoint.sh"
         },
         {
@@ -305,7 +305,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/launch-ci-container.ps1",
-          "sha256": "e61a50daa7f5bea149c1d2e6a0e75b40ce62f6a34cf947255d3fba8b89a6d3d1",
+          "sha256": "fd005cb59d9020e5f590894c8e319536612065bc165e17a7fcfc7190d2ae65ad",
           "src": "scripts/launch-ci-container.ps1"
         },
         {
@@ -335,7 +335,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/prepare-ci-container.ps1",
-          "sha256": "e53e9c5de2a4a5e838e208bfd2b63335eb6755bbbbda2918d79dc6efd93014c9",
+          "sha256": "efb4bcd190c0f4f0dce4216b54dee5d74f387b9b56d556b7a98d23f738a425f5",
           "src": "scripts/prepare-ci-container.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.66"
+      "version": "1.3.67"
     },
     {
       "author": "jIRI-san",
@@ -461,7 +461,7 @@
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "09a914a6c0ca1bfdc3eeb5ea4b60611361e50e61ea2df171458d2a618ac15870",
+          "sha256": "28d8a5defb4ddcfc502398750d8decfa5090050ff80e64c60f50f3d74384955a",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -563,7 +563,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.196"
+      "version": "1.0.197"
     },
     {
       "author": "jIRI-san",

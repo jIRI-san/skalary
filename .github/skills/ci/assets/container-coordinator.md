@@ -2,7 +2,7 @@
 
 This route replaces host-only terminal review **only for `ci-plan`**. Retained app phase,
 isolated lifecycle, epic and repair calls keep their contracts. Do not invoke `/ci` recursively.
-The host supplies `/tmp/ci-run.json`: the original portable declaration, mapped repository roots,
+Read `/tmp/ci-state/ci-run.json`: the original portable declaration, mapped repository roots,
 exact native/image identity, declared `Capabilities` and blocking invocation ID. Ordinarily it
 supplies no publisher, deployment or Git credentials. The explicitly host-admitted QZ issue 3 /
 `d1ead9` pilot instead shares the existing token's code, PR and workflow writes across all
@@ -92,7 +92,7 @@ With clean final heads, first call `Complete-CiContainerRun -Run $run -Binding $
 After it passes, reopen the journal by canonical plan ID in its archive,
 append the `terminal`/`success` event with exact source/archival commit and usage refs, and commit only
 that journal metadata. Call the same completion helper without `-ValidateOnly` at this clean metadata
-head. Serialize its returned object only to `/tmp/ci-result.json`, never Git. This adds no source change,
+head. Serialize its returned object only to `/tmp/ci-state/ci-result.json`, never Git. This adds no source change,
 second review or reconstructed authority. A missing usage ref is explicitly unavailable; the
 still-running parent's final CLI sidecar is retained by the shell.
 

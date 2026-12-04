@@ -39,8 +39,8 @@ $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $decl
 if ($baseline.BaselineCommit -cne $declaration.RevisionSet.CriteriaCommit -or
     $baseline.Marker -cne $declaration.RevisionSet.Marker) { throw 'Container criteria authority changed.' }
 $approvalCommit = ''
-if (Test-Path /tmp/ci-run.json) {
-    $previous = Get-Content /tmp/ci-run.json -Raw | ConvertFrom-Json
+if (Test-Path /tmp/ci-state/ci-run.json) {
+    $previous = Get-Content /tmp/ci-state/ci-run.json -Raw | ConvertFrom-Json
     if ($previous.PSObject.Properties.Name -contains 'HostApprovalCommit') { $approvalCommit = $previous.HostApprovalCommit }
 }
 if (-not $Export -and (Test-Path /tmp/ci-session-started)) {
@@ -52,7 +52,7 @@ if (-not $Export -and (Test-Path /tmp/ci-session-started)) {
     }
 }
 $inputRun | Add-Member -NotePropertyName HostApprovalCommit -NotePropertyValue $approvalCommit
-$inputRun | ConvertTo-Json -Depth 40 | Set-Content /tmp/ci-run.json -Encoding utf8NoBOM
+$inputRun | ConvertTo-Json -Depth 40 | Set-Content /tmp/ci-state/ci-run.json -Encoding utf8NoBOM
 if ($StopCode -ne 0) {
     Import-Module (Join-Path $scripts 'PlanState.psm1') -Force -DisableNameChecking
     $plan = Resolve-Plan -Reference $declaration.RevisionSet.PlanId -RepoRoot $owner.Root

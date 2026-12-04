@@ -219,7 +219,7 @@ try {
         exit $exitCode
     }
     # Only this blocking, observed invocation may consume the live completion transport.
-    Invoke-CiPodman @('cp', "${container}:/tmp/ci-result.json", (Join-Path $staging 'result.json')) | Out-Null
+    Invoke-CiPodman @('cp', "${container}:/tmp/ci-state/ci-result.json", (Join-Path $staging 'result.json')) | Out-Null
     $result = Get-Content (Join-Path $staging 'result.json') -Raw | ConvertFrom-Json
     $env:GIT_CONFIG_GLOBAL = if ($IsWindows) { 'NUL' } else { '/dev/null' }
     $env:GIT_CONFIG_NOSYSTEM = '1'

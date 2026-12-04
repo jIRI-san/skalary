@@ -28,7 +28,7 @@ Mention known limitations only if relevant. Keep validation tables, commit lists
 the evidence, not the PR description; preserve any required project template or work-item link.
 
 An explicitly admitted **whole-container CI parent** is not an App CI worker. Load the installed
-CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-run.json`; own only that declared run in
+CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-state/ci-run.json`; own only that declared run in
 the existing container. Native task children share its trust/credentials, use distinct worktrees
 and never integrate or publish. At most two implementation delegates and one terminal review,
 including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Podman.

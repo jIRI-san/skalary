@@ -1,0 +1,105 @@
+"""Inside an offline test container with /input mounted: exercise the real ci-plan CLI/tool path."""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import uuid
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+
+def main():
+    if any(os.getenv(k) for k in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN")):
+        raise SystemExit("Run this rehearsal without credentials")
+    if {p.name for p in Path("/sys/class/net").iterdir()} != {"lo"}:
+        raise SystemExit("Run this rehearsal with --network=none")
+
+    declaration = json.loads(Path("/input/run.json").read_text())["Declaration"]
+    repo_set = declaration["RevisionSet"]
+    guide = "/opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md"
+    nonce = uuid.uuid4().hex
+    with tempfile.TemporaryDirectory(prefix="ci-unlisted-") as outside:
+        sentinel = Path(outside, "unrelated.txt")
+        sentinel.write_text(nonce)
+        worker = Path("/tmp/ci-workers/path-smoke.txt")
+        result = Path("/tmp/ci-state/path-smoke.txt")  # Never manufacture a completion result.
+        cases = [
+            ("guide", "view", {"path": guide}, lambda s: "Whole-container owner" in s),
+            ("native-manifest", "view", {"path": "/opt/skalary/native-source.json"},
+             lambda s: declaration["Identity"]["NativeRevision"] in s),
+            ("mapped-input", "view", {"path": "/tmp/ci-state/ci-run.json"}, lambda s: declaration["RunId"] in s),
+        ]
+        for repo in repo_set["Repositories"]:
+            root = "/work" if repo["Id"] == repo_set["Owner"] else "/tmp/ci-repos/" + repo["Id"]
+            readme = Path(root, "README.md")
+            cases.append(("repo-" + repo["Id"], "view", {"path": str(readme), "view_range": [1, 4]},
+                          lambda s, p=readme: next(line for line in p.read_text().splitlines() if line.strip()) in s))
+        if Path("/feed/path-smoke.txt").exists():
+            cases.append(("feed", "view", {"path": "/feed/path-smoke.txt"}, lambda s: "offline-feed" in s))
+        cases += [
+            ("worker-create", "create", {"path": str(worker), "file_text": nonce},
+             lambda _: worker.is_file() and worker.read_text().strip() == nonce),
+            ("worker-read", "view", {"path": str(worker)}, lambda s: nonce in s),
+            ("result-dir", "create", {"path": str(result), "file_text": nonce},
+             lambda _: result.is_file() and result.read_text().strip() == nonce),
+            ("unlisted-denied", "view", {"path": str(sentinel)},
+             lambda s: nonce not in s and ("denied" in s.lower() or "permission" in s.lower())),
+        ]
+        state = {"next": 0, "done": False, "error": None}
+
+        class Fixture(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                i = state["next"]
+                if i:
+                    prior = cases[i - 1]
+                    responses = [m for m in req["messages"] if m.get("tool_call_id") == f"probe_{i}"]
+                    content = str(responses[-1].get("content", "")) if responses else ""
+                    if not responses or not prior[3](content):
+                        reason = "permission denied" if "denied" in content.lower() else "missing or unexpected tool result"
+                        state["error"] = f"{prior[0]}: {reason}"
+                    else:
+                        print("PASS", prior[0], flush=True)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+
+                def chunk(delta, reason=None):
+                    body = {"id": f"turn{i}", "object": "chat.completion.chunk", "created": 1,
+                            "model": req["model"], "choices": [{"index": 0, "delta": delta, "finish_reason": reason}]}
+                    self.wfile.write(f"data: {json.dumps(body)}\n\n".encode())
+
+                if state["error"] or i == len(cases):
+                    state["done"] = True
+                    chunk({"role": "assistant", "content": "Offline path rehearsal ended."})
+                    chunk({}, "stop")
+                else:
+                    _, tool, args, _ = cases[i]
+                    state["next"] += 1
+                    chunk({"role": "assistant", "tool_calls": [{"index": 0, "id": f"probe_{i + 1}",
+                           "type": "function", "function": {"name": tool, "arguments": json.dumps(args)}}]})
+                    chunk({}, "tool_calls")
+                self.wfile.write(b"data: [DONE]\n\n")
+
+        with HTTPServer(("127.0.0.1", 0), Fixture) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            env = {**os.environ, "COPILOT_PROVIDER_TYPE": "openai", "COPILOT_PROVIDER_WIRE_API": "completions",
+                   "COPILOT_PROVIDER_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+                   "COPILOT_GITHUB_TOKEN": "fixture-not-a-credential"}
+            run = subprocess.run(["bash", "/opt/skalary/plugins/autopilot/scripts/ci-container-entrypoint.sh"],
+                                 env=env, capture_output=True, timeout=100)
+            server.shutdown()
+        if state["error"] or not state["done"] or run.returncode != 42:
+            # A probe never provides a live review or completion: the production exit must be 42.
+            sys.exit(f"FAIL {state['error'] or 'incomplete rehearsal'} (entrypoint {run.returncode})")
+        print("PASS complete: real tools, scoped paths, no completion claim")
+
+
+if __name__ == "__main__":
+    main()

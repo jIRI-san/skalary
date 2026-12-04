@@ -27,6 +27,7 @@ native_plugin_args() {
         }
         printf '%s\n' --plugin-dir "${source_root}/plugins/${name}"
     done <<< "${names}"
+    printf '%s\n' --add-dir "${source_root}"
 }
 
 stage_recoverable_work() {
