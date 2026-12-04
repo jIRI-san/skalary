@@ -209,6 +209,7 @@ fi
 PLAN_SLUG="${1:?Usage: container-entrypoint.sh <plan-slug> <mode>}"
 NATIVE_PLUGIN_OUTPUT="$(native_plugin_args /opt/skalary)" || exit $?
 mapfile -t NATIVE_PLUGIN_ARGS <<< "${NATIVE_PLUGIN_OUTPUT}"
+export COPILOT_AUTO_UPDATE=false
 export AUTOPILOT_PHASE_STATE_SCRIPT=/opt/skalary/plugins/autopilot/skills/autopilot/scripts/Get-PhaseExecutionState.ps1
 if [ ! -f "${AUTOPILOT_PHASE_STATE_SCRIPT}" ]; then
     echo "ERROR: Native phase-state helper is missing." >&2

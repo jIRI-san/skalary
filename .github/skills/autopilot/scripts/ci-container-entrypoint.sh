@@ -20,7 +20,10 @@ ci_container_cli_args() {
         [[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && -f "/opt/skalary/plugins/$name/plugin.json" ]] || return 42
         printf '%s\n' --plugin-dir "/opt/skalary/plugins/$name"
     done <<< "$names"
-    printf '%s\n' --add-dir /opt/skalary --add-dir "$state" --add-dir /tmp/ci-workers
+    local cli
+    cli="$(readlink -f "$(command -v copilot)")" || return 42
+    [[ "$cli" == /usr/local/lib/node_modules/@github/copilot/npm-loader.js ]] || return 42
+    printf '%s\n' --add-dir /opt/skalary --add-dir "${cli%/*}" --add-dir "$state" --add-dir /tmp/ci-workers
     repos="$(jq -r '.Declaration.RevisionSet | .Owner as $owner | .Repositories[] | select(.Id != $owner) | .Id' "$input")" || return 42
     while IFS= read -r repo; do
         [[ -n "$repo" ]] || continue
@@ -51,6 +54,7 @@ for name in CONTAINER_HOST CONTAINER_CONNECTION DOCKER_HOST; do
 done
 export GH_CONFIG_DIR=/tmp/ci-no-git-auth
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+export COPILOT_AUTO_UPDATE=false
 unset COPILOT_ALLOW_ALL
 mkdir -p /tmp/ci-return /tmp/autopilot-usage /tmp/autopilot-transcripts /tmp/ci-workers /tmp/ci-state
 ci_container_prepare_control_directory /tmp/ci-control
@@ -80,7 +84,7 @@ session="$(jq -er .AttemptId /input/run.json)"
 resume=()
 if [ -f /tmp/ci-session-started ]; then resume=(--resume "${session}"); else resume=(--session-id "${session}"); fi
 touch /tmp/ci-session-started
-prompt="Whole-container CI parent. Run only the admitted plan in /tmp/ci-state/ci-run.json using the installed whole-container guide. You own all ready slices, serial integration, current checks and the sole final /cr inside this container. No app coordination, recursive /ci, host execution, PR/publication/deployment or human approval. Use the existing journal, qualified identity and the same session on resume. On denied action or missing authority preserve work and stop 42; offline missing packages stop 43; other failures remain nonzero. Write /tmp/ci-state/ci-result.json only through Complete-CiContainerRun with the original live review binding; never reconstruct it from files. Read /opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md first."
+prompt="Whole-container CI parent. Read /opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md first. Native startup already verified the CLI/image, mapped the run in /tmp/ci-state/ci-run.json, and committed the admitted journal. Reopen that journal as documented; do not inventory credentials, runtime caches or transport/control directories. Own only the declared plan, check ready slices, integrate serially and run the sole final /cr inside this container. No app coordination, recursive /ci, host execution, publication/deployment or human approval. On a denied action or missing authority preserve work and stop 42; offline missing packages stop 43. Write /tmp/ci-state/ci-result.json only through Complete-CiContainerRun with the original live review binding; never reconstruct it from files."
 usage_id="$(cat /proc/sys/kernel/random/uuid)"
 copilot -p "${prompt}" "${native_args[@]}" "${resume[@]}" \
     --model gpt-6.1-sol --context default --effort high --agent autopilot:autopilot --no-ask-user --allow-all-tools \

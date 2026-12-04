@@ -39,6 +39,21 @@ $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $decl
 if ($baseline.BaselineCommit -cne $declaration.RevisionSet.CriteriaCommit -or
     $baseline.Marker -cne $declaration.RevisionSet.Marker) { throw 'Container criteria authority changed.' }
 $approvalCommit = ''
+if (-not $Export -and -not (Test-Path /tmp/ci-session-started)) {
+    # Establish recovery before the first headless model/tool request can be refused.
+    if ((& git -C $owner.Root rev-parse HEAD) -cne $owner.Base -or
+        (& git -C $owner.Root status --porcelain --untracked-files=all)) {
+        throw 'Initial journal requires the clean declared owner base.'
+    }
+    $run = Open-CiContainerRun -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
+        -WriterId $declaration.WriterId -Identity $identity -RequestedScope $declaration.Scope `
+        -Feedback $feedback -JournalFinalization:$declaration.JournalFinalization
+    $relative = [IO.Path]::GetRelativePath($owner.Root, $run.Journal.Path)
+    & git -C $owner.Root add -- $relative
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the initial owner journal.' }
+    & git -C $owner.Root -c core.hooksPath=/dev/null commit --only -qm 'Record native whole-container admission' -- $relative
+    if ($LASTEXITCODE -ne 0) { throw 'Cannot commit the initial owner journal.' }
+}
 if (Test-Path /tmp/ci-state/ci-run.json) {
     $previous = Get-Content /tmp/ci-state/ci-run.json -Raw | ConvertFrom-Json
     if ($previous.PSObject.Properties.Name -contains 'HostApprovalCommit') { $approvalCommit = $previous.HostApprovalCommit }

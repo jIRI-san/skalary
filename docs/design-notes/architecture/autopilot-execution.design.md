@@ -283,11 +283,15 @@ Recovery adds only this run's `skalary-ci-<run-id>-*` branches and `refs/skalary
 Native plugin-source materialization remains separate. No host checkout, home/cache or engine socket is mounted.
 For headless reads, loading a native plugin does not grant filesystem access. Pass each admitted
 plugin to `--plugin-dir` and the read-only native payload (including its identity manifest) to
-`--add-dir`. Whole-container tooling also names the
+`--add-dir`. Whole-container tooling also names the root-owned CLI package directory,
 private mapped input/result directory `/tmp/ci-state`, worker area, each mapped foreign repo,
 and any admitted feed. `/work` is the current directory. Do not grant the whole filesystem or
 `/tmp`: credential home, raw Git bundles, transcripts and recovery/control transport are not CLI
 input directories. These are CLI path approvals, not a sandbox against trusted tools.
+Set `COPILOT_AUTO_UPDATE=false` before native identity measurement and keep it through the CLI,
+export and resume: a newer cached CLI must not replace the admitted version mid-run. Native
+preparation commits journal-only admission on the clean owner base before the first model turn so
+even a first-turn permission refusal has a recoverable journal. The agent reopens that same journal.
 `tests/autopilot/podman-ci-path-smoke.py` runs the real entrypoint against a loopback model on a
 network-disabled image. With only fixture inputs it exercises guide, manifest, run declaration,
 repo and feed reads, the PowerShell plan helper, Git worktree creation, patch writes to worker and

@@ -14,10 +14,11 @@ the only publisher/reporter at its separate gate. Do not describe this rule as a
 
 Import installed `CiContainer.psm1`, `CiCoordination.psm1`, `CoordinationJournal.psm1` and
 `DirectWorkflow.psm1` from `<ci-root>/scripts`. Repeat the criteria baseline before mutations.
-Build the revision set through `New-CiRevisionSet` using the declared repos/slices/checks. On
-restart use `-Resume` and the original bases, then `Resume-CiCoordinationJournal` with the mapped
-roots and freshly collected identity. Reconcile outstanding assignments before dispatch; do not
-reconstruct accepted results from conversation or duplicate a completed slice.
+Use the host-declared revision set with its mapped repository roots and original bases.
+Native preparation already checked the runtime, criteria and source. Do not rediscover the
+identity by inventorying process environments, package caches or host transport/control paths.
+Reconcile outstanding assignments before dispatch; do not reconstruct accepted results from
+conversation or duplicate a completed slice.
 An explicitly opted-in local `Invoke-CiIntentRunner.ps1 -Journal <owner-handle>` can retain its
 controlled batch cursor, proof observations and interventions through this same journal. Only its
 owner writes; delegates do not receive journal authority. Resume from actual accepted sources and
@@ -25,11 +26,23 @@ the retained checkpoint, never a fresh gate that clears a redirect/pause. Preser
 effects and return `42` rather than repeating them. This local helper proof does not qualify live
 Podman interception, restore a lost terminal review or change container/host resume admission.
 
-Open `Open-CiContainerRun` with the run/writer/identity/ordered scope, `-JournalFinalization` and
-the host's explicit `Feedback` admission (or null opt-out). The new host declaration binds
-`JournalFinalization = true`; carry that flag and grant unchanged on resume/return.
-Commit its journal before
-workers start. Read confirmed criteria and caller scenarios. `Get-CiReadySlice` selects disjoint
+Native startup commits the initial owner journal before the first CLI turn. With the modules
+above imported, reopen it (also on an admitted resume) rather than creating a second journal:
+
+```powershell
+$inputRun = Get-Content /tmp/ci-state/ci-run.json -Raw | ConvertFrom-Json
+$decl = $inputRun.Declaration
+$set = $decl.RevisionSet
+$feedback = if ($decl.PSObject.Properties['Feedback']) { $decl.Feedback }
+$run = Open-CiContainerRun -RevisionSet $set -RunId $decl.RunId -WriterId $decl.WriterId `
+    -Identity $decl.Identity -RequestedScope $decl.Scope -JournalFinalization:$decl.JournalFinalization `
+    -HostApprovalCommit $inputRun.HostApprovalCommit -Feedback $feedback -Resume
+Restore-CiJournalAcceptance $run.Journal | Out-Null
+Get-CiReadySlice $set
+```
+
+Keep the original `JournalFinalization = true` and feedback grant unchanged. Read confirmed
+criteria and caller scenarios. `Get-CiReadySlice` selects disjoint
 dependency-ready work across phases. Use native CLI task delegation in distinct Git worktrees
 under `/tmp/ci-workers`, never app sessions or nested Podman. At most two implementation delegates
 plus the sole terminal review (three calls including retries); default to direct parent work.

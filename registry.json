@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-04T14:14:52.6993812Z",
+  "generatedAt": "2026-12-04T15:42:50.1273861Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -280,7 +280,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/ci-container-entrypoint.sh",
-          "sha256": "c80be3195acef2b45a8f1115ba91281eee2b5fbebf48eb4973590f37cd537a03",
+          "sha256": "7e2417da9348398fb6ef97eee2a3ea62f18407c4d811c4cb267349696b71a910",
           "src": "scripts/ci-container-entrypoint.sh"
         },
         {
@@ -290,7 +290,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/container-entrypoint.sh",
-          "sha256": "24e5be7869750a453206f215917880ba997caca9fba95f801c74aea18cc8705a",
+          "sha256": "604c56b8ae4492bdcbc5ed42cf888cd17117ab011356b79c2494a0cab065576e",
           "src": "scripts/container-entrypoint.sh"
         },
         {
@@ -335,7 +335,7 @@
         },
         {
           "dest": "skills/autopilot/scripts/prepare-ci-container.ps1",
-          "sha256": "efb4bcd190c0f4f0dce4216b54dee5d74f387b9b56d556b7a98d23f738a425f5",
+          "sha256": "4ef4c0cf654361e0fe5d5993e6c6c2a1a7dc43f7fab9bec7ae523851ec3c5ef7",
           "src": "scripts/prepare-ci-container.ps1"
         },
         {
@@ -371,7 +371,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.67"
+      "version": "1.3.68"
     },
     {
       "author": "jIRI-san",
@@ -461,7 +461,7 @@
         },
         {
           "dest": "skills/ci/assets/container-coordinator.md",
-          "sha256": "28d8a5defb4ddcfc502398750d8decfa5090050ff80e64c60f50f3d74384955a",
+          "sha256": "67655955bcc1a49de735e91cea6f184d5cdf7f8d8ce2035323e33aae42b773ec",
           "src": "skills/ci/assets/container-coordinator.md"
         },
         {
@@ -563,7 +563,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.197"
+      "version": "1.0.198"
     },
     {
       "author": "jIRI-san",

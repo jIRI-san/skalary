@@ -41,14 +41,31 @@ def main():
             readme = Path(root, "README.md")
             cases.append(("repo-" + repo["Id"], "view", {"path": str(readme), "view_range": [1, 4]},
                           lambda s, p=readme: next(line for line in p.read_text().splitlines() if line.strip()) in s))
+        cases.append(("pinned-cli", "bash", {
+            "command": 'test "$COPILOT_AUTO_UPDATE" = false && copilot --version'
+                       ' && ls -d /usr/local/lib/node_modules/@github/copilot/node_modules/@github',
+            "description": "Check the pinned CLI package and update policy"
+        }, lambda s: declaration["Identity"]["CliVersion"] in s and "/node_modules/@github" in s))
         cases.append(("native-plan-state", "bash", {
             "command": "pwsh -NoProfile -File /opt/skalary/plugins/continue-implementation/skills/ci/scripts/"
                        f"Get-PlanState.ps1 -Reference {shlex.quote(repo_set['PlanId'])} -RepoRoot /work -Json",
             "description": "Read the real plan state from the admitted checkout"
         }, lambda s: repo_set["Marker"] in s))
+        scripts = "/opt/skalary/plugins/continue-implementation/skills/ci/scripts"
+        reopen = (
+            "$ErrorActionPreference='Stop'; $p=Get-Content /tmp/ci-state/ci-run.json -Raw|ConvertFrom-Json; "
+            f"foreach($m in 'CoordinationJournal','CiCoordination','CiContainer'){{Import-Module ('{scripts}/'+$m+'.psm1') -DisableNameChecking}}; "
+            "$d=$p.Declaration; $r=Open-CiContainerRun $d.RevisionSet -RunId $d.RunId -WriterId $d.WriterId "
+            "-Identity $d.Identity -RequestedScope $d.Scope -JournalFinalization:$d.JournalFinalization "
+            "-HostApprovalCommit $p.HostApprovalCommit -Feedback $d.Feedback -Resume; "
+            "Restore-CiJournalAcceptance $r.Journal|Out-Null; 'READY='+((Get-CiReadySlice $d.RevisionSet).Id -join ',')"
+        )
+        cases.append(("reopen-admission", "bash", {"command": "pwsh -NoProfile -Command " + shlex.quote(reopen),
+                      "description": "Reopen the committed journal and find the next admitted slice"},
+                      lambda s: "READY=" + repo_set["Slices"][0]["Id"] in s))
         cases.append(("git-worker", "bash", {
             "command": "git -C /work worktree add --quiet --detach /tmp/ci-workers/isolated HEAD"
-                       " && git -C /tmp/ci-workers/isolated rev-parse HEAD",
+                       " && git -C /tmp/ci-workers/isolated rev-parse HEAD^",
             "description": "Prepare an isolated worker checkout at the admitted source"
         }, lambda s: next(r["Base"] for r in repo_set["Repositories"] if r["Id"] == repo_set["Owner"]) in s))
         if Path("/feed/path-smoke.txt").exists():
@@ -118,6 +135,9 @@ def main():
         if state["error"] or not state["done"] or run.returncode != 42:
             # A probe never provides a live review or completion: the production exit must be 42.
             sys.exit(f"FAIL {state['error'] or 'incomplete rehearsal'} (entrypoint {run.returncode})")
+        packet = json.loads(Path("/tmp/ci-return/recovery.json").read_text())
+        if not packet["JournalAvailable"] or packet["ExitCode"] != 42 or not packet["Blocker"]["EventId"]:
+            sys.exit("FAIL no verified journal blocker after an early stop")
         print("PASS complete: real tools, scoped paths, no completion claim")
 
 
