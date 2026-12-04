@@ -185,3 +185,22 @@ That probe supplied no credentials, mounts, worker execution or QZ payload.
 Protected criteria remain unchanged and Phase 8 remains unchecked. No real token/QZ, remote write,
 human approval or finalization was used. Reconcile QZ criteria/P/Q and explicitly approve this
 replacement publisher/image and a fresh exact-run grant before any live dispatch.
+
+## 2026-12-04: local run admission, not delivery acceptance
+
+- Operator confirmed the timing change at `5e08b300` and one rootless `ci-plan` run:
+  `qz-d1ead9-20261204-01` for `jIRI-san/qz` issue 3. Product `af722050df40fe867a8fcfcc4a49b5a49edec18c`;
+  qualification `e9fdea3fe5a5920e863303f1699c81f0487ab673` on `jiri-san-qz-trusted-qualification`.
+  The qualification commit is a clean direct child with exactly the twelve approved deletions; never push it.
+- The network-disabled identity probe matched the corrected publisher, all six companions, CLI, native
+  payload and exact image above. No token, QZ checkout or model was used in that probe. The host bound
+  the seven declared slices and their current checks; phase 2 producer and reporter share the accepted
+  phase 1 base, have disjoint writes, and both precede the join. Keep the 5,000-credit total planning
+  limit, two implementation delegates at most and one final in-container review; do not retry an
+  unchanged failure or replace a retained owner.
+- The approved host-held credential is for this local run and verified resume only. No worker remote
+  writes, workflow dispatch, engine socket, live cluster, product transfer or publication. The eventual
+  PR identity is `feature/qz-3-local-kind` to `main`; the live reproducer must show two authenticated
+  nodes with mutual visibility and a stable common leader. Only a separate 8.2 host grant can publish
+  `qz/local-k8s-smoke` on the exact product head and send one assessment of the plan and sanitized
+  journal to this Skalary session. No live PR, check or adapter capability is claimed at admission.

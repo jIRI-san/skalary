@@ -133,7 +133,7 @@
 
 ## Phase 8: Qualify the Podman CLI on the QZ plan and prove the pilot
 
-- [ ] 8.1 Approve the exact pilot and its authority (REQ-12, REQ-13, RISK-6, RISK-7) [after: 1.1, 2.2, 4.2, 5.1, 6.1, 7.1, 7.2] @human `S`
+- [x] 8.1 Approve the exact pilot and its authority (REQ-12, REQ-13, RISK-6, RISK-7) [after: 1.1, 2.2, 4.2, 5.1, 6.1, 7.1, 7.2] @human `S`
   <details><summary>Operator gate</summary>
 
   **Steps:** select the QZ issue, plan and base, authoritative check and reproducer, PR identity, authorized read-only feedback recipient and spending guard. Bind the 7.2 native publisher, companions, exact rootless Podman image and trusted pilot grant to this run. Reconcile matching QZ criteria and successor P/Q first; do not reuse the old Copilot-only baseline. Do not select or launch a desktop worker. Confirm the pre-merge stopping point and exclusions for deployment and issue auto-close.
