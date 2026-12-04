@@ -4,7 +4,7 @@
     "ref": "d2e691b4b78e08eca9b84f382ba9f448f56d3016",
     "scriptUrl": "https://raw.githubusercontent.com/jIRI-san/skalary/d2e691b4b78e08eca9b84f382ba9f448f56d3016/scripts/skalary/bootstrap.ps1"
   },
-  "generatedAt": "2026-12-04T04:48:29.7567690Z",
+  "generatedAt": "2026-12-04T05:12:03.8547311Z",
   "plugins": [
     {
       "author": "jIRI-san",
@@ -897,7 +897,7 @@
         },
         {
           "dest": "skills/factory-loop/assets/operator-guide.md",
-          "sha256": "7b5aad7a639a1c933291a9b27d6b4ab1383466c0eb5463c6c48e85801ac9de35",
+          "sha256": "eb19a2ad3485cf1b3cc3fcd0fcdf7c462686a42c30b990737949a9471862aa36",
           "src": "skills/factory-loop/assets/operator-guide.md"
         },
         {
@@ -942,7 +942,7 @@
         },
         {
           "dest": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1",
-          "sha256": "608397c62fd5dc1b08c18da1c1ca6b2aed1e7fbda891ec86a1fae9df1818e13f",
+          "sha256": "b2f95ae096c46e2336b2d73fe49bf5aae0c61f4ae28e312666986e74450d1006",
           "src": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1"
         },
         {
@@ -1039,7 +1039,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.44"
+      "version": "0.1.45"
     },
     {
       "author": "jIRI-san",

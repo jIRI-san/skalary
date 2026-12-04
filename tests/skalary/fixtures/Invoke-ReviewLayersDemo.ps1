@@ -4,6 +4,8 @@ param(
     [string]$DemoRoot,
     [ValidateSet('All', 'IncrementalDiff', 'IndependentSibling', 'LayerReadiness', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap',
         'Resume', 'ResumeUpper', 'CombinedReadiness', 'CombinedFailure', 'StaleWholeReview', 'MovedReadinessRef',
+        'HumanGate', 'OmittedAi', 'TerminalFeedback', 'TerminalReplay', 'TerminalOptOut',
+        'TerminalFailedCheck', 'TerminalStaleReview', 'LayerOnlyFeedback', 'TerminalMovedRef', 'TerminalDirtySource',
         'LowerFeedback', 'ResumeAndRestack', 'RepairConflict', 'ConcurrentRepair', 'StaleBase', 'UncertainRepair')]
     [string]$Scenario = 'All'
 )
@@ -43,7 +45,10 @@ try {
         )
     }
     $grouped = $Scenario -cin @('MultiSlice', 'ChecklistGap')
-    $readiness = $Scenario -cin @('CombinedReadiness', 'CombinedFailure', 'StaleWholeReview', 'MovedReadinessRef')
+    $terminal = $Scenario -cin @('HumanGate', 'OmittedAi', 'TerminalFeedback', 'TerminalReplay',
+        'TerminalOptOut', 'TerminalFailedCheck', 'TerminalStaleReview', 'LayerOnlyFeedback',
+        'TerminalMovedRef', 'TerminalDirtySource')
+    $readiness = $terminal -or $Scenario -cin @('CombinedReadiness', 'CombinedFailure', 'StaleWholeReview', 'MovedReadinessRef')
     $repair = $Scenario -cin @('Resume', 'ResumeUpper', 'LowerFeedback', 'ResumeAndRestack', 'RepairConflict', 'ConcurrentRepair', 'StaleBase', 'UncertainRepair')
     if ($repair) { $cut.Layers = @($cut.Layers | Where-Object { $_.Id -cne 'C' -and ($Scenario -cne 'Resume' -or $_.Id -ceq 'A') }) }
     if ($grouped) {
@@ -62,6 +67,10 @@ try {
     if ($Scenario -cin @('LayerReadiness', 'Resume') -or $readiness) {
         $separated = $separated -replace '(?m)^- \[ \] 1\.[23] [^\r\n]*\r?\n', ''
     }
+    if ($readiness -and $Scenario -cne 'HumanGate') {
+        $separated = $separated -replace '(?m)^- \[ \] 1\.4 [^\r\n]*\r?\n?', ''
+    }
+    if ($Scenario -ceq 'OmittedAi') { $separated += "`n- [ ] 1.5 Omitted AI outcome ``S```n" }
     Set-Content $planFile $separated -NoNewline
     $planRelative = [IO.Path]::GetRelativePath($root, $planFile)
     $confirm = Join-Path $repo 'scripts\skalary\Set-PlanStage.ps1'
@@ -179,7 +188,7 @@ try {
         PublicationAuthorized = $true
     }
     $providerPath = Join-Path $root '.factory-loop\provider-fixture.json'
-    if ($repair) {
+    if ($repair -or $readiness) {
         if ($Scenario -ceq 'Resume') {
             Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"crash-after"}'
             $lost = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A -WarningAction SilentlyContinue
@@ -195,13 +204,15 @@ try {
             } | ConvertTo-Json -Depth 10
             return
         }
-        Invoke-IntentFixtureGit $root @('merge', '--no-edit', $upperResult.ResultCommit) | Out-Null
-        $upperResult.IntegrationCommit = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
-        $set.Accepted += $upperResult
-        # Restore an already-published two-PR checkpoint. Creation/restart has its own public-path case.
+        if ($repair) {
+            Invoke-IntentFixtureGit $root @('merge', '--no-edit', $upperResult.ResultCommit) | Out-Null
+            $upperResult.IntegrationCommit = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
+            $set.Accepted += $upperResult
+        }
+        # Restore published PRs; creation/restart has its own public-path case.
         $checkpointPath = Join-Path $root '.factory-loop\checkpoint.json'
         $checkpoint = Get-Content $checkpointPath -Raw | ConvertFrom-Json -AsHashtable
-        $provider = @{ opens = 2; pullRequests = @(); calls = @() }
+        $provider = @{ opens = $cut.Layers.Count; pullRequests = @(); calls = @() }
         foreach ($layer in $cut.Layers) {
             $parentHead = if ($layer.Parent) { $heads.A } else { $base }
             $parentBranch = if ($layer.Parent) { 'feature/A' } else { 'main' }
@@ -233,6 +244,8 @@ try {
         }
         $checkpoint | ConvertTo-Json -Depth 40 | Set-Content $checkpointPath
         $provider | ConvertTo-Json -Depth 30 | Set-Content $providerPath
+    }
+    if ($repair) {
         if ($Scenario -ceq 'ResumeUpper') {
             [void]$checkpoint.reviewLayers.Remove('B')
             $checkpoint | ConvertTo-Json -Depth 40 | Set-Content $checkpointPath
@@ -355,7 +368,17 @@ try {
         return
     }
     if ($readiness) {
-        $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
+        $feedback = $null
+        if ($terminal) {
+            . (Join-Path $PSScriptRoot 'ReviewLayersFeedbackFixture.ps1')
+            $feedback = New-ReviewLayersFeedbackFixture -Set $set -Source $base -OptOut:($Scenario -ceq 'TerminalOptOut')
+            $journalRelative = [IO.Path]::GetRelativePath($root, $feedback.Journal.Path)
+            Invoke-IntentFixtureGit $root @('add', '--', $journalRelative) | Out-Null
+            Invoke-IntentFixtureGit $root @('commit', '-qm', 'Admit local-only terminal callback fixture') | Out-Null
+        }
+        if ($Scenario -ceq 'TerminalFailedCheck') {
+            Set-Content (Join-Path $root '.factory-loop\provider-scenario.json') '{"mode":"failed"}'
+        }
         $combinedProof = @{ Calls = 0 }
         $combinedVerify = {
             param($Revisions, $Checks)
@@ -369,20 +392,66 @@ try {
         }.GetNewClosure()
         $finalHead = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
         # Protocol test data, not a performed review or terminal acceptance.
-        $review = if ($Scenario -cin @('StaleWholeReview', 'MovedReadinessRef')) {
+        if ($terminal) {
+            $feedback.TerminalRevision.local = $finalHead
+            $feedback.ArtifactRevision.local = $finalHead
+            @{ Set = $set; Source = $finalHead; OptOut = $Scenario -ceq 'TerminalOptOut' } |
+                ConvertTo-Json -Depth 30 | Set-Content (Join-Path $root '.factory-loop\feedback-replay.json')
+        }
+        $review = if ($terminal -or $Scenario -cin @('StaleWholeReview', 'MovedReadinessRef')) {
             [pscustomobject]@{
                 Kind = 'cr'; Status = 'complete'; Verdict = 'clean'; Scope = @('plan:abc123')
-                Source = $(if ($Scenario -ceq 'StaleWholeReview') { $base } else { $finalHead })
+                Source = $(if ($Scenario -cin @('StaleWholeReview', 'TerminalStaleReview')) { $base } else { $finalHead })
                 Tasks = @([pscustomobject]@{ Status = 'complete' }); Findings = @()
             }
         } else { $null }
         $refusal = ''
+        $actual = $null
+        $tick = $null
+        $fresh = $null
         try {
-            $null = Test-FactoryLoopReviewLayers -RevisionSet $set -RunId layer-demo -WriterId host-owner `
-                -ExpectedHead @{ local = $finalHead } -Verify $verify -VerifyCombined $combinedVerify `
-                -Approach @{ A = $common.Approach } -ActiveReviewResult $review -PublicationAuthorized
+            $arguments = @{
+                RevisionSet = $set; RunId = 'layer-demo'; WriterId = 'host-owner'
+                ExpectedHead = @{ local = $finalHead }; Verify = $verify; VerifyCombined = $combinedVerify
+                Approach = @{ A = $common.Approach }; ActiveReviewResult = $review; PublicationAuthorized = $true
+            }
+            if ($Scenario -ceq 'LayerOnlyFeedback') {
+                $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A
+                $null = Invoke-FactoryLoopTick -RepoRoot $root -Feedback $feedback
+            }
+            else {
+                $defer = $Scenario -cin @('TerminalMovedRef', 'TerminalDirtySource')
+                $actual = Test-FactoryLoopReviewLayers @arguments -Feedback $(if (-not $defer) { $feedback })
+                if ($defer) {
+                    if ($Scenario -ceq 'TerminalMovedRef') {
+                        Invoke-IntentFixtureGit $root @('update-ref', 'refs/heads/feature/A', $base, $heads.A) | Out-Null
+                    } else { Add-Content (Join-Path $root 'A.ps1') "'CONCURRENT'" }
+                    $tick = Invoke-FactoryLoopTick -RepoRoot $root -Feedback $feedback
+                }
+            }
+            if ($Scenario -ceq 'TerminalFeedback') {
+                $tick = Invoke-FactoryLoopTick -RepoRoot $root -Feedback $feedback
+            }
+            if ($Scenario -ceq 'TerminalReplay') {
+                $executable = (Get-Process -Id $PID).Path
+                $freshJson = & $executable -NoProfile -File (Join-Path $PSScriptRoot 'Invoke-ReviewLayersFeedbackReplay.ps1') -RepoRoot $root
+                if ($LASTEXITCODE -ne 0) { throw 'Fresh-process terminal replay failed.' }
+                $fresh = $freshJson | ConvertFrom-Json
+            }
         } catch { $refusal = $_.Exception.Message }
-        [pscustomobject]@{ CombinedCalls = $combinedProof.Calls; Refusal = $refusal; WholePlanReady = $false } |
+        $deliveryPath = Join-Path $root '.factory-loop\feedback-delivery.json'
+        $sends = if (Test-Path $deliveryPath) { (Get-Content $deliveryPath -Raw | ConvertFrom-Json).Sends } else { 0 }
+        $terminalEvents = if ($terminal) {
+            @(Read-CiCoordinationJournal $feedback.Journal | Select-Object -Skip 1 | Where-Object Kind -CEQ terminal).Count
+        } else { 0 }
+        $provider = Get-Content $providerPath -Raw | ConvertFrom-Json
+        [pscustomobject]@{
+            CombinedCalls = $combinedProof.Calls; Refusal = $refusal
+            WholePlanReady = $null -ne $actual -and $actual.WholePlanReady
+            Actual = $actual; Tick = $tick; Fresh = $fresh; Sends = $sends; TerminalEvents = $terminalEvents
+            Opens = $provider.opens; ActualPlan = (Get-Content $planFile -Raw); ExpectedSource = $finalHead
+            DeliveredKey = $(if (Test-Path $deliveryPath) { (Get-Content $deliveryPath -Raw | ConvertFrom-Json).Key } else { '' })
+        } |
             ConvertTo-Json -Depth 10
         return
     }

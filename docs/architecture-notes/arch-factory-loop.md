@@ -34,8 +34,10 @@ applies_to:
   terminal feedback from layer checks or inferred whole-plan readiness. Source-preserving repair
   keeps the same PR/operation/provider identity, invalidates descendants, and checks current parent
   and head. Unknown reconciliation never opens a replacement PR. Combined readiness needs fresh
-  layer checks, actual combined checks and one active exact-source whole-plan review; the existing
-  terminal owner alone hands off feedback once for the plan. Ref rewriting, multi-range repair,
+  layer checks, actual combined checks, every actual owner-plan step/human gate completed and one
+  active exact-source whole-plan review. Optional readiness feedback and ordinary terminal retries
+  use the existing owner once for the plan, bound to the original run and unchanged source/base refs;
+  no aggregate PR or feedback from unfinished gates. Ref rewriting, multi-range repair,
   retargeting, native membership and live provider-specific policies are not inferred.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.

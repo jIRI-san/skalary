@@ -111,7 +111,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.44"
+      "version": "0.1.45"
     },
     {
       "description": "Install, uninstall, list, and update skalary plugins through user-invocable skills that wrap the skalary PowerShell scripts.",

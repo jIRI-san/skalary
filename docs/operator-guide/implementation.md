@@ -121,8 +121,12 @@ Keep cases separate under the existing supervisor. Repair fixtures restore publi
 real local refs and public acceptance/reconciliation, and preserve the original PR identities.
 The host supplies source-preserving Git repairs; conflicts, concurrent deltas, uncertain responses,
 changed cuts and unsupported retargeting stop. Fresh layer checks include actual base and head.
-Final readiness still needs actual combined checks and one exact-source whole-plan review;
-only the existing terminal owner hands off feedback, once per plan, never per PR.
+Final readiness needs every actual owner-plan step/human gate completed, actual combined checks and
+one exact-source whole-plan review. Optional `Feedback` uses the existing terminal owner once per
+plan, never per PR. Ordinary terminal ticks resume its original journal/key without an aggregate PR;
+changed source/base refs or concurrent product edits refuse the handoff. No steps are marked for you.
+Run `ReviewLayers.Terminal.Tests.ps1` with individual `-TestName` selectors to reproduce local-only
+positive delivery, opt-out, gate refusals and fresh-process deduplication under the unchanged cap.
 No real PRs, native stack membership, remote ref writes, GitHub or ADO qualification are claimed.
 See the [provider contract](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-review-layers).
 

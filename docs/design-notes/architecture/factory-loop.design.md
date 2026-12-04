@@ -96,11 +96,20 @@ checks bind actual base branch/SHA as well as head; refs are checked again after
 `Test-FactoryLoopReviewLayers` refreshes every existing PR, runs actual combined verification via
 `Test-CiRevisionSet`, requires the active clean CR at the exact owner commit with scope
 `plan:<id>`, and rechecks layer refs after the combined callback. It cannot publish a missing layer.
-This readiness route requires one repository and a cut covering every declared slice.
+It reads the actual owner plan and refuses every unfinished step, including human gates and AI work
+omitted from the revision set; it never completes those steps. This readiness route requires one
+repository and a cut covering every declared slice.
 Restart restores original journal acceptance and reapplies feedback checks bottom-up against current
 checkpoint refs; old journal integration records remain immutable. Invalidation never reopens an
 already blocked descendant.
-Readiness emits no feedback: the existing terminal owner alone owns one plan-level handoff.
+Successful readiness persists the exact combined source and layer head/base bindings. Optional
+`Feedback` calls the existing opted-in terminal owner for one plan-level handoff, not one per PR.
+Ordinary ticks resume that owner without publishing or polling an aggregate PR; they recheck plan
+completion, original criteria, exact refs and clean product source. Only the bound feedback journal
+may be dirty. Repeated/fresh-process ticks reconcile the original journal/key, never resend.
+After binding a handoff, source repair is refused; changed source requires explicit reconciliation.
+Readiness itself requires a clean checkout: use ticks, not another readiness scan, to retry a handoff
+whose journal has changed. Missing transport/access leaves feedback pending, not silently delivered.
 These are offline branch-chain proofs, not native membership, remote ref-write support or
 GitHub/ADO qualification.
 
@@ -154,11 +163,13 @@ acceptance with injected clocks and simulated provider boundaries. Pre-merge cas
 `fixtures/PreMergeProvider.ps1` into a disposable consumer and use public setup/start/tick, not an
 injected live runner. Lost before/after responses, original-identity mismatch, changed heads,
 stale/wrong checks, missing access, ambiguous adoption and terminal feedback replay remain offline.
-`ReviewLayers.Recovery.Tests.ps1` cases run individually with `Run-UnitTests.ps1 -TestName` under the
+`ReviewLayers.Recovery.Tests.ps1` and `ReviewLayers.Terminal.Tests.ps1` cases run individually with `Run-UnitTests.ps1 -TestName` under the
 unchanged 60-second supervisor; do not aggregate the file. Restart uses real public create/adoption.
 Repair cases restore an already-published checkpoint and accepted source ranges over real local
 refs, then exercise public feedback acceptance, reconciliation and new checks independently.
 They preserve actual concurrent Git work and reject stale parent-check identity.
+Terminal cases check actual returned readiness, local callback effects and fresh-process adoption,
+using synthetic exact-source review protocol data, never a performed review/model call.
 Installed global and repository
 layouts must remain confined to the explicit consumer; global project actions never mutate the
 plugin payload. Waza cases are optional, describe-only, and not part of deterministic acceptance.

@@ -146,7 +146,7 @@ The authorized CI host calls exported `Invoke-FactoryLoopReviewLayer` with its a
 original `RunId`, matching `WriterId`, selected `LayerId`, exact `Head`, current `Verify` callback,
 concise layer-specific `Approach` and separate `PublicationAuthorized` switch. The host alone owns
 all layer operations under the existing project lock/checkpoint. Workers and containers cannot publish.
-Default tick only waits for this owner; it never creates an aggregate final PR or reports terminal
+Default tick waits for this owner until combined readiness; it never creates an aggregate final PR or reports terminal
 feedback from per-layer checks.
 
 The same `reconcile`, `open`, `checks` contract adds `layerId`, `parentLayer`, `baseBranch`, `baseSha`,
@@ -196,8 +196,17 @@ layer-to-`Approach` map, `PublicationAuthorized`, and its active whole-plan `Act
 Every declared PR must already exist; this readiness route supports one repository with every
 declared slice covered by the cut. Readiness requires fresh provider checks, actual combined
 behavior and one clean CR whose source is the exact owner HEAD and whose scope is `plan:<id>`.
-Refs are checked after combined verification too. This returns readiness, never an aggregate PR,
-merge or terminal notification; the existing opted-in terminal owner hands off once for the plan.
+Every step in the actual owner plan must be completed, including human acceptance and AI work omitted
+from the revision set; this command never marks them. Refs are checked after combined verification too.
+Pass the existing admitted `Feedback` argument set to hand off through the opted-in terminal owner
+once for the plan. Without it, readiness remains available and feedback is not sent.
+Successful readiness binds the exact combined source and layer head/base refs. Retry pending or
+uncertain feedback through ordinary `Invoke-FactoryLoopTick -Feedback <same-arguments>` calls,
+including after restart: the original journal/key reconciles without resending or an aggregate PR.
+Ticks require unchanged criteria, complete plan, exact refs and clean product source; only the bound
+feedback journal may be dirty. Do not rerun readiness over a modified terminal journal. Once a handoff
+is bound, source repair is refused rather than silently retargeting the review or analysis.
+No merge or live qualification follows from readiness.
 Offline proofs do not qualify GitHub/ADO native membership, policies or remote repair writes.
 
 ### Factory-owned terminal feedback
