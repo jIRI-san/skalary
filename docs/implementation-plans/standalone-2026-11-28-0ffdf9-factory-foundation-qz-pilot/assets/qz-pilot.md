@@ -233,3 +233,19 @@ retain all other plugin files. No product or qualification commits changed.
 - Without a token or network, the image's actual preparation script consumed a read-only Git
   bundle and the seven-slice declaration, checked out clean Q in `/work`, and recovered confirmed
   P. This is native/transport proof only, not hosted inference or QZ implementation.
+
+The operator then approved the corrected runtime for the same bounded run. The public launcher
+created exactly one rootless `skalary-ci-qz-qz-d1ead9-20261204-01` owner. The pinned hosted CLI
+started and attempted to read the installed `container-coordinator.md` under `/opt/skalary/plugins`.
+The CLI file-access check denied the read: `Permission denied because no interactive user response
+was available.` Plugin discovery and tool permission were not permission to read that path.
+
+The container stopped with **42**, before creating its coordination journal. The verified host
+recovery packet reports `Accepted = false`, no journal or blocker event, and the original Q commit;
+one usage sidecar reports `gpt-6.1-sol`, one user request and 5,135,950,000 nano-AIU. No QZ slice
+was implemented or accepted, no real cluster was created and no PR or status was published.
+Keep the stopped container and its recovery; the existing resume contract requires an exported
+journal and exact blocker event and therefore cannot resume this attempt. Do not remove the owner
+or start a replacement silently. 8.1a remains open. Any successor CLI permission change must stay
+bounded to the required run paths and demonstrate an actual headless native guide read before a
+new live attempt is admitted.
