@@ -214,3 +214,22 @@ launcher subsequently requires. Read-only replay confirmed both sides at the unc
 The host retrieved the named token for the approved invocation; the transport did not run or
 inject it. No named QZ container, model call, QZ implementation, cluster or remote write resulted.
 This is not 8.1a success or a retained run to resume. Do not retry unchanged or bypass admission.
+
+### Credential-free launcher repair qualification
+
+The public launcher now selects its exact active inventory folder and passes that entry's canonical
+ID to the unchanged criteria checker. `d8ed4f2b` contains the integration fix. The isolated pilot
+publisher `bff9d7ddc858fd9c4ad344718d0e86d79474be53` is a direct child of `9376ea48`: only the
+launcher and its owner manifest changed in the six-plugin payload. The read-only snapshot and image
+retain all other plugin files. No product or qualification commits changed.
+
+- Rootless image: `sha256:10d09c80d25033a99193351cc3ae0bc94b48c2d0648e0478a0ba6254585d7506`.
+  Native payload SHA-256: `1e230ca4d10659ccaf4aeef7f0b966752c644253e591c998b96ea23b0f152791`.
+  CLI version and executable digest are unchanged. The network-disabled build and 21 toolchain
+  smoke cases passed. All 182 plugin files in the image matched the pinned Git blobs.
+- The original launcher regression failed before the repair. On the repaired public entry, the
+  real QZ folder passed plan selection; a missing grant, mismatched declared plan and dirty
+  protected fixture still refused. Duplicate-owner and unapproved-write fixture checks passed.
+- Without a token or network, the image's actual preparation script consumed a read-only Git
+  bundle and the seven-slice declaration, checked out clean Q in `/work`, and recovered confirmed
+  P. This is native/transport proof only, not hosted inference or QZ implementation.
