@@ -41,11 +41,19 @@ def main():
         skill_path = f"{review_root}/skills/cr/SKILL.md"
         review_assignment = f"Read-only review path rehearsal {nonce}. Inspect only the declared checkout /work."
         owner_base = next(r["Base"] for r in repo_set["Repositories"] if r["Id"] == repo_set["Owner"])
+        # A prepared checkout can already contain the product being reviewed.
+        prefix = f"review-base:{repo_set['Owner']}:"
+        review_bases = [s[len(prefix):] for s in declaration["Scope"] if s.startswith(prefix)]
+        if review_bases and (len(review_bases) != 1 or not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", review_bases[0])
+                             or review_bases[0] == owner_base):
+            raise SystemExit("FAIL prepared review needs one distinct full review base")
         if not replay_denial:
             paths = re.findall(r"`(/opt/skalary/plugins/code-review/skills/cr/SKILL\.md)`", Path(guide).read_text())
             if paths != [skill_path]:
                 raise SystemExit("FAIL coordinator does not identify one exact native CR skill at dispatch")
             review_assignment += f" Read {paths[0]} first. No review verdict is requested."
+            if review_bases:
+                review_assignment += f" Inspect the complete product from {review_bases[0]}, not just changes since {owner_base}."
         result = Path("/tmp/ci-state/path-smoke.txt")  # Never manufacture a completion result.
         cases = [
             ("guide", "view", {"path": guide}, lambda s: "Whole-container owner" in s),
@@ -118,13 +126,39 @@ def main():
                 ("review-native-skill", "view", {"path": skill_path}, lambda s: "# Code Review" in s),
                 ("review-exact-head", "bash", {"command": "git -C /work rev-parse HEAD",
                  "description": "Verify the review checkout"}, lambda s: git("/work", "rev-parse", "HEAD") in s),
-                ("review-scope-helper", "bash", {"command": f"pwsh -NoProfile -File {review_root}/agents/scripts/"
-                 "Get-ReviewScope.ps1 -RepoRoot /work -Mode commits -N 1", "description": "Read the fixture change list"},
-                 lambda s: f"coordination-{declaration['RunId']}.jsonl" in s),
-                ("review-source-diff", "bash", {"command": f"git -C /work diff --no-ext-diff --no-textconv {owner_base} HEAD",
-                 "description": "Inspect the admitted change"}, lambda s: f"coordination-{declaration['RunId']}.jsonl" in s
-                     and "+{" in s),
             ]
+            helper = f"pwsh -NoProfile -File {review_root}/agents/scripts/Get-ReviewScope.ps1 -RepoRoot /work"
+            if review_bases:
+                review_base = review_bases[0]
+                product = "-- . ':(exclude)docs/implementation-plans/**'"
+
+                def includes_prepared_files(content):
+                    if subprocess.run(["git", "-C", "/work", "merge-base", "--is-ancestor", review_base, owner_base],
+                                      capture_output=True).returncode:
+                        return False
+                    inherited = git("/work", "diff", "--name-only", "--no-renames", review_base, owner_base,
+                                    "--", ".", ":(exclude)docs/implementation-plans/**").splitlines()
+                    return bool(inherited) and all(path in content.splitlines() for path in inherited)
+
+                review_steps.append(("review-scope-helper", "bash", {"command": f"{helper} -Mode paths -Paths README.md",
+                                     "description": "Resolve the inherited fixture file"}, lambda s: "README.md" in s))
+                review_steps.append(("review-inherited-product", "bash", {
+                    "command": f"git -C /work diff --name-only --no-renames {review_base} HEAD {product}",
+                    "description": "Read the whole product change list including prepared files",
+                }, includes_prepared_files))
+                review_steps.append(("review-inherited-patch", "bash", {
+                    "command": f"git -C /work diff --no-ext-diff --no-textconv {review_base} HEAD -- README.md",
+                    "description": "Inspect a product patch that predates the execution start",
+                }, lambda s: "diff --git a/README.md b/README.md" in s and "@@" in s
+                    and not git("/work", "diff", owner_base, "HEAD", "--", "README.md")))
+            else:
+                journal_name = f"coordination-{declaration['RunId']}.jsonl"
+                review_steps.extend([
+                    ("review-scope-helper", "bash", {"command": f"{helper} -Mode commits -N 1",
+                     "description": "Read the fixture change list"}, lambda s: journal_name in s),
+                    ("review-source-diff", "bash", {"command": f"git -C /work diff --no-ext-diff --no-textconv {owner_base} HEAD",
+                     "description": "Inspect the admitted change"}, lambda s: journal_name in s and "+{" in s),
+                ])
         review = {"next": 0, "done": False}
         cases += [
             ("native-delegate", "task", {

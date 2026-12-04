@@ -400,3 +400,19 @@ Preparation recipe for the proposed snapshot (not a launch grant):
 2. Relative to Q, recover the 22 product files only. Exclude both the old `plan.md` delta and run journal. Apply the corrected validator (`100644`, Git blob `5fa6d3a279e2f128f5ff0756765e302e4d17f917`) and add the corrected join (`100644`, `756da841d960c52f895556d6665a0eb7991a4056`). Keep diagnostic-only inputs outside the product. Confirm provenance, review the inventory and stop on unexpected differences.
 3. Before adding **any** new planning metadata, the 23-path product-only overlay on Q has tree `e6ff20e57480227b0c3907b23788338d6a05e2dd`. SHA-256 of Git's LF-terminated `diff --cached --raw --full-index --abbrev=40 --no-renames <Q>` is `c1a2e47ad69f56675dcce05ce81df2a1ca19acf1262423a750317d03753bd5cd` (19 additions, four modifications, all final modes `100644`). This tree is not an executable plan or a claim that the product is complete. Pin the separate short-plan baseline and resulting clean commit S after joint confirmation.
 4. Time an offline join from launcher entry through recorded result. Use the pinned image `1dc9e94d…` with network disabled and no credential; check out S, run the fractional/duplicate/one-tick-short regression and actual `Join.Tests.ps1`, and record exit and elapsed time. Spend a hosted start only for behavior that requires a real CLI/model (or an owner correction). Require a current complete-source review and return for sign-off, never a sum of unrelated green probes.
+
+### Confirmed short campaign: prepared input
+
+The Skalary baseline is `e57921c3d81af7ec86e5e8a4af784a3bf236a793`. In a separate local QZ
+checkout, P1 `df20090ea7be67b7afaf7a1b4b814f842ba54060` introduces the confirmed one-step plan
+(marker `sha256:03bcecad8826d76af146f3b83d789a3202f22c814d3ce06125591ff47ca840bf`).
+Q1 `e2f1a81f2cefe6db994e7a7b019de06cc02a0d47` applies exactly the original twelve deletions.
+Its direct child S `ae4cbeb25dcc69d1492647e4f575371a11f60655` adds exactly the 23 inventoried
+product changes above. No prior execution journal or acceptance is present.
+
+In the pinned network-disabled Linux image, a fresh checkout of S passed Contracts, Lifecycle,
+Smoke, Reporter and Join in **20.5 seconds total**, with no remaining changes. A Windows-only
+mock path separator failure is not part of this Linux proof. The prepared `--review-only` probe
+took **34.1 seconds** through export: the native role listed all inherited product paths from
+Q1 and inspected a `README.md` patch absent from the S-to-head diff. This is path and provenance
+proof, not a clean code review. The live round must still bind the whole product review to I.
