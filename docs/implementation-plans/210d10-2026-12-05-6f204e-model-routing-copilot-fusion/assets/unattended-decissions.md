@@ -30,7 +30,7 @@ dispatch parent and evidence-only diff; this is not accepted implementation.
 
 ## 1.2 / 3.1 - VS Code agent routing (DEC-4, REQ-2, REQ-4)
 
-The qualification worker returned operator action 42. VS Code 1.149.0 agent
+The initial qualification worker returned operator action 42. VS Code 1.149.0 agent
 schemas expose model and reasoning effort separately, but no Fusion-tier or
 agent context-size field. An exact tier-specific model identifier and its
 effort/context semantics were not established. Session-level Fusion settings
@@ -41,6 +41,24 @@ retained at worker commit `8487f57ea1c3c51f6cb0ef889af8d67eb0d8510f`, in
 `assets/qualification-vscode.md`, on `jiri-san-vscode-routing-qualification`.
 The coordinator inspected its exact dispatch parent and evidence-only diff;
 this is not accepted implementation.
+
+After scoped criteria confirmation at
+`d8931922f5880aa5860ddfa54e38f46b829863ba`, requalification established
+unversioned model-ID syntax and conditional Fusion High publication for
+`hydrafusion`. Bare `auto` still does not establish Fusion Standard: its tier
+depends on provider defaults and separate configuration. Existing VS Code
+agent model, effort, and context fields are absent; preserve that absence.
+
+The new evidence-only result is
+`a5dbf8f3591c9889371abe5bf65ade476257d799`, based on exact dispatch commit
+`eeccdd68f2cc9fb6529b860e743f5e54a5a1fb04`, on
+`jiri-san-vscode-qualification-1-2`. The coordinator verified the clean result,
+ancestry, sole allowed file, and unchanged criteria. The installed completion
+checker refused with `Worker produced no newly completed AI step.` This is
+expected for the stop, not acceptance. No result was integrated, no binding
+changed, and steps 1.2 and 3.1 remain unchecked. Resolve the remaining Standard
+guarantee with exact runtime evidence or scoped criteria reconfirmation;
+the model names alone do not discharge DEC-4.
 
 All three qualification routes now have scoped stops. No implementation
 slice is admitted by the current dependency graph. Return only the affected
