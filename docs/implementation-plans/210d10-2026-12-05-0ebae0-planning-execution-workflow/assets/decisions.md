@@ -1,7 +1,11 @@
 # Decisions
 
-DEC-1–DEC-6 record operator-confirmed planning policy. Confirmation authorizes plan criteria
-only; it does not grant publication, implementation, or execution permission.
+DEC-1–DEC-6 record operator-confirmed planning policy. Their confirmation authorizes plan criteria
+only; it does not grant publication, implementation, or execution permission. DEC-7 is a separate
+operational decision confirmed by the coordinating parent through the `/cip` input gate under
+delegated coordination; this is not a claim of personal user confirmation. It does not change
+product acceptance or grant publication authority, and `/ci` remains blocked until its committed
+criteria baseline passes the normal check.
 
 - DEC-1 [Operator-selected, 2026-12-05 via parent] - **Offer only when plan publication is
   requested**. No automatic offer at planning handoff; requesting implementation publication alone
@@ -33,3 +37,16 @@ only; it does not grant publication, implementation, or execution permission.
   commit SHA or confirmation digest. Preserve machine identifier, command-argument and
   dependency-marker formats; ID-only `/ci` arguments remain valid. REQ-9 makes the rule
   testable; no schema or identity machinery is introduced.
+- DEC-7 [Coordinator-confirmed under delegated coordination, 2026-12-05] - **Finish this child
+  run as `local-work`.** The `/ci` child may make reversible implementation choices and select focused
+  evidence within REQ-1–REQ-9. An alternative may proceed only when evidence shows it preserves the
+  confirmed outcomes, acceptance, interfaces and scope; otherwise preserve recoverable work and
+  leave affected steps and dependents open. A material intent, acceptance or scope change requires
+  scoped `/cip` reconfirmation and a new committed criteria baseline. Human-only boundaries remain:
+  human checklist steps; live/provider qualification; credential changes or bypass; deployment;
+  issue close; and child/worker publication, push or merge. The existing authenticated Copilot
+  runtime required for this admitted in-context `/ci` run may be used without changing or exporting
+  credentials. The parent-controlled merge of a fully finished source branch to `main` is a
+  separate later action under the user's direct delegation to the parent, not part of this child
+  finish. This decision and a planning marker grant no publication or provider authority.
+  No issue-specific `unattended-agreement` block applies unless an issue is admitted.

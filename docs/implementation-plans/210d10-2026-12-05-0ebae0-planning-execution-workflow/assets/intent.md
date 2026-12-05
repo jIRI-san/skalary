@@ -21,9 +21,21 @@ records without becoming an owner.
 - Confirmed epic interpretation carried here: plan one independent workflow child, identify current
   behavior first and address gaps. Preserve approved outcomes, record infeasibility and pause only
   affected work/dependents for material changes. The canvas is the only declared dependent.
-- Scope/exception: this child is planning only, including its planning-owned read-only
-  pre-confirmation protocol. Implementation, implementation worker dispatch, publication, push,
-  merge and epic-index edits remain outside the authorization.
+- Original scope/exception at planning confirmation: this child was planning-only, including its
+  planning-owned read-only pre-confirmation protocol. Implementation and implementation-worker
+  dispatch were outside that original authorization.
+- Later direct user request, 2026-12-05 (relayed by the parent): authorize an unattended in-context
+  `/ci` run for local implementation, under the proposed DEC-7. This is a separate run
+  authorization, not a change to the product goal, REQ-1–REQ-9, or caller-visible promises.
+  Child/worker publication, push and merge remain outside the run; the later parent-controlled merge
+  of a fully finished source branch to `main` is separate and was directly delegated to the parent.
+  Human checklist steps, live/provider qualification, credential changes or bypass, deployment, issue
+  close, and material intent/acceptance/scope changes remain gated. The existing authenticated
+  Copilot runtime required for the admitted `/ci` mode may be used without changing or exporting
+  credentials.
+  The scope amendment was accepted through the normal `/cip` final-confirmation input gate by the
+  coordinating parent under delegated coordination; this is not a claim of personal user
+  confirmation. Execution remains bound to the committed baseline and its normal check.
 - Follow-up, December 5, 2026, operator selection relayed by the parent: plan publication is
   request-triggered only. No automatic offer, new publication authority or remote review/merge
   prerequisite for `/ci`. See DEC-1.
@@ -57,6 +69,8 @@ records without becoming an owner.
 - During drafting: local inventory, touchpoints/proofs and this child's draft assets. For future
   implementation, local wording and proof selection stay within confirmed promises; no discretion
   for publication, human gates, source acceptance or changed outcomes.
+- The later `/ci` run's bounded reversible implementation discretion is governed by DEC-7; it does
+  not alter the original planning confirmation or any product promise.
 - DEC-1 records an explicit operator selection, not a recommendation or inferred consent.
 - DEC-2–DEC-6 are operator-confirmed. If implementation cannot establish ownership or match state
   from existing sources, report the missing part instead of adding authority.
