@@ -193,6 +193,8 @@ flowchart TD
         $guide | Should -Match 'reasoning_effort: "high"'
         $guide | Should -Match 'context_tier: "default"'
         $guide | Should -Match 'mode: "interactive"'
+        $guide | Should -Match 'agent: "autopilot:autopilot"'
+        $guide | Should -Not -Match 'agent: "autopilot"'
         $guide | Should -Match 'Never silently substitute'
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
     }
