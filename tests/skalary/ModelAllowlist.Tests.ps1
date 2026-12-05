@@ -275,16 +275,11 @@ Describe 'model allowlist validator' {
             $allowlist = Import-PowerShellDataFile -LiteralPath $script:allowlistPath
             $allowlist.Aliases['primary-model-low'].Cli | Should -Not -BeNullOrEmpty
 
-            foreach ($agent in @('plugins/autopilot/agents/autopilot.agent.md', '.github/agents/autopilot.agent.md')) {
-                $raw = Get-Content -LiteralPath (Join-Path $script:repoRoot $agent) -Raw
-                $raw | Should -Not -Match '(?m)^model:'
-            }
-
-            foreach ($config in @('plugins/autopilot/.autopilot.json.example', '.github/skills/autopilot/.autopilot.json.example')) {
-                $parsed = Get-Content -LiteralPath (Join-Path $script:repoRoot $config) -Raw | ConvertFrom-Json
-                $parsed.model | Should -Be 'primary-model-mid'
-                $allowlist.Aliases.ContainsKey($parsed.model) | Should -BeTrue
-            }
+            $root = Join-Path $script:repoRoot 'plugins/autopilot'
+            Get-Content -LiteralPath (Join-Path $root 'agents/autopilot.agent.md') -Raw | Should -Not -Match '(?m)^model:'
+            $parsed = Get-Content -LiteralPath (Join-Path $root '.autopilot.json.example') -Raw | ConvertFrom-Json
+            $parsed.model | Should -Be 'primary-model-mid'
+            $allowlist.Aliases.ContainsKey($parsed.model) | Should -BeTrue
         }
 
         It 'passes the whole committed repo, agents and autopilot configs alike' {

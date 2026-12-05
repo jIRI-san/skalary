@@ -8,25 +8,21 @@ Describe 'Skill invocation metadata' {
         Import-Module (Join-Path $script:repoRoot 'tests\evals\EvalCommon.psm1') -Force
     }
 
-    It 'allows model invocation for every source and installed skill' {
+    It 'allows model invocation for every native skill' {
         $skillCount = 0
         foreach ($plugin in Get-ChildItem -LiteralPath (Join-Path $script:repoRoot 'plugins') -Directory) {
             $manifest = Get-Content -LiteralPath (Join-Path $plugin.FullName 'plugin.json') -Raw |
                 ConvertFrom-Json
             foreach ($file in $manifest.files) {
-                if ([string]$file.dest -notmatch '(?:^|[/\\])SKILL\.md$') {
+                if ([string]$file.src -notmatch '(?:^|[/\\])SKILL\.md$') {
                     continue
                 }
                 $skillCount++
-                foreach ($path in @(
-                        (Join-Path $plugin.FullName $file.src),
-                        (Join-Path (Join-Path $script:repoRoot '.github') $file.dest)
-                    )) {
-                    $frontmatter = Get-PluginFrontmatter -Path $path
-                    $frontmatter.Contains('disable-model-invocation') | Should -BeFalse -Because $path
-                    Test-RequiredFrontmatter -ArtifactType skill -Frontmatter $frontmatter -Path $path |
-                        Should -BeTrue
-                }
+                $path = Join-Path $plugin.FullName $file.src
+                $frontmatter = Get-PluginFrontmatter -Path $path
+                $frontmatter.Contains('disable-model-invocation') | Should -BeFalse -Because $path
+                Test-RequiredFrontmatter -ArtifactType skill -Frontmatter $frontmatter -Path $path |
+                    Should -BeTrue
             }
         }
         $skillCount | Should -BeGreaterThan 0

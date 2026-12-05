@@ -32,7 +32,7 @@ CI `<ci-root>/assets/container-coordinator.md` guide and `/tmp/ci-state/ci-run.j
 the existing container. Native task children share its trust/credentials, use distinct worktrees
 and never integrate or publish. At most two implementation delegates and one terminal review,
 including retries; no recursive `/ci`, app sessions, host review, phase relaunch or nested Podman.
-Keep the original live source-set review binding through learning/archive and emit completion only
+Keep the original live source-set review binding through archival and emit completion only
 through installed `CiContainer.psm1`. Losing live authority stops with `42`, never reconstructs it.
 Effective Copilot-only grants are qualified for the whole container by default; no Git/publisher/deploy
 auth. The sole host-bound QZ issue 3 / `d1ead9` pilot may instead declare code, PR and workflow writes
@@ -52,11 +52,11 @@ against the dispatch base and current integration head, then owns combined evide
 For `APP_CI_LIFECYCLE_ONLY=true` in an isolated app finalization, the trusted coordinator has already
 completed conditional compaction, current final evidence and the sole clean terminal review at the
 expected starting commit. Validate exact unchanged source and current evidence; do not review again,
-compact or edit source/criteria/checklist/reports. On the new app route archive that exact source
-with journal/usage metadata only; do not invoke old feedback commands or the learning writer.
+compact or edit source/criteria/checklist/reports. Archive that exact source
+with journal/usage metadata only.
 Report reviewed source/run identity for the parent's blob-integrity acceptance. Missing admission or source drift stops
 with `42`. Skip only the review/compaction portions below; retain all evidence, source-integrity, archive,
-permission and incomplete-outcome guards. Retained non-app finalization keeps its legacy learning guard.
+permission and incomplete-outcome guards.
 
 When `FACTORY_LOOP_REPAIR_MODE=true`, the existing launcher has admitted one corrective call for
 the supplied incident and stable build lineage. Revalidate `Test-PlanCriteriaBaseline`, then repair
@@ -150,23 +150,14 @@ compaction protocol exactly once if its Git/index helper reports an implementati
 `docs/design-notes/**`. A cross-note merge/delete is never self-approved: leave its proposed Git diff
 visible and exit `42` for operator action. Changes only under `docs/operator-guide/**` do not trigger it.
 
-New App CI finalization and whole-container CI use reviewed-source/journal archival directly,
-without `/pfb`, `/si` or a learning commit. The host/coordinator alone owns the opted-in
+App CI finalization and whole-container CI use reviewed-source/journal archival directly.
+The host/coordinator alone owns the opted-in
 terminal session handoff after acceptance or observed terminal failure; workers never launch an
 analyzer. Factory-owned implementation success/failure emits facts only; the pre-merge terminal
 owner alone calls `-CallerStage factory` to request analysis.
-Retained non-app execution keeps the legacy lifecycle below until its planned retirement.
-
-On successful retained non-app plan completion, invoke installed
-`<autopilot-scripts>/Write-RecentLearning.ps1` after the full completed source commit
-exists to replace `docs/feedback/recent-learning.md`. Supply at most 10 concise lessons, each with a
-repo-relative citation to evidence or changed
-context at that commit; zero lessons writes the explicit empty marker. Commit the replacement. Never
-append it or write auxiliary history, recovery, or lifecycle state.
-
-Headless completion skips `/pfb`; it never queues or invents an operator verdict. Interactive `/ci`
-may offer the installed skill separately, and feedback never substitutes for implementation evidence.
-After successful whole-plan finalization and the committed learning handoff, invoke installed
+Retained non-app execution owns its review. Commit authorized source changes before final evidence
+and the sole terminal review. A changed source or lost live result stops.
+After successful whole-plan finalization at the exact reviewed source, invoke installed
 `<autopilot-scripts>/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot
 <canonical-repo-root>`. Require `archived` or `already-archived`; commit the directory move and all
 assets with existing staging/push guards. Standalone and epic-child plans use the same helper.

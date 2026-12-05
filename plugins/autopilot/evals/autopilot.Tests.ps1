@@ -19,7 +19,7 @@ Describe 'autopilot direct structural evals' {
     It 'eval:DirectWorkflow.Autopilot.ConsumerContract uses direct evidence and one terminal review' {
         foreach ($token in @('Test-PlanCriteriaBaseline', 'Invoke-DirectEvidence',
                 'one whole-plan direct CR', 'Never cancel because elapsed agent time',
-                'recent-learning.md')) {
+                'Archive-Plan.ps1')) {
             $script:agent | Should -Match ([regex]::Escape($token))
         }
     }

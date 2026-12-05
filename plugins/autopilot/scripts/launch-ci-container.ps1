@@ -28,7 +28,7 @@ $set = $Declaration.RevisionSet
 $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
 if ($Declaration.PSObject.Properties.Name -notcontains 'JournalFinalization' -or
     $Declaration.JournalFinalization -isnot [bool] -or -not $Declaration.JournalFinalization) {
-    Write-Error 'New whole-container CI requires reviewed-source journal finalization; no legacy learning fallback.' -ErrorAction Continue
+    Write-Error 'Whole-container CI requires reviewed-source journal finalization.' -ErrorAction Continue
     exit 42
 }
 $approvalCommit = if ($null -ne $ResumeDecision -and

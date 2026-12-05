@@ -43,7 +43,7 @@ what wins when prose and executable state disagree.
 | Phase/final review report | CR or DR orchestrator | `assets/reviews/phase-<N>.md` or `assets/reviews/final.md` | Replaced only after changed-scope correction; advisory history | Active in-memory review result for evidence; report for history | Operator and historical-context adapter |
 | Repository maintenance record | `/rcs` | [`docs/repository-maintenance.md`](../repository-maintenance.md) | Fixed advisory record; preserves cited findings and explicit scoped decisions | Current source, confirmed criteria, architecture contracts, and existing completion gates | Operator and later `/rcs` |
 | Current evidence | `/ci` or autopilot | Current command result, current file, active in-memory review | Exists only for the active crosscheck | [`Invoke-DirectEvidence`](../../scripts/skalary/DirectWorkflow.psm1) inputs | Phase/plan close |
-| Recent-learning handoff | `/ci` or autopilot | [`docs/feedback/recent-learning.md`](../feedback/recent-learning.md) | Atomically replaced after successful whole-plan source commit; never appended | [`Write-RecentLearning.ps1`](../../scripts/skalary/Write-RecentLearning.ps1) validation | `/si` |
+| Terminal advice | Admitted terminal owner | Exact plan/journal Git blobs, read-only | Once per admitted key; replay reconciles the same assessment | [Native feedback contract](../../plugins/continue-implementation/skills/ci/assets/terminal-feedback.md) | Authorized Skalary session |
 | Autonomous configuration | Operator and `/ci` | `.autopilot.json`; optional `.autopilot.host.json` | Host-local, validated before launch; not plan criteria | [Autopilot schemas](../../plugins/autopilot/schemas/) and launcher | Autopilot launcher |
 | Baseline and progress history | Git plus executor | Git commits | Confirmation commit is immutable history; completed work is committed step-by-step | Git object database | Criteria baseline, resume, rollback |
 
@@ -69,8 +69,8 @@ The plan layout and marker grammar are defined by
 | Non-terminal review | Concrete risk selects review and result is resolved | `findings` or `incomplete` | Correct source, then replace the report |
 | Design-note compaction | Triggered only by changed `docs/design-notes/**`; semantic checks pass | Cross-note merge/delete needs operator action (`42` headlessly) | Apply/cancel the visible proposal |
 | Terminal review | One whole-plan event is complete and clean | `findings` or `incomplete`; no completion | Correct changed scope, validate, replace final report |
-| Learning handoff | Completed source commit and bounded cited content validate | Completion is not claimed | Correct input and replace the handoff |
-| Completion/archive | All steps checked, evidence clean, learning committed | `completed` (`0`) | Archive the completed plan when the active flow directs it |
+| Optional terminal advice | An admitted terminal owner has readable evidence for the exact source | Analysis stays pending if evidence or receiver access is missing | Reconcile the same key; never block or repeat delivery |
+| Completion/archive | All steps checked, evidence and exact-source review clean | `completed` (`0`) | Archive the completed plan when the active flow directs it |
 
 ## Global limits and budgets
 
@@ -87,7 +87,7 @@ The plan layout and marker grammar are defined by
 | Non-terminal review | Only on concrete risk; 1 event plus at most 1 changed-scope replacement | [Review design](../design-notes/architecture/review-reporting.design.md) |
 | Terminal review | Exactly 1 whole-plan review event | [Direct workflow contract](../architecture-notes/arch-direct-workflow.md) |
 | Design-note comparison | At most 5 full notes per sequential batch | [Compaction protocol](../../plugins/autopilot/skills/autopilot/assets/design-note-compaction.md) |
-| Recent learning | At most 10 cited items; 16 KiB UTF-8 | [Self-improvement design](../design-notes/architecture/self-improvement.design.md) |
+| Terminal assessment | Read-only; bounded to the admitted source and artifacts | [Terminal and on-demand advice](../design-notes/architecture/self-improvement.design.md) |
 | Focused commands | 30-second target; 60-second default deadline | [CI gates](../design-notes/project/ci-gates.design.md) |
 
 The pricing snapshot is dated **2026-09-05**. Check the

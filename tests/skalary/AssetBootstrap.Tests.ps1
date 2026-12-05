@@ -27,9 +27,8 @@ Describe 'Asset bootstrap scanner' {
             $root = Join-Path ([System.IO.Path]::GetTempPath()) ('asset-scan-' + [System.Guid]::NewGuid().ToString('N'))
             $pluginRoot = Join-Path $root "plugins/$PluginName"
             New-Item -ItemType Directory -Path $pluginRoot -Force | Out-Null
-            # Resolve-RepoRoot walks up for a .git marker; without one the sync never reaches
-            # the scan and every assertion here would pass or fail for the wrong reason.
-            New-Item -ItemType Directory -Path (Join-Path $root '.git') -Force | Out-Null
+            git init --quiet $root
+            if ($LASTEXITCODE) { throw 'Unable to initialize isolated scanner fixture.' }
 
             foreach ($rel in $Files.Keys) {
                 $path = Join-Path $pluginRoot $rel
@@ -370,21 +369,17 @@ $module = Join-Path $RepoRoot '__SOURCE_PATH__'
         }
     }
 
-    It 'keeps the documented bootstrap registry fallback outside source-script rejection' {
+    It 'rejects a runtime fallback to the retired registry under scripts/skalary' {
         $root = & $script:newFixture -Files @{
             'skills/demo/SKILL.md' = "# Demo`n"
-            'skills/demo/scripts/Read-It.ps1' = @'
-param([string]$RepoRoot)
-$registry = Join-Path $RepoRoot 'scripts/skalary/registry.json'
-'@
+            'skills/demo/scripts/Read-It.ps1' = 'param($RepoRoot); $path = Join-Path $RepoRoot ''scripts/skalary/registry.json'''
         }
-
         try {
-            (& $script:invoke -Root $root).Threw | Should -BeFalse
+            $result = & $script:invoke -Root $root
+            $result.Threw | Should -BeTrue
+            $result.Message | Should -Match 'scripts/skalary/registry\.json'
         }
-        finally {
-            Remove-Item -LiteralPath $root -Recurse -Force
-        }
+        finally { Remove-Item -LiteralPath $root -Recurse -Force }
     }
 
     It 'rejects dynamic composition of a supported runtime root' {
@@ -504,7 +499,6 @@ $registry = Join-Path $RepoRoot 'scripts/skalary/registry.json'
     Context 'scaffold declarations' {
         BeforeAll {
             $script:pluginSchema = Join-Path $script:repoRoot 'schemas/plugin/plugin.schema.json'
-            $script:registrySchema = Join-Path $script:repoRoot 'schemas/registry/registry.schema.json'
 
             $script:baseManifest = {
                 param([object[]]$Scaffolds)
@@ -601,29 +595,6 @@ $registry = Join-Path $RepoRoot 'scripts/skalary/registry.json'
             }
         }
 
-        It 'test:scaffolds-reach-registry carries every declared scaffold into registry.json' {
-            $registry = Get-Content -LiteralPath (Join-Path $script:repoRoot 'registry.json') -Raw | ConvertFrom-Json -Depth 30
-
-            foreach ($manifestPath in (Get-ChildItem -LiteralPath (Join-Path $script:repoRoot 'plugins') -Recurse -File -Filter 'plugin.json')) {
-                $manifest = Get-Content -LiteralPath $manifestPath.FullName -Raw | ConvertFrom-Json -Depth 20
-                if ($manifest.PSObject.Properties.Name -notcontains 'scaffolds') { continue }
-
-                $entry = @($registry.plugins) | Where-Object { $_.name -eq $manifest.name }
-                $entry | Should -Not -BeNullOrEmpty
-                foreach ($scaffold in @($manifest.scaffolds)) {
-                    $carried = @($entry.scaffolds) | Where-Object { $_.path -eq $scaffold.path }
-                    $carried | Should -Not -BeNullOrEmpty -Because "consumer installs resolve against registry.json, not plugins/"
-                    $carried.mode | Should -Be $scaffold.mode
-                    $carried.owner | Should -Be $scaffold.owner
-                }
-            }
-        }
-
-        It 'test:scaffolds-reach-registry keeps the generated registry valid against its schema' {
-            $raw = Get-Content -LiteralPath (Join-Path $script:repoRoot 'registry.json') -Raw
-            (& $script:schemaAccepts -Json $raw -SchemaFile $script:registrySchema) | Should -BeTrue
-        }
-
         It 'test:asset-refs-declared-in-files accepts a scaffold path and rejects an undeclared sibling' {
             $scaffold = [ordered]@{
                 path = 'docs/review-ledger/<category>.md'; mode = 'parameterized'
@@ -633,7 +604,8 @@ $registry = Join-Path $RepoRoot 'scripts/skalary/registry.json'
 
             $root = Join-Path ([System.IO.Path]::GetTempPath()) ('asset-scan-' + [System.Guid]::NewGuid().ToString('N'))
             $pluginRoot = Join-Path $root 'plugins/fixture'
-            New-Item -ItemType Directory -Path (Join-Path $root '.git') -Force | Out-Null
+            git init --quiet $root
+            if ($LASTEXITCODE) { throw 'Unable to initialize isolated scanner fixture.' }
             New-Item -ItemType Directory -Path (Join-Path $pluginRoot 'skills/demo') -Force | Out-Null
 
             try {

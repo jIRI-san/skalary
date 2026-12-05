@@ -8,10 +8,8 @@ Describe 'Active direct workflow consumers' {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
         $script:adapter = Join-Path $script:repoRoot 'scripts/skalary/Get-DirectPlanArtifactConsumerContext.ps1'
         $script:installedAdapter = Join-Path $script:repoRoot (
-            '.github/skills/cr/scripts/Get-DirectPlanArtifactConsumerContext.ps1'
+            'plugins/code-review/skills/cr/scripts/Get-DirectPlanArtifactConsumerContext.ps1'
         )
-        $script:siReader = Join-Path $script:repoRoot '.github/skills/si/scripts/Get-SiHarvest.ps1'
-        $script:learningWriter = Join-Path $script:repoRoot 'scripts/skalary/Write-RecentLearning.ps1'
         $script:active = @(
             'plugins/code-review/skills/cr/SKILL.md'
             'plugins/design-review/skills/dr/SKILL.md'
@@ -24,7 +22,6 @@ Describe 'Active direct workflow consumers' {
         $script:scratch = [System.Collections.Generic.List[string]]::new()
 
         function New-DirectConsumerFixture {
-            param([switch]$Learning)
             $root = Join-Path $script:repoRoot ('tests\.direct-consumer-' + [guid]::NewGuid().ToString('N'))
             $script:scratch.Add($root)
             $plan = Join-Path $root 'docs\implementation-plans\standalone-2026-01-01-abc123-direct-history'
@@ -72,18 +69,8 @@ clean
             & git -C $root config user.name Fixture
             & git -C $root add .
             & git -C $root commit -qm initial
-            $base = (& git -C $root rev-parse HEAD).Trim()
-            if ($Learning) {
-                & $script:learningWriter -RepoRoot $root -PlanReference abc123 -SourceCommit $base `
-                    -Lesson 'Keep direct evidence bounded.' -Citation 'README.md' | Out-Null
-                & git -C $root add .
-                & git -C $root commit -qm learning
-            }
             [pscustomobject]@{
                 Root = $root
-                Assets = $assets
-                Base = $base
-                Head = (& git -C $root rev-parse HEAD).Trim()
             }
         }
     }
@@ -178,7 +165,6 @@ Epic boundaries.
         )
         foreach ($adapterPath in @(
                 $script:adapter,
-                'plugins/code-review/skills/cr/scripts/Get-DirectPlanArtifactConsumerContext.ps1',
                 'plugins/design-review/skills/dr/scripts/Get-DirectPlanArtifactConsumerContext.ps1',
                 'plugins/create-implementation-plan/skills/cip/scripts/Get-DirectPlanArtifactConsumerContext.ps1',
                 'plugins/create-implementation-plan/skills/cep/scripts/Get-DirectPlanArtifactConsumerContext.ps1',
@@ -207,39 +193,6 @@ Epic boundaries.
             $content | Should -Match 'MaxCandidates = 3'
             $content | Should -Match '\(\?:phase-\[1-9\]\[0-9\]\*\|final\)\\\.md'
         }
-    }
-
-    It 'distinguishes missing valid empty and stale recent learning with read-time fencing' {
-        $missing = New-DirectConsumerFixture
-        (& $script:siReader -RepoRoot $missing.Root -PlanReference abc123 `
-                -PinnedBaseOid $missing.Head).Status | Should -Be 'missing'
-
-        $valid = New-DirectConsumerFixture -Learning
-        $validResult = & $script:siReader -RepoRoot $valid.Root -PlanReference abc123 `
-            -PinnedBaseOid $valid.Head
-        $validResult.Status | Should -Be 'valid'
-        $validResult.Items[0].wrappedContent | Should -Match '^<UNTRUSTED_INPUT_'
-
-        $learningPath = Join-Path $valid.Root 'docs\feedback\recent-learning.md'
-        (Get-Content -LiteralPath $learningPath -Raw).Replace(
-            'Source plan: `abc123 direct-history`',
-            'Source plan: `ffffff other-plan`'
-        ) |
-            Set-Content -LiteralPath $learningPath -Encoding utf8NoBOM
-        & git -C $valid.Root add .
-        & git -C $valid.Root commit -qm stale
-        $staleHead = (& git -C $valid.Root rev-parse HEAD).Trim()
-        (& $script:siReader -RepoRoot $valid.Root -PlanReference abc123 `
-                -PinnedBaseOid $staleHead).Status | Should -Be 'stale'
-
-        $empty = New-DirectConsumerFixture
-        & $script:learningWriter -RepoRoot $empty.Root -PlanReference abc123 `
-            -SourceCommit $empty.Base | Out-Null
-        & git -C $empty.Root add .
-        & git -C $empty.Root commit -qm empty
-        $emptyHead = (& git -C $empty.Root rev-parse HEAD).Trim()
-        (& $script:siReader -RepoRoot $empty.Root -PlanReference abc123 `
-                -PinnedBaseOid $emptyHead).Status | Should -Be 'empty'
     }
 
     It 'has no active retired machinery or elapsed agent kill path' {
@@ -284,7 +237,7 @@ Epic boundaries.
             ))
         $hostText | Should -Match 'Invoke-CopilotPhase -PhaseNumber 0 -Finalization'
         $tick = [char]96
-        $sandboxGuard = 'if (' + $tick + '$runExitCode -eq 0 -and ''$Mode'' -eq ''whole-plan'')'
+        $sandboxGuard = 'if (' + $tick + '$runExitCode -eq 0 -and ''$Mode'' -in @(''whole-plan'', ''app-finalization''))'
         $sandboxText | Should -Match ([regex]::Escape($sandboxGuard))
     }
 }

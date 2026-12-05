@@ -191,25 +191,4 @@ Describe 'direct plan intent contract' {
         $scaffold['intent.md'] | Should -Match 'Deferred choice, owner, and resolve-or-stop condition'
         $scaffold['design.md'] | Should -Match 'Lightweight RFC'
     }
-
-    It 'ships the active intent contract unchanged to dogfood' {
-        $pairs = @(
-            @{ Source = 'plugins/create-implementation-plan/skills/cip/SKILL.md'; Installed = '.github/skills/cip/SKILL.md' }
-            @{ Source = 'plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md'; Installed = '.github/skills/cip/assets/decision-protocol.md' }
-            @{ Source = 'plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md'; Installed = '.github/skills/cep/assets/decision-protocol.md' }
-            @{ Source = 'plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md'; Installed = '.github/skills/cip/assets/pre-confirmation-review.md' }
-            @{ Source = 'plugins/create-implementation-plan/skills/cep/SKILL.md'; Installed = '.github/skills/cep/SKILL.md' }
-            @{ Source = 'plugins/design-review/skills/dr/SKILL.md'; Installed = '.github/skills/dr/SKILL.md' }
-            @{ Source = 'plugins/code-review/skills/cr/SKILL.md'; Installed = '.github/skills/cr/SKILL.md' }
-            @{ Source = 'plugins/continue-implementation/skills/ci/SKILL.md'; Installed = '.github/skills/ci/SKILL.md' }
-            @{ Source = 'plugins/autopilot/skills/autopilot/SKILL.md'; Installed = '.github/skills/autopilot/SKILL.md' }
-            @{ Source = 'plugins/autopilot/agents/autopilot.agent.md'; Installed = '.github/agents/autopilot.agent.md' }
-        )
-        foreach ($pair in $pairs) {
-            $source = Join-Path $script:repoRoot $pair.Source
-            $installed = Join-Path $script:repoRoot $pair.Installed
-            (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash |
-                Should -BeExactly (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
-        }
-    }
 }

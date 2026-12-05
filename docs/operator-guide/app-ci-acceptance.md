@@ -31,7 +31,7 @@ including its confirmation commit; do not hand-write a confirmation hash.
 **Goal:** prove bounded fresh workers, human-safe readiness, exact-head integration, resume and one
 finalization. **Non-goals:** change Skalary, merge a PR, deploy, delete work or expose credentials.
 **Done:** files below contain the exact named text, human approval is recorded, all phases close with
-current evidence, and learning/archive commits plus the allowed final PR boundary are inspected.
+current evidence, and the reviewed source, archive commit and allowed final PR boundary are inspected.
 
 Use this checklist, with `S` sizing and observable outcome/constraint/verification details:
 
@@ -52,7 +52,7 @@ plus focused byte assertions for each LF-terminated file. The human step has no 
 permission. A bounded choice in 1.2 is how to produce the required LF bytes; record the method,
 criterion, rationale and consequence in `assets/unattended-decissions.md`, without changing criteria.
 No source file or design note outside the fixture subtree is changed, apart from required plan
-progress/learning/archive and exact isolated usage.
+progress, archival and exact isolated usage.
 
 Keep auth/feed configuration local and ignored. Confirm a clean starting Git tree and record its
 full HEAD as `H0`. The native coordinator's branch stays fixed during every worker interval.
@@ -80,8 +80,8 @@ Resume once without human approval: no new worker or finalization should run. Ex
 starts at this accepted HEAD and completes 1.3 without rewriting 1.2. A fresh Phase 2 visit starts at
 the next accepted HEAD and completes 2.1. Inspect each child/commit pair and local fast-forward.
 
-After both closures, inspect exactly one finalization child. Source, strict recent learning and
-archive commits are ordered; the plan re-resolves by ID in the archive. Final current evidence and
+After both closures, inspect exactly one finalization child. Its archive must preserve the reviewed
+source; the plan re-resolves by ID in the archive. Final current evidence and
 review are required, not an old Markdown report. With publication permission absent, stop visibly.
 After explicit permission, the coordinator may create one PR on the agreed base, never a phase PR.
 Resume again: archived plan, integrated results and existing exact-run PR are not repeated.

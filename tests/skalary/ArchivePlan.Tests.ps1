@@ -45,8 +45,8 @@ Describe 'Completed plan archival' {
 
     It 'moves every byte and remains resolvable through <Helper>' -ForEach @(
         @{ Helper = 'scripts\skalary\Archive-Plan.ps1' }
-        @{ Helper = '.github\skills\ci\scripts\Archive-Plan.ps1' }
-        @{ Helper = '.github\skills\autopilot\scripts\Archive-Plan.ps1' }
+        @{ Helper = 'plugins\continue-implementation\skills\ci\scripts\Archive-Plan.ps1' }
+        @{ Helper = 'plugins\autopilot\skills\autopilot\scripts\Archive-Plan.ps1' }
     ) {
         $fixture = New-ArchiveFixture
         $before = @{}
@@ -132,14 +132,14 @@ Describe 'Completed plan archival' {
         }
     }
 
-    It 'wires archival after learning and excludes phase and non-clean finalization' {
+    It 'wires archival to the reviewed source and excludes phase and non-clean finalization' {
         foreach ($path in @(
             'plugins\continue-implementation\skills\ci\SKILL.md'
             'plugins\autopilot\skills\autopilot\SKILL.md'
             'plugins\autopilot\agents\autopilot.agent.md'
         )) {
             $text = Get-Content -LiteralPath (Join-Path $repoRoot $path) -Raw
-            $text | Should -Match 'committed learning handoff'
+            $text | Should -Match 'exact reviewed source'
             $text | Should -Match 'Archive-Plan\.ps1'
             $text | Should -Match 'already-archived'
             $text | Should -Match '(?i)phase.*(?:never archive|never reaches)|Never archive from a phase'

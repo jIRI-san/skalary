@@ -13,7 +13,6 @@ Describe 'AI credit budget contracts' {
             ci        = 'plugins/continue-implementation/skills/ci/SKILL.md'
             cr        = 'plugins/code-review/skills/cr/SKILL.md'
             dr        = 'plugins/design-review/skills/dr/SKILL.md'
-            si        = 'plugins/self-improvement/skills/si/SKILL.md'
         }
         $script:delegationPolicies = @(
             'plugins/create-implementation-plan/skills/cep/SKILL.md'
@@ -81,19 +80,13 @@ Describe 'AI credit budget contracts' {
         }
     }
 
-    It 'test:AiCreditBudget.ConsumerInstall keeps dogfood copies and the SI asset complete' {
+    It 'test:AiCreditBudget.ConsumerInstall exposes retained skill entrypoints in their native manifests' {
         foreach ($name in $script:entrypoints.Keys) {
-            $sourcePath = Join-Path $script:repoRoot $script:entrypoints[$name]
-            $installedPath = Join-Path $script:repoRoot ".github/skills/$name/SKILL.md"
-            [System.IO.File]::ReadAllBytes($installedPath) |
-                Should -Be ([System.IO.File]::ReadAllBytes($sourcePath)) -Because $name
+            $plugin = $script:entrypoints[$name].Split('/')[1]
+            $manifest = Read-RepoText "plugins/$plugin/plugin.json" | ConvertFrom-Json
+            $manifest.files.src | Should -Contain "skills/$name/SKILL.md"
+            Test-Path (Join-Path $script:repoRoot $script:entrypoints[$name]) -PathType Leaf | Should -BeTrue
         }
-
-        $manifest = Read-RepoText 'plugins/self-improvement/plugin.json' | ConvertFrom-Json
-        @($manifest.files.src) | Should -Contain 'skills/si/assets/propose-guide.md'
-        Test-Path -LiteralPath (
-            Join-Path $script:repoRoot '.github/skills/si/assets/propose-guide.md'
-        ) -PathType Leaf | Should -BeTrue
     }
 
     It 'test:AiCreditBudget.RetainedGuards preserves safety, evidence, and premium-run boundaries' {

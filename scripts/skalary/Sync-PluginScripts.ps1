@@ -14,11 +14,7 @@ $repoRootPath = Resolve-RepoRoot -StartPath $RepoRoot
 $scriptsSource = $PSScriptRoot
 $pluginsRoot = Join-Path $repoRootPath 'plugins'
 
-if (-not (Test-Path -LiteralPath $pluginsRoot -PathType Container)) {
-    throw "Plugins directory not found: $pluginsRoot"
-}
-
-# Installed-path references to bundled workflow scripts/modules, e.g.
+# Publisher mirror references to bundled workflow scripts/modules, e.g.
 # `.github/skills/ci/scripts/Test-Plan.ps1`. The <skill> segment selects the
 # per-plugin bundle destination; the <name> is resolved against scripts/skalary/.
 $refRegex = [regex]'\.github/skills/(?<skill>[a-z0-9][a-z0-9-]*)/scripts/(?<name>[A-Za-z0-9][A-Za-z0-9._-]*\.psm?1)'
@@ -34,8 +30,8 @@ $scannableExtensions = @('.md', '.ps1', '.psm1', '.txt')
 # deliberately *closed*. Supported roots must use literal paths so the scanner can prove
 # where each runtime read resolves; dynamic composition of one of these roots fails closed.
 #
-#   1. Installed-path literal — `.github/` plus one of the three payload roots (`skills/`,
-#      `agents/`, `prompts/`), i.e. the path the payload would open in an installed repo.
+#   1. Mirror-path literal — `.github/` plus one of the three payload roots (`skills/`,
+#      `agents/`, `prompts/`), checked against the publisher's dogfood mapping.
 #      Required dest: the same path minus `.github/`.
 #   2. Skill-relative — `./assets/<file>`, resolved against the *skill root* of the payload
 #      that contains it (not the containing directory), so a guide under `assets/` and its
@@ -44,15 +40,14 @@ $scannableExtensions = @('.md', '.ps1', '.psm1', '.txt')
 #      payload file at all.
 $assetInstalledRegex = [regex]'\.github/(?<dest>(?:skills|agents|prompts)/[A-Za-z0-9][A-Za-z0-9._/-]*\.[A-Za-z0-9]+)'
 $assetRelativeRegex = [regex]'\./assets/(?<rest>[A-Za-z0-9][A-Za-z0-9._/-]*\.[A-Za-z0-9]+)'
-#   3. Scaffold path — a repo-relative runtime path *outside* `.github/`. The installer is
-#      hard-confined to `.github/` (ARCH-Install-Confinement) and there is no post-install
-#      hook, so these are materialized on first use by their owning skill or script and are
+#   3. Scaffold path — a repo-relative runtime path *outside* the plugin. Enabling a
+#      plugin does not populate its consumer, so these are materialized on first use and are
 #      declared in `scaffolds[]` instead of `files[]`. Every docs/, schemas/, and tools/
 #      reference is checked; deriving the roots from existing declarations would make a wholly
 #      undeclared runtime tree invisible.
 $assetScaffoldRegex = [regex]'(?<![A-Za-z0-9._/-])(?<path>(?:docs|schemas|tools)/[A-Za-z0-9<][A-Za-z0-9._/<>-]*)'
 #   4. Source-tree path — authoring paths under plugins/ and canonical scripts/skalary/ never
-#      exist in a foreign consumer. Payloads must use their installed .github/ destination.
+#      exist in a foreign consumer. Payloads use native plugin or companion roots.
 $assetSourceRegex = [regex]'(?<![A-Za-z0-9._/-])(?<path>\./(?:plugins|scripts/skalary)/[A-Za-z0-9_][A-Za-z0-9._/-]*\.[A-Za-z0-9]+)'
 # A variable tail prevents the literal inventory from proving closure. This deliberately
 # targets the supported roots in the grammar rather than every Join-Path call in executable
@@ -376,7 +371,7 @@ function Get-PowerShellRuntimeFacts {
         if ($pathArgument -is [System.Management.Automation.Language.VariableExpressionAst] -and
             $pathArgument.VariablePath.UserPath -notin @('PSScriptRoot', 'AssetRoot')) {
             foreach ($childText in $childTexts) {
-                if ($childText -match '^(?:\./)?(?:plugins/|scripts/skalary/(?!registry\.json$))') {
+                if ($childText -match '^(?:\./)?(?:plugins/|scripts/skalary/)') {
                     $sourceTreeJoins.Add([pscustomobject]@{
                             Path = $childText
                             Base = [string]$pathArgument.Extent.Text
@@ -479,10 +474,7 @@ function Update-PluginPatchVersion {
     return $true
 }
 
-$manifestPaths = @(Get-ChildItem -LiteralPath $pluginsRoot -Recurse -File -Filter 'plugin.json' | Sort-Object FullName)
-if ($manifestPaths.Count -eq 0) {
-    throw "No plugin manifests found under '$pluginsRoot'."
-}
+$manifestPaths = @(Get-PluginManifestPath -PluginsRoot $pluginsRoot)
 
 $expected = @{}        # managedDirKey -> @{ Dir; Files = @{ name -> sourcePath } }
 $payloadOwners = [System.Collections.Generic.Dictionary[string, object]]::new(
@@ -539,7 +531,7 @@ foreach ($manifestPath in $manifestPaths) {
         $bundleClosureDests = [System.Collections.Generic.HashSet[string]]::new(
             [System.StringComparer]::OrdinalIgnoreCase
         )
-        $managedScript = [regex]::Match($dest, '^skills/[^/]+/scripts/(?<name>[^/]+\.psm?1)$')
+        $managedScript = [regex]::Match($src.Replace('\', '/'), '^skills/(?<skill>[^/]+)/scripts/(?<name>[^/]+\.psm?1)$')
         if ($managedScript.Success) {
             $canonicalScript = Join-Path $scriptsSource $managedScript.Groups['name'].Value
             if (Test-Path -LiteralPath $canonicalScript -PathType Leaf) {
@@ -547,16 +539,14 @@ foreach ($manifestPath in $manifestPaths) {
                 $managedDirDest = $dest.Substring(0, $dest.LastIndexOf('/'))
                 $managedClosure = Get-BundleClosure -ScriptName $managedScript.Groups['name'].Value `
                     -SourceDir $scriptsSource
-                $managedDir = Join-Path $pluginRoot (
-                    $managedDirDest -replace '/', [System.IO.Path]::DirectorySeparatorChar
-                )
+                $managedDir = Split-Path -Parent $sourcePath
                 $dirKey = ([System.IO.Path]::GetFullPath($managedDir)).ToLowerInvariant()
                 if (-not $expected.ContainsKey($dirKey)) {
                     $expected[$dirKey] = [pscustomobject]@{
                         PluginName = $pluginName
                         PluginRoot = $pluginRoot
                         ManifestPath = $manifestPath.FullName
-                        Skill = $managedDirDest.Split('/')[1]
+                        Skill = $managedScript.Groups['skill'].Value
                         Dir = $managedDir
                         Files = @{}
                     }
@@ -634,7 +624,7 @@ foreach ($manifestPath in $manifestPaths) {
             }
             if ($matched) { continue }
 
-            $assetViolations.Add("plugin '$pluginName': '$dest' reads '$referenced', a runtime path under the scaffolded root '$root' that no scaffolds[] entry declares. Installation cannot write outside .github/, so declare who scaffolds it on first use (or correct the path).")
+            $assetViolations.Add("plugin '$pluginName': '$dest' reads '$referenced', a runtime path under the scaffolded root '$root' that no scaffolds[] entry declares. Declare who scaffolds it on first use (or correct the path).")
         }
 
         foreach ($sidecar in @($(if ($powerShellFacts) { $powerShellFacts.SidecarReferences } else { @() }))) {
@@ -714,12 +704,12 @@ foreach ($manifestPath in $manifestPaths) {
 
         foreach ($match in $assetSourceRegex.Matches($prose)) {
             $referenced = $match.Groups['path'].Value.TrimStart('.', '/')
-            $assetViolations.Add("plugin '$pluginName': '$dest' reads source-tree path '$referenced'. Foreign consumers have no skalary plugins/ or scripts/skalary/ tree; use the installed .github/ destination.")
+            $assetViolations.Add("plugin '$pluginName': '$dest' reads source-tree path '$referenced'. Use the enabled native plugin or companion root.")
         }
 
         if ($powerShellFacts) {
             foreach ($sourceTreeJoin in @($powerShellFacts.SourceTreeJoins)) {
-                $assetViolations.Add("plugin '$pluginName': '$dest' joins source-tree path '$($sourceTreeJoin.Path)' to '$($sourceTreeJoin.Base)'. Foreign consumers have no skalary plugins/ tree; use the installed .github/ destination.")
+                $assetViolations.Add("plugin '$pluginName': '$dest' joins source-tree path '$($sourceTreeJoin.Path)' to '$($sourceTreeJoin.Base)'. Use the enabled native plugin or companion root.")
             }
             foreach ($dynamicJoin in @($powerShellFacts.DynamicJoins)) {
                 $assetViolations.Add("plugin '$pluginName': '$dest' dynamically composes supported runtime root '$($dynamicJoin.Root)' with '$($dynamicJoin.Tail)'. Use a literal installed, skill-relative, or scaffold path so reference closure is checkable.")
@@ -851,13 +841,11 @@ foreach ($entry in ($expected.Values | Sort-Object Dir)) {
 }
 
 if ($WhatIfPreference -and ($changedCount + $staleCount + $selectedPayloadCount) -gt 0) {
-    throw "Plugin payload drift detected: $changedCount bundled file(s) differ, $staleCount stale bundled file(s), $selectedPayloadCount selected payload owner(s) need a version bump. Run scripts/skalary/Sync-PluginScripts.ps1 and rebuild the registry."
+    throw "Plugin payload drift detected: $changedCount bundled file(s) differ, $staleCount stale bundled file(s), $selectedPayloadCount selected payload owner(s) need a version bump. Run scripts/skalary/Sync-PluginScripts.ps1 and rebuild the marketplace."
 }
 
 # A bundled copy is part of each plugin's installable payload, so a content change
-# is a payload change: bump the patch version of every plugin whose bundle changed,
-# keeping the advertised version honest against registry.json hashes. Skipped under
-# -WhatIf (the drift gate above already fails CI on stale bundles).
+# is a payload change: bump the patch version of every plugin whose bundle changed.
 $bumpedCount = 0
 if (-not $WhatIfPreference) {
     foreach ($manifestPath in ($changedManifests | Sort-Object)) {

@@ -108,8 +108,8 @@ Describe 'repository-maintenance structural evals' {
 
     It 'test:RCS.ScanOwnership excludes installed payloads without hiding customer customizations' {
         foreach ($term in @(
-                '.github/.skalary/receipts', 'files[].dest', "receipt's installed ref",
-                "host's", 'locally modified installed copies', 'bootstrap/lifecycle tooling',
+                "host's plugin origin and enabled native installation root", 'files[].dest',
+                'locally modified installed copies', 'Do not inventory old consumer installs',
                 'Do not blanket-exclude', 'additional customer files beside installed payloads',
                 'scaffolds[]', 'canonical plugin sources and tooling',
                 'exclude generated dogfood destinations', 'leave them unscanned',
@@ -117,9 +117,8 @@ Describe 'repository-maintenance structural evals' {
             )) {
             $script:audit | Should -Match ([regex]::Escape($term))
         }
-        $script:audit | Should -Match 'names identify plugins, not per-file\s+ownership'
-        $script:audit | Should -Match 'a newer catalog\s+alone does not establish'
-        $script:audit | Should -Match 'Do not fetch a remote checkout'
+        $script:audit | Should -Match 'Do not guess from a skill name'
+        $script:audit | Should -Match 'Do not inventory old consumer installs or fetch a remote checkout'
         $script:audit | Should -Match 'Git tracking'
     }
 

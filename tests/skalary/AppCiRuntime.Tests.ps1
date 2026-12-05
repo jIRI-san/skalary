@@ -46,17 +46,16 @@ Describe 'App CI retained runtime contracts' {
             $script | Should -Match 'DO NOT REVIEW AGAIN'
             $script | Should -Match 'commit only journal/usage metadata'
             $script | Should -Match 'separately commit the archive'
-            $script | Should -Match 'Do not invoke /pfb, /si or Write-RecentLearning.ps1 or create or require a learning commit'
-            $script | Should -Not -Match 'commit learning with Source'
+            $script | Should -Match 'Source drift or missing coordinator admission stops with 42'
         }
         $agent = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $agent | Should -Match 'APP_CI_LIFECYCLE_ONLY=true'
-        $agent | Should -Match 'Retained non-app finalization keeps its legacy learning guard'
+        $agent | Should -Match 'Retained non-app execution owns its review'
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $guide | Should -Match 'Write-DirectReviewReport -ResultOnly'
         $guide | Should -Match '\-ActiveReviewResult'
         $guide | Should -Match 'before selecting the clean completed source'
-        $guide | Should -Match 'New app finalization neither creates nor requires\s+a learning commit'
+        $guide | Should -Match 'integrity at every lifecycle commit'
     }
     It 'test:AppCi.EpicLocalExecution retains app local archive proof and the non-app wrapper' {
         $guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
@@ -84,7 +83,7 @@ Describe 'App CI retained runtime contracts' {
         $sandbox | Should -Match 'not auto-staged or published'
         $sandbox | Should -Match 'sharePath = if .*appWorker'
         Test-Path (Join-Path $script:repo 'plugins\autopilot\scripts\launch-host.ps1') | Should -BeTrue
-        Test-Path (Join-Path $script:repo '.github\skills\autopilot\scripts\Invoke-EpicAutopilot.ps1') | Should -BeTrue
+        Test-Path (Join-Path $script:repo 'plugins\autopilot\skills\autopilot\scripts\Invoke-EpicAutopilot.ps1') | Should -BeTrue
         $containerLaunch | Should -Match 'import after checking out the verified worker head'
         $sandbox | Should -Match 'import after checking out the verified worker head'
     }
@@ -94,7 +93,7 @@ Describe 'App CI retained runtime contracts' {
         @{ Mode = 'next-phase'; RetainOld = $false }
         @{ Mode = 'whole-plan'; RetainOld = $false }
     ) {
-        foreach ($path in @('plugins\autopilot\scripts\launch.ps1', '.github\skills\autopilot\scripts\launch.ps1')) {
+        foreach ($path in @('plugins\autopilot\scripts\launch.ps1')) {
             $source = Get-Content (Join-Path $script:repo $path) -Raw
             $parseErrors = $null
             $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$null, [ref]$parseErrors)
@@ -199,13 +198,5 @@ Describe 'App CI retained runtime contracts' {
         $guide | Should -Match 'Material choices stop affected work through CIP reconfirmation'
         $guide | Should -Match 'only\s+independently admitted unaffected work may continue'
         $guide | Should -Match 'cannot\s+override confirmed criteria'
-    }
-    It 'test:AppCi.DistributionConvergence composes existing read-only distribution gates' {
-        Import-Module (Join-Path $script:repo 'tests\ConsumerInstallFixture.psm1') -Force -DisableNameChecking
-        $result = Test-ConsumerDistributionDrift -SourceRepoRoot $script:repo
-        $result.Unchanged | Should -BeTrue
-        foreach ($check in $result.Checks) {
-            $check.ExitCode | Should -Be 0 -Because "$($check.Name): $($check.Output)"
-        }
     }
 }

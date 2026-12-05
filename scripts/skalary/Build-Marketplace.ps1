@@ -13,32 +13,39 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '_Common.ps1')
 
-# REQ-7/D8: marketplace.json is compared byte for byte by the drift gate below, so its
-# ordering is fixed by this comparer rather than by the building host's culture.
+# Catalog ordering is part of the published artifact, not the building host's culture.
 $script:CatalogComparer = [System.StringComparer]::Ordinal
 
 $repoRootPath = Resolve-RepoRoot -StartPath $RepoRoot
 $pluginsRoot = Join-Path $repoRootPath 'plugins'
-$marketplacePath = Join-Path $repoRootPath '.github/plugin/marketplace.json'
-
-if (-not (Test-Path -LiteralPath $pluginsRoot -PathType Container)) {
-    throw "Plugins directory not found: $pluginsRoot"
-}
-
-$manifestPaths = @(
-    Sort-Ordinal `
-        -InputObject @(Get-ChildItem -LiteralPath $pluginsRoot -Recurse -File -Filter 'plugin.json') `
-        -Property 'FullName' `
-        -Comparer $script:CatalogComparer
-)
-if ($manifestPaths.Count -eq 0) {
-    throw "No plugin manifests found under '$pluginsRoot'."
-}
+$marketplacePath = Resolve-GithubConstrainedPath -RepoRoot $repoRootPath -RelativePath 'plugin/marketplace.json'
+$manifestPaths = @(Get-PluginManifestPath -PluginsRoot $pluginsRoot)
+$schema = Join-Path $PSScriptRoot '../../schemas/plugin/plugin.schema.json'
+$pluginNames = @($manifestPaths | ForEach-Object { $_.Directory.Name })
 
 $pluginEntries = @()
 foreach ($manifestPath in $manifestPaths) {
-    $manifest = Read-JsonFile -Path $manifestPath.FullName
+    $raw = Get-Content -LiteralPath $manifestPath.FullName -Raw
+    if (-not ($raw | Test-Json -SchemaFile $schema -ErrorAction SilentlyContinue)) {
+        throw "Invalid source manifest: '$($manifestPath.FullName)'."
+    }
+    $manifest = $raw | ConvertFrom-Json -Depth 100
     $pluginName = [string]$manifest.name
+    if ($pluginName -cne $manifestPath.Directory.Name) {
+        throw "Manifest name '$pluginName' must match its plugin directory '$($manifestPath.Directory.Name)'."
+    }
+    foreach ($companion in $manifest.dependencies) {
+        if ($companion -cnotin $pluginNames) { throw "Plugin '$pluginName' declares missing companion '$companion'." }
+    }
+    foreach ($file in $manifest.files) {
+        $source = Resolve-PluginConstrainedPath -PluginRoot $manifestPath.DirectoryName -RelativePath $file.src
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "Plugin '$pluginName' references missing file '$($file.src)'."
+        }
+        if (-not (Test-GithubRelativePath -RelativePath $file.dest)) {
+            throw "Plugin '$pluginName' has invalid dogfood destination '$($file.dest)'."
+        }
+    }
 
     # Copilot CLI reads the plugin's own plugin.json from `source`; that shared
     # manifest carries skalary-specific fields, so mark the entry strict:false to

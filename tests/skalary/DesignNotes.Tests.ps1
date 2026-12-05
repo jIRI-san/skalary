@@ -69,17 +69,15 @@ Describe 'design-notes index integrity' {
         Join-Path $archRoot 'archives/arch-review-run-v1.md' | Should -Exist
     }
 
-    It 'test:design-note-drops-orchestrator-fence indexes a note for the self-improvement plugin' {
-        $index = Get-Content -LiteralPath $script:indexPath -Raw
-        $index | Should -Match 'self-improvement\.design\.md'
-
-        $note = Join-Path $script:repoRoot 'docs/design-notes/architecture/self-improvement.design.md'
-        Test-Path -LiteralPath $note -PathType Leaf | Should -BeTrue
-        $raw = Get-Content -LiteralPath $note -Raw
-        $raw | Should -Match '(?s)^---\r?\n.*?description:.*?globs:.*?\r?\n---'
-        $raw | Should -Match 'recent-learning\.md'
-        $raw | Should -Match 'missing, explicit-empty, valid, and stale'
-        $raw | Should -Match 'collision-safe\s+untrusted-input fence'
+    It 'indexes the opt-in terminal and read-only consumer advice contract' {
+        $rows = @(Get-Content -LiteralPath $script:indexPath | Where-Object {
+            $_ -match 'TerminalFeedback\.psm1' -and $_ -match 'Get-RecentRunAdvice\.ps1'
+        })
+        $rows.Count | Should -Be 1
+        $target = [regex]::Match($rows[0], '\]\((?<path>[^)]+)\)').Groups['path'].Value
+        $note = Get-Content (Join-Path (Split-Path $script:indexPath) $target) -Raw
+        $note | Should -Match 'opt-in'
+        $note | Should -Match 'Get-RecentRunAdvice\.ps1'
     }
 
     It 'test:design-note-drops-orchestrator-fence pins the documented skill-size cap to the script default' {

@@ -18,19 +18,10 @@ Describe 'installed work-hierarchy consumer' {
             git init -q $root 2>$null | Out-Null
             $LASTEXITCODE | Should -Be 0
 
-            $pluginRoot = Join-Path $script:repoRoot 'plugins/work-hierarchy-sync'
-            $manifest = Get-Content -LiteralPath (Join-Path $pluginRoot 'plugin.json') -Raw |
-                ConvertFrom-Json -Depth 20
-            $installed = Join-Path $root '.github/skills/work-hierarchy-sync/scripts'
-            foreach ($mapping in @($manifest.files | Where-Object {
-                        [string]$_.dest -like 'skills/work-hierarchy-sync/scripts/*'
-                    })) {
-                $source = Join-Path $pluginRoot ([string]$mapping.src)
-                $destination = Join-Path (Join-Path $root '.github') ([string]$mapping.dest)
-                [void](New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force)
-                Copy-Item -LiteralPath $source -Destination $destination -Force
-            }
-
+            Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+            $native = Join-Path $TestDrive 'plugins'
+            Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $native -Name work-hierarchy-sync
+            $installed = Join-Path $native 'work-hierarchy-sync/skills/work-hierarchy-sync/scripts'
             $poisoned = Join-Path $root 'scripts/skalary'
             [void](New-Item -ItemType Directory -Path $poisoned -Force)
             foreach ($name in @('PlanState.psm1', 'WorkHierarchy.psm1')) {

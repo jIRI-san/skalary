@@ -89,7 +89,7 @@ function Get-MissingPluginOutput {
         [Parameter(Mandatory)][string[]]$WritePath
     )
     $ErrorActionPreference = 'Stop'
-    $required = @('registry.json', '.github/plugin/marketplace.json', 'README.md')
+    $required = @('.github/plugin/marketplace.json')
     foreach ($path in $SourcePath) {
         if ($path -cnotmatch '^(plugins/[^/]+)/(.+)$') { throw "Invalid source: $path" }
         $manifestPath = "$($Matches[1])/plugin.json"
@@ -113,9 +113,8 @@ function Get-MissingPluginOutput {
 Call `Get-MissingPluginOutput -SourcePath $sourcePaths -WritePath $proposedWritePath` with your draft's
 path arrays (Git-style `/` separators), before dispatch, against the same source revision.
 Manifest `files[].src`/`dest` supplies every installed destination, including fan-out; owner manifests
-may need patch bumps. The three catalog paths come from `Build-Registry.ps1` (registry and README)
-and `Build-Marketplace.ps1`. README scope covers the generated `BEGIN/END SKALARY PLUGIN CATALOG`
-block, not arbitrary prose. Resolve missing paths with the scope owner before dispatch; use the existing
+may need patch bumps. `Build-Marketplace.ps1` generates the native catalog. README prose
+is not a generated output. Resolve missing paths with the scope owner before dispatch; use the existing
 sync/build pipeline only after admission, never hand-edit generated files.
 
 **Local-only historical proof:** the original issue #40 `host-choices` proposal is retained at
@@ -128,6 +127,11 @@ yields 14 required paths and only root `README.md` missing. Later corrected head
 proposal; the parameterized helper above does not depend on that local object.
 
 ## Reviewable PR layers
+
+Local fixtures prove the branch and restart behavior, not live provider support. The GitHub
+native-stack and Azure Repos branch-target trials are deferred. Plan `6e586b`, under
+**Deferred follow-ups: live publishing providers**, retains both procedures and their separate
+operator authorization requirements.
 
 Single PR is the default. Choose layers only when each cut is a reviewable vertical outcome, not a
 worker or checklist step. Confirm the parent branches, ultimate base, slice membership, focused proof

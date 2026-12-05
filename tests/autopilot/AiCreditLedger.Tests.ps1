@@ -7,7 +7,7 @@ Describe 'Autopilot AI-credit ledger' {
     BeforeAll {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
         $script:pluginRoot = Join-Path $script:repoRoot 'plugins/autopilot'
-        $script:recorder = Join-Path $script:repoRoot '.github\skills\autopilot\scripts\Record-AiCreditUsage.ps1'
+        $script:recorder = Join-Path $script:repoRoot 'plugins\autopilot\scripts\Record-AiCreditUsage.ps1'
 
         function New-UsageFixture {
             param(

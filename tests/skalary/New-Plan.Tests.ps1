@@ -14,10 +14,6 @@ Describe 'New-Plan scaffolding' {
             $root = Join-Path ([System.IO.Path]::GetTempPath()) ("newplan-" + [guid]::NewGuid().ToString('N'))
             $plans = Join-Path $root 'docs/implementation-plans'
             New-Item -ItemType Directory -Path $plans -Force | Out-Null
-            $templateDest = Join-Path $root '.github/skills/cip/assets'
-            New-Item -ItemType Directory -Path $templateDest -Force | Out-Null
-            Copy-Item -LiteralPath $realTemplate -Destination (Join-Path $templateDest 'plan-template.md') -Force
-            Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/skalary/PlanState.psm1') -Destination (Join-Path $root 'scripts/skalary/PlanState.psm1') -Force -ErrorAction SilentlyContinue
             return $root
         }
     }

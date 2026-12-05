@@ -37,247 +37,19 @@ function Resolve-RepoRoot {
     }
 }
 
-function Resolve-RegistryPath {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$RepoRoot,
+function Get-PluginManifestPath {
+    param([Parameter(Mandatory)][string]$PluginsRoot)
 
-        [string]$RegistryPath
-    )
-
-    if (-not [string]::IsNullOrWhiteSpace($RegistryPath)) {
-        $explicit = [System.IO.Path]::GetFullPath($RegistryPath)
-        if (-not (Test-Path -LiteralPath $explicit -PathType Leaf)) {
-            throw "registry.json not found at -RegistryPath '$RegistryPath'."
-        }
-        return $explicit
+    if (-not (Test-Path -LiteralPath $PluginsRoot -PathType Container)) {
+        throw "Plugins directory not found: $PluginsRoot"
     }
-
-    $rootRegistry = Join-Path $RepoRoot 'registry.json'
-    if (Test-Path -LiteralPath $rootRegistry -PathType Leaf) {
-        return $rootRegistry
-    }
-
-    # Bootstrapped repos have no root registry.json; bootstrap.ps1 writes it here.
-    $bootstrapRegistry = Join-Path $RepoRoot 'scripts/skalary/registry.json'
-    if (Test-Path -LiteralPath $bootstrapRegistry -PathType Leaf) {
-        return $bootstrapRegistry
-    }
-
-    throw "No skalary registry found under '$RepoRoot' (looked for registry.json and scripts/skalary/registry.json). This is not a skalary-managed repo - run scripts/skalary/bootstrap.ps1 first, or pass -RegistryPath."
-}
-
-function Assert-PluginName {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$PluginName
-    )
-
-    if ($PluginName -notmatch '^[a-z0-9][a-z0-9-]*$') {
-        throw 'Plugin name must contain only lowercase letters, digits, and hyphens, and must start with a letter or digit.'
-    }
-}
-
-function Get-StringSha256 {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Value
-    )
-
-    $bytes = [System.Text.Encoding]::UTF8.GetBytes($Value)
-    return [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
-}
-
-function ConvertTo-CanonicalGithubRepository {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Repository
-    )
-
-    $value = $Repository.Trim()
-    $owner = $null
-    $name = $null
-
-    if ($value -match '^github\.com/(?<owner>[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/(?<name>[A-Za-z0-9._-]+?)(?:\.git)?$') {
-        $owner = $Matches.owner
-        $name = $Matches.name
-    }
-    elseif ($value -match '^(?<owner>[A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/(?<name>[A-Za-z0-9._-]+?)(?:\.git)?$') {
-        $owner = $Matches.owner
-        $name = $Matches.name
-    }
-    elseif ($value -match '^(?:[^@\s]+@)?github\.com:(?<owner>[^/\s]+)/(?<name>[^/\s]+?)(?:\.git)?$') {
-        $owner = $Matches.owner
-        $name = $Matches.name
-    }
-    else {
-        $uri = $null
-        if (-not [System.Uri]::TryCreate($value, [System.UriKind]::Absolute, [ref]$uri) -or
-            $uri.Host -ne 'github.com') {
-            throw 'Repository source is not a supported GitHub repository identity.'
-        }
-
-        $validTransport = switch ($uri.Scheme.ToLowerInvariant()) {
-            'https' { $uri.IsDefaultPort -or $uri.Port -eq 443 }
-            'http' { $uri.IsDefaultPort -or $uri.Port -eq 80 }
-            'ssh' { $uri.Port -eq -1 -or $uri.Port -eq 22 }
-            'git' { $uri.Port -eq -1 -or $uri.Port -eq 9418 }
-            default { $false }
-        }
-        if (-not $validTransport) {
-            throw 'Repository source is not a supported GitHub repository identity.'
-        }
-
-        $segments = @($uri.AbsolutePath.Trim('/').Split('/', [System.StringSplitOptions]::RemoveEmptyEntries))
-        if ($segments.Count -ne 2) {
-            throw 'Repository source is not a supported GitHub repository identity.'
-        }
-        $owner = $segments[0]
-        $name = $segments[1] -replace '\.git$', ''
-    }
-
-    if ($owner -notmatch '^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$' -or
-        $name -notmatch '^[A-Za-z0-9._-]+$') {
-        throw 'Repository source is not a supported GitHub repository identity.'
-    }
-
-    return "github.com/$($owner.ToLowerInvariant())/$($name.ToLowerInvariant())"
-}
-
-function New-PluginSourceIdentity {
-    [CmdletBinding(DefaultParameterSetName = 'Github')]
-    param(
-        [Parameter(Mandatory, ParameterSetName = 'Github')]
-        [string]$Repository,
-
-        [Parameter(Mandatory, ParameterSetName = 'Local')]
-        [string]$LocalPath
-    )
-
-    if ($PSCmdlet.ParameterSetName -eq 'Local') {
-        $canonicalPath = [System.IO.Path]::GetFullPath($LocalPath)
-        return [pscustomobject][ordered]@{
-            version = 1
-            kind = 'local'
-            identity = "sha256:$(Get-StringSha256 -Value $canonicalPath)"
-        }
-    }
-
-    return [pscustomobject][ordered]@{
-        version = 1
-        kind = 'github'
-        identity = ConvertTo-CanonicalGithubRepository -Repository $Repository
-    }
-}
-
-function Assert-PluginSourceIdentity {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        $SourceIdentity
-    )
-
-    $properties = @($SourceIdentity.PSObject.Properties.Name)
-    $version = $SourceIdentity.version
-    $isIntegerVersion = ($version -is [byte] -or
-        $version -is [sbyte] -or
-        $version -is [int16] -or
-        $version -is [uint16] -or
-        $version -is [int32] -or
-        $version -is [uint32] -or
-        $version -is [int64] -or
-        $version -is [uint64])
-    if ($properties.Count -ne 3 -or
-        $properties -notcontains 'version' -or
-        $properties -notcontains 'kind' -or
-        $properties -notcontains 'identity' -or
-        -not $isIntegerVersion -or
-        $version -ne 1) {
-        throw 'Plugin source identity has an unsupported or ambiguous shape.'
-    }
-
-    $kind = [string]$SourceIdentity.kind
-    $identity = [string]$SourceIdentity.identity
-    if ($kind -ceq 'github') {
-        if ($identity -cne (ConvertTo-CanonicalGithubRepository -Repository $identity)) {
-            throw 'GitHub plugin source identity is not canonical.'
-        }
-    }
-    elseif ($kind -ceq 'local') {
-        if ($identity -cnotmatch '^sha256:[a-f0-9]{64}$') {
-            throw 'Local plugin source identity is invalid.'
-        }
-    }
-    else {
-        throw 'Plugin source identity kind is unsupported.'
-    }
-}
-
-function Resolve-PluginReceiptSourceIdentity {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        $Receipt
-    )
-
-    if ($Receipt.PSObject.Properties.Name -contains 'sourceIdentity') {
-        Assert-PluginSourceIdentity -SourceIdentity $Receipt.sourceIdentity
-        return $Receipt.sourceIdentity
-    }
-
-    if ($Receipt.PSObject.Properties.Name -notcontains 'source' -or
-        $Receipt.PSObject.Properties.Name -notcontains 'ref') {
-        throw 'Legacy plugin receipt source identity is missing and cannot be reconciled safely.'
-    }
-
-    $legacy = [string]$Receipt.source
-    $ref = [string]$Receipt.ref
-    if ([string]::IsNullOrWhiteSpace($legacy) -or
-        $ref -notmatch '^[a-f0-9]{40}([a-f0-9]{24})?$') {
-        throw 'Legacy plugin receipt source identity is ambiguous and requires an explicit migration.'
-    }
-
-    $suffix = "@$ref"
-    $label = if ($legacy.EndsWith($suffix, [System.StringComparison]::Ordinal) -and
-        $legacy.Length -gt $suffix.Length) {
-        $legacy.Substring(0, $legacy.Length - $suffix.Length)
-    }
-    else {
-        $legacy
-    }
-    if ($label.StartsWith('remote:', [System.StringComparison]::Ordinal)) {
-        return New-PluginSourceIdentity -Repository $label.Substring('remote:'.Length)
-    }
-    if ($label.StartsWith('local:', [System.StringComparison]::Ordinal)) {
-        return New-PluginSourceIdentity -LocalPath $label.Substring('local:'.Length)
-    }
-    try {
-        return New-PluginSourceIdentity -Repository $label
-    }
-    catch {
-        throw 'Legacy plugin receipt source identity is ambiguous and requires an explicit migration.'
-    }
-}
-
-function Test-PluginSourceIdentityEqual {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        $Left,
-
-        [Parameter(Mandatory)]
-        $Right
-    )
-
-    Assert-PluginSourceIdentity -SourceIdentity $Left
-    Assert-PluginSourceIdentity -SourceIdentity $Right
-    return ([int]$Left.version -eq [int]$Right.version -and
-        [string]$Left.kind -ceq [string]$Right.kind -and
-        [string]$Left.identity -ceq [string]$Right.identity)
+    Assert-UnlinkedPublisherPath -Root $PluginsRoot -Path $PluginsRoot
+    $manifests = @(foreach ($dir in (Get-ChildItem -LiteralPath $PluginsRoot -Directory)) {
+        $path = Resolve-PluginConstrainedPath -PluginRoot $PluginsRoot -RelativePath "$($dir.Name)/plugin.json"
+        if (Test-Path -LiteralPath $path -PathType Leaf) { Get-Item -LiteralPath $path }
+    })
+    if (-not $manifests.Count) { throw "No plugin manifests found under '$PluginsRoot'." }
+    Sort-Ordinal -InputObject $manifests -Property FullName
 }
 
 function Test-GithubRelativePath {
@@ -309,7 +81,7 @@ function Test-GithubRelativePath {
 
     $segments = ($RelativePath -replace '\\', '/').Split('/', [System.StringSplitOptions]::RemoveEmptyEntries)
     $meaningfulSegments = @($segments | Where-Object { $_ -ne '.' })
-    if ($meaningfulSegments.Count -gt 0 -and $meaningfulSegments[0] -ceq 'workflows') {
+    if ($meaningfulSegments.Count -eq 0 -or $meaningfulSegments[0] -ieq 'workflows') {
         return $false
     }
     foreach ($segment in $segments) {
@@ -345,6 +117,7 @@ function Resolve-GithubConstrainedPath {
         throw "Resolved path '$candidate' escapes .github root '$githubRoot'."
     }
 
+    Assert-UnlinkedPublisherPath -Root $githubRoot -Path $candidate
     return $candidate
 }
 
@@ -394,6 +167,7 @@ function Resolve-PluginConstrainedPath {
         throw "Source path '$RelativePath' resolves outside plugin root '$normalizedRoot'."
     }
 
+    Assert-UnlinkedPublisherPath -Root $normalizedRoot -Path $candidate
     return $candidate
 }
 
@@ -409,107 +183,6 @@ function Get-FileSha256 {
     }
 
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
-}
-
-function Get-GitCanonicalBlobObjectId {
-    param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$Path)
-    $root = Resolve-RepoRoot -StartPath $RepoRoot
-    $fullPath = [System.IO.Path]::GetFullPath($Path)
-    if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
-        throw "File not found: $Path"
-    }
-    $relativePath = [System.IO.Path]::GetRelativePath($root, $fullPath).Replace('\', '/')
-    if ($relativePath.StartsWith('../', [System.StringComparison]::Ordinal) -or
-        [System.IO.Path]::IsPathRooted($relativePath)) {
-        throw "File '$Path' is outside repository '$root'."
-    }
-
-    # --path applies the repository's clean filters (notably text/eol) to the
-    # current working-tree bytes. -w lets cat-file stream those canonical bytes
-    # without touching the index, so uncommitted source edits remain buildable.
-    $hashOutput = @(& git -C $root hash-object -w "--path=$relativePath" -- $fullPath 2>&1)
-    $hashExitCode = $LASTEXITCODE
-    $objectId = @($hashOutput | ForEach-Object { ([string]$_).Trim() } |
-            Where-Object { $_ -cmatch '^[0-9a-f]{40,64}$' } | Select-Object -Last 1)
-    if ($hashExitCode -ne 0 -or $objectId.Count -ne 1) {
-        throw "Unable to canonicalize '$relativePath' through Git clean filters: $($hashOutput -join ' ')"
-    }
-    return [pscustomobject]@{ Root = $root; RelativePath = $relativePath; ObjectId = [string]$objectId[0] }
-}
-
-function Get-GitCanonicalFileSha256 {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][string]$Path
-    )
-
-    $blob = Get-GitCanonicalBlobObjectId -RepoRoot $RepoRoot -Path $Path
-
-    $start = [System.Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = 'git'
-    $start.WorkingDirectory = $blob.Root
-    $start.UseShellExecute = $false
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    foreach ($argument in @('-C', $blob.Root, 'cat-file', 'blob', $blob.ObjectId)) {
-        [void]$start.ArgumentList.Add($argument)
-    }
-    $process = [System.Diagnostics.Process]::Start($start)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        $hash = $sha.ComputeHash($process.StandardOutput.BaseStream)
-        $errorText = $process.StandardError.ReadToEnd()
-        $process.WaitForExit()
-        if ($process.ExitCode -ne 0) {
-            throw "Unable to read canonical Git blob '$($blob.ObjectId)' for '$($blob.RelativePath)': $($errorText.Trim())"
-        }
-        return [System.Convert]::ToHexString($hash).ToLowerInvariant()
-    }
-    finally {
-        $sha.Dispose()
-        $process.Dispose()
-    }
-}
-
-function Copy-GitCanonicalFile {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][string]$Path,
-        [Parameter(Mandatory)][string]$Destination
-    )
-
-    $blob = Get-GitCanonicalBlobObjectId -RepoRoot $RepoRoot -Path $Path
-    $start = [System.Diagnostics.ProcessStartInfo]::new()
-    $start.FileName = 'git'
-    $start.WorkingDirectory = $blob.Root
-    $start.UseShellExecute = $false
-    $start.RedirectStandardOutput = $true
-    $start.RedirectStandardError = $true
-    foreach ($argument in @('-C', $blob.Root, 'cat-file', 'blob', $blob.ObjectId)) {
-        [void]$start.ArgumentList.Add($argument)
-    }
-    $process = [System.Diagnostics.Process]::Start($start)
-    $stream = [System.IO.File]::Open(
-        $Destination,
-        [System.IO.FileMode]::Create,
-        [System.IO.FileAccess]::Write,
-        [System.IO.FileShare]::None
-    )
-    try {
-        $process.StandardOutput.BaseStream.CopyTo($stream)
-        $stream.Flush()
-        $errorText = $process.StandardError.ReadToEnd()
-        $process.WaitForExit()
-        if ($process.ExitCode -ne 0) {
-            throw "Unable to materialize canonical Git blob for '$($blob.RelativePath)': $($errorText.Trim())"
-        }
-    }
-    finally {
-        $stream.Dispose()
-        $process.Dispose()
-    }
 }
 
 function ConvertTo-SemVer {
@@ -782,310 +455,26 @@ function Write-JsonFileStable {
     }
 }
 
-function Assert-GithubStatePathSafe {
+function Assert-UnlinkedPublisherPath {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][string]$Root,
         [Parameter(Mandatory)][string]$Path
     )
 
-    $githubRoot = [System.IO.Path]::GetFullPath((Join-Path $RepoRoot '.github'))
-    $candidate = [System.IO.Path]::GetFullPath($Path)
-    $relative = [System.IO.Path]::GetRelativePath($githubRoot, $candidate)
-    if ($relative.StartsWith('..') -or [System.IO.Path]::IsPathRooted($relative)) {
-        throw 'Managed state path escapes the .github root.'
+    $relative = [System.IO.Path]::GetRelativePath($Root, $Path)
+    if ($relative -match '^\.\.(?:[/\\]|$)' -or [System.IO.Path]::IsPathRooted($relative)) {
+        throw "Publisher path '$Path' escapes '$Root'."
     }
 
-    $current = $githubRoot
-    foreach ($segment in @($relative.Split(
-                [System.IO.Path]::DirectorySeparatorChar,
-                [System.StringSplitOptions]::RemoveEmptyEntries))) {
-        if (Test-Path -LiteralPath $current) {
-            $item = Get-Item -LiteralPath $current -Force
-            if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
-                -not [string]::IsNullOrWhiteSpace([string]$item.LinkType)) {
-                throw "Managed state path traverses a link or reparse point at '$current'."
-            }
+    $current = [System.IO.Path]::GetFullPath($Root)
+    foreach ($segment in (@('.') + $relative.Split([System.IO.Path]::DirectorySeparatorChar))) {
+        if ($segment -ne '.') { $current = [System.IO.Path]::Combine($current, $segment) }
+        try { $attributes = [System.IO.File]::GetAttributes($current) }
+        catch [System.IO.FileNotFoundException] { break }
+        catch [System.IO.DirectoryNotFoundException] { break }
+        if ($attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+            throw "Publisher path traverses a link or reparse point at '$current'."
         }
-        $current = Join-Path $current $segment
-    }
-    if (Test-Path -LiteralPath $current) {
-        $item = Get-Item -LiteralPath $current -Force
-        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0 -or
-            -not [string]::IsNullOrWhiteSpace([string]$item.LinkType)) {
-            throw "Managed state path resolves to a link or reparse point at '$current'."
-        }
-    }
-}
-
-function Test-PluginReceiptShape {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        $Receipt,
-
-        [Parameter(Mandatory)]
-        [string]$ExpectedPluginName
-    )
-
-    $properties = @($Receipt.PSObject.Properties.Name)
-    $expectedProperties = @('name', 'version', 'sourceIdentity', 'ref')
-    if ($properties.Count -ne $expectedProperties.Count -or
-        @($properties | Where-Object { $_ -notin $expectedProperties }).Count -gt 0) {
-        throw "Plugin receipt '$ExpectedPluginName' must contain exactly name, version, sourceIdentity, and ref."
-    }
-    if ([string]$Receipt.name -cne $ExpectedPluginName) {
-        throw "Plugin receipt name does not match '$ExpectedPluginName'."
-    }
-    try {
-        [void](ConvertTo-SemVer -Version ([string]$Receipt.version))
-        Assert-PluginSourceIdentity -SourceIdentity $Receipt.sourceIdentity
-    }
-    catch {
-        throw "Plugin receipt '$ExpectedPluginName' is invalid: $($_.Exception.Message)"
-    }
-    if ([string]$Receipt.ref -cnotmatch '^[a-f0-9]{40}(?:[a-f0-9]{24})?$') {
-        throw "Plugin receipt '$ExpectedPluginName' has an invalid immutable ref."
-    }
-
-    return $true
-}
-
-function Get-PluginReceiptPath {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$RepoRoot,
-
-        [Parameter(Mandatory)]
-        [string]$PluginName
-    )
-
-    Assert-PluginName -PluginName $PluginName
-    return Resolve-GithubConstrainedPath -RepoRoot $RepoRoot -RelativePath ".skalary/receipts/$PluginName.json"
-}
-
-function Read-PluginReceipt {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$RepoRoot,
-
-        [Parameter(Mandatory)]
-        [string]$PluginName
-    )
-
-    $receiptPath = Get-PluginReceiptPath -RepoRoot $RepoRoot -PluginName $PluginName
-    Assert-GithubStatePathSafe -RepoRoot $RepoRoot -Path $receiptPath
-    if (-not (Test-Path -LiteralPath $receiptPath -PathType Leaf)) {
-        return $null
-    }
-
-    $receipt = Read-JsonFile -Path $receiptPath
-    [void](Test-PluginReceiptShape -Receipt $receipt -ExpectedPluginName $PluginName)
-    return $receipt
-}
-
-function Write-PluginReceipt {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$RepoRoot,
-
-        [Parameter(Mandatory)]
-        $Receipt
-    )
-
-    $pluginName = [string]$Receipt.name
-    [void](Test-PluginReceiptShape -Receipt $Receipt -ExpectedPluginName $pluginName)
-    $receiptPath = Get-PluginReceiptPath -RepoRoot $RepoRoot -PluginName $pluginName
-    $receiptDirectory = Split-Path -Parent $receiptPath
-    Assert-GithubStatePathSafe -RepoRoot $RepoRoot -Path $receiptPath
-    if (-not (Test-Path -LiteralPath $receiptDirectory -PathType Container)) {
-        [void](New-Item -ItemType Directory -Path $receiptDirectory -Force)
-    }
-    Assert-GithubStatePathSafe -RepoRoot $RepoRoot -Path $receiptPath
-    Write-JsonFileStable -Path $receiptPath -InputObject $Receipt
-    return $receiptPath
-}
-
-function Test-PluginReceiptUpToDate {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$RepoRoot,
-
-        [Parameter(Mandatory)]
-        $Plugin
-    )
-
-    $receipt = Read-PluginReceipt -RepoRoot $RepoRoot -PluginName ([string]$Plugin.name)
-    if ($null -eq $receipt) {
-        return $false
-    }
-
-    return [string]$receipt.version -ceq [string]$Plugin.version
-}
-
-function Invoke-PluginRemovalPrimitive {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][string]$PluginName,
-        [string]$Source,
-        [switch]$Force
-    )
-
-    $receipt = Read-PluginReceipt -RepoRoot $RepoRoot -PluginName $PluginName
-    if ($null -eq $receipt) { throw "Plugin '$PluginName' is not installed (receipt missing)." }
-    $sourceRoot = $null
-    $temporary = $null
-    try {
-        $candidate = if ([string]::IsNullOrWhiteSpace($Source)) {
-            Resolve-RepoRoot -StartPath $RepoRoot
-        } else {
-            Resolve-RepoRoot -StartPath $Source
-        }
-        $candidateIdentity = New-PluginSourceIdentity -LocalPath $candidate
-        if (Test-PluginSourceIdentityEqual -Left $receipt.sourceIdentity -Right $candidateIdentity) {
-            $temporary = Join-Path ([System.IO.Path]::GetTempPath()) ("skalary-remove-" + [guid]::NewGuid().ToString('N'))
-            [void](New-Item -ItemType Directory -Path $temporary -Force)
-            git -C $candidate archive $receipt.ref | tar -xf - -C $temporary
-            if ($LASTEXITCODE -ne 0) {
-                throw "Unable to materialize installed ref '$($receipt.ref)' from local source."
-            }
-            $sourceRoot = $temporary
-        } elseif ([string]$receipt.sourceIdentity.kind -ceq 'github') {
-            $temporary = Join-Path ([System.IO.Path]::GetTempPath()) ("skalary-remove-" + [guid]::NewGuid().ToString('N'))
-            git -c core.longpaths=true clone -c core.autocrlf=false -c core.eol=lf --no-checkout "https://$($receipt.sourceIdentity.identity).git" $temporary 2>$null | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "Unable to materialize installed source '$($receipt.sourceIdentity.identity)'." }
-            git -c core.longpaths=true -C $temporary checkout --quiet $receipt.ref
-            if ($LASTEXITCODE -ne 0) { throw "Unable to materialize installed ref '$($receipt.ref)'." }
-            $sourceRoot = $temporary
-        } else {
-            throw "Installed local source for '$PluginName' cannot be materialized from its opaque source identity."
-        }
-
-        $manifestPath = Join-Path $sourceRoot "plugins/$PluginName/plugin.json"
-        if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-            throw "Installed manifest for '$PluginName' is unavailable at ref '$($receipt.ref)'."
-        }
-        $manifest = Read-JsonFile -Path $manifestPath
-        if ([string]$manifest.version -cne [string]$receipt.version) {
-            throw "Installed manifest version does not match receipt version for '$PluginName'."
-        }
-        $files = @($manifest.files | Where-Object { [string]$_.src -notmatch '^evals(?:/|$)' })
-        $modified = @()
-        $missing = 0
-        foreach ($file in $files) {
-            $sourcePath = Resolve-PluginConstrainedPath -PluginRoot (Join-Path $sourceRoot "plugins/$PluginName") -RelativePath ([string]$file.src)
-            $targetPath = Resolve-GithubConstrainedPath -RepoRoot $RepoRoot -RelativePath ([string]$file.dest)
-            Assert-GithubStatePathSafe -RepoRoot $RepoRoot -Path $targetPath
-            if (Test-Path -LiteralPath $targetPath -PathType Container) {
-                $modified += [string]$file.dest
-                continue
-            }
-            if (-not (Test-Path -LiteralPath $targetPath -PathType Leaf)) { $missing++; continue }
-            if ((Get-FileSha256 -Path $targetPath) -cne (Get-FileSha256 -Path $sourcePath)) {
-                $modified += [string]$file.dest
-            }
-        }
-        if ($modified.Count -gt 0 -and -not $Force) {
-            throw "Refusing removal of modified file(s): $($modified -join ', '). Use -Force to remove."
-        }
-        $removed = 0
-        foreach ($file in $files) {
-            $targetPath = Resolve-GithubConstrainedPath -RepoRoot $RepoRoot -RelativePath ([string]$file.dest)
-            Assert-GithubStatePathSafe -RepoRoot $RepoRoot -Path $targetPath
-            if (Test-Path -LiteralPath $targetPath -PathType Container) {
-                throw "Managed destination '$([string]$file.dest)' is a directory."
-            }
-            if (Test-Path -LiteralPath $targetPath -PathType Leaf) {
-                Remove-Item -LiteralPath $targetPath -Force
-                if (Test-Path -LiteralPath $targetPath -PathType Leaf) { throw "Delete verification failed for '$([string]$file.dest)'." }
-                $removed++
-            }
-        }
-        $receiptPath = Get-PluginReceiptPath -RepoRoot $RepoRoot -PluginName $PluginName
-        Remove-Item -LiteralPath $receiptPath -Force
-        if (Test-Path -LiteralPath $receiptPath -PathType Leaf) { throw "Receipt deletion verification failed for '$PluginName'." }
-        return [pscustomobject]@{ RemovedCount = $removed; ModifiedCount = 0; MissingCount = $missing }
-    }
-    finally {
-        if ($null -ne $temporary -and (Test-Path -LiteralPath $temporary)) {
-            Remove-Item -LiteralPath $temporary -Recurse -Force
-        }
-    }
-}
-
-function Resolve-PluginDependencyOrder {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable]$PluginsByName,
-
-        [Parameter(Mandatory)]
-        [string]$RootPluginName,
-
-        [Parameter(Mandatory)]
-        [string]$RepoRoot
-    )
-
-    if (-not $PluginsByName.ContainsKey($RootPluginName)) {
-        throw "Plugin '$RootPluginName' is not present in registry.json."
-    }
-
-    $stateByName = @{}
-    $topologicalNames = [System.Collections.Generic.List[string]]::new()
-
-    function Search-DependencyNode {
-        [CmdletBinding()]
-        param(
-            [Parameter(Mandatory)]
-            [string]$Name,
-
-            [string[]]$Stack
-        )
-
-        if (-not $PluginsByName.ContainsKey($Name)) {
-            $parentName = if ($Stack.Count -gt 0) { $Stack[$Stack.Count - 1] } else { $RootPluginName }
-            throw "Plugin '$parentName' depends on missing plugin '$Name'."
-        }
-
-        $state = if ($stateByName.ContainsKey($Name)) { [int]$stateByName[$Name] } else { 0 }
-        if ($state -eq 1) {
-            $cycle = @($Stack + $Name) -join ' -> '
-            throw "Dependency cycle detected: $cycle"
-        }
-        if ($state -eq 2) {
-            return
-        }
-
-        $stateByName[$Name] = 1
-        $plugin = $PluginsByName[$Name]
-        $dependencies = @($plugin.dependencies | ForEach-Object { [string]$_ } | Sort-Object)
-        foreach ($dependencyName in $dependencies) {
-            Search-DependencyNode -Name $dependencyName -Stack ($Stack + $Name)
-        }
-
-        $stateByName[$Name] = 2
-        $topologicalNames.Add($Name)
-    }
-
-    Search-DependencyNode -Name $RootPluginName -Stack @()
-
-    $ordered = @()
-    $pending = @()
-    foreach ($name in $topologicalNames) {
-        $plugin = $PluginsByName[$name]
-        $ordered += , $plugin
-        if (-not (Test-PluginReceiptUpToDate -RepoRoot $RepoRoot -Plugin $plugin)) {
-            $pending += , $plugin
-        }
-    }
-
-    return [pscustomobject]@{
-        Ordered = $ordered
-        Pending = $pending
     }
 }

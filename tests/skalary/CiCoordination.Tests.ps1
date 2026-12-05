@@ -161,7 +161,7 @@ flowchart TD
             Git $root @('config', 'user.name', 'Fixture') | Out-Null
             Git $root @('config', 'user.email', 'fixture@example.invalid') | Out-Null
         }
-        & (Join-Path $script:repo '.github\skills\cip\scripts\Set-PlanStage.ps1') `
+        & (Join-Path $script:repo 'plugins\create-implementation-plan\skills\cip\scripts\Set-PlanStage.ps1') `
             -PlanFile $script:plan -Stage drafted -ConfirmPlanningContext | Out-Null
         $script:producerBase = Commit $script:producer
         $script:repositories = @(

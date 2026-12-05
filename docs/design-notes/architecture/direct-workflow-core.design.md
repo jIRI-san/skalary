@@ -1,7 +1,7 @@
 ---
-description: Active direct review, Git criteria, evidence, standards, history, compaction, and learning primitives.
+description: Active direct review, Git criteria, evidence, standards, history and compaction.
 globs:
-  - scripts/skalary/{DirectWorkflow.psm1,Get-DirectPlanArtifactConsumerContext.ps1,Get-DesignNoteCompactionContext.ps1,Write-RecentLearning.ps1}
+  - scripts/skalary/{DirectWorkflow.psm1,Get-DirectPlanArtifactConsumerContext.ps1,Get-DesignNoteCompactionContext.ps1}
   - scripts/skalary/Get-PlanIndex.ps1
   - tests/skalary/DirectWorkflow*.Tests.ps1
 ---
@@ -26,7 +26,6 @@ archive move are artifacts, not duplicate plan identities.
 | `Resolve-DirectReviewStandards` | Parses optional bounded local Markdown against caller-supplied base rules. |
 | `ConvertTo-UntrustedReviewBlock` | Redacts high-confidence secrets and applies collision-safe framing. |
 | `Get-DesignNoteCompactionContext.ps1` | Requires the canonical repository root, then uses Git paths and the active index to trigger finalization and batch candidates at five maximum. |
-| `Write-RecentLearning.ps1` | Validates a completed source plan/commit and zero to ten cited, secret-free lessons, physically refuses linked write paths, then safely replaces the 16-KiB handoff. |
 
 Each criteria check reuses its freshly resolved plan confinement and batches baseline tree, index-stage, and
 Git-filtered worktree blob reads. No result survives the call: marker history, confinement,
@@ -37,6 +36,5 @@ progress-based recovery, one-terminal-review sequencing, and visible non-clean s
 workflow instructions.
 
 CI and autopilot share one installed compaction protocol: model judgment preserves semantics while the
-helper owns deterministic trigger, active-index inventory, and batching. They also share the learning
-writer; `/si` remains the reader-side trust boundary for format, source relationship, bounds,
-citations, secrets, and untrusted framing.
+helper owns deterministic trigger, active-index inventory, and batching. Native terminal feedback
+owns bounded read-only analysis of the admitted plan and journal.

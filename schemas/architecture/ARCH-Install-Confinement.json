@@ -1,7 +1,7 @@
 {
   "id": "ARCH-Install-Confinement",
-  "title": "Installer .github confinement",
+  "title": "Native distribution ownership",
   "maturity": "provisional",
-  "prose": "Plugin install, update, explicit removal, and automatic retirement may mutate only inside the consuming repo's .github/ tree. Every payload and managed-state path is lexically confined and every existing destination/parent chain is rejected when it contains a link or reparse point before state reads, stats, journal writes, backups, deletion, or pruning. Removal authority is rederived under the mutation lock; untrusted receipts, tombstones, state, and journals never widen it. No plugin mutation may touch docs/, scripts/, schemas/, or any tree outside .github/.",
-  "description": "Security boundary: untrusted plugin metadata and recovery state can never cause mutation outside .github/ or through linked parents. Enforced by confinement, link rejection, the shared mutation lock, journal validation, and registry/install/remove tests."
+  "prose": "Copilot owns native plugin installation, updates and removal. Skalary publishes native manifests, bundles and the marketplace. Its developer mirror may write only declared, confined paths under the publisher's .github/; it is not a consumer installer. Enabling a plugin does not create consumer documents or configuration.",
+  "description": "Retained workflows resolve from the admitted native publisher and companions, not a consumer copy. Existing consumer files remain under the owner's control."
 }

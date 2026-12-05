@@ -7,7 +7,6 @@ Describe 'Autopilot container toolchain' {
     BeforeAll {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
         $script:pluginRoot = Join-Path $script:repoRoot 'plugins/autopilot'
-        $script:installedRoot = Join-Path $script:repoRoot '.github/skills/autopilot'
         $script:manifestPath = Join-Path $script:pluginRoot 'devcontainer/toolchain.tsv'
         $script:dockerfilePath = Join-Path $script:pluginRoot 'devcontainer/Dockerfile'
         $script:smokePath = Join-Path $script:pluginRoot 'devcontainer/container-toolchain-smoke.sh'
@@ -586,40 +585,11 @@ Describe 'Autopilot container toolchain' {
         $baselineRecorder.Groups['block'].Value |
             Should -Match '\[Ee\]\[Nn\]\[Aa\]\[Bb\]\[Ll\]\[Ee\]\[Dd\]' -Because 'the baseline capture states the effective Debian source set'
 
-        foreach ($relativePath in @(
-                'devcontainer/Dockerfile',
-                'devcontainer/toolchain.tsv',
-                'devcontainer/container-toolchain-smoke.sh'
-            )) {
-            $canonical = Join-Path $pluginRoot $relativePath
-            $installed = Join-Path $installedRoot $relativePath
-            (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash |
-                Should -Be (Get-FileHash -LiteralPath $canonical -Algorithm SHA256).Hash
-        }
-
-        $pluginManifest = Get-Content -LiteralPath (Join-Path $pluginRoot 'plugin.json') -Raw | ConvertFrom-Json -Depth 100
-        $expectedMappings = @{
-            'devcontainer/Dockerfile'                    = 'skills/autopilot/devcontainer/Dockerfile'
-            'devcontainer/toolchain.tsv'                 = 'skills/autopilot/devcontainer/toolchain.tsv'
-            'devcontainer/container-toolchain-smoke.sh'  = 'skills/autopilot/devcontainer/container-toolchain-smoke.sh'
-        }
-        foreach ($source in $expectedMappings.Keys) {
-            $mapping = @($pluginManifest.files | Where-Object src -EQ $source)
-            $mapping.Count | Should -Be 1
-            $mapping[0].dest | Should -Be $expectedMappings[$source]
-        }
-
-        $registry = Get-Content -LiteralPath (Join-Path $repoRoot 'registry.json') -Raw | ConvertFrom-Json -Depth 100
-        $registryPlugin = @($registry.plugins | Where-Object name -EQ 'autopilot')
-        $registryPlugin.Count | Should -Be 1
-        $registryPlugin[0].version | Should -Be $pluginManifest.version
-        foreach ($source in $expectedMappings.Keys) {
-            $entry = @($registryPlugin[0].files | Where-Object src -EQ $source)
-            $entry.Count | Should -Be 1
-            $entry[0].dest | Should -Be $expectedMappings[$source]
-            $entry[0].sha256 | Should -Be (
-                Get-FileHash -LiteralPath (Join-Path $pluginRoot $source) -Algorithm SHA256
-            ).Hash.ToLowerInvariant()
+        $pluginManifest = Get-Content -LiteralPath (Join-Path $pluginRoot 'plugin.json') -Raw | ConvertFrom-Json
+        foreach ($resource in @('devcontainer/Dockerfile', 'devcontainer/toolchain.tsv',
+                'devcontainer/container-toolchain-smoke.sh')) {
+            @($pluginManifest.files.src) | Should -Contain $resource
+            Test-Path -LiteralPath (Join-Path $pluginRoot $resource) -PathType Leaf | Should -BeTrue
         }
 
         $marketplace = Get-Content -LiteralPath (Join-Path $repoRoot '.github/plugin/marketplace.json') -Raw | ConvertFrom-Json -Depth 100

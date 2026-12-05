@@ -447,8 +447,7 @@ Describe 'cep skill' {
         $declared = @($manifest.files | ForEach-Object { $_.src })
         $declared | Should -Contain 'skills/cep/SKILL.md'
         $declared | Should -Contain 'skills/cep/assets/decomposition-guide.md'
-        # /cep scaffolds child plans, so the template New-Plan.ps1 reads must reach an installed copy.
-        @($manifest.files | ForEach-Object { $_.dest }) | Should -Contain 'skills/cep/assets/plan-template.md'
+        $declared | Should -Contain 'skills/cip/assets/plan-template.md'
     }
 
     It 'declares every installed path it reads, so an installed copy is not missing an asset' {
@@ -507,27 +506,15 @@ Describe 'New-Plan template resolution' {
         $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
     }
 
-    It 'resolves the template from the skill assets beside the script when there is no plugins tree' {
-        # An installed copy only has .github/skills/<skill>/{scripts,assets}; the repo layout is absent.
-        $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('newplan-' + [System.Guid]::NewGuid().ToString('N'))
-        try {
-            $scriptDir = Join-Path $tmp '.github/skills/cep/scripts'
-            $assetDir = Join-Path $tmp '.github/skills/cep/assets'
-            New-Item -ItemType Directory -Path $scriptDir -Force | Out-Null
-            New-Item -ItemType Directory -Path $assetDir -Force | Out-Null
-            New-Item -ItemType Directory -Path (Join-Path $tmp 'docs/implementation-plans') -Force | Out-Null
-            foreach ($name in @('New-Plan.ps1', 'PlanState.psm1', 'Set-PlanStage.ps1')) {
-                Copy-Item -LiteralPath (Join-Path $repoRoot "scripts/skalary/$name") -Destination (Join-Path $scriptDir $name)
-            }
-            Copy-Item -LiteralPath (Join-Path $repoRoot 'plugins/create-implementation-plan/skills/cip/assets/plan-template.md') -Destination (Join-Path $assetDir 'plan-template.md')
-
-            $result = & (Join-Path $scriptDir 'New-Plan.ps1') -Title 'Installed copy' -Slug 'installed-copy' -RepoRoot $tmp
-            Test-Path -LiteralPath $result.PlanFile | Should -BeTrue
-            Get-Content -LiteralPath $result.PlanFile -Raw | Should -Match "<!--\s*plan-id: $($result.PlanId)\s*-->"
-        }
-        finally {
-            Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
-        }
+    It 'resolves the shared native template when the consumer has no plugins tree' {
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $native = Join-Path $TestDrive 'native'
+        Copy-NativePluginFixture -RepoRoot $repoRoot -Destination $native -Name create-implementation-plan
+        $consumer = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'consumer')).FullName
+        $planner = Join-Path $native 'create-implementation-plan/skills/cep/scripts/New-Plan.ps1'
+        $result = & $planner -Title 'Installed copy' -Slug installed-copy -RepoRoot $consumer
+        Get-Content -LiteralPath $result.PlanFile -Raw | Should -Match "<!--\s*plan-id: $($result.PlanId)\s*-->"
+        Test-Path (Join-Path $consumer '.github') | Should -BeFalse
     }
 }
 

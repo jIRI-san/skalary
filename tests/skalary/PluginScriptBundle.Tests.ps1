@@ -132,10 +132,8 @@ Describe 'Plugin script bundling' {
         try {
             git init -q $fixture 2>$null | Out-Null
             $skillDir = Join-Path $fixture 'plugins/testplug/skills/ts'
-            $dogfoodDir = Join-Path $fixture '.github/skills/ts'
-            New-Item -ItemType Directory -Path $skillDir, $dogfoodDir -Force | Out-Null
+            New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
             Set-Content -LiteralPath (Join-Path $skillDir 'SKILL.md') -Value 'changed' -Encoding utf8NoBOM
-            Set-Content -LiteralPath (Join-Path $dogfoodDir 'SKILL.md') -Value 'previous' -Encoding utf8NoBOM
 
             $manifest = [ordered]@{
                 name = 'testplug'; version = '1.0.0'; description = 'fixture'; author = 'x'; license = 'MIT'
@@ -161,9 +159,9 @@ Describe 'Plugin script bundling' {
             git init -q $fixture 2>$null | Out-Null
             $skillDir = Join-Path $fixture 'plugins/pmfix/skills/lp'
             New-Item -ItemType Directory -Path $skillDir -Force | Out-Null
-            # Get-Plugin.ps1 dot-sources `_Common.ps1`; the .ps1 closure must pull it in too.
+            # Build-Marketplace.ps1 dot-sources `_Common.ps1`; the .ps1 closure must pull it in too.
             Set-Content -LiteralPath (Join-Path $skillDir 'SKILL.md') `
-                -Value 'Run `.github/skills/lp/scripts/Get-Plugin.ps1`.' -Encoding utf8NoBOM
+                -Value 'Run `.github/skills/lp/scripts/Build-Marketplace.ps1`.' -Encoding utf8NoBOM
 
             $manifest = [ordered]@{
                 name = 'pmfix'; version = '1.0.0'; description = 'fixture'; author = 'x'; license = 'MIT'
@@ -176,10 +174,10 @@ Describe 'Plugin script bundling' {
             & $syncScript -RepoRoot $fixture *> $null
 
             $bundleDir = Join-Path $fixture 'plugins/pmfix/skills/lp/scripts'
-            Test-Path -LiteralPath (Join-Path $bundleDir 'Get-Plugin.ps1') -PathType Leaf |
+            Test-Path -LiteralPath (Join-Path $bundleDir 'Build-Marketplace.ps1') -PathType Leaf |
                 Should -BeTrue -Because 'the referenced .ps1 script must be bundled'
             Test-Path -LiteralPath (Join-Path $bundleDir '_Common.ps1') -PathType Leaf |
-                Should -BeTrue -Because 'Get-Plugin.ps1 dot-sources _Common.ps1, which the .ps1 closure must co-bundle'
+                Should -BeTrue -Because 'Build-Marketplace.ps1 dot-sources _Common.ps1, which the .ps1 closure must co-bundle'
         }
         finally {
             Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue

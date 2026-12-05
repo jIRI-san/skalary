@@ -61,7 +61,7 @@
           "dest": {
             "type": "string",
             "minLength": 1,
-            "description": "Path under consuming repo .github/."
+            "description": "Publisher dogfood destination relative to .github/. Native consumers load the plugin from its source root."
           }
         }
       }
@@ -74,7 +74,7 @@
     "scaffolds": {
       "type": "array",
       "uniqueItems": true,
-      "description": "Runtime paths the installer cannot write. Installation is hard-confined to .github/, so a path outside it is materialized on first use by the owning skill or script instead. Declaring it here is what makes that contract machine-readable — and reaches registry.json, which is what consumer installs resolve against.",
+      "description": "Consumer paths materialized on first use by the owning native skill or script. Enabling a plugin does not create these paths.",
       "items": {
         "type": "object",
         "additionalProperties": false,

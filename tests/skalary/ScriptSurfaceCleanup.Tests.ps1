@@ -74,10 +74,7 @@ Describe 'script surface cleanup' {
 
     It 'test:ScriptCleanup.CleanSandboxCacheRetained keeps the manual maintenance command installed' {
         $source = 'plugins/autopilot/scripts/clean-sandbox-cache.ps1'
-        $installed = '.github/skills/autopilot/scripts/clean-sandbox-cache.ps1'
         Test-Path -LiteralPath (Join-Path $script:repoRoot $source) -PathType Leaf | Should -BeTrue
-        Test-Path -LiteralPath (Join-Path $script:repoRoot $installed) -PathType Leaf | Should -BeTrue
-        Get-FileDigest $source | Should -BeExactly (Get-FileDigest $installed)
 
         $manifest = Get-Content -LiteralPath (
             Join-Path $script:repoRoot 'plugins/autopilot/plugin.json'
@@ -146,12 +143,10 @@ Describe 'script surface cleanup' {
     It 'test:ScriptCleanup.Distribution keeps canonical modules and installed copies byte-identical' {
         $copies = @{
             'scripts/skalary/EpicAutopilot.psm1' = @(
-                'plugins/autopilot/skills/autopilot/scripts/EpicAutopilot.psm1',
-                '.github/skills/autopilot/scripts/EpicAutopilot.psm1'
+                'plugins/autopilot/skills/autopilot/scripts/EpicAutopilot.psm1'
             )
             'scripts/skalary/WorkHierarchy.psm1' = @(
-                'plugins/work-hierarchy-sync/skills/work-hierarchy-sync/scripts/WorkHierarchy.psm1',
-                '.github/skills/work-hierarchy-sync/scripts/WorkHierarchy.psm1'
+                'plugins/work-hierarchy-sync/skills/work-hierarchy-sync/scripts/WorkHierarchy.psm1'
             )
             'scripts/skalary/DirectWorkflow.psm1' = @(
                 'plugins/autopilot/skills/autopilot/scripts/DirectWorkflow.psm1',
@@ -159,13 +154,7 @@ Describe 'script surface cleanup' {
                 'plugins/continue-implementation/skills/ci/scripts/DirectWorkflow.psm1',
                 'plugins/create-implementation-plan/skills/cep/scripts/DirectWorkflow.psm1',
                 'plugins/create-implementation-plan/skills/cip/scripts/DirectWorkflow.psm1',
-                'plugins/design-review/skills/dr/scripts/DirectWorkflow.psm1',
-                '.github/skills/autopilot/scripts/DirectWorkflow.psm1',
-                '.github/skills/cr/scripts/DirectWorkflow.psm1',
-                '.github/skills/ci/scripts/DirectWorkflow.psm1',
-                '.github/skills/cep/scripts/DirectWorkflow.psm1',
-                '.github/skills/cip/scripts/DirectWorkflow.psm1',
-                '.github/skills/dr/scripts/DirectWorkflow.psm1'
+                'plugins/design-review/skills/dr/scripts/DirectWorkflow.psm1'
             )
         }
 

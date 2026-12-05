@@ -17,14 +17,7 @@ $ErrorActionPreference = 'Stop'
 $repoRootPath = Resolve-RepoRoot -StartPath $RepoRoot
 $pluginsRoot = Join-Path $repoRootPath 'plugins'
 
-if (-not (Test-Path -LiteralPath $pluginsRoot -PathType Container)) {
-    throw "Plugins directory not found: $pluginsRoot"
-}
-
-$manifestPaths = Get-ChildItem -LiteralPath $pluginsRoot -Recurse -File -Filter 'plugin.json' | Sort-Object FullName
-if ($manifestPaths.Count -eq 0) {
-    throw "No plugin manifests found under '$pluginsRoot'."
-}
+$manifestPaths = @(Get-PluginManifestPath -PluginsRoot $pluginsRoot)
 
 $copyPlan = @{}
 foreach ($manifestPath in $manifestPaths) {

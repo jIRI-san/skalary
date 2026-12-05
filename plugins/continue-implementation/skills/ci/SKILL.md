@@ -1,6 +1,6 @@
 ---
 name: ci
-description: 'Continue Implementation — execute confirmed plan criteria with direct evidence and bounded review.'
+description: 'Continue Implementation — execute confirmed plan criteria with direct evidence and bounded review, or check recent runs for a named trusted consumer read-only.'
 argument-hint: 'Optional plan reference'
 user-invocable: true
 context: fork
@@ -131,21 +131,13 @@ one corrective replacement. The terminal phase skips post-phase review; finaliza
 unresolved/incomplete review stops non-clean.
 During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
 `Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
-New app and whole-container completion uses the journal/source-integrity lifecycle described in
-the coordinator guides and [automatic terminal advice](./assets/terminal-feedback.md), without
-old feedback commands or a learning commit. Preserve that opt-in admission on every resume.
-Bundled helper inventory: `.github/skills/ci/scripts/TerminalFeedback.psm1`; runtime binding remains
-the admitted native `<ci-root>`, never a consumer checkout.
-Explicit retained non-app completion keeps the legacy path below until planned retirement.
-
-On retained non-app completion, run `Write-RecentLearning.ps1` against the source commit with zero to ten
-repo-cited lessons. Commit its replacement of `docs/feedback/recent-learning.md`; create no extra state.
-
-Before interactive archival, offer installed `/pfb`. Decline, no answer, or an absent skill skips it:
-feedback is never blocking and never substitutes
-for a failed evidence marker. Headless execution skips `/pfb`; it never queues or invents a verdict.
-
-After successful whole-plan finalization and the committed learning handoff, run installed
+App and whole-container completion uses the journal/source-integrity lifecycle described in
+the coordinator guides and [automatic terminal advice](./assets/terminal-feedback.md).
+Preserve that opt-in admission on every resume.
+Use the admitted native `<ci-root>/scripts/TerminalFeedback.psm1`, never a consumer checkout.
+On retained non-app completion, commit approved source changes before final evidence and the sole
+terminal review. Archive only the exact reviewed source; a changed source or lost live result stops.
+After successful whole-plan finalization, run installed
 `<ci-root>/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
 Require `archived` or `already-archived`, then commit the move with the entire plan directory and assets.
 This applies to standalone and epic-child plans. Step/phase targets never archive; incomplete review,

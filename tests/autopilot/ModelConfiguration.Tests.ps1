@@ -19,20 +19,13 @@ Describe 'Autopilot model configuration' {
         $script:modelPolicy = Import-PowerShellDataFile -LiteralPath $modelPolicyPath
 
         function Invoke-InvalidModelLaunch {
-            param([AllowEmptyString()][string]$Model)
+            param([AllowEmptyString()][string]$Model, $Publisher, $Revision, $Companions)
 
             $fixtureRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
-            $planRoot = Join-Path $fixtureRoot 'docs/implementation-plans/test-plan'
-            $installedSchemaRoot = Join-Path $fixtureRoot '.github/skills/autopilot/schemas'
-            $installedAssetRoot = Join-Path $fixtureRoot '.github/skills/autopilot/assets'
-            New-Item -ItemType Directory -Path $planRoot, $installedSchemaRoot, $installedAssetRoot -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $planRoot 'plan.md') -Value '# test plan' -Encoding utf8NoBOM
-            Copy-Item -LiteralPath $script:schemaPath -Destination (
-                Join-Path $installedSchemaRoot 'autopilot.schema.json'
-            )
-            Copy-Item -LiteralPath $script:modelPolicyPath -Destination (
-                Join-Path $installedAssetRoot 'model-aliases.psd1'
-            )
+            git init --quiet $fixtureRoot
+            $skills = Join-Path $Publisher 'plugins/create-implementation-plan/skills'
+            $created = & (Join-Path $skills 'cip/scripts/New-Plan.ps1') -Title 'Test model' -Slug model -PlanId abc123 -RepoRoot $fixtureRoot
+            Confirm-NativeFixturePlan $created.PlanFile $fixtureRoot (Join-Path $Publisher 'plugins')
             [ordered]@{
                 runtime = 'host'
                 copilotAuth = 'oauth'
@@ -47,8 +40,6 @@ Describe 'Autopilot model configuration' {
                 test = 'npm test'
             } | ConvertTo-Json -Depth 10 |
                 Set-Content -LiteralPath (Join-Path $fixtureRoot '.autopilot.json') -Encoding utf8NoBOM
-            & git -C $fixtureRoot init --quiet
-            if ($LASTEXITCODE -ne 0) { throw 'Unable to initialize launcher test repository.' }
 
             $start = [System.Diagnostics.ProcessStartInfo]::new()
             $start.FileName = (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source
@@ -57,8 +48,9 @@ Describe 'Autopilot model configuration' {
             $start.RedirectStandardOutput = $true
             $start.RedirectStandardError = $true
             foreach ($argument in @(
-                    '-NoProfile', '-File', (Join-Path $script:pluginRoot 'scripts/launch.ps1'),
-                    '-PlanSlug', 'test-plan', '-Mode', 'next-phase'
+                    '-NoProfile', '-File', (Join-Path $Publisher 'plugins/autopilot/scripts/launch.ps1'),
+                    '-PlanSlug', $created.FolderName, '-Mode', 'next-phase',
+                    '-NativePublisher', $Publisher, '-NativeRevision', $Revision, '-NativeCompanions', $Companions
                 )) {
                 [void]$start.ArgumentList.Add($argument)
             }
@@ -117,8 +109,12 @@ Describe 'Autopilot model configuration' {
     }
 
     It 'fails blank and unsupported models before runtime or authentication actions' {
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $publisher = Join-Path $TestDrive 'publisher'
+        $names = 'autopilot', 'continue-implementation', 'create-implementation-plan', 'code-review', 'design-review'
+        $revision = New-NativePublisherFixture -RepoRoot $repoRoot -Publisher $publisher -Name $names
         foreach ($model in @('', 'unsupported-premium-model')) {
-            $result = Invoke-InvalidModelLaunch -Model $model
+            $result = Invoke-InvalidModelLaunch $model $publisher $revision ($names -join ',')
             $result.ExitCode | Should -Be 1
             $result.Output | Should -Match 'Invalid model alias'
             $result.Output | Should -Not -Match 'Runtime:|Fetching credentials|Validating authentication'
@@ -149,8 +145,7 @@ Describe 'Autopilot model configuration' {
     It 'test:AiCreditBudget.LongContextOptIn keeps every committed autopilot config on default' {
         $configPaths = @(
             (Join-Path $repoRoot '.autopilot.json'),
-            (Join-Path $pluginRoot '.autopilot.json.example'),
-            (Join-Path $repoRoot '.github/skills/autopilot/.autopilot.json.example')
+            (Join-Path $pluginRoot '.autopilot.json.example')
         )
         foreach ($path in $configPaths) {
             (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json).context |

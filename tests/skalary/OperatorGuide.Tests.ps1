@@ -95,7 +95,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         foreach ($category in @('Epic index', 'Plan index and progress', 'Intent', 'Domain model',
                 'Workshop variants and handoff', 'Approved design', 'Requirements', 'Risks', 'Decisions', 'References',
                 'Architecture contracts', 'AI design notes', 'Local review standards',
-                'Phase/final review report', 'Current evidence', 'Recent-learning handoff',
+                'Phase/final review report', 'Current evidence', 'Terminal advice',
                 'Autonomous configuration', 'Baseline and progress history')) {
             $readme | Should -Match ([regex]::Escape($category))
         }
@@ -120,7 +120,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         foreach ($gate in @('Language gate', 'Final planning confirmation',
                 'Plan validation/admission', 'Git criteria baseline', 'Runtime preflight',
                 'Focused validation', 'Direct evidence', 'Non-terminal review',
-                'Design-note compaction', 'Terminal review', 'Learning handoff',
+                'Design-note compaction', 'Terminal review', 'Optional terminal advice',
                 'Completion/archive')) {
             $script:content['README.md'] | Should -Match ([regex]::Escape($gate))
         }
@@ -145,8 +145,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         foreach ($value in @('180,000 operating', '20,000 reserve', '0 for direct work',
                 '3 maximum', 'At most 3', '400-word target', '800-word hard cap',
                 'explicit opt-in', '2 no-progress checks',
-                '1 redirect', 'at most 1 replacement', 'At most 10 cited items',
-                '16 KiB UTF-8')) {
+                '1 redirect', 'at most 1 replacement')) {
             $script:all | Should -Match ([regex]::Escape($value))
         }
         $reviews = $script:content['reviews.md']

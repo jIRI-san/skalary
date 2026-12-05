@@ -190,14 +190,12 @@ flowchart TD
         $reconciled.DeliveryChanged | Should -BeFalse
     }
     It 'test:FactoryFeedback.TerminalReplay exposes an actionable native prepare begin observe handoff without shell app emulation' {
-        foreach ($assets in @('plugins\continue-implementation\skills\ci\assets', '.github\skills\ci\assets')) {
-            foreach ($name in @('app-coordinator.md', 'container-coordinator.md')) {
-                $guide = Join-Path $script:repo "$assets\$name"
-                $link = [regex]::Match((Get-Content $guide -Raw), '\]\((?<target>[^)]+terminal-feedback\.md)\)')
-                $link.Success | Should -BeTrue
-                Test-Path -LiteralPath (Join-Path (Split-Path $guide -Parent) $link.Groups['target'].Value) |
-                    Should -BeTrue
-            }
+        foreach ($name in @('app-coordinator.md', 'container-coordinator.md')) {
+            $guide = Join-Path $script:repo "plugins\continue-implementation\skills\ci\assets\$name"
+            $link = [regex]::Match((Get-Content $guide -Raw), '\]\((?<target>[^)]+terminal-feedback\.md)\)')
+            $link.Success | Should -BeTrue
+            Test-Path -LiteralPath (Join-Path (Split-Path $guide -Parent) $link.Groups['target'].Value) |
+                Should -BeTrue
         }
         Terminal -Outcome failure
         $pending = Invoke-CiTerminalFeedback @script:arguments

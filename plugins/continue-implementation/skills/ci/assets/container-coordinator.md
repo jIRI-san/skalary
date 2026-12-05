@@ -103,7 +103,7 @@ JSON file or transcript. Non-clean, missing or changed-source results stop, not 
 Call `New-CiContainerReviewBinding -Run $run -ActiveReviewResult $liveReview -Verify $currentChecks`.
 This checks current source evidence and appends the advisory review event. Keep its binding in the
 same live parent context. Commit the review journal metadata, then archive the plan in a separate
-commit. Do not invoke `/pfb`, `/si` or the legacy learning writer on this new route.
+commit.
 Journal/usage metadata are the only extra plan-asset
 writes allowed after review; all other reviewed source/plan bytes remain unchanged.
 

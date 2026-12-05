@@ -64,13 +64,13 @@ directly when they match the task:
 
 | Surface | Direct owner |
 |---|---|
-| Terminal approvals | `scripts/skalary/Set-ScriptApproval.ps1 -Name <installed-plugin> -RepoRoot .` |
+| Terminal approvals | Manage the specific workspace rule in VS Code settings; native plugin installation grants no command approvals. |
 | Eval credentials and Waza runs | `scripts/skalary/Resolve-EvalToken.ps1 -RepoRoot .` and `scripts/skalary/Invoke-WazaEvals.ps1 -Plugin <plugin> [-Case <exact-task-id> -Quick]` |
 | Design and architecture scaffolds | `Initialize-DesignNotes.ps1` from the enabled native design-notes skill's `scripts` and `Copy-ArchScaffold.ps1` from the enabled native architecture-notes plugin's `scripts` |
-| Plugin distribution | `scripts/skalary/Sync-PluginScripts.ps1`, `Build-Registry.ps1`, `Build-Marketplace.ps1`, and `Sync-Dogfood.ps1` |
+| Plugin distribution (publisher) | `scripts/skalary/Sync-PluginScripts.ps1`, `Build-Marketplace.ps1`, and `Sync-Dogfood.ps1` |
 
-Plugin manifests, eval specifications and pins, model allowlists, toolchain policy, registry,
-marketplace, README catalog, and dogfood files remain source-owned or generator-owned. Removing
+Plugin manifests, eval specifications and pins, model allowlists, toolchain policy,
+marketplace and dogfood files remain source-owned or generator-owned. Removing
 `skalary-config` removes only this facade; those direct configuration paths continue to work.
 
 `-Case <exact-task-id> -Quick` validates one declared task before provisioning tools, resolving a

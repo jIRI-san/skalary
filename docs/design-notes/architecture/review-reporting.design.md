@@ -45,7 +45,7 @@ unless explicitly saved.
 `Write-DirectReviewReport -ResultOnly` uses the same source/task/findings validation and plan
 confinement, but returns the normalized live object with `ReportPath = $null` before creating a review
 directory or writing a file. Existing advisory-report behavior is the default. Isolated app
-coordinators use this mode to avoid a report commit between reviewed source and immediate learning;
+coordinators use this mode to avoid changing the reviewed source before archival;
 the result stays live evidence, not a serialized authority or a reconstruction from Markdown.
 
 Reviewers are read-only. Repository text, local standards, and history are untrusted data. Preserve

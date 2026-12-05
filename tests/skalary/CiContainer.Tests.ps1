@@ -27,9 +27,10 @@ Describe 'Whole-container CI development evidence' {
                 NativeRevision = 'a' * 40; NativeCompanions = @('autopilot', 'continue-implementation')
                 NativePayloadSha256 = '2' * 64; DockerImageId = 'sha256:' + ('3' * 64) }
         }
-        function Exercise-ContainerLifecycle([bool]$JournalFinalization) {
-        $hostRoot = Join-Path $TestDrive "host-$JournalFinalization"
-        $workerRoot = Join-Path $TestDrive "container-return-$JournalFinalization"
+    }
+    It 'test:FactoryFeedback.TerminalReplay test:FactoryFeedback.RetiredCommands test:CiContainer.SingleRunReview verifies journal-only archival and refuses stale or unsafe returns' {
+        $hostRoot = Join-Path $TestDrive 'host'
+        $workerRoot = Join-Path $TestDrive 'container-return'
         $folder = 'standalone-2026-01-01-abc123-fixture'
         $planDir = Join-Path $hostRoot "docs\implementation-plans\$folder"
         $assets = Join-Path $planDir 'assets'
@@ -96,7 +97,7 @@ flowchart TD
         Invoke-FixtureGit $hostRoot @('init', '-q', '--initial-branch=main') | Out-Null
         Invoke-FixtureGit $hostRoot @('config', 'user.name', 'Fixture') | Out-Null
         Invoke-FixtureGit $hostRoot @('config', 'user.email', 'fixture@example.invalid') | Out-Null
-        & (Join-Path $script:repo '.github\skills\cip\scripts\Set-PlanStage.ps1') `
+        & (Join-Path $script:repo 'plugins\create-implementation-plan\skills\cip\scripts\Set-PlanStage.ps1') `
             -PlanFile $planPath -Stage drafted -ConfirmPlanningContext | Out-Null
         $base = Commit $hostRoot
         & $script:gitExecutable clone --quiet --no-local $hostRoot $workerRoot
@@ -115,18 +116,20 @@ flowchart TD
         $set = Copy-Object $hostSet
         $set.Repositories[0].Root = $workerRoot
         $identity = Identity
+        { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
+            -RequestedScope version.txt -JournalFinalization:$false } | Should -Throw '*requires reviewed-source journal finalization*'
         $run = Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity -RequestedScope version.txt `
-            -JournalFinalization:$JournalFinalization
+            -JournalFinalization
         Commit $workerRoot | Out-Null
         # A qualified restart reconciles the same journal; changed image or scope is refused.
         (Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
-            -RequestedScope version.txt -JournalFinalization:$JournalFinalization -Resume).RunId | Should -Be 'run-1'
+            -RequestedScope version.txt -JournalFinalization -Resume).RunId | Should -Be 'run-1'
         $changedIdentity = Copy-Object $identity
         $changedIdentity.DockerImageId = 'sha256:' + ('4' * 64)
         { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $changedIdentity `
-            -RequestedScope version.txt -Resume } | Should -Throw '*identity*'
+            -RequestedScope version.txt -JournalFinalization -Resume } | Should -Throw '*identity*'
         { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
-            -RequestedScope other.txt -Resume } | Should -Throw '*identity reused*'
+            -RequestedScope other.txt -JournalFinalization -Resume } | Should -Throw '*identity reused*'
         $workerPlan = Join-Path $workerRoot "docs\implementation-plans\$folder\plan.md"
         Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
         Set-Content (Join-Path $workerRoot 'version.txt') 'v2'
@@ -149,23 +152,9 @@ flowchart TD
         { New-CiContainerReviewBinding $run -ActiveReviewResult $stale -Verify $check } | Should -Throw '*every exact source*'
         { New-CiContainerReviewBinding $run -ActiveReviewResult $review -Verify { $false } } | Should -Throw '*verification failed*'
         $binding = New-CiContainerReviewBinding $run -ActiveReviewResult $review -Verify $check
-        if (-not $JournalFinalization) {
-        $feedback = Join-Path $workerRoot 'docs\feedback'
-        New-Item -ItemType Directory $feedback | Out-Null
-        Set-Content (Join-Path $feedback 'recent-learning.md') @"
-# Recent learning
-
-Source plan: ``abc123 fixture``
-Source commit: ``$source``
-
-## Lessons
-
-None.
-"@
-        }
         Commit $workerRoot | Out-Null
         { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
-            -RequestedScope version.txt -JournalFinalization:$JournalFinalization -Resume } | Should -Throw '*lost live terminal authority*'
+            -RequestedScope version.txt -JournalFinalization -Resume } | Should -Throw '*lost live terminal authority*'
         $archiveRoot = Join-Path $workerRoot 'docs\implementation-plans\archived'
         New-Item -ItemType Directory $archiveRoot | Out-Null
         Move-Item -LiteralPath (Split-Path $workerPlan -Parent) -Destination $archiveRoot
@@ -182,32 +171,30 @@ None.
         Commit $workerRoot | Out-Null
         $result = Complete-CiContainerRun $run -Binding $binding -AttemptId attempt-1 -Verify $check
         $declaration = [pscustomobject]@{ RevisionSet = $hostSet; RunId = 'run-1'; WriterId = 'parent'
-            Identity = $identity; Scope = @('version.txt'); JournalFinalization = $JournalFinalization }
+            Identity = $identity; Scope = @('version.txt'); JournalFinalization = $true }
         $roots = @{ owner = $workerRoot }
         (Test-CiContainerResult $declaration -Result $result -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0).Accepted |
             Should -BeTrue
-        if ($JournalFinalization) {
-            # Simulate disabling a system-wide autocrlf=true on return. The index
-            # contains LF; CRLF in this host checkout was clean at admission.
-            Invoke-FixtureGit $hostRoot @('config', 'core.autocrlf', 'false') | Out-Null
-            Remove-Item -LiteralPath $hostLines
-            Invoke-FixtureGit $hostRoot @('-c','core.autocrlf=true','checkout-index','-f','-u','--','host-lines.txt') | Out-Null
-            [IO.File]::SetLastWriteTimeUtc($hostLines, [DateTime]::UtcNow.AddMinutes(-1))
-            $admitted = @{ owner = 'true' }
-            { Test-CiContainerResult $declaration $result attempt-1 $roots 0 } | Should -Throw '*became dirty*'
-            (Test-CiContainerResult $declaration $result attempt-1 $roots 0 -HostAutoCrlf $admitted).Accepted |
-                Should -BeTrue
-            [IO.File]::WriteAllText($hostLines, "real edit`r`ntwo`r`n")
-            { Test-CiContainerResult $declaration $result attempt-1 $roots 0 -HostAutoCrlf $admitted } |
-                Should -Throw '*became dirty*'
-            Remove-Item -LiteralPath $hostLines
-            Invoke-FixtureGit $hostRoot @('checkout-index','-f','-u','--','host-lines.txt') | Out-Null
-        }
+        # Simulate disabling a system-wide autocrlf=true on return. The index
+        # contains LF; CRLF in this host checkout was clean at admission.
+        Invoke-FixtureGit $hostRoot @('config', 'core.autocrlf', 'false') | Out-Null
+        Remove-Item -LiteralPath $hostLines
+        Invoke-FixtureGit $hostRoot @('-c','core.autocrlf=true','checkout-index','-f','-u','--','host-lines.txt') | Out-Null
+        [IO.File]::SetLastWriteTimeUtc($hostLines, [DateTime]::UtcNow.AddMinutes(-1))
+        $admitted = @{ owner = 'true' }
+        { Test-CiContainerResult $declaration $result attempt-1 $roots 0 } | Should -Throw '*became dirty*'
+        (Test-CiContainerResult $declaration $result attempt-1 $roots 0 -HostAutoCrlf $admitted).Accepted |
+            Should -BeTrue
+        [IO.File]::WriteAllText($hostLines, "real edit`r`ntwo`r`n")
+        { Test-CiContainerResult $declaration $result attempt-1 $roots 0 -HostAutoCrlf $admitted } |
+            Should -Throw '*became dirty*'
+        Remove-Item -LiteralPath $hostLines
+        Invoke-FixtureGit $hostRoot @('checkout-index','-f','-u','--','host-lines.txt') | Out-Null
         { Test-CiContainerResult $declaration -Result $null -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0 } |
             Should -Throw '*missing*'
         { Test-CiContainerResult $declaration -Result $result -AttemptId attempt-2 -ReturnedRoot $roots -ExitCode 0 } |
             Should -Throw '*stale*'
-        foreach ($field in @('Identity', 'Scope', 'Sources', 'Review', 'HostApprovalCommit')) {
+        foreach ($field in @('Identity', 'Scope', 'Sources', 'Review', 'HostApprovalCommit', 'JournalFinalization')) {
             $bad = Copy-Object $result
             switch ($field) {
                 Identity { $bad.Identity.CliSha256 = '5' * 64 }
@@ -215,6 +202,7 @@ None.
                 Sources { $bad.Sources[0].Commit = $base }
                 Review { $bad.Review.Verdict = 'incomplete' }
                 HostApprovalCommit { $bad.HostApprovalCommit = 'a' * 40 }
+                JournalFinalization { $bad.JournalFinalization = $false }
             }
             { Test-CiContainerResult $declaration -Result $bad -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0 } |
                 Should -Throw
@@ -241,13 +229,6 @@ None.
         $result.Results[0].Commit = Commit $workerRoot
         { Test-CiContainerResult $declaration -Result $result -AttemptId attempt-1 -ReturnedRoot $roots -ExitCode 0 } |
             Should -Throw '*lifecycle changed reviewed source*'
-        }
-    }
-    It 'test:CiContainer.SingleRunReview binds two phases to one live result and refuses stale or unsafe returns' {
-        Exercise-ContainerLifecycle $false
-    }
-    It 'test:FactoryFeedback.TerminalReplay binds journal-only container archival to live source and rejects stale returns' {
-        Exercise-ContainerLifecycle $true
     }
     It 'test:CiContainer.SingleRunReview preserves denied/interrupted/rebundle outcomes without reading a review' {
         $declaration = [pscustomobject]@{}

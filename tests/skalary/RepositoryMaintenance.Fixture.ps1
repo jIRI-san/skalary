@@ -11,7 +11,6 @@ $script:planTemplate = Join-Path $script:repoRoot `
     'plugins/create-implementation-plan/skills/cip/assets/plan-template.md'
 $script:consumerContextScript = Join-Path $script:pluginRoot `
     'skills/rcs/scripts/Get-DirectPlanArtifactConsumerContext.ps1'
-$script:installPluginScript = Join-Path $script:repoRoot 'scripts/skalary/Install-Plugin.ps1'
 
 function New-RecordFinding {
     param(

@@ -12,13 +12,11 @@ Describe 'Repository maintenance consumer install' {
         $consumer = New-RecordRoot
         git -C $consumer init --quiet
         if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the disposable foreign-consumer repository.' }
-        $installOutput = & (Get-Command pwsh).Source -NoProfile -File $script:installPluginScript `
-            -Name repository-maintenance -RepoRoot $consumer -Source $script:repoRoot
-        if ($LASTEXITCODE -ne 0) {
-            throw "Foreign-consumer install failed: $($installOutput -join "`n")"
-        }
-
-        $skillRoot = Join-Path $consumer '.github/skills/rcs'
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $plugins = Join-Path $TestDrive 'native'
+        Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $plugins -Name repository-maintenance
+        $skillRoot = Join-Path $plugins 'repository-maintenance/skills/rcs'
+        Test-Path -LiteralPath (Join-Path $consumer '.github') | Should -BeFalse
         foreach ($path in @(
                 'Write-RepositoryMaintenanceRecord.ps1',
                 'scripts/PlanState.psm1',

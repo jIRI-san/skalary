@@ -10,7 +10,6 @@ Describe 'Plan assets layout' {
         Import-Module $modulePath -Force -DisableNameChecking
 
         $templatePath = Join-Path $repoRoot 'plugins/create-implementation-plan/skills/cip/assets/plan-template.md'
-        $dogfoodTemplatePath = Join-Path $repoRoot '.github/skills/cip/assets/plan-template.md'
         $cepSkillPath = Join-Path $repoRoot 'plugins/create-implementation-plan/skills/cep/SKILL.md'
         $cipSkillPath = Join-Path $repoRoot 'plugins/create-implementation-plan/skills/cip/SKILL.md'
         $newPlanScript = Join-Path $repoRoot 'scripts/skalary/New-Plan.ps1'
@@ -157,10 +156,6 @@ Describe 'Plan assets layout' {
             $template | Should -Not -Match '(?m)^## Risks\s*$'
             $template | Should -Not -Match '(?m)^\|\s*REQ-\d+\s*\|'
             $template | Should -Not -Match '(?m)^\|\s*RISK-\d+\s*\|'
-        }
-
-        It 'test:plan-assets-template-shape ships the same template to the dogfood install' {
-            (Get-Content -LiteralPath $dogfoodTemplatePath -Raw) | Should -Be (Get-Content -LiteralPath $templatePath -Raw)
         }
 
         It 'keeps epic and implementation plans explicit enough for lower-tier execution' {
@@ -498,9 +493,6 @@ Describe 'Plan assets layout' {
             $skill | Should -Match 'Test-PlanCriteriaBaseline'
             $skill | Should -Match 'Invoke-DirectEvidence'
             $skill | Should -Not -Match 'receipt authority|Build-EvidenceReceipt'
-
-            $dogfood = Get-Content -LiteralPath (Join-Path $repoRoot '.github/skills/ci/SKILL.md') -Raw
-            $dogfood | Should -Be $skill
         }
     }
 

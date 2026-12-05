@@ -30,13 +30,7 @@ Describe 'factory-loop plugin' {
             [void](New-Item -ItemType Directory -Path (Split-Path -Parent $planDestination) -Force)
             Copy-Item -LiteralPath $planSource -Destination $planDestination -Recurse
 
-            $ciScripts = Join-Path $demo '.github/skills/ci/scripts'
-            [void](New-Item -ItemType Directory -Path $ciScripts -Force)
-            foreach ($name in @('DirectWorkflow.psm1', 'PlanState.psm1', 'SecretGuard.psm1')) {
-                Copy-Item -LiteralPath (Join-Path $script:repoRoot "scripts/skalary/$name") `
-                    -Destination $ciScripts
-            }
-            git -C $demo add -- docs .github
+            git -C $demo add -- docs
             git -C $demo -c user.name='Factory Loop Demo' -c user.email='factory-loop-demo@localhost' `
                 commit --quiet -m 'Add confirmed plan baseline fixture'
             if ($LASTEXITCODE -ne 0) { throw 'Unable to commit the plan baseline fixture.' }
@@ -615,18 +609,11 @@ Describe 'factory-loop plugin' {
         }
     }
 
-    It 'test:FactoryLoop.Install installs repository and global payloads whose setup assets resolve plugin-relatively' {
+    It 'test:FactoryLoop.Install executes native setup and adapter assets against a separate repository' {
         $manifest = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'plugin.json') -Raw |
             ConvertFrom-Json -Depth 20
-        $registryEntry = Get-Content -LiteralPath (Join-Path $script:repoRoot 'registry.json') -Raw |
-            ConvertFrom-Json -Depth 100 | ForEach-Object {
-                @($_.plugins | Where-Object name -CEQ 'factory-loop')
-            }
-        $registryEntry | Should -HaveCount 1
-        @($registryEntry[0].scaffolds | ForEach-Object { [string]$_.path }) |
-            Should -Contain '.factory-loop/**'
-        @($registryEntry[0].scaffolds | ForEach-Object { [string]$_.path }) |
-            Should -Contain 'docs/factory-loop/evidence/**'
+        @($manifest.scaffolds.path) | Should -Contain '.factory-loop/**'
+        @($manifest.scaffolds.path) | Should -Contain 'docs/factory-loop/evidence/**'
         $marketplace = Get-Content -LiteralPath (
             Join-Path $script:repoRoot '.github/plugin/marketplace.json'
         ) -Raw | ConvertFrom-Json -Depth 100
@@ -635,22 +622,13 @@ Describe 'factory-loop plugin' {
         $marketplaceEntry[0].source | Should -BeExactly 'plugins/factory-loop'
         $marketplaceEntry[0].strict | Should -BeFalse
 
-        $consumer = Join-Path $TestDrive 'selected-consumer'
-        $globalPlugin = Join-Path $TestDrive 'global-plugin'
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $native = Join-Path $TestDrive 'native'
+        Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $native -Name factory-loop
+        $installed = Join-Path $native 'factory-loop/skills/factory-loop/scripts'
         $consumerRoot = Join-Path $TestDrive 'foreign-repository'
-        [void](New-Item -ItemType Directory -Path $consumer, $globalPlugin, $consumerRoot -Force)
-
-        foreach ($file in @($manifest.files)) {
-            $source = Join-Path $script:pluginRoot ([string]$file.src)
-            $installedPath = Join-Path (Join-Path $consumer '.github') ([string]$file.dest)
-            $globalPath = Join-Path $globalPlugin ([string]$file.dest)
-            foreach ($destination in @($installedPath, $globalPath)) {
-                [void](New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force)
-                Copy-Item -LiteralPath $source -Destination $destination
-            }
-        }
-
-        $installedScript = Join-Path $consumer '.github/skills/factory-loop/scripts/Setup-FactoryLoop.ps1'
+        [void](New-Item -ItemType Directory -Path $consumerRoot)
+        $installedScript = Join-Path $installed 'Setup-FactoryLoop.ps1'
         $preview = & $installedScript -Action preview -RepoRoot $consumerRoot | ConvertFrom-Json -Depth 20
         @($preview.files | Where-Object action -EQ 'create') | Should -HaveCount 3
         $applied = & $installedScript -Action apply -RepoRoot $consumerRoot `
@@ -660,40 +638,23 @@ Describe 'factory-loop plugin' {
             Should -BeTrue
         Test-Path -LiteralPath (Join-Path $consumerRoot '.github/skills/ci/scripts/DirectWorkflow.psm1') |
             Should -BeFalse
-        $installedAdapter = Join-Path $consumer '.github/skills/factory-loop/scripts/Invoke-FactoryLoopAdapter.ps1'
+        $installedAdapter = Join-Path $installed 'Invoke-FactoryLoopAdapter.ps1'
         $consumerState = & $installedAdapter -Domain work-item -Action create `
             -OperationId 'installed-consumer:item:1' -RepoRoot $consumerRoot `
             -PayloadJson '{"title":"Installed local demo"}' | ConvertFrom-Json -AsHashtable -Depth 20
         $consumerState.providerId | Should -Match '^loopback:work-item:WI-'
 
-        $globalScript = Join-Path $globalPlugin 'skills/factory-loop/scripts/Setup-FactoryLoop.ps1'
-        $globalModule = Join-Path $globalPlugin 'skills/factory-loop/scripts/FactoryLoop.psm1'
-        $moduleBefore = (Get-FileHash -LiteralPath $globalModule -Algorithm SHA256).Hash
-        $globalPreview = & $globalScript -Action preview -RepoRoot $consumerRoot |
-            ConvertFrom-Json -Depth 20
-        $globalPreview.digest | Should -Be $applied.digest
-        $globalAdapter = Join-Path $globalPlugin 'skills/factory-loop/scripts/Invoke-FactoryLoopAdapter.ps1'
-        $globalState = & $globalAdapter -Domain work-item -Action create `
-            -OperationId 'global-installed:item:1' -RepoRoot $consumerRoot `
-            -PayloadJson '{"title":"Global plugin project action"}' | ConvertFrom-Json -AsHashtable -Depth 20
-        $globalState.providerId | Should -Match '^loopback:work-item:WI-'
-        (Get-FileHash -LiteralPath $globalModule -Algorithm SHA256).Hash | Should -Be $moduleBefore
         Test-Path -LiteralPath (Join-Path $consumerRoot '.github/skills/factory-loop/scripts/FactoryLoop.psm1') |
             Should -BeFalse
     }
 
     It 'test:FactoryLoop.GlobalLayout keeps explicit consumer selection and never mutates the global payload' {
-        $manifest = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'plugin.json') -Raw |
-            ConvertFrom-Json -Depth 20
-        $globalPlugin = Join-Path $TestDrive 'global-layout/copilot/factory-loop'
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $native = Join-Path $TestDrive 'global-layout/copilot'
+        Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $native -Name factory-loop
+        $globalPlugin = Join-Path $native 'factory-loop'
         $consumerRoot = Join-Path $TestDrive 'another-consumer'
-        [void](New-Item -ItemType Directory -Path $globalPlugin, $consumerRoot -Force)
-        foreach ($file in @($manifest.files)) {
-            $source = Join-Path $script:pluginRoot ([string]$file.src)
-            $destination = Join-Path $globalPlugin ([string]$file.dest)
-            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force)
-            Copy-Item -LiteralPath $source -Destination $destination
-        }
+        [void](New-Item -ItemType Directory -Path $consumerRoot)
         $payload = Join-Path $globalPlugin 'skills/factory-loop/templates/factory-loop.json'
         $before = (Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash
         $setup = Join-Path $globalPlugin 'skills/factory-loop/scripts/Setup-FactoryLoop.ps1'

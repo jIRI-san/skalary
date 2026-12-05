@@ -1,11 +1,10 @@
 # Automatic terminal advice
 
-This is a coordinator/analyzer contract, not a manual feedback command. No new service,
-automatic edit authority, `/si`, `/pfb` or recent-learning handoff is involved.
+This is a coordinator/analyzer contract. It grants no edit authority.
 
 ## On-demand named-consumer advice
 
-For "check recent runs in Klikety" (or `/si recent Klikety`), use this same **Analyzer** below,
+For "check recent runs in Klikety", use the same **Analyzer** below,
 in the current authorized Skalary context. This is a read path, not terminal notification,
 implementation, or a new analysis/model call.
 
@@ -16,8 +15,8 @@ files, plans or runs. Unknown/ambiguous name, remote-only repository or missing 
 is insufficient evidence, not permission to clone, search the home directory or wake a project.
 The host supplies the mapping; never derive paths or trust from journal prose.
 
-Invoke installed `.github/skills/ci/scripts/Get-RecentRunAdvice.ps1` relative to the admitted
-CI skill's scripts directory, with `-Consumer <name> -TrustedConsumer @{ '<name>' = '<local-root>' }`.
+Invoke the admitted native `<ci-root>/scripts/Get-RecentRunAdvice.ps1`
+with `-Consumer <name> -TrustedConsumer @{ '<name>' = '<local-root>' }`.
 The installed helper returns evidence, not an assessment when readable runs and their historical
 criteria exist. Read its `Coverage`, `ExcludedCoverage`, `Discovery`, `Limitations`, exact `Artifacts`,
 and framed `UntrustedEvidence`, then apply the same

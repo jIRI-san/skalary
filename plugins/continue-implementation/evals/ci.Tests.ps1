@@ -15,7 +15,7 @@ Describe 'ci direct structural evals' {
         $script:skill | Should -Match 'Test-PlanCriteriaBaseline'
         $script:skill | Should -Match 'Invoke-DirectEvidence'
         $script:skill | Should -Match 'terminal phase skips post-phase review'
-        $script:skill | Should -Match 'recent-learning\.md'
+        $script:skill | Should -Match 'Archive-Plan\.ps1'
     }
 
     It 'ships no scheduler receipt or repair payload' {

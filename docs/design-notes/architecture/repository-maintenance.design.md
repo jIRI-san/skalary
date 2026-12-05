@@ -30,8 +30,8 @@ and code retain their existing authority and provenance.
 
 - Establish ownership before content searches or subsystem discovery. Installed Skalary payloads,
   distribution metadata, and lifecycle tooling are excluded from customer-code review even when
-  tracked or locally modified. Resolve exact destinations from local manifests/catalogs matched to
-  installed receipts, or host plugin origins; receipts alone are not per-file ownership. Unknown
+  tracked or locally modified. Identify installed payloads by the host's native plugin origin;
+  only the publisher maps generated dogfood destinations from its local manifests. Unknown
   ownership is an explicit unscanned coverage gap, not a reason to fetch remote sources or guess.
 - Constrain every search, trace, delegated scope, finding, and corrective recommendation to an
   explicit repository-owned path set. Customer `.github` customizations and project-specific scaffold

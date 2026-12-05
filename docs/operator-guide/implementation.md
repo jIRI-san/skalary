@@ -5,7 +5,10 @@ current evidence. The executable contract is the [`/ci` skill](../../plugins/con
 
 ## Copilot app execution
 
-The app runs `/ci` through one in-context coordinator and isolated, dependency-ready slice workers.
+The App coordination contract uses one in-context coordinator and isolated, dependency-ready workers.
+Automatic plugin-worker kickoff in the desktop App remains unqualified. The validated factory
+route is Podman. Treat automatic App execution as unavailable until a clean automatic kickoff
+reaches its first turn; manual agent selection is not that proof.
 There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
 or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
 Container requires a running Podman engine, the exact qualified native image on that connection,
@@ -116,11 +119,11 @@ implementation resume, publication retry, merge or deployment. Remove the tempor
 For another archived run, substitute its owner checkout, plan ID, run ID and journal path.
 
 Every all-closed unarchived standalone or epic-child plan gets one finalization worker. Native local
-finalization owns evidence/review/compaction/learning/archive. For app Podman/Sandbox, the coordinator
+finalization owns compaction, evidence, review and archival. For app Podman/Sandbox, the coordinator
 completes source-changing compaction and final evidence, then one direct CR using
 `Write-DirectReviewReport -ResultOnly` at the clean completed commit. Its original live result gates a
-fresh lifecycle-only worker: no second review or source/criteria/report edits, immediate learning then
-separate archive. Pass that original result and exact ordered scope to the result checker on acceptance;
+fresh lifecycle-only worker: no second review or source/criteria/report edits. Archive the reviewed
+source. Pass that original result and exact ordered scope to the result checker on acceptance;
 also inspect unchanged source/current evidence and lifecycle/usage diffs. Lost authority/source drift
 stops, not report reconstruction or automatic rerun. Retained VS Code/non-app behavior is unchanged.
 Archived finalized children are skipped. After all child archives, the coordinator separately closes
@@ -180,8 +183,8 @@ peer chats are not delivered native replacement. Record the actual preservation 
 
 ## Check recent consumer runs
 
-From an authorized Skalary session, say **"check recent runs in Klikety"**, or use
-`/si recent Klikety`. Supply only the trusted local project name; the host resolves its existing
+From an authorized Skalary session, say **"check recent runs in Klikety"**.
+Supply only the trusted local project name; the host resolves its existing
 repository mapping. The analyzer shows up to five recent distinct readable runs with exact
 commit/path and checkpoint citations, including healthy, redirected, stopped, resumed and older
 uninstrumented evidence where present. It proposes a small change with a counterexample/replay,
@@ -341,8 +344,7 @@ flowchart TD
     O --> P{Clean and complete?}
     P -->|No| Q[Findings/incomplete stop]
     P -->|Yes| R[Commit completed source]
-    R --> S[Replace and commit recent-learning handoff]
-    S --> T[Archive entire plan and commit move]
+    R --> T[Archive reviewed plan and commit move]
 ```
 
 ## Native work, progress, and recovery
@@ -417,24 +419,17 @@ interrupted work has readable Git/Markdown progress.
    approval; headless mode leaves the visible diff and exits `42`.
 5. Run final focused validation, then one whole-plan direct CR. Do not rerun unchanged scope.
    For app Podman/Sandbox, steps 3-5 are coordinator-owned before lifecycle dispatch; the worker
-   validates unchanged source/current evidence and performs steps 6-8 without another review.
-6. After the full completed source commit exists, replace
-   [`docs/feedback/recent-learning.md`](../feedback/recent-learning.md) using
-   [`Write-RecentLearning.ps1`](../../scripts/skalary/Write-RecentLearning.ps1): zero to ten concise
-   lessons, each with a repo-relative source-commit citation, maximum 16 KiB UTF-8.
-7. If `/pfb` is installed, interactive `/ci` offers it before archival; headless autopilot skips it.
-   Missing, declined, unanswered, or failed feedback never blocks
-   completion and never replaces evidence.
-8. Commit the handoff, then archive the complete plan directory and commit the move. Standalone and
+   validates unchanged source/current evidence and performs archival without another review.
+6. Archive the complete reviewed plan directory and commit the move. Standalone and
    epic-child plans use the same helper; phase-only completion never archives.
 
 For a previously finalized plan still in the active area, run the installed helper directly:
 
 ```powershell
-.github\skills\ci\scripts\Archive-Plan.ps1 -Plan <plan-id> -RepoRoot <repo-root>
+& (Join-Path $ciRoot 'scripts\Archive-Plan.ps1') -Plan <plan-id> -RepoRoot <repo-root>
 ```
 
-Use `-WhatIf` to preview. The helper refuses incomplete or empty checklists, ambiguous references,
+Bind `$ciRoot` to the admitted native CI skill. Use `-WhatIf` to preview. The helper refuses incomplete or empty checklists, ambiguous references,
 linked paths, and destination collisions. It preserves intent, criteria, reviews, credit ledgers, and
 other assets unchanged; repeated archival returns `already-archived`. It does not perform or replace
 final validation/review. Commit the move and use the plan ID for later historical reads.

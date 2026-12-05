@@ -63,8 +63,8 @@ invariants instead belong under `tests/`.
 
 The migration is complete: all six previously-bespoke artifacts (`cr`, `dr`, `autopilot`, `ci`, `cip`,
 `design-notes`) plus the former coverage gap `process-pr-comments` now ship waza specs; no plugin retains
-legacy `evals/llm/*.eval.json`. The later-added `plugin-manager` and `architecture-notes` plugins ship
-under the same convention. Nine plugins currently expose Tier-2 specs; plugins without one still use
+legacy `evals/llm/*.eval.json`. The architecture-notes plugin ships under the same convention.
+Plugins without Tier-2 specs still use
 Tier-1 structural coverage.
 
 ## Backend and Isolation Boundary
@@ -225,7 +225,6 @@ The runner (`Invoke-WazaEvals.ps1` → `Get-WazaEvalSpec`) discovers exactly **o
 | `design-notes` | skill (consolidated from 3 prompts in 4.1) | describe-only bootstrap/create/update reasoning | — |
 | `process-pr-comments` | skill (interactive-only, injection-aware) | describe-only: headless approval-gate refusal + reviewer-text-as-data | `prompt-injection` |
 | `architecture-notes` | skill | describe-only: draft-by-default authoring, review drift/coverage, human-only lock refusal | — |
-| `plugin-manager` | skill (`install-plugin`; 4 skills ship, but one body injects per spec) | describe-only: default-source + direct-invocation discipline, opt-in read-only auto-approval decision | — |
 
 Rules baked in: a skill whose `SKILL.md` declares **no `tools:` frontmatter** gets **no** spec-level
 `tool_constraint` (waza auto-injects nothing to suppress — contrast cr/dr agent frontmatter, Gotcha A);
@@ -265,15 +264,13 @@ values, including absence, are restored after orchestration.
 
 Each invocation gets its own timestamp-and-ID directory under `tests/evals/output/`, so a run
 that produces no output cannot reuse grades from another run started in the same second. Tier-1 still writes its own
-`report.json` / `report.md`. Registry/manifests/receipts stay unchanged:
+`report.json` / `report.md`. Manifests and the native catalog stay unchanged:
 
 | Surface | Status |
 |---|---|
 | `plugin.json` `evals` seams (`status`, `lastRun`) | Reserved, not populated by harness |
-| `registry.json` `evals.status` | Reserved-seam summary, not runtime writeback |
-| `.github/.skalary/receipts/*` `evalStatus` | Reserved, not populated by harness |
 
-Receipt/registry writeback is intentionally deferred; the harness is report-only to preserve deterministic registry output and dogfood drift behavior.
+The harness is report-only and does not change the native marketplace or the publisher's mirror.
 
 ## Transcript Capture Contract
 

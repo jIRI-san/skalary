@@ -138,14 +138,14 @@ Describe 'Decision-ready questions and active policy language' {
 
     It 'test:DecisionDetails.ScopeAndHosts preserves shipped host parity and delegated work boundaries' {
         $surfaces = @(
-            @{ Source = '.github/copilot-instructions.md' }
-            @{ Source = 'plugins/continue-implementation/skills/ci/SKILL.md'; Installed = '.github/skills/ci/SKILL.md' }
-            @{ Source = 'plugins/code-review/skills/cr/SKILL.md'; Installed = '.github/skills/cr/SKILL.md' }
-            @{ Source = 'plugins/design-review/skills/dr/SKILL.md'; Installed = '.github/skills/dr/SKILL.md' }
-            @{ Source = 'plugins/autopilot/agents/autopilot.agent.md'; Installed = '.github/agents/autopilot.agent.md' }
+            '.github/copilot-instructions.md'
+            'plugins/continue-implementation/skills/ci/SKILL.md'
+            'plugins/code-review/skills/cr/SKILL.md'
+            'plugins/design-review/skills/dr/SKILL.md'
+            'plugins/autopilot/agents/autopilot.agent.md'
         )
         foreach ($surface in $surfaces) {
-            $text = (Read-RepoText $surface.Source) -replace '\s+', ' '
+            $text = (Read-RepoText $surface) -replace '\s+', ' '
             foreach ($pattern in @(
                     'including a consequential yes/no',
                     'plan or task goal',
@@ -172,16 +172,8 @@ Describe 'Decision-ready questions and active policy language' {
                     'vscode_askQuestions', 'ask_user', 'Copilot CLI',
                     'Without a picker', 'number or exact label', 'one focused question'
                 )) {
-                $text | Should -Match $pattern -Because "$($surface.Source) must retain the choice and authority boundary"
+                $text | Should -Match $pattern -Because "$surface must retain the choice and authority boundary"
             }
-            if ($surface.ContainsKey('Installed')) {
-                Read-RepoText $surface.Installed | Should -BeExactly (Read-RepoText $surface.Source)
-            }
-        }
-        $protocol = Read-RepoText 'plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md'
-        foreach ($path in @('.github/skills/cip/assets/decision-protocol.md',
-                '.github/skills/cep/assets/decision-protocol.md')) {
-            Read-RepoText $path | Should -BeExactly $protocol
         }
     }
 
@@ -212,13 +204,11 @@ Describe 'Decision-ready questions and active policy language' {
         $example | Should -Match 'original deployment handler and its existing permission checks'
     }
 
-    It 'shares the planning protocol through both installed skill destinations' {
+    It 'shares the native CIP decision protocol with its sibling CEP skill' {
         $manifest = Read-RepoText 'plugins/create-implementation-plan/plugin.json' | ConvertFrom-Json
-        $protocolMappings = @($manifest.files | Where-Object {
-                $_.src -eq 'skills/cip/assets/decision-protocol.md'
-            })
-        $protocolMappings.dest | Should -Contain 'skills/cip/assets/decision-protocol.md'
-        $protocolMappings.dest | Should -Contain 'skills/cep/assets/decision-protocol.md'
+        @($manifest.files.src) | Should -Contain 'skills/cip/assets/decision-protocol.md'
+        Read-RepoText 'plugins/create-implementation-plan/skills/cep/SKILL.md' |
+            Should -Match '\.\./cip/assets/decision-protocol\.md'
     }
 
     It 'preserves secret destructive and path-confinement invariants' {

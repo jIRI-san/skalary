@@ -107,11 +107,7 @@ Describe 'skill size cap' {
         $manifest = Get-Content -LiteralPath (Join-Path $script:repoRoot 'plugins/architecture-notes/plugin.json') -Raw | ConvertFrom-Json
         @($manifest.files.src) | Should -Contain 'skills/architecture-notes/assets/tier-operations-guide.md'
 
-        # plugin.json alone does not ship anything: consumer installs resolve against the
-        # registry, so an asset absent there is an asset the skill reads as nothing.
-        $registry = Get-Content -LiteralPath (Join-Path $script:repoRoot 'registry.json') -Raw | ConvertFrom-Json
-        $entry = @($registry.plugins) | Where-Object { $_.name -eq 'architecture-notes' }
-        $entry | Should -Not -BeNullOrEmpty
-        @($entry.files.dest) | Should -Contain 'skills/architecture-notes/assets/tier-operations-guide.md'
+        Join-Path $script:repoRoot 'plugins/architecture-notes/skills/architecture-notes/assets/tier-operations-guide.md' |
+            Should -Exist
     }
 }

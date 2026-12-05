@@ -2,7 +2,7 @@
 description: Direct plan creation and execution using Git criteria, Markdown progress, and current evidence.
 globs:
   - docs/implementation-plans/**
-  - scripts/skalary/{PlanState,Test-Plan,DirectWorkflow,CiIssue,Get-PlanIndex,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,Write-RecentLearning,Archive-Plan,New-Plan,New-Epic}.ps*1
+  - scripts/skalary/{PlanState,Test-Plan,DirectWorkflow,CiIssue,Get-PlanIndex,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,Archive-Plan,New-Plan,New-Epic}.ps*1
   - plugins/{create-implementation-plan,continue-implementation}/**
 ---
 
@@ -225,16 +225,12 @@ active index, reads batches of at most five, preserves unique decisions/contract
 exceptions/examples, and shows the diff. Cross-note merge/delete requires approval; headless mode
 leaves the diff and exits `42`.
 
-After the completed source commit, CI/autopilot run `Write-RecentLearning.ps1`, which checks completion,
-source identity, citations, secrets, and 10-item/16-KiB limits before replacing the strict Markdown
-handoff (`None.` for zero lessons).
-
 App Podman/Sandbox finalization differs from native/non-app ownership: coordinator compaction precedes
 the sole result-only source review, then one lifecycle-only worker validates unchanged source and
-commits immediate learning followed by separate archive. Original live review authority/source/scope
+commits a separate archive without a learning commit. Original live review authority/source/scope
 are checked before accepting those commits; no saved report or automatic rerun repairs lost authority.
 Explicitly confirmed bounded delivery may record outstanding live checks as deferred instead of
 passed; preserve their protocols and do not reinterpret archival as full rollout acceptance.
 
-Root-canonical workflow scripts bundle into their consumers. Run script sync, registry/marketplace
+Root-canonical workflow scripts bundle into their consumers. Run script sync, native marketplace
 generation, and dogfood sync as owned by [plugin-registry.design.md](plugin-registry.design.md).

@@ -6,9 +6,9 @@ $ErrorActionPreference = 'Stop'
 Describe 'isolated direct-workflow consumer installs' {
     BeforeAll {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
-        $script:fixtureRoot = Join-Path $script:repoRoot (
-            'tests\.direct-install-' + [guid]::NewGuid().ToString('N')
-        )
+        $script:fixtureRoot = Join-Path $TestDrive 'native-plugins'
+        $script:owner = @{ cr = 'code-review'; dr = 'design-review'; ci = 'continue-implementation'
+            autopilot = 'autopilot'; cip = 'create-implementation-plan'; cep = 'create-implementation-plan' }
         $script:directPlugins = @(
             'code-review', 'design-review', 'create-implementation-plan',
             'continue-implementation', 'autopilot'
@@ -28,30 +28,13 @@ Describe 'isolated direct-workflow consumer installs' {
             'Repair-Plans', 'Sync-ReviewConcerns', 'review-concerns.json',
             'concern-ledger-map', 'harvest-receipts', 'learning-overflow'
         )
-        New-Item -ItemType Directory -Path $script:fixtureRoot -Force | Out-Null
-        foreach ($pluginName in $script:directPlugins) {
-            $pluginRoot = Join-Path $script:repoRoot "plugins/$pluginName"
-            $manifest = Get-Content -LiteralPath (Join-Path $pluginRoot 'plugin.json') -Raw |
-                ConvertFrom-Json -Depth 50
-            foreach ($mapping in @($manifest.files)) {
-                $source = Join-Path $pluginRoot (([string]$mapping.src -replace '/', '\'))
-                $destination = Join-Path $script:fixtureRoot (
-                    '.github\' + ([string]$mapping.dest -replace '/', '\')
-                )
-                New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force |
-                    Out-Null
-                Copy-Item -LiteralPath $source -Destination $destination -Force
-            }
-        }
-    }
-
-    AfterAll {
-        Remove-Item -LiteralPath $script:fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $script:fixtureRoot -Name $script:directPlugins
     }
 
     It 'test:SimpleWorkflow.ConsumerInstall installs the direct module closure for every runtime consumer' {
         foreach ($skill in @('cr', 'dr', 'ci', 'autopilot')) {
-            $scripts = Join-Path $script:fixtureRoot ".github\skills\$skill\scripts"
+            $scripts = Join-Path $script:fixtureRoot "$($script:owner[$skill])\skills\$skill\scripts"
             foreach ($name in @('DirectWorkflow.psm1', 'PlanState.psm1', 'SecretGuard.psm1')) {
                 Join-Path $scripts $name | Should -Exist
             }
@@ -61,7 +44,7 @@ Describe 'isolated direct-workflow consumer installs' {
         }
         foreach ($skill in @('cr', 'dr', 'cep', 'cip')) {
             Join-Path $script:fixtureRoot (
-                ".github\skills\$skill\scripts\Get-DirectPlanArtifactConsumerContext.ps1"
+                "$($script:owner[$skill])\skills\$skill\scripts\Get-DirectPlanArtifactConsumerContext.ps1"
             ) | Should -Exist
         }
     }
@@ -71,14 +54,14 @@ Describe 'isolated direct-workflow consumer installs' {
             'plugins\create-implementation-plan\skills\cip\assets\pre-confirmation-review.md'
         )
         $installed = Join-Path $script:fixtureRoot (
-            '.github\skills\cip\assets\pre-confirmation-review.md'
+            'create-implementation-plan\skills\cip\assets\pre-confirmation-review.md'
         )
         $installed | Should -Exist
         [System.IO.File]::ReadAllBytes($installed) |
             Should -Be ([System.IO.File]::ReadAllBytes($source))
 
         $drSkill = Get-Content -LiteralPath (
-            Join-Path $script:fixtureRoot '.github\skills\dr\SKILL.md'
+            Join-Path $script:fixtureRoot 'design-review\skills\dr\SKILL.md'
         ) -Raw
         $drSkill | Should -Match 'pre-confirmation reviewer role'
         $drSkill | Should -Match 'report rule below does not apply to this caller role'
@@ -87,7 +70,7 @@ Describe 'isolated direct-workflow consumer installs' {
     It 'loads installed direct modules without source-tree fallback' {
         foreach ($skill in @('cr', 'dr', 'ci', 'autopilot')) {
             $module = Join-Path $script:fixtureRoot (
-                ".github\skills\$skill\scripts\DirectWorkflow.psm1"
+                "$($script:owner[$skill])\skills\$skill\scripts\DirectWorkflow.psm1"
             )
             Import-Module $module -Force -DisableNameChecking
             Get-Command Test-PlanCriteriaBaseline -ErrorAction Stop | Should -Not -BeNullOrEmpty
@@ -98,10 +81,10 @@ Describe 'isolated direct-workflow consumer installs' {
 
     It 'installs no retired review workflow files' {
         foreach ($name in $script:forbiddenNames) {
-            @(Get-ChildItem -LiteralPath (Join-Path $script:fixtureRoot '.github') -Recurse -File |
+            @(Get-ChildItem -LiteralPath $script:fixtureRoot -Recurse -File |
                     Where-Object Name -eq $name).Count | Should -Be 0
         }
-        @(Get-ChildItem -LiteralPath (Join-Path $script:fixtureRoot '.github\agents') -File |
+        @(Get-ChildItem -LiteralPath $script:fixtureRoot -Recurse -File -Filter '*.agent.md' |
                 Where-Object Name -Match '^(?:cr|dr)-').Count | Should -Be 0
     }
 
@@ -115,7 +98,7 @@ Describe 'isolated direct-workflow consumer installs' {
                 }
             )
             installed = @(
-                Get-ChildItem -LiteralPath (Join-Path $script:fixtureRoot '.github') -Recurse -File
+                Get-ChildItem -LiteralPath $script:fixtureRoot -Recurse -File
             )
         }
 
@@ -149,21 +132,17 @@ Describe 'isolated direct-workflow consumer installs' {
 
     It 'keeps retained host surfaces and externally consumed formats' {
         foreach ($relative in @(
-                'agents/cr.agent.md', 'agents/dr.agent.md', 'agents/autopilot.agent.md',
-                'prompts/cr.prompt.md', 'prompts/dr.prompt.md',
-                'skills/cr/SKILL.md', 'skills/dr/SKILL.md', 'skills/cep/SKILL.md',
-                'skills/cip/SKILL.md', 'skills/ci/SKILL.md', 'skills/autopilot/SKILL.md',
-                'skills/autopilot/.autopilot.json.example',
-                'skills/autopilot/.autopilot.host.json.example',
-                'skills/autopilot/schemas/autopilot.schema.json',
-                'skills/autopilot/schemas/autopilot.host.schema.json',
-                'skills/autopilot/devcontainer/devcontainer.json'
+                'code-review/agents/cr.agent.md', 'design-review/agents/dr.agent.md', 'autopilot/agents/autopilot.agent.md',
+                'code-review/prompts/cr.prompt.md', 'design-review/prompts/dr.prompt.md',
+                'autopilot/.autopilot.json.example', 'autopilot/.autopilot.host.json.example',
+                'autopilot/schemas/autopilot.schema.json', 'autopilot/schemas/autopilot.host.schema.json',
+                'autopilot/devcontainer/devcontainer.json'
             )) {
-            Join-Path $script:fixtureRoot ".github\$relative" | Should -Exist
+            Join-Path $script:fixtureRoot $relative | Should -Exist
         }
         foreach ($relative in @(
-                '.autopilot.json', 'registry.json', '.github/plugin/marketplace.json',
-                'schemas/plugin/plugin.schema.json', 'schemas/registry/registry.schema.json'
+                '.autopilot.json', '.github/plugin/marketplace.json',
+                'schemas/plugin/plugin.schema.json', 'schemas/marketplace/marketplace.schema.json'
             )) {
             Join-Path $script:repoRoot $relative | Should -Exist
         }

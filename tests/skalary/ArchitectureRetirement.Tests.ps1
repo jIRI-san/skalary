@@ -65,6 +65,7 @@ Describe 'retired architecture-test surface' {
             'plugins',
             '.github/skills',
             '.github/agents',
+            '.github/plugin',
             'scripts',
             'schemas',
             'tools',

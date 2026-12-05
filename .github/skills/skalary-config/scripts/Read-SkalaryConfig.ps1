@@ -72,8 +72,8 @@ $categories = @{
         Precedence = 'VS Code workspace settings are authoritative.'
         Sensitivity = 'Read-only focused scripts only.'
         Bootstrap = 'No automatic bootstrap.'
-        Owner = 'Set-ScriptApproval.ps1'
-        Validator = 'tests/skalary/SetScriptApproval.Tests.ps1'
+        Owner = 'VS Code workspace settings'
+        Validator = 'Read-SkalaryConfig.ps1 -Action show -Category terminal-approvals'
         Installed = $true
     }
     evals = @{
@@ -101,12 +101,12 @@ $categories = @{
     'plugin-distribution' = @{
         Canonical = @('plugins')
         Default = 'Plugin manifests.'
-        Generated = @('registry.json', '.github/plugin/marketplace.json', '.github')
+        Generated = @('.github/plugin/marketplace.json', '.github/skills', '.github/agents', '.github/prompts')
         Precedence = 'Plugin source is authoritative; catalogs and dogfood are generated.'
         Sensitivity = 'Advanced maintainer policy.'
         Bootstrap = 'None.'
         Owner = 'distribution generators'
-        Validator = 'Test-Registry.ps1'
+        Validator = 'Build-Marketplace.ps1 -WhatIf'
         Installed = $false
     }
     'repository-toolchain' = @{
@@ -209,7 +209,7 @@ function Get-TerminalApprovalState {
             if ($property -and $property.Value.ValueKind -eq [System.Text.Json.JsonValueKind]::Object) {
                 foreach ($approval in $property.Value.EnumerateObject()) {
                     if ($approval.Value.ValueKind -eq [System.Text.Json.JsonValueKind]::True -and
-                        $approval.Name -match '^\.github/skills/[a-z0-9-]+/scripts/(?:Get|Find|Test|Validate)-[^/]+\.ps1$') {
+                        $approval.Name -match '^(?:\.github|plugins/[a-z0-9-]+)/skills/[a-z0-9-]+/scripts/(?:Get|Find|Test|Validate)-[a-z0-9._-]+\.ps1$') {
                         $approvals.Add($approval.Name)
                     }
                 }
@@ -301,7 +301,7 @@ if ($Action -eq 'show' -and $Category -eq 'models-reviews' -and $sourceLayout -a
 }
 if ($Action -eq 'show' -and $Category -eq 'terminal-approvals') {
     $result.EffectiveValues = Get-TerminalApprovalState
-    $result.OwnerCommand = 'scripts/skalary/Set-ScriptApproval.ps1 -Name <installed-plugin> -RepoRoot .'
+    $result.OwnerCommand = 'Edit chat.tools.terminal.autoApprove in .vscode/settings.json (VS Code workspace settings).'
 }
 if ($Action -eq 'show' -and $Category -eq 'evals') {
     $result.EffectiveValues = Get-EvalState
@@ -325,7 +325,7 @@ if ($Action -eq 'show' -and $Category -in @('plugin-distribution', 'repository-t
             })
     }
     $result.OwnerCommand = if ($Category -eq 'plugin-distribution') {
-        'scripts/skalary/Sync-PluginScripts.ps1, Build-Registry.ps1, Build-Marketplace.ps1, and Sync-Dogfood.ps1'
+        'scripts/skalary/Sync-PluginScripts.ps1, Build-Marketplace.ps1, and Sync-Dogfood.ps1'
     }
     else {
         'Use the owning package or toolchain policy validator; this façade is show-only.'

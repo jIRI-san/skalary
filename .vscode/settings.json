@@ -14,8 +14,6 @@
     ".github/skills/ci/scripts/Get-PlanState.ps1": true,
     ".github/skills/ci/scripts/Test-Plan.ps1": true,
     ".github/skills/cip/scripts/Test-Plan.ps1": true,
-    ".github/skills/list-plugins/scripts/Find-Plugin.ps1": true,
-    ".github/skills/list-plugins/scripts/Get-Plugin.ps1": true,
     ".github/skills/cep/scripts/New-Plan.ps1": true,
     ".github/skills/cep/scripts/New-Epic.ps1": true,
     "scripts/skalary/Get-PlanState.ps1": true,
@@ -42,7 +40,5 @@
     ".github/skills/architecture-notes/scripts/Test-ArchContract.ps1": true,
     ".github/skills/autopilot/scripts/Get-PhaseExecutionState.ps1": true,
     ".github/skills/autopilot/scripts/Test-Plan.ps1": true,
-    ".github/skills/si/scripts/Get-SiHarvest.ps1": true,
-    ".github/skills/si/scripts/Test-SiWriteScope.ps1": true,
   }
 }

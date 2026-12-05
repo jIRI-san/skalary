@@ -105,11 +105,6 @@ Describe 'validation payload scope' {
         foreach ($relative in @($script:expectedPayload | Where-Object { $_.StartsWith('.', [System.StringComparison]::Ordinal) })) {
             $found | Should -Contain $relative -Because 'pwsh treats dot-prefixed entries as hidden on Unix and not on Windows, so an unforced walk parses a different set per platform (REQ-8)'
         }
-
-        # The repo's own `.github` is the root that made this matter.
-        $live = @(Get-SkalaryPayloadFile -RepoRoot $script:repoRoot -Extension '.ps1', '.psm1', '.psd1')
-        @($live | Where-Object { $_ -match '[\\/]\.github[\\/]' }).Count |
-            Should -BeGreaterThan 0 -Because '.github carries the installed skill scripts this gate exists to parse'
     }
 
     It 'test:Validate.GitDirectoryNotEnumerated keeps .git and vendored trees out of the parsed set' {

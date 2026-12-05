@@ -14,9 +14,6 @@ Describe 'Get-ReviewScope' {
         $script:fixtures = [System.Collections.Generic.List[string]]::new()
         $script:fixtureTemplates = @{}
 
-        # Copy-SkalaryFixtureTree is the same build-once-copy-per-case primitive the registry
-        # fixture uses: it copies dot-prefixed entries (so `.git` comes along) onto a path
-        # that must not already exist.
         Import-Module (Join-Path $PSScriptRoot '..' 'SuiteFixture.psm1') -Force -DisableNameChecking
 
         function Invoke-Scope {

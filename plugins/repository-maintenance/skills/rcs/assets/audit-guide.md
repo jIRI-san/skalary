@@ -5,15 +5,11 @@
 The default survey covers customer repository-owned content, not installed Skalary plugins. Resolve
 this boundary before reading candidate content or running broad text searches:
 
-- Use available local installation metadata to identify Skalary payload paths: direct installs have
-  per-plugin receipts under `.github/.skalary/receipts`; their names identify plugins, not per-file
-  ownership. Match them to `files[].dest` in the corresponding manifest or catalog and prefix each
-  destination with `.github/`. Prefer metadata matching the receipt's installed ref; a newer catalog
-  alone does not establish the complete installed file set. For host-managed plugins, use the host's
-  plugin origin and installation root. Do not fetch a remote checkout to expand a routine survey.
+- Use the host's plugin origin and enabled native installation root to identify installed payloads.
+  Do not inventory old consumer installs or fetch a remote checkout to expand a routine survey.
 - Exclude identified installed payload files (skills, agents, prompts, scripts, bundled assets and
-  templates), including tracked files and locally modified installed copies. Exclude Skalary receipt,
-  catalog, marketplace, cache, and bootstrap/lifecycle tooling from customer-code review. Loading
+  templates), including tracked files and locally modified installed copies. Exclude host-managed
+  marketplace metadata and plugin caches from customer-code review. Loading
   `/rcs` guidance or invoking its helpers is tool use, not surveying those tools for findings.
 - Do not blanket-exclude `.github/`, `skills/`, `agents/`, `prompts/`, or `plugins/`. Customer-authored
   instructions, skills, agents, prompts, workflows, source, tests, and configuration remain in scope,
@@ -21,7 +17,7 @@ this boundary before reading candidate content or running broad text searches:
   plan records, design/architecture notes, local standards, and the maintenance record remains in
   scope even when created from a Skalary scaffold; `scaffolds[]` are not installed `files[]`.
 - In the Skalary source repository, canonical plugin sources and tooling are repository-owned and
-  remain in scope. Use its local manifests to exclude generated dogfood destinations under `.github/`;
+  remain in scope. Use `files[].dest` in its local manifests to exclude generated dogfood destinations under `.github/`;
   do not mistake the canonical sources for a customer installation.
 - If ownership cannot be established from available metadata, mark the ambiguous paths as a coverage
   gap and leave them unscanned until the operator clarifies ownership. Do not guess from a skill name,

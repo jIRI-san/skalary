@@ -117,9 +117,8 @@ with unique names per visit. Sandbox retains a Git bundle plus tracked recovery 
 non-ignored untracked files; links fail visibly. Neither runtime auto-stages dirty app work.
 New app result acceptance takes `ReviewedSourceCommit` and `RunId`, requiring that completed active
 source and byte-identical archival at every lifecycle commit. Only journal/usage metadata may change;
-the legacy writer and learning-commit dependency are absent. Retained callers without that binding
-keep the old source/learning/archive ordering; current review/evidence still belongs to the caller.
-Both routes parse steps from the plan blob at the claimed source commit, not the later archived
+there is no learning-commit dependency. Current review and evidence belong to the caller.
+The checker parses steps from the plan blob at the claimed source commit, not the later archived
 checklist. Asset links such as `- [Intent](assets/intent.md)` are not steps.
 
 VS Code's existing direct/host/epic/factory routes and configured effort/context remain; new native
@@ -358,8 +357,8 @@ and evidence precede the sole result-only CR. The original live object binds eve
 head; an advisory scope digest/review journal event does not restore its authority. New whole-container
 admission sets `JournalFinalization = true` and `Open-CiContainerRun -JournalFinalization`; that mode
 is bound in the run's event, live binding and returned result. Commit the review journal, then
-archive separately, without old feedback commands or the legacy learning writer. Explicit legacy
-admission still exercises the former ordering until planned retirement.
+archive separately, without a manual feedback command or learning commit. An old lifecycle
+declaration does not authorize an alternative completion sequence.
 
 Completion transport goes out of Git at `/tmp/ci-state/ci-result.json` only after live review, clean heads,
 current evidence and allowed lifecycle checks. The blocking host invocation verifies original
@@ -407,7 +406,7 @@ CLI session or live review authority.
 No automatic staging/push, image rebuild, host consumer restore or unqualified retry occurs.
 Lost terminal authority stops without journal reconstruction or automatic review repetition.
 Focused `CiContainer.SingleRunReview` and split `CiContainer.Transport*` fixtures are development
-evidence. The lifecycle fixture seeds learning and the archive move as real Git commits, maps its
+evidence. The lifecycle fixture creates the archive move as a real Git commit, maps its
 already-admitted journal after that move, and invokes every production acceptance/refusal check;
 writer-specific admission stays in its own tests. Protected filenames with spaces are included.
 They are not Podman qualification. Transport fixtures invoke the real native launcher using disposable
@@ -435,7 +434,7 @@ or terminal failure, including an implementation failure. Provider start/tick wi
 
 New app archival reuses `Assert-CiArchivedPlanSource`, the container's bulk source/asset integrity
 checker, with the exact reviewed source. No legacy learning file is read or permitted to change.
-Fixtures preserve historical legacy coverage and exercise both journal-only finalization routes.
+Fixtures exercise journal-based finalization and refusal of unrelated changes after review.
 They do not qualify live app, Podman, QZ or paid analysis.
 
 ### Dubious decisions
@@ -447,7 +446,7 @@ not malicious same-container actors. This avoids a signing service or separate s
 
 Isolated app lifecycle workers trust the coordinator's live clean-review admission; they do not
 receive an independent review object. This trusted single-operator tradeoff avoids cross-process
-review payload machinery. Exact source, immediate learning ancestry and current scope/evidence still
+review payload machinery. Exact source, archive ancestry and current scope/evidence still
 gate acceptance. Interrupted/lost authority blocks instead of inventing a reusable review receipt.
 
 ## Retained non-app execution
@@ -525,13 +524,9 @@ tree. Expected-start commit validation is independent from PR-base validation: d
 leave the PR base unconstrained, while the epic wrapper explicitly binds each child PR to its target
 branch.
 
-After a whole-plan source commit exists, the installed `Write-RecentLearning.ps1` replaces—not
-appends—the strict 16-KiB handoff with zero to ten secret-screened lessons and repo-relative
-source-commit citations. Runtime resume otherwise uses committed checklist state. Epic orchestration
-is a separate deterministic wrapper around the same launcher and retains Git/provider close checks.
-Installed `/pfb` remains optional: interactive `/ci` offers it before archival; headless autopilot
-skips it without queuing or inventing an operator verdict. Feedback never blocks completion or replaces
-evidence. After the committed learning handoff, successful whole-plan finalization calls the installed
+Runtime resume uses committed source and checklist state. Epic orchestration is a separate
+deterministic wrapper around the same launcher and retains Git/provider close checks.
+Feedback never replaces evidence. Successful whole-plan finalization calls the installed
 `Archive-Plan.ps1` for standalone and epic-child plans and commits the complete directory move.
 Phase targets and failed/incomplete finalization never archive. Archive status is `archived` or
 `already-archived`, and subsequent reads re-resolve by canonical ID, not the former active path.

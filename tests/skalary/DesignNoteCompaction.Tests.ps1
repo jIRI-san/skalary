@@ -129,7 +129,7 @@ $($rows -join "`n")
         $autopilot = Get-Content -LiteralPath (
             Join-Path $script:repoRoot 'plugins/autopilot/skills/autopilot/SKILL.md'
         ) -Raw
-        $ci | Should -Match '\.github/skills/autopilot/assets/design-note-compaction\.md'
+        $ci | Should -Match '<autopilot-root>/skills/autopilot/assets/design-note-compaction\.md'
         $autopilot | Should -Match '\./assets/design-note-compaction\.md'
     }
 

@@ -21,7 +21,7 @@ and excluded from design-note compaction.
 | `/ci`, autopilot | App-owned serial fresh phase/finalization workers; shared isolated executor; retained VS Code direct/host/epic routes; criteria, current evidence and one terminal review |
 | `/cr`, `/dr` | Risk-selected read-only review and advisory Markdown |
 | `/rcs` | Repository-wide survey, risk-selected drift/dead-code/design traces, advisory record, and explicit handoffs |
-| `/pfb`, `/si` | Optional feedback and bounded recent-learning intake |
+| Native CI feedback | Opted-in terminal advice and read-only recent-run analysis for a named trusted consumer |
 | `/can`, `/uan` | Architecture-note creation and maintenance |
 
 CR/DR use thin host agents; skills select concerns directly from concrete scope risk. Repository

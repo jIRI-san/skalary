@@ -21,7 +21,7 @@ Describe 'Prompts are thin skill shortcuts' {
                     Plugin = [string]$manifest.name
                     PluginRoot = $pluginRoot
                     Src = $src
-                    Dest = [string]$file.dest
+                    Resources = @($manifest.files.src)
                     Path = Join-Path $pluginRoot ($src -replace '/', [System.IO.Path]::DirectorySeparatorChar)
                 }
             }
@@ -48,12 +48,9 @@ Describe 'Prompts are thin skill shortcuts' {
             $skillMatches.Count | Should -BeGreaterThan 0 -Because "$($prompt.Src) must name the skill that owns the workflow"
 
             foreach ($skill in @($skillMatches | ForEach-Object { [string]$_.Groups['skill'].Value } | Sort-Object -Unique)) {
-                # Source of truth and installed copy: a shortcut whose target the plugin does not
-                # ship resolves to nothing in a consumer repo.
                 Test-Path -LiteralPath (Join-Path $prompt.PluginRoot "skills/$skill/SKILL.md") -PathType Leaf |
                     Should -BeTrue -Because "$($prompt.Plugin) must ship skills/$skill/SKILL.md"
-                Test-Path -LiteralPath (Join-Path $script:repoRoot ".github/skills/$skill/SKILL.md") -PathType Leaf |
-                    Should -BeTrue -Because ".github/skills/$skill/SKILL.md must exist for $($prompt.Src)"
+                $prompt.Resources | Should -Contain "skills/$skill/SKILL.md"
             }
         }
     }
@@ -81,7 +78,7 @@ Describe 'Prompts are thin skill shortcuts' {
             $raw | Should -Match "(?m)^name:\s*`"?$([regex]::Escape($expectedName))`"?\s*$"
             $raw | Should -Match '(?m)^description:\s*\S'
             $raw | Should -Match '(?m)^agent:\s*\S'
-            $prompt.Dest | Should -Be "prompts/$expectedName.prompt.md"
+            $prompt.Src | Should -Be "prompts/$expectedName.prompt.md"
         }
     }
 }

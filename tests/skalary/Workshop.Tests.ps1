@@ -20,13 +20,8 @@ Describe 'Workshop skill contracts' {
         @($manifest.files).Count | Should -Be 2
         foreach ($file in $manifest.files) {
             $sourcePath = Join-Path $script:pluginRoot $file.src
-            $installedPath = Join-Path (Join-Path $script:repoRoot '.github') $file.dest
             Test-Path -LiteralPath $sourcePath -PathType Leaf | Should -BeTrue
-            Test-Path -LiteralPath $installedPath -PathType Leaf | Should -BeTrue
-            [System.IO.File]::ReadAllText($installedPath) | Should -BeExactly (
-                [System.IO.File]::ReadAllText($sourcePath)
-            )
-            $file.dest | Should -Not -Match '(^/|\\.\\.|^[A-Za-z]:)'
+            $file.src | Should -Not -Match '(^/|\\.\\.|^[A-Za-z]:)'
         }
         $script:skill | Should -Match '(?m)^name: ws\r?$'
         $script:skill | Should -Match '(?m)^user-invocable: true\r?$'
@@ -36,35 +31,13 @@ Describe 'Workshop skill contracts' {
     }
 
     It 'test:Workshop.ConsumerSmoke loads the installed contract without planning dependencies' {
-        Import-Module (Join-Path $PSScriptRoot '..' 'ConsumerInstallFixture.psm1') `
-            -Force -DisableNameChecking
-        $manifest = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'plugin.json') -Raw |
-            ConvertFrom-Json
-        $root = Join-Path $TestDrive 'workshop-consumer'
-        $files = @(
-            foreach ($file in $manifest.files) {
-                $source = Join-Path $script:pluginRoot $file.src
-                $target = Join-Path (Join-Path $root '.github') $file.dest
-                New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-                Copy-Item -LiteralPath $source -Destination $target
-                [pscustomobject]@{
-                    Install = $true
-                    Dest = [string]$file.dest
-                    Sha256 = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
-                }
-            }
-        )
-        $fixture = [pscustomobject]@{
-            Root = $root
-            Catalog = [pscustomobject]@{
-                Plugins = @([pscustomobject]@{ Name = 'workshop'; Files = $files })
-            }
-        }
-
-        $result = @(Invoke-ConsumerInstalledSmokeMatrix -Fixture $fixture)
-        $result.Count | Should -Be 1
-        $result[0].IsClean | Should -BeTrue -Because $result[0].Output
-        $result[0].Output.Trim() | Should -BeExactly 'workshop:handoff'
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $native = Join-Path $TestDrive 'native'
+        Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $native -Name workshop
+        $skill = Join-Path $native 'workshop/skills/ws'
+        Get-Content (Join-Path $skill 'SKILL.md') -Raw | Should -Match '\./assets/worktrees\.md'
+        Get-Content (Join-Path $skill 'assets/worktrees.md') -Raw | Should -Match '/cip'
+        Test-Path (Join-Path $native 'create-implementation-plan') | Should -BeFalse
     }
 
     It 'test:Workshop.Scope approves a bounded set before execution and counts new directions for life' {

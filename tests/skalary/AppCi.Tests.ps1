@@ -29,22 +29,21 @@ Describe 'App CI worker boundaries and integration' {
             & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
                 -PlanReference abc123 -ExpectedStartCommit $script:start -Phase $Phase
         }
-        function Prepare-Finalization([switch]$ChangeSourceBeforeLearning) {
+        function Prepare-Finalization([switch]$ChangeSourceAfterReview, [switch]$HistoricalFeedback) {
             $plan = Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md"
             Set-Content $plan ((Get-Content $plan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+            if ($HistoricalFeedback) {
+                $feedback = New-Item -ItemType Directory (Join-Path $script:integration 'docs\feedback')
+                Set-Content (Join-Path $feedback.FullName 'recent-learning.md') 'Historical note from an unrelated plan.'
+            }
             Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
             Invoke-FixtureGit $script:integration @('commit', '-qm', 'operator-approved completed fixture') | Out-Null
             $script:start = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
             Invoke-FixtureGit $script:worker @('merge', '--ff-only', $script:start) | Out-Null
-            $learningSource = $script:start
-            if ($ChangeSourceBeforeLearning) {
+            if ($ChangeSourceAfterReview) {
                 Set-Content (Join-Path $script:worker 'unexpected-source.txt') 'source drift'
                 Commit-Worker
-                $learningSource = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
             }
-            & (Join-Path $script:repo 'scripts\skalary\Write-RecentLearning.ps1') `
-                -RepoRoot $script:worker -PlanReference abc123 -SourceCommit $learningSource | Out-Null
-            Commit-Worker
             & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') `
                 -RepoRoot $script:worker -Plan abc123 | Out-Null
             Commit-Worker
@@ -125,7 +124,7 @@ flowchart TD
         Invoke-FixtureGit $script:integration @('init', '-q', '--initial-branch=main') | Out-Null
         Invoke-FixtureGit $script:integration @('config', 'user.name', 'Fixture') | Out-Null
         Invoke-FixtureGit $script:integration @('config', 'user.email', 'fixture@example.invalid') | Out-Null
-        & (Join-Path $script:repo '.github\skills\cip\scripts\Set-PlanStage.ps1') `
+        & (Join-Path $script:repo 'plugins\create-implementation-plan\skills\cip\scripts\Set-PlanStage.ps1') `
             -PlanFile (Join-Path $planDir 'plan.md') -Stage drafted -ConfirmPlanningContext | Out-Null
         Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
         Invoke-FixtureGit $script:integration @('commit', '-qm', 'confirmed') | Out-Null
@@ -434,7 +433,7 @@ flowchart TD
     }
     It 'test:AppCi.CompletedPrerequisiteReadiness admits completed same-phase human and AI prerequisites via <StateScript>' -ForEach @(
         @{ StateScript = 'scripts\skalary\Get-PhaseExecutionState.ps1' }
-        @{ StateScript = '.github\skills\autopilot\scripts\Get-PhaseExecutionState.ps1' }
+        @{ StateScript = 'plugins\autopilot\skills\autopilot\scripts\Get-PhaseExecutionState.ps1' }
     ) {
         $plan = Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md"
         $text = (Get-Content $plan -Raw).Replace('- [ ] 1.1 ', '- [x] 1.1 ')
@@ -453,7 +452,7 @@ flowchart TD
     }
     It 'test:AppCi.CompletedPrerequisiteReadiness admits completed earlier-phase prerequisites via <StateScript>' -ForEach @(
         @{ StateScript = 'scripts\skalary\Get-PhaseExecutionState.ps1' }
-        @{ StateScript = '.github\skills\autopilot\scripts\Get-PhaseExecutionState.ps1' }
+        @{ StateScript = 'plugins\autopilot\skills\autopilot\scripts\Get-PhaseExecutionState.ps1' }
     ) {
         $plan = Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md"
         $text = Get-Content $plan -Raw
@@ -478,25 +477,25 @@ flowchart TD
             -PlanReference abc123 -ExpectedStartCommit $start -Finalization } |
             Should -Throw '*all closed steps*'
     }
-    It 'test:AppCi.FinalizationAndDelivery verifies learning-before-archive and rejects repeated finalization' {
+    It 'test:AppCi.FinalizationAndDelivery verifies the reviewed archive and rejects repeated finalization' {
         Prepare-Finalization
         $result = & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
-            -PlanReference abc123 -ExpectedStartCommit $start -Finalization
+            -PlanReference abc123 -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start -RunId run-1
         $result.Status | Should -Be 'finalized'
         $result.RequiresCurrentEvidenceAndScopeReview | Should -BeTrue
         Invoke-FixtureGit $integration @('merge', '--ff-only', $result.WorkerCommit) | Out-Null
         { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
-            -PlanReference abc123 -ExpectedStartCommit $result.WorkerCommit -Finalization } |
+            -PlanReference abc123 -ExpectedStartCommit $result.WorkerCommit -Finalization -ReviewedSourceCommit $start -RunId run-1 } |
             Should -Throw '*newly committed plan archive*'
     }
-    It 'test:AppCi.CompletionGates refuses unrelated learning' {
-        Prepare-Finalization
-        $learning = Join-Path $worker 'docs\feedback\recent-learning.md'
-        Set-Content $learning ((Get-Content $learning -Raw).Replace('abc123 fixture', 'def456 other')) -NoNewline
-        Commit-Worker
+    It 'test:AppCi.CompletionGates refuses a missing source or run identity instead of inferring it' {
+        Prepare-Finalization -HistoricalFeedback
         { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
-            -PlanReference abc123 -ExpectedStartCommit $start -Finalization } |
-            Should -Throw '*does not identify this plan*'
+            -PlanReference abc123 -ExpectedStartCommit $start -Finalization -RunId run-1 } |
+            Should -Throw '*exact reviewed source and run identity*'
+        { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start } |
+            Should -Throw '*exact reviewed source and run identity*'
     }
     It 'test:AppCi.CoordinatorReview binds lifecycle acceptance to the original clean result' {
         Prepare-Finalization
@@ -508,7 +507,7 @@ flowchart TD
             -Verdict clean -ResultOnly
         $parameters = @{
             IntegrationRoot = $integration; WorkerRoot = $worker; PlanReference = 'abc123'
-            ExpectedStartCommit = $start; Finalization = $true
+            ExpectedStartCommit = $start; Finalization = $true; ReviewedSourceCommit = $start; RunId = 'run-1'
             ActiveReviewResult = $review; RequestedScope = $scope
         }
         (& $resultScript @parameters).Status | Should -BeExactly 'finalized'
@@ -523,8 +522,8 @@ flowchart TD
         $review.Source = '0' * 40
         { & $resultScript @parameters } | Should -Throw '*original clean source-bound*'
     }
-    It 'test:AppCi.CoordinatorReview.SourceDrift refuses worker source drift before learning' {
-        Prepare-Finalization -ChangeSourceBeforeLearning
+    It 'test:AppCi.CoordinatorReview.SourceDrift refuses worker source drift before archival' {
+        Prepare-Finalization -ChangeSourceAfterReview
         Import-Module (Join-Path $repo 'scripts\skalary\DirectWorkflow.psm1') -Force
         $review = Write-DirectReviewReport -RepoRoot $integration -PlanReference abc123 `
             -Stage final -ReviewType cr -Source $start -Scope @('source') `
@@ -532,16 +531,27 @@ flowchart TD
             -Verdict clean -ResultOnly
         { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
             -PlanReference abc123 -ExpectedStartCommit $start -Finalization `
-            -ActiveReviewResult $review -RequestedScope @('source') } |
-            Should -Throw '*changed the coordinator-reviewed source*'
+            -ReviewedSourceCommit $start -RunId run-1 -ActiveReviewResult $review -RequestedScope @('source') } |
+            Should -Throw '*lifecycle changed reviewed source*'
     }
-    It 'test:AppCi.CompletionGates refuses learning rewritten after archival' {
-        Prepare-Finalization
+    It 'test:FactoryFeedback.RetiredCommands ignores historical feedback but refuses its post-review modification' {
+        Prepare-Finalization -HistoricalFeedback
+        $request = @{ IntegrationRoot = $integration; WorkerRoot = $worker; PlanReference = 'abc123'
+            ExpectedStartCommit = $start; Finalization = $true; ReviewedSourceCommit = $start; RunId = 'run-1' }
+        (& $resultScript @request).Status | Should -Be 'finalized'
         Add-Content (Join-Path $worker 'docs\feedback\recent-learning.md') "`nExtra post-archive text."
         Commit-Worker
-        { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
-            -PlanReference abc123 -ExpectedStartCommit $start -Finalization } |
-            Should -Throw '*Git check failed*'
+        { & $resultScript @request } | Should -Throw '*lifecycle changed reviewed source*'
+    }
+    It 'test:FactoryFeedback.RetiredCommands refuses a mode-only edit to an archived reviewed asset' {
+        Prepare-Finalization
+        $asset = "docs/implementation-plans/archived/$folder/assets/design.md"
+        Invoke-FixtureGit $worker @('config', 'core.filemode', 'false') | Out-Null
+        Invoke-FixtureGit $worker @('update-index', '--chmod=+x', '--', $asset) | Out-Null
+        Invoke-FixtureGit $worker @('commit', '-qm', 'unreviewed file mode') | Out-Null
+        { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker -PlanReference abc123 `
+            -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start -RunId run-1 } |
+            Should -Throw '*archive changed reviewed plan asset*'
     }
     It 'test:AppCi.IsolatedUsage imports exact usage after checkout and archive without duplication' {
         Prepare-Finalization
@@ -550,7 +560,7 @@ flowchart TD
 {"totalNanoAiu":1250000000,"tokenDetails":{"input":{"tokenCount":10},"output":{"tokenCount":20}},"sessionStartTime":"2026-10-09T12:00:00Z","modelMetrics":{"gpt-6.1-sol":{"totalNanoAiu":1250000000}}}
 '@
         $activeFolder = Split-Path $workerPlan
-        $recorder = Join-Path $repo '.github\skills\autopilot\scripts\Record-AiCreditUsage.ps1'
+        $recorder = Join-Path $repo 'plugins\autopilot\scripts\Record-AiCreditUsage.ps1'
         foreach ($repeat in 1..2) {
             & $recorder -PlanFolder $activeFolder -UsagePath $usagePath -Target finalization `
                 -Runtime sandbox -ModelAlias primary-model-mid -ContextTier default | Out-Null

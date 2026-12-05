@@ -286,8 +286,7 @@ success: inspect the actual diff against confirmed scope, run the required focus
 and call `Invoke-DirectEvidence` with current results before acceptance. Out-of-scope work or failed
 evidence stops with recoverable commits. For finalization pass the exact `-ReviewedSourceCommit`
 and stable `-RunId`; verify current source/plan blob integrity through journal/usage and separate
-archive commits, not persisted review authority. New app finalization neither creates nor requires
-a learning commit.
+archive commits, not persisted review authority.
 
 For new in-context slices use the same checker with `-StepId <one-id> -WritePath <declared-paths>`
 and `-ExpectedIntegrationCommit <current-full-head>` instead of `-Phase`. It compares progress
@@ -441,10 +440,9 @@ that log. Non-issue runs retain their existing record.
 
 After all required phases close, dispatch one fresh finalization worker with the same exact settings.
 Native local finalization owns current final evidence, one unchanged-scope terminal CR, conditional
-compaction and archive move, using the root skill's helpers. New app finalization does not call
-`/pfb`, `/si` or `Write-RecentLearning.ps1`. Report the full actually reviewed source commit and run ID;
+compaction and archive move, using the root skill's helpers. Report the full actually reviewed source commit and run ID;
 accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.
-This reuses the source/plan blob integrity check at every lifecycle commit, not a learning commit.
+This checks source/plan integrity at every lifecycle commit.
 
 For app Podman/Sandbox only, the coordinator first runs conditional compaction; commit any authorized
 source edits before selecting the clean completed source commit. Run current final evidence and the
@@ -454,7 +452,7 @@ with `Test-DirectReviewResult` and `Invoke-DirectEvidence`, exact full source an
 Only clean evidence/review and unchanged source admit one separately authorized isolated lifecycle
 target at that commit. `APP_CI_LIFECYCLE_ONLY=true` forbids another review, compaction or
 source/criteria/checklist/report edits; the target validates current evidence and archives the exact
-reviewed source with journal/usage metadata only. No old feedback command or learning commit.
+reviewed source with journal/usage metadata only.
 Do not transport or reconstruct
 review authority from a report, transcript or saved JSON.
 
@@ -466,7 +464,7 @@ The lifecycle worker trusts coordinator admission in this single-operator route.
 and non-app completion keep worker-owned review.
 
 All-closed unarchived plans still
-need this target; already finalized archived plans do not. Headless skips PFB. Human compaction,
+need this target; already finalized archived plans do not. Human compaction,
 deletion or push gates stop visibly. No worker PR.
 
 ### Automatic terminal handoff

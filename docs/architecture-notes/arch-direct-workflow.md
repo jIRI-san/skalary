@@ -94,8 +94,8 @@ globs:
   Unknown qualification,
   moved base, dirty return, lost/stale review or changed runtime/image stops with recoverable work
   and no host/per-phase fallback. New whole-container finalization uses the same source-integrity
-  journal/archive lifecycle without legacy learning. Explicit retained non-app routes keep their old
-  learning lifecycle until retirement. Unsupported hosts/legacy bounded scope stop without fallback.
+  journal/archive lifecycle without a learning commit. Podman is the qualified retirement route;
+  automatic desktop App kickoff is unqualified. Unsupported hosts/legacy bounded scope stop without fallback.
   Retained bootstrap/repair/epic launcher calls are explicit, not extra public modes.
   Source export carries only admitted branches/bases and ancestry, not unrelated refs. Stops export
   committed recovery and bounded blocker/journal/usage metadata before returning, never approval.
@@ -190,16 +190,9 @@ globs:
   epic intent, framed once as untrusted input with accepted-path provenance. The filtered plan index may
   expose at most three 240-character intent snippets per candidate artifact with kind, ID, repository-
   relative path, archive status, and matched section; it never substitutes for selected full context.
-- Successful retained non-app whole-plan completion safely replaces one strict `docs/feedback/recent-learning.md`
-  handoff: canonical source plan id/slug, full completed source commit, explicit `## Lessons`, at most
-  10 cited items, and at most 16 KiB UTF-8. `/si` rejects malformed, oversized, secret-containing, bad
-  citation, and stale input before collision-safe untrusted framing; missing and explicit-empty remain
-  distinct no-candidate states.
-- After that legacy handoff, retained non-app whole-plan finalization archives standalone and epic-child
+- After a clean exact-source review, retained whole-plan finalization archives standalone and epic-child
   plans with all assets unchanged and commits the move. Phase targets and non-clean finalization never
   archive; the deterministic helper checks completion/confinement, not persisted-review authority.
-- The learning writer physically confines and rejects links in every existing repository, parent,
-  target, and temporary-path component before replacement.
 - If a planning, review, CI, or autopilot surface needs a complex predefined operator choice, both hosts
   receive the same context, example, benefits, pros/cons, recommendation/default, effort and complexity
   scores, plus Mermaid only when relationships or sequencing matter. Free-form input remains one focused
