@@ -3,6 +3,7 @@ description: Native plugin packaging, publisher-side generators, and pinned cons
 globs:
   - plugins/**
   - scripts/skalary/{Build-Marketplace,Sync-PluginScripts}.ps1
+  - Install-SkalaryPlugins.ps1
   - .github/plugin/marketplace.json
 ---
 
@@ -17,6 +18,7 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 |---|---|
 | `plugins/<name>/` | Keep each entry point and its runtime resources together. Native loading preserves the source layout, not `files[].dest` remaps. |
 | `scripts/skalary/` | Canonical PowerShell sources. `Sync-PluginScripts.ps1` bundles declared scripts and their required closures. Pass changed non-script payloads with `-ChangedPath` once per release edit to patch-bump each selected owner once. Without `-ChangedPath`, unchanged bundles are a no-op. |
+| `Install-SkalaryPlugins.ps1` | Optional native CLI wrapper: register/refresh the Skalary marketplace and install its missing plugins. Existing plugins and their enabled states are unchanged; no consumer files or receipts are created. |
 | `.github/plugin/marketplace.json` | Generated **after** payload and version changes. Entries point at `plugins/<name>`; a fresh install of the current catalog must not expose a retired package. |
 | `.github/{agents,prompts,skills}/` | Absent. No publisher mirror or generator recreates project-local customizations that can shadow native plugins. |
 
