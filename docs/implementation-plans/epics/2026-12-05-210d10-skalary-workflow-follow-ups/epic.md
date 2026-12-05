@@ -10,6 +10,10 @@
 - Selected operator wording: “go through all the changes mentioned in the document and prepare a implemenatation plna for them”
 - Confirmed interpretation: Create this epic as an index for seven focused child plans covering every follow-up in the notes, with only the declared planning/execution-to-canvas dependency. Each child `/cip` confirms its own criteria before implementation. Research proposals remain open until evidence supports a confirmed choice; this epic does not authorize implementation, publication, merge, or deployment.
 - Prompt-removal decision: Retire all prompt-file entry points while preserving their workflows in skills. Retire `/can`, `/uan`, `/cdn`, and `/udn`; preserve `/uan`'s ADR-harvest behavior in the owning skill. Keep `/cr`, `/dr`, and `/design-notes` through their existing skills.
+- Extension requested December 5, 2026: add `c230cb — unatended-epic-coordination`
+  as an eighth planning child for the `/unatended` skill. Preserve the original
+  seven-child confirmation above; this addition is a scaffold, not confirmed
+  implementation criteria or new execution authority.
 
 ## Child plans
 
@@ -17,11 +21,16 @@
 | Plan | Slug | Depends on |
 |---|---|---|
 | `6f204e` | model-routing-copilot-fusion | — |
+| `c230cb` | unatended-epic-coordination | — |
 <!-- child-plans:end -->
 
 Membership is the `<!-- epic: 210d10 -->` marker in each child `plan.md`; the table above is a generated
 mirror that `New-Epic.ps1` rewrites. Run `Get-PlanState 210d10` for live rollup and the next unblocked
 child plan.
+
+The generated table reflects plans materialized in this worktree. Other existing
+children remain in their coordinated planning worktrees until integrated; absence
+from this local mirror does not remove them from the accepted epic cut.
 
 ## Decomposition notes
 
@@ -35,6 +44,18 @@ child plan.
   5. **Eval-platform adoption** — Verify the Copilot App's Evals workflow and Vally relationship; compare it with Skalary's structural Pester and Waza tiers; plan migration from Waza to Vally and target Copilot Fusion for the migrated evals after verifying Vally support. Preserve Waza's current direct-model bindings until that child plan changes them.
   6. **Planning and execution canvas** — Show captured intent, decisions, open points, design, phases, steps, workers, containers and blockers using existing planning/execution state. The canvas is a view, not a second authority or approval path. Depends on the planning/execution workflow child establishing the state contract.
   7. **Provider-neutral PR lifecycle** — Qualify Azure DevOps end to end, portable layer resume, PR identity and uncertain-create reconciliation, same-target repair, and post-merge retargeting. Provider behavior and surviving review evidence must be verified before choosing a general repair policy.
+  8. **`c230cb — unatended-epic-coordination` (scaffolded)** — Capture the requested
+     `/unatended` skill: take over child reporting, make and log delegated decisions,
+     monitor periodically, keep two eligible plans in flight, replace blocked work
+     with ready independent work, and integrate verified finished work into `main`
+     before safely synchronizing worktrees and starting successors. The proposed
+     owner is a thin epic coordinator over existing sessions, scheduling, `/ci`,
+     and integration tools. It does not replace those owners, rewrite child
+     criteria, approve human-only steps, deploy, or close issues. No new dependency
+     is declared: current tools already support the example; `/cip` must establish
+     any actual prerequisite rather than assuming all sibling changes are needed.
+     Per-run delegation versus separate merge approval remains open because the
+     operator was unavailable to answer; no implementation admission is implied.
 - **Independence and sequencing:** The operator-preferred planning/execution sequence is 1 → 2 → 3 → 4 → 5 → 6 → 7. This is sequencing preference, not a dependency chain: children 1–5 and 7 are independently confirmable; child 6 depends on child 3 for the state it presents. No other child is a prerequisite for implementation work in another.
 - **Validation proposal:** Each child should identify the smallest check that proves its acceptance criterion and report elapsed time including setup and waits. Target five minutes; go past ten only when the required evidence cannot be obtained with a shorter check, and state why.
 - **Deferred decisions:** Define what qualifies as meaningful progress updates; assess which plan discussion records and effort/complexity estimates are missing; identify exact ADO capabilities and the repair policy; verify Copilot Evals/Vally migration compatibility; verify Fusion support per host/runtime; and scope canvas interactions. Resolve each in its owning child plan or record a stop condition if evidence is unavailable.
