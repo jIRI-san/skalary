@@ -35,8 +35,10 @@ maps old defaults explicitly; old bounded scope requires reconciliation and unsu
 Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
-App local slice workers are fresh full native sessions/worktrees with explicit Sol/high/default/
-interactive kickoff and integration-branch/full-HEAD/native-tuple binding. One parent declares ready
+App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
+`autopilot:autopilot` agent, explicit Sol/high/default/interactive kickoff, and
+integration-branch/full-HEAD/native-tuple binding. The App displays `autopilot`, but its unqualified
+name does not resolve at session creation. One parent declares ready
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
 IDs, allows disjoint dependency-ready steps across phases and serializes shared/unknown writers.
 The parent integrates exact results serially, by fast-forward or ordinary local merge, with current

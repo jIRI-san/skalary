@@ -97,7 +97,8 @@ stops with `42` before dispatch; never simulate a full session with a subagent o
 For local execution call app `create_session` with the current project, `workspace_type: "worktree"`,
 `base_branch` explicitly set to the integration branch, and `coordinate_with_creator: true`.
 Bind `kickoff.model: "gpt-6.1-sol"`, `reasoning_effort: "high"`, `context_tier: "default"`,
-`mode: "interactive"` (never default plan mode), and `agent: "autopilot"`.
+`mode: "interactive"` (never default plan mode), and `agent: "autopilot:autopilot"`.
+Use the plugin-qualified agent identity, not its unqualified display name.
 The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
 Auto, reasoning or long context. Never silently substitute a model or another client/runtime.
 
