@@ -71,7 +71,7 @@
 
   **Likely touchpoints:** review-reporting design note, focused compatibility fixture and native host introspection.
 
-  **Constraints:** If `DEC-1` selects documented-only, record the existing host evidence without dispatch. Otherwise use an admitted disposable repository with inert text markers, no real code review, secrets or exploit samples. No slash chaining, secondary CLI session, automatic fallback or SDK dependency. Check only the proposed matching slot per host; don't infer VS Code, cloud or container support.
+  **Constraints:** Use an admitted disposable repository with inert text markers, no real code review, secrets or exploit samples. No slash chaining, secondary CLI session, automatic fallback or SDK dependency. Check only the proposed matching slot per host; don't infer VS Code, cloud or container support. The selected policy does not authorize this qualification before final criteria confirmation.
 
   **Verify:** `ReviewSecurity.ExactHostContract`: use selected and excluded paths or revisions and a worktree-only delta. Require observable actual scope and live terminal status, not only a free-text verdict. Target 5 minutes per host including setup and one bounded observation; use deterministic fixtures for error cases, not extra live calls.
 
@@ -81,7 +81,7 @@
 - [ ] 2.2 Apply the confirmed routing choice to `/cr` (REQ-4, REQ-5, RISK-4, RISK-5) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** Preserve direct review on unqualified routes. If `DEC-1` admits a proven route, use one bounded advisory task for the named security concern without changing report or evidence semantics; otherwise record the host limits and leave runtime routing unchanged.
+  **Outcome:** Preserve direct review on unqualified routes. Under selected `DEC-1`, use one bounded advisory task for a named security concern only after exact scope, completion and current role/budget compatibility are qualified; otherwise record host limits and leave runtime routing unchanged.
 
   **Likely touchpoints:** `plugins/code-review/skills/cr/SKILL.md`, review-reporting design note, focused review policy/current evidence tests, native package metadata. Touch scope/report helpers only for a demonstrated gap. Serialize edits if both phases need shared package files.
 

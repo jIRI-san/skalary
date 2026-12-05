@@ -1,6 +1,6 @@
 # Requirements
 
-Proposed only. `DEC-1` and `DEC-2` remain open; no steps or evidence are credited.
+Proposed only. `DEC-1` is selected, `DEC-2` is open, and final criteria remain unconfirmed; no steps or evidence are credited.
 
 | ID | Requirement | Acceptance criteria | Phases/Steps |
 |----|-------------|---------------------|--------------|
