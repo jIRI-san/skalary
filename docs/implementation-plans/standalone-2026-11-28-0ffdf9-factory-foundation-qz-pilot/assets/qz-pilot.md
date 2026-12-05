@@ -425,3 +425,22 @@ candidate manifests were read from the mutable checkout, the evidence validator 
 bind issuer to run, and the zero-node kind failure lost the promised recovery path. Preserve
 the clean recovery head `39fdfb0ed4e62fe5c0358f012c0ca7b8f2f4f478`. Any new attempt must
 address these named defects on changed source; do not repeat review on the stopped owner.
+
+**Short-02:** the six-file correction `f60e5588e0b34edb0b51a579db8b98924de1d13b`
+and prepared S2 `83412972058bcacd3a8a2a4c391a3bd3cd7d7a32` have identical trees.
+S2 is a fresh direct child of Q1, not a continuation of a reviewed run or imported journal.
+All five focused Linux checks passed in a 15.3-second disposable preparation. The scoped
+native reviewer completed on `7c080beafec5c7985c543f4a4f65e28c885308f6`, verdict `clean`,
+with 16 successful Q1-bound diff reads. Container exit was 0 and archive head
+`ac0941374794592310e9e3f048e08403b342ca3b`; the actual host launcher **failed** after
+634.91 seconds (10m35s), so neither live transport acceptance nor timing passed.
+
+With global/system Git configuration disabled on Windows, final host verification reported
+109 modified files although S2's HEAD/index had not moved. The admitted `core.autocrlf=true`
+made the same status empty; all differences disappeared with CR-at-EOL ignored. The fix in
+`e8b7aabd` retains just the per-checkout built-in `core.autocrlf` for host status. It does not
+ignore whitespace, disable the dirty check, re-enable external filters or rewrite files.
+An offline replay of the retained packet passed after the fix; it is not a live acceptance.
+The focused return fixture also rejected a genuine edit. Replacement publisher `5f3eeb52`,
+image `sha256:b16eaabc6086ad77fbac5cd90fca6a60005076afda79d6633e10df202267b04f`,
+payload `fc02886c40e8ac0ac4ce870a5a4d0a1c530516118ce1d626624b03d948fb0c94`, CLI unchanged.
