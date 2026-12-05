@@ -1,7 +1,7 @@
 # aa68a3: Review workflows
 <!-- plan-id: aa68a3 -->
-<!-- cip-stage: scaffolded -->
-<!-- planning-confirmed: pending -->
+<!-- cip-stage: drafted -->
+<!-- planning-confirmed: sha256:1d61e49c225b3a1ef37772d6686d45bbba615a71e014e4bcb54d15b84cdbae94 -->
 <!-- epic: 210d10 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -13,7 +13,7 @@
 
 - Intent — [assets/intent.md](assets/intent.md)
 - Domain model — [assets/domain.md](assets/domain.md)
-- Draft design — [assets/design.md](assets/design.md)
+- Approved design — [assets/design.md](assets/design.md)
 - Requirements — [assets/requirements.md](assets/requirements.md)
 - Risks — [assets/risks.md](assets/risks.md)
 - Decisions — [assets/decisions.md](assets/decisions.md)
@@ -71,7 +71,7 @@
 
   **Likely touchpoints:** review-reporting design note, focused compatibility fixture and native host introspection.
 
-  **Constraints:** Use an admitted disposable repository with inert text markers, no real code review, secrets or exploit samples. No slash chaining, secondary CLI session, automatic fallback or SDK dependency. Check only the proposed matching slot per host; don't infer VS Code, cloud or container support. The selected policy does not authorize this qualification before final criteria confirmation.
+  **Constraints:** Use an admitted disposable repository with inert text markers, no real code review, secrets or exploit samples. No slash chaining, secondary CLI session, automatic fallback or SDK dependency. Check only the proposed matching slot per host; don't infer VS Code, cloud or container support. Criteria confirmation alone does not authorize live qualification.
 
   **Verify:** `ReviewSecurity.ExactHostContract`: use selected and excluded paths or revisions and a worktree-only delta. Require observable actual scope and live terminal status, not only a free-text verdict. Target 5 minutes per host including setup and one bounded observation; use deterministic fixtures for error cases, not extra live calls.
 

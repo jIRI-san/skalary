@@ -1,4 +1,4 @@
-# Draft Design
+# Approved Design
 
 ## Outcome and proposed behavior
 
@@ -29,7 +29,7 @@ flowchart TD
     E --> F[Human uses GitHub Review Mode or web, or Azure Repos web]
     G[Direct CR evidence] --> H{Qualified in-budget slot for named risk?}
     H -->|No| I[Existing direct path and honest coverage]
-    H -->|Yes, if confirmed| J[One native specialist task]
+    H -->|Yes, separately authorized| J[One native specialist task]
     J --> K[Validate live scope, completion and findings]
     K -->|Unverifiable| L[Incomplete]
     K -->|Verified| M[Existing CR verdict rules]

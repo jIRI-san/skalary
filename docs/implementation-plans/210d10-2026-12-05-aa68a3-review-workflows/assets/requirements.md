@@ -1,6 +1,6 @@
 # Requirements
 
-Proposed only. `DEC-1` and `DEC-2` are selected, but final criteria remain unconfirmed; no steps or evidence are credited.
+Confirmed criteria; no steps or evidence are credited by confirmation.
 
 | ID | Requirement | Acceptance criteria | Phases/Steps |
 |----|-------------|---------------------|--------------|

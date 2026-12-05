@@ -13,9 +13,10 @@ An installed `/review-pr` focuses on the selected PR's committed delta against i
 - Source/date: epic `210d10`, [Decomposition notes, child 4](../../epics/2026-12-05-210d10-skalary-workflow-follow-ups/epic.md#decomposition-notes), baseline `fbdca837f29d0807e2e7a06a5dd19f416ac50604`; parent planning handoff, 2026-12-05.
 - Epic wording: “Qualify using Copilot's `/security-review` capability from `/cr` and add a `/review-pr` skill for local branch comparison and provider-specific human review. Keep host and provider boundaries explicit.”
 - Parent handoff wording: “check out the selected PR in a fresh worktree, open it in a new VS Code window, and focus committed changes against the actual target branch (main only if that is the target).”
-- Confirmed interpretation at this handoff: Research and draft only. The epic owns the cut; this child has no declared epic prerequisite. The parent relayed the operator's `DEC-1` selection on 2026-12-05: admit the specialist only in a proven existing `/cr` slot after exact scope, completion and current role/budget compatibility are qualified; otherwise leave runtime unchanged. This selection does not qualify a live route or confirm implementation criteria.
+- Confirmed interpretation: The epic owns the cut; this child has no declared epic prerequisite. The parent relayed the operator's `DEC-1` selection on 2026-12-05: admit the specialist only in a proven existing `/cr` slot after exact scope, completion and current role/budget compatibility are qualified; otherwise leave runtime unchanged. No live route is qualified.
 - Comparison interpretation selected by the operator on 2026-12-05: opening the isolated worktree and handing off the verified exact comparison satisfies the focus goal; a manual Graph action or exact Git comparison is acceptable. Automatic diff focus is not required.
-- Scope/exception: No implementation, security scan, implementation workers, live provider writes, publication, push or merge. Parent owns the epic index and routes consequential choices. The planning-owned read-only review is permitted.
+- Final criteria confirmation, relayed by the parent on 2026-12-05: the goal, `REQ-1` through `REQ-5`, risks, both decisions and caller-visible promises are confirmed for a local criteria baseline.
+- Scope/exception: This confirmation authorizes the local criteria baseline only, not a scan, live qualification, implementation, implementation workers, provider writes, native-source approval, publication, push or merge. Parent owns the epic index and routes consequential choices.
 
 ## Success signals
 
@@ -30,12 +31,12 @@ An installed `/review-pr` focuses on the selected PR's committed delta against i
 
 ### Delegated discretion and deferred choices
 
-- Authorized here: local research, official public evidence, native scaffolding and edits confined to this draft.
+- Authorized here: local research, official public evidence, native scaffolding, planning review and the local criteria baseline.
 - Selected by the operator: `DEC-1` admits only a qualified existing specialist slot; no route is yet qualified.
 - Selected by the operator: `DEC-2` permits a manual Graph action or exact Git comparison rather than automatic focus.
-- Final criteria remain unconfirmed until the operator explicitly confirms them.
+- Live qualification and implementation require separate authorization.
 
 ## Definition of done
 
-- Draft: evidence, caller promises, risks, focused checks and elapsed estimates, and pending decisions inside this child only.
-- Eventual delivery (not authorized here): native skill and provider handoffs demonstrated; each security route either qualified or explicitly unsupported. Final criteria remain unconfirmed.
+- Planning: confirmed criteria, caller promises, risks, focused checks and elapsed estimates inside this child only.
+- Eventual delivery (not authorized here): native skill and provider handoffs demonstrated; each security route either qualified or explicitly unsupported.
