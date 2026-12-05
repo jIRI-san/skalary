@@ -286,3 +286,39 @@ changes are refused. Therefore commit the confirmed plan before `/ci`.
 | Unanswered decision or fuzzy criterion | Stay in planning |
 | Concrete unresolved design risk | Run the bounded DR, correct, then reconfirm |
 | Criteria changed after confirmation | Return to `/cip`, reconfirm, and create a new Git baseline |
+
+## Requested plan publication
+
+Plan publication is request-triggered only. `/cip` does not offer a plan PR automatically at handoff
+or when only implementation publication was requested. An unrequested or declined plan PR does not
+block `/ci`: commit confirmed criteria and use its existing local Git admission. Planning confirmation
+grants no publication authority.
+
+If plan publication is explicitly requested, inspect two full local review patches before any
+separately authorized publisher action. Bind `$planBase`, `$planHead`, `$implementationBase` and
+`$implementationHead` to the four actual full commit SHAs in the proposed review pairs, not guessed
+refs. Run from the selected repository:
+
+```powershell
+git --no-pager diff --name-status $planBase $planHead --
+git --no-pager diff $planBase $planHead --
+git --no-pager diff --name-status $implementationBase $implementationHead --
+git --no-pager diff $implementationBase $implementationHead --
+```
+
+Inspect unfiltered diffs; filtering to the plan directory would hide a mixed branch. Treat a failed
+command as missing proof, not an empty diff.
+
+- **Plan patch:** only the selected plan's `plan.md` and planning assets. No product files, sibling
+  plans, or execution progress, logs, usage or journals, even inside that plan directory.
+- **Implementation patch:** its actual base already contains the established plan history. Exclude
+  the initial planning delta; implementation changes and normal plan progress may remain. For example,
+  a plan-only commit based on `main`, followed by implementation based on that established plan commit,
+  gives two distinct patches. An implementation PR still targeting the old `main` would repeat the
+  plan creation until its actual base contains that history.
+
+Mixed, stale, missing or unprovable diffs withhold publication only. Report the exact base/head and
+unexpected paths or repeated planning delta; do not retarget, move commits or repair history
+automatically. Recheck actual refs immediately before any separately authorized publisher action.
+There is no new provider behavior, publication grant, remote review/merge prerequisite or
+implementation review layer. A requested plan PR is not a declaration of `review-layers`.

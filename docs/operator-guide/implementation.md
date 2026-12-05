@@ -3,6 +3,25 @@
 `/ci` resolves a confirmed plan, chooses interactive or autonomous execution, and closes work from
 current evidence. The executable contract is the [`/ci` skill](../../plugins/continue-implementation/skills/ci/SKILL.md).
 
+## Plan history and publication
+
+Plan publication is request-triggered only. Do not offer a plan PR automatically at planning handoff
+or when only implementation publication was requested. An unrequested or declined plan PR does not
+block `/ci`; its existing local Git criteria admission is unchanged.
+
+For explicitly requested plan publication, use the
+[two actual base/head patches](planning.md#requested-plan-publication). Inspect unfiltered diffs at
+four full commit SHAs: only the selected plan's `plan.md` and planning assets in the first, no product
+files, sibling plans, execution progress, logs, usage or journals. The implementation base already
+contains the established plan history, so its diff excludes the initial planning delta while allowing
+implementation and normal plan progress. An old target that still shows plan creation is not a clean
+implementation patch.
+
+Mixed, stale, missing or unprovable diffs withhold publication only. Report the exact mismatch;
+never retarget, move commits or repair history automatically. Recheck actual refs before any separately
+authorized publisher action. No provider behavior, publication grant, remote review/merge prerequisite
+or implementation review layer is added. Workers still never publish.
+
 ## Copilot app execution
 
 The App coordination contract uses one in-context coordinator and isolated, dependency-ready workers.

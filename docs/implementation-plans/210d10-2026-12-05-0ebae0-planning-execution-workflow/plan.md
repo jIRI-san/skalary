@@ -20,7 +20,7 @@
 
 ## Phase 1: Reviewable planning handoff
 
-- [ ] 1.1 Separate the plan publication diff from the implementation diff (REQ-1, RISK-1) `M`
+- [x] 1.1 Separate the plan publication diff from the implementation diff (REQ-1, RISK-1) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** An operator can inspect two distinct local review patches for the same confirmed plan:
