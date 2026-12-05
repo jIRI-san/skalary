@@ -461,3 +461,24 @@ One successful hosted timing is not a latency guarantee. Stop repeating this qua
 operator sign-off and separately authorized two-node/live-delivery work remain distinct.
 The operator subsequently **accepted 8.1a and authorized preparing the local product head**.
 This does not authorize live cluster operations, remote publication/checks, merge or deployment.
+
+### Local product transfer (8.2, partial)
+
+Product commit `cd57e96342d504cffb3005b36980a86fd94a600f` (T) is the sole child of P1 on
+the local `feature/qz-3-local-kind` branch. Full P1..T matches the accepted **product-only**
+Q1..I manifest `ce54bea3a9b70fdb4748775d55fe6ac747f586d90658e721df5a2421f79e6afe`,
+including original and result modes/blobs. No qualification ancestry, checklist or journal
+was transferred. All five Linux fixture suites passed on T in 15.1 seconds. Its separate
+whole-product review found a Windows-only test bug: the mock in `Smoke.Tests.ps1` expected
+a forward-slash path even though production uses `Join-Path`. This was reproduced on Windows;
+it was not a live authentication failure. Keep T as the one-time transfer; any feedback fix is
+a separate product commit requiring current tests and review.
+
+`25dce78d6fc438c8b0bf9e22931bb0a67abb1c7b` (T2) is T's direct child: one line
+normalizes path separators in that mock, with no production change. The Windows smoke,
+contract and join checks passed. A fresh, network-disabled Linux checkout passed all five
+fixture suites in **14.8 seconds**. A new independent CR on the complete P1..T2 delta
+(23 paths, raw manifest `5d818b5913b599d1a359094ab1a9a81f9b71518dafe639d4c368e134224cd11c`)
+returned `clean`; neither the prior I review nor the T review was reused. The local product
+head is ready for the separately authorized live stage. These checks did not start a
+Kubernetes cluster, run a live smoke, create a PR, publish a status, or deliver feedback.
