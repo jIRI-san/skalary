@@ -170,7 +170,7 @@
   **Rollback:** leave this gate open and the old tooling available; do not change the completed QZ delivery verdict.
 
   </details>
-- [ ] 9.1 Retire the bespoke plugin manager and its active dependencies (REQ-1, REQ-2, RISK-1) [after: 9.0] `L`
+- [x] 9.1 Retire the bespoke plugin manager and its active dependencies (REQ-1, REQ-2, RISK-1) [after: 9.0] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** native-only install/update/removal instructions, payloads and active checks. No functional dependency on stale copies.
@@ -180,7 +180,7 @@
   **Stop/escalate when:** the executor driving this change still resolves a soon-to-be-deleted helper.
 
   </details>
-- [ ] 9.2 Retire the self-improvement plugin without breaking finalization (REQ-10, RISK-5) [after: 6.1, 9.0] `M`
+- [x] 9.2 Retire the self-improvement plugin without breaking finalization (REQ-10, RISK-5) [after: 6.1, 9.0] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** `/pfb` and `/si`, shortcuts, catalog entry, manual offers, exclusive readers/writers and obsolete evals disappear from active workflows.

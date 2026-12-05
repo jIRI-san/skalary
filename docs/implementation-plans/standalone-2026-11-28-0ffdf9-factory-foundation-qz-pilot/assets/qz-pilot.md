@@ -576,3 +576,10 @@ the external `5f3eeb52` payload created and validated a disposable plan, resolve
 scope, loaded terminal feedback and produced the project-owned factory setup preview.
 This executor is independent of the two packages being retired. Existing consumer installs
 are owner-managed; this closeout does not touch them or the QZ PR.
+
+**Skalary-only retirement (`5c2dc07b`).** The fresh native catalog has 13 packages and neither
+retired package. `NativePlugins.CleanConsumer`, `NativePlugins.ManagerFree` and
+`FactoryFeedback.RetiredCommands` passed against the committed payload. The Linux container
+return fixture archived without a learning commit and rejected unrelated changes after review.
+Keyed terminal replay and named-consumer advice still passed. The native bundles, catalog and
+publisher mirror regenerated without drift. No consumer migration, App retry or QZ operation.
