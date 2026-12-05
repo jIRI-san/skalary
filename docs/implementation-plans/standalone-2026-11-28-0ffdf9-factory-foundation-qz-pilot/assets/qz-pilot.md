@@ -444,3 +444,20 @@ An offline replay of the retained packet passed after the fix; it is not a live 
 The focused return fixture also rejected a genuine edit. Replacement publisher `5f3eeb52`,
 image `sha256:b16eaabc6086ad77fbac5cd90fca6a60005076afda79d6633e10df202267b04f`,
 payload `fc02886c40e8ac0ac4ce870a5a4d0a1c530516118ce1d626624b03d948fb0c94`, CLI unchanged.
+
+**Hosted short-03: functional, review, host return and timing PASS.** The public launcher for
+`qz-d1ead9-short-03` (attempt `808b8f71-4e1e-4973-94af-17880bc096bd`, declaration SHA-256
+`77e305d2f2c6981e6edcd261353ae9681fba0baa4d58bcdfeb4ccd0571a65562`) ran from 06:36:47
+through the recorded result at 06:44:31 CET on 2026-12-05: **464.35 seconds / 7m44s**.
+It returned exit 0 with `Accepted = true`. The single step was accepted and the sole native
+reviewer issued `clean` at `8a31309b5f5c33983a2246cced52828a08ab2710`, using Q1 in seven
+successful diff calls. Six current checks covered contracts, fractional JSON timing, join,
+candidate image provenance, cleanup ownership and the reporter head guard. The committed
+terminal-success journal and clean returned archive head `2ea40ab089668aca9ff17bce1d0af9f924b75cb4`
+are distinct from reviewed source. Q1..I product manifest `ce54bea3a9b70fdb4748775d55fe6ac747f586d90658e721df5a2421f79e6afe`
+matches all 23 S2 product paths/modes/blobs; there were no product changes since S2.
+No localhost fixture, live provider write or prior review was substituted for this return.
+One successful hosted timing is not a latency guarantee. Stop repeating this qualification;
+operator sign-off and separately authorized two-node/live-delivery work remain distinct.
+The operator subsequently **accepted 8.1a and authorized preparing the local product head**.
+This does not authorize live cluster operations, remote publication/checks, merge or deployment.

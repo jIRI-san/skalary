@@ -141,7 +141,7 @@
   **Rollback:** withhold or revoke pilot grants. Leave all earlier fixture evidence intact.
 
   </details>
-- [ ] 8.1a Qualify the open behavior on a pinned QZ snapshot (REQ-1, REQ-5, REQ-7, REQ-12, REQ-13, RISK-1, RISK-4, RISK-7, RISK-8) [after: 8.1] @human `M`
+- [x] 8.1a Qualify the open behavior on a pinned QZ snapshot (REQ-1, REQ-5, REQ-7, REQ-12, REQ-13, RISK-1, RISK-4, RISK-7, RISK-8) [after: 8.1] @human `M`
   <details><summary>Operator gate</summary>
 
   **Steps:** confirm matching QZ criteria and pin the prepared snapshot, original product-diff base, runtime and grant. Start with the one failing behavior: real producer JSON → real reporter, with stubbed external effects. For a reviewer-path defect, probe the real native role against a small known diff instead. Do not rebuild settled slices. Record one-time preparation separately from each round.
