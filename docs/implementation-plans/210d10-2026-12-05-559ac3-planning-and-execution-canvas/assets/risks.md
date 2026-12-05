@@ -1,0 +1,9 @@
+# Risks
+
+| ID | Risk | Likelihood | Impact | Mitigation | Steps |
+|----|------|------------|--------|------------|-------|
+| RISK-1 | The SDK is experimental; a bundled App example may use a distribution path unavailable to Skalary. | Medium | High | Qualify normal native installation, activation, reconnect and absent provider. If unsupported, keep `/cip` and `/ci` unchanged and route any distribution change through the parent. | 1.1, 3.1 |
+| RISK-2 | A mixed revision, stale panel, or unverified source presents the wrong decision or accepted progress. | High | High | Bind to owner identity and source semantics. Label snapshots unverified until manually refreshed; revalidate bindings and show a failed refresh as stale. Stop mapping if the view cannot identify its source/context. Never claim freshness the owner does not provide. | 1.1, 1.2, 2.1, 3.1 |
+| RISK-3 | App status scope or worker-to-step identity is absent; Podman engine availability is mistaken for run activity. | High | High | Require explicit run bindings and distinct live/durable semantics; report unknown if absent. Do not infer status from phase order, idle activity, a process list or elapsed time. | 2.1, 2.2, 3.1 |
+| RISK-4 | A stale handoff or renderer action bypasses planning confirmation. | Medium | High | Return to the owner flow without answering or editing; verify stale target handling. Stop if no existing qualified interaction provides correct context and the alternative needs operator consent. | 1.2, 3.1 |
+| RISK-5 | A probe or renderer exposes unrelated state, raw Podman metadata or executable content. | Medium | High | Limit reads to the authorized run/engine and selected fields; render artifacts inertly. Stop if observing status requires raw arguments, unrelated inventory, new credentials or wider scope. | 2.2, 3.1 |
