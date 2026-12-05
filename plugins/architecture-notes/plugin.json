@@ -1,12 +1,11 @@
 {
   "name": "architecture-notes",
-  "version": "1.0.14",
-  "description": "Architecture notes toolkit — skill-first authoring of interface-level architectural contracts and ADRs, with a parallel docs/architecture-notes tier. /can and /uan are thin prompt wrappers over the skill.",
+  "version": "1.0.15",
+  "description": "Architecture notes toolkit — native creation, update and review of interface contracts, plus explicit finalized-plan ADR harvest into human-reviewed quarantine.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
     "skill",
-    "prompt",
     "architecture",
     "architecture-notes"
   ],
@@ -56,14 +55,6 @@
     {
       "src": "skills/architecture-notes/assets/adr-template.md",
       "dest": "skills/architecture-notes/assets/adr-template.md"
-    },
-    {
-      "src": "prompts/can.prompt.md",
-      "dest": "prompts/can.prompt.md"
-    },
-    {
-      "src": "prompts/uan.prompt.md",
-      "dest": "prompts/uan.prompt.md"
     }
   ],
   "scaffolds": [
@@ -83,13 +74,13 @@
       "path": "docs/architecture-notes/.staging/adr",
       "mode": "literal",
       "owner": "Import-ArchAdr.ps1",
-      "trigger": "ADR harvest at plan finalization"
+      "trigger": "explicit finalized-plan ADR harvest"
     },
     {
       "path": "docs/architecture-notes/.staging/ADR-HARVEST.md",
       "mode": "literal",
       "owner": "Import-ArchAdr.ps1",
-      "trigger": "ADR harvest at plan finalization"
+      "trigger": "explicit finalized-plan ADR harvest"
     }
   ],
   "evals": {

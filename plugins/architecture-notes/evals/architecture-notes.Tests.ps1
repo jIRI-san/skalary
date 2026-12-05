@@ -257,26 +257,97 @@ Describe 'architecture contract validation gate evals' {
     }
 }
 
-Describe 'architecture-notes prompt wrapper evals' {
+Describe 'architecture-notes native entry point evals' {
     BeforeAll {
         $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-        $script:promptsDir = Join-Path $script:repoRoot 'plugins/architecture-notes/prompts'
+        $script:pluginRoot = Join-Path $script:repoRoot 'plugins/architecture-notes'
+        $script:manifest = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'plugin.json') -Raw |
+            ConvertFrom-Json -Depth 50
     }
 
-    It 'Prompts-DeferToSkill: /can and /uan exist and defer to the architecture-notes skill' {
-        $opMap = @{ can = 'create'; uan = 'update' }
-        foreach ($name in @('can', 'uan')) {
-            $path = Join-Path $script:promptsDir "$name.prompt.md"
-            Test-Path -LiteralPath $path -PathType Leaf | Should -BeTrue
-            $body = Get-Content -LiteralPath $path -Raw
-            $namePattern = '(?m)^name:\s*' + $name
-            $body | Should -Match $namePattern
-            # Thin wrapper: must reference the skill it defers to.
-            $body | Should -Match 'architecture-notes'
-            $body | Should -Match 'skill'
-            # Must preset the correct operation (guards against wrapper copy-paste mixups).
-            $body | Should -Match ('operation \*\*' + $opMap[$name] + '\*\*')
+    It 'test:ArchitectureNotes.NativeEntryPoint retires wrappers without removing the owning skill' {
+        @(Get-ChildItem -LiteralPath $script:pluginRoot -Filter '*.prompt.md' -File -Recurse).Count |
+            Should -Be 0
+        @($script:manifest.files | Where-Object { $_.src -like 'prompts/*' -or $_.dest -like 'prompts/*' }).Count |
+            Should -Be 0
+        $skillPath = Join-Path $script:pluginRoot 'skills/architecture-notes/SKILL.md'
+        (Get-Content -LiteralPath $skillPath -Raw) | Should -Match '(?m)^user-invocable:\s*true'
+        (Get-Content -LiteralPath $skillPath -Raw) | Should -Not -Match '/can\b|/uan\b'
+    }
+
+    It 'test:ArchitectureNotes.NativeAdrHarvest documents distinct update and pre-invocation refusal' {
+        $skill = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'skills/architecture-notes/SKILL.md') -Raw
+        $guide = Get-Content -LiteralPath (
+            Join-Path $script:pluginRoot 'skills/architecture-notes/assets/tier-operations-guide.md'
+        ) -Raw
+        $skill | Should -Match 'normal note/contract update stays \*\*update\*\*'
+        $skill | Should -Match 'update naming a finalized plan.*routes to \*\*adr-harvest\*\*'
+        $skill | Should -Match 'Before scaffolding or helper invocation'
+        $skill | Should -Match 'Refuse a missing, ambiguous\s+or nonfinalized plan'
+        $skill | Should -Match 'Import-ArchAdr\.ps1 -PlanDir <plan-folder> -RepoRoot <repoRoot>'
+        $guide | Should -Match 'Require completed finalization'
+        $guide | Should -Match 'Confirm the bundled `Import-ArchAdr\.ps1` exists'
+        $guide | Should -Match 'never a CI hook'
+    }
+
+    It 'test:ArchitectureNotes.NativeAdrHarvest preserves packaged discrete and summary-only outcomes' {
+        $package = Join-Path $TestDrive 'native-package'
+        foreach ($entry in $script:manifest.files) {
+            $destination = Join-Path $package $entry.src
+            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force)
+            Copy-Item -LiteralPath (Join-Path $script:pluginRoot $entry.src) -Destination $destination
         }
+        Copy-Item -LiteralPath (Join-Path $script:pluginRoot 'plugin.json') -Destination $package
+        $skillBase = Join-Path $package 'skills/architecture-notes'
+        $helper = [IO.Path]::GetFullPath((Join-Path $skillBase '../../scripts/Import-ArchAdr.ps1'))
+
+        foreach ($kind in @('discrete', 'summary-only')) {
+            $consumer = Join-Path $TestDrive $kind
+            $plan = Join-Path $consumer 'completed-plan'
+            [void](New-Item -ItemType Directory -Path (Join-Path $plan 'assets') -Force)
+            $index = Join-Path $consumer 'docs/architecture-notes/.architecture-notes.md'
+            [void](New-Item -ItemType Directory -Path (Split-Path -Parent $index) -Force)
+            Set-Content -LiteralPath $index -Value '# Existing active index' -NoNewline
+            $indexHash = (Get-FileHash -LiteralPath $index).Hash
+            Set-Content -LiteralPath (Join-Path $plan 'assets/decisions.md') -Value '# Flat summary' -NoNewline
+            if ($kind -eq 'discrete') {
+                $records = Join-Path $plan 'assets/decisions'
+                [void](New-Item -ItemType Directory -Path $records)
+                Set-Content -LiteralPath (Join-Path $records 'choice.md') -Value "# Decision: Choice`n`nChoose X." -NoNewline
+            }
+
+            $result = & $helper -PlanDir $plan -RepoRoot $consumer
+            $expectedCount = if ($kind -eq 'discrete') { 1 } else { 0 }
+            @($result.Adrs).Count | Should -Be $expectedCount
+            $result.Reviewed | Should -BeFalse
+            $manifest = Get-Content -LiteralPath (Join-Path $consumer 'docs/architecture-notes/.staging/ADR-HARVEST.md') -Raw
+            $manifest | Should -Match "(?m)^adrs: $expectedCount$"
+            $manifest | Should -Match '(?m)^reviewed: false$'
+            if ($kind -eq 'discrete') {
+                $adr = $result.Adrs[0]
+                $adr.Source | Should -Be 'completed-plan/assets/decisions/choice.md'
+                $adr.Path | Should -Be (Join-Path $consumer 'docs/architecture-notes/.staging/adr/ADR-choice.md')
+                $body = Get-Content -LiteralPath $adr.Path -Raw
+                $body | Should -Match '(?m)^status: proposed$'
+                $body | Should -Match '(?m)^reviewed: false$'
+                $body | Should -Match '## Source'
+                $body | Should -Match 'Choose X\.'
+                Set-Content -LiteralPath $adr.Path -Value 'Human-edited proposal' -NoNewline
+                $repeat = & $helper -PlanDir $plan -RepoRoot $consumer
+                $repeat.Adrs[0].Action | Should -Be 'skipped'
+                (Get-Content -LiteralPath $adr.Path -Raw) | Should -Be 'Human-edited proposal'
+            }
+            else {
+                Test-Path -LiteralPath (Join-Path $consumer 'docs/architecture-notes/.staging/adr') | Should -BeFalse
+            }
+            (Get-FileHash -LiteralPath $index).Hash | Should -Be $indexHash
+            Test-Path -LiteralPath (Join-Path $consumer '.github') | Should -BeFalse
+        }
+
+        { & $helper -PlanDir (Join-Path $TestDrive 'missing-plan') -RepoRoot $TestDrive } |
+            Should -Throw '*PlanDir not found*'
+        { & $helper -PlanDir (Join-Path $TestDrive 'discrete/completed-plan') -RepoRoot (Join-Path $TestDrive 'missing-repo') } |
+            Should -Throw '*RepoRoot not found*'
     }
 }
 
