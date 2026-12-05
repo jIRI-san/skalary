@@ -13,11 +13,21 @@ copilot plugin list
 
 Use `copilot plugin update code-review@skalary` or `copilot plugin uninstall code-review@skalary` to manage that installation. The [native catalog](.github/plugin/marketplace.json) lists all packages; each [plugin manifest](plugins) names its companions. Install and enable the companions your workflow requires explicitly. For the qualified factory route these are `autopilot`, `continue-implementation`, `create-implementation-plan`, `design-review`, `code-review`, and `factory-loop`.
 
-To register the marketplace and install every missing Skalary plugin in the Copilot CLI profile, run
-`.\Install-SkalaryPlugins.ps1` from this repository in PowerShell 7. The script refreshes the catalog
-but leaves already-installed plugins, including their versions and enabled states, unchanged. Use
-`copilot plugin list` and the native update or enable commands as needed. Check the App's
-**Customize → Installed** view separately; its plugin state may differ.
+With Git and Copilot CLI available, run these commands in PowerShell 7 to clone Skalary and install
+every plugin in the Copilot CLI profile:
+
+```powershell
+git clone https://github.com/jIRI-san/skalary.git
+Set-Location skalary
+.\Install-SkalaryPlugins.ps1
+copilot plugin list
+```
+
+Skip the `git clone` and `Set-Location` commands when already in the checkout. The installer registers
+the Skalary marketplace if needed, refreshes its catalog, and installs plugins that are not already
+installed. It leaves existing installations, versions and enabled states unchanged. Use Copilot's
+native update or enable commands for those. This targets the CLI profile; check the App's
+**Customize → Installed** view separately because its plugin state may differ.
 
 Skalary no longer bootstraps a registry or installs copies into a consumer's `.github/` tree. This repository also has no local skill, agent or prompt mirror: use the App/CLI's enabled native plugins. The `plugins/` tree is their publishing source, not a local installation. Repository instructions and the native marketplace remain under `.github/`.
 
