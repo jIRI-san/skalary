@@ -41,7 +41,7 @@
   diff; report the mismatch instead of retargeting, moving commits, or publishing a mixed result.
 
   </details>
-- [ ] 1.2 Make material planning follow-ups resumable without rewriting confirmed criteria (REQ-2, RISK-2) `M`
+- [x] 1.2 Make material planning follow-ups resumable without rewriting confirmed criteria (REQ-2, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A fresh `/cip` visit can distinguish the source wording, a pending question and the
