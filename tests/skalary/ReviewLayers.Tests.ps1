@@ -83,6 +83,13 @@ Describe 'Opt-in reviewable vertical delivery' {
         $result.Opens | Should -Be 0
         $result.Refusal | Should -BeExactly "Review layer changed an unauthorized checklist step '1.3'."
     }
+    It 'refuses an inherited assignment edit even when both layer step IDs and completions match' {
+        $result = & $demo -Scenario AssignmentGap | ConvertFrom-Json
+        @($result.Accepted.SliceId) | Should -Be @('a', 'b')
+        $result.PlanPatch | Should -Match 'Unrelated assignment'
+        $result.Refusal | Should -BeExactly 'Review layer changed plan content outside accepted checklist progress.'
+        $result.Opens | Should -Be 0
+    }
     It 'test:ReviewLayers.OriginalCriteria refuses new confirmed criteria under an unchanged cut on the original chain' {
         $result = & $demo -Scenario ReconfirmedCriteria | ConvertFrom-Json
         $result.CutUnchanged | Should -BeTrue

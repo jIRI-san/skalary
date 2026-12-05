@@ -133,7 +133,8 @@ incremental write scope. It composes accepted start/result product ranges from t
 only `plan.md` progress may differ across gaps, including the first dispatch base. Allowed paths
 alone cannot admit an unrelated same-file change. `Get-PlanMetadata` also compares checklist states
 at the actual PR base/head: only declared accepted layer steps may become complete; unrelated
-completions, reversals, human marks or changed step identities stop. Other prose is not classified.
+completions, reversals, human marks or changed step identities stop. In the published plan diff,
+only those checkbox marks may change; inherited edits to assignments or prose are not progress.
 Multiple results are ordered by Git ancestry;
 unprovable overlapping/disjoint product ranges stop, without restacking or synthesizing commits.
 It then runs the caller's focused current proof and rechecks source.

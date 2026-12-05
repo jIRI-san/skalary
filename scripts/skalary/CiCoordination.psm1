@@ -804,6 +804,7 @@ function Get-CiReviewLayerRequest {
     $after = Get-PlanMetadata -Path $planFile -RepoRoot $repo.Root `
         -PlanContent (Read-CiGit $repo.Root @('show', "${Head}:$progress"))
     if ($before.Steps.Count -ne $after.Steps.Count) { throw 'Review layer changed checklist step identities.' }
+    $marks = @{}
     for ($i = 0; $i -lt $before.Steps.Count; $i++) {
         $old = $before.Steps[$i]
         $new = $after.Steps[$i]
@@ -813,7 +814,26 @@ function Get-CiReviewLayerRequest {
                 $old.Status -eq 'x' -or $new.Status -ne 'x')) {
             throw "Review layer changed an unauthorized checklist step '$($old.Id)'."
         }
+        if ($old.Status -cne $new.Status) { $marks[$old.Id] = $old.Status }
     }
+    # The worker only validates its own range; owner commits before dispatch also appear in the PR.
+    $patch = @(& git -C $repo.Root diff --no-color --no-ext-diff --no-textconv --unified=0 `
+        '--output-indicator-old=<' '--output-indicator-new=>' $baseHead $Head -- $progress)
+    if ($LASTEXITCODE) { throw 'Cannot inspect the incremental plan diff.' }
+    $removed = @($patch -cmatch '^<')
+    $added = @($patch -cmatch '^>')
+    $invalid = $removed.Count -ne $marks.Count -or $added.Count -ne $marks.Count -or
+        @($patch -cmatch '^(old mode|new mode|new file mode|deleted file mode|Binary files)').Count -gt 0 -or
+        @($patch -cmatch '^\\ No newline').Count -eq 1
+    for ($i = 0; -not $invalid -and $i -lt $removed.Count; $i++) {
+        $line = $removed[$i].Substring(1)
+        if ($line -cnotmatch '^(\s*-\s)\[([ ~])\](\s+(\d+\.\d+[a-z]?)\s.*)$') { $invalid = $true; break }
+        $id = $Matches[4]
+        $invalid = -not $marks.ContainsKey($id) -or $marks[$id] -cne $Matches[2] -or
+            $added[$i].Substring(1) -cne ($Matches[1] + '[x]' + $Matches[3])
+        $marks.Remove($id)
+    }
+    if ($invalid) { throw 'Review layer changed plan content outside accepted checklist progress.' }
     $verdict = @(& $Verify ([pscustomobject]@{
         LayerId = $LayerId; Root = $repo.Root; Head = $Head; BaseBranch = $baseBranch; BaseHead = $baseHead
     }) $layer.Proof)

@@ -13,8 +13,8 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 Import-Module (Join-Path $repo 'scripts\skalary\CiCoordination.psm1') -DisableNameChecking
 Import-Module (Join-Path $repo 'scripts\skalary\CoordinationJournal.psm1') -DisableNameChecking
 . (Join-Path $PSScriptRoot 'IntentMonitorFixture.ps1')
-$planRelative = 'docs\implementation-plans\standalone-2026-12-03-abc123-intent\plan.md'
-$journalRelative = 'docs\implementation-plans\standalone-2026-12-03-abc123-intent\assets\coordination-recovery-demo.jsonl'
+$planRelative = 'docs/implementation-plans/standalone-2026-12-03-abc123-intent/plan.md'
+$journalRelative = 'docs/implementation-plans/standalone-2026-12-03-abc123-intent/assets/coordination-recovery-demo.jsonl'
 
 if ($OwnerRoot) {
     $header = Get-Content -LiteralPath (Join-Path $OwnerRoot $journalRelative) -First 1 | ConvertFrom-Json

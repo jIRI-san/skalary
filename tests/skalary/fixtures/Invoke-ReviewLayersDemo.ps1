@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$DemoRoot,
-    [ValidateSet('All', 'IncrementalDiff', 'IndependentSibling', 'LayerReadiness', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap',
+    [ValidateSet('All', 'IncrementalDiff', 'IndependentSibling', 'LayerReadiness', 'Guards', 'MovedTarget', 'SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap', 'AssignmentGap',
         'Resume', 'ResumeUpper', 'CombinedReadiness', 'CombinedFailure', 'StaleWholeReview', 'MovedReadinessRef',
         'HumanGate', 'OmittedAi', 'TerminalFeedback', 'TerminalReplay', 'TerminalOptOut',
         'TerminalFailedCheck', 'TerminalStaleReview', 'LayerOnlyFeedback', 'TerminalMovedRef', 'TerminalDirtySource',
@@ -44,7 +44,7 @@ try {
             @{ Id = 'C'; Outcome = 'Return independent C'; Branch = 'feature/C'; Parent = $null; Slices = @('c'); Proof = @('test:Demo.C') }
         )
     }
-    $grouped = $Scenario -cin @('MultiSlice', 'ChecklistGap')
+    $grouped = $Scenario -cin @('MultiSlice', 'ChecklistGap', 'AssignmentGap')
     $terminal = $Scenario -cin @('HumanGate', 'OmittedAi', 'TerminalFeedback', 'TerminalReplay',
         'TerminalOptOut', 'TerminalFailedCheck', 'TerminalStaleReview', 'LayerOnlyFeedback',
         'TerminalMovedRef', 'TerminalDirtySource')
@@ -133,7 +133,7 @@ try {
         }
         $step = switch ($id) { A { '1.1' }; B { '1.2' }; C { '1.3' } }
         $workerPlan = Join-Path $workspace $planRelative
-        Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace("[ ] $step", "[x] $step")) -NoNewline
+        Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace("[ ] $step", "[x] $step").Replace("[~] $step", "[x] $step")) -NoNewline
         Invoke-IntentFixtureGit $workspace @('add', '--', $productPath, $planRelative) | Out-Null
         Invoke-IntentFixtureGit $workspace @('commit', '-qm', "Implement vertical outcome $id") | Out-Null
         $integration = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
@@ -158,7 +158,10 @@ try {
             if ($Scenario -ceq 'ChecklistGap') {
                 Set-Content $ownerPlan ((Get-Content $ownerPlan -Raw).Replace('[ ] 1.3', '[x] 1.3')) -NoNewline
             }
-            else { Add-Content $ownerPlan "`nOwner progress: A accepted; B ready." }
+            elseif ($Scenario -ceq 'AssignmentGap') {
+                Set-Content $ownerPlan ((Get-Content $ownerPlan -Raw).Replace('Later recovery', 'Unrelated assignment')) -NoNewline
+            }
+            else { Set-Content $ownerPlan ((Get-Content $ownerPlan -Raw).Replace('[ ] 1.2', '[~] 1.2')) -NoNewline }
             Invoke-IntentFixtureGit $root @('add', '--', $planRelative) | Out-Null
             Invoke-IntentFixtureGit $root @('commit', '-qm', 'Record owner progress between accepted layer ranges') | Out-Null
             $heads.A = Invoke-IntentFixtureGit $root @('rev-parse', 'HEAD')
@@ -483,7 +486,7 @@ try {
         } | ConvertTo-Json -Depth 20
         return
     }
-    if ($Scenario -cin @('SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap')) {
+    if ($Scenario -cin @('SameFileGap', 'MultiSlice', 'ReconfirmedCriteria', 'ChecklistGap', 'AssignmentGap')) {
         $refusal = ''
         try { $null = Invoke-FactoryLoopReviewLayer @common -LayerId A -Head $heads.A }
         catch { $refusal = $_.Exception.Message }
