@@ -13,6 +13,22 @@ copilot plugin list
 
 Use `copilot plugin update code-review@skalary` or `copilot plugin uninstall code-review@skalary` to manage that installation. The [native catalog](.github/plugin/marketplace.json) lists all packages; each [plugin manifest](plugins) names its companions. Install and enable the companions your workflow requires explicitly. For the qualified factory route these are `autopilot`, `continue-implementation`, `create-implementation-plan`, `design-review`, `code-review`, and `factory-loop`.
 
+With Git and Copilot CLI available, run these commands in PowerShell 7 to clone Skalary and install
+every plugin in the Copilot CLI profile:
+
+```powershell
+git clone https://github.com/jIRI-san/skalary.git
+Set-Location skalary
+.\Install-SkalaryPlugins.ps1
+copilot plugin list
+```
+
+Skip the `git clone` and `Set-Location` commands when already in the checkout. The installer registers
+the Skalary marketplace if needed, refreshes its catalog, and installs plugins that are not already
+installed. It leaves existing installations, versions and enabled states unchanged. Use Copilot's
+native update or enable commands for those. This targets the CLI profile; check the App's
+**Customize → Installed** view separately because its plugin state may differ.
+
 Skalary no longer bootstraps a registry or installs copies into a consumer's `.github/` tree. This repository also has no local skill, agent or prompt mirror: use the App/CLI's enabled native plugins. The `plugins/` tree is their publishing source, not a local installation. Repository instructions and the native marketplace remain under `.github/`.
 
 Existing files in other consumer repositories and personal installations are not migrated or removed. In a repository with old same-name project skills, verify the loaded native origin before execution; a name match is not proof of origin.

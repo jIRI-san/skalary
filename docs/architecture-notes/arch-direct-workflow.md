@@ -104,8 +104,9 @@ globs:
   Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
 - In-context CI has one integration writer and disjoint dependency-ready native worktrees with
-  explicit Sol high/default and exact source/native binding. Phase numbers are checkpoints; human
-  gates block explicit dependents, not independent later work. Active assignments prevent duplicates,
+  the plugin-qualified `autopilot:autopilot` agent, explicit Sol high/default and exact source/native
+  binding. Phase numbers are checkpoints; human gates block explicit dependents, not independent later
+  work. Active assignments prevent duplicates,
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
   Parent acceptance binds current integration HEAD and combined evidence; movement requires
   revalidation, conflicts stop, and only the parent integrates exact worker commits. Workers never
