@@ -4,8 +4,8 @@ Reference detail for the architecture-notes operations that run rarely and do no
 the always-loaded `SKILL.md`: **seed** and **adr-harvest**.
 Read this file only when the requested operation is one of those two.
 
-`<scripts>` resolves exactly as in `SKILL.md`: the `scripts/` directory under this loaded native
-skill. **If it is missing, HALT** — never fall back to a project-local copy, hand-roll validation
+`<scripts>` resolves exactly as in `SKILL.md`: `../../scripts` relative to this loaded native
+skill base. **If it is missing, HALT** — never fall back to a project-local copy, hand-roll validation
 or write a contract past a missing gate.
 
 ## Seed a greenfield project (init)
@@ -19,16 +19,32 @@ Runs a **short** interview and seeds a light architecture (no big design upfront
 3. Materialize the seed: `<scripts>/New-ArchSeed.ps1 -TargetRoot <repoRoot>
    -SeedSpecPath <seed.json>`. It writes **1–2 `draft` Markdown contract notes** — never a `locked`
    contract, never overwriting existing files.
-4. Thereafter `/can` grows the tier one contract at a time (with `/cip` planning driving which
+4. Thereafter `/architecture-notes create <boundary>` grows the tier one contract at a time (with `/cip` planning driving which
    boundaries to add).
 
 ## Harvest planning decisions into ADRs (finalization)
 
-At **plan finalization** (typically via `/uan` after `/ci` completes a plan), turn the
+On an explicit architecture finalization request after a plan completes, or
+`/architecture-notes adr-harvest <plan-folder>`, turn the
 architecturally-significant decisions captured during `/cip` + `/ci` into **proposed** Architecture
 Decision Records. The plan's decision records — `assets/decisions/*.md` in the current plan layout,
 `decisions/*.md` for legacy plan folders — are the source of truth; each becomes one ADR. Pass the
 plan folder to `-PlanDir`; the script resolves which of the two locations is in use.
+The flat `assets/decisions.md` summary is not a discrete record: with no records the helper
+still writes a manifest reporting zero ADRs. Never split or convert that summary.
+
+Before invoking any scaffold or harvest helper:
+
+- Resolve exactly one existing plan folder from the caller's identifier or explicit run context.
+  Missing or multiple matches are a refusal, not permission to choose the latest plan.
+- Read that plan's checklist and recorded finalization outcome. Require completed finalization;
+  unfinished steps or pending/failed final review are nonfinalized. An archive path or the caller's
+  assertion alone does not prove completion. If completion cannot be established, refuse and
+  report the missing evidence; do not run `/ci` or finalize the plan.
+- Confirm the bundled `Import-ArchAdr.ps1` exists. If missing, HALT without invoking a substitute.
+  Bind the resolved folder to `-PlanDir` and the current consumer worktree root to `-RepoRoot`.
+  Keep normal note/contract updates separate; naming a nonfinalized plan must not fall through
+  to a note rewrite. Harvest is explicit, never a CI hook.
 
 1. Run the harvest: `<scripts>/Import-ArchAdr.ps1 -PlanDir <plan-folder>
    -RepoRoot <repoRoot>`. It writes one **proposed** ADR per decision under

@@ -1,14 +1,14 @@
 ---
 name: architecture-notes
-description: 'Architecture Notes — author and evolve terse Markdown interface contracts separate from implementation-level design notes. Use to seed a project, add or update a contract, promote a contract to locked, or review the tier. Invoke directly, or via the /can and /uan prompt shortcuts.'
+description: 'Architecture Notes — create, update, seed or review terse Markdown interface contracts; propose human-only lock promotion; harvest decisions from one caller-identified finalized plan into quarantined ADRs.'
 user-invocable: true
 context: fork
 ---
 
 # Architecture Notes
 
-> Primary, CLI-standalone experience for the architecture-notes tier. `/can` (create) and
-> `/uan` (update) are thin prompt wrappers that defer here; everything works without them.
+> Native entry point: `/architecture-notes create <boundary>`, `update <note>`, or
+> `adr-harvest <plan-folder>`. No prompt wrappers or shortcut aliases.
 
 > **Two tiers.** This skill owns the **architecture** tier — interface-level, unbreakable
 > contracts (the *what* and the boundaries). Implementation-level guidance lives in the
@@ -48,7 +48,12 @@ context: fork
    - **promote** — move a contract `draft -> locked` (Step 4, human-only).
    - **review** — inspect the tier and report drift (Step 5).
    - **seed** — greenfield init interview (Step 6).
-   - **adr-harvest** — turn a finalized plan's decisions into proposed ADRs (Step 9).
+   - **adr-harvest** — turn a finalized plan's decisions into proposed ADRs (Step 8).
+   A normal note/contract update stays **update**. An explicit architecture finalization request,
+   or an update naming a finalized plan, routes to **adr-harvest**, not a note rewrite.
+   Before scaffolding or helper invocation, read `./assets/tier-operations-guide.md` and verify
+   exactly one caller-identified plan and its completed finalization. Refuse a missing, ambiguous
+   or nonfinalized plan; never guess the latest plan or finalize it on the caller's behalf.
 2. If `docs/architecture-notes/.architecture-notes.md` does not exist and the operation is not
    **seed**, scaffold the tier first:
    - `<scripts>/Copy-ArchScaffold.ps1 -TargetRoot <repoRoot>`
@@ -100,9 +105,11 @@ memory.
 
 - **Step 6 — seed** (greenfield init): short interview, then `New-ArchSeed.ps1` writes 1-2 `draft`
   Markdown contract notes. Never a `locked` contract.
-- **Step 8 — adr-harvest** (finalization): `Import-ArchAdr.ps1 -PlanDir <plan-folder>` turns a
+- **Step 8 — adr-harvest** (finalization):
+  `<scripts>/Import-ArchAdr.ps1 -PlanDir <plan-folder> -RepoRoot <repoRoot>` turns a
   finalized plan's decision records (`assets/decisions/*.md`, or legacy `decisions/*.md`) into
   **proposed**, quarantined ADRs for human promotion.
+  A flat decision summary alone yields a zero-ADR manifest; never convert it into records.
 
 ## Guardrails
 

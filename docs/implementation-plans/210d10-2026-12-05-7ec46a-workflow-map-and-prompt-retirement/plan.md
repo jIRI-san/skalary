@@ -20,7 +20,7 @@
 
 ## Phase 1: Native entry points without prompt files
 
-- [ ] 1.1 Preserve architecture-note update and ADR harvest in the native skill and retire its wrappers (REQ-1, RISK-1) `M`
+- [x] 1.1 Preserve architecture-note update and ADR harvest in the native skill and retire its wrappers (REQ-1, RISK-1) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The native architecture-notes skill routes a finalized-plan harvest to the existing helper without either prompt. Discrete decision records produce proposed ADRs; a summary-only plan produces a zero-ADR manifest.

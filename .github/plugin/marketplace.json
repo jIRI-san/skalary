@@ -8,7 +8,7 @@
   },
   "plugins": [
     {
-      "description": "Architecture notes toolkit — skill-first authoring of interface-level architectural contracts and ADRs, with a parallel docs/architecture-notes tier. /can and /uan are thin prompt wrappers over the skill.",
+      "description": "Architecture notes toolkit — native creation, update and review of interface contracts, plus explicit finalized-plan ADR harvest into human-reviewed quarantine.",
       "license": "MIT",
       "name": "architecture-notes",
       "source": "plugins/architecture-notes",
@@ -16,10 +16,9 @@
       "tags": [
         "architecture",
         "architecture-notes",
-        "prompt",
         "skill"
       ],
-      "version": "1.0.14"
+      "version": "1.0.15"
     },
     {
       "description": "Self-contained direct-workflow autonomous plan executor.",
