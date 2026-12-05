@@ -28,7 +28,7 @@
 
   **Likely touchpoints:** `plugins/code-review/skills/review-pr/`, owning manifest and generated catalog, focused fixture and native consumer tests. Reuse publisher tooling; add a helper only where identity, checkout or launch needs deterministic enforcement.
 
-  **Constraints:** Resolve the provider's target and head, not the default branch or dirty changes. Fetch read-only and create only a fresh review worktree. Use `code --new-window` plus documented Graph steps and exact Git comparison. `DEC-2` controls the focus promise.
+  **Constraints:** Resolve the provider's target and head, not the default branch or dirty changes. Fetch read-only and create only a fresh review worktree. Use `code --new-window` plus documented Graph steps when equivalent or the exact Git comparison. Under selected `DEC-2`, manual comparison is acceptable and automatic diff focus is not required.
 
   **Verify:** `ReviewPr.ExactLocalComparison` and `ReviewPr.NativeLaunch`: one diverged non-`main` fixture, two PR-only files, one target-only file and a dirty caller checkout. Assert exact endpoints, changed-file set, unchanged original checkout, native discovery, launcher arguments with a path containing spaces, and honest failure with no editor. Target 4-5 minutes including setup and waits. Actual window/Graph behavior is checked in 1.3.
 

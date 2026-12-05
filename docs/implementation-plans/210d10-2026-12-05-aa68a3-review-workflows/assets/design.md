@@ -38,7 +38,7 @@ flowchart TD
 ## Tradeoffs and open choices
 
 - `DEC-1` selected: admit the specialist only in a proven existing slot, after exact scope, completion and current role/budget compatibility are qualified; otherwise keep runtime unchanged. Standard review uses `primary-model-mid`/high; cross-subsystem escalation uses `primary-model-high`/high; the optional fresh-context `secondary-model-high`/high pass is reserved for a named risk. A specialist can fill only the matching slot if its actual role/model/effort and, where needed, independence are observable and compatible. A hidden runtime model is not proof of an alias binding. Every attempt counts toward three, not a free fourth call or a substitute for an unrelated concern. No SDK bridge, subprocess or matrix is implied.
-- `DEC-2`: The new-window launch and manual Graph steps are documented. Installed VS Code `1.149.0` help lists `--new-window` and file-only `--diff`; an automatic Graph focus route was not established. Requiring unattended focus needs a separately proven supported path, not a hidden dependency.
+- `DEC-2` selected: opening the worktree and handing off the exact comparison meets the focus goal. Manual Graph steps are acceptable when their endpoints match; otherwise supply the exact Git comparison. Installed VS Code `1.149.0` help lists `--new-window` and file-only `--diff`; automatic diff focus is not required.
 - Elapsed budgets include setup, waits and cleanup. Five minutes is the target per focused check; none is planned over ten. If a check would exceed ten minutes, explain the specific live evidence a shorter fixture cannot provide and route approval before proceeding. Time alone neither ends a specialist invocation nor proves completion.
 
 ## Optional call stacks
