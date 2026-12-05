@@ -3,6 +3,7 @@ description: Distribution ownership after retirement of the repo-local installer
 globs:
   - plugins/**
   - scripts/skalary/{Build-Marketplace,Sync-PluginScripts}.ps1
+  - Install-SkalaryPlugins.ps1
 ---
 
 # Native distribution boundary
@@ -15,6 +16,8 @@ globs:
   A missing companion or changed revision stops admission.
 - Skalary provides no bulk consumer migration, receipt reader or cleanup action. Existing copies
   are under each repository owner's control; retirement in the marketplace never deletes them.
+- The optional root install script delegates marketplace registration and plugin installation to
+  Copilot CLI; it does not migrate consumer files or create repository-local customizations.
 - Skalary has no developer mirror under `.github/{skills,agents,prompts}`. Keep repository instructions
   and the marketplace, but never recreate shadowing local copies. Preserve native resource confinement
   and do not introduce install-time hooks that write consumer docs/config.
