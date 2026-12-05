@@ -482,3 +482,21 @@ fixture suites in **14.8 seconds**. A new independent CR on the complete P1..T2 
 returned `clean`; neither the prior I review nor the T review was reused. The local product
 head is ready for the separately authorized live stage. These checks did not start a
 Kubernetes cluster, run a live smoke, create a PR, publish a status, or deliver feedback.
+
+### Disposable provider preflight (8.2, not live smoke success)
+
+The operator authorized session-local verified tools, public pulls and owned local cluster
+operations only. kind 0.30.0 and kubectl 1.34.0 are checksum-verified; the four pinned
+Linux/amd64 dependency images are present in `podman-machine-default`. No shared provider
+settings changed. The rootless engine is 6.2.1, client 6.2.0, with cgroup v2 and netavark.
+T3 bound the actual absolute/`unix://` socket representations. T4/T5 tightened the kind
+version check, treated valid pre-election states as nonconverged without weakening final
+evidence, and guarded cleanup when startup has not yet recorded the built image ID.
+T5 `f5786a50b2593e95e338b4aaca1abeab0593ef9f` passed the Linux fixtures, the read-only
+provider guard, and an independent local product review.
+
+Before creation, the real engine reported unprefixed 64-hex config IDs from both `image
+inspect` and `images --no-trunc`. For the same present image, `--filter id=<bare-full-id>`
+returned one match while `--filter id=sha256:<full-id>` returned none. Those representations
+must agree at the Podman boundary before starting a run that depends on exact cleanup.
+Neither image presence nor a passing mocked lifecycle qualifies deployment or teardown.
