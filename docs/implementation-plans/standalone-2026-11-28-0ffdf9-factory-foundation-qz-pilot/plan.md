@@ -149,7 +149,7 @@
   **Rollback:** preserve the failing source, recovery and original P/Q. Narrow the next round to the defect or stop on changed scope, exhausted budget or missing authority. No publication or retirement.
 
   </details>
-- [ ] 8.2 Run the authorized QZ change and inspect independent evidence (REQ-9, REQ-11, REQ-12, RISK-6) [after: 8.1a] `L`
+- [x] 8.2 Run the authorized QZ change and inspect independent evidence (REQ-9, REQ-11, REQ-12, RISK-6) [after: 8.1a] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one real unmerged PR at the accepted commit with the agreed green check; one automatic assessment of the finished QZ plan and journal.

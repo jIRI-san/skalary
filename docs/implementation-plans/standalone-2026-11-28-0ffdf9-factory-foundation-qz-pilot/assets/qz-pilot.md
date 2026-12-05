@@ -526,3 +526,27 @@ an exact-blob three-way dry run merged it cleanly. The intended PR also carries 
 plan and Podman test prerequisite history, not just the P1..T6 product delta. Do not push without
 separate host authorization, current ref checks and the project-owned reconciliation path.
 The PR, exact-head status, replay and single terminal assessment are still pending.
+
+### Live handoff complete (8.2)
+
+The operator authorized the tested head, one unmerged PR, one exact-head success status and
+the opted-in read-only assessment. The host published only `feature/qz-3-local-kind` at
+`4f21ff5ed7a3a623384ef332665d227c73b60931` against `main` at `4e3f4bb39afb92863ee4b11a003ff3c64f71fdec`.
+The project-owned pre-merge adapter at local operations commit `54183cf029883c5e6f550eaf1b83320d352ca8f3`
+passed the bounded lost-response, duplicate, head-drift and missing-grant cases before the
+real public Start/Tick chain. Operations, qualification and journal refs were not pushed.
+
+- [jIRI-san/qz#5](https://github.com/jIRI-san/qz/pull/5) was observed open, unmerged, with
+  auto-merge off. Its body references [jIRI-san/qz#3](https://github.com/jIRI-san/qz/issues/3)
+  without closing it. The real reporter checked the PR head before and after writing
+  `qz/local-k8s-smoke` status `60736395707` using successful live attempt `6561b444-414f-46cf-9e5a-49d3b367b960`.
+- Chain `qz-3-local-smoke-4f21ff5e` moved from `waiting-for-checks` to `ready-for-human-merge`.
+  The factory handed the original finished plan and sanitized journal to the admitted Skalary
+  session at immutable snapshot `98e797f43c9aed084a5ce2da20c533e25658ffa2`.
+  Key `68f794dc9f86fe52d094358021f30acdb44019ebe17aed61d7f618c90712b6b6` received one
+  **no-change** assessment: these artifacts showed the clean local review and verified PR/check
+  handoff, not an additional machinery defect or proof for other providers.
+- Terminal replay returned PR 5 and the same assessment, `ReadyToSend=false`; the feedback
+  metadata tip stayed `a7d4e3b600f5181e1772c571ac88c3d858160d24` with one dispatch and one
+  admission. Remote re-read confirmed one matching PR and one successful status on the tested SHA.
+  Nothing was merged or deployed. QZ delivery does not qualify App worker startup or retire either tool.
