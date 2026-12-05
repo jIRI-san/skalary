@@ -5,6 +5,13 @@ Copilot supplies the plugin and worker runtime. Skalary keeps criteria, acceptan
 
 ## Components and boundaries
 
+At retirement, the native marketplace resolves retained packages from `plugins/`; a clean
+consumer need not run a bootstrap, copy a registry or install the old manager. Missing native
+resources stop admission. The Podman terminal owner archives the reviewed source and emits its
+existing opted-in journal feedback; no manual offer or learning file is created. A request to
+check recent runs still uses the CI companion's read-only helper. REQ-1/2/10 govern these
+boundaries; desktop automatic startup is an unqualified follow-up, not a fallback.
+
 | Caller → owner | Rough interface | What complexity the owner hides |
 |---|---|---|
 | Coordinator → native launcher | `Launch(consumerRoot, ..., pluginSource: {publisher, revision, companions})` | Carry binding to the required native plugin roots across the Podman boundary, independently of target checkout and mount paths. On missing companion or mismatched source, stop rather than discovering a consumer or cached substitute. `companions` means the declared native set, not a dependency resolver. |

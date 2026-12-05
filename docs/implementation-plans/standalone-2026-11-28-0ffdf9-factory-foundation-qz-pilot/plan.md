@@ -1,7 +1,7 @@
 # 0ffdf9: Skalary factory foundation and QZ PR pilot
 <!-- plan-id: 0ffdf9 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:e5014b47db494fd0d45b50d6c95ba9929dc1a4f36609801d65b9ddfb09a95c0c -->
+<!-- planning-confirmed: sha256:e753b7a43efffd9769f5ffe1ed85649b8159e1fb9281db6cc7f6e88cde63f123 -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
@@ -165,8 +165,8 @@
 - [ ] 9.0 Verify replacement coverage before retiring tools (REQ-1, REQ-10, RISK-1, RISK-5) [after: 8.2] @human `S`
   <details><summary>Cutover gate, not a QZ delivery prerequisite</summary>
 
-  **Steps:** retain the manager and manual feedback tools until every route still covered by cutover has demonstrated its replacement, including the deferred App route. No new App probe is scheduled by the Podman pilot.
-  **Verify:** do not count manual agent selection, failed App startup or a successful Podman run as automatic App qualification. Any later decision to drop a supported route needs scoped reconfirmation, not a checked box.
+  **Steps:** verify the clean native consumer and the accepted Podman delivery/feedback evidence; confirm the Podman-only retirement decision. No App retry or QZ PR change.
+  **Verify:** confirm the executor and retained helpers resolve independently of removed manager files. Record automatic App kickoff as unqualified, not passed. Do not delete shared helpers needed by native catalog generation, CI or factory feedback.
   **Rollback:** leave this gate open and the old tooling available; do not change the completed QZ delivery verdict.
 
   </details>

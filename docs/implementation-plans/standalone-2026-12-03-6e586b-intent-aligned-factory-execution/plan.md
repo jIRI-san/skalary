@@ -1,7 +1,7 @@
 # 6e586b: Intent-aligned unattended execution and reviewable delivery
 <!-- plan-id: 6e586b -->
-<!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:3f3567c834721aa60325d1ff058a050f05a573aeaf360cc61c78e8e98f27a0d9 -->
+<!-- cip-stage: done -->
+<!-- planning-confirmed: sha256:505cc7af3aa025ae420ab42bbe52d792ecabfe73c80bf2a07cf3d0cb4b3d0d83 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
 <!-- evidence: required -->
@@ -100,9 +100,11 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
 
   </details>
 
-## Phase 5: Qualify each publishing provider separately
+## Deferred follow-ups: live publishing providers
 
-- [ ] 5.1 Verify the first GitHub stack (REQ-8, REQ-9, RISK-6) [after: 4.2] @human `S`
+Neither trial was run. They are excluded from this plan's completed checklist, not accepted as successes. The operator owns target selection and separate publication authorization.
+
+**Former 5.1 — Verify the first GitHub stack** (REQ-8, REQ-9, RISK-6).
   <details><summary>GitHub qualification</summary>
 
   **Steps:** authorize a separate repo, base, two reviewable layers and allowed host writes. Publish bottom-up; register native stack membership where supported.
@@ -110,7 +112,7 @@ Work in this Skalary integration worktree. Phases group reviewable outcomes, not
   **Rollback:** keep PRs unmerged; stop on moved refs or inaccessible stack metadata. No rewriting another author's changes or building a stack from this large worktree's unrelated history.
 
   </details>
-- [ ] 5.2 Verify the Azure Repos branch-target equivalent (REQ-8, REQ-9, RISK-6) [after: 4.2] @human `S`
+**Former 5.2 — Verify the Azure Repos branch-target equivalent** (REQ-8, REQ-9, RISK-6).
   <details><summary>Azure Repos qualification</summary>
 
   **Steps:** when the operator supplies an ADO project/repo, target branch, applicable policies and publication permission, exercise the same two-layer scenario with ordinary PRs and parent links.

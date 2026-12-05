@@ -35,4 +35,4 @@ A coordinator keeps authorized work moving without routine questions. It redirec
 
 ## Definition of done
 
-- Demonstrate the monitored run, bounded on-demand advice, unattended handback, real parallel overlap, and separately admitted publication paths in the checklist. Distinguish implemented, locally exercised, and live-qualified for each host/provider. A deferred live gate stays open.
+- Demonstrate the monitored run, bounded on-demand advice, unattended handback, real parallel overlap and local layered-publication/replay behavior. Operator, 2026-12-05: "i will do some runs on other repos when i get to it." The GitHub and Azure two-PR trials are deferred beyond this plan, not passed. Record their exact restart conditions; no provider writes or QZ changes for closeout.

@@ -40,4 +40,5 @@ A clean consumer runs an approved plan in context or inside one container, inclu
 
 ## Definition of done
 
-- All required slices accepted from current evidence, old commands unavailable in new installs, both execution routes qualified, QZ stopped before merge and automatic assessment verified. A mock, draft or accepted plan is not a successful live pilot.
+- Operator selection, 2026-12-05: **"Retire the tools now for the validated Podman route."** The retirement prerequisite is the accepted native Podman delivery, not automatic desktop worker startup. Keep the App path visibly unqualified; do not use the manager, legacy commands or Podman success to imply App support. Existing consumer installs and the open QZ PR are untouched.
+- All in-scope slices accepted from current evidence; clean native installation and Podman finalization work without the retired commands or learning commit; the already verified QZ PR and assessment stand. This does not qualify a fresh App worker.
