@@ -567,3 +567,12 @@ CLI process log was created in the checked kickoff window. These observations do
 the underlying App error. Do not treat a manual wakeup as automatic kickoff or repeat an
 unchanged probe. **9.0 remains open**; keep both sets of legacy tools until the App route is
 qualified or the operator explicitly reconfirms a change to supported routes.
+
+**2026-12-05 disposition:** the operator confirmed and authorized the Podman-only cutover
+at `3cca1757`. Automatic App kickoff is still unqualified; the earlier failure was not
+overridden or retried. The accepted Podman return, exact-head check and advisory replay
+stand unchanged. From a fresh repository without `.github/`, a registry or consumer copies,
+the external `5f3eeb52` payload created and validated a disposable plan, resolved review
+scope, loaded terminal feedback and produced the project-owned factory setup preview.
+This executor is independent of the two packages being retired. Existing consumer installs
+are owner-managed; this closeout does not touch them or the QZ PR.

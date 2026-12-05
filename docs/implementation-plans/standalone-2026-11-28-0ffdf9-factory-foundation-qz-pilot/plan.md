@@ -162,7 +162,7 @@
 
 ## Phase 9: Retire obsolete machinery behind the qualified replacement
 
-- [ ] 9.0 Verify replacement coverage before retiring tools (REQ-1, REQ-10, RISK-1, RISK-5) [after: 8.2] @human `S`
+- [x] 9.0 Verify replacement coverage before retiring tools (REQ-1, REQ-10, RISK-1, RISK-5) [after: 8.2] @human `S`
   <details><summary>Cutover gate, not a QZ delivery prerequisite</summary>
 
   **Steps:** verify the clean native consumer and the accepted Podman delivery/feedback evidence; confirm the Podman-only retirement decision. No App retry or QZ PR change.
