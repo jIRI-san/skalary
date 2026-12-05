@@ -186,8 +186,7 @@ foreach ($mappedAgent in @($agentHosts.Keys)) {
 }
 
 $agentFiles = @(
-    # -Force is required: `.github/` is a hidden directory, and without it the dogfood
-    # copies VS Code and Copilot CLI actually load are silently never validated.
+    # Include hidden legacy copies that could shadow native agents.
     Get-ChildItem -LiteralPath $repoRootPath -Recurse -File -Force -Filter '*.agent.md' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch $skipRegex } |
         Sort-Object FullName

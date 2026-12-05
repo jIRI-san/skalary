@@ -155,6 +155,7 @@ Describe 'Copilot CLI marketplace' {
         }
         $names | Should -Not -Contain 'plugin-manager'
         foreach ($relative in @('plugins/plugin-manager', 'registry.json', 'registry-retirements.json',
+                '.github/skills', '.github/agents', '.github/prompts', 'scripts/skalary/Sync-Dogfood.ps1',
                 'schemas/registry/registry.schema.json', 'schemas/registry/plugin-retirement.schema.json',
                 'scripts/skalary/bootstrap.ps1', 'scripts/skalary/Build-Registry.ps1',
                 'scripts/skalary/Install-Plugin.ps1', 'scripts/skalary/Get-Plugin.ps1',

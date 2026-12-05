@@ -15,7 +15,7 @@ globs:
   input asks one focused question; trivial yes/no stays concise. Do not add a picker abstraction.
 - Never start PowerShell commands with `&` or wrap scripts in `powershell -File`/`pwsh -File`; both
   break prefix auto-approval. Invoke `dotnet build` and
-  `.github/skills/<skill>/scripts/<name>.ps1 -RepoRoot .` directly. Assign variable executable paths
+  `<native-skill-root>/scripts/<name>.ps1 -RepoRoot .` directly. Assign variable executable paths
   before calling them. Mutating commands remain explicit.
 - Never use `git add -A`, `git add .`, or `git add --all`; stage only directly changed paths.
 

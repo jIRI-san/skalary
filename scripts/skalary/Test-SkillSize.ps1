@@ -8,9 +8,9 @@
     the always-loaded body terse and pushes reference detail into `assets/`, which the skill
     reads on demand.
 
-    Every `SKILL.md` in the repo is measured — plugin sources under `plugins/` and the dogfood
-    mirror under `.github/skills/` alike, because the mirror is what VS Code and the Copilot CLI
-    actually load. Size is measured in bytes of file content; a file at or under `-MaxBytes`
+    Every `SKILL.md` in the repo is measured, including native sources under `plugins/` and any
+    accidental legacy copies under `.github/skills/`. Size is measured in bytes of file content;
+    a file at or under `-MaxBytes`
     passes.
 
     A file within `-WarnRatio` of the cap is reported as a warning (never a failure) so a skill
@@ -50,8 +50,7 @@ $warnings = [System.Collections.Generic.List[string]]::new()
 $warnBytes = [int][math]::Floor($MaxBytes * $WarnRatio)
 
 $skillFiles = @(
-    # -Force is required: `.github/` is a hidden directory, and without it the dogfood copies
-    # the hosts actually load would never be measured.
+    # Include hidden legacy copies that could shadow native skills.
     Get-ChildItem -LiteralPath $repoRootPath -Recurse -File -Force -Filter 'SKILL.md' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch $skipRegex } |
         Sort-Object FullName

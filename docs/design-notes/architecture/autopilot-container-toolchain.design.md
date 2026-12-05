@@ -2,7 +2,6 @@
 description: Local autopilot container toolchain manifest, build, and direct smoke diagnostics.
 globs:
   - plugins/autopilot/devcontainer/**
-  - .github/skills/autopilot/devcontainer/**
   - tests/skalary/AutopilotContainer.Tests.ps1
 ---
 

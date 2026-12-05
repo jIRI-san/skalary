@@ -157,12 +157,11 @@ or run it against production planning issues.
 
 ## Distribution
 
-The `work-hierarchy-sync` plugin installs the interactive skill and a byte-identical module closure under
-`.github/skills/work-hierarchy-sync/`. `Sync-PluginScripts.ps1` is the only writer of the bundled
-`GitHubWorkHierarchy.psm1`, `WorkHierarchy.psm1`, and `PlanState.psm1` copies. The plugin manifest, registry,
-marketplace catalog, and dogfood copies use the existing repository generators; no feature-specific
-installer or activation path exists.
+The native `work-hierarchy-sync` plugin contains the interactive skill and a byte-identical module
+closure under `skills/work-hierarchy-sync/`. `Sync-PluginScripts.ps1` is the only writer of the bundled
+`GitHubWorkHierarchy.psm1`, `WorkHierarchy.psm1`, and `PlanState.psm1` copies. The manifest and marketplace
+use the existing generators; no project-local mirror or feature-specific installer exists.
 
-`WorkHierarchyConsumerInstall.Tests.ps1` installs only manifest-declared files into an isolated repository,
+`WorkHierarchyConsumerInstall.Tests.ps1` loads a native plugin fixture beside an isolated repository,
 loads all three modules from that installed boundary, and runs projection plus a mocked read-only GitHub dry
 run. Live credentials are never part of installed-consumer or generated-drift evidence.

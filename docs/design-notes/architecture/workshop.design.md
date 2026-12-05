@@ -2,7 +2,6 @@
 description: Instruction-first concept workshops, isolated runnable prototypes, comparative integration maps, and explicit draft handoff to CIP.
 globs:
   - plugins/workshop/**
-  - .github/skills/ws/**
   - tests/skalary/Workshop.Tests.ps1
 ---
 

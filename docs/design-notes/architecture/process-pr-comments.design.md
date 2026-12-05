@@ -2,7 +2,6 @@
 description: PR-review comment processing plugin (`pprc`) — workflow contract, auth model, API split, safety gates, and reply/idempotency rules
 globs:
   - plugins/process-pr-comments/**
-  - .github/skills/process-pr-comments/**
   - tests/pprc/**
 ---
 
@@ -17,10 +16,9 @@ The `pprc` plugin ships a single interactive skill (`process-pr-comments`) and a
 | Plugin manifest | `plugins/process-pr-comments/plugin.json` | Registry metadata and payload file mapping. |
 | Skill workflow | `plugins/process-pr-comments/skills/process-pr-comments/SKILL.md` | Deterministic two-phase orchestration and human approval gates. |
 | API + git module | `plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1` | GitHub REST/GraphQL wrappers, branch safety, thread fetch/join, push, reply post/dedup. |
-| Dogfood install target | `.github/skills/process-pr-comments/**` | Installed copy used by this repository’s Copilot runtime. |
 
-The skill imports `GitHubPr.psm1` from `.github/skills/process-pr-comments/scripts/`; it never falls
-back to the authoring-only `plugins/` tree in a consumer repository.
+The skill imports `GitHubPr.psm1` from the loaded native skill's `scripts/`; it never falls
+back to project-local copies or the authoring-only `plugins/` tree in a consumer repository.
 
 ## Key Patterns
 

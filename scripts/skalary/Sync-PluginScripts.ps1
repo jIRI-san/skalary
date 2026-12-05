@@ -14,7 +14,7 @@ $repoRootPath = Resolve-RepoRoot -StartPath $RepoRoot
 $scriptsSource = $PSScriptRoot
 $pluginsRoot = Join-Path $repoRootPath 'plugins'
 
-# Publisher mirror references to bundled workflow scripts/modules, e.g.
+# Logical manifest references to bundled workflow scripts/modules, e.g.
 # `.github/skills/ci/scripts/Test-Plan.ps1`. The <skill> segment selects the
 # per-plugin bundle destination; the <name> is resolved against scripts/skalary/.
 $refRegex = [regex]'\.github/skills/(?<skill>[a-z0-9][a-z0-9-]*)/scripts/(?<name>[A-Za-z0-9][A-Za-z0-9._-]*\.psm?1)'
@@ -31,7 +31,8 @@ $scannableExtensions = @('.md', '.ps1', '.psm1', '.txt')
 # where each runtime read resolves; dynamic composition of one of these roots fails closed.
 #
 #   1. Mirror-path literal — `.github/` plus one of the three payload roots (`skills/`,
-#      `agents/`, `prompts/`), checked against the publisher's dogfood mapping.
+#      `agents/`, `prompts/`), checked against the manifest's logical resource mapping.
+#      These legacy inventory labels never create a project-local installation.
 #      Required dest: the same path minus `.github/`.
 #   2. Skill-relative — `./assets/<file>`, resolved against the *skill root* of the payload
 #      that contains it (not the containing directory), so a guide under `assets/` and its
@@ -500,8 +501,6 @@ foreach ($manifestPath in $manifestPaths) {
         $payloadOwners[$sourceRelative] = [pscustomobject]@{
             ManifestPath = $manifestPath.FullName
             SourcePath = $sourcePath
-            TargetPath = Resolve-GithubConstrainedPath -RepoRoot $repoRootPath `
-                -RelativePath ([string]$file.dest)
         }
     }
 
@@ -772,14 +771,10 @@ foreach ($path in $ChangedPath) {
     }
 
     $owner = $payloadOwners[$normalized]
-    $sourceHash = Get-FileSha256 -Path $owner.SourcePath
-    $targetHash = if (Test-Path -LiteralPath $owner.TargetPath -PathType Leaf) {
-        Get-FileSha256 -Path $owner.TargetPath
+    if (-not (Test-Path -LiteralPath $owner.SourcePath -PathType Leaf)) {
+        throw "Changed plugin payload is missing: '$normalized'."
     }
-    else {
-        $null
-    }
-    if ($sourceHash -ne $targetHash -and $changedManifests.Add($owner.ManifestPath)) {
+    if ($changedManifests.Add($owner.ManifestPath)) {
         $selectedPayloadCount++
     }
 }

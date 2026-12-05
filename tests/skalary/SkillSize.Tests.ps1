@@ -77,7 +77,7 @@ Describe 'skill size cap' {
         }
     }
 
-    It 'test:skill-size-cap-enforced measures the hidden .github dogfood mirror too' {
+    It 'test:skill-size-cap-enforced measures accidental hidden .github copies too' {
         $root = Join-Path ([System.IO.Path]::GetTempPath()) ('skill-size-' + [System.Guid]::NewGuid().ToString('N'))
         try {
             $dir = Join-Path $root '.github/skills/mirrored'

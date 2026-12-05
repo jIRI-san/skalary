@@ -7,6 +7,12 @@ This is the first repository rule. Prefer deletion, reuse, or a local fix before
 single-operator repository, choose simple and record the tradeoff under `## Dubious decisions` in
 the affected design note. See `docs/design-notes/project/simplicity-first.design.md`.
 
+## Native plugins only
+
+Load Skalary skills and agents from enabled Copilot App/CLI plugins. `plugins/` is the publishing
+source; do not create `.github/skills`, `.github/agents` or `.github/prompts` copies. Keep repository
+instructions and `.github/plugin/marketplace.json`.
+
 ## "Update Docs" Command
 
 When the user says **"update docs"**:

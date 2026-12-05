@@ -4,10 +4,9 @@ Reference detail for the architecture-notes operations that run rarely and do no
 the always-loaded `SKILL.md`: **seed** and **adr-harvest**.
 Read this file only when the requested operation is one of those two.
 
-`<scripts>` resolves exactly as in `SKILL.md`: `skills/architecture-notes/scripts/` in an
-installed plugin or the dogfood mirror, `plugins/architecture-notes/scripts/` in the plugin source
-tree. **If neither resolves, HALT** — never hand-roll validation or write a contract past a
-missing gate.
+`<scripts>` resolves exactly as in `SKILL.md`: the `scripts/` directory under this loaded native
+skill. **If it is missing, HALT** — never fall back to a project-local copy, hand-roll validation
+or write a contract past a missing gate.
 
 ## Seed a greenfield project (init)
 

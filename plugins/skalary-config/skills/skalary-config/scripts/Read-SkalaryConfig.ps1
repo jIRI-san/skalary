@@ -101,8 +101,8 @@ $categories = @{
     'plugin-distribution' = @{
         Canonical = @('plugins')
         Default = 'Plugin manifests.'
-        Generated = @('.github/plugin/marketplace.json', '.github/skills', '.github/agents', '.github/prompts')
-        Precedence = 'Plugin source is authoritative; catalogs and dogfood are generated.'
+        Generated = @('.github/plugin/marketplace.json')
+        Precedence = 'Plugin source is authoritative; native bundles and the marketplace are generated.'
         Sensitivity = 'Advanced maintainer policy.'
         Bootstrap = 'None.'
         Owner = 'distribution generators'
@@ -325,7 +325,7 @@ if ($Action -eq 'show' -and $Category -in @('plugin-distribution', 'repository-t
             })
     }
     $result.OwnerCommand = if ($Category -eq 'plugin-distribution') {
-        'scripts/skalary/Sync-PluginScripts.ps1, Build-Marketplace.ps1, and Sync-Dogfood.ps1'
+        'scripts/skalary/Sync-PluginScripts.ps1 and Build-Marketplace.ps1'
     }
     else {
         'Use the owning package or toolchain policy validator; this façade is show-only.'

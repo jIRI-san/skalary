@@ -2,7 +2,7 @@
 description: Native plugin packaging, publisher-side generators, and pinned consumer resource resolution.
 globs:
   - plugins/**
-  - scripts/skalary/{Build-Marketplace,Sync-PluginScripts,Sync-Dogfood}.ps1
+  - scripts/skalary/{Build-Marketplace,Sync-PluginScripts}.ps1
   - .github/plugin/marketplace.json
 ---
 
@@ -16,9 +16,12 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 | Surface | Owner and invariant |
 |---|---|
 | `plugins/<name>/` | Keep each entry point and its runtime resources together. Native loading preserves the source layout, not `files[].dest` remaps. |
-| `scripts/skalary/` | Canonical PowerShell sources. `Sync-PluginScripts.ps1` bundles declared scripts and their required closures. Pass changed non-script payloads with `-ChangedPath` to patch-bump their owners. |
+| `scripts/skalary/` | Canonical PowerShell sources. `Sync-PluginScripts.ps1` bundles declared scripts and their required closures. Pass changed non-script payloads with `-ChangedPath` once per release edit to patch-bump each selected owner once. Without `-ChangedPath`, unchanged bundles are a no-op. |
 | `.github/plugin/marketplace.json` | Generated **after** payload and version changes. Entries point at `plugins/<name>`; a fresh install of the current catalog must not expose a retired package. |
-| `.github/{agents,prompts,skills}/` | Publisher-only dogfood mirror for development. `Sync-Dogfood.ps1` synchronizes manifest-declared paths; it is not a consumer installation procedure. |
+| `.github/{agents,prompts,skills}/` | Absent. No publisher mirror or generator recreates project-local customizations that can shadow native plugins. |
+
+Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
+destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
 An admitted run pins an exact Git publisher revision and ordered companion set. Native materialization
 checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.
@@ -28,8 +31,8 @@ or an explicitly admitted companion. Consumer-owned scaffolding happens only thr
 separately invoked owner. Never scan or clean up historical consumer installations.
 
 **Maintainer sequence:** after editing canonical payloads run `Sync-PluginScripts.ps1`, then
-`Build-Marketplace.ps1` and `Sync-Dogfood.ps1`. Use their detect-only modes where supported.
+`Build-Marketplace.ps1`. Use their detect-only modes where supported.
 Validate in a clean consumer without a `.github/` mirror, and exercise the native helper there;
 matching names or generated files alone do not establish operability.
-`Test-SkillSize.ps1` enforces `-MaxBytes 12000` for each source and mirrored `SKILL.md`;
+`Test-SkillSize.ps1` enforces `-MaxBytes 12000` for each source `SKILL.md`;
 keep details in bundled assets loaded on demand.

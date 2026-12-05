@@ -108,11 +108,11 @@ Describe 'repository-maintenance structural evals' {
 
     It 'test:RCS.ScanOwnership excludes installed payloads without hiding customer customizations' {
         foreach ($term in @(
-                "host's plugin origin and enabled native installation root", 'files[].dest',
+                "host's plugin origin and enabled native installation root",
                 'locally modified installed copies', 'Do not inventory old consumer installs',
                 'Do not blanket-exclude', 'additional customer files beside installed payloads',
                 'scaffolds[]', 'canonical plugin sources and tooling',
-                'exclude generated dogfood destinations', 'leave them unscanned',
+                'Native plugin sources are not project-local installations', 'leave them unscanned',
                 'Record excluded payload paths/roots and ownership gaps'
             )) {
             $script:audit | Should -Match ([regex]::Escape($term))

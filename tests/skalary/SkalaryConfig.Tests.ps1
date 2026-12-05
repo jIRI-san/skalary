@@ -81,6 +81,10 @@ Describe 'Skalary configuration catalog and read-only adapter' {
 
         $advanced = & $script:reader -Action preview -Category plugin-distribution -RepoRoot $script:repoRoot | ConvertFrom-Json
         $advanced.Proposal | Should -Match 'no generic façade writer'
+        $advanced | ConvertTo-Json -Depth 8 | Should -Not -Match 'Sync-Dogfood|\.github/(skills|agents|prompts)'
+        $distribution = & $script:reader -Action show -Category plugin-distribution -RepoRoot $script:repoRoot | ConvertFrom-Json
+        $distribution.OwnerCommand | Should -Match 'Sync-PluginScripts\.ps1 and Build-Marketplace\.ps1'
+        $distribution | ConvertTo-Json -Depth 8 | Should -Not -Match 'Sync-Dogfood|\.github/(skills|agents|prompts)'
     }
 
     It 'test:SkalaryConfig.Safety refuses generic writers for remaining categories' {
@@ -232,7 +236,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         }
 
         (Get-Content -LiteralPath (Join-Path $script:repoRoot 'README.md') -Raw) |
-            Should -Match '\| `skalary-config` \|'
+            Should -Match '\[native catalog\]\(\.github/plugin/marketplace\.json\)'
         (Get-Content -LiteralPath (Join-Path $script:repoRoot 'docs/operator-guide/configuration.md') -Raw) |
             Should -Match 'skalary-config'
     }

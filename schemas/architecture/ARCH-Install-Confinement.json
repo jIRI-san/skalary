@@ -2,6 +2,6 @@
   "id": "ARCH-Install-Confinement",
   "title": "Native distribution ownership",
   "maturity": "provisional",
-  "prose": "Copilot owns native plugin installation, updates and removal. Skalary publishes native manifests, bundles and the marketplace. Its developer mirror may write only declared, confined paths under the publisher's .github/; it is not a consumer installer. Enabling a plugin does not create consumer documents or configuration.",
+  "prose": "Copilot owns native plugin installation, updates and removal. Skalary publishes native manifests, bundles and the marketplace, without a project-local skills, agents or prompts mirror. Repository instructions and the marketplace remain under .github/. Enabling a plugin does not create consumer documents or configuration.",
   "description": "Retained workflows resolve from the admitted native publisher and companions, not a consumer copy. Existing consumer files remain under the owner's control."
 }

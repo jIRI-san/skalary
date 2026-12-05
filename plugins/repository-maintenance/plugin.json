@@ -1,6 +1,6 @@
 {
   "name": "repository-maintenance",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "description": "Operator-controlled repository survey, drift, dead-code, and improvement proposals.",
   "author": "jIRI-san",
   "license": "MIT",

@@ -43,7 +43,7 @@ foreach ($manifestPath in $manifestPaths) {
             throw "Plugin '$pluginName' references missing file '$($file.src)'."
         }
         if (-not (Test-GithubRelativePath -RelativePath $file.dest)) {
-            throw "Plugin '$pluginName' has invalid dogfood destination '$($file.dest)'."
+            throw "Plugin '$pluginName' has invalid logical resource destination '$($file.dest)'."
         }
     }
 

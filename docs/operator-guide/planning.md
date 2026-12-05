@@ -78,7 +78,7 @@ new approval. Reconfirm only affected promises when they change.
 
 For declared non-script plugin payload edits, include generated outputs before sealing the assignment's
 `WritePath`. From the repository root in PowerShell 7, pass actual canonical source paths and the proposed
-scope to this read-only helper. Include predecessor payloads whose installed copies this assignment refreshes.
+scope to this read-only helper. Include predecessor payloads whose native package versions this assignment refreshes.
 It reports output/manifest gaps, not permission to change them; canonical edits, tests and docs still need
 their own scope. Script edits also require discovering the `Sync-PluginScripts.ps1` bundle closure.
 
@@ -98,7 +98,6 @@ function Get-MissingPluginOutput {
         $files = @($manifest.files | Where-Object src -CEQ $src)
         if (-not $files.Count) { throw "Unmapped source: $path" }
         $required += $manifestPath
-        $required += $files | ForEach-Object { ".github/$($_.dest)" }
     }
     $allowed = @($WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
     foreach ($output in ($required | Sort-Object -Unique)) {
@@ -112,8 +111,9 @@ function Get-MissingPluginOutput {
 
 Call `Get-MissingPluginOutput -SourcePath $sourcePaths -WritePath $proposedWritePath` with your draft's
 path arrays (Git-style `/` separators), before dispatch, against the same source revision.
-Manifest `files[].src`/`dest` supplies every installed destination, including fan-out; owner manifests
-may need patch bumps. `Build-Marketplace.ps1` generates the native catalog. README prose
+Manifest `files[].src` identifies native payload ownership; `dest` is only a logical inventory label,
+not a generated `.github/` target. Pass changed payload paths to `Sync-PluginScripts.ps1 -ChangedPath`
+once to patch-bump each owner. `Build-Marketplace.ps1` generates the native catalog. README prose
 is not a generated output. Resolve missing paths with the scope owner before dispatch; use the existing
 sync/build pipeline only after admission, never hand-edit generated files.
 

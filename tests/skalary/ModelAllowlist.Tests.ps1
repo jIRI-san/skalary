@@ -407,17 +407,15 @@ $heading
         }
     }
 
-    Context 'hidden dogfood copies' {
-        It 'scans .github/agents/ too, where the dogfood copies actually load from' {
+    Context 'hidden legacy copies' {
+        It 'scans accidental .github/agents/ copies that could shadow native agents' {
             $root = & $script:newFixtureRoot
             try {
-                # `.github` is a hidden directory: an enumeration without -Force walks straight
-                # past it, and since Sync-Dogfood never prunes, a deleted plugin agent lingers
-                # there indefinitely. That is precisely the drift REQ-7 exists to catch.
+                # Enumeration without -Force misses hidden legacy copies.
                 New-Item -ItemType Directory -Path (Join-Path $root '.github/agents') -Force | Out-Null
                 Set-Content -LiteralPath (Join-Path $root '.github/agents/autopilot.agent.md') -Encoding utf8NoBOM -Value @"
 ---
-description: "Dogfood copy."
+description: "Legacy copy."
 name: "autopilot"
 model: $($script:vsIndependentModel)
 ---

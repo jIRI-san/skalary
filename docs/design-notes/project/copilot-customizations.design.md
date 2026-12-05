@@ -46,8 +46,10 @@ text/parity checks do not claim observed VS Code or CLI picker behavior.
 Canonical reusable PowerShell lives in `scripts/skalary/`; generated closures are manifest-declared.
 `DirectWorkflow.psm1` with `PlanState.psm1`/`SecretGuard.psm1` serves CR, DR, CI, and autopilot; the
 historical adapter plus that closure serves CR, DR, CEP, and CIP. Plugins never import sibling paths.
-Distribution completion order, catalogs, dogfood, versioning, and drift authority belong to
+Distribution completion order, catalogs, native bundles, versioning, and drift authority belong to
 [plugin-registry.design.md](../architecture/plugin-registry.design.md).
+This repository has no project-local skills, agents or prompt copies. Load enabled native plugins;
+keep `.github/copilot-instructions.md` and the marketplace, not a second runtime surface.
 
 - Prompts are thin shortcuts; skills own shared instructions.
 - Agents are thin host shims unless CLI execution requires otherwise.

@@ -31,12 +31,12 @@ and code retain their existing authority and provenance.
 - Establish ownership before content searches or subsystem discovery. Installed Skalary payloads,
   distribution metadata, and lifecycle tooling are excluded from customer-code review even when
   tracked or locally modified. Identify installed payloads by the host's native plugin origin;
-  only the publisher maps generated dogfood destinations from its local manifests. Unknown
+  native source files in the publisher remain repository-owned. Unknown
   ownership is an explicit unscanned coverage gap, not a reason to fetch remote sources or guess.
 - Constrain every search, trace, delegated scope, finding, and corrective recommendation to an
   explicit repository-owned path set. Customer `.github` customizations and project-specific scaffold
   content remain in scope; no blanket directory exclusion. In Skalary itself, canonical plugin
-  sources/tooling remain in scope and generated dogfood copies do not. Preserve earlier out-of-scope
+  sources/tooling remain in scope; no project-local mirror is generated. Preserve earlier out-of-scope
   plugin findings as unreviewed history rather than resolving or revalidating them.
 - Probe the plan corpus before calling `Get-PlanIndex.ps1`; missing corpora, malformed plans, absent
   intent, unread historical sources, and unsupported tracing tools are explicit coverage gaps.

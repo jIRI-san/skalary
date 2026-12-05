@@ -46,16 +46,15 @@ provides the category's direct recovery command.
 ## Distribution
 
 The plugin ships its skill, catalog, and three local scripts through the ordinary manifest. Its
-`stable` manifest state, Copilot CLI marketplace entry, and
-dogfood `.github/skills/skalary-config/` payload are generator-owned and converge in this order:
-`Sync-PluginScripts.ps1`, `Build-Marketplace.ps1`, then `Sync-Dogfood.ps1`.
+`stable` manifest state and Copilot CLI marketplace entry converge in this order:
+`Sync-PluginScripts.ps1`, then `Build-Marketplace.ps1`. There is no project-local mirror.
 The human-facing configuration guide links to the installed facade and direct subsystem owners; it
 does not duplicate their configuration semantics. Native uninstall removes the plugin, not the
 consumer's project files; each underlying canonical configuration owner remains usable.
 
 ## Constraints
 
-- Generated marketplace, dogfood, plan/runtime state, workflows, and
+- Generated marketplace, native bundles, plan/runtime state, workflows, and
   architecture lock promotion are never configuration targets.
 - An installed consumer reports unavailable advanced maintainer categories instead of guessing source
   tools.

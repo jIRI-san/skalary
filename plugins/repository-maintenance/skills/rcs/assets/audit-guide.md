@@ -17,8 +17,8 @@ this boundary before reading candidate content or running broad text searches:
   plan records, design/architecture notes, local standards, and the maintenance record remains in
   scope even when created from a Skalary scaffold; `scaffolds[]` are not installed `files[]`.
 - In the Skalary source repository, canonical plugin sources and tooling are repository-owned and
-  remain in scope. Use `files[].dest` in its local manifests to exclude generated dogfood destinations under `.github/`;
-  do not mistake the canonical sources for a customer installation.
+  remain in scope. Native plugin sources are not project-local installations; Skalary has no
+  generated skills, agents or prompts under `.github/`.
 - If ownership cannot be established from available metadata, mark the ambiguous paths as a coverage
   gap and leave them unscanned until the operator clarifies ownership. Do not guess from a skill name,
   file extension, or Git tracking, and do not silently include suspected installed payloads.

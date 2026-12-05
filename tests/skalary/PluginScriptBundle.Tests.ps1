@@ -126,7 +126,7 @@ Describe 'Plugin script bundling' {
         }
     }
 
-    It 'test:bundle-selected-payload-bump bumps a changed declared Markdown owner' {
+    It 'test:bundle-selected-payload-bump bumps each selected native owner once without creating a mirror' {
         $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ('payload-bump-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $fixture -Force | Out-Null
         try {
@@ -143,9 +143,17 @@ Describe 'Plugin script bundling' {
             Set-Content -LiteralPath (Join-Path $fixture 'plugins/testplug/plugin.json') `
                 -Value ($manifest | ConvertTo-Json -Depth 10) -Encoding utf8NoBOM
 
-            & $syncScript -RepoRoot $fixture -ChangedPath 'plugins/testplug/skills/ts/SKILL.md' *> $null
+            $changed = @('plugins/testplug/skills/ts/SKILL.md', 'plugins/testplug/skills/ts/SKILL.md')
+            { & $syncScript -RepoRoot $fixture -ChangedPath $changed -WhatIf *> $null } | Should -Throw '*need a version bump*'
+            (Get-Content -LiteralPath (Join-Path $fixture 'plugins/testplug/plugin.json') -Raw |
+                ConvertFrom-Json).version | Should -Be '1.0.0'
+            & $syncScript -RepoRoot $fixture -ChangedPath $changed *> $null
             (Get-Content -LiteralPath (Join-Path $fixture 'plugins/testplug/plugin.json') -Raw |
                 ConvertFrom-Json).version | Should -Be '1.0.1'
+            & $syncScript -RepoRoot $fixture *> $null
+            (Get-Content -LiteralPath (Join-Path $fixture 'plugins/testplug/plugin.json') -Raw |
+                ConvertFrom-Json).version | Should -Be '1.0.1'
+            Test-Path -LiteralPath (Join-Path $fixture '.github') | Should -BeFalse
         }
         finally {
             Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue

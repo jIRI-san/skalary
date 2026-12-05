@@ -61,5 +61,5 @@ reports scaffold status and supplies its two owner scaffold commands. Plugin man
 specs, eval pins, and repository/toolchain policy remain advanced, source-only owner controls.
 
 Do not provide credential values, arbitrary paths, or generated paths. Credential state is
-availability-only; the generated marketplace, dogfood mirror, plans, and workflows
+availability-only; the generated marketplace, native bundles, plans, and workflows
 are not configuration write targets.

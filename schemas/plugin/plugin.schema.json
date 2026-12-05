@@ -61,7 +61,7 @@
           "dest": {
             "type": "string",
             "minLength": 1,
-            "description": "Publisher dogfood destination relative to .github/. Native consumers load the plugin from its source root."
+            "description": "Logical resource name used for bundle inventory. This is not a write destination; native consumers load files[].src from the plugin root."
           }
         }
       }

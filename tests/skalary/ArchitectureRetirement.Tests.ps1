@@ -63,8 +63,6 @@ Describe 'retired architecture-test surface' {
     It 'test:ArchitectureRetirement.ActiveSurfaceAbsent keeps retired runtime paths out of active roots' {
         $activeRoots = @(
             'plugins',
-            '.github/skills',
-            '.github/agents',
             '.github/plugin',
             'scripts',
             'schemas',

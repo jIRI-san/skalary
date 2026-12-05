@@ -233,5 +233,5 @@ are checked before accepting those commits; no saved report or automatic rerun r
 Explicitly confirmed bounded delivery may record outstanding live checks as deferred instead of
 passed; preserve their protocols and do not reinterpret archival as full rollout acceptance.
 
-Root-canonical workflow scripts bundle into their consumers. Run script sync, native marketplace
-generation, and dogfood sync as owned by [plugin-registry.design.md](plugin-registry.design.md).
+Root-canonical workflow scripts bundle into native plugins. Run script sync and marketplace
+generation as owned by [plugin-registry.design.md](plugin-registry.design.md); no local mirror.

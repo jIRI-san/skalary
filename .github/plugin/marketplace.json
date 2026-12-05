@@ -19,7 +19,7 @@
         "prompt",
         "skill"
       ],
-      "version": "1.0.13"
+      "version": "1.0.14"
     },
     {
       "description": "Self-contained direct-workflow autonomous plan executor.",
@@ -138,7 +138,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.13"
+      "version": "1.0.14"
     },
     {
       "description": "Discover Skalary configuration surfaces and safely preview category-scoped changes.",
@@ -151,7 +151,7 @@
         "skalary",
         "skill"
       ],
-      "version": "1.0.8"
+      "version": "1.0.9"
     },
     {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
