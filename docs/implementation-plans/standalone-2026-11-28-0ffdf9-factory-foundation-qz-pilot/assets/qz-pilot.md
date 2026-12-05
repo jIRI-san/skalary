@@ -500,3 +500,29 @@ inspect` and `images --no-trunc`. For the same present image, `--filter id=<bare
 returned one match while `--filter id=sha256:<full-id>` returned none. Those representations
 must agree at the Podman boundary before starting a run that depends on exact cleanup.
 Neither image presence nor a passing mocked lifecycle qualifies deployment or teardown.
+
+### Live two-pod success and intentional failure at T6 (8.2, local portions passed)
+
+Product `4f21ff5ed7a3a623384ef332665d227c73b60931` (T6) normalized only the full bare
+or `sha256:`-prefixed Podman config ID and selected images by their full bare ID. It passed
+all five Linux fixture suites, the real rootless ID/connection check and a fresh whole-product
+`clean` review. Its 23-path P1..T6 raw manifest is
+`cd8ce4fe628025babce08bc5ad04e52ea241f37f3601b24992cc79760c4aa7e5`.
+
+| Disposable run | Observed result | Owned cleanup |
+|---|---|---|
+| `qz-pilot-276769c679b3` (7m38s) | Ready PostgreSQL, RabbitMQ, Keycloak and two QZ pods. One Leader and one Follower, common leader and membership, eight stable observations spanning **12.684s**, required **10s**. Both pods returned **401** unauthenticated and **200** as Viewer. Built and deployed config ID both `sha256:67266b6ec70d45c5fa8ecf61fab24928a8487bb22f90c1adf29f8e3c7b5d8a4d`. | Stop and repeat stop passed. No run-labelled node, run-tagged image, tracked forward or private application inputs remained. |
+| `qz-pilot-5344559bbf19` (5m24s) | In a separate Ready cluster, only its owned QZ deployment was scaled to one pod. Confirmed a single remaining pod; the real smoke refused and retained `inconclusive`, never success. | Same targeted teardown and repeat-stop checks passed. |
+
+The product's real reporter validated the successful attempt `6561b444-414f-46cf-9e5a-49d3b367b960`
+and its sanitized evidence SHA-256 `7257f5198ad4b16d1270ffacbaa0d85eeec82a4e6cba66dd2ace9548493c655a`
+locally. No status was written. Per the successful-attempt contract, the independent one-pod
+failure is not a green result and does not invalidate that separate successful attempt.
+
+Read-only GitHub preflight: live `main` had advanced two commits to `4e3f4bb39afb92863ee4b11a003ff3c64f71fdec`;
+no remote `feature/qz-3-local-kind` or matching PR, no configured Actions workflows, and issue 3
+remained open. Complete trees showed one overlapping path, `docs/design-notes/.design-notes.md`;
+an exact-blob three-way dry run merged it cleanly. The intended PR also carries P1's pre-existing
+plan and Podman test prerequisite history, not just the P1..T6 product delta. Do not push without
+separate host authorization, current ref checks and the project-owned reconciliation path.
+The PR, exact-head status, replay and single terminal assessment are still pending.
