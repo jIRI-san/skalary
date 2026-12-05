@@ -550,3 +550,20 @@ real public Start/Tick chain. Operations, qualification and journal refs were no
   metadata tip stayed `a7d4e3b600f5181e1772c571ac88c3d858160d24` with one dispatch and one
   admission. Remote re-read confirmed one matching PR and one successful status on the tested SHA.
   Nothing was merged or deployed. QZ delivery does not qualify App worker startup or retire either tool.
+
+### Cutover gate 9.0: isolated automatic App startup, 2026-12-05
+
+After completing 8.2, the operator authorized one isolated App startup probe using the
+documented bare `autopilot` selector rather than the previously unsuccessful qualified name.
+App **1.5.0** received `gpt-6.1-sol`, high effort, default context, interactive mode and the
+clean `e9fdea3fe5a5920e863303f1699c81f0487ab673` qualification base. The candidate native
+publisher was `5f3eeb524256bac4addf47fa12aaa9f1eb96d1c9`. Workspace
+`c15f6ec1-66f4-4bc5-b989-aa52ec2e7f60` was created, but the App reported
+`failed to start its Copilot session. The local workspace was kept.`
+The retained checkout matched the requested base, with no untracked settings override or
+same-name project agent. No first turn, effective agent/model/context or native helper call
+was observed. Session inspection supplied no underlying error or pending trust prompt; no
+CLI process log was created in the checked kickoff window. These observations do not identify
+the underlying App error. Do not treat a manual wakeup as automatic kickoff or repeat an
+unchanged probe. **9.0 remains open**; keep both sets of legacy tools until the App route is
+qualified or the operator explicitly reconfirms a change to supported routes.
