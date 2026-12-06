@@ -8,10 +8,25 @@
 #   ADO_ORG, ADO_PROJECT (optional) — ADO config
 #   COPILOT_ALLOW_ALL=true
 #   COPILOT_MODEL — model override
+#   COPILOT_FUSION_TIER — explicit Standard/High request when model is fusion
 #   COPILOT_CONTEXT — context tier (default or long_context)
 #   REPO_REMOTE — git remote URL to clone
 
 set -euo pipefail
+
+autopilot_model_args() {
+    local model="${COPILOT_MODEL:-}" tier="${COPILOT_FUSION_TIER:-}"
+    if [ "$model" = fusion ]; then
+        case "$tier" in standard|high) ;; *)
+            echo "ERROR: Fusion requires an explicit Standard/High tier." >&2; return 2 ;;
+        esac
+        printf '%s\n' --model "$model" --fusion-tier "$tier"
+    elif [ -n "$tier" ]; then
+        echo "ERROR: Fusion tier cannot accompany a direct model." >&2; return 2
+    elif [ -n "$model" ]; then
+        printf '%s\n' --model "$model"
+    fi
+}
 
 native_plugin_args() {
     local source_root="$1" name names
@@ -428,10 +443,11 @@ if [[ "${MODE}" == app-* ]]; then
     [ "${APP_CI_WORKER:-}" = "true" ] && [ -n "${EXPECTED_START_COMMIT:-}" ] || {
         echo "ERROR: App worker requires an explicit expected start." >&2; exit 2;
     }
-    [ "${COPILOT_MODEL:-}" = "gpt-6.1-sol" ] &&
+    { { [ "${COPILOT_MODEL:-}" = fusion ] && [ "${COPILOT_FUSION_TIER:-}" = high ]; } ||
+      { [ "${COPILOT_MODEL:-}" = gpt-6.1-sol ] && [ -z "${COPILOT_FUSION_TIER:-}" ]; }; } &&
         [ "${COPILOT_CONTEXT:-}" = "default" ] &&
         [ "${COPILOT_REASONING_EFFORT:-}" = "high" ] || {
-        echo "ERROR: App worker requires GPT-6.1 Sol high/default." >&2; exit 2;
+        echo "ERROR: App worker requires Fusion High (or retained Sol) high/default." >&2; exit 2;
     }
     TARGET_OUTPUT=$(app_worker_target "${MODE}" "${APP_CI_PHASE:-}") || exit $?
 elif ! TARGET_OUTPUT=$(autopilot_execution_targets "${PLAN_PATH}" "${MODE}"); then
@@ -527,15 +543,10 @@ for TARGET in "${EXECUTION_TARGETS[@]}"; do
     TARGET_PROMPT="${PROMPT}"
     HANDOFF_COUNT=0
     while true; do
-        # Pass --model explicitly when set so model selection is deterministic
-        # (not just implied by COPILOT_MODEL) and visible in logs.
         MODEL_ARGS=()
-        if [ -n "${COPILOT_MODEL:-}" ]; then
-            MODEL_ARGS=(--model "${COPILOT_MODEL}")
-            echo "Invoking Copilot CLI with model: ${COPILOT_MODEL}"
-        else
-            echo "Invoking Copilot CLI with CLI default model (COPILOT_MODEL unset)"
-        fi
+        MODEL_OUTPUT="$(autopilot_model_args)" || exit $?
+        if [ -n "$MODEL_OUTPUT" ]; then mapfile -t MODEL_ARGS <<< "$MODEL_OUTPUT"; fi
+        echo "Invoking Copilot CLI with model: ${COPILOT_MODEL:-<CLI default>}, Fusion tier: ${COPILOT_FUSION_TIER:-<none>}"
 
         copilot -p "${TARGET_PROMPT}" \
             "${NATIVE_PLUGIN_ARGS[@]}" \

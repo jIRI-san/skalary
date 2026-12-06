@@ -73,11 +73,14 @@ if ($Mode -ceq 'ci-plan') {
 
 $RepoRoot = git rev-parse --show-toplevel
 if ($Mode -in @('app-phase', 'app-finalization')) {
-    if (-not $ExpectedStartCommit -or $Config.model -cne 'gpt-6.1-sol' -or
+    $fusionTier = if ($Config.PSObject.Properties.Name -contains 'fusionTier') { [string]$Config.fusionTier } else { '' }
+    $admittedModel = ($Config.model -ceq 'fusion' -and $fusionTier -ceq 'high') -or
+        ($Config.model -ceq 'gpt-6.1-sol' -and -not $fusionTier)
+    if (-not $ExpectedStartCommit -or -not $admittedModel -or
         $Config.context -cne 'default' -or $Config.reasoningEffort -cne 'high' -or
         ($Mode -eq 'app-phase' -and -not $PSBoundParameters.ContainsKey('Phase')) -or
         ($Mode -eq 'app-finalization' -and $PSBoundParameters.ContainsKey('Phase'))) {
-        throw 'App container worker requires explicit source and Sol high/default target.'
+        throw 'App container worker requires explicit source and Fusion High (or retained Sol) high/default target.'
     }
 }
 $ImageName = ("autopilot-$(Split-Path $RepoRoot -Leaf)".ToLowerInvariant() -replace '[^a-z0-9]+', '-').TrimEnd('-')

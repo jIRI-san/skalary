@@ -27,6 +27,26 @@ current phase/review/execution ownership. Real host qualification remains a huma
 Noninteractive CLI launchers select `--agent autopilot:autopilot`: the bare name can fail with
 `No such agent: autopilot` in a clean native plugin environment even when skill discovery succeeds.
 
+## CLI model requests
+
+Ordinary `launch.ps1` resolves the configured alias through the admitted generated policy's
+`DesiredFusionTier`: low emits `--model fusion --fusion-tier standard`; mid/high emits `high`.
+The resolved `fusionTier` is in-memory dispatch data, not a new `.autopilot.json` setting.
+Configured effort/context remain independent, including `long_context`. All host executable,
+PowerShell and cmd branches pass explicit model/tier arguments. Container environment carries
+`COPILOT_FUSION_TIER`; its entrypoint validates the pair before invoking Copilot. Sandbox generates
+one model-argument array reused by phase and completion calls.
+
+Retained CLI `app-phase`/`app-finalization` override to primary high/Fusion High, high effort,
+default context, preserving exact source, distinct branch, bounded target and lifecycle guards.
+Whole-container entrypoint reads primary high from its own admitted image policy, not ordinary
+configuration or a host environment override, and keeps high/default. Missing tier in an older
+admitted policy retains direct Sol with a warning; invalid tiers and rejected calls stop without
+direct-model retry. Exact-image/source/runtime admission is unchanged. An old admitted image is
+not rewritten from checkout policy. Native tasks and App-created sessions remain direct Sol.
+Deterministic request captures prove construction only, not effective tier, provider fallback,
+account availability or an unobserved container/Sandbox executable.
+
 ## App-first coordination
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.

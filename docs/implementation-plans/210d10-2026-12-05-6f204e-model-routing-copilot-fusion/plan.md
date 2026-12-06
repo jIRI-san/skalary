@@ -105,7 +105,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** the existing policy/generator cannot represent Fusion selection and Waza's direct exception without a parallel policy or a behavior change outside DEC-1 through DEC-5.
 
   </details>
-- [ ] 2.2 Emit evidenced Autopilot Fusion requests and retain unexpressible bindings (REQ-1, REQ-2, REQ-4, RISK-3, RISK-4) [after: 2.1] `M`
+- [x] 2.2 Emit evidenced Autopilot Fusion requests and retain unexpressible bindings (REQ-1, REQ-2, REQ-4, RISK-3, RISK-4) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** in the permitted local deterministic demonstration, a caller's low or mid/high alias produces the evidenced Standard or High CLI request with separate effort/context. Each Autopilot mode emits that request where expressible or retains its direct binding with an explicit limitation. Container/Sandbox live behavior remains unknown; this is not an execution grant.

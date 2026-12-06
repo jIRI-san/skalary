@@ -42,6 +42,15 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'autopilot-dispatch.ps1')
 
+$fusionTier = if (-not $WholeContainer -and $Config.PSObject.Properties.Name -contains 'fusionTier') {
+    [string]$Config.fusionTier
+} else { '' }
+if (-not $WholeContainer -and (
+        (($Config.model -ceq 'fusion') -ne (-not [string]::IsNullOrEmpty($fusionTier))) -or
+        ($fusionTier -and $fusionTier -cnotin @('standard', 'high')))) {
+    throw 'Fusion environment requires the Fusion model and explicit Standard/High tier together.'
+}
+
 $expectedStartEnvironment = @(
     Get-AutopilotExpectedStartEnvironment `
         -ExpectedStartCommit $ExpectedStartCommit `
@@ -83,6 +92,7 @@ $envContent = if ($WholeContainer) { @("COPILOT_GITHUB_TOKEN=$Token") } else { @
     "GIT_USER_NAME=$($Config.git.name)"
     "GIT_USER_EMAIL=$($Config.git.email)"
 ) }
+if ($fusionTier) { $envContent += "COPILOT_FUSION_TIER=$fusionTier" }
 
 if ($WholeContainer -and ($AdoToken -or $Branch -or $ExpectedStartCommit -or $ExpectedPullRequestBase -or $TrustedInternalRetry)) {
     throw 'Whole-container environment forbids repository/publication credentials and legacy authenticated Git setup.'

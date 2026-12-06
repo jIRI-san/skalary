@@ -13,6 +13,29 @@ ci_container_prepare_control_directory() {
     mkdir -p -- "$1"
 }
 
+ci_container_model_args() {
+    local selection
+    selection="$(pwsh -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        $binding = (Import-PowerShellDataFile /opt/skalary/plugins/autopilot/skills/autopilot/assets/model-aliases.psd1).Aliases["primary-model-high"]
+        if ($binding.Cli -cne "gpt-6.1-sol") { throw "Whole-container requires its admitted direct binding." }
+        if ($binding.ContainsKey("DesiredFusionTier")) {
+            if ($binding.DesiredFusionTier -cne "high") { throw "Whole-container requires Fusion High." }
+            "fusion"
+        } else { "gpt-6.1-sol" }
+    ')" || {
+        echo "ERROR: Whole-container model policy request failed." >&2; return 42;
+    }
+    case "$selection" in
+        fusion) printf '%s\n' --model fusion --fusion-tier high ;;
+        gpt-6.1-sol)
+            echo "WARNING: Admitted policy has no Fusion tier; retaining direct Sol. Desired Fusion is not applied." >&2
+            printf '%s\n' --model gpt-6.1-sol ;;
+        *) echo "ERROR: Invalid whole-container model selection." >&2; return 42 ;;
+    esac
+    printf '%s\n' --context default --effort high
+}
+
 ci_container_cli_args() {
     local input=/input/run.json state=/tmp/ci-state name repo feed names repos
     names="$(jq -er '.Declaration.Identity.NativeCompanions | select(length > 0) | .[]' "$input")" || return 42
@@ -80,6 +103,8 @@ pwsh -NoProfile -File /opt/skalary/plugins/autopilot/scripts/prepare-ci-containe
 cd /work
 args_output="$(ci_container_cli_args)" || preserve 42
 mapfile -t native_args <<< "$args_output"
+model_output="$(ci_container_model_args)" || preserve 42
+mapfile -t model_args <<< "$model_output"
 session="$(jq -er .AttemptId /input/run.json)"
 resume=()
 if [ -f /tmp/ci-session-started ]; then resume=(--resume "${session}"); else resume=(--session-id "${session}"); fi
@@ -87,7 +112,7 @@ touch /tmp/ci-session-started
 prompt="Whole-container CI parent. Read /opt/skalary/plugins/continue-implementation/skills/ci/assets/container-coordinator.md first. Native startup already verified the CLI/image, mapped the run in /tmp/ci-state/ci-run.json, and committed the admitted journal. Reopen that journal as documented; do not inventory credentials, runtime caches or transport/control directories. Own only the declared plan, check ready slices, integrate serially and run the sole final /cr inside this container. No app coordination, recursive /ci, host execution, publication/deployment or human approval. On a denied action or missing authority preserve work and stop 42; offline missing packages stop 43. Write /tmp/ci-state/ci-result.json only through Complete-CiContainerRun with the original live review binding; never reconstruct it from files."
 usage_id="$(cat /proc/sys/kernel/random/uuid)"
 copilot -p "${prompt}" "${native_args[@]}" "${resume[@]}" \
-    --model gpt-6.1-sol --context default --effort high --agent autopilot:autopilot --no-ask-user --allow-all-tools \
+    "${model_args[@]}" --agent autopilot:autopilot --no-ask-user --allow-all-tools \
     --usage-output-file="/tmp/autopilot-usage/session-usage-whole-plan-${usage_id}.json" \
     --share=/tmp/autopilot-transcripts/whole-plan.md &
 pid=$!
