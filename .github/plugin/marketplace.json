@@ -154,6 +154,19 @@
       "version": "1.0.9"
     },
     {
+      "description": "Run one confirmed plan unattended through native CI owners; recognize epic targets without substituting a serial route.",
+      "license": "MIT",
+      "name": "unatended",
+      "source": "plugins/unatended",
+      "strict": false,
+      "tags": [
+        "coordination",
+        "implementation",
+        "skill"
+      ],
+      "version": "0.1.0"
+    },
+    {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
       "license": "MIT",
       "name": "work-hierarchy-sync",
