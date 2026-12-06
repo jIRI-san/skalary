@@ -122,7 +122,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 3: Update qualified interactive consumers
 
-- [ ] 3.1 Reconcile VS Code instructions with the shared policy (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) [after: 1.2, 2.1] `M`
+- [x] 3.1 Reconcile VS Code instructions with the shared policy (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) [after: 1.2, 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** after the shared policy changes, VS Code's best-effort tier instructions and manual fallback remain consistent with the role mapping and preserve agent fields unless an independently supported change retains approved effort/context behavior.
