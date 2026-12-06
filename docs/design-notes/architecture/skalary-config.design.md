@@ -54,7 +54,9 @@ overrides; the reader does not duplicate launcher resolution or validate admissi
 are labeled as requests, with supplied qualification status, never as live routed-model observations.
 Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
 Absent individual fields remain unknown; invalid Fusion tiers and contradictory direct/tier pairs
-throw. Equal bindings have no availability alternative. Actual provider fallback remains unknown.
+throw. Opaque `auto`, `hydrafusion` and `hydrafusion-max` selectors are rejected for both model and
+fallback model, not classified as concrete direct models. Equal bindings have no availability
+alternative. Actual provider fallback remains unknown.
 
 VS Code recommendations, UI selection and effective tier are separate. An optional caller
 `UIObservation` records source/date/Standard-or-High selection; it establishes no runtime tier or

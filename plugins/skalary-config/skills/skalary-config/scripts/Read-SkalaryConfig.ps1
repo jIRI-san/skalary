@@ -329,8 +329,8 @@ function Get-AdmittedModelSettings {
                 $row.Context -cnotin @('unknown', 'default', 'long_context')) {
                 throw 'Invalid admitted model, fallback, effort or context.'
             }
-            if ($row.Model -cin @('none', 'auto', 'hydrafusion') -or
-                $row.FallbackModel -cin @('auto', 'hydrafusion')) {
+            if ($row.Model -cin @('none', 'auto', 'hydrafusion', 'hydrafusion-max') -or
+                $row.FallbackModel -cin @('auto', 'hydrafusion', 'hydrafusion-max')) {
                 throw 'Admitted requests require a concrete direct model or explicit Fusion selection; Auto tiers are not inferred.'
             }
             if ($row.Model -ceq 'fusion') {

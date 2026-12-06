@@ -503,8 +503,16 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                 Should -Throw '*Invalid admitted request Qualification*'
             { Read-ModelSettings -Requests @((New-ModelRequest -Effort invented)) } |
                 Should -Throw '*Invalid admitted model, fallback, effort or context*'
-            foreach ($selector in @('auto', 'hydrafusion')) {
-                { Read-ModelSettings -Requests @((New-ModelRequest -Model $selector)) } |
+            foreach ($selector in @('auto', 'hydrafusion', 'hydrafusion-max')) {
+                {
+                    Read-ModelSettings -Requests @(
+                        (New-ModelRequest -Runtime native-task -Mode task -Model $selector -Qualification unqualified)
+                    )
+                } |
+                    Should -Throw '*Auto tiers are not inferred*'
+                $fallback = New-ModelRequest -Runtime native-task -Mode task -Qualification unqualified
+                $fallback.FallbackModel = $selector
+                { Read-ModelSettings -Requests @($fallback) } |
                     Should -Throw '*Auto tiers are not inferred*'
             }
             {

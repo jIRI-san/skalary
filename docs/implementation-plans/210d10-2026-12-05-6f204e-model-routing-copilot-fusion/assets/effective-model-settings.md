@@ -97,3 +97,18 @@ push, integration, App 1.3/3.2 work, step 4.2 or finalization occurred. A suppli
 only its reported settings, not admission, host support, routed model/tier, inheritance or provider
 fallback. Missing runtime evidence is intentionally unknown. The coordinator owns acceptance and
 integration; the App-created-worker qualification gate remains unchanged.
+
+## Pre-acceptance correction
+
+From result `33485da5c331e23a47ae38e9f7b7f4204010cecf`, reject the opaque native selector
+`hydrafusion-max` in both `Model` and `FallbackModel`, alongside the existing `auto`/`hydrafusion`
+rejections. It is not a concrete direct model and no Standard/High mapping is evidenced.
+The existing malformed-evidence test now exercises all three selectors in both fields with
+matching source/revision, native-task/task mode and unqualified requests. The error and all other
+output remain unchanged. No criteria, checklist, saved configuration or native resource changed.
+
+Re-ran the same focused groups and generated/diff checks above: **21 passed**, zero failed/skipped,
+31 unrelated tests not run. Pester elapsed: **13.025 seconds**; total focused checks and current
+in-memory `Invoke-DirectEvidence`: **14.232 seconds**. All five assigned evidence markers passed
+again; model binding and marketplace checks reported no drift. Correction stays on the existing
+result ancestry for coordinator acceptance, without merge, integration or publication.
