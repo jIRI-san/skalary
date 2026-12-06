@@ -30,6 +30,7 @@ Describe 'isolated direct-workflow consumer installs' {
         )
         Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
         Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $script:fixtureRoot -Name $script:directPlugins
+        Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $script:fixtureRoot -Name @('design-notes')
     }
 
     It 'test:SimpleWorkflow.ConsumerInstall installs the direct module closure for every runtime consumer' {
@@ -133,7 +134,8 @@ Describe 'isolated direct-workflow consumer installs' {
     It 'keeps retained host surfaces and externally consumed formats' {
         foreach ($relative in @(
                 'code-review/agents/cr.agent.md', 'design-review/agents/dr.agent.md', 'autopilot/agents/autopilot.agent.md',
-                'code-review/prompts/cr.prompt.md', 'design-review/prompts/dr.prompt.md',
+                'code-review/skills/cr/SKILL.md', 'design-review/skills/dr/SKILL.md',
+                'design-notes/skills/design-notes/SKILL.md',
                 'autopilot/.autopilot.json.example', 'autopilot/.autopilot.host.json.example',
                 'autopilot/schemas/autopilot.schema.json', 'autopilot/schemas/autopilot.host.schema.json',
                 'autopilot/devcontainer/devcontainer.json'
@@ -146,5 +148,42 @@ Describe 'isolated direct-workflow consumer installs' {
             )) {
             Join-Path $script:repoRoot $relative | Should -Exist
         }
+    }
+
+    It 'test:PromptRetirement.NativeCommands retains native review scope, plan defaults and note dispatch' {
+        foreach ($skill in @('cr', 'dr', 'design-notes')) {
+            $package = if ($skill -eq 'design-notes') { 'design-notes' } else { $script:owner[$skill] }
+            $relative = "$package\skills\$skill\SKILL.md"
+            $installed = Join-Path $script:fixtureRoot $relative
+            [System.IO.File]::ReadAllBytes($installed) |
+                Should -Be ([System.IO.File]::ReadAllBytes((Join-Path $script:repoRoot "plugins\$relative")))
+            $body = Get-Content -LiteralPath $installed -Raw
+            $body | Should -Match "(?m)^name: $skill\s*$"
+            $body | Should -Not -Match '(?m)^(?:user-invocable: false|disable-model-invocation: true)\s*$'
+            if ($skill -in @('cr', 'dr')) {
+                $body | Should -Match '(?m)^user-invocable: true\s*$'
+                Join-Path $script:fixtureRoot "$package\agents\$skill.agent.md" | Should -Exist
+            }
+        }
+        $cr = Get-Content -LiteralPath (Join-Path $script:fixtureRoot 'code-review\skills\cr\SKILL.md') -Raw
+        $cr | Should -Match 'Get-ReviewScope\.ps1'
+        $cr | Should -Match "'uncommitted' \| 'branch' \| N \| 'N batch' \| file/folder path"
+        $cr | Should -Match 'Select concerns from changed-scope risks'
+        Join-Path $script:fixtureRoot 'code-review\agents\scripts\Get-ReviewScope.ps1' | Should -Exist
+        $dr = Get-Content -LiteralPath (Join-Path $script:fixtureRoot 'design-review\skills\dr\SKILL.md') -Raw
+        $dr | Should -Match 'Resolve the explicit plan, session plan, or chat design'
+        $dr | Should -Match 'Choose concerns only for concrete design risks'
+        $notes = Get-Content -LiteralPath (
+            Join-Path $script:fixtureRoot 'design-notes\skills\design-notes\SKILL.md'
+        ) -Raw
+        $notes | Should -Match 'init.*,.*bootstrap.*, empty, or unrecognized'
+        $notes | Should -Match 'create <name>'
+        $notes | Should -Match '`update` \| \*\*Update'
+        $notes | Should -Match 'each runs \*\*Init\*\* first'
+        $notes | Should -Not -Match '/(?:cdn|udn)\b'
+        Join-Path $script:fixtureRoot 'design-notes\skills\design-notes\scripts\Initialize-DesignNotes.ps1' |
+            Should -Exist
+        @(Get-ChildItem -LiteralPath $script:fixtureRoot -Recurse -File -Filter '*.prompt.md') |
+            Should -BeNullOrEmpty
     }
 }

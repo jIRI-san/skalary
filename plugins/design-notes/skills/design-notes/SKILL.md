@@ -36,14 +36,14 @@ Run the bundled owner through an argument array:
 It creates `docs/design-notes/` and `docs/design-notes/project/` from the installed templates,
 stops with `design-notes already initialized` when the index exists, and never overwrites consumer
 content. Report the result and point the user at `/design-notes create <name>` and
-`/design-notes update` (or their `/cdn` and `/udn` shortcuts).
+`/design-notes update`.
 
 > The templates are repo-agnostic starting points. After init, edit `docs/design-notes/.design-notes.md`
 > to describe your project and add rows to the Available Skills table as you create notes.
 
 ## Create — add a new design note
 
-Create a new design note based on the `<name>` provided after `create` (or after `/cdn`).
+Create a new design note based on the `<name>` provided after `create`.
 
 ### Derive the filename
 

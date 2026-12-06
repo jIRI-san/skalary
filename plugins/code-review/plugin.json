@@ -1,18 +1,17 @@
 {
   "name": "code-review",
-  "version": "1.0.95",
+  "version": "1.0.96",
   "description": "Risk-selected code review with direct advisory Markdown.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
     "review",
     "agent",
-    "prompt"
+    "skill"
   ],
   "dependencies": [],
   "status": "stable",
   "files": [
-    { "src": "prompts/cr.prompt.md", "dest": "prompts/cr.prompt.md" },
     { "src": "skills/cr/SKILL.md", "dest": "skills/cr/SKILL.md" },
     { "src": "skills/cr/assets/model-aliases.psd1", "dest": "skills/cr/assets/model-aliases.psd1" },
     { "src": "skills/cr/scripts/Get-DirectPlanArtifactConsumerContext.ps1", "dest": "skills/cr/scripts/Get-DirectPlanArtifactConsumerContext.ps1" },

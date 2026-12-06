@@ -35,7 +35,7 @@
 
   </details>
 
-- [ ] 1.2 Retire the remaining wrappers and verify the four native packages and catalog (REQ-2, REQ-3, RISK-2, RISK-3) [after: 1.1] `M`
+- [x] 1.2 Retire the remaining wrappers and verify the four native packages and catalog (REQ-2, REQ-3, RISK-2, RISK-3) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** No tracked prompt file or installed manifest prompt entry point remains; `/cr`, `/dr` and `/design-notes` still resolve to their native workflows.
@@ -45,6 +45,8 @@
   **Constraints:** Keep the CR/DR agents and runtime entry paths. Keep generic prompt support outside these shipped entry points. Change each affected package version once; regenerate the catalog, not a project mirror. Share publisher and test write paths serially with 1.1.
 
   **Verify:** Run the [focused existing checks](assets/references.md#focused-verification) over the candidate's manifests, materialized packages, retained native skills/agents and dispatch instructions. Report App/VS Code routing parity as unverified; the confirmed verification revision requires no further host exercises, model probes or helper-permission retries.
+
+  **Disposition:** Operator-approved local integration of the preserved source after focused checks; the prior assignment remains refused. App/VS Code routing parity is unverified.
 
   **Stop/escalate when:** Focused package/native-entrypoint checks fail, source-identical fixture proof is unavailable, or a routing regression is demonstrated. Missing live-host smoke alone is not a blocker under the confirmed verification revision. Do not claim host parity, publish to obtain proof, or restore wrappers as a fallback.
 

@@ -54,42 +54,18 @@ Describe 'design-notes structural evals' {
         @($resolvedTargets | Where-Object { $_ -match '/docs/design-notes/' }).Count | Should -BeGreaterThan 0
     }
 
-    It 'validates each shortcut prompt: frontmatter, name slug, body, and delegation to the skill' -TestCases @(
-        @{ Src = 'prompts/design-notes.prompt.md'; Slug = 'design-notes' }
-        @{ Src = 'prompts/cdn.prompt.md'; Slug = 'cdn' }
-        @{ Src = 'prompts/udn.prompt.md'; Slug = 'udn' }
-    ) {
-        param($Src, $Slug)
-
-        $entries = @($script:manifest.files | Where-Object { [string]$_.src -eq $Src })
-        $entries.Count | Should -Be 1
-        $destinationPath = [string]$entries[0].dest
-        $artifactPath = Join-Path $script:pluginRoot $Src
-
-        Get-ArtifactType -DestinationPath $destinationPath | Should -Be 'prompt'
-
-        $frontmatter = Get-PluginFrontmatter -Path $artifactPath
-        Test-RequiredFrontmatter -ArtifactType 'prompt' -Frontmatter $frontmatter -Path $artifactPath | Should -BeTrue
-        [string]$frontmatter.name | Should -Be $Slug
-
-        Test-BodySection -ArtifactType 'prompt' -Path $artifactPath | Should -BeTrue
-
-        $raw = Get-Content -LiteralPath $artifactPath -Raw
-        $linkMatches = [regex]::Matches($raw, '\[[^\]]+\]\((?<target>[^)]+)\)')
-        @($linkMatches).Count | Should -BeGreaterThan 0
-
-        $resolvedTargets = [System.Collections.Generic.List[string]]::new()
-        foreach ($match in $linkMatches) {
-            $target = [string]$match.Groups['target'].Value
-            $resolved = Resolve-MarkdownLink -RepoRoot $script:repoRoot -ArtifactDestinationPath $destinationPath -LinkTarget $target
-            if (-not [string]::IsNullOrWhiteSpace([string]$resolved)) {
-                Test-Path -LiteralPath $resolved -PathType Leaf | Should -BeTrue
-                $resolvedTargets.Add(([string]$resolved).Replace('\', '/'))
-            }
-        }
-
-        # Each shortcut prompt must delegate to the design-notes skill.
-        @($resolvedTargets | Where-Object { $_ -match '/skills/design-notes/SKILL\.md$' }).Count | Should -BeGreaterThan 0
+    It 'keeps init, create and update in the native skill without shortcut aliases' {
+        $raw = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'skills/design-notes/SKILL.md') -Raw
+        $raw | Should -Match 'init.*,.*bootstrap.*, empty, or unrecognized'
+        $raw | Should -Match 'create <name>'
+        $raw | Should -Match '`update` \| \*\*Update'
+        $raw | Should -Match 'each runs \*\*Init\*\* first'
+        $raw | Should -Not -Match '/(?:cdn|udn)\b'
+        @($script:manifest.files | Where-Object {
+                [string]$_.src -match '\.prompt\.md$' -or [string]$_.dest -match '\.prompt\.md$'
+            }) | Should -BeNullOrEmpty
+        @(Get-ChildItem -LiteralPath $script:pluginRoot -Recurse -File -Filter '*.prompt.md') |
+            Should -BeNullOrEmpty
     }
 
     It 'ships both bootstrap template assets as skill payload files' -TestCases @(
