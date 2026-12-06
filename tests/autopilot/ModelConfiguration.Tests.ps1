@@ -286,9 +286,12 @@ copilot() { printf '%s\n' "$@"; return 23; }
             foreach ($name in @('COPILOT_GITHUB_TOKEN', 'GH_TOKEN', 'COPILOT_ALLOW_ALL', 'COPILOT_MODEL')) {
                 $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
             }
+            $Token = 'fixture'
+            $captureFunctionCreated = $false
             try {
                 . ([scriptblock]::Create($setup))
                 function copilot { $script:captured = @($args) }
+                $captureFunctionCreated = $true
                 $nativeArgs = @('--plugin-dir', 'fixture'); $prompt = 'bounded fixture'
                 $usageName = 'usage.json'; $sharePath = 'transcript.md'
                 $calls = @($ast.FindAll({ param($node)
@@ -304,7 +307,7 @@ copilot() { printf '%s\n' "$@"; return 23; }
                 }
             }
             finally {
-                Remove-Item Function:\copilot
+                if ($captureFunctionCreated) { Remove-Item Function:\copilot }
                 foreach ($name in $originalEnvironment.Keys) {
                     [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])
                 }
