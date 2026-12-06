@@ -14,5 +14,15 @@
 - **DEC-4 (confirmed December 5, 2026):** Validate the exact candidate without publishing or editing
   user profiles. A fixture is package proof, not live host proof. Return an unqualified supported
   route to the operator rather than narrowing support or adding a fallback. No execution mode,
-  review layers or unattended finish is selected by this plan. Criteria confirmation grants no
-  implementation, native-source approval, publication, push or merge authority.
+  or review layers were selected at the initial child confirmation; the later scoped unattended
+  finish is recorded in DEC-5. Criteria confirmation itself grants no implementation, native-source
+  approval, execution-mode selection, publication, push or merge authority.
+- **DEC-5 (confirmed December 6, 2026):** Unattended finish is `local-work`, ending with local
+  implementation and evidence; no PR is included. Delegate only reversible implementation choices
+  within confirmed criteria, including routine file and test organization. Criteria or supported-host
+  changes and shared-environment changes are not delegated. Publication, push, merge, deployment,
+  issue closure and human-only plan steps remain operator-only. Any criteria, supported-host or
+  shared-profile change stops for separate operator approval. This decision grants no publication,
+  push, merge, deployment, issue-closure or human-step authority.
+  The publication, push and merge boundary applies to delivery of `7ec46a`, including its parent
+  coordinator and child/workers; it does not change authority for unrelated parent work.

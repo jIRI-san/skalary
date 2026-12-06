@@ -1,7 +1,7 @@
 # 7ec46a: Workflow map and prompt retirement
 <!-- plan-id: 7ec46a -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:cdd18cdb6825d52b6bcedab2468a5c12f9337ea6d7e9bb1f4c16b4aa0faed803 -->
+<!-- planning-confirmed: sha256:1ed7dc11e1908c221199328491650e4e902fe6dcaf08842cc5a7dbcddaaa0664 -->
 <!-- epic: 210d10 -->
 <!-- scope: plan -->
 <!-- evidence: required -->
