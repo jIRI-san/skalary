@@ -80,7 +80,7 @@
   **Stop/escalate when:** No admitted read-only invocation is available within existing role/budget policy, identity differs, or the task fails, is interrupted or remains incomplete. Record the actual outcome, leave the step unchecked and preserve `/cr` runtime. Elapsed time alone neither cancels a task nor proves completion.
 
   </details>
-- [ ] 2.2 Document the invocation result without changing `/cr` routing (REQ-4, REQ-5, RISK-4, RISK-5) [after: 2.1] `S`
+- [x] 2.2 Document the invocation result without changing `/cr` routing (REQ-4, REQ-5, RISK-4, RISK-5) [after: 2.1] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Document the actual 2.1 result and its narrow meaning. Preserve direct `/cr` review; a returned response does not enable a specialist route.
