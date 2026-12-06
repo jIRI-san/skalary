@@ -34,6 +34,8 @@ requirement. Catch consequential interpretation ambiguity before decomposition. 
 the existing `epic.md` Goal and Decomposition notes, and reconcile relevant plan/epic history through the
 bounded filtered index and reader. A child `/cip` carries only relevant inherited wording and provenance.
 
+Read [native task retention](../cip/assets/model-aliases.psd1) before dispatch.
+
 After intent confirmation, decompose directly with zero delegated calls. Resolve aliases through
 [`model-aliases.psd1`](../cip/assets/model-aliases.psd1) before passing a host model. If a concrete unresolved
 choice spans design and acceptance criteria, use one combined `primary-model-mid`/high design-and-requirements

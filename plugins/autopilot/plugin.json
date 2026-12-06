@@ -1,6 +1,6 @@
 {
   "name": "autopilot",
-  "version": "1.3.72",
+  "version": "1.3.73",
   "description": "Self-contained direct-workflow autonomous plan executor.",
   "author": "jIRI-san",
   "license": "MIT",

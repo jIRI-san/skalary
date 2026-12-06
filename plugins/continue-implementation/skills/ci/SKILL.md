@@ -100,7 +100,9 @@ then stop. Never kill an agent for elapsed time. Retain deterministic build/test
 evidence. Delegated prompts attach at most three artifacts, target 400 words, and must be narrowed before
 800.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
+Read [native task retention](./assets/model-aliases.psd1) before dispatch.
+
+Native aliases retain Sol; role effort is unchanged. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.

@@ -95,6 +95,8 @@ evidence is the normal judge. Every call, retry, and replacement counts toward a
 fourth requires a new operator decision. Delegated prompts attach at most three artifacts, target 400
 words, and must be narrowed before 800. All committed routing uses `default` context.
 
+Read [native task retention](../skills/autopilot/assets/model-aliases.psd1) before dispatch.
+
 All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
