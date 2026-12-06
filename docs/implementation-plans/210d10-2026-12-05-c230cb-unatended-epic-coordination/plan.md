@@ -76,7 +76,7 @@
 ## Phase 3: Fit the existing factory and package the skill
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 3.1 Add bounded factory handoff, documentation and generated package assets (REQ-9, REQ-10, REQ-11, RISK-6, RISK-7, RISK-8) [after: 1.2, 2.1] `M`
+- [x] 3.1 Add bounded factory handoff, documentation and generated package assets (REQ-9, REQ-10, REQ-11, RISK-6, RISK-7, RISK-8) [after: 1.2, 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Observe or hand back a selected factory chain to its native owner. Missing setup routes to explicit preview/apply, not a session side effect. The package/docs describe actual host support and limits.

@@ -135,6 +135,12 @@ globs:
   Consequential decisions use existing plan owners or the epic conversation, never a second store.
   Neither outer delegation nor a yielded slot replaces criteria, prerequisite acceptance/integration,
   single-writer ownership or human/host authority. Local fixtures do not qualify live App behavior.
+  Explicit factory handback binds consumer, protected criteria, accepted reviewed source and original
+  chain/operation refs to the existing native factory owner. Session setup never scaffolds a factory;
+  absent setup needs its preview and separately approved apply. One active chain/project serializes
+  delivery, not implementation capacity. Only the factory owner runs finite deterministic zero-AI
+  ticks through project-owned providers; live ready-for-human-merge and artifact-specific production
+  human gates remain stronger than run-level grants. No adapter, deployment or repair capability is added.
 - Opted-in local runner batches may use the existing coordination module's intent gate. Bind original
   criteria, assignment, next proof and exact assigned/accepted source before dispatch or worker action.
   A conflicting direction/scope or two unchanged observations withholds the actual next callback;

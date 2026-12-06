@@ -10,7 +10,7 @@ user-invocable: true
 Preserve `/unatended`, including its spelling. This is an instruction entry point over existing
 owners, not another execution engine. Support includes single-plan start/takeover, two eligible
 epic plans, delegated continuation, finite native observation visits and owner-evidence-gated
-completion/integration/idle refresh.
+completion/integration/idle refresh, plus explicit handback to an existing selected factory owner.
 Local package/contract fixtures do not qualify live App behavior; a separately admitted App
 demonstration is still required. Do not report whole-plan or host qualification from these fixtures.
 
@@ -74,7 +74,11 @@ starting or answering a child and [coordination visits](./assets/coordination.md
 epic capacity or scheduling either route. An App CI slice worker cannot invoke this coordinator or launch
 children. No substitute subagent, shell poll/sleep loop, new scheduler, state store or copied scripts.
 Session setup does not create a factory chain or grant provider effects. Preserve factory/host
-human gates; selected factory delivery and integration require their existing owners, not this entry.
+human gates; for explicitly selected factory delivery load [factory handoff](./assets/factory-handoff.md).
+No selection means no factory calls. Missing setup requires that owner's explicit preview and separately
+approved apply; two implementing plans do not imply two delivery chains. Only its existing owner runs
+finite zero-AI factory ticks, retaining project-owned providers and human merge/production gates.
+Integration requires its existing owner, not this entry.
 Before accepting completion, releasing a successor, integrating or refreshing, follow the same
 coordination guide's owner-evidence/exact-head/checkpoint rules. An accepted slice is not a finished
 plan; missing acceptance, withheld permission or stale source retains the work and dependent gate.
