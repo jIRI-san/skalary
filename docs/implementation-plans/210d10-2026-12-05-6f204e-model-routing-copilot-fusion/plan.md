@@ -59,7 +59,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** a CLI, native task, or Autopilot mode cannot express the mapping with independent effort/context, or its contract conflicts with documented flags. Leave the affected binding unchanged and return the evidence for scoped `/cip` reconfirmation; independent qualified paths remain eligible.
 
   </details>
-- [ ] 1.2 Deliver VS Code tier instructions and focused checks (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) `M`
+- [x] 1.2 Deliver VS Code tier instructions and focused checks (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** deliver the first independently usable VS Code behavior: existing agent/skill and operator guidance instructs Fusion Standard for low work and High for mid/high work, with manual Copilot UI selection as a fallback. Focused deterministic checks pass without waiting for the blocked shared-policy work.

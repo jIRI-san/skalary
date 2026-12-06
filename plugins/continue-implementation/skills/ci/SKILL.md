@@ -8,6 +8,17 @@ context: fork
 
 # Continue Implementation
 
+**VS Code Fusion (best effort)**
+
+In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
+Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
+not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
+Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
+fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
+take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
+do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
+This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+
 Use this skill's `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` at the
 admitted publisher revision (`scripts` for launchers, `skills/autopilot/scripts` for workflow helpers).
 Never use consumer copies. Enable every declared companion; missing roots or revision mismatch stop with `42`.

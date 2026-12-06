@@ -6,6 +6,17 @@ user-invocable: false
 
 # Autopilot
 
+**VS Code Fusion (best effort)**
+
+In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
+Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
+not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
+Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
+fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
+take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
+do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
+This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+
 Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill.
 `<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
 `<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and

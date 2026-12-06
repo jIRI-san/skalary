@@ -128,6 +128,12 @@ VS Code coordination is deferred because 1.141 creation/inspection cannot prove 
 Required shared launchers remain installed. Live app/isolated acceptance and VS Code preservation
 are human gates, not results inferred from static tests.
 
+The VS Code-only Fusion instructions in the autopilot/CI skills add a best-effort recommendation,
+not a launcher or App worker binding. See
+[copilot-customizations.design.md](../project/copilot-customizations.design.md) for role mapping,
+field preservation, manual fallback, and accepted runtime unknowns. Other-host qualification gates
+remain unchanged; a VS Code UI selection does not clear them.
+
 For app Podman/Sandbox finalization only, coordinator compaction/source edits precede final evidence
 and the sole CR at the clean completed source. `Write-DirectReviewReport -ResultOnly` returns its
 validated live object without a report write. The original result and exact source/ordered scope gate
