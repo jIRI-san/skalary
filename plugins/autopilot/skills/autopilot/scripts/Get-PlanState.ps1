@@ -21,6 +21,13 @@ Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -Force -DisableNameChec
 $repoRootPath = [System.IO.Path]::GetFullPath($RepoRoot)
 $inventory = @(Get-PlanInventory -RepoRoot $repoRootPath)
 
+function Format-PlanDisplayReference {
+    param([string]$Id)
+    $record = @($inventory | Where-Object Id -CEQ $Id)
+    if ($record.Count -eq 1) { "$Id — $($record[0].Slug)" }
+    else { "$Id (unresolved)" }
+}
+
 # A plan reference keeps winning: `Resolve-Plan` and `Resolve-Epic` both accept fuzzy date and slug
 # forms, so preferring the epic side would break references that used to resolve to a plan. Hex ids are
 # unique across both spaces (New-Plan and New-Epic collision-check each other), so `/ci <epic-id>` still
@@ -108,14 +115,17 @@ if ($resolvedEpic) {
         $mark = if ($child.IsComplete) { 'x' } elseif ($child.IsBlocked) { '!' } else { ' ' }
         $flags = @()
         if ($child.IsArchived) { $flags += 'archived' }
-        if ($child.UnmetDependsOn.Count -gt 0) { $flags += "unmet: $($child.UnmetDependsOn -join ', ')" }
+        if ($child.UnmetDependsOn.Count -gt 0) {
+            $labels = @($child.UnmetDependsOn | ForEach-Object { Format-PlanDisplayReference $_ })
+            $flags += "unmet: $($labels -join ', ')"
+        }
         if ($child.UnknownDependsOn.Count -gt 0) { $flags += "unresolvable depends-on: $($child.UnknownDependsOn -join ', ')" }
         if (-not $child.IsComplete -and $child.NextStepId) { $flags += "next step $($child.NextStepId)" }
         $flagText = if ($flags.Count -gt 0) { "  [$($flags -join '; ')]" } else { '' }
         $epicLines.Add("  [$mark] $($child.Id) $($child.Slug)  $($child.Progress.Completed)/$($child.Progress.Total)$flagText")
     }
     if ($epicState.NextChild) {
-        $epicLines.Add("Next child: $($epicState.NextChild.Id) ($($epicState.NextChild.FolderName))  next step $($epicState.NextChild.NextStepId)")
+        $epicLines.Add("Next child: $($epicState.NextChild.Id) — $($epicState.NextChild.Slug)  next step $($epicState.NextChild.NextStepId)")
     }
     elseif ($rollup.IsComplete) {
         $epicLines.Add('Next child: (none — every child plan is complete)')
@@ -129,7 +139,7 @@ if ($resolvedEpic) {
 
 $planFile = Join-Path $plan.Path 'plan.md'
 if (-not (Test-Path -LiteralPath $planFile -PathType Leaf)) {
-    throw "Resolved plan '$($plan.Id)' has no plan.md at $planFile."
+    throw "Resolved plan '$($plan.Id) — $($plan.Slug)' has no plan.md at $planFile."
 }
 
 $metadata = Get-PlanMetadata -Path $planFile -RepoRoot $repoRootPath
@@ -204,11 +214,16 @@ if ($Json) {
 }
 
 $lines = [System.Collections.Generic.List[string]]::new()
-$lines.Add("Plan:       $($state.PlanId)  ($($state.FolderName))")
+$lines.Add("Plan:       $($state.PlanId) — $($plan.Slug)  ($($state.FolderName))")
 $lines.Add("Scheme:     $($state.Scheme)$(if ($state.IsArchived) { ' (archived)' } else { '' })")
 $lines.Add("Mode:       $($state.Markers.ExecutionMode)   Scope: $($state.Markers.Scope)   Stage: $($state.Markers.CipStage)")
 $lines.Add("Context:    $($state.PlanningContext.Status)")
-$lines.Add("Admission:  $($state.Admission.Status)$(if ($state.Admission.Reason) { " — $($state.Admission.Reason)" } else { '' })")
+$admissionReason = $state.Admission.Reason
+if ($state.Admission.Status -eq 'blocked' -and $state.Admission.UnmetDependencies.Count -gt 0) {
+    $labels = @($state.Admission.UnmetDependencies | ForEach-Object { Format-PlanDisplayReference $_ })
+    $admissionReason = "Incomplete dependencies: $($labels -join ', ')."
+}
+$lines.Add("Admission:  $($state.Admission.Status)$(if ($admissionReason) { " — $admissionReason" } else { '' })")
 if ($state.Admission.ApplicableRequirements.Count -gt 0) {
     $lines.Add("Phase REQs: $($state.Admission.ApplicableRequirements -join ', ')")
 }
@@ -216,7 +231,8 @@ if ($state.Markers.EpicId) {
     $lines.Add("Epic:       $($state.Markers.EpicId)  (run Get-PlanState $($state.Markers.EpicId) for the rollup)")
 }
 if ($state.Markers.DependsOn.Count -gt 0) {
-    $lines.Add("Depends-on: $($state.Markers.DependsOn -join ', ')")
+    $dependencyLabels = @($state.Markers.DependsOn | ForEach-Object { Format-PlanDisplayReference $_ })
+    $lines.Add("Depends-on: $($dependencyLabels -join ', ')")
 }
 $lines.Add("Progress:   $($state.Progress.Completed)/$($state.Progress.Total) done ($($state.Progress.Percent)%)  in-progress=$($state.Progress.InProgress)  pending=$($state.Progress.Pending)")
 $lines.Add("Phase:      $($state.Progress.CurrentPhase)")

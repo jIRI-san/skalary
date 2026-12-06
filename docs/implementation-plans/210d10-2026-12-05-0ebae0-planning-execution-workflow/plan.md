@@ -132,7 +132,7 @@
 
 ## Phase 3: State ownership handoff
 
-- [ ] 3.1 Document existing read-only plan/execution sources, limitations, and human-facing plan references (REQ-8, REQ-9, RISK-6, DEC-6) [after: 1.2, 2.1, 2.2] `S`
+- [x] 3.1 Document existing read-only plan/execution sources, limitations, and human-facing plan references (REQ-8, REQ-9, RISK-6, DEC-6) [after: 1.2, 2.1, 2.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A consumer can identify draft intent, accepted progress and an unavailable live

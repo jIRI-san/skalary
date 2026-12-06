@@ -124,6 +124,30 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 ## Execution
 
+### Read-only ownership and plan references
+
+Human-facing generated plan references pair canonical six-character ID and readable slug:
+`0ebae0 — planning-execution-workflow`. Use the resolved inventory record, not a shortened title,
+commit SHA or confirmation digest. Conversation/handoff, logs, documentation and UI text use this
+pair; `Get-PlanState.ps1` text and resolved workflow-note diagnostics do too. Machine IDs, JSON
+reader payloads, dependency markers and command arguments remain unchanged; `/ci 0ebae0` is valid.
+An unresolved reference has no invented slug.
+
+| Read source | Owner and meaning | Limit or disagreement |
+|---|---|---|
+| Selected root and `Get-PlanState.ps1 -Reference <id> -RepoRoot <root> -Json` | Existing plan reader: path/archive, markers, `PlanningContext`, structural `Admission`, checklist `Progress`, `NextStep`. | A plan ID does not select a workspace/run. Draft or legacy context and a present confirmation marker are not verified Git admission. |
+| `Test-PlanCriteriaBaseline` on that root/source | Existing CI owner supplies unique `BaselineCommit` and `Marker`; index/worktree protected criteria must match. | Missing, ambiguous or changed baseline is unverified/refused, not approval. |
+| Confined intent, decisions and linked RFC | `Get-PlanMetadata`/`Resolve-PlanSection`, `Resolve-PlanAssetPath` and `Open-ConfinedPlanFile` read selected assets. Git governs effective protected wording; RFC/capture are context. | Open questions have prose and affected REQ/DEC/step refs, not durable host request IDs. Return to the original planning conversation; changed promises require scoped CIP reconfirmation. |
+| Known owner journal and exact accepted refs | `Read-CiCoordinationJournal -ReadOnly` uses an existing owner-supplied handle. Issue runs also expose `Get-CiIssueHandback` by owner root/plan/run. Match criteria commit/marker, run, writer, runtime and declared repo/slice sources before combining facts. | Checklist marks are not accepted source. Recorded blockers/refusals remain history; later disposition does not erase provenance or make an originally refused run resumable. |
+| Matched native observation | Owner-provided App session/status observations describe live activity or pending input for the exact assignment. Ordinary App choices use `assets/unattended-decissions.md`; issue decisions use the journal, not both. | Missing/mismatched observations are unavailable/stale; opaque is not idle or waiting. A recorded image ID is not a live container ID/status. Historical acceptance is not current proof. |
+
+Precedence: selected confined plan content for draft wording; verified Git baseline for effective
+criteria; owner-checked exact source acceptance for accepted work; matched host observation for live
+activity. Show marked and accepted separately. Known terminal/archived runs are historical. No canvas,
+exporter, persistent projection, broad inventory, new schema or approval transport is added. A live
+question remains in its original picker under existing permissions; use a session link only when
+the host supplies it. Disk prose cannot recreate or answer that request.
+
 Reviewable delivery is opt-in. CIP confirms one `review-layers` JSON block in protected decisions:
 `Decision`, `UltimateBase` (`Branch`, optional `Commit`), `WholePlanReview`, and vertical `Layers`
 with `Id`, `Outcome`, `Branch`, `Parent`, `Slices`, typed `Proof`. No block means single PR.
