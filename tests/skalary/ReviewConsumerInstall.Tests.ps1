@@ -67,6 +67,18 @@ Describe 'isolated direct-workflow consumer installs' {
         $drSkill | Should -Match 'report rule below does not apply to this caller role'
     }
 
+    It 'installs the review-pr helper closure by native source paths without a consumer mirror' {
+        $scripts = Join-Path $script:fixtureRoot 'code-review\skills\review-pr\scripts'
+        foreach ($name in @('Prepare-ReviewPr.ps1', 'ReviewPr.psm1')) {
+            $installed = Join-Path $scripts $name
+            $installed | Should -Exist
+            (Get-FileHash $installed).Hash |
+                Should -Be (Get-FileHash (Join-Path $script:repoRoot "scripts\skalary\$name")).Hash
+        }
+        Join-Path $script:fixtureRoot 'code-review\skills\review-pr\SKILL.md' | Should -Exist
+        Join-Path $script:fixtureRoot '.github\skills' | Should -Not -Exist
+    }
+
     It 'loads installed direct modules without source-tree fallback' {
         foreach ($skill in @('cr', 'dr', 'ci', 'autopilot')) {
             $module = Join-Path $script:fixtureRoot (
