@@ -26,7 +26,7 @@
 ## Phase 1: Admit and start a plan or epic through existing owners
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 1.1 Add /unatended target routing and the smallest unattended plan flow (REQ-1, REQ-2, REQ-3, REQ-10, REQ-12, RISK-1, RISK-9) `L`
+- [x] 1.1 Add /unatended target routing and the smallest unattended plan flow (REQ-1, REQ-2, REQ-3, REQ-10, REQ-12, RISK-1, RISK-9) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Given one confirmed plan and a once-per-run agreement, reuse its current suitable coordinator or create the required session, drive ordinary /ci/autopilot unattended, and report actual identities. Answer routine delegated questions and carry out admitted follow-through without returning them to the user. This is the first usable vertical behavior; target discovery also distinguishes epic from plan without creating a synthetic epic.
