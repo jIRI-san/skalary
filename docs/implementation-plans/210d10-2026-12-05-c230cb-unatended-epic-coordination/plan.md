@@ -40,7 +40,7 @@
   **Stop/escalate when:** Required create/inspect/message/schedule capability is absent, an owner is ambiguous, or selected criteria/source cannot be admitted. Do not substitute a subagent or change runtime/model settings.
 
   </details>
-- [ ] 1.2 Coordinate two eligible plans and bounded observation visits (REQ-3, REQ-4, REQ-5, REQ-8, REQ-12, RISK-2, RISK-3, RISK-9) [after: 1.1] `L`
+- [x] 1.2 Coordinate two eligible plans and bounded observation visits (REQ-3, REQ-4, REQ-5, REQ-8, REQ-12, RISK-2, RISK-3, RISK-9) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** For an epic, up to two independently admitted plans progress; blocked plans yield executable slots without losing their owners. For a single plan, continue only that plan with /ci-owned slice concurrency, not a two-plan quota or unrelated replacement plan. Both routes take over reporting, log consequential choices and resume on native notifications/scheduled visits.

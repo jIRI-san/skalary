@@ -1,6 +1,6 @@
 ---
 name: unatended
-description: 'Run a confirmed plan unattended through existing CI/autopilot and native sessions. Recognize epic targets; two-plan epic coordination is not yet available.'
+description: 'Run one confirmed plan unattended or coordinate two eligible epic plans through existing CI owners, native sessions and finite scheduled visits.'
 argument-hint: 'Explicit plan or epic reference and scoped run agreement'
 user-invocable: true
 ---
@@ -8,8 +8,8 @@ user-invocable: true
 # Unatended
 
 Preserve `/unatended`, including its spelling. This is an instruction entry point over existing
-owners, not another execution engine. Current support is a single-plan start/takeover and routine
-delegated continuation. Epic routing is recognized but two-plan coordination is not yet available.
+owners, not another execution engine. Support includes single-plan start/takeover, two eligible
+epic plans, delegated continuation and finite native observation visits.
 Local package/contract fixtures do not qualify live App behavior; a separately admitted App
 demonstration is still required. Do not report whole-plan or host qualification from these fixtures.
 
@@ -30,8 +30,8 @@ Inventory/rollup is discovery, not current acceptance or a complete cross-worktr
 
 | Resolved kind | Route |
 |---|---|
-| `plan` | Load [the plan-run guide](./assets/plan-run.md), check current protected criteria, then drive only that plan through ordinary `/ci` and autopilot. No synthetic epic, unrelated second plan or new slice-worker quota. |
-| `epic` | Report canonical epic ID and the missing two-plan coordination capability; stop this route with `42` before creation/start. Do not select `NextChild`, fall through to plan mode, call serial app-epic `/ci` or the retained host-only epic wrapper. Existing independent work retains its own authority. |
+| `plan` | Load [the plan-run guide](./assets/plan-run.md) and [coordination visits](./assets/coordination.md), check current protected criteria, then drive only that plan through ordinary `/ci` and autopilot. No synthetic epic, unrelated second plan or new slice-worker quota. |
+| `epic` | Load [coordination visits](./assets/coordination.md); reuse/create the epic owner and up to two eligible plan owners, each driving ordinary plan `/ci`. Do not select `NextChild` as execution authority, call serial app-epic `/ci` or the retained host-only epic wrapper. |
 
 Before any run mutation, use installed CI `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline -RepoRoot <root> -PlanReference <canonical-plan-id>`.
@@ -52,7 +52,7 @@ existing conversation and give the same bounded agreement to the plan's CI owner
 | Observation | Cadence and finite end/stop condition for the selected run; notification/revisit owner. No implicit forever-monitoring. |
 | Delegation | Explicitly bounded routine decisions and continuation the coordinator may answer/approve, plus stronger child/human boundaries. |
 | Effects | Whether/when local integration, remote merge, push, publication, deployment or issue closure is permitted. Missing permission remains withheld; local-work may start without merge permission. |
-| Epic capacity | Not applicable to a plan. Two eligible executing plans is the epic default, not a per-plan slice limit; that route remains unavailable in this package. |
+| Epic capacity | Not applicable to a plan. Two eligible executing plans is the epic default, not a per-plan slice limit. Known non-running blocked plans yield slots without losing identity; unknown-active plans reserve capacity. |
 
 Ask only for missing or conflicting consequential bindings, once. Name the task goal and what each
 option preserves/changes; include **I need more details**. Render a short heading, focused question
@@ -69,7 +69,8 @@ to this run unless new facts conflict.
 
 The App session tools own real identities/communication; CI owns admission, slice subsessions,
 journals, evidence, review and finalization. Read [the plan-run guide](./assets/plan-run.md) before
-starting or answering a child. An App CI slice worker cannot invoke this coordinator or launch
+starting or answering a child and [coordination visits](./assets/coordination.md) before selecting
+epic capacity or scheduling either route. An App CI slice worker cannot invoke this coordinator or launch
 children. No substitute subagent, shell poll/sleep loop, new scheduler, state store or copied scripts.
 Session setup does not create a factory chain or grant provider effects. Preserve factory/host
 human gates; selected factory delivery and integration require their existing owners, not this entry.

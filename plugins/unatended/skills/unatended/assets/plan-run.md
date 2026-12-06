@@ -1,8 +1,10 @@
 # One-plan start and continuation
 
 Use only for the canonical `Kind: plan` returned by installed CI discovery. The selected plan may
-belong to an epic: keep its ID and scope, not the epic's quota. This guide has no epic selection,
-capacity/monitoring loop, integration algorithm or factory setup. CI remains the execution owner.
+belong to an epic: keep its ID and scope, not the epic's quota. This guide owns plan-session setup
+and delegated continuation; [coordination visits](./coordination.md) owns epic selection and
+finite observation for both routes. Neither supplies an integration algorithm or factory setup.
+CI remains the execution owner.
 
 ## Inspect before starting
 
@@ -84,5 +86,6 @@ Independent already-admitted work within this plan can continue through CI, not 
 
 Use CI's actual handback for committed results/evidence and remaining blockers. This entry never
 turns idle, a message, archive existence or partial AI completion into whole-plan success.
-Notification handling above is bounded to the current owner/action; periodic observation/capacity
-and safe integration/refresh remain separate capabilities, not a promised scheduler in this package.
+Notification handling above is bounded to the current owner/action. Continue observation through
+the shared coordination guide, never a shell loop. Exact-result integration/refresh and factory
+handoff still require their supported owners and separate admission; this slice does not implement them.

@@ -81,8 +81,8 @@ flowchart LR
         $epicState.EpicId | Should -BeExactly def456
         @($epicState.Children.Id) | Should -Contain abc123
         $script:skill | Should -Match 'No synthetic epic, unrelated second plan or new slice-worker quota'
-        $script:skill | Should -Match 'stop this route with `42` before creation/start'
-        $script:skill | Should -Match 'Do not select `NextChild`'
+        $script:skill | Should -Match 'up to two eligible plan owners'
+        $script:skill | Should -Match 'Do not select `NextChild` as execution authority'
         $script:skill | Should -Match 'Archived targets are history, never implementation admission'
     }
 
@@ -192,6 +192,19 @@ flowchart LR
             Test-Path (Join-Path $installed "skills\unatended\$($link.Groups['path'].Value)") |
                 Should -BeTrue
         }
+        foreach ($source in @($manifest.files.src | Where-Object {
+                    $_ -like 'skills/unatended/assets/*.md'
+                })) {
+            $guidePath = Join-Path $installed $source.Replace('/', '\')
+            $guideLinks = [regex]::Matches((Get-Content $guidePath -Raw), '\]\((?<path>\./[^)]+)\)')
+            $guideLinks.Count | Should -BeGreaterThan 0
+            foreach ($link in $guideLinks) {
+                $target = Join-Path (Split-Path $guidePath -Parent) `
+                    $link.Groups['path'].Value.Replace('/', '\')
+                Test-Path -LiteralPath $target -PathType Leaf |
+                    Should -BeTrue -Because "guide '$source' must resolve '$($link.Groups['path'].Value)' from its own directory"
+            }
+        }
         Import-Module (Join-Path $script:ci 'scripts\DirectWorkflow.psm1') -Force
         (Test-PlanCriteriaBaseline -RepoRoot $script:consumer -PlanReference abc123).Status |
             Should -BeExactly ready
@@ -206,5 +219,242 @@ flowchart LR
         $entry.Count | Should -Be 1
         $entry[0].source | Should -BeExactly 'plugins/unatended'
         $entry[0].version | Should -BeExactly $manifest.version
+    }
+}
+
+Describe 'Unatended capacity and finite visits (local contracts, not model or App behavior)' {
+    BeforeAll {
+        $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        $script:coordination = Get-Content (Join-Path $script:repo `
+            'plugins\unatended\skills\unatended\assets\coordination.md') -Raw
+        $script:ciGuide = Get-Content (Join-Path $script:repo `
+            'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $script:native = Join-Path $TestDrive 'capacity-native'
+        Copy-NativePluginFixture -RepoRoot $script:repo -Destination $script:native `
+            -Name @('unatended', 'autopilot', 'continue-implementation',
+                'create-implementation-plan', 'code-review', 'design-review')
+        $script:ciScripts = Join-Path $script:native 'continue-implementation\skills\ci\scripts'
+        Import-Module (Join-Path $script:ciScripts 'PlanState.psm1') -Force -DisableNameChecking
+        $script:consumer = Join-Path $TestDrive 'capacity-consumer'
+        $script:plans = @{}
+        $script:ids = @{ A = 'aaa001'; B = 'bbb002'; C = 'ccc003'; D = 'ddd004'; E = 'eee005' }
+        $intent = '# Intent' + "`n`n" + (@('Goal', 'Desired outcome', 'Success signals',
+            'Non-goals', 'Definition of done') | ForEach-Object {
+                "## $_`n`nDisposable local contract fixture; no App or provider effects."
+            } | Join-String -Separator "`n`n")
+        foreach ($label in @('A', 'B', 'C', 'D', 'E')) {
+            $id = $script:ids[$label]
+            $folder = Join-Path $script:consumer "docs\implementation-plans\fff006-2026-01-01-$id-$label"
+            $assets = Join-Path $folder 'assets'
+            [void][IO.Directory]::CreateDirectory($assets)
+            $script:plans[$label] = Join-Path $folder 'plan.md'
+            $dependency = if ($label -eq 'E') { '<!-- depends-on: aaa001 -->' } else { '' }
+            $role = if ($label -eq 'A') { '@human' } else { '' }
+            Set-Content $script:plans[$label] @"
+# ${id}: $label
+<!-- plan-id: $id -->
+<!-- epic: fff006 -->
+<!-- cip-stage: drafted -->
+<!-- planning-confirmed: pending -->
+$dependency
+
+## Assets
+
+- Intent - [assets/intent.md](assets/intent.md)
+- Requirements - [assets/requirements.md](assets/requirements.md)
+- Risks - [assets/risks.md](assets/risks.md)
+- Decisions - [assets/decisions.md](assets/decisions.md)
+
+## Phase 1: Local fixture
+
+- [ ] 1.1 Work $role ``S``
+"@
+            Set-Content (Join-Path $assets 'intent.md') ($intent + "`n`nFixture plan: $id.")
+            Set-Content (Join-Path $assets 'requirements.md') @'
+# Requirements
+
+| ID | Requirement | Acceptance Criteria | Phases/Steps |
+|---|---|---|---|
+| REQ-1 | Retain selected scope | Native facts only | 1.1 |
+'@
+            Set-Content (Join-Path $assets 'risks.md') @'
+# Risks
+
+| ID | Risk | Likelihood | Impact | Mitigation | Steps |
+|---|---|---|---|---|---|
+| RISK-1 | Fixture mistaken for host qualification | Medium | High | No host effects | 1.1 |
+'@
+            Set-Content (Join-Path $assets 'decisions.md') '# Decisions', '',
+                '- DEC-1: Local fixture only; human and host gates remain pending.'
+            Set-Content (Join-Path $assets 'design.md') @'
+# Design
+
+## Components and boundaries
+
+Native read-only discovery, criteria and slice helpers; no scheduler or host simulation.
+
+## Program flow
+
+```mermaid
+flowchart LR
+  F[Fixture] --> N[Native facts] --> C[Contract assertions]
+```
+'@
+            if ($label -ne 'D') {
+                $digest = Get-PlanningContextDigest -PlanDir $folder
+                $text = (Get-Content $script:plans[$label] -Raw).Replace(
+                    'planning-confirmed: pending', "planning-confirmed: sha256:$digest")
+                Set-Content $script:plans[$label] $text -NoNewline
+            }
+        }
+        git -C $script:consumer init -q
+        git -C $script:consumer add -- docs
+        git -C $script:consumer -c user.name=Fixture -c user.email=fixture@example.invalid `
+            commit -qm 'confirmed local capacity fixtures'
+        if ($LASTEXITCODE) { throw 'Capacity fixture Git setup failed.' }
+    }
+
+    It 'test:Unatended.Capacity preserves A/B/C/D/E discovery and separates ready facts from admission' {
+        $rollup = Get-EpicRollup -EpicId fff006 -RepoRoot $script:consumer
+        @($rollup.Children.Id).Count | Should -Be 5
+        ($rollup.Children | Where-Object Id -EQ $script:ids.A).NextStepHuman | Should -BeTrue
+        ($rollup.Children | Where-Object Id -EQ $script:ids.E).UnmetDependsOn |
+            Should -Contain $script:ids.A
+        ($rollup.Children | Where-Object Id -EQ $script:ids.C).IsBlocked | Should -BeFalse
+        ($rollup.Children | Where-Object Id -EQ $script:ids.D).IsBlocked | Should -BeFalse
+        Import-Module (Join-Path $script:ciScripts 'DirectWorkflow.psm1') -Force
+        (Test-PlanCriteriaBaseline -RepoRoot $script:consumer -PlanReference $script:ids.C).Status |
+            Should -BeExactly ready
+        { Test-PlanCriteriaBaseline -RepoRoot $script:consumer -PlanReference $script:ids.D } |
+            Should -Throw '*no valid planning-confirmed marker*'
+        foreach ($row in @(
+                '\| A \|.*human-blocked.*\| Retain A''s owner and gate; yield',
+                '\| B \|.*running.*\| Keep B in one slot',
+                '\| C \|.*independent.*\| Admit C through its CI owner',
+                '\| D \|.*Unconfirmed.*\| Withhold D',
+                '\| E \|.*not accepted/integrated complete.*\| Withhold E')) {
+            $script:coordination | Should -Match $row
+        }
+        $script:coordination | Should -Match 'one integration writer per branch'
+        $script:coordination | Should -Match 'One coordinator per plan'
+        $script:coordination | Should -Match 'unreconciled dispatch with unknown activity/effects.*Reserve one slot'
+        $script:coordination | Should -Match 'retaining plan/session/run identity.*dispatch history'
+        $script:coordination | Should -Match 'no running/unknown slices'
+        $script:coordination | Should -Match 'A and B reserve both slots and C waits'
+        $script:coordination | Should -Match 'do not preempt B/C or create a third executing plan'
+        $script:coordination | Should -Match 'A child at a human gate may still\s+have independent admitted AI work'
+    }
+
+    It 'test:Unatended.Capacity yields definitively blocked capacity while retained active history still prevents duplicate dispatch' {
+        $script:coordination | Should -Match '\| Known non-running plan, no running/unknown slices,.*only operator-blocked.*historical dispatch still active \| Yield its executable slot'
+        $script:coordination | Should -Match '\| A \|.*human-blocked.*historical dispatch still active \|.*yield its executable slot without clearing dispatch history'
+        $script:coordination | Should -Match 'Historical dispatch stays active until a supported disposition'
+        $script:coordination | Should -Not -Match 'Known running plan or CI slice; active dispatch not yet reconciled'
+        Import-Module (Join-Path $script:ciScripts 'PlanState.psm1') -Force -DisableNameChecking
+        $metadata = Get-PlanMetadata -Path $script:plans.C -RepoRoot $script:consumer
+        $retained = Get-PlanExecutionWave -Metadata $metadata -WriteScope @{ '1.1' = @('src/retained') } `
+            -ActiveStep 1.1
+        $retained.Steps.Count | Should -Be 0
+        $metadata.Steps[0].Status | Should -BeExactly ' '
+    }
+
+    It 'test:Unatended.Capacity leaves independent single-plan slice concurrency to native CI with no two-worker quota' {
+        Import-Module (Join-Path $script:ciScripts 'PlanState.psm1') -Force -DisableNameChecking
+        $path = $script:plans.C
+        $bytes = [IO.File]::ReadAllBytes($path)
+        try {
+            $text = (Get-Content $path -Raw).Replace('- [ ] 1.1 Work  `S`', @'
+- [ ] 1.1 Human @human `S`
+- [ ] 1.2 Dependent [after: 1.1] `S`
+
+## Phase 2: Independent work
+
+- [ ] 2.1 First `S`
+- [ ] 2.2 Second `S`
+- [ ] 2.3 Third `S`
+'@)
+            Set-Content $path $text -NoNewline
+            $metadata = Get-PlanMetadata -Path $path -RepoRoot $script:consumer
+            $scopes = @{ '2.1' = @('src/first'); '2.2' = @('src/second'); '2.3' = @('src/third') }
+            $wave = Get-PlanExecutionWave -Metadata $metadata -WriteScope $scopes
+            @($wave.Steps.Id) | Should -Be @('2.1', '2.2', '2.3')
+            ($wave.Waiting | Where-Object Id -EQ '1.1').Reason | Should -BeExactly human
+            ($wave.Waiting | Where-Object Id -EQ '1.2').Reason | Should -BeExactly dependency
+            $active = Get-PlanExecutionWave -Metadata $metadata -WriteScope $scopes -ActiveStep 2.1
+            @($active.Steps.Id) | Should -Be @('2.2', '2.3')
+            $scopes['2.2'] = @('src/first/child')
+            $shared = Get-PlanExecutionWave -Metadata $metadata -WriteScope $scopes -ActiveStep 2.1
+            ($shared.Waiting | Where-Object Id -EQ '2.2').Reason | Should -BeExactly shared-writer
+            @($shared.Steps.Id) | Should -Be @('2.3')
+        }
+        finally { [IO.File]::WriteAllBytes($path, $bytes) }
+        $script:coordination | Should -Match 'two-plan quota never applies\s+to slice workers'
+        $script:coordination | Should -Match 'do not select an unrelated plan to fill a slot'
+        $script:coordination | Should -Match 'only its CI owner selects that wave'
+        $script:ciGuide | Should -Match 'outer epic run with up to two eligible\s+plan CI coordinators'
+        $script:ciGuide | Should -Match 'does not change the retained serial app-epic route'
+        $script:ciGuide | Should -Match 'One-plan `/unatended` stays on the selected plan with CI-owned\s+slice concurrency'
+    }
+
+    It 'test:Unatended.Monitoring binds notification and scheduled re-entry to one finite same-owner visit' {
+        foreach ($contract in @('one finite visit and returns', 'get_session_automation',
+                'save_session_automation', 'same session with existing context',
+                'admitted cadence and finite end/stop condition',
+                'never replace another owner''s schedule',
+                'Do not use app-wide `save_workflow`',
+                'create a duplicate',
+                'Notifications and scheduled wakes use',
+                'lost authority or unsupported recovery stops',
+                'exact request IDs', 'Send a child a message only if it must do something different',
+                'no `Start-Sleep`, busy loop, shell poller',
+                'unchanged visits create no',
+                'unresolved effects stop with `42`, not another create/send')) {
+            $script:coordination | Should -Match ([regex]::Escape($contract))
+        }
+        $script:coordination | Should -Match 'Reconcile capacity before every start'
+        $script:coordination | Should -Match 'same owners, run/criteria and schedule first'
+    }
+
+    It 'test:Unatended.Monitoring distinguishes finish/end/all-operator-blocked stops from running or unknown work' {
+        foreach ($row in @(
+                'verified requested finish.*Clear only the run-owned schedule',
+                'Every remaining obligation is operator-blocked.*no running or unknown-active.*report incomplete',
+                'Admitted finite end is reached.*Do not stop active children or discard source',
+                'independent work is ready/running, or activity/effects are unknown.*Do not claim all-operator-blocked')) {
+            $script:coordination | Should -Match $row
+        }
+        $script:coordination | Should -Match 'Cancellation failure stays visible.*never claim it stopped'
+        $script:coordination | Should -Match 'No stop condition authorizes archive, cleanup, merge'
+        $script:coordination | Should -Match '`save_session_automation` with tool input `clear: true`'
+        $script:coordination | Should -Not -Match 'save_session_automation -clear'
+    }
+
+    It 'test:Unatended.Decisions retains consequential records and authority with existing owners while independent work proceeds' {
+        foreach ($contract in @('affected plan/step/criterion, choice, rationale, practical consequence',
+                'authority source', 'actual evidence', 'Missing evidence is explicitly missing',
+                'historical records are not current permission',
+                'assets/unattended-decissions.md', 'committing only between worker intervals',
+                'does not write another owner''s files',
+                'Add-CiIssueDecision', 'Get-CiIssueHandback',
+                'do not duplicate that typed owner-journal record',
+                'This epic coordinator''s existing conversation',
+                'No common ledger or new epic journal',
+                'outside delegated choices', 'affected action/dependents pending with `42`',
+                'only independently admitted unaffected work',
+                '`/cip` owns scoped reconfirmation',
+                'Never clear a dispatch, overwrite criteria',
+                'Coalesce unchanged genuine blockers')) {
+            $script:coordination | Should -Match ([regex]::Escape($contract))
+        }
+        $script:coordination | Should -Match 'replacing known-blocked A with eligible C records DEC-3/REQ-4'
+        $script:coordination | Should -Match 'receipt is uncertain, record uncertainty, reserve capacity'
+        $installedGuide = Get-Content (Join-Path $script:native `
+            'unatended\skills\unatended\assets\coordination.md') -Raw
+        $installedGuide | Should -BeExactly $script:coordination
+        $installedGuide | Should -Match 'They do not execute model decisions, App notifications/automations or live integration'
+        @((Get-Content (Join-Path $script:native 'unatended\plugin.json') -Raw |
+                ConvertFrom-Json).files.src | Where-Object { $_ -match '\.ps[md]?1$' }).Count |
+            Should -Be 0
     }
 }
