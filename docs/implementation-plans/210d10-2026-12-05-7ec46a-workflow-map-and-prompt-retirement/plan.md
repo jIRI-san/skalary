@@ -52,7 +52,7 @@
 
 ## Phase 2: Operator map
 
-- [ ] 2.1 Add the current workflow and ownership map to the operator guide (REQ-4, RISK-4) `M`
+- [x] 2.1 Add the current workflow and ownership map to the operator guide (REQ-4, RISK-4) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** An operator can follow planning, execution, review and adjacent workflows to their next handoff and tell which workflow, host, or human owns each effect.
