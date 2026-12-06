@@ -58,7 +58,7 @@
 ## Phase 2: Accept results and synchronize without inventing authority
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Bind completion, integration, refresh and successor admission to current evidence (REQ-6, REQ-7, REQ-8, RISK-3, RISK-4, RISK-5) [after: 1.2] `L`
+- [x] 2.1 Bind completion, integration, refresh and successor admission to current evidence (REQ-6, REQ-7, REQ-8, RISK-3, RISK-4, RISK-5) [after: 1.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Idle or partial completion cannot release a dependent. Verified finished work integrates only under applicable permission; busy/dirty worktrees remain untouched and eligible idle worktrees refresh safely.

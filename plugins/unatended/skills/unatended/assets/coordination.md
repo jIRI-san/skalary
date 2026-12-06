@@ -129,7 +129,102 @@ the affected action/dependents pending with `42`; only independently admitted un
 continues. `/cip` owns scoped reconfirmation. Never clear a dispatch, overwrite criteria or treat
 an unattended decision record as approval to mark human work.
 
+## Completion is an owner-established result, not activity
+
+Apply this section to both routes: one selected plan or each epic child. Reuse its existing CI
+owner, original run/criteria binding and admitted finish; do not construct an epic acceptance object.
+
+| Fact | What it establishes |
+|---|---|
+| Native idle/status, queued message, success prose, timeout or partial checklist | Activity/progress only. None is accepted whole-plan completion or permission to release a successor. |
+| Exact worker result accepted by CI | Only its assigned slice. Passing slice checks or an exhausted AI wave does not complete a plan with remaining tests, review, human gates or finalization. |
+| Existing CI owner establishes the requested whole-plan finish | Required steps/tests, the applicable exact-source whole-plan review and finalization are complete, including human gates. A human-blocked plan remains incomplete. |
+| Archive directory or committed archive move | History only unless the existing owner verifies its original accepted source/run and supported finalization. An archive without supported acceptance cannot release dependencies. |
+| Explicit scoped integration permission | Authority for that named effect/target only, independent of evidence. It cannot waive a stronger human/host/factory boundary or grant remote merge/publication. |
+
+Ask the existing CI owner for its supported current acceptance/finalization, not another review.
+Use installed CI `Test-AppCiWorkerResult.ps1` / `Test-CiSliceResult` for exact assignment/source facts
+and `Test-CiRevisionSet` for current required or combined evidence. These checks do not certify model
+obedience, grant permission or establish whole-plan finish by themselves. CI retains its original
+live review binding; a saved report or journal event cannot reconstruct it. Missing/stale review
+stops acceptance, not an automatic replay to manufacture a new finish.
+
+Before successor admission require owner-established completion of every required plan prerequisite
+and its required actual integration. Bind the successor's verified full starting HEAD to the intended
+base containing those exact accepted results; an accepted result on another branch is insufficient.
+Its CI owner rereads protected criteria and uses its existing readiness/current prerequisite checks.
+Do not release a dependent because a blocked plan yielded capacity, a slice completed, a message
+arrived or local rollup reports an archive. Independent already-admitted work remains eligible.
+
+## Serial exact-result integration
+
+Use the existing sole integration owner and the run's explicit target/effect permission. Plan CI
+owns slice integration on its branch; any epic/main integration belongs to its separately authorized
+owner. Local integration is distinct from remote main/PR merge, push, publication and deployment.
+Withheld permission leaves verified work ready but not integrated; preserve both heads and withhold
+successors requiring that integration. A stronger human-only merge boundary still blocks the effect.
+
+The owner follows installed CI's app-coordinator acceptance path:
+
+1. Inspect the known result/session, original dispatch/run/criteria, clean owned target and exact full
+   source/target heads. Repeat `Test-PlanCriteriaBaseline`; verify declared scope, ancestry and current
+   tests/interface promises. Bind any `Test-CiSliceResult` result to the expected result HEAD as well
+   as current integration HEAD; a helper reading a newer worker head does not admit that new source.
+2. Obtain required current evidence through `Invoke-DirectEvidence` and the existing owner acceptance
+   path. A moved head invalidates the candidate. Only the owner may revalidate the new exact combined
+   source, original promises and accepted sibling scope with fresh checks; a worker cannot bless it.
+   `RequiresIntegrationRevalidation` is not acceptance authority.
+3. Recheck both exact heads, cleanliness, activity/ownership and applicable permission immediately
+   before integration. Use `git merge --ff-only <verified-full-head>` where possible. An ordinary
+   local sibling merge needs that owner's authority and fresh combined checks on the merged revision.
+   Conflicts preserve both heads and conflicted work for the owner; stop affected integration.
+4. After actual integration, the CI journal owner uses `Add-CiJournalIntegration` with the live checked
+   result, exact integrated head and current evidence references. The existing unjournaled
+   `Add-CiAcceptedSlice` route applies only where that owner already uses it. `/unatended` neither
+   appends another owner's journal nor fabricates an integrated/refused event.
+   Recheck current exact heads and `Test-CiRevisionSet` before releasing required successors.
+
+Failed combined checks retain integrated work but withhold acceptance/dependents. Do not report a
+merge command, ancestry alone or an old integration event as current verified whole-plan completion.
+If an exact result is already integrated, have its owner reconcile original acceptance and fresh
+evidence; do not merge, dispatch or create an attempt again merely because a visit resumed.
+
+## Refresh only an owner-approved idle checkpoint
+
+Inspect each known worktree and its CI owner; no blanket merge-main-back operation. Busy, unknown
+activity/effects or dirty worktrees are untouched. Clean/idle alone is insufficient: require the
+child owner's explicit safe-checkpoint approval for its current full HEAD, incoming accepted head,
+run/criteria and intended target, plus applicable local integration permission.
+Do not interrupt active commands/slices to obtain a checkpoint or infer approval from idle status.
+
+At the approved checkpoint the owner rechecks both exact heads, tracked/untracked cleanliness,
+pending gates and source/criteria. Use a non-destructive fast-forward when possible; an ordinary
+merge requires its owner to handle the combined candidate and current evidence. On conflict, head
+movement or unknown effects retain both branches and work; stop, never stash, reset, force or silently
+resolve. After success verify actual HEAD/ancestry and current criteria/checks before new CI admission.
+Do not transplant prior evidence onto refreshed source or rewrite the historical dispatch base.
+A successor must start from the verified integrated dependency base, not the pre-refresh head.
+
+## Reconcile without rewriting history
+
+The existing plan CI owner alone resumes its original journal through
+`Resume-CiCoordinationJournal`, with current executable/native identity, original run/writer and exact
+repository mappings. Supported resume rechecks accepted commits/criteria and preserves outstanding
+dispatch. It is not a license to replay review or reconstruct lost authority from conversation.
+Missing/disputed acceptance, changed criteria/run identity, incompatible source or uncertain effects
+stop affected actions and dependents with `42`, retaining exact results, original records and gates.
+Report the concrete mismatch to the owner; do not duplicate the separate journal-lifecycle repair.
+
+Never invent a refusal to clear dispatch, erase historical dispatch, truncate a journal, rewrite a
+marker, start a fresh run to evade history or launch a duplicate attempt. Only a supported observed
+disposition by the CI owner can retire an assignment. Known non-running operator-blocked plans may
+yield epic executable capacity while historical dispatch remains active; unknown activity/effects
+still reserve it. See [the slot rules](./coordination.md); neither case releases
+dependencies. Takeover/resume reuses the same owners, not a new recovery subsystem.
+
 Local fixtures exercise native discovery/criteria/slice helpers and this written contract.
 They do not execute model decisions, App notifications/automations or live integration.
-Exact-result integration/refresh and factory handoff remain with their separate owner capabilities;
+Real-Git result/refresh scenarios exercise disposable local branches and native facts/refusals.
+Permission, busy activity and checkpoint approval are explicit fixture inputs/contract assertions,
+not native-helper enforcement or live App proof. Factory handoff remains with its separate owner;
 no new scheduler, store, review or worker engine is shipped here.

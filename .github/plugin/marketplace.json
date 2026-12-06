@@ -154,7 +154,7 @@
       "version": "1.0.9"
     },
     {
-      "description": "Run one plan unattended or coordinate two eligible epic plans through native CI owners and finite observation visits.",
+      "description": "Run one plan or two eligible epic plans through native CI owners, finite visits and evidence-gated integration/refresh.",
       "license": "MIT",
       "name": "unatended",
       "source": "plugins/unatended",
@@ -164,7 +164,7 @@
         "implementation",
         "skill"
       ],
-      "version": "0.1.2"
+      "version": "0.1.3"
     },
     {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
