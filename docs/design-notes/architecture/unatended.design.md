@@ -1,5 +1,5 @@
 ---
-description: Instruction-only /unatended plan/epic admission, two-plan capacity, finite native visits, delegated continuation and owner-held decisions; host qualification limits.
+description: Instruction-only /unatended plan/epic admission, capacity, native visits, owner-held acceptance/integration/idle refresh and qualification limits.
 globs:
   - plugins/unatended/**
   - tests/skalary/Unatended.Tests.ps1
@@ -21,6 +21,10 @@ app-epic CI and the host wrapper; each child keeps ordinary plan CI and its own 
 | Epic capacity | Count executing plans, not retained sessions/slices. Definitively non-running operator-blocked work yields a slot even while historical dispatch stays active, without losing owner/gate/history; unknown activity/effects reserve capacity until supported reconciliation. |
 | Observation | One owned same-session native schedule and finite notification/wake visits. Reconcile before scheduling; unchanged visits do not spam children or dispatch again. Stop at bound end/verified finish or all-operator-blocked with no running/unknown work; preserve source and children. |
 | Consequential decisions | Existing non-issue CI log (`unattended-decissions.md`), issue-owner typed journal or cross-child coordinator conversation. Include criterion, consequence, authority and actual evidence; no new ledger or parallel writer. |
+| Completion and dependencies | Activity/messages, partial checklists, accepted slices and archive paths are not whole-plan finish. Existing CI establishes required tests/review/human gates/finalization; required actual integration must be in the successor's verified base. |
+| Integration | Existing sole owner checks scope/criteria, expected result and target heads, current evidence and separate effect permission. Record acceptance only after actual integration; stronger human/host/factory gates prevail. Movement/conflicts retain both heads and withhold dependents. |
+| Safe refresh | Only a clean idle owned worktree at its owner's explicit exact-source safe checkpoint under applicable permission. Busy/dirty/unknown work is untouched; recheck heads, ancestry and current criteria/evidence after refresh. No stash/reset/force or historical dispatch-base rewrite. |
+| Reconciliation | Original CI owner/run/journal resume preserves accepted commits and active dispatch. Missing/disputed acceptance, source/criteria/run drift or unknown effects stop affected work without fabricated refusal, erased history, replayed review or duplicate attempt. |
 | Execution and records | CI owns slice sessions, journals, evidence, review and finalization. No copied scripts, new scheduler/store, slice quota, worker recursion or factory setup. |
 
 The source manifest declares CI; its transitive planning/autopilot/review companions and guide
@@ -33,11 +37,13 @@ A-dependent E wait. Unknown A plus running B reserves both slots. A becoming rea
 B/C rather than preempting them. A single-plan human gate still allows CI's independent admitted
 slices, never an unrelated replacement plan or new worker quota.
 
-Focused tests execute native discovery/baseline/slice helpers in disposable consumers and assert the
-capacity, observation and decision/refusal contracts. They do not execute model decisions, real App sessions/scheduling,
-integration or providers. Human App qualification remains separate. The earlier planning review
+Focused tests execute native discovery/baseline/slice/accepted-revision helpers in disposable consumers,
+including actual local Git integration, conflicts, idle fast-forward refresh and dependency-base checks.
+Permission, busy activity and safe-checkpoint approval remain explicit fixture inputs/written contracts:
+native helpers establish Git facts/refusals, not model obedience or live App enforcement.
+No real sessions, schedules or providers are exercised. Human App qualification remains separate. The earlier planning review
 covered the epic-only draft, not the later confirmed single-plan addition; neither is live proof.
-Exact-result integration/refresh and factory handoff are not implemented by this slice. CI acceptance
-and factory contracts remain unchanged; the direct-workflow note distinguishes the opt-in outer
+Completion/integration/refresh now have instruction-only owner choreography; factory handoff remains
+separate. CI acceptance and factory contracts remain unchanged; the direct-workflow note distinguishes the opt-in outer
 owner from retained serial CI. Lost authority, conflicting owners or uncertain effects stop affected
 work rather than rebuilding another recovery path.
