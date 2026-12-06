@@ -1,7 +1,7 @@
 {
   "name": "code-review",
-  "version": "1.0.95",
-  "description": "Risk-selected code review with direct advisory Markdown.",
+  "version": "1.0.97",
+  "description": "Risk-selected code review and isolated local PR comparison for human review.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
@@ -19,6 +19,9 @@
     { "src": "skills/cr/scripts/DirectWorkflow.psm1", "dest": "skills/cr/scripts/DirectWorkflow.psm1" },
     { "src": "skills/cr/scripts/PlanState.psm1", "dest": "skills/cr/scripts/PlanState.psm1" },
     { "src": "skills/cr/scripts/SecretGuard.psm1", "dest": "skills/cr/scripts/SecretGuard.psm1" },
+    { "src": "skills/review-pr/SKILL.md", "dest": "skills/review-pr/SKILL.md" },
+    { "src": "skills/review-pr/scripts/Prepare-ReviewPr.ps1", "dest": "skills/review-pr/scripts/Prepare-ReviewPr.ps1" },
+    { "src": "skills/review-pr/scripts/ReviewPr.psm1", "dest": "skills/review-pr/scripts/ReviewPr.psm1" },
     { "src": "agents/cr.agent.md", "dest": "agents/cr.agent.md" },
     { "src": "agents/scripts/Get-ReviewScope.ps1", "dest": "agents/scripts/Get-ReviewScope.ps1" }
   ],
