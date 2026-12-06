@@ -48,7 +48,11 @@ after setup, run:
 
 ## Direct owners remain available
 
-All six model/review aliases bind GPT-6.1 Sol: `gpt-6.1-sol` in the app/CLI and
+`tools/model-allowlist.psd1` expresses `DesiredFusionTier`: `standard` for both low aliases,
+`high` for all mid/high aliases. This is desired selection, not an effective host request.
+Generated skill assets carry the same policy; no second settings owner is added.
+
+All six model/review aliases retain direct GPT-6.1 Sol bindings: `gpt-6.1-sol` in the app/CLI and
 `GPT-6.1 Sol (copilot)` in VS Code. Routine effort is medium; Standard/Deep/Independent are high.
 Equal primary/secondary bindings provide no availability fallback or model diversity; separate review
 contexts remain. Skalary stops visibly when a requested direct model is unavailable; this is not
@@ -85,6 +89,13 @@ inheritance, and provider fallback were not established. The earlier qualificati
 `a5dbf8f3591c9889371abe5bf65ade476257d799` remains historical evidence, not a successful live route.
 
 ### Other runtimes and direct tools
+
+Native task APIs without an exact Standard/High tier pair retain the alias's `.Cli` model binding,
+`gpt-6.1-sol`, with existing role effort/context. Desired Fusion is not applied on that route;
+CLI-only `fusion`/`--fusion-tier` must not leak into native tasks or App session creation.
+Retention is a compatibility decision, not a failure-time substitution. Effective routing remains
+unknown without runtime evidence. CLI launcher request emission is a separate implementation step;
+adding desired tiers alone does not change launcher arguments. Waza executor/judge stay direct Sol.
 
 App `/ci` phase/finalization workers always bind Sol/high/default explicitly. Native kickoff and
 isolated in-memory overrides do not alter saved `.autopilot.json` or VS Code settings. VS Code retains

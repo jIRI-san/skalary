@@ -1,36 +1,52 @@
 @{
     # Single source of truth for model aliases and the host identifiers they resolve to.
     # Skills and operator-facing configuration use aliases. Only host-facing generated
-    # bindings use concrete provider model names.
+    # bindings use concrete provider model names. DesiredFusionTier is a recommendation,
+    # not a host request: Cli retains direct native/Waza bindings until a consumer can
+    # express an evidenced tier request with separate effort/context.
     #
     # Two host formats exist and are NEVER inferred from one another:
     #   * VS Code-hosted agents use the qualified `Model Name (vendor)` form.
     #   * Copilot CLI and waza use a bare slug.
 
+    # Native task retention: DesiredFusionTier expresses desired Standard for low aliases and
+    # High for mid/high aliases, but the observed native task API has no exact Standard/High tier pair.
+    # For native task model, resolve the alias's .Cli binding: gpt-6.1-sol; desired Fusion is not
+    # applied on this route. Preserve role-owned reasoning_effort and context_tier, including absence.
+    # Do not send CLI-only fusion/--fusion-tier, invent fusion_tier, or reinterpret hydrafusion.
+    # Retention is a compatibility decision, not a failure-time model substitution. Effective routing
+    # remains unknown without runtime evidence. App-created worker pins and Waza remain unchanged.
+
     ManifestVersion = 2
 
     Aliases = @{
         'primary-model-low' = @{
+            DesiredFusionTier = 'standard'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }
         'primary-model-mid' = @{
+            DesiredFusionTier = 'high'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }
         'primary-model-high' = @{
+            DesiredFusionTier = 'high'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }
         'secondary-model-low' = @{
+            DesiredFusionTier = 'standard'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }
         'secondary-model-mid' = @{
+            DesiredFusionTier = 'high'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }
         'secondary-model-high' = @{
+            DesiredFusionTier = 'high'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }

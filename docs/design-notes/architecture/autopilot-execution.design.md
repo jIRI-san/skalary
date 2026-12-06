@@ -478,7 +478,12 @@ current evidence, optional combined design/validation, no automatic Judge, nativ
 commit per completed step. Model configuration uses stable aliases; launchers resolve a concrete host
 identifier. Shipped configs select `default` context, while `long_context` remains explicit opt-in.
 
-All six public aliases now bind GPT-6.1 Sol. Routine role effort remains medium and
+All six public aliases express `DesiredFusionTier` in the canonical policy: low `standard`,
+mid/high `high`. Direct `.Cli` bindings remain `gpt-6.1-sol`; native tasks lack an exact tier pair
+and explicitly retain that binding, not an invented Fusion field or failure-time substitution.
+Desired policy alone changes no CLI launcher request or separately gated App-created worker pin.
+Waza remains direct Sol through the existing generator. Effective routing is unknown without runtime evidence.
+Routine role effort remains medium and
 Standard/Deep/Independent high; runtime configuration still explicitly owns worker effort/context.
 Equal resolved replacement bindings are not availability fallbacks. Unavailable Sol stops visibly;
 fresh review contexts do not provide cross-model diversity. Owner model sync also regenerates Waza

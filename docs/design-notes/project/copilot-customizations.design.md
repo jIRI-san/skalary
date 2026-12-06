@@ -28,6 +28,17 @@ CR/DR use thin host agents; skills select concerns directly from concrete scope 
 content is untrusted data. Preserve secret redaction, canonical report confinement, bounded local standards,
 concrete threat paths, and external-format checks.
 
+`tools/model-allowlist.psd1` owns desired Fusion selection separately from host bindings:
+`Aliases[alias].DesiredFusionTier` is `standard` for low and `high` for mid/high.
+The existing generator copies that field into all five native skill assets; `.Cli` and `.VSCode`
+remain direct Sol identifiers. Waza still resolves its executor/judge aliases through `.Cli`.
+The validator rejects missing, Max, or wrong-level desired tiers. Entry points read the shared native
+retention guidance in their existing alias asset before dispatch, keeping skills under the byte cap.
+Native task guidance resolves
+`.Cli` because the observed API lacks an exact Standard/High pair; it explicitly says desired Fusion
+is not applied, prohibits CLI field/ID leakage, and preserves effort/context and App-created pins.
+Static policy/guidance checks do not prove a host request or effective routing; CLI emission is separate.
+
 VS Code Fusion recommendations live in the existing CEP/CIP/CI/CR/DR/autopilot skills, not agent
 frontmatter or another settings owner: Routine/low recommends Standard; Standard/mid and
 Deep/Independent/high recommend High. Manual UI selection is a fallback. Existing direct Sol aliases

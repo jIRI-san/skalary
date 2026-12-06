@@ -17,6 +17,8 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
+Read [native task retention](./assets/model-aliases.psd1) before dispatch.
+
 Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill.
 `<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
 `<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and

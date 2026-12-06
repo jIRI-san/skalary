@@ -90,6 +90,8 @@ matrix. For observable background calls, two no-progress checks permit one same-
 most one replacement. Elapsed agent time never cancels work; declared deterministic command timeouts
 remain.
 
+Read [native task retention](./assets/model-aliases.psd1) before dispatch.
+
 All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.

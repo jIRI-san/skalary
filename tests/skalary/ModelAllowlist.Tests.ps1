@@ -48,12 +48,15 @@ Describe 'model allowlist validator' {
         }
 
         $script:invoke = {
-            param([Parameter(Mandatory)][string]$Root)
+            param(
+                [Parameter(Mandatory)][string]$Root,
+                [string]$PolicyPath = $script:allowlistPath
+            )
 
             # The validator reports through Write-Host (information stream), so `*>&1` is
             # required — a bare `2>&1` captures nothing and every message assertion would
             # silently pass against an empty string.
-            $output = & $script:validator -RepoRoot $Root -AllowlistPath $script:allowlistPath *>&1
+            $output = & $script:validator -RepoRoot $Root -AllowlistPath $PolicyPath *>&1
             return [pscustomobject]@{
                 ExitCode = $LASTEXITCODE
                 Output   = ($output | Out-String)
@@ -92,11 +95,89 @@ Describe 'model allowlist validator' {
 
         It 'test:ModelAllowlist.RoleEffort retains role aliases and initial effort levels' {
             $modelPolicy.Roles.Routine.ReasoningEffort | Should -BeExactly 'medium'
+            $expectedRoles = @{
+                Routine = @('primary-model-low', 'secondary-model-low')
+                Standard = @('primary-model-mid', 'secondary-model-mid')
+                Deep = @('primary-model-high', 'primary-model-mid')
+                Independent = @('secondary-model-high', 'secondary-model-mid')
+            }
+            foreach ($role in $expectedRoles.Keys) {
+                $modelPolicy.Roles[$role].Primary | Should -BeExactly $expectedRoles[$role][0]
+                $modelPolicy.Roles[$role].Fallback | Should -BeExactly $expectedRoles[$role][1]
+            }
             foreach ($role in @('Standard', 'Deep', 'Independent')) {
                 $modelPolicy.Roles[$role].ReasoningEffort | Should -BeExactly 'high'
             }
             $modelPolicy.Roles.WazaExecutor | Should -BeExactly 'primary-model-low'
             $modelPolicy.Roles.WazaJudge | Should -BeExactly 'primary-model-mid'
+        }
+
+        It 'test:ModelRouting.FusionTierBindings separates all six desired tiers from retained host bindings' {
+            foreach ($alias in $modelPolicy.Aliases.Keys) {
+                $expected = if ($alias.EndsWith('-low', [StringComparison]::Ordinal)) { 'standard' } else { 'high' }
+                $modelPolicy.Aliases[$alias].DesiredFusionTier | Should -BeExactly $expected -Because $alias
+                $modelPolicy.Aliases[$alias].Cli | Should -BeExactly 'gpt-6.1-sol' -Because $alias
+                $modelPolicy.Aliases[$alias].VSCode | Should -BeExactly 'GPT-6.1 Sol (copilot)' -Because $alias
+            }
+        }
+
+        It 'test:ModelRouting.FusionTierBindings rejects Max, wrong-level and missing desired tiers' {
+            $root = & $script:newFixtureRoot
+            try {
+                $policyPath = Join-Path $root 'model-policy.psd1'
+                $content = [System.IO.File]::ReadAllText($script:allowlistPath)
+                $tierField = [regex]::new("(?m)^\s*DesiredFusionTier = 'standard'\r?\n")
+                foreach ($replacement in @("            DesiredFusionTier = 'max'`n", "            DesiredFusionTier = 'high'`n", '')) {
+                    [System.IO.File]::WriteAllText($policyPath, $tierField.Replace($content, $replacement, 1))
+                    $result = & $script:invoke -Root $root -PolicyPath $policyPath
+                    $result.ExitCode | Should -Be 1
+                    $result.Output | Should -Match "alias 'primary-model-low' must declare DesiredFusionTier 'standard'"
+                }
+            }
+            finally {
+                Remove-Item -LiteralPath $root -Recurse -Force
+            }
+        }
+
+        It 'test:ModelRouting.NativeDispatch checks direct native instructions and bindings without claiming host execution' {
+            foreach ($relative in @(
+                    'plugins\autopilot\agents\autopilot.agent.md',
+                    'plugins\autopilot\skills\autopilot\SKILL.md',
+                    'plugins\continue-implementation\skills\ci\SKILL.md',
+                    'plugins\create-implementation-plan\skills\cip\SKILL.md',
+                    'plugins\create-implementation-plan\skills\cep\SKILL.md',
+                    'plugins\code-review\skills\cr\SKILL.md',
+                    'plugins\design-review\skills\dr\SKILL.md'
+                )) {
+                $entryPath = Join-Path $repoRoot $relative
+                $entry = [System.IO.File]::ReadAllText($entryPath)
+                $link = [regex]::Match($entry, 'Read \[native task retention\]\((?<asset>[^)]+)\) before dispatch\.')
+                $link.Success | Should -BeTrue -Because $relative
+                $assetPath = Join-Path (Split-Path $entryPath -Parent) $link.Groups['asset'].Value.Replace('/', '\')
+                $content = [System.IO.File]::ReadAllText($assetPath) -replace '(?m)^\s*# ?', '' -replace '\s+', ' '
+                $bindings = Import-PowerShellDataFile -LiteralPath $assetPath
+                foreach ($boundary in @(
+                        'DesiredFusionTier expresses desired Standard for low aliases and High for mid/high aliases',
+                        'the observed native task API has no exact Standard/High tier pair',
+                        'For native task model, resolve the alias''s .Cli binding: gpt-6.1-sol',
+                        'desired Fusion is not applied on this route',
+                        'Preserve role-owned reasoning_effort and context_tier, including absence',
+                        'Do not send CLI-only fusion/--fusion-tier, invent fusion_tier, or reinterpret hydrafusion',
+                        'Retention is a compatibility decision, not a failure-time model substitution',
+                        'Effective routing remains unknown without runtime evidence',
+                        'App-created worker pins and Waza remain unchanged'
+                    )) {
+                    $content | Should -Match ([regex]::Escape($boundary)) -Because $relative
+                }
+                foreach ($binding in $bindings.Aliases.Values) {
+                    $binding.Cli | Should -BeExactly 'gpt-6.1-sol' -Because $relative
+                }
+            }
+            $appGuide = [System.IO.File]::ReadAllText(
+                (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md'))
+            $appGuide | Should -Match 'kickoff\.model: "gpt-6\.1-sol"'
+            $appGuide | Should -Match 'reasoning_effort: "high"'
+            $appGuide | Should -Match 'context_tier: "default"'
         }
 
         It 'test:ModelRouting.VSCodeInstructions recommends role tiers without claiming effective routing or changing agent fields' {
@@ -115,7 +196,7 @@ Describe 'model allowlist validator' {
                 foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {
                     $alias = $modelPolicy.Roles[$role].Primary
                     $level = $alias.Split('-')[-1]
-                    $tier = if ($level -ceq 'low') { 'Standard' } else { 'High' }
+                    $tier = if ($modelPolicy.Aliases[$alias].DesiredFusionTier -ceq 'standard') { 'Standard' } else { 'High' }
                     $content | Should -Match "$role/$level`: Fusion $tier" -Because $relative
                     foreach ($slot in @('Primary', 'Fallback')) {
                         $slotLevel = $modelPolicy.Roles[$role][$slot].Split('-')[-1]

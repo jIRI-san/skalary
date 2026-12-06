@@ -91,7 +91,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Update shared policy and Autopilot
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Express Fusion tiers in the canonical policy and preserve Waza bindings (REQ-1, REQ-2, REQ-4, RISK-1, RISK-2, RISK-4) [after: 1.1] `L`
+- [x] 2.1 Express Fusion tiers in the canonical policy and preserve Waza bindings (REQ-1, REQ-2, REQ-4, RISK-1, RISK-2, RISK-4) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the six aliases express the desired tier mapping in the existing model-policy owner. Host-specific request bindings and native dispatch guidance agree with step 1.1's evidenced request/retention choices; Waza's eval executor/judge continue to resolve to their current direct model.
