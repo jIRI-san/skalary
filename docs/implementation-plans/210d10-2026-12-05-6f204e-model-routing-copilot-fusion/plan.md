@@ -1,7 +1,7 @@
 # 6f204e: Model routing and Copilot Fusion
 <!-- plan-id: 6f204e -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:cf4b2910ffaf732ef728b25327e272251814bcb0ae29a4d0e07fa2d8e6561858 -->
+<!-- planning-confirmed: sha256:9b699069ad12d350445bfa5aa386d9c6c2a9d0abbdf184f9133e571a26754478 -->
 <!-- epic: 210d10 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
@@ -19,7 +19,7 @@
 
 - Intent — [assets/intent.md](assets/intent.md)
 - Domain model — [assets/domain.md](assets/domain.md)
-- Approved design — [assets/design.md](assets/design.md)
+- Design — [assets/design.md](assets/design.md)
   Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
   internal-only work states "No caller-visible boundary change". The normal final confirmation approves them.
 - Requirements — [assets/requirements.md](assets/requirements.md)
@@ -59,18 +59,18 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** a CLI, native task, or Autopilot mode cannot express the mapping with independent effort/context, or its contract conflicts with documented flags. Leave the affected binding unchanged and return the evidence for scoped `/cip` reconfirmation; independent qualified paths remain eligible.
 
   </details>
-- [ ] 1.2 Qualify the VS Code agent contract (REQ-2, REQ-4, RISK-1) `M`
+- [ ] 1.2 Deliver VS Code tier instructions and focused checks (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** evidence establishes whether VS Code agent bindings can select the confirmed Fusion tier using unversioned `auto` and `hydrafusion` IDs while preserving existing agent effort settings and context behavior.
+  **Outcome:** deliver the first independently usable VS Code behavior: existing agent/skill and operator guidance instructs Fusion Standard for low work and High for mid/high work, with manual Copilot UI selection as a fallback. Focused deterministic checks pass without waiting for the blocked shared-policy work.
 
-  **Likely touchpoints:** VS Code agent model frontmatter/schema and current Skalary agent assets.
+  **Likely touchpoints:** existing VS Code-facing agent/skill guidance, `docs/operator-guide/configuration.md`, current Skalary agent declarations, focused tests under `tests/skalary`, and the plan log.
 
-  **Constraints:** visible model-picker availability is not proof of programmatic agent support. Do not infer agent frontmatter from CLI syntax.
+  **Constraints:** preserve agent model, effort, and context fields, including absence, unless exact host support for a change is independently established and approved effort/context behavior is preserved. Do not add an unqualified machine binding or claim instructions, a UI selection, or shared harness names prove effective routing. Make clear when an existing direct-model alias can take precedence over the instructions. The operator accepts unknown effective tier, delegated inheritance, and provider fallback; do not require another UI probe, sign-in, or model invocation solely to resolve them.
 
-  **Verify:** record the schema evidence, exact setting shape, existing agent-effort settings, and context ownership in the `/ci` plan log.
+  **Verify:** focused deterministic tests compare the instructions with the existing role-to-alias levels: Routine/low recommends Standard; Standard/mid and Deep/Independent/high recommend High. Check the manual fallback, disclosure of existing direct bindings, and unchanged agent model/effort/context fields or an independently supported change. Record the sourced UI observation separately from the unknown effective tier; do not claim a live route was tested.
 
-  **Stop/escalate when:** VS Code lacks a supported explicit mapping. Leave its binding unchanged and return it for scoped `/cip` reconfirmation; continue other qualified paths.
+  **Stop/escalate when:** a focused check fails or the work requires an unqualified binding, a credential action, a paid model probe, or a change to another runtime's confirmed contract. Preserve the existing qualification stop and evidence; after scoped confirmation and separately admitted execution, the accepted VS Code unknowns alone do not block this step.
 
   </details>
 - [ ] 1.3 Qualify the App-created worker contract (REQ-2, REQ-4, RISK-1) `S`
@@ -98,7 +98,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   **Likely touchpoints:** `tools/model-allowlist.psd1`, `scripts/skalary/Sync-ModelBindings.ps1`, `scripts/skalary/Test-ModelAllowlist.ps1`, generated `model-aliases.psd1` assets, `/cip`, `/ci`, `/cr`, and `/dr` dispatch guidance, and `tests/skalary/ModelAllowlist.Tests.ps1`.
 
-  **Constraints:** low aliases map to Fusion Standard; mid/high aliases map to Fusion High; do not use Fusion Max. Preserve role aliases, `ReasoningEffort`, `Fallback`, and all current Waza `gpt-6.1-sol` bindings. Do not change a native consumer's binding until its host request is qualified. Keep Fusion selection distinct from a concrete model name; do not add a second settings file.
+  **Constraints:** low aliases map to Fusion Standard; mid/high aliases map to Fusion High on qualified programmatic paths; do not use Fusion Max. Preserve role aliases, `ReasoningEffort`, `Fallback`, and all current Waza `gpt-6.1-sol` bindings. Preserve VS Code agent model, effort, and context fields unless exact host support for a change is independently established and approved effort/context behavior is preserved. Do not change a native consumer's binding until its host request is qualified. Keep Fusion selection distinct from a concrete model name; do not add a second settings file.
 
   **Verify:** add/update focused tests proving all six tier mappings, native task request tier/effort/context, role effort invariants, generated consumer parity, and unchanged Waza model/judge bindings. Run the binding generator in check mode; parity alone is not dispatch proof.
 
@@ -122,18 +122,18 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 3: Update qualified interactive consumers
 
-- [ ] 3.1 Apply the mapping to qualified VS Code agents (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) [after: 1.2, 2.1] `M`
+- [ ] 3.1 Reconcile VS Code instructions with the shared policy (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) [after: 1.2, 2.1] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** VS Code agent files that can express the confirmed Fusion mapping use unversioned `auto` for low and `hydrafusion` for mid/high, with existing agent effort settings and context behavior preserved; unsupported agents remain unchanged pending reconfirmation.
+  **Outcome:** after the shared policy changes, VS Code's best-effort tier instructions and manual fallback remain consistent with the role mapping and preserve agent fields unless an independently supported change retains approved effort/context behavior.
 
-  **Likely touchpoints:** the qualified `model` frontmatter and its owner/generator in `tools/model-allowlist.psd1`, `scripts/skalary/Sync-ModelBindings.ps1`, and the focused host-aware model tests.
+  **Likely touchpoints:** existing VS Code-facing agent/skill and operator guidance, `tools/model-allowlist.psd1`, `scripts/skalary/Sync-ModelBindings.ps1`, and focused host-aware model tests.
 
-  **Constraints:** preserve the existing explicit host map and validation. Do not infer a frontmatter value from CLI syntax or silently replace a direct model with generic Auto.
+  **Constraints:** preserve the existing explicit host map and validation. Do not add an unqualified per-agent tier binding, infer that instructions or UI selection apply to an agent, or claim delegation inheritance or host fail-closed enforcement.
 
-  **Verify:** validate generated files against the qualified VS Code schema and add a focused test that checks per-alias tier selection, host validation, unchanged agent reasoning-effort settings, and preserved context behavior.
+  **Verify:** rerun the focused instruction/config consistency and host-validation checks after the shared-policy change, including unchanged VS Code agent fields or an independently supported change. No deterministic check claims the effective tier from instructions or a UI selection.
 
-  **Stop/escalate when:** the qualified VS Code contract cannot encode the mapping or requires changing an unrelated agent workflow.
+  **Stop/escalate when:** consistency requires an unqualified agent binding, changing an unrelated agent workflow, or claiming unsupported automatic routing. Accepted VS Code runtime unknowns do not themselves block this step.
 
   </details>
 - [ ] 3.2 Apply the mapping to qualified App `/ci` workers (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) [after: 1.3, 2.1] `M`
@@ -156,21 +156,21 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 - [ ] 4.1 Show effective model policy by task and runtime (REQ-3, REQ-4, RISK-5, RISK-6) [after: 2.1, 2.2] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** the existing read-only configuration command distinguishes desired checkout policy from the actual admitted runtime selection after mode overrides, with source/revision and qualification status.
+  **Outcome:** the existing read-only configuration command distinguishes desired checkout policy from the actual admitted runtime selection after mode overrides, with source/revision and qualification status. For VS Code, distinguish recommended tier from UI selection and effective tier; label the latter two separately as unknown when the view lacks evidence.
 
   **Likely touchpoints:** `plugins/skalary-config/skills/skalary-config/scripts/Read-SkalaryConfig.ps1`, its existing `models-reviews`/`autopilot` views, and focused configuration tests.
 
-  **Constraints:** use explicitly supplied admitted-source evidence; when it or mode information is unavailable, report effective values as unknown rather than inferring them from checkout policy. No automatic source discovery, cache, new settings file, or mutating configuration path. Show unsupported/unqualified routes explicitly and equal aliases as no availability fallback.
+  **Constraints:** use explicitly supplied admitted-source evidence; when it or mode information is unavailable, report effective values as unknown rather than inferring them from checkout policy. Do not inspect the live VS Code UI automatically or infer an effective tier from a visible selection. No automatic source discovery, cache, new settings file, or mutating configuration path. Show unsupported/unqualified routes explicitly and equal aliases as no availability fallback.
 
-  **Verify:** focused tests cover the low/standard and mid/high tiers, role effort values, unchanged VS Code agent effort settings without inventing per-step values, direct Waza state, and unqualified routes. In a checkout-Fusion/admitted-Sol mismatch, show both sources and the actual mode settings; when admitted evidence is missing, show unknown.
+  **Verify:** focused tests cover the low/standard and mid/high tiers, role effort values, VS Code's recommendation versus unknown UI selection/effective tier, unchanged agent fields or independently supported changes without inventing per-step values, direct Waza state, and unqualified routes. In a checkout-Fusion/admitted-Sol mismatch, show both sources and the actual mode settings; when admitted evidence is missing, show unknown.
 
-  **Stop/escalate when:** effective values cannot be reported from admitted source and mode evidence without inventing a second authority.
+  **Stop/escalate when:** reporting an evidenced effective value would require inventing a second authority. Reporting unknown when evidence is unavailable is an allowed result.
 
   </details>
 - [ ] 4.2 Run focused deterministic qualification (REQ-1, REQ-2, REQ-3, REQ-4, RISK-2, RISK-4) [after: 3.1, 3.2, 4.1] `S`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** one focused local check proves the confirmed mapping, preserved effort/context settings including unchanged VS Code agent effort, Waza exception, generated-file consistency, and effective config output.
+  **Outcome:** one focused local check proves the confirmed qualified programmatic mapping, preserved effort/context settings, VS Code best-effort instructions and field preservation or an independently supported change, Waza exception, generated-file consistency, and source-qualified config output. It does not claim an unobserved VS Code effective tier.
 
   **Likely touchpoints:** `tests/skalary/ModelAllowlist.Tests.ps1`, `tests/autopilot/ModelConfiguration.Tests.ps1`, focused native dispatch and configuration tests, `scripts/skalary/Sync-ModelBindings.ps1 -Check`, `scripts/skalary/Test-ModelAllowlist.ps1`, and design notes covering changed behavior.
 

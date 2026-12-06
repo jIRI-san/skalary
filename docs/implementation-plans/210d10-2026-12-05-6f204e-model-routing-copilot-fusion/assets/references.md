@@ -15,4 +15,6 @@
 - [Choosing a model in GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/choose-a-model) — Fusion CLI selection syntax and tiers.
 - [About GitHub Copilot Fusion](https://docs.github.com/copilot/concepts/models/copilot-fusion) — tier semantics and Fusion's runtime-router behavior.
 - Current Copilot App `create_session` contract — exposes concrete model IDs and Auto tiers, but no explicit Fusion tier selection; verify again at execution because the host contract can change.
+- Existing VS Code qualification evidence at commit `a5dbf8f3591c9889371abe5bf65ade476257d799`, `assets/qualification-vscode.md` — unversioned IDs are expressible, but `model: auto` does not establish Fusion Standard; the stop and evidence remain unchanged.
+- Coordinator-reported operator screenshot — Copilot harness selected; the Fusion UI shows Standard selected and High available. This establishes visible controls only, not effective routing or delegated inheritance.
 - `docs/implementation-plans/epics/2026-12-05-210d10-skalary-workflow-follow-ups/epic.md` — approved child scope and Waza-to-Vally ownership boundary.
