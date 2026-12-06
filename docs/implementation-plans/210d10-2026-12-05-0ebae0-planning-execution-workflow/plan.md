@@ -76,7 +76,7 @@
 
 ## Phase 2: Observable, scoped execution
 
-- [ ] 2.1 Record consequential execution follow-ups and handle infeasible approaches (REQ-4, REQ-5, RISK-2, RISK-3) `M`
+- [x] 2.1 Record consequential execution follow-ups and handle infeasible approaches (REQ-4, REQ-5, RISK-2, RISK-3) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A `/ci` handback shows the failed approach, concrete evidence, affected steps,
