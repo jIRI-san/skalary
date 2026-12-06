@@ -64,10 +64,12 @@
 
 ## Phase 2: Demonstrate one built-in security specialist invocation
 
-- [ ] 2.1 Observe one specialist invocation on an inert fixture (REQ-4, REQ-5, RISK-4) `S`
+- [x] 2.1 Observe one specialist invocation on an inert fixture (REQ-4, REQ-5, RISK-4) `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** On one selected current host, observe that the existing native specialist is called with a bounded inert-fixture request and returns a response. Record the actual invocation, host, completion outcome and response; do not claim exact scope, security coverage or `/cr` integration.
+
+  **Manual disposition:** On 2026-12-06, the coordinating parent relayed the operator's acceptance of the already-observed call. One native `security-review` task returned `INERT-INVOCATION-AA68A3` and reported reading the inert fixture, at source `8ab73c65e614cdb7c590976505d40a02cd1489bc` with criteria `9dc26b95c159672468752a41ccb0d149e2d74a68` on App 1.6.2 / CLI 1.0.119-3. This is operator-directed manual progress, not a CI slice acceptance, scope verification or security coverage. The prior journal remains unchanged.
 
   **Likely touchpoints:** one disposable inert fixture, the existing native task tool and the review-reporting design note.
 
