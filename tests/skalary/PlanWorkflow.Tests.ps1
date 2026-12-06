@@ -44,6 +44,116 @@ Describe 'Planning and execution workflow' {
         }
     }
 
+    It 'test:PlanWorkflow.ReadOnlySources distinguishes draft, accepted source and unavailable live observation' {
+        $moduleRoot = Join-Path $repoRoot 'scripts\skalary'
+        foreach ($module in 'CiCoordination', 'CoordinationJournal', 'CiIssue', 'PlanState', 'DirectWorkflow') {
+            Import-Module (Join-Path $moduleRoot "$module.psm1") -DisableNameChecking
+        }
+        . (Join-Path $PSScriptRoot 'fixtures\IntentMonitorFixture.ps1')
+        $draft = New-IntentFixture -Root (Join-Path $TestDrive 'read-draft') -SourceOnly
+        $draftFile = Join-Path $draft.Plan 'plan.md'
+        Set-Content $draftFile ((Get-Content $draftFile -Raw) -replace
+            '<!-- planning-confirmed:.*? -->', '<!-- planning-confirmed: pending -->') -NoNewline
+        $state = & (Join-Path $moduleRoot 'Get-PlanState.ps1') -Reference abc123 `
+            -RepoRoot $draft.Root -Json -HasUncommittedChanges:$false | ConvertFrom-Json
+        $state.PlanningContext.IsConfirmed | Should -BeFalse
+        $state.Progress.Completed | Should -Be 0
+        { Test-PlanCriteriaBaseline -RepoRoot $draft.Root -PlanReference abc123 } |
+            Should -Throw '*no valid planning-confirmed marker*'
+        $context = New-PlanConfinementContext -PlanDir $draft.Plan -RepoRoot $draft.Root
+        $path = Resolve-PlanAssetPath -PlanDir $draft.Plan -RepoRoot $draft.Root -Kind Intent
+        $reader = [IO.StreamReader]::new((Open-ConfinedPlanFile -Context $context -Path $path))
+        try { $reader.ReadToEnd() | Should -Match 'Show one authorized local result' }
+        finally { $reader.Dispose() }
+
+        $execution = New-IntentFixture -Root (Join-Path $TestDrive 'read-execution') -Recovery -Unattended
+        try {
+            $owner = Open-PlanWorkflowIssueFixture $execution
+            Add-CiIssueDecision $owner -EventId scoped-blocker -SliceId gate -Criterion REQ-1 `
+                -Choice 'Return to original planning conversation' -Assumption 'Local proof failed' `
+                -Rationale 'Changed promise needs reconfirmation' -Consequence 'gate/recovery stay open' `
+                -Disposition needs-human | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('add', '--', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('commit', '-qm', 'Record scoped blocker') | Out-Null
+            $start = Invoke-IntentFixtureGit $execution.Root @('rev-parse', 'HEAD')
+            Invoke-IntentFixtureGit $execution.Worker @('merge', '--ff-only', $start) | Out-Null
+            Set-Content (Join-Path $execution.Worker 'independent.txt') 'Independent outcome proved'
+            $workerPlan = Join-Path $execution.Worker ([IO.Path]::GetRelativePath($execution.Root, (Join-Path $execution.Plan 'plan.md')))
+            Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace('[ ] 1.3', '[x] 1.3')) -NoNewline
+            Invoke-IntentFixtureGit $execution.Worker @('add', '--', 'independent.txt', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $execution.Worker @('commit', '-qm', 'Prove independent outcome') | Out-Null
+            $result = Test-CiSliceResult $execution.Set -SliceId independent -WorkerRoot $execution.Worker `
+                -ExpectedIntegrationCommit $start -ExpectedStartCommit $start
+            Invoke-IntentFixtureGit $execution.Root @('merge', '--ff-only', $result.ResultCommit) | Out-Null
+            Add-CiJournalIntegration $owner.Journal -Result $result -IntegrationCommit $result.ResultCommit `
+                -EventId accepted-independent -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:PlanWorkflow.ReadOnlySources' }) | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('add', '--', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('commit', '-qm', 'Record exact accepted result') | Out-Null
+            $before = (Get-FileHash $owner.Journal.Path).Hash
+            $records = @(Read-CiCoordinationJournal $owner.Journal -ReadOnly)
+            $records[0].RunId | Should -BeExactly 'follow-up'
+            $records[0].PlanId | Should -BeExactly 'abc123'
+            $fresh = Get-CiIssueHandback -OwnerRoot $execution.Root -PlanReference abc123 -RunId follow-up
+            $fresh.Accepted.Count | Should -Be 1
+            $fresh.Accepted[0].ResultCommit | Should -BeExactly $result.ResultCommit
+            $fresh.RemainingSlices | Should -Contain gate
+            $fresh.RemainingSlices | Should -Contain recovery
+            $fresh.Decisions[0].UnattendedDecision.Disposition | Should -BeExactly 'needs-human'
+            $state = & (Join-Path $moduleRoot 'Get-PlanState.ps1') -Reference abc123 `
+                -RepoRoot $execution.Root -Json -HasUncommittedChanges:$false | ConvertFrom-Json
+            $state.Progress.Completed | Should -Be 1
+            (Test-PlanCriteriaBaseline -RepoRoot $execution.Root -PlanReference abc123).BaselineCommit |
+                Should -BeExactly $execution.Base
+            { Get-CiIssueHandback -OwnerRoot $execution.Root -PlanReference abc123 -RunId missing } |
+                Should -Throw
+            $mismatched = $owner.Journal.PSObject.Copy()
+            $mismatched.Header = $owner.Journal.Header.PSObject.Copy()
+            $mismatched.Header.RunId = 'other-run'
+            { Read-CiCoordinationJournal $mismatched -ReadOnly } | Should -Throw '*header changed*'
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $before
+            $guide = (Get-Content (Join-Path $repoRoot 'docs\operator-guide\implementation.md') -Raw) -replace '\s+', ' '
+            $guide | Should -Match 'Missing/mismatched observations are unavailable/stale; opaque is not idle or waiting'
+            $guide | Should -Match 'acceptance in a fresh run belongs to that fresh run, not the refused one'
+            $guide | Should -Match 'No view action approves, answers or mutates'
+        }
+        finally {
+            Invoke-IntentFixtureGit $execution.Root @('worktree', 'remove', '--force', $execution.Worker) | Out-Null
+        }
+        Write-Host 'Disposable owner readers and exact accepted source; live assignment observation unavailable, not host qualification.'
+    }
+
+    It 'test:PlanWorkflow.HumanPlanReferences pairs generated display references while preserving ID-only input' {
+        Import-Module (Join-Path $repoRoot 'scripts\skalary\PlanState.psm1') -DisableNameChecking
+        . (Join-Path $PSScriptRoot 'fixtures\IntentMonitorFixture.ps1')
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'human-references') -SourceOnly
+        foreach ($script in @(
+            'scripts\skalary\Get-PlanState.ps1'
+            'plugins\autopilot\skills\autopilot\scripts\Get-PlanState.ps1'
+            'plugins\continue-implementation\skills\ci\scripts\Get-PlanState.ps1'
+            'plugins\repository-maintenance\skills\rcs\scripts\Get-PlanState.ps1'
+        )) {
+            $display = & (Join-Path $repoRoot $script) -Reference abc123 -RepoRoot $fixture.Root -HasUncommittedChanges:$false
+            $display | Should -Match 'Plan:\s+abc123 — intent\s'
+            $machine = & (Join-Path $repoRoot $script) -Reference abc123 -RepoRoot $fixture.Root -Json -HasUncommittedChanges:$false | ConvertFrom-Json
+            $machine.PlanId | Should -BeExactly abc123
+            $machine.Reference | Should -BeExactly abc123
+            $machine.NextStep.Id | Should -BeExactly '1.1'
+        }
+        foreach ($script in 'scripts\skalary\Add-WorkflowNote.ps1',
+            'plugins\autopilot\skills\autopilot\scripts\Add-WorkflowNote.ps1') {
+            { & (Join-Path $repoRoot $script) -Kind Capture -PlanDir $fixture.Plan -RepoRoot $fixture.Root `
+                -Phase 1 -Requirement REQ-99 } |
+                Should -Throw "*does not belong to plan 'abc123 — intent'.*"
+        }
+        foreach ($path in 'docs\operator-guide\planning.md', 'docs\operator-guide\implementation.md',
+            'docs\design-notes\architecture\plan-workflow.design.md') {
+            $text = (Get-Content (Join-Path $repoRoot $path) -Raw) -replace '\s+', ' '
+            $text | Should -Match '0ebae0 — planning-execution-workflow'
+            $text | Should -Match 'conversation/handoff, logs, documentation and UI text'
+            $text | Should -Match '/ci 0ebae0'
+        }
+    }
+
     It 'test:PlanWorkflow.ValidationBudget ties narrow reusable proof to timed handback without extending supervision' {
         foreach ($path in @(
             'plugins\create-implementation-plan\skills\cip\SKILL.md'

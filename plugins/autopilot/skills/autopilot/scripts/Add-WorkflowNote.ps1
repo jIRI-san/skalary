@@ -53,7 +53,7 @@ if ($requirements.Count -gt 0) {
     $knownRequirements = @($planMetadata.Requirements.Values | ForEach-Object { [string]$_.Id })
     foreach ($requirementId in $requirements) {
         if ($knownRequirements -notcontains $requirementId) {
-            throw "Requirement '$requirementId' does not belong to plan '$($record[0].Id)'."
+            throw "Requirement '$requirementId' does not belong to plan '$($record[0].Id) — $($record[0].Slug)'."
         }
     }
 }

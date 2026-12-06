@@ -24,6 +24,39 @@ or implementation review layer is added. Workers still never publish.
 
 ## Copilot app execution
 
+### Read state without taking ownership
+
+Display human-facing plan references as ID plus readable slug, for example
+`0ebae0 — planning-execution-workflow`, in conversation/handoff, logs, documentation and UI text.
+This is the plan ID, not a commit SHA or confirmation digest. Machine IDs, command arguments,
+dependency markers and JSON payloads stay unchanged; `/ci 0ebae0` remains valid.
+
+For the already selected workspace, the installed `Get-PlanState.ps1 -Reference 0ebae0 -RepoRoot
+<root> -Json` reads plan paths/archive, markers, `PlanningContext`, structural `Admission`,
+checklist `Progress` and `NextStep`. A plan ID alone selects neither a workspace nor a run.
+Draft/legacy content and a present marker remain unverified until the owner supplies
+`Test-PlanCriteriaBaseline` at the same source, with its exact `BaselineCommit` and `Marker`.
+Confined intent/decisions govern wording; RFC and capture are context.
+
+Read only an already known owner journal with `Read-CiCoordinationJournal -ReadOnly` and its
+owner-supplied handle, or an issue run with `Get-CiIssueHandback` by owner root/plan/run. Match
+criteria commit/marker, run/writer/runtime and exact repo/slice sources before combining facts.
+Owner-checked accepted exact refs outrank worker boxes, source churn or idle: show marked and
+accepted separately. Ordinary App choices live in `assets/unattended-decissions.md`; issue choices
+live in the typed journal, not both.
+
+Only a matched owner-provided App session/status observation describes live assignment activity.
+Missing/mismatched observations are unavailable/stale; opaque is not idle or waiting. A recorded
+image ID is not live container status. Terminal/archived facts and blocker/refusal history do not
+authorize resume or prove current evidence. A later manual disposition preserves the original
+refusal; acceptance in a fresh run belongs to that fresh run, not the refused one.
+
+A still-live question stays in the original owner session/picker and its existing permissions.
+Use a session link only when supplied by the host; otherwise return to the original planning
+conversation with the plan ID plus slug and affected criterion/decision. No view action approves,
+answers or mutates. No canvas, exporter, persistent projection, guessed identifier or approval API
+is added by this read contract.
+
 The App coordination contract uses one in-context coordinator and isolated, dependency-ready workers.
 Automatic plugin-worker kickoff in the desktop App remains unqualified. The validated factory
 route is Podman. Treat automatic App execution as unavailable until a clean automatic kickoff

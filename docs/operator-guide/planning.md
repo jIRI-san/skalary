@@ -118,7 +118,8 @@ is not a generated output. Resolve missing paths with the scope owner before dis
 sync/build pipeline only after admission, never hand-edit generated files.
 
 **Local-only historical proof:** the original issue #40 `host-choices` proposal is retained at
-`0af9f1224972dad387cc3117ce779b66c1688ddc`, in the first JSONL header of plan `e1dc74`'s
+`0af9f1224972dad387cc3117ce779b66c1688ddc`, in the first JSONL header of plan
+`e1dc74 — operator-decision-details`'s
 `assets/coordination-issue40-e1dc74.jsonl`. This is not a guaranteed public ref. Its four host payloads
 (CI, DR, CR skills and autopilot agent), plus predecessor `planning-choice`'s CIP decision protocol,
 map through five manifests to six installed paths (the protocol goes to both CIP and CEP).
@@ -129,7 +130,8 @@ proposal; the parameterized helper above does not depend on that local object.
 ## Reviewable PR layers
 
 Local fixtures prove the branch and restart behavior, not live provider support. The GitHub
-native-stack and Azure Repos branch-target trials are deferred. Plan `6e586b`, under
+native-stack and Azure Repos branch-target trials are deferred. Plan
+`6e586b — intent-aligned-factory-execution`, under
 **Deferred follow-ups: live publishing providers**, retains both procedures and their separate
 operator authorization requirements.
 
@@ -239,6 +241,19 @@ and review boundary are documented in the
 [direct workflow architecture](../architecture-notes/arch-direct-workflow.md).
 
 ## Plan files and markers
+
+Generated human-facing plan references in conversation/handoff, logs, documentation and UI text
+include ID plus readable slug, for example `0ebae0 — planning-execution-workflow`. The six-character
+ID identifies the plan, not a Git commit or confirmation digest. Resolve the slug from the existing
+plan record; do not invent an alias. Machine IDs, command arguments and dependency markers are
+unchanged; `/ci 0ebae0` remains valid.
+
+Read draft wording and interpretation in confined `assets/intent.md`, binding planning records in
+`assets/decisions.md`, and context in the linked `assets/design.md` or optional capture. A present
+marker is not verified confirmation: the execution owner separately runs `Test-PlanCriteriaBaseline`
+for the selected root/source. Open or historical prose has no durable host request ID and grants
+no approval. Return unresolved questions to the original planning conversation; a changed confirmed
+promise requires scoped `/cip` reconfirmation, not an edit from a read-only view.
 
 ```mermaid
 flowchart LR

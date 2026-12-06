@@ -37,13 +37,38 @@ Describe 'Get-PlanState CLI' {
         $repo = New-PlanRepo -Body $planBody
         try {
             $text = & $scriptPath -Reference '7645b1' -RepoRoot $repo -HasUncommittedChanges:$false
-            $text | Should -Match 'Plan:\s+7645b1'
+            $text | Should -Match 'Plan:\s+7645b1 — sample'
             $text | Should -Match 'Progress:\s+1/3 done'
             $text | Should -Match 'Next step:\s+1\.2'
             $text | Should -Match "status '~'"
         }
         finally {
             Remove-Item -LiteralPath $repo -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'test:get-planstate-plan-references pairs resolved dependencies without changing machine markers' {
+        $repo = New-PlanRepo -Body ($planBody.Replace('<!-- scope: step -->',
+            "<!-- scope: step -->`n<!-- depends-on: abc123, def456 -->"))
+        try {
+            $dependency = Join-Path $repo 'docs\implementation-plans\2026-06-27-abc123-dependency'
+            New-Item -ItemType Directory -Path $dependency | Out-Null
+            Set-Content (Join-Path $dependency 'plan.md') "# abc123 - dependency`n<!-- plan-id: abc123 -->`n## Phase 1: Ready`n- [x] 1.1 Ready ``S``"
+            $text = & $scriptPath -Reference 7645b1 -RepoRoot $repo -HasUncommittedChanges:$false
+            $text | Should -Match 'Depends-on:\s+abc123 — dependency, def456 \(unresolved\)'
+            $json = & $scriptPath -Reference 7645b1 -RepoRoot $repo -Json -HasUncommittedChanges:$false
+            ($json | ConvertFrom-Json).Markers.DependsOn | Should -Be @('abc123', 'def456')
+            $planFile = Join-Path $repo 'docs\implementation-plans\2026-06-27-7645b1-sample\plan.md'
+            Set-Content $planFile ((Get-Content $planFile -Raw).Replace('abc123, def456', 'abc123'))
+            $dependencyFile = Join-Path $dependency 'plan.md'
+            Set-Content $dependencyFile ((Get-Content $dependencyFile -Raw).Replace('[x]', '[ ]'))
+            $text = & $scriptPath -Reference 7645b1 -RepoRoot $repo -HasUncommittedChanges:$false
+            $text | Should -Match 'Admission:\s+blocked — Incomplete dependencies: abc123 — dependency\.'
+            $json = & $scriptPath -Reference 7645b1 -RepoRoot $repo -Json -HasUncommittedChanges:$false
+            ($json | ConvertFrom-Json).Admission.Reason | Should -BeExactly 'Incomplete dependencies: abc123.'
+        }
+        finally {
+            Remove-Item -LiteralPath $repo -Recurse -Force
         }
     }
 
