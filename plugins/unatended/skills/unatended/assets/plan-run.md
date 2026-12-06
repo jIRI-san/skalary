@@ -87,5 +87,7 @@ Independent already-admitted work within this plan can continue through CI, not 
 Use CI's actual handback for committed results/evidence and remaining blockers. This entry never
 turns idle, a message, archive existence or partial AI completion into whole-plan success.
 Notification handling above is bounded to the current owner/action. Continue observation through
-the shared coordination guide, never a shell loop. Exact-result integration/refresh and factory
-handoff still require their supported owners and separate admission; this slice does not implement them.
+the shared coordination guide, never a shell loop. For exact-result integration and safe idle
+refresh, follow [the owner choreography](./coordination.md); existing CI/integration owners retain
+acceptance, exact-head/checkpoint checks and applicable effect permission. Factory handoff remains
+deferred to its supported owner and separate admission; no stronger human/host/factory gate is waived.
