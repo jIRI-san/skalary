@@ -16,7 +16,14 @@ An installed `/review-pr` focuses on the selected PR's committed delta against i
 - Confirmed interpretation: The epic owns the cut; this child has no declared epic prerequisite. The parent relayed the operator's `DEC-1` selection on 2026-12-05: admit the specialist only in a proven existing `/cr` slot after exact scope, completion and current role/budget compatibility are qualified; otherwise leave runtime unchanged. No live route is qualified.
 - Comparison interpretation selected by the operator on 2026-12-05: opening the isolated worktree and handing off the verified exact comparison satisfies the focus goal; a manual Graph action or exact Git comparison is acceptable. Automatic diff focus is not required.
 - Final criteria confirmation, relayed by the parent on 2026-12-05: the goal, `REQ-1` through `REQ-5`, risks, both decisions and caller-visible promises are confirmed for a local criteria baseline.
-- Scope/exception: This confirmation authorizes the local criteria baseline only, not a scan, live qualification, implementation, implementation workers, provider writes, native-source approval, publication, push or merge. Parent owns the epic index and routes consequential choices.
+- Historical planning scope/exception (superseded only as stated below): This confirmation authorizes the local criteria baseline only, not a scan, live qualification, implementation, implementation workers, provider writes, native-source approval, publication, push or merge. Parent owns the epic index and routes consequential choices.
+
+### Later local-work decision (confirmed)
+
+- Source/date: on 2026-12-06, the coordinating parent selected "Confirm bounded local-work criteria" through the scoped final-confirmation gate under the user's delegated epic authority. This does not claim that the user personally selected it.
+- Confirmed interpretation: `DEC-3` permits unattended local implementation and tests within `REQ-1` through `REQ-5` and `DEC-1`/`DEC-2` only after separate execution admission. It supersedes the historical planning-only limit only for that admitted local work, not its excluded actions.
+- No caller-visible boundary change: product outcomes, acceptance checks, qualification requirements and human step 1.3 stay unchanged. Local fixtures do not qualify live behavior; a blocked step or prerequisite stays blocked while truly independent admitted work may proceed.
+- This confirmation grants no implementation, worker, native-source admission or `/ci` authority. The proposed `dc4564ede73bfa68c63ec71d6e6de93cad4431c2` native tuple is not approved; no runtime, root or version substitution is authorized.
 
 ## Success signals
 
