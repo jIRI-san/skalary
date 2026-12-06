@@ -21,7 +21,7 @@
 
 ## Phase 1: Review a selected PR locally
 
-- [ ] 1.1 Ship the smallest usable `/review-pr` flow (REQ-1, REQ-2, RISK-1, RISK-2) `M`
+- [x] 1.1 Ship the smallest usable `/review-pr` flow (REQ-1, REQ-2, RISK-1, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** With the native skill installed locally, a reviewer selects a GitHub PR (synthetic metadata and local remotes for proof) targeting a non-default branch, gets a fresh worktree at its head, a new VS Code window, and exact committed comparison endpoints and instructions.
