@@ -18,6 +18,56 @@ It is an authoring conversation, not a runtime policy checker.
 - For `/cep`, put epic intent in `epic.md`'s existing Goal and Decomposition notes. A child `/cip`
   carries only relevant inherited intent with the epic ID/path and section as provenance.
 
+## Planning follow-ups across visits
+
+Inventory the current intent/decision assets and optional capture before adding a record. Retain only
+material clarifications, discussion conclusions, decisions and open questions, not a transcript or
+routine exchanges. Reuse an existing record and link its disposition rather than duplicating it.
+
+Keep selected operator wording and known source/date separate from the agent's interpretation.
+For a pending question, retain the focused question, its owning `/cip` gate/original planning
+conversation, the affected requirement/decision and what remains unresolved. Later retain the actual
+answer separately, its explicit disposition and consequence. A details-only or ambiguous response
+leaves the question open and changes no checklist or criteria; retain only any material explanation,
+not each repeated request. Never invent a quote, answer, source identity or return link.
+
+Use the existing intent/decision assets for confirmed meaning. If the pending/disposition recap has
+no home, resolve `Capture` through the installed `PlanState.psm1` `Resolve-PlanAssetPath`: the existing
+`assets/logs/capture.md` or legacy `capture.md`, never both. Confine and secret-screen the bounded
+recap before persisting or consuming it; omit sensitive conversation content. This is advisory prose,
+not a new schema, approval mechanism or authority. Do not write pending notes into protected assets
+after confirmation.
+
+On a fresh visit, read the existing recap and affected intent/requirement/decision, then verify the
+current Git criteria baseline with `Test-PlanCriteriaBaseline` before treating a linked decision as
+effective. Missing capture is missing context, not proof that every question was resolved. Resume an
+open question in its owning planning conversation with the original substantive labels/order/default;
+a different reader cannot answer or approve it. A resolved answer links to its authoritative `DEC-N`
+and affected `REQ-N` when effective; an answer awaiting confirmation stays explicitly proposed.
+If it would change a confirmed promise, preserve progress and stop for scoped operator reconfirmation
+through the existing `/cip` flow and confirmation commit. Do not rewrite criteria or the marker from
+a recap, stale answer or discussion conclusion.
+
+### Disposable follow-up replay
+
+These four bounded capture messages illustrate successive visits to `abc123 - upload-reporting`.
+They are not a transcript, parser contract or real approval. The fixture's confirmed REQ-1 and DEC-1
+retain one attempt and immediate failure reporting. Each later message refers to the same question;
+the fourth is a new follow-up after the third, not a replacement for the earlier effective decision.
+
+```text
+Source/date: operator, 2026-12-05; selected wording: "Report failed uploads immediately"; interpretation: retain one attempt and manual retry. Open question: Should failure reporting retain one attempt? Owner: /cip original planning conversation, retry behavior gate. Affected: REQ-1, DEC-1. Options: Keep one attempt; Retry twice; I need more details. Default: Keep one attempt. Disposition: open.
+Same question; operator answer: "I need more details"; discussion conclusion: retries may recover transient failures but delay reporting. Disposition: open; no substantive selection, checklist or criteria change.
+Same question; operator answer: "Keep one attempt"; clarification: retain manual retry. Disposition: resolved, unchanged promise; effective decision: assets/decisions.md DEC-1, affected assets/requirements.md REQ-1, verified existing confirmation baseline. No new permission or checklist completion.
+Revisited question; operator answer: "Retry twice"; interpretation: up to three attempts delays failure reporting. Disposition: proposed, awaiting scoped operator reconfirmation of REQ-1 and DEC-1 in the owning /cip conversation; stop affected work. Effective decision remains DEC-1 at the existing baseline; preserve checklist and criteria.
+```
+
+Read the pending capture without the original exchange: identify the source wording, interpretation,
+question, owner and affected items. After the details request it remains open. After the explicit
+unchanged resolution, follow the decision link and verify its baseline, not the capture's assertion.
+The revisited changed-promise answer stays proposed until normal scoped reconfirmation; it cannot
+silently supersede DEC-1.
+
 ## Opt-in reviewable delivery
 
 Keep one PR unless the operator chooses a vertical cut. In the normal final confirmation, include one

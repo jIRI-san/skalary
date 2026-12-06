@@ -33,6 +33,33 @@ selected operator wording separately from confirmed interpretation in the existi
 relevant historical intent without giving it veto power. Reuse `assets/design.md` as the operator-readable
 lightweight RFC; do not add a parallel authority.
 
+On an existing-plan visit, read material follow-ups using the protocol's
+[planning follow-ups](./assets/decision-protocol.md#planning-follow-ups-across-visits) guidance.
+Keep source wording, interpretation, pending question and later disposition distinguishable in the
+existing assets/capture path. Resolve the question in its owning planning conversation; a recap or
+details-only answer never becomes effective criteria or advances a checklist. A changed confirmed
+promise stops for scoped reconfirmation, not an edit justified by the capture.
+
+Before draft review, inventory plan-level estimates in the existing RFC (`assets/design.md`).
+Preserve each existing estimate; add only a missing rough implementation effort or missing complexity
+estimate. Effort is an implementation time range with assumptions and rationale; complexity is a
+separate 1-10 score with rationale for integration uncertainty, dependencies or unfamiliar behavior.
+Small implementation work can still have high complexity. Keep both as planning prose, not measured
+or observed duration, model settings, runtime budgets or admission gates. Existing step sizes and
+decision-option estimates retain their meanings; model reasoning effort remains separate.
+
+For example, a draft involving a small adapter and an uncertain external integration can say:
+
+```markdown
+## Planning estimates
+
+**Rough implementation effort:** 2-4 hours. Assumes the existing adapter and focused fixtures can be
+reused; the change is local and needs no migration. This is a planning estimate, not measured duration.
+
+**Complexity:** 7/10. The code is small, but the external service's retry semantics and failure mapping
+remain uncertain; integration investigation may change the effort estimate.
+```
+
 When unattended delivery is requested, include its finish (`local-work` or an explicitly admitted
 unmerged PR), delegated reversible choices and human-only boundaries in a protected `DEC-N` in
 `assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
@@ -57,6 +84,21 @@ true parent/base, per-layer proof and the one whole-plan review boundary in the 
 decisions asset; use the `review-layers` declaration in
 [`./assets/decision-protocol.md`](./assets/decision-protocol.md). Never infer a PR per worker/checklist
 step. Planning does not grant publication, restack, merge or deployment.
+
+Plan publication is request-triggered only. Do not offer a plan PR automatically at planning handoff
+or when only implementation publication was requested. An unrequested or declined plan PR does not
+block `/ci`; commit confirmed criteria for its existing local Git admission.
+
+For explicitly requested plan publication, inspect the full actual plan base/head diff and the
+proposed later implementation base/head diff, binding all four full commit SHAs. The plan diff must
+contain only the selected plan's `plan.md` and planning assets: no product files, sibling plans, or
+execution progress, logs, usage or journals. The implementation base must already contain that
+established plan history, so its diff excludes the initial planning delta; normal implementation and
+plan progress may follow. Inspect unfiltered diffs, not a plan-path-only view or a guessed merge base.
+If either diff is mixed, stale, missing or unprovable, report the exact mismatch and withhold
+publication, not local execution. Do not retarget, move commits or repair history automatically.
+Recheck the actual refs before any separately authorized publisher action. This adds no provider
+behavior, publication grant, remote review/merge prerequisite or implementation review layer.
 
 For every new or changed module/integration boundary, show a caller success and failure scenario and
 rough call/data sketch in the design: caller, owner, shape, failure behavior, acceptance and the
