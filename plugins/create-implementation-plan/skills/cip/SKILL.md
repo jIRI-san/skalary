@@ -8,6 +8,17 @@ context: fork
 
 # Create Implementation Plan
 
+**VS Code Fusion (best effort)**
+
+In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
+Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
+not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
+Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
+fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
+take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
+do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
+This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+
 Bind `<cip-root>` to this loaded skill's native base; own helpers are `<cip-root>/scripts`.
 Templates, aliases and protocols are its `assets`, never consumer or authoring-checkout fallbacks.
 
@@ -120,6 +131,8 @@ DR only for concrete unresolved design risk; no scheduler or fixed
 matrix. For observable background calls, two no-progress checks permit one same-agent redirect and at
 most one replacement. Elapsed agent time never cancels work; declared deterministic command timeouts
 remain.
+
+Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
 All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.

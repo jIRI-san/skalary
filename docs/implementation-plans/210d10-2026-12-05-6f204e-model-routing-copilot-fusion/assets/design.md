@@ -1,29 +1,31 @@
-# Approved Design
+# Design
 
 <!--
 Lightweight RFC for operator review: outcome, proposed behavior, boundaries, important flows, tradeoffs, and
 open choices. Requirements and decisions remain in their own assets and are linked, not duplicated.
-Confirmed with the child plan. Binding behavior is in Requirements and Decisions.
+Binding behavior is in Requirements and Decisions and takes effect through the child plan's
+normal confirmation.
 -->
 
 ## Outcome and proposed behavior
 
-- Keep `tools/model-allowlist.psd1` as the single policy authority. Extend its existing host-aware bindings to express the confirmed Fusion tier separately from reasoning effort. Low aliases select Fusion Standard; mid/high aliases select Fusion High.
-- Preserve the existing Routine medium and Standard/Deep/Independent high reasoning-effort assignments and current context settings. Do not equate Fusion tier with model reasoning effort.
-- Keep `.autopilot.json` as the ordinary Autopilot launcher configuration. Its stable role alias resolves through the admitted native policy to the CLI selection and Fusion tier; the launcher retains its configured reasoning effort and context. Qualify whole-container and retained App modes separately, preserving their existing high-effort/default-context overrides.
-- Qualify the exact host task requests used by native `/cip`, `/ci`, `/cr`, and `/dr` before changing the aliases they consume. Update their dispatch guidance only for qualified paths.
-- Update VS Code and App worker settings only where the exact host configuration supports the confirmed Fusion tier. The user's screenshots confirm visible UI availability, but do not by themselves prove an agent-frontmatter or session-creation API contract.
+- Keep `tools/model-allowlist.psd1` as the single policy authority. Express desired Fusion Standard for low aliases and High for mid/high separately from reasoning effort. Native/Autopilot consumers emit evidenced request shapes; if no exact request can express the tier, retain and disclose the existing direct binding rather than inventing syntax.
+- Preserve the existing Routine medium and Standard/Deep/Independent high reasoning-effort assignments and current context settings. Preserve VS Code agent model, effort, and context fields, including fields already absent, unless exact host support for a change is independently established and approved effort/context behavior is preserved; do not infer Fusion's effective per-step effort. Do not equate Fusion tier with model reasoning effort.
+- Keep `.autopilot.json` as the ordinary Autopilot launcher configuration. Its stable role alias resolves through the admitted native policy to the CLI request; the launcher retains configured reasoning effort/context. Deterministically check whole-container and retained App launcher requests separately, preserving high-effort/default-context overrides and all admission guards. Missing live/container/Sandbox qualification is accepted, not erased or replaced by a mock success.
+- Inspect exact native `/cip`, `/ci`, `/cr`, and `/dr` task request contracts independently of the CLI. Where no explicit tier request exists, keep the current direct binding and explain the limitation. CLI-only IDs/flags must not leak into a native task or App session request through a shared alias.
+- Provide best-effort VS Code-facing agent/skill and operator instructions for Standard on low work and High on mid/high work; offer manual Copilot UI selection as a fallback. Do not claim instructions or UI selection automatically reach agents, survive delegation, or make the host fail closed. Update App worker settings only where the exact session-creation contract supports the confirmed tier.
 - Keep Waza on its current direct `gpt-6.1-sol` binding. The shared policy/generator must preserve that exception until epic child 5 migrates Waza to Vally and confirms Fusion there.
 - Extend the existing read-only configuration view to distinguish desired checkout policy from the actual admitted runtime selection after mode overrides. Show model, Fusion tier (or direct model), reasoning effort, context, fallback, and source/revision when supported by evidence; report effective values as unknown otherwise.
 
 ## Components and boundaries
 
-- **Policy owner:** `tools/model-allowlist.psd1` retains the six public aliases, task roles, host mapping, and fallback relationship. Exact field names remain implementation detail, but a mapping must represent a Fusion selection plus tier without overloading the existing reasoning-effort field.
+- **Policy owner:** `tools/model-allowlist.psd1` retains six public aliases, task roles, host mapping, and fallback relationship. Keep desired Fusion tier separate from each consumer's actual request binding and from reasoning effort. A missing native tier shape retains its existing direct model even when the CLI requests Fusion. Exact fields remain implementation detail; prefer a small explicit host mapping in the current owner, not runtime discovery or another settings system. VS Code instructions do not establish an automatic agent binding.
 - **Generated consumers:** `scripts/skalary/Sync-ModelBindings.ps1` updates only declared generated assets and eval bindings. Waza's direct model remains an explicit policy-owned value rather than inheriting the interactive Fusion tier.
-- **Autopilot:** ordinary configured launches use `.autopilot.json` and the admitted native alias policy. Whole-container `ci-plan` and retained App phase/finalization modes have separate entrypoints and high-effort/default-context overrides; qualify and update each without applying ordinary launcher values to those modes or changing their admission rules. A documented CLI invocation uses `--model fusion --fusion-tier standard|high`; verify the installed CLI's exact flags before changing a launcher.
-- **Native task dispatch:** `/cip`, `/ci`, `/cr`, and `/dr` resolve stable aliases before delegating. Qualify each host's actual task request shape and independently preserved effort/context; do not assume generated policy parity proves that a host can receive a Fusion tier.
-- **VS Code and App `/ci`:** preserve their own host contracts. Verify the supported model and tier representation for committed agent files and App-created worker sessions before replacing explicit model pins.
-- **Configuration view:** reuse `Read-SkalaryConfig.ps1` and its existing `models-reviews`/`autopilot` categories. Use explicitly supplied admitted-source evidence where available, including mode overrides; otherwise label runtime values unknown. Do not discover or cache a second authority.
+- **Autopilot:** ordinary launches use `.autopilot.json` and the admitted native alias policy. Whole-container `ci-plan` and retained App phase/finalization launchers have separate entrypoints and high/default overrides; check their request handoffs without changing admission. Existing exact CLI evidence supports `--model fusion --fusion-tier standard|high` with separate effort/context. It supports implementing and testing that CLI shape, not claiming an unobserved image/Sandbox executable accepts it or authorizing a launch. Preserve direct bindings where a request cannot be expressed; actual failures remain visible.
+- **Native task dispatch:** stable aliases resolve to the consumer's evidenced request shape or retained direct binding. The observed App-native `task` API has no explicit Standard/High pair or tier field; retain the direct pin rather than inventing one. Missing qualification does not block documenting/testing this compatibility case. Generated parity is not proof that a host receives a Fusion tier.
+- **VS Code instructions and Copilot UI:** agent/skill and operator guidance specify the role-based tier; the operator can select it manually as a fallback. Preserve existing agent model, effort, and context fields, including absent fields, unless the exact relevant host support for a change is independently established and approved effort/context behavior is preserved. A visible selection is an observation, not proof of effective tier; an explicit agent model could still take precedence. The operator accepts that per-agent routing, delegated inheritance, and provider fallback may require a later fix.
+- **App `/ci`:** verify the supported model and tier representation for App-created worker sessions before replacing explicit model pins. Do not translate generic Auto tiers into Fusion tiers.
+- **Configuration view:** reuse `Read-SkalaryConfig.ps1` and its existing `models-reviews`/`autopilot` categories. Use explicitly supplied admitted-source evidence where available, including mode overrides. Distinguish VS Code's recommended tier from UI selection and effective runtime tier; label the latter two separately as unknown when the view lacks evidence. A sourced UI observation may be recorded separately; do not discover the live UI, add a settings source, or cache a second authority.
 
 ## Caller-visible interface changes
 
@@ -36,12 +38,13 @@ Present these promises in the existing final planning confirmation, not a separa
 -->
 
 - **Caller:** an operator inspecting Skalary configuration or launching a task role.
-- **Owner and shape:** the existing model policy maps each alias to a host selection and optional Fusion tier; role reasoning effort remains separate. A native task caller supplies its role and host to the existing dispatch path, which selects the qualified model/tier and preserves effort/context. The config view labels desired checkout and admitted runtime values separately by task/runtime.
-- **Success:** a Routine CLI task resolves to Fusion Standard while retaining medium reasoning effort; a Standard or Deep task resolves to Fusion High while retaining its current effort. The configuration view exposes the effective selection and Waza's direct-model exception.
-- **Failure:** a runtime cannot represent the confirmed Fusion tier or independent effort/context settings. The owner stops before changing that binding, reports the unsupported contract, and does not fall back silently to a direct model. If the admitted runtime cannot be established, the view reports its effective settings as unknown rather than presenting checkout settings as effective.
+- **Owner and shape:** role + consumer -> existing policy owner -> desired tier plus exact emitted request or retained direct binding, with separate effort/context and a disclosed limitation. For CLI, the local shape is `--model fusion --fusion-tier standard|high` plus the existing effort/context flags. For a native API lacking tier fields, the shape remains its existing direct `model`/effort/context request, not an invented Fusion field. App session creation stays separately gated. VS Code guidance and the config view retain their existing boundaries.
+- **Success:** deterministic capture shows a Routine CLI request for Standard with medium effort, or Standard/Deep for High with current effort; ordinary launcher configuration and special-mode overrides remain distinct. An unexpressible native route still produces the existing direct request and reports that desired Fusion is not applied. Both are valid Native/Autopilot implementation outcomes; neither proves live effective routing. Accepted VS Code instructions and Waza behavior remain unchanged.
+- **Failure:** an unexpressible Native/Autopilot tier keeps the current direct binding and reports the limitation without blocking independent work. An actual attempted Fusion request rejected by a runtime fails visibly without a direct-model retry. Invalid policy selections still fail deterministic validation. Unsupported App-created-worker requests remain blocked under their unchanged criteria. In VS Code, an unavailable/overridden selection may not fail closed; that accepted risk is unchanged. Missing runtime evidence makes effective values unknown in the config view, not inferred from requested or checkout values.
+- **VS Code behavior:** the caller may observe a UI selection, but an existing agent model field, provider behavior, or delegation may prevent that selection from establishing the effective tier. Preserve agent model, effort, and context fields unless a supported change is independently established and approved effort/context behavior is preserved; report the effective tier as unknown without runtime evidence.
 - **Divergent revisions:** if checkout policy selects Fusion but the admitted publisher still selects Sol, the view shows each with its source/revision and the runtime's mode overrides; it does not call the checkout value effective.
-- **Acceptance:** `REQ-1` binds the alias/tier mapping, `REQ-2` binds native dispatch and mode-specific compatibility, `REQ-3` binds source-qualified configuration visibility, and `REQ-4` binds unsupported-route stops.
-- **Complexity hidden by owner:** host-specific selection syntax, generated alias assets, CLI argument translation, and Waza's temporary direct-model exception. The caller sees the effective selection, not the translation machinery.
+- **Acceptance:** `REQ-1` binds desired alias/tier mapping and exact request/retention behavior; `REQ-2` binds effort/context, mode compatibility and separate App-worker qualification; `REQ-3` keeps effective values source-qualified; `REQ-4` binds visible limitations/failures and unchanged admission boundaries. `DEC-4` removes Native/Autopilot missing qualification alone as a blocker, not as an unknown.
+- **Complexity hidden by owner:** host-specific programmatic selection syntax, generated alias assets, CLI argument translation, and Waza's temporary direct-model exception. The caller sees an effective selection only when evidence supports it.
 
 ## Program flow
 
@@ -49,22 +52,27 @@ Present these promises in the existing final planning confirmation, not a separa
 flowchart TD
     A[Task role and runtime] --> B[Canonical model policy]
     B --> C{Consumer}
-    C -->|CLI / Autopilot mode| D[Qualified model and tier with mode settings]
-    C -->|Native task / VS Code / App| E[Qualified host-specific request]
+    C -->|CLI / Autopilot / native task| D[Evidenced tier request or disclosed direct retention]
+    D --> I[Effective tier unknown without runtime evidence]
+    C -->|App-created worker| E[Separate qualification gate unchanged]
+    C -->|VS Code| H[Best-effort tier instructions and manual UI fallback]
+    H --> I[Effective tier unknown without runtime evidence]
     C -->|Waza eval| F[Direct model binding retained]
     B --> G[Read-only effective settings]
 ```
 
 ## Tradeoffs and open choices
 
-- A shared policy avoids duplicated defaults, but each host still requires explicit syntax and support qualification.
+- A shared policy avoids duplicated defaults. Native/Autopilot needs exact request syntax and deterministic evidence, not another live qualification gate. Direct retention can leave some tasks on Sol rather than Fusion; that limitation is visible and accepted, not called routing success.
 - The CLI exposes Fusion through `--model fusion --fusion-tier ...`; do not assume the same field names work in VS Code agent frontmatter or App worker creation.
-- A host's native task API can have a different model/tier contract from its CLI or App session API. Qualify each dispatch path before changing its consumed binding.
-- Fusion availability can vary with account/organization policy. The operator confirms Standard and High are available and Max is inactive; per-runtime API support still requires proof.
+- Native task, CLI, and App session APIs differ. Keep their bindings distinct; reuse the existing native request evidence, retain unsupported pins, and do not repeat a live test to prove a missing field.
+- Fusion availability can vary with account/organization policy. The Native/Autopilot relaxation accepts unknown live availability, delegation and provider behavior; account/UI claims and local argument tests do not prove them. App-created-worker contract qualification remains separate.
+- VS Code instructions and a manual fallback avoid an unqualified frontmatter mapping, but do not guarantee that agents use the intended tier or fail closed. The operator accepts possible misbehavior and a later fix; the prior `auto`/`hydrafusion` proposal is not applied without independently established support.
+- The current VS Code alias bindings name `GPT-6.1 Sol (copilot)`. An unchanged explicit binding can continue to select a direct model despite the tier instructions or UI selection; the guidance does not override it without independently established support.
 - The Copilot App UI exposes Fusion, but the current `create_session` contract lists concrete model IDs and Auto tiers rather than a Fusion model/tier selection. Verify whether `/ci` workers use another supported pathway; do not map generic Auto tiers, including `hydrafusion`, to Fusion Standard/High without explicit evidence.
 - The Waza policy currently derives eval model names from shared aliases. Preserving its direct-model behavior may require a Waza-specific binding in the existing policy/generator; keep this local and temporary rather than adding a second settings system.
 - The checkout and admitted publisher may be at different revisions. Reporting the checkout's desired value as the runtime's effective value would be misleading; unavailable admission evidence is reported as unknown.
-- No paid model invocation is needed for deterministic mapping tests. If an end-to-end live call is necessary, require explicit operator approval and explain any validation time exceeding the agreed budget.
+- No paid model invocation is required for this Native/Autopilot completion path. Any later live investigation requires separate approval; explain deterministic validation exceeding the agreed budget. The accepted step 1.2, old stops/journals, native source admission, and step dependencies are preserved; the new baseline needs a new admitted run, not a rewrite of old acceptance.
 
 ## Optional call stacks
 

@@ -86,6 +86,16 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         }
     }
 
+    It 'test:ModelRouting.VSCodeObservation separates the reported UI selection from unknown runtime routing' {
+        $configuration = $script:content['configuration.md'] -replace '\s+', ' '
+        $configuration | Should -Match 'coordinator-reported screenshot showed the Copilot harness with Standard selected and High available'
+        $configuration | Should -Match 'sourced UI observation only; effective tier, delegated inheritance, and provider fallback were not established'
+        $configuration | Should -Match 'a5dbf8f3591c9889371abe5bf65ade476257d799'
+        $configuration | Should -Match 'historical evidence, not a successful live route'
+        $configuration | Should -Match 'role effort table does not infer per-step effort'
+        $configuration | Should -Match 'not a guarantee of automatic routing or host fail-closed enforcement'
+    }
+
     It 'catalogs every active artifact category with ownership and authority semantics' {
         $readme = $script:content['README.md']
         foreach ($heading in @('Artifact', 'Owner', 'Location', 'Lifecycle and mutability',

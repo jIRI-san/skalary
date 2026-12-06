@@ -48,10 +48,54 @@ after setup, run:
 
 ## Direct owners remain available
 
-All six model/review aliases bind GPT-6.1 Sol: `gpt-6.1-sol` in the app/CLI and
+`tools/model-allowlist.psd1` expresses `DesiredFusionTier`: `standard` for both low aliases,
+`high` for all mid/high aliases. This is desired selection, not an effective host request.
+Generated skill assets carry the same policy; no second settings owner is added.
+
+All six model/review aliases retain direct GPT-6.1 Sol bindings: `gpt-6.1-sol` in the app/CLI and
 `GPT-6.1 Sol (copilot)` in VS Code. Routine effort is medium; Standard/Deep/Independent are high.
 Equal primary/secondary bindings provide no availability fallback or model diversity; separate review
-contexts remain. Unavailable Sol stops visibly.
+contexts remain. Skalary stops visibly when a requested direct model is unavailable; this is not
+proof that the VS Code provider fails closed.
+
+### VS Code Fusion (best effort)
+
+In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
+Deep/high: Fusion High; Independent/high: Fusion High.
+
+| Role | Existing primary / replacement aliases | Recommended Fusion tier | Separate role effort policy |
+|---|---|---|---|
+| Routine | `primary-model-low` / `secondary-model-low` | Standard | medium |
+| Standard | `primary-model-mid` / `secondary-model-mid` | High | high |
+| Deep | `primary-model-high` / `primary-model-mid` | High | high |
+| Independent | `secondary-model-high` / `secondary-model-mid` | High | high |
+
+The native `/cep`, `/cip`, `/ci`, `/cr`, `/dr`, and autopilot skills carry these instructions.
+Manual Copilot UI selection is a fallback when needed, not a prerequisite: select the recommended
+Standard or High tier in VS Code's Copilot Fusion control if the instructions do not suffice.
+Do not recommend Fusion Max or insert `model: auto`, `model: hydrafusion`, or a tier field to
+force this recommendation.
+
+Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
+fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
+take precedence. The operator accepts possible VS Code misbehavior and later fixes, not a guarantee
+of automatic routing or host fail-closed enforcement. Preserve agent `model`, `reasoning-effort`,
+and `context` fields, including absence; the role effort table does not infer per-step effort.
+This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+
+The coordinator-reported screenshot showed the Copilot harness with Standard
+selected and High available. That is a sourced UI observation only; effective tier, delegated
+inheritance, and provider fallback were not established. The earlier qualification in commit
+`a5dbf8f3591c9889371abe5bf65ade476257d799` remains historical evidence, not a successful live route.
+
+### Other runtimes and direct tools
+
+Native task APIs without an exact Standard/High tier pair retain the alias's `.Cli` model binding,
+`gpt-6.1-sol`, with existing role effort/context. Desired Fusion is not applied on that route;
+CLI-only `fusion`/`--fusion-tier` must not leak into native tasks or App session creation.
+Retention is a compatibility decision, not a failure-time substitution. Effective routing remains
+unknown without runtime evidence. CLI launcher request emission is a separate implementation step;
+adding desired tiers alone does not change launcher arguments. Waza executor/judge stay direct Sol.
 
 App `/ci` phase/finalization workers always bind Sol/high/default explicitly. Native kickoff and
 isolated in-memory overrides do not alter saved `.autopilot.json` or VS Code settings. VS Code retains

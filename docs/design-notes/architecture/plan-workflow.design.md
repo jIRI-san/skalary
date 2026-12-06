@@ -11,6 +11,16 @@ globs:
 Human guidance lives in [`docs/operator-guide/README.md`](../../operator-guide/README.md); it is not auto-loaded
 and is excluded from design-note compaction.
 
+CEP/CIP/CI carry the VS Code-only best-effort Fusion instructions owned by
+[copilot-customizations.design.md](../project/copilot-customizations.design.md). Their deterministic
+instruction checks do not qualify a host request or prove effective routing; accepted VS Code
+unknowns do not clear another runtime's criteria or advance a dependent shared-policy step.
+
+The shared policy also carries `DesiredFusionTier` (low `standard`, mid/high `high`).
+CEP/CIP/CI native delegation explicitly retains `.Cli` direct Sol where the task API lacks an exact
+tier pair, with role effort/context unchanged. Desired policy, native retention, and effective routing
+are separate; App-created worker pins keep their own qualification gate.
+
 ## Planning
 
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,

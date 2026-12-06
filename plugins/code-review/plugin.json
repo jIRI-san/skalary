@@ -1,6 +1,6 @@
 {
   "name": "code-review",
-  "version": "1.0.97",
+  "version": "1.0.98",
   "description": "Risk-selected code review and isolated local PR comparison for human review.",
   "author": "jIRI-san",
   "license": "MIT",

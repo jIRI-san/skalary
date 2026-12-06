@@ -8,6 +8,17 @@ context: fork
 
 # Create Epic Plan
 
+**VS Code Fusion (best effort)**
+
+In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
+Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
+not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
+Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
+fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
+take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
+do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
+This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+
 Bind `<cep-root>` to this loaded skill's native base. Own helpers are `<cep-root>/scripts`;
 shared assets live in its native sibling `../cip/assets`. Missing assets stop, never use consumer copies.
 
@@ -22,6 +33,8 @@ absolute/fuzzy language confirmation gate. Do not draft an unconfirmed absolute 
 requirement. Catch consequential interpretation ambiguity before decomposition. Capture epic intent in
 the existing `epic.md` Goal and Decomposition notes, and reconcile relevant plan/epic history through the
 bounded filtered index and reader. A child `/cip` carries only relevant inherited wording and provenance.
+
+Read [native task retention](../cip/assets/model-aliases.psd1) before dispatch.
 
 After intent confirmation, decompose directly with zero delegated calls. Resolve aliases through
 [`model-aliases.psd1`](../cip/assets/model-aliases.psd1) before passing a host model. If a concrete unresolved

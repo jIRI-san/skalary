@@ -14,6 +14,7 @@
         agent, or a bare slug on a VS Code agent, fails loud);
       * no agent file references a denied model/vendor anywhere in its text;
       * every `.autopilot.json` / `.autopilot.json.example` `model` is a known alias;
+      * desired Fusion tiers match alias levels without replacing host bindings;
       * the alias map and fallback aliases are self-consistent.
 .EXAMPLE
     pwsh -NoProfile -File scripts/skalary/Test-ModelAllowlist.ps1
@@ -119,7 +120,7 @@ foreach ($hostKey in @('VSCode', 'Cli')) {
 $agentHosts = $allowlist.AgentHosts
 $deniedPatterns = @($allowlist.DeniedPatterns)
 
-# Manifest self-consistency: all six stable aliases have both host bindings and fallbacks
+# Manifest self-consistency: all six stable aliases have desired tiers, both host bindings and fallbacks
 # point to aliases rather than duplicating concrete provider names.
 $requiredAliases = @(
     'primary-model-low'
@@ -138,6 +139,10 @@ foreach ($alias in $requiredAliases) {
         if ([string]::IsNullOrWhiteSpace([string]$aliases[$alias][$hostKey])) {
             $violations.Add("allowlist: alias '$alias' has no $hostKey binding.")
         }
+    }
+    $expectedTier = if ($alias.EndsWith('-low', [StringComparison]::Ordinal)) { 'standard' } else { 'high' }
+    if ([string]$aliases[$alias]['DesiredFusionTier'] -cne $expectedTier) {
+        $violations.Add("allowlist: alias '$alias' must declare DesiredFusionTier '$expectedTier'; this is separate from its host binding and reasoning effort.")
     }
 }
 foreach ($alias in @($aliases.Keys)) {
