@@ -59,7 +59,7 @@
   operator reconfirmation.
 
   </details>
-- [ ] 1.3 Add a plan effort and complexity estimate where no plan-level estimate exists (REQ-3) `S`
+- [x] 1.3 Add a plan effort and complexity estimate where no plan-level estimate exists (REQ-3) `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** An operator sees a rough implementation effort and separate complexity rationale in

@@ -40,6 +40,26 @@ existing assets/capture path. Resolve the question in its owning planning conver
 details-only answer never becomes effective criteria or advances a checklist. A changed confirmed
 promise stops for scoped reconfirmation, not an edit justified by the capture.
 
+Before draft review, inventory plan-level estimates in the existing RFC (`assets/design.md`).
+Preserve each existing estimate; add only a missing rough implementation effort or missing complexity
+estimate. Effort is an implementation time range with assumptions and rationale; complexity is a
+separate 1-10 score with rationale for integration uncertainty, dependencies or unfamiliar behavior.
+Small implementation work can still have high complexity. Keep both as planning prose, not measured
+or observed duration, model settings, runtime budgets or admission gates. Existing step sizes and
+decision-option estimates retain their meanings; model reasoning effort remains separate.
+
+For example, a draft involving a small adapter and an uncertain external integration can say:
+
+```markdown
+## Planning estimates
+
+**Rough implementation effort:** 2-4 hours. Assumes the existing adapter and focused fixtures can be
+reused; the change is local and needs no migration. This is a planning estimate, not measured duration.
+
+**Complexity:** 7/10. The code is small, but the external service's retry semantics and failure mapping
+remain uncertain; integration investigation may change the effort estimate.
+```
+
 When unattended delivery is requested, include its finish (`local-work` or an explicitly admitted
 unmerged PR), delegated reversible choices and human-only boundaries in a protected `DEC-N` in
 `assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
