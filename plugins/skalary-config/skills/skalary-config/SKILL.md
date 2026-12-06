@@ -25,6 +25,25 @@ Available read-only actions are `show`, `validate`, `diff`, and `preview`. For r
 the closed command below with only `autopilot`, `local-review-standards`, or `models-reviews`. It accepts
 no arbitrary path and writes only after an in-memory preview digest is supplied to `apply`.
 
+For `show models-reviews` and `show autopilot`, `EffectiveValues` retains its existing shape but
+`EffectiveValuesScope` labels it as checkout canonical configuration, not effective runtime routing.
+`ModelSettings` separates desired checkout tasks/tiers/role effort and direct Waza bindings from
+explicit caller-supplied `-AdmittedSource` request evidence. Without admission or mode evidence,
+request values are unknown. Do not derive them from checkout policy or the native example.
+
+`-AdmittedSource` is an in-memory hashtable, not a new settings source. Supply `Source`, full
+`Revision`, and `Requests`; each request carries `Task`, `Runtime`, `Mode`, matching `SourceRevision`,
+and already-overridden `Model`, `FusionTier` (`standard`/`high` for Fusion), `ReasoningEffort`,
+`Context`, `FallbackModel` and `Qualification` (`request-evidenced`, `direct-retained`, `unqualified`
+or `unsupported`). Missing individual settings stay unknown; mismatched request revisions or
+missing modes make the request settings unknown. This reader neither authenticates admission nor
+recomputes launcher overrides. Live effective model/tier and provider fallback remain unknown.
+
+VS Code recommendations are separate from unknown UI selection and effective tier. An optional
+`UIObservation` in the same caller evidence can supply `Source`, `ObservedAt` and `Selection`
+(`standard`/`high`); it changes only the displayed UI observation, never the effective tier.
+Do not inspect installed caches, UI, credentials or runtime state to fill unknowns.
+
 ```powershell
 <config-root>/scripts/Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot . -AutopilotRoot <autopilot-root>
 <config-root>/scripts/Set-SkalaryConfig.ps1 -Action apply -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -ExpectedDigest '<preview-digest>' -ProposedAction edit -RepoRoot . -AutopilotRoot <autopilot-root>

@@ -38,6 +38,37 @@ without reading credential values. Design and architecture discovery reports tie
 the owner scaffold commands. Plugin distribution and repository/toolchain policy remain advanced,
 source-only status routes; manifests, eval specs/pins, and tool pins have no generic façade writer.
 
+### Source-qualified model reporting
+
+`show models-reviews` and `show autopilot` retain the legacy `EffectiveValues` shape and canonical
+digest. `EffectiveValuesScope` labels those values as checkout configuration, never live effective
+routing. `ModelSettings.DesiredCheckout` identifies the policy path, checkout HEAD and current policy
+byte digest; the latter distinguishes edited checkout bytes from the committed revision. Four task
+rows separate desired Fusion tier, role effort, caller-owned context, direct native/VS Code bindings
+and fallback aliases. Waza executor/judge remain explicitly direct.
+
+`-AdmittedSource` is optional caller-supplied in-memory evidence, not another authority or saved
+configuration. Its `Source`/full `Revision` accompany `Requests` with task, runtime, mode and matching
+`SourceRevision`. The caller supplies model/tier, effort/context and fallback model **after** launcher
+overrides; the reader does not duplicate launcher resolution or validate admission. Known settings
+are labeled as requests, with supplied qualification status, never as live routed-model observations.
+Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
+Absent individual fields remain unknown; invalid Fusion tiers and contradictory direct/tier pairs
+throw. Opaque `auto`, `hydrafusion`, `hydrafusion-max` and generic Auto tier IDs `efficiency`,
+`balance`, `intelligence` are rejected for both model and fallback model, not classified as concrete
+direct models. Equal bindings have no availability alternative. Actual provider fallback remains unknown.
+
+VS Code recommendations, UI selection and effective tier are separate. An optional caller
+`UIObservation` records source/date/Standard-or-High selection; it establishes no runtime tier or
+per-step effort. No installed-cache, UI or runtime discovery fills gaps. CLI request support, native
+task/App-created-worker direct retention and special high/default mode ownership are disclosed, not
+newly qualified. Installed consumers can display supplied request evidence without maintainer files;
+checkout desired values remain unknown when that source is absent.
+
+Evidence is show-only and excluded from the mutation-preview digest, preserving the existing writer
+and its category-bounded stale-input guard. Tests use an explicit old admitted Sol policy against a
+newer Fusion checkout and captured request fixtures, never paid/live model invocation.
+
 Apply is category-bounded: it rechecks the preview digest before writing, then runs the model binding
 synchronizer followed by its allowlist validator. A write, synchronization, or validation failure
 throws a non-success error that explicitly states no rollback was attempted, retains the Git diff, and

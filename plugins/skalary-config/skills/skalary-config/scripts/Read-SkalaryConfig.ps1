@@ -20,7 +20,8 @@ param(
 
     [string]$RepoRoot = (Get-Location).Path,
     [string]$AutopilotRoot,
-    [string]$ExpectedDigest
+    [string]$ExpectedDigest,
+    [hashtable]$AdmittedSource = @{}
 )
 
 Set-StrictMode -Version Latest
@@ -270,6 +271,180 @@ function Get-EvalState {
     }
 }
 
+function Get-AdmittedModelSettings {
+    $state = [ordered]@{
+        Source = 'unknown'
+        Revision = 'unknown'
+        Qualification = 'missing-admission'
+        Requests = @()
+        EffectiveModel = 'unknown'
+        EffectiveTier = 'unknown'
+        ProviderFallback = 'unknown'
+    }
+    if (-not $AdmittedSource['Source'] -or -not $AdmittedSource['Revision']) { return $state }
+    if ($AdmittedSource['Source'] -isnot [string] -or
+        $AdmittedSource['Revision'] -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+        throw 'AdmittedSource requires a source label and full revision.'
+    }
+    $state.Source = $AdmittedSource['Source']
+    $state.Revision = $AdmittedSource['Revision']
+    $state.Qualification = 'missing-request-evidence'
+    $requests = if ($AdmittedSource['Requests']) { @($AdmittedSource['Requests']) } else { @() }
+    foreach ($request in $requests) {
+        if ($request -isnot [System.Collections.IDictionary] -or
+            -not $request['Task'] -or -not $request['Runtime']) {
+            throw 'Each admitted request requires Task and Runtime.'
+        }
+        $row = [ordered]@{
+            Task = $request['Task']
+            Runtime = $request['Runtime']
+            Mode = if ($request['Mode']) { $request['Mode'] } else { 'unknown' }
+            SourceRevision = if ($request['SourceRevision']) { $request['SourceRevision'] } else { 'unknown' }
+            Qualification = 'missing-mode-evidence'
+            Selection = 'unknown'
+            Model = 'unknown'
+            FusionTier = 'unknown'
+            ReasoningEffort = 'unknown'
+            Context = 'unknown'
+            FallbackModel = 'unknown'
+            AvailabilityFallback = 'unknown'
+        }
+        if (-not $request['SourceRevision']) {
+            $row.Qualification = 'missing-request-revision'
+        }
+        elseif ($request['SourceRevision'] -cne $AdmittedSource['Revision']) {
+            $row.Qualification = 'source-revision-mismatch'
+        }
+        elseif ($request['Mode']) {
+            $row.Qualification = if ($request['Qualification']) { $request['Qualification'] } else { 'unqualified' }
+            if ($row.Qualification -cnotin @('request-evidenced', 'direct-retained', 'unqualified', 'unsupported')) {
+                throw 'Invalid admitted request Qualification.'
+            }
+            foreach ($field in @('Model', 'ReasoningEffort', 'Context', 'FallbackModel')) {
+                if ($request[$field]) { $row[$field] = $request[$field] }
+            }
+            if ($row.Model -cnotmatch '^(?:unknown|[a-z0-9][a-z0-9.-]*)$' -or
+                $row.FallbackModel -cnotmatch '^(?:unknown|none|[a-z0-9][a-z0-9.-]*)$' -or
+                $row.ReasoningEffort -cnotin @('unknown', 'low', 'medium', 'high', 'xhigh', 'max') -or
+                $row.Context -cnotin @('unknown', 'default', 'long_context')) {
+                throw 'Invalid admitted model, fallback, effort or context.'
+            }
+            if ($row.Model -cin @('none', 'auto', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence') -or
+                $row.FallbackModel -cin @('auto', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence')) {
+                throw 'Admitted requests require a concrete direct model or explicit Fusion selection; Auto tiers are not inferred.'
+            }
+            if ($row.Model -ceq 'fusion') {
+                if ($request['FusionTier'] -cnotin @('standard', 'high')) {
+                    throw 'An admitted Fusion request requires its explicit standard or high tier.'
+                }
+                $row.Selection = 'fusion'
+                $row.FusionTier = $request['FusionTier']
+            }
+            elseif ($row.Model -cne 'unknown') {
+                if ($request['FusionTier'] -and $request['FusionTier'] -cne 'none') {
+                    throw 'A direct model request cannot carry a Fusion tier.'
+                }
+                $row.Selection = 'direct'
+                $row.FusionTier = 'none'
+            }
+            if ($row.FallbackModel -ceq 'none') {
+                $row.AvailabilityFallback = $false
+            }
+            elseif ($row.Model -cnotin @('unknown', 'fusion') -and
+                $row.FallbackModel -cnotin @('unknown', 'fusion')) {
+                $row.AvailabilityFallback = $row.FallbackModel -cne 'none' -and
+                    $row.FallbackModel -cne $row.Model
+            }
+        }
+        $state.Qualification = 'caller-supplied; not live routing evidence'
+        $state.Requests += $row
+    }
+    return $state
+}
+
+if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
+    $desired = [ordered]@{
+        Source = 'unknown'
+        Revision = 'unknown'
+        SourceDigest = $digest
+        Tasks = @()
+        Waza = 'unknown'
+    }
+    $policyPath = Join-Path $root 'tools/model-allowlist.psd1'
+    if ($sourceLayout -and (Test-Path -LiteralPath $policyPath -PathType Leaf)) {
+        if ((Get-Item -LiteralPath $policyPath -Force).LinkType) {
+            throw 'Refusing linked configuration path: tools/model-allowlist.psd1'
+        }
+        try {
+            $policy = Import-PowerShellDataFile -LiteralPath $policyPath
+        }
+        catch {
+            throw "tools/model-allowlist.psd1 is malformed: $($_.Exception.Message)"
+        }
+        $revision = & git -C $root rev-parse --verify HEAD 2>$null
+        if ($LASTEXITCODE -ne 0) { $revision = 'unknown' }
+        $desired.Source = $policyPath
+        $desired.Revision = $revision
+        $desired.SourceDigest = (Get-FileHash -LiteralPath $policyPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        foreach ($task in @('Routine', 'Standard', 'Deep', 'Independent')) {
+            $role = $policy.Roles[$task]
+            $binding = $policy.Aliases[$role.Primary]
+            $fallback = $policy.Aliases[$role.Fallback]
+            $desired.Tasks += [ordered]@{
+                Task = $task
+                Alias = $role.Primary
+                RecommendedTier = if ($binding['DesiredFusionTier']) { $binding['DesiredFusionTier'] } else { 'unknown' }
+                ReasoningEffort = $role.ReasoningEffort
+                Context = 'caller-owned; not inferred from role'
+                NativeTaskModel = $binding.Cli
+                VSCodeModel = $binding.VSCode
+                FallbackAlias = $role.Fallback
+                FallbackModel = $fallback.Cli
+                AvailabilityFallback = $binding.Cli -cne $fallback.Cli
+            }
+        }
+        $desired.Waza = [ordered]@{
+            Selection = 'direct'
+            ExecutorModel = $policy.Aliases[$policy.Roles.WazaExecutor].Cli
+            JudgeModel = $policy.Aliases[$policy.Roles.WazaJudge].Cli
+        }
+    }
+    $vsCode = [ordered]@{
+        RecommendedTiers = @($desired.Tasks | ForEach-Object {
+            [ordered]@{ Task = $_.Task; Tier = $_.RecommendedTier }
+        })
+        UISelection = 'unknown'
+        UIObservationSource = 'unknown'
+        UIObservedAt = 'unknown'
+        EffectiveTier = 'unknown'
+    }
+    if ($AdmittedSource['UIObservation']) {
+        $observation = $AdmittedSource['UIObservation']
+        if ($observation -isnot [System.Collections.IDictionary] -or
+            -not $observation['Source'] -or -not $observation['ObservedAt'] -or
+            $observation['Selection'] -cnotin @('standard', 'high')) {
+            throw 'UIObservation requires Source, ObservedAt and an explicit standard or high Selection.'
+        }
+        $vsCode.UISelection = $observation.Selection
+        $vsCode.UIObservationSource = $observation.Source
+        $vsCode.UIObservedAt = $observation.ObservedAt
+    }
+    $result.EffectiveValuesScope = 'Checkout canonical configuration/policy only; not admitted requests or live effective routing.'
+    $result.ModelSettings = [ordered]@{
+        DesiredCheckout = $desired
+        AdmittedRequests = Get-AdmittedModelSettings
+        VSCode = $vsCode
+        Limitations = @(
+            'Caller-supplied requests must already include mode overrides; no admission, source or runtime discovery is performed.'
+            'CLI requests can select Fusion; ordinary launches own configured effort/context, ci-plan and retained CLI App modes own high/default.'
+            'Native tasks retain direct alias bindings; App-created workers retain their existing direct pins, not CLI Fusion selection.'
+            'VS Code recommendations and sourced UI observations do not establish agent routing, effective tier or per-step effort.'
+            'Waza stays direct. Equal aliases are not availability fallbacks; direct retention is not failure-time substitution.'
+            'Live effective model/tier, delegation and provider fallback remain unknown.'
+        )
+    }
+}
+
 if ($Action -eq 'show' -and $Category -eq 'autopilot' -and $inputs) {
     try {
         $config = [System.IO.File]::ReadAllText($inputs[0]) | ConvertFrom-Json -AsHashtable
@@ -287,12 +462,6 @@ if ($Action -eq 'show' -and $Category -eq 'autopilot' -and $inputs) {
     }
 }
 if ($Action -eq 'show' -and $Category -eq 'models-reviews' -and $sourceLayout -and $inputs) {
-    try {
-        $policy = Import-PowerShellDataFile -LiteralPath $inputs[0]
-    }
-    catch {
-        throw "tools/model-allowlist.psd1 is malformed: $($_.Exception.Message)"
-    }
     $result.EffectiveValues = [ordered]@{
         Aliases = $policy.Aliases
         Roles = $policy.Roles
@@ -357,4 +526,4 @@ if ($Action -eq 'validate') {
     }
 }
 
-$result | ConvertTo-Json -Depth 5
+$result | ConvertTo-Json -Depth 10
