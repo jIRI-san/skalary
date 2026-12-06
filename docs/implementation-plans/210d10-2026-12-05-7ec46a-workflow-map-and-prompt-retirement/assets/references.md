@@ -16,9 +16,10 @@
 |---|---|---:|
 | Targeted Pester | One Pester 5 invocation over `tests/skalary/{PromptShortcuts,ReviewConsumerInstall}.Tests.ps1` and `plugins/{architecture-notes,design-notes}/evals/*Tests.ps1`, selecting named REQ cases and directly retained contract/scaffold/dispatch cases. Baseline selection took 28 seconds with setup: eight passed and three obsolete design-notes prompt cases failed resolving the retired `.github/skills` mirror. Replace those cases rather than restoring the mirror. | ~1 min |
 | Publisher and docs | Run `.\scripts\skalary\Sync-PluginScripts.ps1 -WhatIf` and `.\scripts\skalary\Build-Marketplace.ps1 -WhatIf` (48 seconds combined at baseline). Check tracked paths, active references, manifest/catalog versions and the rendered map. | ~1 min |
-| Native invocation | Use ready disposable consumers/profiles with exact baseline and candidate packages and no `.github` skill/prompt mirror. Compare retained CR, DR and design-notes commands and absence of retired aliases on supported hosts. Include architecture-notes ordinary update, named finalized-plan harvest, and refusal for ambiguous or nonfinalized harvest requests. Record host/version, source, argument and observed flow; no publication, provider writes or mutation of shared install profiles. | ~3 min with hosts ready; routing/wait estimate, not measured |
+| Native entrypoint coverage | Included in the focused Pester selection: materialize candidate packages without `.github` mirrors; check source-identical retained CR/DR/design-notes skills, agents, defaults and dispatch instructions, plus architecture-note routing and packaged helper behavior. No live App/VS Code smoke or model invocation. Report routing parity as unverified, not passed. | Included above |
 
-Target ~5 minutes including command setup and waits. Record actual elapsed per check.
-If exact-source host setup or response pushes required smoke past ten minutes, record the step and
-why source/fixture checks cannot prove slash dispatch; surface any remaining gap. Do not substitute
-a broad suite, premium eval or a published package to obtain proof.
+Confirmed December 6 verification revision: target ~2 minutes for package
+and publisher checks, plus the existing map inspection. Record actual elapsed per check. Reuse
+the retained rendered-map evidence when its source/hash binding is unchanged. Fixture tests do not
+prove slash dispatch on live hosts. No broad suite, premium eval, new host setup, helper-permission
+retry or published package is needed to obtain proof.

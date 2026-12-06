@@ -11,9 +11,13 @@
   its existing harvest operation. Refuse before invoking the helper when the plan is missing,
   ambiguous or not finalized. Pass the chosen folder and consumer root to the bundled helper.
   Harvest discrete records only; no summary conversion, automatic CI integration or promotion.
-- **DEC-4 (confirmed December 5, 2026):** Validate the exact candidate without publishing or editing
-  user profiles. A fixture is package proof, not live host proof. Return an unqualified supported
-  route to the operator rather than narrowing support or adding a fallback. No execution mode,
+- **DEC-4 (verification revision confirmed December 6, 2026):** Validate the
+  candidate with focused existing package, manifest, native-entrypoint and publisher drift checks,
+  without publishing or editing user profiles. A fixture is package and instruction proof, not
+  live host proof; explicitly report App/VS Code routing parity as unverified. This supersedes the
+  December 5 requirement to block on missing exact-source host smoke. No further App/VS Code
+  exercises, model probes or helper-permission retries are required. Preserve supported workflows;
+  a demonstrated regression still stops acceptance. Do not add fallback aliases. No execution mode,
   or review layers were selected at the initial child confirmation; the later scoped unattended
   finish is recorded in DEC-5. Criteria confirmation itself grants no implementation, native-source
   approval, execution-mode selection, publication, push or merge authority.

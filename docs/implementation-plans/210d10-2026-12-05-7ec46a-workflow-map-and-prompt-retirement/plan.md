@@ -1,7 +1,7 @@
 # 7ec46a: Workflow map and prompt retirement
 <!-- plan-id: 7ec46a -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:1ed7dc11e1908c221199328491650e4e902fe6dcaf08842cc5a7dbcddaaa0664 -->
+<!-- planning-confirmed: sha256:d643f0b88a0b6e64746bb3c6a892ab2fcab5387e500a7adc9da434953dd91b3b -->
 <!-- epic: 210d10 -->
 <!-- scope: plan -->
 <!-- evidence: required -->
@@ -29,7 +29,7 @@
 
   **Constraints:** Reuse `Import-ArchAdr.ps1` with explicit `-PlanDir` and `-RepoRoot`; preserve quarantine and separate human promotion. Do not add a CI hook or choose a finalized plan without caller intent.
 
-  **Verify:** In a disposable consumer without `.github` mirrors, exercise the manifest-materialized helper with discrete decision records and with only a flat summary. Check for an unreviewed, proposed ADR in `.staging/adr` and `.staging/ADR-HARVEST.md` reporting one ADR for the first fixture and zero for the second. The active index stays unchanged; a repeated import leaves an existing ADR untouched. Include the exact-source native skill in the [host smoke](assets/references.md#focused-verification): normal update stays distinct, a named finalized plan routes to harvest with both arguments, and ambiguous or nonfinalized harvest requests are refused before helper invocation.
+  **Verify:** In a disposable consumer without `.github` mirrors, exercise the manifest-materialized helper with discrete decision records and with only a flat summary. Check for an unreviewed, proposed ADR in `.staging/adr` and `.staging/ADR-HARVEST.md` reporting one ADR for the first fixture and zero for the second. The active index stays unchanged; a repeated import leaves an existing ADR untouched. Use existing [focused structural checks](assets/references.md#focused-verification) for native routing instructions: normal update stays distinct, a named finalized plan routes to harvest with both arguments, and ambiguous or nonfinalized requests are refused before helper invocation. The confirmed verification revision requires no further live-host smoke and does not claim App/VS Code routing parity.
 
   **Stop/escalate when:** A finalization request cannot identify exactly one eligible plan, an installed helper is missing, or preservation appears to require changes to CI or automatic promotion. Report the affected behavior; do not change ownership.
 
@@ -44,9 +44,9 @@
 
   **Constraints:** Keep the CR/DR agents and runtime entry paths. Keep generic prompt support outside these shipped entry points. Change each affected package version once; regenerate the catalog, not a project mirror. Share publisher and test write paths serially with 1.1.
 
-  **Verify:** Run the [focused checks](assets/references.md#focused-verification). Compare retained invocations on supported hosts against the baseline using the exact candidate package in disposable profiles; record source origin and distinguish live routing from fixture proof.
+  **Verify:** Run the [focused existing checks](assets/references.md#focused-verification) over the candidate's manifests, materialized packages, retained native skills/agents and dispatch instructions. Report App/VS Code routing parity as unverified; the confirmed verification revision requires no further host exercises, model probes or helper-permission retries.
 
-  **Stop/escalate when:** A supported host cannot resolve a retained name/argument to the native workflow, or exact-source verification is unavailable. Do not claim host parity, publish to obtain proof, or restore wrappers as a fallback.
+  **Stop/escalate when:** Focused package/native-entrypoint checks fail, source-identical fixture proof is unavailable, or a routing regression is demonstrated. Missing live-host smoke alone is not a blocker under the confirmed verification revision. Do not claim host parity, publish to obtain proof, or restore wrappers as a fallback.
 
   </details>
 
