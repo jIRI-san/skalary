@@ -56,7 +56,13 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   **Constraints:** relevant compatibility, behavior, and boundary requirements.
 
-  **Verify:** the focused evidence that proves the outcome.
+  **Verify:** name the narrowest available check and exact selector for each acceptance criterion
+  (`test:`, `file:` or `review:`). Reuse one result only where it proves each criterion at compatible
+  current source and scope. Target five minutes total elapsed including setup and waits; handback
+  reports actual elapsed and limitations. Before exceeding ten elapsed minutes, name the criterion,
+  shorter alternatives and why none can obtain required proof, or report evidence incomplete.
+  This is authoring/reporting guidance, not timeout extensions or agent cancellation signals;
+  preserve deterministic command timeouts, current typed evidence, required review and human/publication gates.
 
   **Stop/escalate when:** concrete unresolved evidence or risk requiring a stronger model/operator; omit when none.
 

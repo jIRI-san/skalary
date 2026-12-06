@@ -44,6 +44,72 @@ Describe 'Planning and execution workflow' {
         }
     }
 
+    It 'test:PlanWorkflow.ValidationBudget ties narrow reusable proof to timed handback without extending supervision' {
+        foreach ($path in @(
+            'plugins\create-implementation-plan\skills\cip\SKILL.md'
+            'plugins\create-implementation-plan\skills\cip\assets\plan-template.md'
+            'plugins\continue-implementation\skills\ci\SKILL.md'
+            'docs\operator-guide\implementation.md'
+        )) {
+            $guidance = (Get-Content (Join-Path $repoRoot $path) -Raw) -replace '\s+', ' '
+            $guidance | Should -Match '(?s)narrowest available check.*?exact selector.*?acceptance criterion|acceptance criterion.*?narrowest available check.*?exact selector'
+            $guidance | Should -Match '(?s)Reuse one result.*?proves each.*?compatible\s+current source and scope'
+            $guidance | Should -Match 'five minutes total elapsed'
+            $guidance | Should -Match 'including setup and waits'
+            $guidance | Should -Match 'actual elapsed.*limitations'
+            $guidance | Should -Match '(?s)Before exceeding ten elapsed minutes.*?criterion.*?shorter alternatives.*?why none can.*?obtain required proof.*?report evidence incomplete'
+            $guidance | Should -Match '(?s)authoring/reporting guidance.*?not timeout extensions or agent\s+cancellation signals'
+            $guidance | Should -Match '(?s)preserve deterministic command timeouts,\s+current typed evidence, required\s+review and human/publication gates'
+        }
+
+        Import-Module (Join-Path $repoRoot 'scripts\skalary\DirectWorkflow.psm1') -DisableNameChecking
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $fixture = Join-Path $TestDrive 'acceptance.txt'
+        Set-Content $fixture 'Ready=true; Value=1'
+        $text = Get-Content $fixture -Raw
+        $passed = $text -match 'Ready=true' -and $text -match 'Value=1'
+        $results = @(Invoke-DirectEvidence -RepoRoot $repoRoot -Marker 'test:Fixture.ReadyValue' `
+            -TestResult @{ 'Fixture.ReadyValue' = $passed })
+        $clock.Stop()
+        $results.Count | Should -Be 1
+        $results[0].Success | Should -BeTrue
+        $criteria = @(
+            @{ Id = 'REQ-A'; Selector = 'test:Fixture.ReadyValue'; Result = $results[0] }
+            @{ Id = 'REQ-B'; Selector = 'test:Fixture.ReadyValue'; Result = $results[0] }
+        )
+        [object]::ReferenceEquals($criteria[0].Result, $criteria[1].Result) | Should -BeTrue
+        @($criteria.Selector | Select-Object -Unique).Count | Should -Be 1
+        Write-Host ("Real narrow proof including fixture setup: {0:F3}s; one result proves readiness and value." -f $clock.Elapsed.TotalSeconds)
+
+        $guide = Get-Content (Join-Path $repoRoot 'docs\operator-guide\implementation.md') -Raw
+        $guide | Should -Match 'supplied elapsed values, not observed long-run evidence'
+        $guide | Should -Match 'source/scope drift.*\r?\nrequires affected proof again'
+        $guide | Should -Match 'never raise a deadline'
+        $rows = @([regex]::Matches($guide, '(?m)^\| (?<elapsed>\d+) \| (?<criterion>[^|]+) \| (?<alternatives>[^|]+) \| (?<reason>[^|]+) \| (?<disposition>[^|]+) \|'))
+        $rows.Count | Should -Be 6
+        $expected = @('within-budget', 'within-budget', 'within-budget', 'incomplete', 'justified-long-proof', 'incomplete')
+        for ($index = 0; $index -lt $rows.Count; $index++) {
+            $row = $rows[$index]
+            $row.Groups['disposition'].Value.Trim() | Should -BeExactly $expected[$index]
+            $elapsed = [int]$row.Groups['elapsed'].Value
+            if ($expected[$index] -eq 'within-budget') {
+                $elapsed | Should -BeLessOrEqual 600
+            }
+            else {
+                $elapsed | Should -BeGreaterThan 600
+                if ($expected[$index] -eq 'justified-long-proof') {
+                    $row.Groups['criterion'].Value.Trim() | Should -BeExactly 'REQ-B'
+                    $row.Groups['alternatives'].Value | Should -Match 'Mock.*file assertion'
+                    $row.Groups['reason'].Value | Should -Match 'Neither proves required cross-process failure'
+                }
+                else {
+                    $row.Groups['reason'].Value.Trim() | Should -BeExactly '-'
+                }
+            }
+        }
+        Write-Host 'Scripted 299/300/600/601-second decisions only; no real long proof or timeout extension.'
+    }
+
     It 'test:PlanWorkflow.ProgressUpdates coalesces observable changes without inventing opaque progress' {
         foreach ($path in @(
             'plugins\create-implementation-plan\skills\cip\SKILL.md'

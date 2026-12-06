@@ -114,7 +114,7 @@
   Target 30 seconds. This is not live native kickoff qualification.
 
   </details>
-- [ ] 2.3 Budget focused acceptance proof and report actual elapsed time (REQ-7, RISK-5) `S`
+- [x] 2.3 Budget focused acceptance proof and report actual elapsed time (REQ-7, RISK-5) `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Each criterion has the narrowest available proof selector and the handback reports

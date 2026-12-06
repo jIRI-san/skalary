@@ -421,6 +421,34 @@ to broad or premium routes automatically. Direct evidence accepts only:
 | `file:` | Current confined file assertion |
 | `review:` | Active, complete, clean in-memory review for the exact current source and scope |
 
+For each acceptance criterion, name the narrowest available check and its exact selector. Reuse one
+result only where it proves each criterion at compatible current source and scope; source/scope drift
+requires affected proof again, not an unchanged full rerun. Measure selected validation from before
+setup through completion, including setup and waits. Target five minutes total elapsed and report
+actual elapsed, selectors, evidence reuse and limitations in the existing handback.
+
+Before exceeding ten elapsed minutes, name the criterion, shorter alternatives and why none can
+obtain required proof; otherwise report evidence incomplete and leave the affected step open.
+Budget is authoring/reporting guidance, not timeout extensions or agent cancellation signals.
+Preserve deterministic command timeouts, current typed evidence, required review and human/publication
+gates. A necessary longer proof must use permitted supervised selections, never raise a deadline.
+
+This scripted decision example uses supplied elapsed values, not observed long-run evidence.
+`REQ-A` and `REQ-B` can share one current narrow selector if it proves both; that is one result,
+not two runs. At the five-minute target or ten-minute boundary no extension is implied.
+
+| Elapsed seconds | Criterion | Shorter alternatives | Reason none suffices | Disposition |
+|---|---|---|---|---|
+| 299 | REQ-A | - | - | within-budget |
+| 300 | REQ-A | - | - | within-budget |
+| 600 | REQ-A | - | - | within-budget |
+| 601 | REQ-B | A smaller selector proves it | - | incomplete |
+| 601 | REQ-B | Mock skips required failure; file assertion skips behavior | Neither proves required cross-process failure | justified-long-proof |
+| 601 | REQ-B | Mock and file assertion considered | - | incomplete |
+
+The justified row is a rationale recorded before continuing, not permission to extend a command's
+timeout or a claim that the proof ran. An interrupted, failed or missing result remains incomplete.
+
 Persisted review Markdown is advisory. A phase closes only when its work, focused validation, and
 typed current evidence pass. Commit the completed step atomically with its checklist mark so
 interrupted work has readable Git/Markdown progress.
