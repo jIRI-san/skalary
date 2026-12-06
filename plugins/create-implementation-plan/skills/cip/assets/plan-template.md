@@ -19,6 +19,11 @@
 - Approved design — [assets/design.md](assets/design.md)
   Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
   internal-only work states "No caller-visible boundary change". The normal final confirmation approves them.
+  Inventory existing plan-level estimates in this RFC; preserve them and add only missing estimates:
+  rough implementation effort (time range, assumptions and rationale) and separate complexity
+  (1-10 score and integration/uncertainty rationale). See the CIP planning estimates example.
+  These are planning prose, not measured duration, model settings, runtime budgets or admission gates;
+  existing step sizes and decision-option estimates retain their meanings.
 - Requirements — [assets/requirements.md](assets/requirements.md)
 - Risks — [assets/risks.md](assets/risks.md)
 - Decisions — [assets/decisions.md](assets/decisions.md) (extended rationale in `assets/decisions/<topic>.md`)

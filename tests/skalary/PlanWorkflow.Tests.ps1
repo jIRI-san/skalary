@@ -21,6 +21,33 @@ Describe 'Planning and execution workflow' {
         }
     }
 
+    It 'test:PlanWorkflow.Estimates gives a small uncertain integration distinct planning estimates' {
+        $skill = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\SKILL.md') -Raw
+        $template = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\assets\plan-template.md') -Raw
+        $skill | Should -Match '(?s)inventory plan-level estimates.*?Preserve each existing estimate; add only a missing'
+        $template | Should -Match '(?s)existing plan-level estimates in this RFC; preserve them and add only missing'
+        $skill | Should -Match 'Existing step sizes and\s+decision-option estimates retain their meanings; model reasoning effort remains separate'
+        $template | Should -Match 'existing step sizes and decision-option estimates retain their meanings'
+
+        $draft = [regex]::Match($skill, '(?s)```markdown\r?\n(?<draft>## Planning estimates.*?)```').Groups['draft'].Value
+        $draft | Should -Not -BeNullOrEmpty
+        $effort = [regex]::Match($draft, '(?s)\*\*Rough implementation effort:\*\*\s*(?<low>\d+)-(?<high>\d+) hours\.(?<rationale>.*?)\*\*Complexity:')
+        $effort.Success | Should -BeTrue
+        [int]$effort.Groups['low'].Value | Should -BeLessThan ([int]$effort.Groups['high'].Value)
+        $effort.Groups['rationale'].Value | Should -Match '(?s)Assumes.*?adapter and focused fixtures.*?local.*?no migration'
+        $effort.Groups['rationale'].Value | Should -Match 'planning estimate, not measured duration'
+        $complexity = [regex]::Match($draft, '(?s)\*\*Complexity:\*\*\s*(?<score>\d+)/10\.(?<rationale>.*)')
+        $complexity.Success | Should -BeTrue
+        [int]$complexity.Groups['score'].Value | Should -BeGreaterThan 5
+        [int]$complexity.Groups['score'].Value | Should -BeLessOrEqual 10
+        $complexity.Groups['rationale'].Value | Should -Match '(?s)code is small.*?retry semantics and failure mapping.*?uncertain'
+        $draft | Should -Not -Match '<!--|execution-mode:|phase-budget-points:|reasoning_effort|timeout'
+        foreach ($guidance in $skill, $template) {
+            $guidance | Should -Match 'planning prose, not measured\s+(or observed duration, )?'
+            $guidance | Should -Match 'model settings, runtime budgets or admission gates'
+        }
+    }
+
     It 'test:PlanWorkflow.PlanningFollowUp reopens bounded capture without granting criteria authority' {
         $protocol = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\assets\decision-protocol.md') -Raw
         $skill = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\SKILL.md') -Raw
