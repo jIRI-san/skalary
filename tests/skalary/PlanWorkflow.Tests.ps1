@@ -44,6 +44,77 @@ Describe 'Planning and execution workflow' {
         }
     }
 
+    It 'test:PlanWorkflow.ProgressUpdates coalesces observable changes without inventing opaque progress' {
+        foreach ($path in @(
+            'plugins\create-implementation-plan\skills\cip\SKILL.md'
+            'plugins\continue-implementation\skills\ci\SKILL.md'
+        )) {
+            $skill = Get-Content (Join-Path $repoRoot $path) -Raw
+            $skill | Should -Match '(?s)coordinating or observing child sessions or subagents.*?next permitted coordination response point'
+            $skill | Should -Match '(?s)actual start, substantive progress,.*?blocker/changed next action.*?owner-accepted completion'
+            $skill | Should -Match '(?s)step/role, observed\s+fact and next action or actor.*?coalesce related changes and suppress duplicates'
+            $skill | Should -Match '(?s)Unchanged observations, elapsed time and source churn alone trigger no update and prove no\s+completion'
+            $skill | Should -Match 'Distinguish source activity from proof, and proof or a worker return from owner acceptance'
+            $skill | Should -Match '(?s)opaque synchronous blocking call, report only actual dispatch/return.*?interval is unavailable'
+            $skill | Should -Match '(?s)Add no timer, polling, cancellation, extra delegate.*?opaque internals'
+            $skill | Should -Match '(?s)Preserve existing role budgets, wait/redirect behavior, deterministic command\s+deadlines, worker authority and human gates'
+        }
+
+        $app = Get-Content (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
+        $section = ($app -split '### Brief progress updates', 2)[1]
+        $section = ($section -split '### Opt-in controlled local batches', 2)[0]
+        $section | Should -Match 'not a new status loop or journal event'
+        $section | Should -Match 'Report unavailable state as unavailable'
+        $section | Should -Match 'not live native kickoff qualification or accepted plan progress'
+        $rows = @([regex]::Matches($section, '(?m)^\| (?<event>[a-z-]+) \| (?<fact>[^|]+) \| (?<point>yes|no) \| (?<update>[^|]+) \|') |
+            ForEach-Object {
+                [pscustomobject]@{
+                    Event = $_.Groups['event'].Value
+                    Fact = $_.Groups['fact'].Value.Trim()
+                    ResponsePoint = $_.Groups['point'].Value -ceq 'yes'
+                    Update = $_.Groups['update'].Value.Trim()
+                }
+            })
+
+        # Independent observation trace: proof waits for a response point; activity never earns acceptance.
+        $observations = @(
+            @{ Event = 'start'; Point = $true; Update = $true }
+            @{ Event = 'unchanged'; Point = $true; Update = $false }
+            @{ Event = 'churn'; Point = $true; Update = $false }
+            @{ Event = 'proof'; Point = $false; Update = $false }
+            @{ Event = 'blocker'; Point = $true; Update = $true }
+            @{ Event = 'accepted'; Point = $true; Update = $true }
+            @{ Event = 'repeated'; Point = $true; Update = $false }
+            @{ Event = 'opaque-dispatch'; Point = $true; Update = $true }
+            @{ Event = 'opaque-interval'; Point = $false; Update = $false }
+            @{ Event = 'opaque-return'; Point = $true; Update = $true }
+        )
+        $rows.Count | Should -Be $observations.Count
+        $updates = @{}
+        for ($index = 0; $index -lt $observations.Count; $index++) {
+            $observed = $observations[$index]
+            $row = $rows[$index]
+            $row.Event | Should -BeExactly $observed.Event
+            $row.ResponsePoint | Should -Be $observed.Point
+            ($row.Update -cne '-') | Should -Be $observed.Update
+            if ($observed.Update) {
+                $row.Update | Should -Match 'Step 1\.[123] / (Implementer|Validator)'
+                $updates[$row.Event] = $row.Update
+            }
+        }
+        $updates.Count | Should -Be 5
+        @($updates.Values | Sort-Object -Unique).Count | Should -Be 5
+        $updates['start'] | Should -Match 'started; coordinator awaits'
+        $updates['blocker'] | Should -Match '(?s)proof passed; owner acceptance pending.*?Validator blocked; operator answers.*?coordinator checks 1.1'
+        $updates['blocker'] | Should -Not -Match 'completed|result accepted'
+        $updates['accepted'] | Should -Match 'result accepted by owner.*?not the Step 1.2 human gate'
+        ($rows | Where-Object Event -EQ accepted).Fact | Should -Match 'Owner checked and accepted.*exact result'
+        $updates['opaque-dispatch'] | Should -Match 'dispatched; internal state unavailable until return'
+        ($rows | Where-Object Event -EQ opaque-interval).Fact | Should -BeExactly 'No observation inside the blocking call'
+        $updates['opaque-return'] | Should -Match 'returned a failed check.*?examines the failure, no completion accepted'
+        Write-Host 'Local guidance replay: ten observations, five coalesced briefs; opaque interval unobserved. No live native qualification.'
+    }
+
     Context 'Consequential execution handoff' {
         BeforeAll {
             $moduleRoot = Join-Path $repoRoot 'scripts\skalary'
