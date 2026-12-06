@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.204"
+      "version": "1.0.205"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -111,7 +111,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.49"
+      "version": "0.1.50"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
@@ -152,6 +152,19 @@
         "skill"
       ],
       "version": "1.0.9"
+    },
+    {
+      "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",
+      "license": "MIT",
+      "name": "unatended",
+      "source": "plugins/unatended",
+      "strict": false,
+      "tags": [
+        "coordination",
+        "implementation",
+        "skill"
+      ],
+      "version": "0.1.4"
     },
     {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",

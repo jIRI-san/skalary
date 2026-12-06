@@ -1,7 +1,13 @@
 # Risks
 
-<!-- For uncertain or high-impact work, the mitigation names the concrete stop/escalation condition. -->
-
 | ID | Risk | Likelihood | Impact | Mitigation | Steps |
 |----|------|------------|--------|------------|-------|
-| RISK-1 | | Low/Medium/High | Low/Medium/High | | 1.2 |
+| RISK-1 | Native hierarchy/ownership or scheduled re-entry differs across hosts. | Medium | High | App-first capability checks and separately admitted local demonstration. Missing exact creation/inspection/reporting/scheduling stops that route, not a substitute worker. | 1.1, 4.1 |
+| RISK-2 | Two-plan intent becomes duplicates, competing writers or endless monitoring. | Medium | High | Count executing eligible plans, retain blocked identities, reconcile unknown activity/schedules, serialize integration. Stop schedule when all remaining work needs the operator and nothing runs. | 1.2 |
+| RISK-3 | Idle/historical dispatch is mistaken for completion; criteria edits invalidate identity. | High | High | Supported exact-source acceptance, owner-confirmed finalization and original identity checks. Unresolved dispatch stays active; missing/disputed acceptance stays visible. Stop affected work, using owner recovery rather than invented events/reset. | 1.2, 2.1 |
+| RISK-4 | Merge authority is inferred from planning or overrides a human boundary. | Medium | High | Explicit run-scoped permissions and stronger-boundary check before each effect. Withheld merge permits unrelated admitted work; dependency requiring integration stays blocked. | 2.1 |
+| RISK-5 | Refresh/integration discards work or invalidates evidence/successors. | Medium | High | Idle/clean owner-approved checkpoint, exact current heads and fresh combined acceptance; refuse conflicts, busy worktrees and dirty state while retaining results. | 2.1 |
+| RISK-6 | Session setup implicitly creates a factory, duplicate chains or provider/deploy effects. | Medium | High | Separate setup/handoff; preserve one-chain/project and project-owned provider identity. Unsupported setup/provider behavior and uncertain effects stop with existing owner. | 3.1 |
+| RISK-7 | Text/static fixtures are reported as real App or provider qualification. | High | Medium | Distinguish structural/local-Git tests from observed App evidence. Missing 4.1 proof leaves the human step/plan incomplete. No live model qualification or provider trial. | 3.1, 4.1 |
+| RISK-8 | Local epic inventory omits sibling work in other worktrees. | High | Medium | Preserve the eight-child cut and explicit provenance; two local rows are not a full inventory. Use bounded supplied interfaces, not completion assumptions; unresolved ownership conflict stops the affected edit. | 1.1, 3.1 |
+| RISK-9 | Reducing approvals becomes a promise to bypass real human/host gates, or leaves routine friction unchanged. | Medium | High | Demonstrate a delegated question handled without operator input and a genuine gate left pending for both target routes. Reuse current CI/autopilot owners; do not change permission settings or human checklist authority. | 1.1, 1.2, 4.1 |

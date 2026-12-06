@@ -2,7 +2,7 @@
 description: Architecture contract for direct review, evidence, criteria protection, and native orchestration.
 globs:
   - "scripts/skalary/{DirectWorkflow,Get-DirectPlanArtifactConsumerContext,Get-DesignNoteCompactionContext,CiContainer,CiCoordination,CiIssue,CoordinationJournal}.ps*1"
-  - "plugins/{code-review,design-review,create-implementation-plan,continue-implementation,autopilot}/**"
+  - "plugins/{code-review,design-review,create-implementation-plan,continue-implementation,autopilot,unatended}/**"
 ---
 
 # Direct workflow
@@ -126,6 +126,21 @@ globs:
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
   or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
+- `/unatended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
+  capacity defaults to two eligible executing plan CI owners; known non-running blocked plans yield
+  slots without losing identity, while unknown-active work reserves capacity. Single-plan runs stay
+  within the selected plan and CI owns slice concurrency, journals, evidence and finalization.
+  Native same-session notifications/scheduled visits are finite, reuse the owned schedule and stop
+  at the admitted end, verified finish or all-operator-blocked with no running/unknown work.
+  Consequential decisions use existing plan owners or the epic conversation, never a second store.
+  Neither outer delegation nor a yielded slot replaces criteria, prerequisite acceptance/integration,
+  single-writer ownership or human/host authority. Local fixtures do not qualify live App behavior.
+  Explicit factory handback binds consumer, protected criteria, accepted reviewed source and original
+  chain/operation refs to the existing native factory owner. Session setup never scaffolds a factory;
+  absent setup needs its preview and separately approved apply. One active chain/project serializes
+  delivery, not implementation capacity. Only the factory owner runs finite deterministic zero-AI
+  ticks through project-owned providers; live ready-for-human-merge and artifact-specific production
+  human gates remain stronger than run-level grants. No adapter, deployment or repair capability is added.
 - Opted-in local runner batches may use the existing coordination module's intent gate. Bind original
   criteria, assignment, next proof and exact assigned/accepted source before dispatch or worker action.
   A conflicting direction/scope or two unchanged observations withholds the actual next callback;
