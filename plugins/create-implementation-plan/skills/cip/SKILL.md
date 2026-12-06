@@ -33,6 +33,13 @@ selected operator wording separately from confirmed interpretation in the existi
 relevant historical intent without giving it veto power. Reuse `assets/design.md` as the operator-readable
 lightweight RFC; do not add a parallel authority.
 
+On an existing-plan visit, read material follow-ups using the protocol's
+[planning follow-ups](./assets/decision-protocol.md#planning-follow-ups-across-visits) guidance.
+Keep source wording, interpretation, pending question and later disposition distinguishable in the
+existing assets/capture path. Resolve the question in its owning planning conversation; a recap or
+details-only answer never becomes effective criteria or advances a checklist. A changed confirmed
+promise stops for scoped reconfirmation, not an edit justified by the capture.
+
 When unattended delivery is requested, include its finish (`local-work` or an explicitly admitted
 unmerged PR), delegated reversible choices and human-only boundaries in a protected `DEC-N` in
 `assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
