@@ -1,7 +1,7 @@
 # aa68a3: Review workflows
 <!-- plan-id: aa68a3 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:a4e6860ed061f770973a2d55831ef9cbd602e5840dc9da97072f1ebae7167383 -->
+<!-- planning-confirmed: sha256:e2a5e00716562aa014dbe8cdd31a61a6b266a1413c6d79f21d9475d6fb71f151 -->
 <!-- epic: 210d10 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -62,33 +62,33 @@
 
   </details>
 
-## Phase 2: Qualify the built-in security specialist for `/cr`
+## Phase 2: Demonstrate one built-in security specialist invocation
 
-- [ ] 2.1 Qualify the specialist with an inert scope fixture (REQ-4, RISK-4) `M`
+- [ ] 2.1 Observe one specialist invocation on an inert fixture (REQ-4, REQ-5, RISK-4) `S`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** On each claimed App/CLI host, determine whether installed `/cr` can invoke the native task, constrain actual scope, and inspect live completion and findings. Record version, admitted scope variants, role/accounting evidence and exclusions.
+  **Outcome:** On one selected current host, observe that the existing native specialist is called with a bounded inert-fixture request and returns a response. Record the actual invocation, host, completion outcome and response; do not claim exact scope, security coverage or `/cr` integration.
 
-  **Likely touchpoints:** review-reporting design note, focused compatibility fixture and native host introspection.
+  **Likely touchpoints:** one disposable inert fixture, the existing native task tool and the review-reporting design note.
 
-  **Constraints:** Use an admitted disposable repository with inert text markers, no real code review, secrets or exploit samples. No slash chaining, secondary CLI session, automatic fallback or SDK dependency. Check only the proposed matching slot per host; don't infer VS Code, cloud or container support. Criteria confirmation alone does not authorize live qualification.
+  **Constraints:** Separate admission names the fixture, current host, read-only task and existing budget/role allowance before the call. Use inert text only, not this repository's code, secrets or exploit samples. Make one call, no automatic retry, host/scope matrix, slash chaining, secondary CLI, fallback or SDK dependency. Criteria confirmation alone does not authorize it or replace the pinned execution identity.
 
-  **Verify:** `ReviewSecurity.ExactHostContract`: use selected and excluded paths or revisions and a worktree-only delta. Require observable actual scope and live terminal status, not only a free-text verdict. Target 5 minutes per host including setup and one bounded observation; use deterministic fixtures for error cases, not extra live calls.
+  **Verify:** `test:ReviewSecurity.InvocationResponse` observes actual tool dispatch and a completed live response, not a mock. Report the fixture and requested read-only boundary as requested, not proven scope. A returned response is an invocation demonstration, never a clean security review. Target 5 minutes including setup and observation; no extra call for error cases.
 
-  **Stop/escalate when:** Installed `/cr` access, exact actual source/scope, read-only behavior, accepted model/role accounting or reliable completion cannot be shown. Record the limit and do not enable that route.
+  **Stop/escalate when:** No admitted read-only invocation is available within existing role/budget policy, identity differs, or the task fails, is interrupted or remains incomplete. Record the actual outcome, leave the step unchecked and preserve `/cr` runtime. Elapsed time alone neither cancels a task nor proves completion.
 
   </details>
-- [ ] 2.2 Apply the confirmed routing choice to `/cr` (REQ-4, REQ-5, RISK-4, RISK-5) [after: 2.1] `M`
+- [ ] 2.2 Document the invocation result without changing `/cr` routing (REQ-4, REQ-5, RISK-4, RISK-5) [after: 2.1] `S`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** Preserve direct review on unqualified routes. Under selected `DEC-1`, use one bounded advisory task for a named security concern only after exact scope, completion and current role/budget compatibility are qualified; otherwise record host limits and leave runtime routing unchanged.
+  **Outcome:** Document the actual 2.1 result and its narrow meaning. Preserve direct `/cr` review; a returned response does not enable a specialist route.
 
-  **Likely touchpoints:** `plugins/code-review/skills/cr/SKILL.md`, review-reporting design note, focused review policy/current evidence tests, native package metadata. Touch scope/report helpers only for a demonstrated gap. Serialize edits if both phases need shared package files.
+  **Likely touchpoints:** `docs/design-notes/architecture/review-reporting.design.md`. No runtime/helper or package changes are needed for this documentation outcome.
 
-  **Constraints:** Direct first, one-for-one existing call slot, every attempt counts. No alias/effort or independence bypass, implicit retries or rescans. Preserve the four-link findings rubric. Failed, interrupted, malformed or wrong-scope selected tasks leave `incomplete`. No automatic `/review-pr` handoff.
+  **Constraints:** Preserve direct-first behavior, call ceiling, alias/effort and independence rules, four-link findings rubric and current evidence/report semantics. Failed, interrupted, malformed, wrong-scope or incomplete selected work cannot be clean. No automatic `/review-pr` handoff or additional invocation.
 
-  **Verify:** `ReviewSecurity.BoundedAdvisoryResult`: tight routing and verdict fixtures for zero routine delegates, one qualified in-budget call if admitted, unsupported/over-budget routes and non-clean failed/incomplete/wrong-scope tasks. Include filtering of unsubstantiated findings and native catalog drift checks. Target 4-5 minutes including setup and waits.
+  **Verify:** `file:docs/design-notes/architecture/review-reporting.design.md#exists` locates the note; inspect its contents for an accurate distinction between observed dispatch/response and unproven scope/coverage. Compare the source diff: `/cr` dispatch/report logic and shared model policy remain unchanged. File existence alone is insufficient. Target 2 minutes; reuse the live result, not another call or an invented test matrix.
 
-  **Stop/escalate when:** A route needs an unapproved role/model exception, unsupported API or extra delegate. Keep independent `/review-pr` work usable.
+  **Stop/escalate when:** The claimed result lacks actual completion evidence or the proposed text implies coverage, scope qualification or routing approval. A routing change requires a separate future scope decision.
 
   </details>

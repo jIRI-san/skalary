@@ -16,7 +16,7 @@
 
 - Provider lookup: selected PR identity -> verified source repository/ref/head and target repository/ref/tip, plus canonical review link; otherwise a blocker.
 - Local checkout/launch: verified endpoints -> fresh worktree, exact comparison and editor handoff, or an actionable limited outcome.
-- Proposed specialist boundary: exact admitted scope -> scoped, read-only terminal result, or no admission/incomplete. No new evidence store.
+- Proposed specialist demonstration: one separately admitted inert fixture and bounded read-only request -> observed invocation outcome and response, or refusal/failure/incomplete. Requested scope is not proven scope; no routing integration or new evidence store.
 
 ## Invariants
 
