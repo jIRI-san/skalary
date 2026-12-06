@@ -52,6 +52,19 @@ never retarget, move commits or repair history automatically. Recheck actual ref
 separately authorized publisher action. No provider behavior, publication grant, remote review/merge
 prerequisite or implementation review layer is added; workers still never publish.
 
+## Observable progress updates
+
+When coordinating or observing child sessions or subagents, report a consequential observed
+transition at the next permitted coordination response point: actual start, substantive progress,
+actionable blocker/changed next action, or owner-accepted completion. Name the step/role, observed
+fact and next action or actor briefly; coalesce related changes and suppress duplicates.
+Unchanged observations, elapsed time and source churn alone trigger no update and prove no
+completion. Distinguish source activity from proof, and proof or a worker return from owner acceptance.
+For an opaque synchronous blocking call, report only actual dispatch/return; internal state during
+the interval is unavailable. Add no timer, polling, cancellation, extra delegate or claim about
+opaque internals. Preserve existing role budgets, wait/redirect behavior, deterministic command
+deadlines, worker authority and human gates.
+
 ## Client and worker routing
 
 ### Consequential follow-ups and infeasible approaches

@@ -192,6 +192,34 @@ sidecars until local acceptance. Do not delete a work-bearing native session or 
 
 ## Observation, local acceptance and resume
 
+### Brief progress updates
+
+Apply the root skill's observable-progress guidance to already-owned session/runtime observations,
+not a new status loop or journal event. At the next permitted coordination response point, coalesce
+related facts since the last update and name the step/role, observed change and next action/actor.
+Report unavailable state as unavailable. Source activity is not proof; a passing proof or worker
+return is not owner acceptance. Existing role, worker and human gates remain unchanged.
+
+This local replay distinguishes observations from outward updates; `-` means no update. The proof
+and blocker arrive before the same response point, so one brief carries both. The opaque interval is
+not inspected: it represents unavailable state between an actual synchronous dispatch and return,
+not a timer, poll, cancellation or an extra delegate.
+
+| Event | Observed fact | Permitted response point | Brief update |
+|---|---|---|---|
+| start | Step 1.1 Implementer dispatch confirmed | yes | Step 1.1 / Implementer started; coordinator awaits its result. |
+| unchanged | Same assignment and pending result | yes | - |
+| churn | Source changed; no new proof or next action | yes | - |
+| proof | Step 1.1 current scoped proof passed; acceptance pending | no | - |
+| blocker | Step 1.2 needs an operator answer; independent 1.1 remains eligible | yes | Step 1.1 / Implementer proof passed; owner acceptance pending. Step 1.2 / Validator blocked; operator answers its question while coordinator checks 1.1. |
+| accepted | Owner checked and accepted Step 1.1 exact result | yes | Step 1.1 / Implementer result accepted by owner; coordinator advances eligible work, not the Step 1.2 human gate. |
+| repeated | Same accepted result, no new action | yes | - |
+| opaque-dispatch | Step 1.3 Validator synchronous call dispatched | yes | Step 1.3 / Validator dispatched; internal state unavailable until return. |
+| opaque-interval | No observation inside the blocking call | no | - |
+| opaque-return | Step 1.3 Validator returned a failed check | yes | Step 1.3 / Validator returned a failed check; coordinator examines the failure, no completion accepted. |
+
+This is a worked guidance example, not live native kickoff qualification or accepted plan progress.
+
 ### Opt-in controlled local batches
 
 `CiCoordination.psm1` provides `New-CiIntentGate -RevisionSet <set> -SliceId <id>

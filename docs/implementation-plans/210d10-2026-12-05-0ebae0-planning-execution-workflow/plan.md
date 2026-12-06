@@ -97,7 +97,7 @@
   `/cip`; resume only on the existing verified Git baseline.
 
   </details>
-- [ ] 2.2 Make progress updates reflect observed coordination changes (REQ-6, RISK-4) `M`
+- [x] 2.2 Make progress updates reflect observed coordination changes (REQ-6, RISK-4) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The operator can tell what started, what changed and what needs attention without
