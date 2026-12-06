@@ -93,6 +93,13 @@ Describe 'isolated direct-workflow consumer installs' {
         }
         Join-Path $script:fixtureRoot 'code-review\skills\review-pr\SKILL.md' | Should -Exist
         Join-Path $script:fixtureRoot '.github\skills' | Should -Not -Exist
+        Import-Module (Join-Path $scripts 'ReviewPr.psm1') -Force
+        try {
+            foreach ($name in @('Get-ReviewPrMetadata', 'Get-ReviewPrAzureMetadata')) {
+                (Get-Command $name -ErrorAction Stop).Module.Path |
+                    Should -BeExactly (Join-Path $scripts 'ReviewPr.psm1')
+            }
+        } finally { Remove-Module ReviewPr -Force }
     }
 
     It 'loads installed direct modules without source-tree fallback' {

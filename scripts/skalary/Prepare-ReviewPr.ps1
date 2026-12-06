@@ -9,6 +9,6 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'ReviewPr.psm1')
-$metadata = Get-ReviewPrGitHubMetadata -PullRequest $PullRequest
+$metadata = Get-ReviewPrMetadata -PullRequest $PullRequest -RepoRoot $RepoRoot
 $review = Initialize-ReviewPrWorktree -RepoRoot $RepoRoot -Metadata $metadata -WorktreePath $WorktreePath
 Open-ReviewPrWindow -Review $review -NoEditor:$NoEditor

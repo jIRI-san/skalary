@@ -54,6 +54,7 @@ function Get-ReviewPrGitHubMetadata {
         throw 'Review PR source repository and fork metadata disagree.'
     }
     [pscustomobject]@{
+        Provider = 'github'
         Url = $PullRequest
         TargetRepository = "https://github.com/$repository.git"
         SourceRepository = "https://github.com/$source.git"
@@ -64,11 +65,129 @@ function Get-ReviewPrGitHubMetadata {
     }
 }
 
-function Assert-ReviewPrRemoteTip {
-    param([string]$RepoRoot, [string]$Repository, [string]$Ref, [string]$Tip)
+function Get-ReviewPrAzureRepository {
+    param([string]$Url)
+    $segment = '(?:[A-Za-z0-9_.-]|%20)+'
+    if ($Url -match "^https://(?:(?<user>[A-Za-z0-9_.-]+)@)?dev\.azure\.com/(?<org>[A-Za-z0-9_.-]+)/(?<project>$segment)/_git/(?<repo>$segment)/?$" -or
+        $Url -match "^https://(?<org>[A-Za-z0-9_.-]+)\.visualstudio\.com/(?<project>$segment)/_git/(?<repo>$segment)/?$" -or
+        $Url -match "^(?:git@ssh\.dev\.azure\.com:v3/|ssh://git@ssh\.dev\.azure\.com/v3/)(?<org>[A-Za-z0-9_.-]+)/(?<project>$segment)/(?<repo>$segment)$") {
+        $parts = @($Matches.org, [Uri]::UnescapeDataString($Matches.project), [Uri]::UnescapeDataString($Matches.repo))
+        if (@($parts | Where-Object { $_ -in '.', '..' }).Count -eq 0 -and
+            (-not $Matches.ContainsKey('user') -or $Matches.user -ieq $Matches.org)) {
+            return $parts -join '/'
+        }
+    }
+    throw "Review PR requires a verifiable Azure DevOps Services repository URL: $Url"
+}
+
+function Assert-ReviewPrAzureRepository {
+    param($Repository, [string]$Organization)
+    $guidPattern = '^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'
+    if ($null -eq $Repository -or $Repository.id -notmatch $guidPattern -or
+        $null -eq $Repository.project -or $Repository.project.id -notmatch $guidPattern) {
+        throw 'Review PR Azure repository and project identity are unavailable.'
+    }
+    $identity = Get-ReviewPrAzureRepository $Repository.remoteUrl
+    if ($identity -ine "$Organization/$($Repository.project.name)/$($Repository.name)") {
+        throw 'Review PR Azure repository URL and repository/project identity disagree.'
+    }
+    return $identity
+}
+
+function Invoke-ReviewPrAzure {
+    param([string[]]$Argument)
+    $previous = $env:AZURE_EXTENSION_USE_DYNAMIC_INSTALL
+    try {
+        $env:AZURE_EXTENSION_USE_DYNAMIC_INSTALL = 'no'
+        $result = Invoke-ReviewPrCommand -FilePath az -Argument $Argument
+        if ($result.ExitCode -ne 0) { throw "Review PR Azure metadata lookup failed: $($result.Output)" }
+        return $result.Output | ConvertFrom-Json
+    } finally {
+        $env:AZURE_EXTENSION_USE_DYNAMIC_INSTALL = $previous
+    }
+}
+
+function Get-ReviewPrAzureMetadata {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$PullRequest, [Parameter(Mandatory)][string]$RepoRoot)
+    if ($PullRequest -cnotmatch '^https://dev\.azure\.com/(?<org>[A-Za-z0-9_.-]+)/(?<project>(?:[A-Za-z0-9_.-]|%20)+)/_git/(?<repo>(?:[A-Za-z0-9_.-]|%20)+)/pullrequest/(?<number>[1-9][0-9]*)$') {
+        throw 'Select one explicit Azure DevOps Services PR URL: https://dev.azure.com/org/project/_git/repo/pullrequest/number.'
+    }
+    $organization = $Matches.org
+    $number = $Matches.number
+    $repositoryUrl = $PullRequest.Substring(0, $PullRequest.LastIndexOf('/pullrequest/', [StringComparison]::Ordinal))
+    $selected = Get-ReviewPrAzureRepository $repositoryUrl
+    $metadata = Invoke-ReviewPrAzure @(
+        'repos', 'pr', 'show', '--id', $number, '--org', "https://dev.azure.com/$organization",
+        '--detect', 'false', '--output', 'json', '--only-show-errors'
+    )
+    if ([string]$metadata.pullRequestId -cne $number -or
+        (Assert-ReviewPrAzureRepository $metadata.repository $organization) -ine $selected) {
+        throw 'Review PR Azure metadata does not identify the selected PR and target repository.'
+    }
+    $origin = (Invoke-ReviewPrGit $RepoRoot @('config', '--get', 'remote.origin.url')).Output
+    if ((Get-ReviewPrAzureRepository $origin) -ine $selected) {
+        throw 'Review PR target repository does not match the caller origin.'
+    }
+    $source = $metadata.repository
+    if ($metadata.PSObject.Properties.Name -contains 'forkSource' -and $null -ne $metadata.forkSource) {
+        $fork = $metadata.forkSource
+        [void](Assert-ReviewPrAzureRepository $fork.repository $organization)
+        if ($fork.name -cne $metadata.sourceRefName -or $fork.repository.id -ieq $metadata.repository.id) {
+            throw 'Review PR Azure source ref and fork metadata disagree.'
+        }
+        $source = Invoke-ReviewPrAzure @(
+            'repos', 'show', '--repository', [string]$fork.repository.id,
+            '--project', [string]$fork.repository.project.id, '--org', "https://dev.azure.com/$organization",
+            '--detect', 'false', '--output', 'json', '--only-show-errors'
+        )
+        if ($source.id -ine $fork.repository.id -or $source.project.id -ine $fork.repository.project.id -or
+            (Assert-ReviewPrAzureRepository $source $organization) -ine
+            (Assert-ReviewPrAzureRepository $fork.repository $organization)) {
+            throw 'Review PR Azure source repository lookup does not match the selected fork.'
+        }
+    }
+    [pscustomobject]@{
+        Provider = 'azure-repos'; Url = $PullRequest
+        TargetRepository = [string]$metadata.repository.remoteUrl
+        SourceRepository = [string]$source.remoteUrl
+        TargetRef = [string]$metadata.targetRefName
+        SourceRef = [string]$metadata.sourceRefName
+        TargetTip = Get-ReviewPrRemoteTip $RepoRoot $metadata.repository.remoteUrl $metadata.targetRefName
+        Head = Get-ReviewPrRemoteTip $RepoRoot $source.remoteUrl $metadata.sourceRefName
+    }
+}
+
+function Get-ReviewPrMetadata {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$PullRequest, [Parameter(Mandatory)][string]$RepoRoot)
+    if ($PullRequest.StartsWith('https://github.com/', [StringComparison]::Ordinal)) {
+        return Get-ReviewPrGitHubMetadata $PullRequest
+    }
+    if ($PullRequest.StartsWith('https://dev.azure.com/', [StringComparison]::Ordinal)) {
+        return Get-ReviewPrAzureMetadata $PullRequest $RepoRoot
+    }
+    throw 'Select one explicit supported GitHub or Azure DevOps Services PR URL.'
+}
+
+function Get-ReviewPrRemoteTip {
+    param([string]$RepoRoot, [string]$Repository, [string]$Ref)
+    if (-not $Ref.StartsWith('refs/heads/', [StringComparison]::Ordinal)) {
+        throw 'Review PR requires explicit branch refs.'
+    }
+    [void](Invoke-ReviewPrGit $RepoRoot @('check-ref-format', $Ref))
     $result = Invoke-ReviewPrGit $RepoRoot @('ls-remote', '--exit-code', '--refs', $Repository, $Ref)
     $lines = @($result.Output -split "`n" | Where-Object { $_ })
-    if ($lines.Count -ne 1 -or $lines[0] -cne "$Tip`t$Ref") {
+    if ($lines.Count -ne 1 -or $lines[0] -cnotmatch '^(?<oid>[0-9a-f]{40}|[0-9a-f]{64})\t(?<ref>.+)$' -or
+        $Matches.ref -cne $Ref) {
+        throw "Review PR ref is missing or ambiguous: $Repository $Ref."
+    }
+    return $Matches.oid
+}
+
+function Assert-ReviewPrRemoteTip {
+    param([string]$RepoRoot, [string]$Repository, [string]$Ref, [string]$Tip)
+    if ((Get-ReviewPrRemoteTip $RepoRoot $Repository $Ref) -cne $Tip) {
         throw "Review PR ref is missing, ambiguous, or stale: $Repository $Ref (expected $Tip)."
     }
 }
@@ -81,10 +200,15 @@ function Initialize-ReviewPrWorktree {
         [Parameter(Mandatory)][string]$WorktreePath
     )
     $root = [IO.Path]::GetFullPath((Invoke-ReviewPrGit $RepoRoot @('rev-parse', '--show-toplevel')).Output)
-    $target = Get-ReviewPrGitHubRepository $Metadata.TargetRepository
-    [void](Get-ReviewPrGitHubRepository $Metadata.SourceRepository)
+    $repositoryReader = switch ($Metadata.Provider) {
+        'github' { 'Get-ReviewPrGitHubRepository' }
+        'azure-repos' { 'Get-ReviewPrAzureRepository' }
+        default { throw 'Review PR provider is unsupported.' }
+    }
+    $target = & $repositoryReader $Metadata.TargetRepository
+    [void](& $repositoryReader $Metadata.SourceRepository)
     $origin = (Invoke-ReviewPrGit $root @('config', '--get', 'remote.origin.url')).Output
-    if ((Get-ReviewPrGitHubRepository $origin) -ine $target) {
+    if ((& $repositoryReader $origin) -ine $target) {
         throw 'Review PR target repository does not match the caller origin.'
     }
     foreach ($endpoint in @(
@@ -133,6 +257,9 @@ function Initialize-ReviewPrWorktree {
         [void](Invoke-ReviewPrGit $root @('cat-file', '-e', "$($endpoint.Tip)^{commit}"))
         Assert-ReviewPrRemoteTip $root $endpoint.Repository $endpoint.Ref $endpoint.Tip
     }
+    foreach ($endpoint in $endpoints) {
+        Assert-ReviewPrRemoteTip $root $endpoint.Repository $endpoint.Ref $endpoint.Tip
+    }
     $bases = @((Invoke-ReviewPrGit $root @('merge-base', '--all', $Metadata.TargetTip, $Metadata.Head)).Output -split "`n")
     if ($bases.Count -ne 1 -or $bases[0] -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
         throw 'Review PR requires one unique merge base; no comparison was prepared.'
@@ -148,9 +275,17 @@ function Initialize-ReviewPrWorktree {
     $quotedPath = "'" + $path.Replace("'", "''") + "'"
     $comparison = "git -C $quotedPath diff --no-ext-diff --no-textconv $mergeBase $($Metadata.Head) --"
     $threeDot = "git -C $quotedPath diff --no-ext-diff --no-textconv $($Metadata.TargetTip)...$($Metadata.Head) --"
+    $handoff = if ($Metadata.Provider -ceq 'github') {
+        "GitHub: the official GitHub Pull Requests and Issues extension offers Review Mode, inline comments and human review submission. Use it only if already available and attached to this exact PR/head; attachment to this worktree and authentication are not established. Otherwise use GitHub web: $($Metadata.Url)"
+    } else {
+        "Azure Repos: use the local Git comparison and the Azure Repos web page for human inline comments and votes: $($Metadata.Url). Built-in Git/VS Code does not provide Azure in-editor PR review; no extension attachment or authentication is established."
+    }
     [pscustomobject]@{
+        Provider = $Metadata.Provider; ProviderHandoff = $handoff
         WorktreePath = $path; Head = $Metadata.Head; TargetTip = $Metadata.TargetTip
-        TargetRef = $Metadata.TargetRef; MergeBase = $mergeBase; ChangedFiles = $files
+        TargetRef = $Metadata.TargetRef; SourceRef = $Metadata.SourceRef
+        TargetRepository = $Metadata.TargetRepository; SourceRepository = $Metadata.SourceRepository
+        MergeBase = $mergeBase; ChangedFiles = $files
         PullRequest = $Metadata.Url; Comparison = $comparison; ThreeDotComparison = $threeDot
         Instructions = @(
             "Review detached HEAD $($Metadata.Head) against merge base $mergeBase of target $($Metadata.TargetRef) at $($Metadata.TargetTip).",
@@ -159,6 +294,8 @@ function Initialize-ReviewPrWorktree {
             'In Source Control Graph, use Compare with... only with a ref at this exact merge base. Use Compare with Merge Base only if its inferred endpoints match these OIDs. Otherwise use the printed Git comparison; a plain target-tip diff is different.',
             'Opening a window does not grant Workspace Trust or authorize tasks, setup, hooks, extension installation, comments, reviews, push or merge.'
             'Checkout filters were disabled for preparation; filtered files (including Git LFS pointers) remain their committed bytes, not hydrated content.'
+            $handoff
+            'Provider resolution is fixture-backed only; live provider access, extension attachment and human review submission remain unqualified.'
         )
         WindowStatus = 'not-requested'; WindowDetail = 'Editor launch has not been requested.'
     }
@@ -189,4 +326,4 @@ function Open-ReviewPrWindow {
     return $Review
 }
 
-Export-ModuleMember -Function Get-ReviewPrGitHubMetadata, Initialize-ReviewPrWorktree, Open-ReviewPrWindow
+Export-ModuleMember -Function Get-ReviewPrMetadata, Get-ReviewPrGitHubMetadata, Get-ReviewPrAzureMetadata, Initialize-ReviewPrWorktree, Open-ReviewPrWindow
