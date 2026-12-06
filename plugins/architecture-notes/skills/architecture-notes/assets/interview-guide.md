@@ -20,7 +20,7 @@ Record the answers into a seed-spec JSON (see *Output* below) and hand it to
 
 ## Guidance
 
-- Seed **at most 2** contracts. More boundaries can be added later one at a time via `/can`.
+- Seed **at most 2** contracts. Add later boundaries one at a time via `/architecture-notes create`.
 - Everything is born `draft` (warn-only). The human reviews and locks incrementally.
 - If the human is unsure about a boundary, skip it — a missing contract is better than a wrong
   locked one.

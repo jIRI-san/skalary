@@ -6,9 +6,12 @@ ADR harvest: turns the architecturally-significant decisions captured during a p
 that the `.architecture-notes.md` auto-load index never references.
 
 .DESCRIPTION
-The ADR-harvest operation of the architecture-notes skill (skill Step 9), run at plan
-finalization via `/uan`. Its source of truth is the plan folder's `decisions/*.md` files — the
-discrete decision records authored during planning. For each decision it emits one **proposed**
+The ADR-harvest operation of the native architecture-notes skill (Step 8), explicitly requested
+for one caller-identified finalized plan with both -PlanDir and -RepoRoot. The skill checks
+plan selection and finalization before invoking this helper; this helper does not finalize plans.
+Its source is discrete `assets/decisions/*.md`, or legacy `decisions/*.md` when the current
+directory is absent. A flat `assets/decisions.md` alone yields a zero-ADR manifest; it is never
+converted into records. For each discrete decision the helper emits one **proposed**
 ADR under the staging quarantine, wrapping the shipped `adr-template.md` around the decision's
 own prose (provenance preserved under a `## Source` section).
 
