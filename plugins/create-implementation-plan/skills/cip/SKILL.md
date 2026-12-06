@@ -145,6 +145,16 @@ Use the existing Outcome and Verify details, or the step text for a small change
 must come first, say what prevents the demonstration and how the prerequisite unblocks it. Later
 slices still cover the full approved outcome; the first demonstration is not a new approval gate.
 
+For each acceptance criterion, name the narrowest available check and its exact selector in the
+existing requirements/Verify prose, using `test:`, `file:` or `review:` evidence. Reuse one result
+across criteria only when it proves each at compatible current source and scope; do not duplicate
+setup or rerun unchanged compatible proof. Target five minutes total elapsed for selected validation,
+including setup and waits, and require the execution handback to report actual elapsed and limitations.
+Before exceeding ten elapsed minutes, name the criterion, shorter alternatives and why none can
+obtain required proof; otherwise report evidence incomplete. These are authoring/reporting guidance,
+not timeout extensions or agent cancellation signals; preserve deterministic command timeouts,
+current typed evidence, required review and human/publication gates.
+
 After the complete draft and before final confirmation, run the mandatory planning-owned protocol in
 [`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). Always run one
 `secondary-model-high`/high read-only design pass. If the completed review explicitly reports no

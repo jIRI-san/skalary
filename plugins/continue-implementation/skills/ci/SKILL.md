@@ -178,6 +178,17 @@ available, keeping the same ordered labels and context. Without a picker, keep t
 list and accept the number or exact label. Ask free-form input one focused question at a time without
 an option list; trivial yes/no choices need no expanded decision brief.
 
+For each acceptance criterion, name the narrowest available check and its exact selector before
+validation. Reuse one result across criteria only when it proves each at compatible current source
+and scope; rerun affected proof after source/scope drift, not unchanged compatible proof.
+Measure selected validation from before setup through completion, including setup and waits.
+Target five minutes total elapsed; report actual elapsed, selectors, evidence reuse and limitations
+in the existing handback. Before exceeding ten elapsed minutes, name the criterion, shorter
+alternatives and why none can obtain required proof; otherwise report evidence incomplete and leave
+the affected step open. Budget is authoring/reporting guidance, not timeout extensions or agent
+cancellation signals; preserve deterministic command timeouts, current typed evidence, required
+review and human/publication gates. Do not widen to broad/premium routes to meet the budget.
+
 Run focused validation and call `Invoke-DirectEvidence` for only `test:`, `file:`, and `review:`.
 Supply the active in-memory review result, current source, and requested scope; persisted
 Markdown is not authority. Keep completed/refused/blocked/stuck/interrupted outcomes distinct. Exit `0`
