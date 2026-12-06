@@ -94,11 +94,19 @@ Native task APIs without an exact Standard/High tier pair retain the alias's `.C
 `gpt-6.1-sol`, with existing role effort/context. Desired Fusion is not applied on that route;
 CLI-only `fusion`/`--fusion-tier` must not leak into native tasks or App session creation.
 Retention is a compatibility decision, not a failure-time substitution. Effective routing remains
-unknown without runtime evidence. CLI launcher request emission is a separate implementation step;
-adding desired tiers alone does not change launcher arguments. Waza executor/judge stay direct Sol.
+unknown without runtime evidence. Waza executor/judge stay direct Sol.
 
-App `/ci` phase/finalization workers always bind Sol/high/default explicitly. Native kickoff and
-isolated in-memory overrides do not alter saved `.autopilot.json` or VS Code settings. VS Code retains
+Autopilot CLI launchers resolve the admitted policy's `DesiredFusionTier` to
+`--model fusion --fusion-tier standard|high`, with separate `--effort` and `--context`.
+Ordinary host/container/Sandbox launches retain the configured alias, effort and context, including
+explicit `long_context`. Whole-container `ci-plan` and retained CLI App phase/finalization select High
+with their existing high/default overrides. A legacy admitted policy without a tier retains its
+direct binding with a warning; a rejected Fusion call stops without direct-model retry.
+Native App-created workers still pin Sol/high/default: retained CLI transport is not that API.
+Checkout requests do not update installed resources or qualify an exact image or Sandbox executable;
+effective tier and live isolated behavior remain unknown.
+
+Native kickoff and isolated in-memory overrides do not alter saved `.autopilot.json` or VS Code settings. VS Code retains
 its existing execution/config behavior; app legacy `host` selection maps only to native app sessions.
 Container and Windows Sandbox still use their existing launcher configuration, auth, toolchain,
 offline feed and exact usage recording.

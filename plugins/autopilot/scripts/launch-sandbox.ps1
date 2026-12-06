@@ -61,14 +61,17 @@ $PowerShellVersion = '7.5.3'
 
 $RepoRoot = git rev-parse --show-toplevel
 if ($Mode -in @('app-phase', 'app-finalization')) {
+    $fusionTier = if ($Config.PSObject.Properties.Name -contains 'fusionTier') { [string]$Config.fusionTier } else { '' }
+    $admittedModel = ($Config.model -ceq 'fusion' -and $fusionTier -ceq 'high') -or
+        ($Config.model -ceq 'gpt-6.1-sol' -and -not $fusionTier)
     if ($ExpectedStartCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
-        $Config.model -cne 'gpt-6.1-sol' -or $Config.context -cne 'default' -or
+        -not $admittedModel -or $Config.context -cne 'default' -or
         $Config.reasoningEffort -cne 'high' -or
         $Branch -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$' -or
         $StartBranch -notmatch '^[A-Za-z0-9][A-Za-z0-9._/-]*$' -or
         ($Mode -eq 'app-phase' -and -not $PSBoundParameters.ContainsKey('Phase')) -or
         ($Mode -eq 'app-finalization' -and $PSBoundParameters.ContainsKey('Phase'))) {
-        throw 'App Sandbox worker requires explicit source and Sol high/default target.'
+        throw 'App Sandbox worker requires explicit source and Fusion High (or retained Sol) high/default target.'
     }
 }
 $SandboxDir = Join-Path $env:TEMP "autopilot-sandbox-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
@@ -286,6 +289,13 @@ try {
 `$env:GH_TOKEN = `$Token
 `$env:COPILOT_ALLOW_ALL = 'true'
 `$env:COPILOT_MODEL = '$($Config.model)'
+`$modelArgs = @('--model', '$($Config.model)')
+`$fusionTier = '$(if ($Config.PSObject.Properties.Name -contains 'fusionTier') { $Config.fusionTier })'
+if ((`$env:COPILOT_MODEL -ceq 'fusion') -ne (-not [string]::IsNullOrEmpty(`$fusionTier)) -or
+    (`$fusionTier -and `$fusionTier -cnotin @('standard', 'high'))) {
+    throw 'Fusion model and explicit Standard/High tier must be requested together.'
+}
+if (`$fusionTier) { `$modelArgs += @('--fusion-tier', `$fusionTier) }
 `$appWorker = '$Mode' -in @('app-phase', 'app-finalization')
 if (`$appWorker) { `$env:APP_CI_WORKER = 'true' }
 
@@ -446,7 +456,7 @@ foreach (`$phase in `$phaseNumbers) {
     `$sharePath = if (`$appWorker) { Join-Path `$SessionPath `$transcriptName } else { "./`$transcriptName" }
 
     Log "Invoking Copilot CLI for Phase `${phase}..."
-    & copilot @nativeArgs -p "`$prompt" --model '$($Config.model)' --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot:autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
+    & copilot @nativeArgs -p "`$prompt" @modelArgs --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot:autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
     `$exitCode = `$LASTEXITCODE
 
     if (`$exitCode -eq 42) {
@@ -525,7 +535,7 @@ if (`$runExitCode -eq 0 -and '$Mode' -in @('whole-plan', 'app-finalization')) {
         Log 'Invoking Copilot CLI for plan finalization...'
         `$usageName = Join-Path `$SessionPath 'session-usage-finalization.json'
         `$sharePath = if (`$appWorker) { Join-Path `$SessionPath 'session-transcript-finalization.md' } else { './session-transcript-finalization.md' }
-        & copilot @nativeArgs -p "`$prompt" --model '$($Config.model)' --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot:autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
+        & copilot @nativeArgs -p "`$prompt" @modelArgs --context '$($Config.context)' --effort '$($Config.reasoningEffort)' --agent autopilot:autopilot --no-ask-user --allow-all --usage-output-file="`$usageName" --share="`$sharePath"
         `$runExitCode = `$LASTEXITCODE
         if (`$appWorker -and `$runExitCode -eq 0) {
             git ls-files --error-unmatch 'docs/implementation-plans/archived/$PlanSlug/plan.md' | Out-Null

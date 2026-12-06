@@ -199,6 +199,8 @@ function Invoke-CopilotPhase {
         [string]$CopilotType,
         [string[]]$ExtraArgs,
         [string]$Model,
+        [ValidateSet('', 'standard', 'high')]
+        [string]$FusionTier = '',
         [string]$ContextTier,
         [string]$ReasoningEffort,
         [string]$ModelAlias,
@@ -211,6 +213,11 @@ function Invoke-CopilotPhase {
         [switch]$Finalization
     )
 
+    if (($Model -ceq 'fusion') -ne (-not [string]::IsNullOrEmpty($FusionTier))) {
+        throw 'Fusion model and explicit Standard/High tier must be requested together.'
+    }
+    $ExtraArgs += @('--model', $Model)
+    if ($FusionTier) { $ExtraArgs += @('--fusion-tier', $FusionTier) }
     foreach ($name in $NativeSource.Companions) {
         $ExtraArgs += @('--plugin-dir', (Join-Path $NativeSource.Root "plugins/$name"))
     }
@@ -429,6 +436,7 @@ foreach ($phase in $phaseNumbers) {
         CopilotType = $hostCommand.Type
         ExtraArgs = $hostCommand.ExtraArgs
         Model = $Config.model
+        FusionTier = $Config.fusionTier
         ContextTier = $Config.context
         ReasoningEffort = $Config.reasoningEffort
         ModelAlias = $Config.modelAlias
@@ -511,6 +519,7 @@ if ($executionExitCode -eq 0 -and $Mode -eq 'whole-plan') {
             -CopilotToken $Token -Cwd $WorktreePath -PlanRelPath $PlanPath `
             -CopilotPath $hostCommand.Path -CopilotType $hostCommand.Type `
             -ExtraArgs $hostCommand.ExtraArgs -Model $Config.model `
+            -FusionTier $Config.fusionTier `
             -ContextTier $Config.context -ReasoningEffort $Config.reasoningEffort `
             -ModelAlias $Config.modelAlias -LedgerPlanFolder $ledgerPlanFolder
         if ($result.ExitCode -eq 42) {

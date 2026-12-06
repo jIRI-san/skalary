@@ -198,6 +198,18 @@ if ([string]::IsNullOrWhiteSpace($resolvedModel)) {
 }
 $Config | Add-Member -NotePropertyName modelAlias -NotePropertyValue $modelAlias -Force
 $Config.model = $resolvedModel
+$fusionTier = ''
+if ($ModelPolicy.Aliases[$modelAlias].ContainsKey('DesiredFusionTier')) {
+    $fusionTier = [string]$ModelPolicy.Aliases[$modelAlias].DesiredFusionTier
+    if ($fusionTier -cnotin @('standard', 'high')) {
+        throw "Invalid DesiredFusionTier '$fusionTier' for '$modelAlias' in admitted model policy."
+    }
+    $Config.model = 'fusion'
+}
+else {
+    Write-Warning "Admitted model policy has no Fusion tier request; retaining direct binding '$resolvedModel'. Desired Fusion is not applied."
+}
+$Config | Add-Member -NotePropertyName fusionTier -NotePropertyValue $fusionTier -Force
 
 # --- Validate build/test commands against allowlist ---
 $buildPrefixes = @('dotnet build', 'dotnet publish', 'npm run', 'yarn run', 'pnpm run', 'make', 'cargo build', 'gradle ', 'mvn ')
@@ -241,6 +253,14 @@ if ($appWorker) {
     $Config.modelAlias = 'primary-model-high'
     $Config.model = [string]$ModelPolicy.Aliases['primary-model-high'].Cli
     if ($Config.model -cne 'gpt-6.1-sol') { throw 'App worker requires the exact GPT-6.1 Sol binding.' }
+    $Config.fusionTier = ''
+    if ($ModelPolicy.Aliases['primary-model-high'].ContainsKey('DesiredFusionTier')) {
+        if ($ModelPolicy.Aliases['primary-model-high'].DesiredFusionTier -cne 'high') {
+            throw 'App worker requires the admitted Fusion High request.'
+        }
+        $Config.model = 'fusion'
+        $Config.fusionTier = 'high'
+    }
     $Config.context = 'default'
     $Config.reasoningEffort = 'high'
 }

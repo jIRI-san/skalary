@@ -36,7 +36,7 @@ Describe 'App CI retained runtime contracts' {
         foreach ($name in @('launch-container.ps1', 'launch-sandbox.ps1')) {
             { & (Join-Path $script:repo "plugins\autopilot\scripts\$name") `
                 -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -NativeSource $source -Token fixture `
-                -ExpectedStartCommit ('a' * 40) } | Should -Throw '*Sol high/default*'
+                -ExpectedStartCommit ('a' * 40) } | Should -Throw '*high/default*'
         }
     }
     It 'test:AppCi.IsolatedLifecycle skips duplicate review only on isolated app finalization' {
