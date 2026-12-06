@@ -17,15 +17,19 @@
 - Scope refinement in child planning, December 6, 2026: `/unatended` is intended
   to accept either an individual plan or an epic. The owning planning session
   reports revised criteria confirmed at
-  `7552de742d879eb6df23f10f5c53b64c9ee40953`; this worktree retains the initial
-  scaffold. Confirmation grants no implementation or runtime authority.
+  `7552de742d879eb6df23f10f5c53b64c9ee40953`; the confirmed plan and accepted
+  AI slices are integrated here. Confirmation grants no implementation or
+  runtime authority.
 
 ## Child plans
 
 <!-- child-plans:start -->
 | Plan | Slug | Depends on |
 |---|---|---|
+| `0ebae0` | planning-execution-workflow | — |
 | `6f204e` | model-routing-copilot-fusion | — |
+| `7ec46a` | workflow-map-and-prompt-retirement | — |
+| `aa68a3` | review-workflows | — |
 | `c230cb` | unatended-epic-coordination | — |
 <!-- child-plans:end -->
 
@@ -115,4 +119,5 @@ repairs here as they arise; this list does not itself authorize a repair.
   instead of invoking both `code.cmd` and `code` together. The focused regression
   reproduced the failure and passes with the fix. The operator reported a
   successful desktop rehearsal; provider step 1.2 and human step 1.3 remain
-  pending. This correction is not a new accepted plan slice or a published fix.
+  pending. The selected review handoff includes the correction; it is not a
+  new accepted plan slice.

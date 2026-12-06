@@ -184,14 +184,42 @@ try { $decision = $reader.ReadToEnd() } finally { $reader.Dispose() }
     }
 
     It 'test:PlanWorkflow.PlanOnlyDiff inspects separate real Git patches and refuses mixed requests' {
+        $ci = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\SKILL.md'
+        ) -Raw
+        $cip = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\SKILL.md'
+        ) -Raw
+        foreach ($skill in @($ci, $cip)) {
+            $skill = [regex]::Replace($skill, '\s+', ' ')
+            $skill | Should -Match 'Plan publication is request-triggered only'
+            $skill | Should -Match 'unrequested or declined plan PR does not block `/ci`'
+        }
+        $ci | Should -Match '(?s)assets/decision-protocol\.md.*?create-implementation-plan.*?cip.*?admitted publisher revision'
+        $cip | Should -Match '\[requested plan publication\]\(\./assets/decision-protocol\.md#requested-plan-publication\)'
+        $ciManifest = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'plugins\continue-implementation\plugin.json'
+        ) -Raw | ConvertFrom-Json
+        $cipManifest = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'plugins\create-implementation-plan\plugin.json'
+        ) -Raw | ConvertFrom-Json
+        $ciManifest.dependencies | Should -Contain 'create-implementation-plan'
+        $cipManifest.files.src | Should -Contain 'skills/cip/assets/decision-protocol.md'
+        $protocol = Get-Content -LiteralPath (
+            Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\assets\decision-protocol.md'
+        ) -Raw
+        $section = [regex]::Match($protocol,
+            '(?s)## Requested plan publication\r?\n(?<section>.*?)\r?\n## '
+        ).Groups['section'].Value
+        $section | Should -Not -BeNullOrEmpty
         $paths = @(
-            'plugins\create-implementation-plan\skills\cip\SKILL.md'
-            'plugins\continue-implementation\skills\ci\SKILL.md'
             'docs\operator-guide\planning.md'
             'docs\operator-guide\implementation.md'
         )
-        foreach ($path in $paths) {
-            $text = Get-Content -LiteralPath (Join-Path $repoRoot $path) -Raw
+        $texts = @($section) + @($paths | ForEach-Object {
+                Get-Content -LiteralPath (Join-Path $repoRoot $_) -Raw
+            })
+        foreach ($text in $texts) {
             $text = [regex]::Replace($text, '\s+', ' ')
             $text | Should -Match 'Plan publication is request-triggered only'
             $text | Should -Match '(?s)(?:Do not offer|does not offer) a plan PR automatically at (?:planning )?handoff\s*or when only implementation publication was requested'

@@ -84,6 +84,24 @@ unmerged before higher work finishes, but combined checks and one exact-source w
 still gate final readiness/feedback. There is no aggregate final PR. A changed cut/base outside the
 confirmed agreement returns to scoped CIP confirmation; no silent replanning or provider grant.
 
+## Requested plan publication
+
+Plan publication is request-triggered only. Do not offer a plan PR automatically at planning handoff
+or when only implementation publication was requested. An unrequested or declined plan PR does not
+block `/ci`; commit confirmed criteria for its existing local Git admission.
+
+For explicitly requested plan publication, inspect unfiltered plan base/head and later implementation
+base/head diffs at four full commit SHAs. The first contains only the selected plan's `plan.md` and
+planning assets, never product files, sibling plans, execution progress, logs, usage or journals. The
+implementation base already contains the established plan history; its diff excludes the initial planning
+delta while allowing implementation and normal plan progress. Inspect unfiltered diffs, not a
+plan-path-only view or a guessed merge base.
+
+Mixed, stale, missing or unprovable diffs withhold publication only. Report the exact mismatch; never
+retarget, move commits or repair history automatically. Recheck actual refs before any separately
+authorized publisher action. No provider behavior, publication grant, remote review/merge prerequisite
+or implementation review layer is added; workers never publish.
+
 ## Historical intent reconciliation
 
 - Search the existing plan index with a focused filter that includes intent, then inspect only relevant

@@ -96,20 +96,9 @@ decisions asset; use the `review-layers` declaration in
 [`./assets/decision-protocol.md`](./assets/decision-protocol.md). Never infer a PR per worker/checklist
 step. Planning does not grant publication, restack, merge or deployment.
 
-Plan publication is request-triggered only. Do not offer a plan PR automatically at planning handoff
-or when only implementation publication was requested. An unrequested or declined plan PR does not
-block `/ci`; commit confirmed criteria for its existing local Git admission.
-
-For explicitly requested plan publication, inspect the full actual plan base/head diff and the
-proposed later implementation base/head diff, binding all four full commit SHAs. The plan diff must
-contain only the selected plan's `plan.md` and planning assets: no product files, sibling plans, or
-execution progress, logs, usage or journals. The implementation base must already contain that
-established plan history, so its diff excludes the initial planning delta; normal implementation and
-plan progress may follow. Inspect unfiltered diffs, not a plan-path-only view or a guessed merge base.
-If either diff is mixed, stale, missing or unprovable, report the exact mismatch and withhold
-publication, not local execution. Do not retarget, move commits or repair history automatically.
-Recheck the actual refs before any separately authorized publisher action. This adds no provider
-behavior, publication grant, remote review/merge prerequisite or implementation review layer.
+Plan publication is request-triggered only. An unrequested or declined plan PR does not block `/ci`.
+For an explicit request, follow
+[requested plan publication](./assets/decision-protocol.md#requested-plan-publication).
 
 For every new or changed module/integration boundary, show a caller success and failure scenario and
 rough call/data sketch in the design: caller, owner, shape, failure behavior, acceptance and the

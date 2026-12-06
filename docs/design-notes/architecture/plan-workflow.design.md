@@ -72,6 +72,9 @@ The shared CIP/CEP protocol owns the full worked exchange; independently install
 only the concise contract, not another protocol. Focused `DecisionDetails.*` tests check that contract,
 installed parity and the local resume example; they are not live-host picker evidence.
 
+The packaged CIP decision protocol also owns requested plan-publication checks. CI reads that protocol
+from its enabled, revision-pinned planning companion; neither entry point offers an unrequested plan PR.
+
 The existing reviewer also compares captured operator wording/confirmed interpretations with the draft, calling
 out unsupported additions, omissions, scope shifts, and material ambiguity separately from technical
 findings. Bounded discretion and intentional openness are not drift; the alignment lens adds no call.
