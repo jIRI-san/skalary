@@ -34,6 +34,8 @@ skill's source layout. No consumer copy, shared-profile modification or publishe
 - `WindowStatus = requested` proves CLI acceptance only. Never claim observed desktop behavior
   from a successful process exit. Failures are visible and preserve the prepared folder; no forced
   cleanup, trust change, extension installation or provider writes.
+- Resolve one application in command-discovery order before launch. Windows can expose both
+  `code.cmd` and `code`; passing both paths as one executable fails.
 
 ## Constraints
 

@@ -172,7 +172,7 @@ function Open-ReviewPrWindow {
         $Review.WindowDetail = 'No editor requested (for example, a headless host); review folder and exact comparison retained.'
         return $Review
     }
-    $editor = Get-Command code -CommandType Application -ErrorAction SilentlyContinue
+    $editor = Get-Command code -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($null -eq $editor) {
         $Review.WindowStatus = 'unavailable'
         $Review.WindowDetail = 'VS Code CLI code is unavailable; no window opened. Review folder and exact comparison retained.'

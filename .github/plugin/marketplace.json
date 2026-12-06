@@ -46,7 +46,7 @@
         "prompt",
         "review"
       ],
-      "version": "1.0.96"
+      "version": "1.0.97"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",

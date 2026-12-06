@@ -61,9 +61,10 @@ Describe 'native review-pr local launch' {
 
     AfterAll { Remove-Module ReviewPr -Force }
 
-    It 'test:ReviewPr.NativeLaunch discovers the installed helper and binds a fresh folder as one new-window argument' {
+    It 'test:ReviewPr.NativeLaunch selects one discovered application and binds a fresh folder as one new-window argument' {
         Mock Get-Command -ModuleName ReviewPr -ParameterFilter { $Name -eq 'code' } {
             [pscustomobject]@{ Source = 'C:\mock editor with spaces\code.cmd' }
+            [pscustomobject]@{ Source = 'C:\mock editor with spaces\code' }
         }
         Mock Invoke-ReviewPrCommand -ModuleName ReviewPr -ParameterFilter {
             $FilePath -eq 'C:\mock editor with spaces\code.cmd'
