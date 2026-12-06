@@ -112,3 +112,15 @@ Re-ran the same focused groups and generated/diff checks above: **21 passed**, z
 in-memory `Invoke-DirectEvidence`: **14.232 seconds**. All five assigned evidence markers passed
 again; model binding and marketplace checks reported no drift. Correction stays on the existing
 result ancestry for coordinator acceptance, without merge, integration or publication.
+
+### Generic Auto tier follow-up
+
+From correction `02861b0adafa3ba0dfbd9b238ead8538b2b068a5`, also reject `efficiency`, `balance`
+and `intelligence` in both fields. These App `auto_tier` choices are not concrete direct model IDs;
+no Fusion mapping is inferred. The same focused selector regression now covers all six opaque
+selectors in both model and fallback model. Other output, plan state and admission remain unchanged.
+
+The same assigned focused groups passed again: **21 passed**, zero failed/skipped, 31 not run.
+Pester elapsed: **14.576 seconds**; complete focused checks and current in-memory direct evidence:
+**15.828 seconds**. All five markers and generated/diff checks passed. The original native
+CLI/payload identity and criteria baseline were rechecked without drift. No merge or publication.

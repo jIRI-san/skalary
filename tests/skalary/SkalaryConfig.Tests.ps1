@@ -503,7 +503,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                 Should -Throw '*Invalid admitted request Qualification*'
             { Read-ModelSettings -Requests @((New-ModelRequest -Effort invented)) } |
                 Should -Throw '*Invalid admitted model, fallback, effort or context*'
-            foreach ($selector in @('auto', 'hydrafusion', 'hydrafusion-max')) {
+            foreach ($selector in @('auto', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence')) {
                 {
                     Read-ModelSettings -Requests @(
                         (New-ModelRequest -Runtime native-task -Mode task -Model $selector -Qualification unqualified)
