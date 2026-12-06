@@ -153,7 +153,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 4: Expose effective routing and qualify
 
-- [ ] 4.1 Show effective model policy by task and runtime (REQ-3, REQ-4, RISK-5, RISK-6) [after: 2.1, 2.2] `M`
+- [x] 4.1 Show effective model policy by task and runtime (REQ-3, REQ-4, RISK-5, RISK-6) [after: 2.1, 2.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the existing read-only configuration command distinguishes desired checkout policy from the actual admitted runtime selection after mode overrides, with source/revision and qualification status. For VS Code, distinguish recommended tier from UI selection and effective tier; label the latter two separately as unknown when the view lacks evidence.

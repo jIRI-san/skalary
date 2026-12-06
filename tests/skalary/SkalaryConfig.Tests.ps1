@@ -252,6 +252,284 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $result.Layout | Should -Be 'installed-consumer'
         $result.InstalledConsumerAvailable | Should -BeTrue
         Test-Path -LiteralPath (Join-Path $consumer 'plugins') | Should -BeFalse
+        $shown = & $reader -Action show -Category models-reviews -RepoRoot $consumer | ConvertFrom-Json
+        $shown.ModelSettings.DesiredCheckout.Source | Should -Be 'unknown'
+        $shown.ModelSettings.AdmittedRequests.EffectiveModel | Should -Be 'unknown'
+        $shown.ModelSettings.VSCode.UISelection | Should -Be 'unknown'
+        $revision = 'fbdca837f29d0807e2e7a06a5dd19f416ac50604'
+        $admitted = @{
+            Source = 'explicit consumer request fixture'; Revision = $revision
+            Requests = @(@{
+                Task = 'Routine'; Runtime = 'native-task'; Mode = 'task'
+                SourceRevision = $revision; Model = 'gpt-6.1-sol'
+            })
+        }
+        $withEvidence = & $reader -Action show -Category models-reviews -RepoRoot $consumer `
+            -AdmittedSource $admitted | ConvertFrom-Json
+        $withEvidence.ModelSettings.DesiredCheckout.Source | Should -Be 'unknown'
+        $withEvidence.ModelSettings.AdmittedRequests.Requests[0].Model | Should -Be 'gpt-6.1-sol'
+        $withEvidence.ModelSettings.AdmittedRequests.Requests[0].Context | Should -Be 'unknown'
+        $withEvidence.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
+    }
+
+    Describe 'Source-qualified model request settings' {
+        BeforeAll {
+            $script:repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+            $script:reader = Join-Path $script:repoRoot 'plugins\skalary-config\skills\skalary-config\scripts\Read-SkalaryConfig.ps1'
+            $script:autopilotRoot = Join-Path $script:repoRoot 'plugins\autopilot'
+            $script:oldRevision = 'fbdca837f29d0807e2e7a06a5dd19f416ac50604'
+            $script:checkoutRevision = (& git -C $script:repoRoot rev-parse --verify HEAD)
+            $script:oldPolicy = @{
+                Source = 'explicit old admitted Sol policy fixture; not a live invocation'
+                Revision = $script:oldRevision
+                Model = 'gpt-6.1-sol'
+                Tasks = @(
+                    @{ Task = 'Routine'; Tier = 'standard'; Effort = 'medium' }
+                    @{ Task = 'Standard'; Tier = 'high'; Effort = 'high' }
+                    @{ Task = 'Deep'; Tier = 'high'; Effort = 'high' }
+                    @{ Task = 'Independent'; Tier = 'high'; Effort = 'high' }
+                )
+            }
+            function New-ModelRequest {
+                param(
+                    [string]$Task = 'Routine',
+                    [string]$Runtime = 'host',
+                    [string]$Mode = 'ordinary',
+                    [string]$Model = 'gpt-6.1-sol',
+                    [string]$Tier = 'none',
+                    [string]$Effort = 'medium',
+                    [string]$Context = 'long_context',
+                    [string]$Qualification = 'request-evidenced',
+                    [string]$SourceRevision = $script:oldRevision
+                )
+                @{
+                    Task = $Task; Runtime = $Runtime; Mode = $Mode
+                    SourceRevision = $SourceRevision
+                    Model = $Model; FusionTier = $Tier
+                    ReasoningEffort = $Effort; Context = $Context
+                    FallbackModel = $Model; Qualification = $Qualification
+                }
+            }
+            function Read-ModelSettings {
+                param(
+                    [object[]]$Requests,
+                    [string]$Category = 'models-reviews',
+                    [string]$Revision = $script:oldRevision
+                )
+                $admitted = @{
+                    Source = if ($Revision -ceq $script:oldRevision) { $script:oldPolicy.Source } else { 'explicit current Fusion policy fixture' }
+                    Revision = $Revision
+                    Requests = @($Requests)
+                }
+                & $script:reader -Action show -Category $Category -RepoRoot $script:repoRoot `
+                    -AutopilotRoot $script:autopilotRoot -AdmittedSource $admitted | ConvertFrom-Json
+            }
+        }
+
+        It 'test:ModelRouting.EffectiveSettings separates checkout tiers and all role efforts from old admitted direct requests' {
+            $requests = foreach ($task in $script:oldPolicy.Tasks) {
+                New-ModelRequest -Task $task.Task -Effort $task.Effort -Model $script:oldPolicy.Model
+            }
+            $result = Read-ModelSettings -Requests $requests
+            $settings = $result.ModelSettings
+            $result.EffectiveValuesScope | Should -Match 'Checkout canonical.*not admitted'
+            @($result.EffectiveValues.Aliases.psobject.Properties).Count | Should -Be 6
+            $settings.DesiredCheckout.Source | Should -Be (Join-Path $script:repoRoot 'tools\model-allowlist.psd1')
+            $settings.DesiredCheckout.Revision | Should -Not -Be $script:oldRevision
+            $settings.DesiredCheckout.SourceDigest | Should -Match '^[a-f0-9]{64}$'
+            $settings.AdmittedRequests.Source | Should -Be $script:oldPolicy.Source
+            $settings.AdmittedRequests.Revision | Should -Be $script:oldRevision
+            foreach ($expected in $script:oldPolicy.Tasks) {
+                $desired = $settings.DesiredCheckout.Tasks | Where-Object Task -eq $expected.Task
+                $request = $settings.AdmittedRequests.Requests | Where-Object Task -eq $expected.Task
+                $desired.RecommendedTier | Should -Be $expected.Tier
+                $desired.ReasoningEffort | Should -Be $expected.Effort
+                $desired.Context | Should -Match 'not inferred'
+                $desired.NativeTaskModel | Should -Be 'gpt-6.1-sol'
+                $desired.VSCodeModel | Should -Be 'GPT-6.1 Sol (copilot)'
+                $desired.AvailabilityFallback | Should -BeFalse
+                $request.Selection | Should -Be 'direct'
+                $request.Model | Should -Be 'gpt-6.1-sol'
+                $request.FusionTier | Should -Be 'none'
+                $request.ReasoningEffort | Should -Be $expected.Effort
+                $request.Context | Should -Be 'long_context'
+                $request.AvailabilityFallback | Should -BeFalse
+            }
+            $settings.AdmittedRequests.EffectiveModel | Should -Be 'unknown'
+            $settings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
+            $settings.AdmittedRequests.ProviderFallback | Should -Be 'unknown'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings reports explicitly supplied ordinary CLI tiers separately from configured effort and context' {
+            $requests = foreach ($runtime in @('host', 'container', 'sandbox')) {
+                foreach ($task in $script:oldPolicy.Tasks) {
+                    New-ModelRequest -Runtime $runtime -Task $task.Task -Model fusion -Tier $task.Tier `
+                        -Effort $task.Effort -SourceRevision $script:checkoutRevision
+                }
+            }
+            $result = Read-ModelSettings -Requests $requests -Revision $script:checkoutRevision
+            $result.ModelSettings.AdmittedRequests.Requests | Should -HaveCount 12
+            foreach ($request in $result.ModelSettings.AdmittedRequests.Requests) {
+                $expected = $script:oldPolicy.Tasks | Where-Object Task -eq $request.Task
+                $request.Selection | Should -Be 'fusion'
+                $request.FusionTier | Should -Be $expected.Tier
+                $request.ReasoningEffort | Should -Be $expected.Effort
+                $request.Context | Should -Be 'long_context'
+            }
+            $configured = Read-ModelSettings -Category autopilot -Revision $script:checkoutRevision -Requests @(
+                (New-ModelRequest -Task Standard -Model fusion -Tier high -Effort low -SourceRevision $script:checkoutRevision)
+            )
+            $configured.EffectiveValues.model | Should -Be 'primary-model-mid'
+            $configured.ModelSettings.AdmittedRequests.Requests[0].ReasoningEffort | Should -Be 'low'
+            $configured.ModelSettings.AdmittedRequests.Requests[0].Context | Should -Be 'long_context'
+            $configured.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings retains explicit high/default ci-plan and retained CLI App mode overrides' {
+            $requests = @(
+                (New-ModelRequest -Runtime container -Mode ci-plan -Task Standard -Model fusion -Tier high `
+                    -Effort high -Context default -SourceRevision $script:checkoutRevision)
+            )
+            foreach ($runtime in @('container', 'sandbox')) {
+                foreach ($mode in @('app-phase', 'app-finalization')) {
+                    $requests += New-ModelRequest -Runtime $runtime -Mode $mode -Task Standard `
+                        -Model fusion -Tier high -Effort high -Context default -SourceRevision $script:checkoutRevision
+                }
+            }
+            $result = Read-ModelSettings -Category autopilot -Requests $requests -Revision $script:checkoutRevision
+            $result.ModelSettings.AdmittedRequests.Requests | Should -HaveCount 5
+            foreach ($request in $result.ModelSettings.AdmittedRequests.Requests) {
+                $request.FusionTier | Should -Be 'high'
+                $request.ReasoningEffort | Should -Be 'high'
+                $request.Context | Should -Be 'default'
+            }
+            $result.ModelSettings.AdmittedRequests.EffectiveModel | Should -Be 'unknown'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings leaves values unknown without admission, request revision or mode evidence' {
+            $missing = & $script:reader -Action show -Category models-reviews -RepoRoot $script:repoRoot |
+                ConvertFrom-Json
+            $missing.ModelSettings.AdmittedRequests.Qualification | Should -Be 'missing-admission'
+            $missing.ModelSettings.AdmittedRequests.Requests | Should -BeNullOrEmpty
+            $noMode = New-ModelRequest -Model fusion -Tier standard
+            $noMode.Remove('Mode')
+            $noRevision = New-ModelRequest
+            $noRevision.Remove('SourceRevision')
+            $mismatch = New-ModelRequest
+            $mismatch.SourceRevision = '0' * 40
+            $result = Read-ModelSettings -Requests @($noMode, $noRevision, $mismatch)
+            $result.ModelSettings.AdmittedRequests.Requests.Qualification | Should -Be @(
+                'missing-mode-evidence', 'missing-request-revision', 'source-revision-mismatch'
+            )
+            foreach ($request in $result.ModelSettings.AdmittedRequests.Requests) {
+                foreach ($field in @('Selection', 'Model', 'FusionTier', 'ReasoningEffort', 'Context', 'FallbackModel', 'AvailabilityFallback')) {
+                    $request.$field | Should -Be 'unknown'
+                }
+            }
+            $sourceOnly = Read-ModelSettings -Requests @()
+            $sourceOnly.ModelSettings.AdmittedRequests.Qualification | Should -Be 'missing-request-evidence'
+            $partial = @{
+                Revision = $script:oldRevision
+                Requests = @((New-ModelRequest))
+            }
+            $noSource = & $script:reader -Action show -Category models-reviews -RepoRoot $script:repoRoot `
+                -AdmittedSource $partial | ConvertFrom-Json
+            $noSource.ModelSettings.AdmittedRequests.Qualification | Should -Be 'missing-admission'
+            $noSource.ModelSettings.AdmittedRequests.Requests | Should -BeNullOrEmpty
+        }
+
+        It 'test:ModelRouting.EffectiveSettings preserves direct native task, App-created worker and Waza exceptions with absent fields unknown' {
+            $native = New-ModelRequest -Runtime native-task -Mode task -Qualification direct-retained
+            $native.Remove('Context')
+            $waza = New-ModelRequest -Runtime waza -Mode eval -Task WazaExecutor -Qualification direct-retained
+            $waza.Remove('ReasoningEffort')
+            $waza.Remove('Context')
+            $result = Read-ModelSettings -Requests @(
+                $native
+                (New-ModelRequest -Runtime app-created-worker -Mode app-worker -Task Standard -Effort high -Context default -Qualification unqualified)
+                $waza
+            )
+            $result.ModelSettings.DesiredCheckout.Waza.ExecutorModel | Should -Be 'gpt-6.1-sol'
+            $result.ModelSettings.DesiredCheckout.Waza.JudgeModel | Should -Be 'gpt-6.1-sol'
+            foreach ($request in $result.ModelSettings.AdmittedRequests.Requests) {
+                $request.Selection | Should -Be 'direct'
+                $request.FusionTier | Should -Be 'none'
+                $request.Model | Should -Be 'gpt-6.1-sol'
+                $request.AvailabilityFallback | Should -BeFalse
+            }
+            $result.ModelSettings.AdmittedRequests.Requests[0].Context | Should -Be 'unknown'
+            $result.ModelSettings.AdmittedRequests.Requests[1].Qualification | Should -Be 'unqualified'
+            $result.ModelSettings.AdmittedRequests.Requests[1].ReasoningEffort | Should -Be 'high'
+            $result.ModelSettings.AdmittedRequests.Requests[1].Context | Should -Be 'default'
+            $result.ModelSettings.AdmittedRequests.Requests[2].ReasoningEffort | Should -Be 'unknown'
+            $result.ModelSettings.Limitations -join ' ' | Should -Match 'App-created workers retain.*not CLI Fusion'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings separates VS Code recommendations, sourced UI selection and unknown effective tier' {
+            $result = Read-ModelSettings -Requests @()
+            $result.ModelSettings.VSCode.RecommendedTiers.Tier | Should -Be @('standard', 'high', 'high', 'high')
+            $result.ModelSettings.VSCode.UISelection | Should -Be 'unknown'
+            $result.ModelSettings.VSCode.EffectiveTier | Should -Be 'unknown'
+            $observed = @{
+                UIObservation = @{
+                    Source = 'operator screenshot fixture'
+                    ObservedAt = '2026-12-05'
+                    Selection = 'standard'
+                }
+            }
+            $withUI = & $script:reader -Action show -Category models-reviews -RepoRoot $script:repoRoot `
+                -AdmittedSource $observed | ConvertFrom-Json
+            $withUI.ModelSettings.VSCode.UISelection | Should -Be 'standard'
+            $withUI.ModelSettings.VSCode.UIObservationSource | Should -Be 'operator screenshot fixture'
+            $withUI.ModelSettings.VSCode.EffectiveTier | Should -Be 'unknown'
+            $withUI.ModelSettings.AdmittedRequests.Qualification | Should -Be 'missing-admission'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings reports unsupported requests without implying qualification or effective routing' {
+            $result = Read-ModelSettings -Requests @(
+                (New-ModelRequest -Runtime container -Model fusion -Tier high -Qualification unsupported)
+            )
+            $result.ModelSettings.AdmittedRequests.Requests[0].Qualification | Should -Be 'unsupported'
+            $result.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
+            $result.ModelSettings.AdmittedRequests.ProviderFallback | Should -Be 'unknown'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings rejects contradictory or malformed supplied request evidence' {
+            { Read-ModelSettings -Requests @((New-ModelRequest -Model fusion -Tier max)) } |
+                Should -Throw '*explicit standard or high tier*'
+            { Read-ModelSettings -Requests @((New-ModelRequest -Tier high)) } |
+                Should -Throw '*direct model request cannot carry a Fusion tier*'
+            { Read-ModelSettings -Requests @((New-ModelRequest -Qualification invented)) } |
+                Should -Throw '*Invalid admitted request Qualification*'
+            { Read-ModelSettings -Requests @((New-ModelRequest -Effort invented)) } |
+                Should -Throw '*Invalid admitted model, fallback, effort or context*'
+            foreach ($selector in @('auto', 'hydrafusion')) {
+                { Read-ModelSettings -Requests @((New-ModelRequest -Model $selector)) } |
+                    Should -Throw '*Auto tiers are not inferred*'
+            }
+            {
+                & $script:reader -Action show -Category models-reviews -RepoRoot $script:repoRoot `
+                    -AdmittedSource @{ Source = 'fixture'; Revision = 'short' }
+            } | Should -Throw '*source label and full revision*'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings leaves source digests and existing non-show actions independent of request evidence' {
+            $before = & $script:reader -Action preview -Category autopilot -RepoRoot $script:repoRoot `
+                -AutopilotRoot $script:autopilotRoot | ConvertFrom-Json
+            $admitted = @{
+                Source = $script:oldPolicy.Source; Revision = $script:oldRevision
+                Requests = @((New-ModelRequest))
+            }
+            $shown = Read-ModelSettings -Category autopilot -Requests $admitted.Requests
+            $shown.SourceDigest | Should -Be $before.SourceDigest
+            foreach ($action in @('preview', 'validate', 'diff')) {
+                $result = & $script:reader -Action $action -Category autopilot -RepoRoot $script:repoRoot `
+                    -AutopilotRoot $script:autopilotRoot -ExpectedDigest $before.SourceDigest -AdmittedSource $admitted |
+                    ConvertFrom-Json
+                $result.SourceDigest | Should -Be $before.SourceDigest
+                $result.psobject.Properties.Name | Should -Not -Contain 'ModelSettings'
+            }
+        }
     }
 
     It 'test:SkalaryConfig.Final retains the facade boundary and direct subsystem routes' {

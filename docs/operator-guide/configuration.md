@@ -23,6 +23,51 @@ The supported categories are `autopilot`, `models-reviews`, `local-review-standa
 `repository-toolchain`. `show`, `validate`, `diff`, and `preview` do not write files. Missing
 source-only categories report unavailable in an installed consumer rather than guessing.
 
+### Source-qualified model settings
+
+For `show models-reviews` and `show autopilot`, `EffectiveValues` still contains checkout canonical
+configuration; `EffectiveValuesScope` makes clear that it is not effective runtime routing.
+`ModelSettings.DesiredCheckout` shows the policy path, checkout HEAD and current policy byte digest,
+task tier recommendations, separate role effort, direct bindings and Waza exception.
+
+Supply admitted request evidence explicitly as an in-memory `-AdmittedSource` hashtable, not a saved
+settings file. This example records an old admitted direct request alongside a newer Fusion checkout:
+
+```powershell
+$admitted = @{
+    Source = 'explicit admitted publisher evidence'
+    Revision = 'fbdca837f29d0807e2e7a06a5dd19f416ac50604'
+    Requests = @(@{
+        Task = 'Routine'; Runtime = 'host'; Mode = 'ordinary'
+        SourceRevision = 'fbdca837f29d0807e2e7a06a5dd19f416ac50604'
+        Model = 'gpt-6.1-sol'; FusionTier = 'none'
+        ReasoningEffort = 'medium'; Context = 'default'
+        FallbackModel = 'gpt-6.1-sol'; Qualification = 'direct-retained'
+    })
+}
+<config-root>\scripts\Read-SkalaryConfig.ps1 -Action show -Category models-reviews -RepoRoot . -AdmittedSource $admitted
+```
+
+These are example evidence values, not a live invocation or new admission. The caller supplies actual
+request settings **after mode overrides**: ordinary CLI launches use configured effort/context;
+`ci-plan` and retained CLI App phase/finalization use high/default. For a Fusion request, supply
+`Model = 'fusion'` and explicit `FusionTier = 'standard'` or `'high'`; do not copy the checkout
+recommendation into runtime evidence. Native task and App-created-worker direct retention remains
+separate from CLI selection. `Qualification` accepts `request-evidenced`, `direct-retained`,
+`unqualified` or `unsupported`. Missing individual fields stay unknown.
+
+Missing admission, missing mode evidence or a request revision that differs from the admitted
+revision makes request settings unknown. The reader does not authenticate admission, discover
+installed sources or recompute launcher overrides. Live effective model/tier, delegation and provider
+fallback remain unknown even when requested values are known. Equal model bindings are no availability
+fallback. Existing `preview`/`validate`/`diff` and mutation digests are unchanged; `validate` reports
+validator availability, not a completed validation.
+
+VS Code recommendations, UI selection and effective tier are separate. UI selection defaults to unknown.
+An optional `$admitted.UIObservation = @{ Source = 'operator screenshot'; ObservedAt = '2026-12-05';
+Selection = 'standard' }` records a sourced observation only; effective tier remains unknown.
+No UI, settings, credentials or installed cache is inspected to fill these gaps.
+
 ## Routine changes
 
 Only `autopilot`, `local-review-standards`, and `models-reviews` support facade mutations. Create a

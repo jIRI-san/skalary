@@ -140,7 +140,7 @@
       "version": "1.0.14"
     },
     {
-      "description": "Discover Skalary configuration surfaces and safely preview category-scoped changes.",
+      "description": "Discover source-qualified Skalary model settings and safely preview category-scoped changes.",
       "license": "MIT",
       "name": "skalary-config",
       "source": "plugins/skalary-config",
@@ -150,7 +150,7 @@
         "skalary",
         "skill"
       ],
-      "version": "1.0.9"
+      "version": "1.0.10"
     },
     {
       "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",

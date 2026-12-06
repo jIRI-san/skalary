@@ -1,7 +1,7 @@
 {
   "name": "skalary-config",
-  "version": "1.0.9",
-  "description": "Discover Skalary configuration surfaces and safely preview category-scoped changes.",
+  "version": "1.0.10",
+  "description": "Discover source-qualified Skalary model settings and safely preview category-scoped changes.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [

@@ -16,3 +16,21 @@ commands remain authoritative. `Source` means an authoring checkout with `plugin
 | Repository and toolchain | `package.json`, `tools/eval-tools.psd1`, and repository instructions | Lockfiles and generated artifacts retain their owners | Advanced; show-only unless the owning subsystem provides a validator | Package/tool owners and existing focused checks | Explain only when source tools are absent |
 
 Unsupported configuration surfaces are not inferred from filenames, local edits, or generated output.
+
+`show models-reviews` and `show autopilot` retain `EffectiveValues` as checkout canonical values,
+explicitly scoped by `EffectiveValuesScope`. `ModelSettings.DesiredCheckout` identifies the current
+policy path, checkout HEAD and policy byte digest (HEAD alone does not identify uncommitted bytes).
+It lists desired task tiers, role effort, native/VS Code direct bindings, fallback aliases and Waza's
+direct exception. Role context is caller-owned, not an inferred per-step value.
+
+`ModelSettings.AdmittedRequests` accepts only explicitly supplied in-memory `-AdmittedSource`
+evidence, with source/revision and each request's matching revision and mode. Request settings must
+already reflect ordinary configured effort/context or special `ci-plan`/retained CLI App high/default
+overrides. Missing admission/mode or mismatched revisions produce unknown request settings, not
+checkout-derived effective values. Qualification and direct retention are visible; equal bindings
+provide no availability fallback. App-created workers remain direct and separately gated.
+
+VS Code recommended tiers, a sourced UI observation (when explicitly supplied), and effective tier
+are separate. UI selection and effective tier default to unknown; no UI/cache/runtime discovery is
+performed. Requests and observations never establish live effective model/tier or provider behavior.
+The evidence does not participate in canonical mutation-preview digests or any configuration writer.
