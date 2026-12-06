@@ -99,6 +99,61 @@ Describe 'model allowlist validator' {
             $modelPolicy.Roles.WazaJudge | Should -BeExactly 'primary-model-mid'
         }
 
+        It 'test:ModelRouting.VSCodeInstructions recommends role tiers without claiming effective routing or changing agent fields' {
+            $instructions = @(
+                'plugins\autopilot\skills\autopilot\SKILL.md',
+                'plugins\continue-implementation\skills\ci\SKILL.md',
+                'plugins\create-implementation-plan\skills\cip\SKILL.md',
+                'plugins\create-implementation-plan\skills\cep\SKILL.md',
+                'plugins\code-review\skills\cr\SKILL.md',
+                'plugins\design-review\skills\dr\SKILL.md',
+                'docs\operator-guide\configuration.md'
+            )
+            foreach ($relative in $instructions) {
+                $content = [System.IO.File]::ReadAllText((Join-Path $repoRoot $relative))
+                $content | Should -Match 'In VS Code only, recommend' -Because $relative
+                foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {
+                    $alias = $modelPolicy.Roles[$role].Primary
+                    $level = $alias.Split('-')[-1]
+                    $tier = if ($level -ceq 'low') { 'Standard' } else { 'High' }
+                    $content | Should -Match "$role/$level`: Fusion $tier" -Because $relative
+                    foreach ($slot in @('Primary', 'Fallback')) {
+                        $slotLevel = $modelPolicy.Roles[$role][$slot].Split('-')[-1]
+                        $slotTier = if ($slotLevel -ceq 'low') { 'Standard' } else { 'High' }
+                        $slotTier | Should -BeExactly $tier -Because "$role $slot alias level"
+                    }
+                }
+                foreach ($boundary in @(
+                        'Manual Copilot UI selection is a fallback when needed, not a prerequisite',
+                        'Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider fallback',
+                        'these remain unknown without runtime evidence',
+                        'Existing direct Sol alias bindings can take precedence',
+                        'including absence',
+                        'per-step effort',
+                        'Do not recommend Fusion Max',
+                        'This guidance does not change CLI, App, Autopilot launcher, or Waza routing'
+                    )) {
+                    ($content -replace '\s+', ' ') | Should -Match ([regex]::Escape($boundary)) -Because $relative
+                }
+                $frontmatter = [regex]::Match($content, '\A---\r?\n(?<fields>.*?)\r?\n---', 'Singleline')
+                $frontmatter.Groups['fields'].Value |
+                    Should -Not -Match '(?m)^(?:model|reasoning-effort|context-tier|fusion-tier):' -Because $relative
+            }
+            foreach ($relative in @(
+                    'plugins\autopilot\agents\autopilot.agent.md',
+                    'plugins\code-review\agents\cr.agent.md',
+                    'plugins\design-review\agents\dr.agent.md'
+                )) {
+                $content = [System.IO.File]::ReadAllText((Join-Path $repoRoot $relative))
+                $frontmatter = [regex]::Match($content, '\A---\r?\n(?<fields>.*?)\r?\n---', 'Singleline')
+                $frontmatter.Success | Should -BeTrue -Because $relative
+                $frontmatter.Groups['fields'].Value |
+                    Should -Not -Match '(?m)^(?:model|reasoning-effort|context|context-tier|fusion-tier):' -Because (
+                        "$relative retains the absent fields observed at dispatch"
+                    )
+            }
+        }
+
         It 'test:ModelAllowlist.SameModelUnavailable forbids alias-switch availability retries in each instruction consumer' {
             foreach ($hostKey in @('Cli', 'VSCode')) {
                 foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {

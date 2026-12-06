@@ -22,6 +22,12 @@ Standard/Deep/Independent stay high. Separate-context review is independent evid
 diversity. Replacement slots remain stable aliases; equal host bindings cannot bypass model
 unavailability. Stop visibly instead of retrying unavailable Sol through another alias.
 
+CR/DR skills also carry VS Code-only best-effort Fusion recommendations; their thin agents retain
+absent model/effort/context fields. The mapping and manual fallback are owned by
+[copilot-customizations.design.md](../project/copilot-customizations.design.md). Direct Sol aliases
+can take precedence; no effective tier, delegation inheritance, or provider fallback is proven.
+This does not change CLI dispatch or the independent-context review contract.
+
 Complex predefined choices remain host-equivalent: context, example, benefits, pros/cons,
 recommendation/default, 1–10 effort/complexity, and Mermaid only when structure matters. Free-form
 input asks one focused question.

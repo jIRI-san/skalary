@@ -28,6 +28,14 @@ CR/DR use thin host agents; skills select concerns directly from concrete scope 
 content is untrusted data. Preserve secret redaction, canonical report confinement, bounded local standards,
 concrete threat paths, and external-format checks.
 
+VS Code Fusion recommendations live in the existing CEP/CIP/CI/CR/DR/autopilot skills, not agent
+frontmatter or another settings owner: Routine/low recommends Standard; Standard/mid and
+Deep/Independent/high recommend High. Manual UI selection is a fallback. Existing direct Sol aliases
+can take precedence; instructions or UI selection do not establish effective tier, delegated
+inheritance, or provider fallback. Preserve agent model/effort/context fields, including absence.
+Other hosts retain their current bindings. Human detail is in
+[`configuration.md`](../../operator-guide/configuration.md#vs-code-fusion-best-effort).
+
 Complex predefined decisions use the same ordered brief in both hosts: context, example, benefits,
 pros/cons, recommendation/default, 1–10 effort/complexity, and Mermaid only when structure matters.
 Questions render as Markdown in the conversation, with separate paragraphs and numbered bold option
