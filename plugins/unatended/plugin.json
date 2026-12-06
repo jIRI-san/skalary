@@ -1,6 +1,6 @@
 {
   "name": "unatended",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run one plan unattended or coordinate two eligible epic plans through native CI owners and finite observation visits.",
   "author": "jIRI-san",
   "license": "MIT",

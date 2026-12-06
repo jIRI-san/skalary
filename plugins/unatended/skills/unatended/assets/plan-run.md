@@ -2,7 +2,7 @@
 
 Use only for the canonical `Kind: plan` returned by installed CI discovery. The selected plan may
 belong to an epic: keep its ID and scope, not the epic's quota. This guide owns plan-session setup
-and delegated continuation; [coordination visits](./assets/coordination.md) owns epic selection and
+and delegated continuation; [coordination visits](./coordination.md) owns epic selection and
 finite observation for both routes. Neither supplies an integration algorithm or factory setup.
 CI remains the execution owner.
 

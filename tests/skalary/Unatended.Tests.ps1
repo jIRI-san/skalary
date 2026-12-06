@@ -192,6 +192,19 @@ flowchart LR
             Test-Path (Join-Path $installed "skills\unatended\$($link.Groups['path'].Value)") |
                 Should -BeTrue
         }
+        foreach ($source in @($manifest.files.src | Where-Object {
+                    $_ -like 'skills/unatended/assets/*.md'
+                })) {
+            $guidePath = Join-Path $installed $source.Replace('/', '\')
+            $guideLinks = [regex]::Matches((Get-Content $guidePath -Raw), '\]\((?<path>\./[^)]+)\)')
+            $guideLinks.Count | Should -BeGreaterThan 0
+            foreach ($link in $guideLinks) {
+                $target = Join-Path (Split-Path $guidePath -Parent) `
+                    $link.Groups['path'].Value.Replace('/', '\')
+                Test-Path -LiteralPath $target -PathType Leaf |
+                    Should -BeTrue -Because "guide '$source' must resolve '$($link.Groups['path'].Value)' from its own directory"
+            }
+        }
         Import-Module (Join-Path $script:ci 'scripts\DirectWorkflow.psm1') -Force
         (Test-PlanCriteriaBaseline -RepoRoot $script:consumer -PlanReference abc123).Status |
             Should -BeExactly ready
@@ -325,12 +338,25 @@ flowchart LR
         }
         $script:coordination | Should -Match 'one integration writer per branch'
         $script:coordination | Should -Match 'One coordinator per plan'
-        $script:coordination | Should -Match 'active dispatch not yet reconciled.*Reserve one slot'
+        $script:coordination | Should -Match 'unreconciled dispatch with unknown activity/effects.*Reserve one slot'
         $script:coordination | Should -Match 'retaining plan/session/run identity.*dispatch history'
         $script:coordination | Should -Match 'no running/unknown slices'
         $script:coordination | Should -Match 'A and B reserve both slots and C waits'
         $script:coordination | Should -Match 'do not preempt B/C or create a third executing plan'
         $script:coordination | Should -Match 'A child at a human gate may still\s+have independent admitted AI work'
+    }
+
+    It 'test:Unatended.Capacity yields definitively blocked capacity while retained active history still prevents duplicate dispatch' {
+        $script:coordination | Should -Match '\| Known non-running plan, no running/unknown slices,.*only operator-blocked.*historical dispatch still active \| Yield its executable slot'
+        $script:coordination | Should -Match '\| A \|.*human-blocked.*historical dispatch still active \|.*yield its executable slot without clearing dispatch history'
+        $script:coordination | Should -Match 'Historical dispatch stays active until a supported disposition'
+        $script:coordination | Should -Not -Match 'Known running plan or CI slice; active dispatch not yet reconciled'
+        Import-Module (Join-Path $script:ciScripts 'PlanState.psm1') -Force -DisableNameChecking
+        $metadata = Get-PlanMetadata -Path $script:plans.C -RepoRoot $script:consumer
+        $retained = Get-PlanExecutionWave -Metadata $metadata -WriteScope @{ '1.1' = @('src/retained') } `
+            -ActiveStep 1.1
+        $retained.Steps.Count | Should -Be 0
+        $metadata.Steps[0].Status | Should -BeExactly ' '
     }
 
     It 'test:Unatended.Capacity leaves independent single-plan slice concurrency to native CI with no two-worker quota' {
@@ -400,6 +426,8 @@ flowchart LR
         }
         $script:coordination | Should -Match 'Cancellation failure stays visible.*never claim it stopped'
         $script:coordination | Should -Match 'No stop condition authorizes archive, cleanup, merge'
+        $script:coordination | Should -Match '`save_session_automation` with tool input `clear: true`'
+        $script:coordination | Should -Not -Match 'save_session_automation -clear'
     }
 
     It 'test:Unatended.Decisions retains consequential records and authority with existing owners while independent work proceeds' {

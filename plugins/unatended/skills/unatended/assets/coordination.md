@@ -8,7 +8,7 @@ guide from an App CI slice worker; only the admitted plan/epic coordinator owns 
 ## Reconcile owners before capacity
 
 For a plan, retain only the selected canonical plan and its suitable CI coordinator; use
-[plan-session setup](./assets/plan-run.md) without a wrapper or synthetic epic. CI may advance
+[plan-session setup](./plan-run.md) without a wrapper or synthetic epic. CI may advance
 independent admitted slices while a human/dependent slice waits. The two-plan quota never applies
 to slice workers; do not select an unrelated plan to fill a slot.
 
@@ -44,9 +44,9 @@ Never infer integration or waive a stronger child gate to make a candidate eligi
 
 | Observed plan | Capacity and action |
 |---|---|
-| Known running plan or CI slice; active dispatch not yet reconciled | Reserve one slot for that plan. Observe its existing owner; no duplicate start. |
-| Unknown-active, missing/inaccessible activity, or uncertain dispatch/creation effects | Reserve one slot until supported owner reconciliation. Idle, timeout, absent message or elapsed time cannot release it. |
-| Known non-running plan, no running/unknown slices, and CI confirms only blocked work remains | Yield its executable slot, retaining plan/session/run identity, unfinished source, pending gates and dispatch history. This is not completion, refusal or abandonment. |
+| Known running plan or CI slice | Reserve one slot for that plan. Observe its existing owner; no duplicate start. |
+| Unknown-active, missing/inaccessible activity, or unreconciled dispatch with unknown activity/effects | Reserve one slot until supported owner reconciliation. This includes uncertain creation effects; idle, timeout, absent message or elapsed time cannot release it. |
+| Known non-running plan, no running/unknown slices, and CI confirms only operator-blocked work remains, even with historical dispatch still active | Yield its executable slot, retaining plan/session/run identity, unfinished source, pending gates and dispatch history. Historical dispatch stays active until a supported disposition; yielding is not completion, refusal or abandonment. |
 | Independently eligible ready plan, with a free slot | Reuse/create its one CI owner through plan-session setup; start ordinary `/ci <plan-id>` once under its agreement. Record and inspect actual receipt/source before claiming execution. |
 | Unconfirmed plan, unmet prerequisite, missing source/authority, or conflicting writer | Withhold start and report the specific gate. Do not use it as replacement work. |
 
@@ -54,7 +54,7 @@ Example at one epic visit (owner facts must be observed, not inferred):
 
 | Plan | Current owner facts | Visit disposition |
 |---|---|---|
-| A | Confirmed; human-blocked; no running/unknown slices | Retain A's owner and gate; yield its executable slot. |
+| A | Confirmed; human-blocked; no running/unknown slices; historical dispatch still active | Retain A's owner and gate; yield its executable slot without clearing dispatch history. |
 | B | Confirmed; running under its CI owner | Keep B in one slot; do not message unchanged work. |
 | C | Confirmed; independent; ready source/authority/writer | Admit C through its CI owner into the free slot. |
 | D | Unconfirmed, even if rollup calls it unblocked | Withhold D until its separate planning confirmation/admission. |
@@ -97,7 +97,7 @@ Each visit:
 
 | Current stop facts | Owned schedule and handback |
 |---|---|
-| Existing owners establish verified requested finish, with all required gates met | Clear only the run-owned schedule via `save_session_automation -clear` in the host's actual schema; report that verified finish. |
+| Existing owners establish verified requested finish, with all required gates met | Clear only the run-owned schedule via `save_session_automation` with tool input `clear: true` and the inspected owner/automation identity; report that verified finish. |
 | Every remaining obligation is operator-blocked (including dependents), no eligible admitted AI work, and no running or unknown-active plan/slice | Clear only the owned schedule; report incomplete with retained owners/gates and the next operator action. |
 | Admitted finite end is reached | Clear only the owned schedule; report current partial/verified state and remaining work. Do not stop active children or discard source. |
 | A gate exists but independent work is ready/running, or activity/effects are unknown | Do not claim all-operator-blocked or completion. Continue only admitted work/observation within the finite end; unknown reserves capacity. |

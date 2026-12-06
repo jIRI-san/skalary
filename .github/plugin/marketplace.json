@@ -164,7 +164,7 @@
         "implementation",
         "skill"
       ],
-      "version": "0.1.1"
+      "version": "0.1.2"
     },
     {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
