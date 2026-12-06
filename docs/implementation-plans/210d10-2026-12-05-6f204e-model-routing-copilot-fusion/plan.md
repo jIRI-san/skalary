@@ -45,7 +45,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Record CLI, native dispatch, and Autopilot request shapes and limits (REQ-1, REQ-2, REQ-4, RISK-1, RISK-3, RISK-4) `L`
+- [x] 1.1 Record CLI, native dispatch, and Autopilot request shapes and limits (REQ-1, REQ-2, REQ-4, RISK-1, RISK-3, RISK-4) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** reuse existing exact CLI/native evidence and inspect current source to record expressible requests, retained direct bindings, and unknown runtime behavior for every Autopilot mode. This supplies the request/retention choices needed by step 2.1 and the local invocation demonstration in step 2.2; missing live qualification is not a completion blocker.
