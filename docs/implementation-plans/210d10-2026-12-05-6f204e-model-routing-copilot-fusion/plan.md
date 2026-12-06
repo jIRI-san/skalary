@@ -1,7 +1,7 @@
 # 6f204e: Model routing and Copilot Fusion
 <!-- plan-id: 6f204e -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:9b699069ad12d350445bfa5aa386d9c6c2a9d0abbdf184f9133e571a26754478 -->
+<!-- planning-confirmed: sha256:bd66e61a4a823000e26635a26262e296c6a3cd6d5dc16bc12716b3c2ea5e2dc8 -->
 <!-- epic: 210d10 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
@@ -45,18 +45,18 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Qualify CLI, native dispatch, and Autopilot modes (REQ-1, REQ-2, REQ-4, RISK-1, RISK-3, RISK-4) `L`
+- [ ] 1.1 Record CLI, native dispatch, and Autopilot request shapes and limits (REQ-1, REQ-2, REQ-4, RISK-1, RISK-3, RISK-4) `L`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** exact CLI arguments, native skill task requests, and model/effort/context sources for each Autopilot execution mode are evidenced before changing their bindings. This unblocks the first local demonstration in step 2.2.
+  **Outcome:** reuse existing exact CLI/native evidence and inspect current source to record expressible requests, retained direct bindings, and unknown runtime behavior for every Autopilot mode. This supplies the request/retention choices needed by step 2.1 and the local invocation demonstration in step 2.2; missing live qualification is not a completion blocker.
 
   **Likely touchpoints:** installed CLI help, native task request contracts, `/cip`, `/ci`, `/cr`, and `/dr` dispatch guidance, and Autopilot's ordinary host/container/sandbox, whole-container `ci-plan`, and retained App phase/finalization entrypoints.
 
-  **Constraints:** no live model invocation or paid validation. Qualify native task APIs separately from CLI flags. Distinguish `.autopilot.json` settings for ordinary launches from existing high-effort/default-context overrides in whole-container and retained App modes; do not alter admission or infer support from a UI picker.
+  **Constraints:** no live model invocation, UI probe, container/Sandbox launch, install, or paid validation solely to clear qualification unknowns. Inspect native task request shapes separately from CLI flags; preserve direct native bindings where no exact tier request exists. Distinguish `.autopilot.json` settings for ordinary launches from existing high-effort/default-context overrides in whole-container and retained App launchers. Do not alter source/runtime/image admission or infer support from a UI picker. App-created session workers remain separately gated in 1.3.
 
-  **Verify:** record supported model/tier request shapes, effort/context ownership, each mode's argument/environment handoff, and unsupported paths in the `/ci` plan log. Identify focused tests that prove each request without running a model.
+  **Verify:** record exact source/version provenance, evidenced model/tier request shapes, effort/context ownership, each mode's argument/environment handoff, unexpressible paths with retained bindings, and missing runtime evidence in the `/ci` plan log. Identify focused tests of emitted requests and retention without running a model; historical evidence is not live qualification or current acceptance.
 
-  **Stop/escalate when:** a CLI, native task, or Autopilot mode cannot express the mapping with independent effort/context, or its contract conflicts with documented flags. Leave the affected binding unchanged and return the evidence for scoped `/cip` reconfirmation; independent qualified paths remain eligible.
+  **Stop/escalate when:** work would require an invented request, changing effort/context ownership, bypassing admission, or another unapproved behavior. If a request cannot express the tier, record and retain its existing binding under DEC-4 and continue; missing qualification alone does not reopen that choice. Preserve old evidence and journal records.
 
   </details>
 - [x] 1.2 Deliver VS Code tier instructions and focused checks (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) `M`
@@ -94,29 +94,29 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 - [ ] 2.1 Express Fusion tiers in the canonical policy and preserve Waza bindings (REQ-1, REQ-2, REQ-4, RISK-1, RISK-2, RISK-4) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** the six aliases carry the confirmed tier mapping in the existing model-policy owner, qualified native skill dispatch guidance and generated bindings agree, and Waza's eval executor/judge continue to resolve to their current direct model.
+  **Outcome:** the six aliases express the desired tier mapping in the existing model-policy owner. Host-specific request bindings and native dispatch guidance agree with step 1.1's evidenced request/retention choices; Waza's eval executor/judge continue to resolve to their current direct model.
 
   **Likely touchpoints:** `tools/model-allowlist.psd1`, `scripts/skalary/Sync-ModelBindings.ps1`, `scripts/skalary/Test-ModelAllowlist.ps1`, generated `model-aliases.psd1` assets, `/cip`, `/ci`, `/cr`, and `/dr` dispatch guidance, and `tests/skalary/ModelAllowlist.Tests.ps1`.
 
-  **Constraints:** low aliases map to Fusion Standard; mid/high aliases map to Fusion High on qualified programmatic paths; do not use Fusion Max. Preserve role aliases, `ReasoningEffort`, `Fallback`, and all current Waza `gpt-6.1-sol` bindings. Preserve VS Code agent model, effort, and context fields unless exact host support for a change is independently established and approved effort/context behavior is preserved. Do not change a native consumer's binding until its host request is qualified. Keep Fusion selection distinct from a concrete model name; do not add a second settings file.
+  **Constraints:** low aliases express desired Fusion Standard; mid/high aliases express desired Fusion High; do not use Fusion Max. Preserve role aliases, `ReasoningEffort`, `Fallback`, and all current Waza `gpt-6.1-sol` bindings. Preserve VS Code agent model, effort, and context fields unless exact host support for a change is independently established and approved effort/context behavior is preserved. Keep native/API consumers on their existing direct binding when no exact tier request is available, even if a CLI binding changes; do not route them through a CLI-only model ID or invent a task field. App-created worker pins remain separately gated. Keep desired Fusion selection distinct from the actual host request and a concrete model name; use the existing policy/generator, not a second settings file.
 
-  **Verify:** add/update focused tests proving all six tier mappings, native task request tier/effort/context, role effort invariants, generated consumer parity, and unchanged Waza model/judge bindings. Run the binding generator in check mode; parity alone is not dispatch proof.
+  **Verify:** focused tests prove all six desired tier mappings, exact expressible native requests or unchanged direct requests with explicit limitations, role effort/context invariants, generated consumer parity, and unchanged Waza model/judge bindings. Test that CLI-only settings do not leak into native tasks or App session pins. Run the binding generator in check mode; parity alone is not dispatch or effective-routing proof.
 
   **Stop/escalate when:** the existing policy/generator cannot represent Fusion selection and Waza's direct exception without a parallel policy or a behavior change outside DEC-1 through DEC-5.
 
   </details>
-- [ ] 2.2 Route qualified Autopilot modes through Fusion (REQ-1, REQ-2, REQ-4, RISK-3, RISK-4) [after: 2.1] `M`
+- [ ] 2.2 Emit evidenced Autopilot Fusion requests and retain unexpressible bindings (REQ-1, REQ-2, REQ-4, RISK-3, RISK-4) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** each qualified Autopilot mode passes its Fusion model/tier while preserving its own existing effort and context ownership.
+  **Outcome:** in the permitted local deterministic demonstration, a caller's low or mid/high alias produces the evidenced Standard or High CLI request with separate effort/context. Each Autopilot mode emits that request where expressible or retains its direct binding with an explicit limitation. Container/Sandbox live behavior remains unknown; this is not an execution grant.
 
   **Likely touchpoints:** `plugins/autopilot/scripts/launch.ps1`, `launch-host.ps1`, `launch-container.ps1`, `launch-sandbox.ps1`, `container-entrypoint.sh`, `ci-container-entrypoint.sh`, `prepare-env-file.ps1`, and focused Autopilot/App tests.
 
-  **Constraints:** use only the syntax qualified in step 1.1. Ordinary configured launches retain `.autopilot.json` alias, effort, and context; whole-container `ci-plan` and retained App phase/finalization modes retain their own high-effort/default-context overrides and admission guards. Do not fall back to a direct model on unsupported tiers.
+  **Constraints:** use the exact request-shape evidence and retention choices recorded in step 1.1; do not require live qualification of isolated executables solely to implement/test the local handoff. Ordinary configured launches retain `.autopilot.json` alias, effort, and context; whole-container `ci-plan` and retained App phase/finalization launchers retain their high-effort/default-context ownership and admission guards. App-created session workers are excluded. An unexpressible request stays on its existing direct binding with a visible limitation; an actual rejected Fusion call fails visibly without a direct-model retry.
 
-  **Verify:** in local deterministic tests, capture ordinary launcher invocations: a low alias selects Fusion Standard and a mid/high alias selects Fusion High, with effort and context separate. Check host/container/sandbox propagation and whole-container/App mode-specific Fusion High requests with their high/default overrides. No live Copilot model call.
+  **Verify:** capture ordinary launcher invocations: low requests Fusion Standard and mid/high requests Fusion High, with configured effort/context separate. Check local host/container/Sandbox argument/environment propagation and whole-container/retained-App High requests with high/default overrides where expressible; check unchanged direct bindings and explicit limitations otherwise. Exercise invalid selections and visible failures without fallback. No live Copilot model call; a passed handoff check does not qualify an unobserved executable or effective tier.
 
-  **Stop/escalate when:** any Autopilot runtime drops or conflates tier, effort, or context, or requires an unapproved setting-format change.
+  **Stop/escalate when:** a deterministic check fails, a proposed change drops/conflates tier, effort, or context, or requires an unapproved setting-format or admission change. Missing live qualification and disclosed retention alone do not block this step.
 
   </details>
 
@@ -170,7 +170,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 - [ ] 4.2 Run focused deterministic qualification (REQ-1, REQ-2, REQ-3, REQ-4, RISK-2, RISK-4) [after: 3.1, 3.2, 4.1] `S`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** one focused local check proves the confirmed qualified programmatic mapping, preserved effort/context settings, VS Code best-effort instructions and field preservation or an independently supported change, Waza exception, generated-file consistency, and source-qualified config output. It does not claim an unobserved VS Code effective tier.
+  **Outcome:** one focused local check proves the evidenced Native/Autopilot request mappings or explicit direct-binding retention, separately qualified App-created-worker mapping, preserved effort/context settings, VS Code best-effort instructions and field preservation or an independently supported change, Waza exception, generated-file consistency, and source-qualified config output. It does not claim any unobserved effective tier.
 
   **Likely touchpoints:** `tests/skalary/ModelAllowlist.Tests.ps1`, `tests/autopilot/ModelConfiguration.Tests.ps1`, focused native dispatch and configuration tests, `scripts/skalary/Sync-ModelBindings.ps1 -Check`, `scripts/skalary/Test-ModelAllowlist.ps1`, and design notes covering changed behavior.
 
@@ -178,6 +178,6 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   **Verify:** focused Pester tests pass, the generated binding check reports no drift, and `.\scripts\skalary\Test-ModelAllowlist.ps1 -RepoRoot .` reports success. Treat the config reader's `models-reviews` validate response only as validator-availability metadata. Directly affected design notes reflect the implemented behavior. Record exact commands and elapsed duration in the plan log.
 
-  **Stop/escalate when:** a required target runtime remains blocked or a deterministic check fails; do not claim whole-plan completion or replace a missing runtime check with a live model call.
+  **Stop/escalate when:** a declared prerequisite remains incomplete, including the separate App-created-worker route, or a deterministic check fails. Accepted Native/Autopilot and VS Code unknowns are not additional blockers; do not claim whole-plan completion while 3.2 is gated or replace a missing check with a live model call.
 
   </details>
