@@ -176,6 +176,8 @@ flowchart LR
         $manifest.name | Should -BeExactly unatended
         $manifest.status | Should -BeExactly partial
         @($manifest.dependencies) | Should -Contain continue-implementation
+        @($manifest.dependencies) | Should -Not -Contain factory-loop
+        @($manifest.files.src) | Should -Contain 'skills/unatended/assets/factory-handoff.md'
         foreach ($name in $script:names) {
             $companion = Get-Content (Join-Path $script:native "$name\plugin.json") -Raw | ConvertFrom-Json
             foreach ($dependency in $companion.dependencies) { $script:names | Should -Contain $dependency }
@@ -213,12 +215,80 @@ flowchart LR
         }
         @($manifest.files.src | Where-Object { $_ -match '\.ps[md]?1$' }).Count | Should -Be 0
         $skill | Should -Match 'Local package/contract fixtures do not qualify live App behavior'
+        $handoff = Get-Content (Join-Path $installed 'skills\unatended\assets\factory-handoff.md') -Raw
+        $handoff | Should -Match 'separately enabled `factory-loop` package'
+        $handoff | Should -Match 'this outer\s+entry does not execute them'
         $catalog = Get-Content (Join-Path $script:repo '.github\plugin\marketplace.json') -Raw |
             ConvertFrom-Json
         $entry = @($catalog.plugins | Where-Object name -CEQ unatended)
         $entry.Count | Should -Be 1
         $entry[0].source | Should -BeExactly 'plugins/unatended'
         $entry[0].version | Should -BeExactly $manifest.version
+    }
+}
+
+Describe 'Unatended factory handoff instructions (contract proof only, no factory execution)' {
+    BeforeAll {
+        $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        $script:handoff = Get-Content (Join-Path $script:repo `
+            'plugins\unatended\skills\unatended\assets\factory-handoff.md') -Raw
+        $script:factoryGuide = Get-Content (Join-Path $script:repo `
+            'plugins\factory-loop\skills\factory-loop\assets\operator-guide.md') -Raw
+    }
+
+    It 'test:Unatended.FactoryBoundary leaves unselected factories untouched and separates preview, apply and start' {
+        $script:handoff | Should -Match '\| No factory selected \| Continue only admitted plan/epic CI work\. Do not inspect unrelated factories or invoke setup/start/tick\. \|'
+        $script:handoff | Should -Match '\| Selected consumer has no setup \|.*explicit setup preview.*apply requires separate operator approval'
+        $script:handoff | Should -Match 'Preview approval is not apply, chain-start or provider permission'
+        $script:handoff | Should -Match '\| Setup exists but no chain \|.*separate explicit chain/effect admission'
+        $script:handoff | Should -Match 'Session setup never scaffolds a factory'
+        $script:handoff | Should -Match 'Do not auto-enable it, install dependencies, change configuration'
+        $script:factoryGuide | Should -Match 'No factory selection means no factory action'
+        $script:factoryGuide | Should -Match 'starting a chain is another admitted\s+effect, not an apply side effect'
+    }
+
+    It 'test:Unatended.FactoryBoundary observes matching original refs and hands continuation to the same native owner' {
+        foreach ($binding in @('canonical consumer root', 'actual factory owner/session ID',
+                'confirmation marker and criteria baseline commit', 'supported current acceptance/evidence',
+                'full reviewed source SHA', 'pending operation ID, PR/check refs', 'artifact/approval refs',
+                'project-owned command path/digest')) {
+            $script:handoff | Should -Match ([regex]::Escape($binding))
+        }
+        foreach ($field in @('repoRoot', 'mode', 'provider', 'workItemId', 'planReference',
+                'branch', 'sourceSha', 'criteriaBaselineCommit', 'criteriaMarker')) {
+            $script:handoff | Should -Match ([regex]::Escape("``$field``"))
+        }
+        $script:handoff | Should -Match '\| Existing selected chain and matching original refs \|.*same owner to resume one finite tick'
+        $script:handoff | Should -Match 'Current progress never replaces that original request'
+        $script:handoff | Should -Match 'Same-key start compares the immutable original request'
+        $script:handoff | Should -Match 'Each factory tick is finite, deterministic and zero-AI'
+        $script:handoff | Should -Match 'native schedule observes sessions, not a second factory poller'
+        $script:handoff | Should -Match 'outer observation does not send analysis'
+        $script:factoryGuide | Should -Match 'Only this owner invokes\s+the existing finite deterministic zero-AI tick'
+    }
+
+    It 'test:Unatended.FactoryBoundary stops conflicting or uncertain delivery without replacing chains or changing CI capacity' {
+        $script:handoff | Should -Match '\| Another active chain in this project \|.*one active chain/project serializes delivery'
+        $script:handoff | Should -Match 'Two implementing plans are not two delivery chains'
+        $script:handoff | Should -Match '\| Unknown owner/operation, missing acceptance/provider support, changed consumer/source/criteria or conflicting refs \| Stop affected delivery with `42`'
+        $script:handoff | Should -Match 'Retain checkpoint, source and pending operation; no reset, new run/chain, blind retry or adapter construction'
+        $script:handoff | Should -Match 'no new handoff file/schema|not a new handoff file/schema'
+        $script:handoff | Should -Match 'does not complete a plan\s+or prevent unrelated already-admitted CI work'
+        $script:handoff | Should -Match 'Do not write another owner.*checkpoint/journal or mark a human step'
+    }
+
+    It 'test:Unatended.FactoryBoundary retains live readiness and artifact-specific human gates without claiming host qualification' {
+        $script:handoff | Should -Match 'Live mode is pre-merge only through one separately qualified project-owned PR/check command'
+        $script:handoff | Should -Match 'exact PR/head and named authoritative check'
+        $script:handoff | Should -Match 'Run-level merge permission cannot waive that human gate'
+        $script:handoff | Should -Match 'fresh artifact-specific production approval remain mandatory'
+        $script:handoff | Should -Match 'prior approval\s+for another artifact/digest.*cannot authorize promotion'
+        $script:handoff | Should -Match 'Default loopback is simulated'
+        $script:handoff | Should -Match 'package ships no live GitHub/ADO connector'
+        $script:handoff | Should -Match 'No live deployment,\s+repair or issue closure is added'
+        $script:handoff | Should -Match 'do not exercise App sessions, scheduling, model obedience\s+or live provider effects'
+        $script:handoff | Should -Match 'single-plan and epic App demonstrations remain open'
+        $script:factoryGuide | Should -Match 'broad run authority cannot waive human PR\s+merge or fresh artifact-specific production approval'
     }
 }
 

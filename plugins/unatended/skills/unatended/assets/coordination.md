@@ -226,5 +226,6 @@ Local fixtures exercise native discovery/criteria/slice helpers and this written
 They do not execute model decisions, App notifications/automations or live integration.
 Real-Git result/refresh scenarios exercise disposable local branches and native facts/refusals.
 Permission, busy activity and checkpoint approval are explicit fixture inputs/contract assertions,
-not native-helper enforcement or live App proof. Factory handoff remains with its separate owner;
-no new scheduler, store, review or worker engine is shipped here.
+not native-helper enforcement or live App proof. [Factory handoff](./factory-handoff.md) binds an
+explicitly selected chain to its separate native owner; no new scheduler, store, review or worker
+engine is shipped here.

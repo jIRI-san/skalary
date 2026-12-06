@@ -89,5 +89,6 @@ turns idle, a message, archive existence or partial AI completion into whole-pla
 Notification handling above is bounded to the current owner/action. Continue observation through
 the shared coordination guide, never a shell loop. For exact-result integration and safe idle
 refresh, follow [the owner choreography](./coordination.md); existing CI/integration owners retain
-acceptance, exact-head/checkpoint checks and applicable effect permission. Factory handoff remains
-deferred to its supported owner and separate admission; no stronger human/host/factory gate is waived.
+acceptance, exact-head/checkpoint checks and applicable effect permission. Explicitly selected factory
+delivery follows [factory handoff](./factory-handoff.md) to its existing owner under separate admission;
+no stronger human/host/factory gate is waived. No factory selection invokes no factory action.

@@ -134,6 +134,44 @@ See the [app coordinator](../../plugins/continue-implementation/skills/ci/assets
 and [bounded live acceptance](app-ci-acceptance.md). Live app/Podman/Sandbox acceptance and VS Code
 preservation remain required rollout gates; deterministic tests are not live support proof.
 
+## Unattended plan or epic
+
+`/unatended <plan-or-epic-reference>` preserves that command spelling. It is a thin native skill
+over ordinary CI/autopilot, not a new runtime. One plan stays within that plan, reusing its suitable
+coordinator; an epic keeps up to two eligible plans moving through their own CI owners. It never
+creates a synthetic epic, starts an unrelated plan to fill a slot or imposes a new slice-worker quota.
+
+At run admission, bind target/repository/base/source/criteria, finish, CI runtime, cadence/end,
+delegated choices and separate effect permissions. Reuse applicable explicit grants; missing merge
+permission still permits local work. Native sessions supply actual IDs and same-session scheduled
+visits. Routine questions and continuation within delegation use current host forms, not another
+operator roundtrip. Human steps, material criteria changes and host-required permissions stay pending.
+Missing capabilities, conflicting owners or uncertain effects stop affected work without a fallback.
+
+Idle is not completion. CI retains accepted-source evidence, review, journals and finalization;
+only its supported completion and required actual integration release a dependent. Safe refresh
+requires the child's exact-source idle/clean checkpoint approval and applicable permission.
+Known non-running operator-blocked epic plans yield slots while keeping their identities/history;
+unknown activity reserves capacity. Finite observation stops at the agreed end, verified finish or
+all-operator-blocked with no running/unknown work, clearing only the owned schedule and retaining work.
+
+Factory delivery is optional and separately admitted. Session setup never scaffolds a factory.
+For an explicitly selected chain, hand the actual consumer/owner, plan/criteria, accepted reviewed
+source and original chain/operation refs to its existing native owner. Missing setup requires its
+preview and separately approved digest-bound apply. Only that owner runs finite deterministic
+zero-AI ticks; one active chain/project serializes delivery even with two implementing plans.
+Conflicting chains or unsupported providers stop delivery, not independent admitted implementation.
+Live pre-merge ends at `ready-for-human-merge`; run-level grants cannot waive human PR merge or fresh
+artifact-specific production approval. Loopback is simulated; no live provider or deployment is added.
+
+The package remains **partial / App-unqualified**. Local native-package, contract and disposable
+real-Git checks are not evidence of model obedience, App scheduling or live provider effects.
+The separately admitted human 4.1 demonstrations must cover both single-plan and epic behavior;
+until observed, no whole-plan completion or App support claim follows from these fixtures.
+No installation, settings change or real automation is a package-generation side effect.
+See [the skill](../../plugins/unatended/skills/unatended/SKILL.md) and
+[factory handoff](../../plugins/unatended/skills/unatended/assets/factory-handoff.md).
+
 ## Opt-in reviewable layers
 
 Confirm the [vertical cut](planning.md#reviewable-pr-layers) in CIP first. The one authorized host

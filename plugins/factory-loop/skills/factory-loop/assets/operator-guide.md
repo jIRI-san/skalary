@@ -20,6 +20,29 @@ Preview then apply setup using the digest returned by preview. Setup creates onl
 the native factory-loop baseline closure; no CI skills are copied to the consumer. It preserves consumer edits on rerun and stores no credentials. It does not claim live readiness until project-owned commands are configured and their access checks
 pass.
 
+### Unatended coordination handback
+
+`/unatended` may observe or hand back an explicitly selected consumer/chain to this existing native
+owner. It does not invoke factory setup during session creation or add another provider, runtime or
+polling schedule. No factory selection means no factory action. Missing setup uses this owner's
+explicit preview and separately approved digest-bound apply; starting a chain is another admitted
+effect, not an apply side effect. Enable this package and its companions explicitly under the
+factory owner's admitted native tuple, never by automatic dependency adoption.
+
+The handback supplies actual consumer/project/root and owner ID, canonical plan/criteria commit and
+marker, CI run/current accepted source and reviewed branch/full SHA, existing chain/original request
+and pending operation/PR/check/artifact refs, plus scoped permissions. Reconcile these against this
+owner's configuration/checkpoint and current source before continuation. Only this owner invokes
+the existing finite deterministic zero-AI tick; uncertain effects retain the same operation/provider
+identity or stop. No second journal writer or checkpoint reset is introduced.
+
+One active chain/project serializes delivery even when two plans implement concurrently; they are
+not two delivery chains. Conflicting chains, unsupported providers and changed source/criteria stop
+affected delivery without blocking independent admitted implementation. Live pre-merge still ends
+at `ready-for-human-merge`, never merge or deployment; broad run authority cannot waive human PR
+merge or fresh artifact-specific production approval. Loopback remains simulated. Local handoff
+contract/package proofs do not qualify App behavior or live providers.
+
 For a failed build or a confirmed deployed defect with a stable adapter-provided build lineage ID, an
 operator may invoke the existing `/ci` launcher in host mode with
 `-FactoryRepair -FactoryRepairPhase <phase-number>`. Admission revalidates the linked plan's original
