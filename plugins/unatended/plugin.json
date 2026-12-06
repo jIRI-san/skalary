@@ -1,7 +1,7 @@
 {
   "name": "unatended",
-  "version": "0.1.0",
-  "description": "Run one confirmed plan unattended through native CI owners; recognize epic targets without substituting a serial route.",
+  "version": "0.1.1",
+  "description": "Run one plan unattended or coordinate two eligible epic plans through native CI owners and finite observation visits.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
@@ -15,6 +15,7 @@
   "status": "partial",
   "files": [
     { "src": "skills/unatended/SKILL.md", "dest": "skills/unatended/SKILL.md" },
-    { "src": "skills/unatended/assets/plan-run.md", "dest": "skills/unatended/assets/plan-run.md" }
+    { "src": "skills/unatended/assets/plan-run.md", "dest": "skills/unatended/assets/plan-run.md" },
+    { "src": "skills/unatended/assets/coordination.md", "dest": "skills/unatended/assets/coordination.md" }
   ]
 }

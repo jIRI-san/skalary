@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.204"
+      "version": "1.0.205"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -154,7 +154,7 @@
       "version": "1.0.9"
     },
     {
-      "description": "Run one confirmed plan unattended through native CI owners; recognize epic targets without substituting a serial route.",
+      "description": "Run one plan unattended or coordinate two eligible epic plans through native CI owners and finite observation visits.",
       "license": "MIT",
       "name": "unatended",
       "source": "plugins/unatended",
@@ -164,7 +164,7 @@
         "implementation",
         "skill"
       ],
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     {
       "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
