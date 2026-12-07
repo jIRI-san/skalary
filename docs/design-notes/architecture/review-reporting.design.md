@@ -96,6 +96,21 @@ failed/incomplete selected security work forces `incomplete`.
 Persisted reports are history, not evidence. Callers pass the active result, full current source, and
 exact scope to `Invoke-DirectEvidence`; unchanged scope is not rerun and unresolved work stops non-clean.
 
+## Observed specialist invocation
+
+Plan `aa68a3` recorded one completed native `security-review` task on an inert local fixture in
+GitHub Copilot App `1.6.2` / CLI `1.0.119-3`. Fixture first-line marker:
+`INERT-INVOCATION-AA68A3`. Reported response:
+
+> Read the fixture. First-line marker: `INERT-INVOCATION-AA68A3`. This demonstrates a returned invocation only—not security coverage, exact-scope enforcement, or a clean security review.
+
+No independent internal read/scope trace was available: the task reported reading the fixture,
+but that read and the requested read-only boundary were not independently verified. This was not a
+vulnerability assessment; no security coverage, exact-scope enforcement, model compatibility or
+other-host support was demonstrated. `/cr` runtime is unchanged; the response neither constitutes
+a clean security review nor approves specialist routing. Step `2.1` progress was a user-directed
+manual disposition, not CI slice acceptance. This note reuses that outcome without another invocation.
+
 ## Candidate evidence
 
 A technical candidate names its trigger, exact path or boundary, supporting code/test/reproduction
