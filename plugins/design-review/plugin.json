@@ -1,18 +1,17 @@
 {
   "name": "design-review",
-  "version": "1.0.99",
+  "version": "1.0.100",
   "description": "Risk-selected design review with direct advisory Markdown.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
     "design-review",
     "agent",
-    "prompt"
+    "skill"
   ],
   "dependencies": [],
   "status": "stable",
   "files": [
-    { "src": "prompts/dr.prompt.md", "dest": "prompts/dr.prompt.md" },
     { "src": "skills/dr/SKILL.md", "dest": "skills/dr/SKILL.md" },
     { "src": "skills/dr/assets/model-aliases.psd1", "dest": "skills/dr/assets/model-aliases.psd1" },
     { "src": "skills/dr/scripts/Get-DirectPlanArtifactConsumerContext.ps1", "dest": "skills/dr/scripts/Get-DirectPlanArtifactConsumerContext.ps1" },

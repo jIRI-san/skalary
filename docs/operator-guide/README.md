@@ -20,6 +20,85 @@ sources of truth; links below point to them.
 | Survey repository quality and preserve scoped maintenance decisions | `/rcs` | [Reviews](reviews.md#repository-maintenance) |
 | Discover configuration sources and safe change previews | `/skalary-config` | [Configuration](configuration.md) |
 
+## Workflow map
+
+This is the current ownership map, not another policy source. Solid arrows show handoffs; dotted
+arrows show context or a separate, explicitly requested operation. Reviews advise; the operator owns
+approval. Native installation does not grant execution, command, Git or provider permissions.
+
+```mermaid
+flowchart TD
+    Publisher["Publisher: manifests, bundles, catalog"] --> Host["Copilot host: native install and runtime"]
+    Host --> Native["Installed skills, agents and helpers"]
+    Operator["Operator: goal and approvals"] --> Native
+    Native --> WS["Optional /ws: runnable prototypes"]
+    Native --> CEP["Optional /cep: epic and child cut"]
+    Native --> CIP["/cip: inputs, draft and advisory planning review"]
+    WS -->|"Explicit selection; draft only"| CIP
+    CEP -->|"Confirmed cut; child criteria still needed"| CIP
+    CIP -->|"Operator confirmation; Git baseline"| Plan["Plan: protected criteria and mutable progress"]
+    Plan --> CI["/ci: in context or container"]
+    CI --> Work["Executor: scoped work and current evidence"]
+    Native --> Review["/cr and /dr: read-only advice, not approval"]
+    Work -->|"Concrete non-terminal risk"| Review
+    Work --> Final["Whole-plan finalization"]
+    Final -->|"Design notes changed"| Compact["Conditional compaction: human merge/delete gate"]
+    Final -->|"No design-note changes"| Terminal["One exact-source terminal CR"]
+    Compact -->|"Resolved; otherwise stop"| Terminal
+    Terminal -->|"Clean; qualified completion"| Archive["Archive; separately authorized handoff"]
+    Archive -->|"Opt-in; no write authority"| Advice["Read-only terminal advice"]
+    Native --> Notes["Architecture contracts and implementation design notes"]
+    Notes -.->|"Contracts and guidance"| CIP
+    Notes -.->|"Contracts and guidance"| Work
+    Operator -.->|"Explicit finalized-plan ADR harvest; no CI hook"| Harvest["Architecture owner: discrete decision records"]
+    Harvest --> Stage["Proposed, unreviewed ADRs in quarantine"]
+    Stage -->|"Separate human review and promotion"| Notes
+    Native --> Config["/skalary-config: read-only inspection"]
+    Config -->|"Explicit preview and matching digest"| Apply["Three-category local apply; acknowledgments"]
+    Native --> Adjacent["Adjacent owners: /rcs, hierarchy sync, PR feedback, factory"]
+    Adjacent -->|"Separate authorization and human gates"| Provider["Provider effects; human merge and production approval"]
+```
+
+### Follow the owners
+
+| Handoff or effect | Owner and next reference |
+|---|---|
+| Publish and load native resources | Publisher tooling owns manifests, script bundles and catalog; the Copilot client owns installation/runtime. [Native distribution boundary](../architecture-notes/arch-install-confinement.md) |
+| Compare concepts or cut an epic | [`/ws`](workshop.md) produces inspectable drafts, not a winner or merge. [`/cep`](planning.md) confirms the epic cut; each child still needs `/cip` criteria confirmation. |
+| Turn a goal into executable criteria | [`/cip`](planning.md#confirmation-stages) owns inputs and pre-confirmation review; the operator confirms intent, requirements, risks and decisions. The [Git baseline](../architecture-notes/arch-direct-workflow.md) protects those four assets; execution may update progress, not reinterpret criteria. |
+| Execute, check and finalize | [`/ci`](implementation.md#copilot-app-execution) owns admission and current evidence. The app coordinator owns serial integration; workers own only assigned slices. The qualified container parent owns the whole run and final review. Autopilot is an execution role, not another public command. |
+| Review versus approve | [`/cr` and `/dr`](reviews.md#entry-points-and-cadence) return read-only advisory findings. A clean review is required where the workflow says so, but is not planning confirmation, publication permission or human merge approval. |
+| Maintain notes, compact or harvest ADRs | [`/design-notes`](../../plugins/design-notes/skills/design-notes/SKILL.md) owns implementation notes. [CI compaction](../../plugins/autopilot/skills/autopilot/assets/design-note-compaction.md) and [architecture ADR harvest](../../plugins/architecture-notes/skills/architecture-notes/assets/tier-operations-guide.md) are separate operations; see below. |
+| Inspect or change local configuration | [`/skalary-config`](configuration.md#routine-changes) is a facade over existing owners. Inspection is read-only; local apply is category- and digest-bound, not permission for provider writes. |
+| Survey or affect providers | [`/rcs`](reviews.md#repository-maintenance) records advice, not fixes. [`/work-hierarchy-sync`](../../plugins/work-hierarchy-sync/skills/work-hierarchy-sync/SKILL.md) owns exact-preview issue projection; [`process-pr-comments`](../../plugins/process-pr-comments/skills/process-pr-comments/SKILL.md) owns scoped fixes, separately approved push and replies. [`/factory-loop`](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md) owns bounded provider stages, with human merge and fresh production approval. None is an implicit `/ci` stage. |
+
+**Notes and ADRs:** Whole-plan finalization compacts only when implementation changed
+`docs/design-notes/**`, before final focused validation, terminal CR and archive. Cross-note merge or
+delete needs explicit operator approval; headless execution leaves the proposal visible and stops
+with `42`. Guide-only edits do not trigger compaction. Explicit
+`/architecture-notes adr-harvest <plan-folder>` instead requires one caller-identified finalized plan
+and the bundled helper with both `-PlanDir` and `-RepoRoot`. It harvests discrete
+`assets/decisions/*.md` records (legacy `decisions/*.md` only when the current directory is absent).
+A flat summary alone yields a zero-ADR manifest. Output stays proposed and unreviewed in
+`docs/architecture-notes/.staging/adr/`, with `.staging/ADR-HARVEST.md`; existing ADRs and the active
+index stay unchanged.
+Missing, ambiguous or nonfinalized input, or a missing helper, stops before invocation. Harvest is
+not a CI hook; human promotion and locked-contract changes remain separate.
+
+**Configuration versus provider effects:** `show`, `validate`, `diff` and `preview` write nothing.
+Local apply supports only `autopilot`, `local-review-standards` and `models-reviews`; missing or stale
+preview digests refuse the write. Executable settings require `-AcknowledgeExecutableSettings`;
+`long_context` requires `-AcknowledgeLongContextCost`. `cancel` writes nothing. Other categories
+remain with their read-only or direct owners. A local preview, acknowledgment or applied setting
+does not authorize issue/PR writes, push, merge or deployment.
+
+**Host limits:** The documented qualified autonomous route is rootless Podman with its exact native
+image and admitted grant. Automatic desktop App worker kickoff remains unqualified; manual selection,
+fixture success or installed resources do not establish support. VS Code keeps its retained route;
+native phase-session replacement is deferred. Missing qualification or source/runtime drift stops
+without a host or per-phase fallback. See [implementation and live acceptance](implementation.md)
+and [rollout gates](app-ci-acceptance.md); this map adds no host qualification or future sibling behavior.
+
 ## Artifact catalog
 
 “Owner” means the workflow allowed to create or replace the artifact. “Source of truth” identifies
@@ -83,7 +162,7 @@ The plan layout and marker grammar are defined by
 | Workshop concepts | At most 3 distinct concepts over one workshop, including rejected/replacement directions | [`/ws` skill](../../plugins/workshop/skills/ws/SKILL.md) |
 | Delegated prompt | 400-word target; 800-word hard cap | [CI](../../plugins/continue-implementation/skills/ci/SKILL.md) and [CIP](../../plugins/create-implementation-plan/skills/cip/SKILL.md) |
 | Model ladder | `primary-model-low` routine; `primary-model-mid` standard; `primary-model-high` deep; `secondary-model-high` independent; committed context is `default` | [CI](../../plugins/continue-implementation/skills/ci/SKILL.md) and [CIP](../../plugins/create-implementation-plan/skills/cip/SKILL.md) |
-| App worker settings | Fresh full phase/finalization session; Sol/high/default; dispatch separate from delegated-review budget | [App coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md) |
+| App worker settings | Fresh full ready-step/finalization session; Sol/high/default; dispatch separate from delegated-review budget | [App coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md) |
 | Observable stuck recovery | 2 no-progress checks, 1 redirect, at most 1 replacement | [`/ci` skill](../../plugins/continue-implementation/skills/ci/SKILL.md) |
 | Non-terminal review | Only on concrete risk; 1 event plus at most 1 changed-scope replacement | [Review design](../design-notes/architecture/review-reporting.design.md) |
 | Terminal review | Exactly 1 whole-plan review event | [Direct workflow contract](../architecture-notes/arch-direct-workflow.md) |

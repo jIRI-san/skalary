@@ -16,6 +16,7 @@ A current-state operator map and native packages with no prompt-file entry point
 - Confirmed epic interpretation inherited here: Diagram current workflows and boundaries separately from proposed changes. Retire all prompt-file entry points and `/can`, `/uan`, `/cdn`, `/udn`. Preserve their workflows through native skills, including `/uan`'s ADR harvest. Keep `/cr`, `/dr`, `/design-notes`.
 - Scope/exception: “All” covers Skalary's publishing source and resulting native packages, not another owner's installed files or other prompt-like instructions. This assignment is planning only; the inherited Git revision is evidence, not approval of runtime sources.
 - Child confirmation: On December 5, 2026, the operator confirmed this intent, REQ-1 through REQ-4, risks and DEC-1 through DEC-4 after the final brief, all five selected corrections, and clarification that the native architecture-notes skill/helpers remain and finalized-plan ADR routing is preserved before deleting `/can` and `/uan`. Confirmation was relayed by the coordinating Skalary plugin tuning session. It authorizes this local planning baseline, not implementation, native sources, execution-mode selection or publication.
+- Scoped verification revision, confirmed December 6, 2026: the coordinating Skalary plugin tuning session reported the user's direction to finish prompt retirement with focused existing validation instead of further exact-source App/VS Code exercises. This is a coordinator paraphrase, not a verified quotation. The confirmed interpretation preserves the native workflows and package contents, but removes live-host smoke as an acceptance prerequisite. App/VS Code routing parity remains unverified; fixture checks do not prove it. The operator separately authorized local integration of the preserved removal work after focused checks pass; no shared-profile change, push, main merge or publication follows.
 
 ## Success signals
 
@@ -32,9 +33,9 @@ A current-state operator map and native packages with no prompt-file entry point
 ### Delegated discretion and deferred choices
 
 - Confirmed design discretion for later authorized implementation: reuse the operator guide, native workflows, publisher generators and fixture tests. Edit the smallest set of dispatch text and packaging records needed; preserve implemented review scopes, defaults and risk-selected phase/final cadence, along with existing helpers, human gates and native origin.
-- Deferred to the coordinating parent/operator: execution authorization and any required native-source or execution-mode decision. If equivalent discovery cannot be demonstrated on a currently supported host, reopen the affected boundary instead of treating reduced support as approved.
+- Deferred to the coordinating parent/operator: execution authorization and any required native-source or execution-mode decision. Under the scoped verification revision, unavailable live-host discovery proof is a reported limitation, not a request for more host exercises. A demonstrated routing regression still stops affected acceptance; reducing supported workflows is not approved.
 
 ## Definition of done
 
 - Current handoff: confirmed local criteria-baseline commit with acceptance checks and no shared epic mutation.
-- Future authorized delivery: every criterion demonstrated from current source, with actual elapsed time and host-coverage gaps reported before acceptance.
+- Future authorized delivery: every confirmed criterion demonstrated from current source using the focused existing checks, with actual elapsed time and the live-host-unverified limitation reported. No further App/VS Code smoke, model probes or helper-permission retries are required by the confirmed verification revision.

@@ -42,10 +42,10 @@
       "strict": false,
       "tags": [
         "agent",
-        "prompt",
-        "review"
+        "review",
+        "skill"
       ],
-      "version": "1.0.98"
+      "version": "1.0.99"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -73,7 +73,7 @@
       "version": "1.0.132"
     },
     {
-      "description": "Design notes toolkit — the design-notes skill bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes; /design-notes, /cdn, and /udn are thin prompt shortcuts over it.",
+      "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
       "license": "MIT",
       "name": "design-notes",
       "source": "plugins/design-notes",
@@ -81,10 +81,9 @@
       "tags": [
         "design-notes",
         "documentation",
-        "prompt",
         "skill"
       ],
-      "version": "1.1.6"
+      "version": "1.1.7"
     },
     {
       "description": "Risk-selected design review with direct advisory Markdown.",
@@ -95,9 +94,9 @@
       "tags": [
         "agent",
         "design-review",
-        "prompt"
+        "skill"
       ],
-      "version": "1.0.99"
+      "version": "1.0.100"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",

@@ -111,5 +111,8 @@ guides rather than becoming another policy source.
 One map and existing skills are enough. A compatibility wrapper would perpetuate the retired entry
 point. A new ADR finalization hook would add an effect and change ownership. Neither is proposed.
 Host parity is a verification question: if an existing supported host cannot exercise the retained
-route from exact source, only the operator may accept a changed support boundary. Do not infer it
-from a manifest, fixture or cached installation.
+route from exact source, a fixture or cached installation does not prove otherwise. The confirmed
+December 6 verification-only revision uses existing package/native-entrypoint checks and records
+live App/VS Code parity as unverified instead of requiring more host exercises. Supported workflows
+remain unchanged; a demonstrated regression still blocks acceptance. See REQ-1, REQ-3, RISK-2 and
+DEC-4 for the affected confirmed promises.
