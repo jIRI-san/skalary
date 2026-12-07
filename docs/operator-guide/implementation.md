@@ -24,6 +24,39 @@ or implementation review layer is added. Workers still never publish.
 
 ## Copilot app execution
 
+### Read state without taking ownership
+
+Display human-facing plan references as ID plus readable slug, for example
+`0ebae0 — planning-execution-workflow`, in conversation/handoff, logs, documentation and UI text.
+This is the plan ID, not a commit SHA or confirmation digest. Machine IDs, command arguments,
+dependency markers and JSON payloads stay unchanged; `/ci 0ebae0` remains valid.
+
+For the already selected workspace, the installed `Get-PlanState.ps1 -Reference 0ebae0 -RepoRoot
+<root> -Json` reads plan paths/archive, markers, `PlanningContext`, structural `Admission`,
+checklist `Progress` and `NextStep`. A plan ID alone selects neither a workspace nor a run.
+Draft/legacy content and a present marker remain unverified until the owner supplies
+`Test-PlanCriteriaBaseline` at the same source, with its exact `BaselineCommit` and `Marker`.
+Confined intent/decisions govern wording; RFC and capture are context.
+
+Read only an already known owner journal with `Read-CiCoordinationJournal -ReadOnly` and its
+owner-supplied handle, or an issue run with `Get-CiIssueHandback` by owner root/plan/run. Match
+criteria commit/marker, run/writer/runtime and exact repo/slice sources before combining facts.
+Owner-checked accepted exact refs outrank worker boxes, source churn or idle: show marked and
+accepted separately. Ordinary App choices live in `assets/unattended-decissions.md`; issue choices
+live in the typed journal, not both.
+
+Only a matched owner-provided App session/status observation describes live assignment activity.
+Missing/mismatched observations are unavailable/stale; opaque is not idle or waiting. A recorded
+image ID is not live container status. Terminal/archived facts and blocker/refusal history do not
+authorize resume or prove current evidence. A later manual disposition preserves the original
+refusal; acceptance in a fresh run belongs to that fresh run, not the refused one.
+
+A still-live question stays in the original owner session/picker and its existing permissions.
+Use a session link only when supplied by the host; otherwise return to the original planning
+conversation with the plan ID plus slug and affected criterion/decision. No view action approves,
+answers or mutates. No canvas, exporter, persistent projection, guessed identifier or approval API
+is added by this read contract.
+
 The App coordination contract uses one in-context coordinator and isolated, dependency-ready workers.
 Automatic plugin-worker kickoff in the desktop App remains unqualified. The validated factory
 route is Podman. Treat automatic App execution as unavailable until a clean automatic kickoff
@@ -458,6 +491,34 @@ to broad or premium routes automatically. Direct evidence accepts only:
 | `test:` | Result from the current focused command |
 | `file:` | Current confined file assertion |
 | `review:` | Active, complete, clean in-memory review for the exact current source and scope |
+
+For each acceptance criterion, name the narrowest available check and its exact selector. Reuse one
+result only where it proves each criterion at compatible current source and scope; source/scope drift
+requires affected proof again, not an unchanged full rerun. Measure selected validation from before
+setup through completion, including setup and waits. Target five minutes total elapsed and report
+actual elapsed, selectors, evidence reuse and limitations in the existing handback.
+
+Before exceeding ten elapsed minutes, name the criterion, shorter alternatives and why none can
+obtain required proof; otherwise report evidence incomplete and leave the affected step open.
+Budget is authoring/reporting guidance, not timeout extensions or agent cancellation signals.
+Preserve deterministic command timeouts, current typed evidence, required review and human/publication
+gates. A necessary longer proof must use permitted supervised selections, never raise a deadline.
+
+This scripted decision example uses supplied elapsed values, not observed long-run evidence.
+`REQ-A` and `REQ-B` can share one current narrow selector if it proves both; that is one result,
+not two runs. At the five-minute target or ten-minute boundary no extension is implied.
+
+| Elapsed seconds | Criterion | Shorter alternatives | Reason none suffices | Disposition |
+|---|---|---|---|---|
+| 299 | REQ-A | - | - | within-budget |
+| 300 | REQ-A | - | - | within-budget |
+| 600 | REQ-A | - | - | within-budget |
+| 601 | REQ-B | A smaller selector proves it | - | incomplete |
+| 601 | REQ-B | Mock skips required failure; file assertion skips behavior | Neither proves required cross-process failure | justified-long-proof |
+| 601 | REQ-B | Mock and file assertion considered | - | incomplete |
+
+The justified row is a rationale recorded before continuing, not permission to extend a command's
+timeout or a claim that the proof ran. An interrupted, failed or missing result remains incomplete.
 
 Persisted review Markdown is advisory. A phase closes only when its work, focused validation, and
 typed current evidence pass. Commit the completed step atomically with its checklist mark so

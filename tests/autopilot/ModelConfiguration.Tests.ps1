@@ -309,7 +309,13 @@ copilot() { printf '%s\n' "$@"; return 23; }
             finally {
                 if ($captureFunctionCreated) { Remove-Item Function:\copilot }
                 foreach ($name in $originalEnvironment.Keys) {
-                    [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])
+                    if ($null -eq $originalEnvironment[$name]) {
+                        $path = "Env:\$name"
+                        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+                    }
+                    else {
+                        [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])
+                    }
                 }
             }
         }

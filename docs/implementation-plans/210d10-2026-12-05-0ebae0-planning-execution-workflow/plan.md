@@ -76,7 +76,7 @@
 
 ## Phase 2: Observable, scoped execution
 
-- [ ] 2.1 Record consequential execution follow-ups and handle infeasible approaches (REQ-4, REQ-5, RISK-2, RISK-3) `M`
+- [x] 2.1 Record consequential execution follow-ups and handle infeasible approaches (REQ-4, REQ-5, RISK-2, RISK-3) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A `/ci` handback shows the failed approach, concrete evidence, affected steps,
@@ -97,7 +97,7 @@
   `/cip`; resume only on the existing verified Git baseline.
 
   </details>
-- [ ] 2.2 Make progress updates reflect observed coordination changes (REQ-6, RISK-4) `M`
+- [x] 2.2 Make progress updates reflect observed coordination changes (REQ-6, RISK-4) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The operator can tell what started, what changed and what needs attention without
@@ -114,7 +114,7 @@
   Target 30 seconds. This is not live native kickoff qualification.
 
   </details>
-- [ ] 2.3 Budget focused acceptance proof and report actual elapsed time (REQ-7, RISK-5) `S`
+- [x] 2.3 Budget focused acceptance proof and report actual elapsed time (REQ-7, RISK-5) `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Each criterion has the narrowest available proof selector and the handback reports
@@ -132,7 +132,7 @@
 
 ## Phase 3: State ownership handoff
 
-- [ ] 3.1 Document existing read-only plan/execution sources, limitations, and human-facing plan references (REQ-8, REQ-9, RISK-6, DEC-6) [after: 1.2, 2.1, 2.2] `S`
+- [x] 3.1 Document existing read-only plan/execution sources, limitations, and human-facing plan references (REQ-8, REQ-9, RISK-6, DEC-6) [after: 1.2, 2.1, 2.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A consumer can identify draft intent, accepted progress and an unavailable live

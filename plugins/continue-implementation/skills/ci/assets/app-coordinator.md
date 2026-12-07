@@ -65,6 +65,15 @@ no question. `needs-human` keeps that slice and its declared dependents out of `
 independent admitted work remains eligible. It cannot approve human work or clear a material stop.
 Resolve changed intent through scoped CIP reconfirmation, never by rewriting the journal.
 
+Put the observed basis and failed approach/check in the existing `Assumption`/`Rationale` fields;
+`Criterion` and declared `SliceId` identify the protected item and step. Use `Choice` for the
+decision or open action and `Consequence` for the owning gate, affected step/dependency IDs,
+accepted versus recoverable-only refs and what remains usable. Add actual confined evidence/commit
+refs through existing journal events when available; do not invent fields or duplicate the App log.
+`delegated` records an in-bounds choice, not acceptance: show alignment with confirmed outcome,
+acceptance and scope, then run current exact-source acceptance. A changed promise or missing
+alignment uses `needs-human`; retain work without accepting it and leave dependents open.
+
 At exhaustion return `Get-CiIssueHandback -Run <run>`: original agreement, exact current head,
 demonstrated/accepted work, consequential decisions, evidence references, remaining slices and
 blockers. Add actual observed PR/check URLs to existing journal events as `pull-request`/`check`
@@ -182,6 +191,34 @@ not represented as the original starting HEAD. Preserve work branches, container
 sidecars until local acceptance. Do not delete a work-bearing native session or runtime.
 
 ## Observation, local acceptance and resume
+
+### Brief progress updates
+
+Apply the shared observable-progress guidance linked by the root skill to owned session/runtime observations,
+not a new status loop or journal event. At the next permitted coordination response point, coalesce
+related facts since the last update and name the step/role, observed change and next action/actor.
+Report unavailable state as unavailable. Source activity is not proof; a passing proof or worker
+return is not owner acceptance. Existing role, worker and human gates remain unchanged.
+
+This local replay distinguishes observations from outward updates; `-` means no update. The proof
+and blocker arrive before the same response point, so one brief carries both. The opaque interval is
+not inspected: it represents unavailable state between an actual synchronous dispatch and return,
+not a timer, poll, cancellation or an extra delegate.
+
+| Event | Observed fact | Permitted response point | Brief update |
+|---|---|---|---|
+| start | Step 1.1 Implementer dispatch confirmed | yes | Step 1.1 / Implementer started; coordinator awaits its result. |
+| unchanged | Same assignment and pending result | yes | - |
+| churn | Source changed; no new proof or next action | yes | - |
+| proof | Step 1.1 current scoped proof passed; acceptance pending | no | - |
+| blocker | Step 1.2 needs an operator answer; independent 1.1 remains eligible | yes | Step 1.1 / Implementer proof passed; owner acceptance pending. Step 1.2 / Validator blocked; operator answers its question while coordinator checks 1.1. |
+| accepted | Owner checked and accepted Step 1.1 exact result | yes | Step 1.1 / Implementer result accepted by owner; coordinator advances eligible work, not the Step 1.2 human gate. |
+| repeated | Same accepted result, no new action | yes | - |
+| opaque-dispatch | Step 1.3 Validator synchronous call dispatched | yes | Step 1.3 / Validator dispatched; internal state unavailable until return. |
+| opaque-interval | No observation inside the blocking call | no | - |
+| opaque-return | Step 1.3 Validator returned a failed check | yes | Step 1.3 / Validator returned a failed check; coordinator examines the failure, no completion accepted. |
+
+This is a worked guidance example, not live native kickoff qualification or accepted plan progress.
 
 ### Opt-in controlled local batches
 
@@ -432,12 +469,22 @@ A partial phase stays open; a later admitted visit has a fresh worker context. I
 report incomplete with remaining human/dependency actions, not whole-plan success.
 
 Write bounded decisions only when needed to the existing plan's `assets/unattended-decissions.md`.
-Each entry names step/criterion, choice, rationale and consequence; use existing confinement and
+Each entry names step/criterion, observed basis, decision or open action, owning gate, rationale and
+consequence; use existing confinement and
 secret screening. Commit coordinator entries only between worker intervals. This mutable log cannot
 override confirmed criteria. Material choices stop affected work through CIP reconfirmation; only
 independently admitted unaffected work may continue. Present decisions/blockers on exhaustion.
 For issue-linked runs use the typed owner-journal decision/handback above instead of duplicating
 that log. Non-issue runs retain their existing record.
+
+For infeasible approaches include the attempted approach, concrete failed constraint/check, affected
+step and dependency IDs, accepted versus recoverable-only refs and what remains usable in that same
+owner record/handoff. Workers report these facts without owner-log writes or completion marks for
+blocked work. A substitute requires demonstrated confirmed outcome/acceptance/delegated-scope
+alignment and fresh `Test-CiSliceResult` plus focused/combined evidence before integration acceptance.
+Missing alignment or a changed caller promise retains the existing operator-action stop and scoped
+CIP reconfirmation; no weaker proof, silent substitute or synthetic recovery. Recheck the Git baseline
+on admitted resume. Independent ready work may prove itself; affected work and dependents stay open.
 
 After all required phases close, dispatch one fresh finalization worker with the same exact settings.
 Native local finalization owns current final evidence, one unchanged-scope terminal CR, conditional

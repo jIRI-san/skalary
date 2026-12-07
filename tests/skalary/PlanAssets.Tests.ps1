@@ -497,6 +497,22 @@ Describe 'Plan assets layout' {
     }
 
     Context 'layout-aware writers' {
+        It 'test:workflownote-plan-reference includes resolved ID and slug in a rejected requirement diagnostic' {
+            $tempRoot = & $newTempDir
+            try {
+                $planDir = Join-Path $tempRoot 'docs\implementation-plans\2026-01-01-abc123-assets-plan'
+                $null = & $newAssetsPlan $planDir
+                {
+                    & $workflowNoteScript -Kind Capture -PlanDir $planDir -RepoRoot $tempRoot `
+                        -Phase 1 -Requirement REQ-99
+                } | Should -Throw "*Requirement 'REQ-99' does not belong to plan 'abc123 — assets-plan'.*"
+                Test-Path (Join-Path $planDir 'assets\logs\capture.md') | Should -BeFalse
+            }
+            finally {
+                Remove-Item -LiteralPath $tempRoot -Recurse -Force
+            }
+        }
+
         It 'test:planstate-capture-roots confines retained Markdown logs to an inventoried plan' {
             $tempRoot = & $newTempDir
             try {

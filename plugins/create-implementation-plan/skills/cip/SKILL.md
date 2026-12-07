@@ -128,6 +128,10 @@ aliases to exact host identifiers before replacement; equal bindings are not ava
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 
+## Progress and validation
+
+Read [workflow guidance](./assets/workflow-guidance.md) for observable progress and validation budgets.
+
 Draft MVP-first vertical steps: lead with the smallest usable behavior a caller can exercise end to end.
 In the plan, name that behavior, the permitted environment, and what the caller will observe if it works.
 Use the existing Outcome and Verify details, or the step text for a small change. If a prerequisite

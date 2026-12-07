@@ -19,6 +19,451 @@ Describe 'Planning and execution workflow' {
             }
             return @($output | ForEach-Object { [string]$_ })
         }
+
+        function Open-PlanWorkflowIssueFixture {
+            param($Fixture)
+            Invoke-IntentFixtureGit $Fixture.Root @('remote', 'add', 'origin', 'https://github.com/fixture/consumer.git') | Out-Null
+            $relative = [IO.Path]::GetRelativePath($Fixture.Root, (Join-Path $Fixture.Plan 'plan.md')).Replace('\', '/')
+            $base = $Fixture.Base
+            $identity = [pscustomobject][ordered]@{
+                Runtime = 'sandbox'; HostVersion = 'local-fixture'; CliVersion = 'fixture'
+                CliSha256 = '1' * 64; NativeRevision = $base; NativeCompanions = @('continue-implementation')
+                NativePayloadSha256 = '2' * 64; DockerImageId = ''
+            }
+            Open-CiIssueRun -RevisionSet $Fixture.Set -RunId follow-up -WriterId coordinator -Identity $identity `
+                -SelectedIssue 'https://github.com/fixture/consumer/issues/7' -Repository 'fixture/consumer' `
+                -PlanCommit $base -Agreement @{
+                    Decision = 'DEC-2'; Finish = 'local-work'; Delegated = @('reversible implementation choices')
+                    HumanOnly = @('merge', 'deploy', 'issue-close', 'human-steps', 'publication')
+                } -ReadIssue {
+                    [pscustomobject]@{
+                        Url = 'https://github.com/fixture/consumer/issues/7'
+                        Body = "https://github.com/fixture/consumer/blob/$base/$relative"
+                    }
+                }
+        }
+
+        function Get-PlanWorkflowInstructions {
+            param([Parameter(Mandatory)][string]$Path)
+
+            $text = Get-Content -LiteralPath (Join-Path $repoRoot $Path) -Raw
+            if ($Path -in @(
+                    'plugins\create-implementation-plan\skills\cip\SKILL.md'
+                    'plugins\continue-implementation\skills\ci\SKILL.md'
+                )) {
+                $text | Should -Match 'assets/workflow-guidance\.md'
+                $text += "`n" + (Get-Content -LiteralPath (Join-Path $repoRoot `
+                    'plugins\create-implementation-plan\skills\cip\assets\workflow-guidance.md') -Raw)
+            }
+            return $text
+        }
+    }
+
+    It 'test:PlanWorkflow.ReadOnlySources distinguishes draft, accepted source and unavailable live observation' {
+        $moduleRoot = Join-Path $repoRoot 'scripts\skalary'
+        foreach ($module in 'CiCoordination', 'CoordinationJournal', 'CiIssue', 'PlanState', 'DirectWorkflow') {
+            Import-Module (Join-Path $moduleRoot "$module.psm1") -DisableNameChecking
+        }
+        . (Join-Path $PSScriptRoot 'fixtures\IntentMonitorFixture.ps1')
+        $draft = New-IntentFixture -Root (Join-Path $TestDrive 'read-draft') -SourceOnly
+        $draftFile = Join-Path $draft.Plan 'plan.md'
+        Set-Content $draftFile ((Get-Content $draftFile -Raw) -replace
+            '<!-- planning-confirmed:.*? -->', '<!-- planning-confirmed: pending -->') -NoNewline
+        $state = & (Join-Path $moduleRoot 'Get-PlanState.ps1') -Reference abc123 `
+            -RepoRoot $draft.Root -Json -HasUncommittedChanges:$false | ConvertFrom-Json
+        $state.PlanningContext.IsConfirmed | Should -BeFalse
+        $state.Progress.Completed | Should -Be 0
+        { Test-PlanCriteriaBaseline -RepoRoot $draft.Root -PlanReference abc123 } |
+            Should -Throw '*no valid planning-confirmed marker*'
+        $context = New-PlanConfinementContext -PlanDir $draft.Plan -RepoRoot $draft.Root
+        $path = Resolve-PlanAssetPath -PlanDir $draft.Plan -RepoRoot $draft.Root -Kind Intent
+        $reader = [IO.StreamReader]::new((Open-ConfinedPlanFile -Context $context -Path $path))
+        try { $reader.ReadToEnd() | Should -Match 'Show one authorized local result' }
+        finally { $reader.Dispose() }
+
+        $execution = New-IntentFixture -Root (Join-Path $TestDrive 'read-execution') -Recovery -Unattended
+        try {
+            $owner = Open-PlanWorkflowIssueFixture $execution
+            Add-CiIssueDecision $owner -EventId scoped-blocker -SliceId gate -Criterion REQ-1 `
+                -Choice 'Return to original planning conversation' -Assumption 'Local proof failed' `
+                -Rationale 'Changed promise needs reconfirmation' -Consequence 'gate/recovery stay open' `
+                -Disposition needs-human | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('add', '--', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('commit', '-qm', 'Record scoped blocker') | Out-Null
+            $start = Invoke-IntentFixtureGit $execution.Root @('rev-parse', 'HEAD')
+            Invoke-IntentFixtureGit $execution.Worker @('merge', '--ff-only', $start) | Out-Null
+            Set-Content (Join-Path $execution.Worker 'independent.txt') 'Independent outcome proved'
+            $workerPlan = Join-Path $execution.Worker ([IO.Path]::GetRelativePath($execution.Root, (Join-Path $execution.Plan 'plan.md')))
+            Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace('[ ] 1.3', '[x] 1.3')) -NoNewline
+            Invoke-IntentFixtureGit $execution.Worker @('add', '--', 'independent.txt', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $execution.Worker @('commit', '-qm', 'Prove independent outcome') | Out-Null
+            $result = Test-CiSliceResult $execution.Set -SliceId independent -WorkerRoot $execution.Worker `
+                -ExpectedIntegrationCommit $start -ExpectedStartCommit $start
+            Invoke-IntentFixtureGit $execution.Root @('merge', '--ff-only', $result.ResultCommit) | Out-Null
+            Add-CiJournalIntegration $owner.Journal -Result $result -IntegrationCommit $result.ResultCommit `
+                -EventId accepted-independent -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:PlanWorkflow.ReadOnlySources' }) | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('add', '--', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $execution.Root @('commit', '-qm', 'Record exact accepted result') | Out-Null
+            $before = (Get-FileHash $owner.Journal.Path).Hash
+            $records = @(Read-CiCoordinationJournal $owner.Journal -ReadOnly)
+            $records[0].RunId | Should -BeExactly 'follow-up'
+            $records[0].PlanId | Should -BeExactly 'abc123'
+            $fresh = Get-CiIssueHandback -OwnerRoot $execution.Root -PlanReference abc123 -RunId follow-up
+            $fresh.Accepted.Count | Should -Be 1
+            $fresh.Accepted[0].ResultCommit | Should -BeExactly $result.ResultCommit
+            $fresh.RemainingSlices | Should -Contain gate
+            $fresh.RemainingSlices | Should -Contain recovery
+            $fresh.Decisions[0].UnattendedDecision.Disposition | Should -BeExactly 'needs-human'
+            $state = & (Join-Path $moduleRoot 'Get-PlanState.ps1') -Reference abc123 `
+                -RepoRoot $execution.Root -Json -HasUncommittedChanges:$false | ConvertFrom-Json
+            $state.Progress.Completed | Should -Be 1
+            (Test-PlanCriteriaBaseline -RepoRoot $execution.Root -PlanReference abc123).BaselineCommit |
+                Should -BeExactly $execution.Base
+            { Get-CiIssueHandback -OwnerRoot $execution.Root -PlanReference abc123 -RunId missing } |
+                Should -Throw
+            $mismatched = $owner.Journal.PSObject.Copy()
+            $mismatched.Header = $owner.Journal.Header.PSObject.Copy()
+            $mismatched.Header.RunId = 'other-run'
+            { Read-CiCoordinationJournal $mismatched -ReadOnly } | Should -Throw '*header changed*'
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $before
+            $guide = (Get-Content (Join-Path $repoRoot 'docs\operator-guide\implementation.md') -Raw) -replace '\s+', ' '
+            $guide | Should -Match 'Missing/mismatched observations are unavailable/stale; opaque is not idle or waiting'
+            $guide | Should -Match 'acceptance in a fresh run belongs to that fresh run, not the refused one'
+            $guide | Should -Match 'No view action approves, answers or mutates'
+        }
+        finally {
+            Invoke-IntentFixtureGit $execution.Root @('worktree', 'remove', '--force', $execution.Worker) | Out-Null
+        }
+        Write-Host 'Disposable owner readers and exact accepted source; live assignment observation unavailable, not host qualification.'
+    }
+
+    It 'test:PlanWorkflow.HumanPlanReferences pairs generated display references while preserving ID-only input' {
+        Import-Module (Join-Path $repoRoot 'scripts\skalary\PlanState.psm1') -DisableNameChecking
+        . (Join-Path $PSScriptRoot 'fixtures\IntentMonitorFixture.ps1')
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'human-references') -SourceOnly
+        foreach ($script in @(
+            'scripts\skalary\Get-PlanState.ps1'
+            'plugins\autopilot\skills\autopilot\scripts\Get-PlanState.ps1'
+            'plugins\continue-implementation\skills\ci\scripts\Get-PlanState.ps1'
+            'plugins\repository-maintenance\skills\rcs\scripts\Get-PlanState.ps1'
+        )) {
+            $display = & (Join-Path $repoRoot $script) -Reference abc123 -RepoRoot $fixture.Root -HasUncommittedChanges:$false
+            $display | Should -Match 'Plan:\s+abc123 — intent\s'
+            $machine = & (Join-Path $repoRoot $script) -Reference abc123 -RepoRoot $fixture.Root -Json -HasUncommittedChanges:$false | ConvertFrom-Json
+            $machine.PlanId | Should -BeExactly abc123
+            $machine.Reference | Should -BeExactly abc123
+            $machine.NextStep.Id | Should -BeExactly '1.1'
+        }
+        foreach ($script in 'scripts\skalary\Add-WorkflowNote.ps1',
+            'plugins\autopilot\skills\autopilot\scripts\Add-WorkflowNote.ps1') {
+            { & (Join-Path $repoRoot $script) -Kind Capture -PlanDir $fixture.Plan -RepoRoot $fixture.Root `
+                -Phase 1 -Requirement REQ-99 } |
+                Should -Throw "*does not belong to plan 'abc123 — intent'.*"
+        }
+        foreach ($path in 'docs\operator-guide\planning.md', 'docs\operator-guide\implementation.md',
+            'docs\design-notes\architecture\plan-workflow.design.md') {
+            $text = (Get-Content (Join-Path $repoRoot $path) -Raw) -replace '\s+', ' '
+            $text | Should -Match '0ebae0 — planning-execution-workflow'
+            $text | Should -Match 'conversation/handoff, logs, documentation and UI text'
+            $text | Should -Match '/ci 0ebae0'
+        }
+    }
+
+    It 'test:PlanWorkflow.ValidationBudget ties narrow reusable proof to timed handback without extending supervision' {
+        foreach ($path in @(
+            'plugins\create-implementation-plan\skills\cip\SKILL.md'
+            'plugins\create-implementation-plan\skills\cip\assets\plan-template.md'
+            'plugins\continue-implementation\skills\ci\SKILL.md'
+            'docs\operator-guide\implementation.md'
+        )) {
+            $guidance = (Get-PlanWorkflowInstructions -Path $path) -replace '\s+', ' '
+            $guidance | Should -Match '(?s)narrowest available check.*?exact selector.*?acceptance criterion|acceptance criterion.*?narrowest available check.*?exact selector'
+            $guidance | Should -Match '(?s)Reuse one result.*?proves each.*?compatible\s+current source and scope'
+            $guidance | Should -Match 'five minutes total elapsed'
+            $guidance | Should -Match 'including setup and waits'
+            $guidance | Should -Match 'actual elapsed.*limitations'
+            $guidance | Should -Match '(?s)Before exceeding ten elapsed minutes.*?criterion.*?shorter alternatives.*?why none can.*?obtain required proof.*?report evidence incomplete'
+            $guidance | Should -Match '(?s)authoring/reporting guidance.*?not timeout extensions or agent\s+cancellation signals'
+            $guidance | Should -Match '(?s)preserve deterministic command timeouts,\s+current typed evidence, required\s+review and human/publication gates'
+        }
+
+        Import-Module (Join-Path $repoRoot 'scripts\skalary\DirectWorkflow.psm1') -DisableNameChecking
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $fixture = Join-Path $TestDrive 'acceptance.txt'
+        Set-Content $fixture 'Ready=true; Value=1'
+        $text = Get-Content $fixture -Raw
+        $passed = $text -match 'Ready=true' -and $text -match 'Value=1'
+        $results = @(Invoke-DirectEvidence -RepoRoot $repoRoot -Marker 'test:Fixture.ReadyValue' `
+            -TestResult @{ 'Fixture.ReadyValue' = $passed })
+        $clock.Stop()
+        $results.Count | Should -Be 1
+        $results[0].Success | Should -BeTrue
+        $criteria = @(
+            @{ Id = 'REQ-A'; Selector = 'test:Fixture.ReadyValue'; Result = $results[0] }
+            @{ Id = 'REQ-B'; Selector = 'test:Fixture.ReadyValue'; Result = $results[0] }
+        )
+        [object]::ReferenceEquals($criteria[0].Result, $criteria[1].Result) | Should -BeTrue
+        @($criteria.Selector | Select-Object -Unique).Count | Should -Be 1
+        Write-Host ("Real narrow proof including fixture setup: {0:F3}s; one result proves readiness and value." -f $clock.Elapsed.TotalSeconds)
+
+        $guide = Get-Content (Join-Path $repoRoot 'docs\operator-guide\implementation.md') -Raw
+        $guide | Should -Match 'supplied elapsed values, not observed long-run evidence'
+        $guide | Should -Match 'source/scope drift.*\r?\nrequires affected proof again'
+        $guide | Should -Match 'never raise a deadline'
+        $rows = @([regex]::Matches($guide, '(?m)^\| (?<elapsed>\d+) \| (?<criterion>[^|]+) \| (?<alternatives>[^|]+) \| (?<reason>[^|]+) \| (?<disposition>[^|]+) \|'))
+        $rows.Count | Should -Be 6
+        $expected = @('within-budget', 'within-budget', 'within-budget', 'incomplete', 'justified-long-proof', 'incomplete')
+        for ($index = 0; $index -lt $rows.Count; $index++) {
+            $row = $rows[$index]
+            $row.Groups['disposition'].Value.Trim() | Should -BeExactly $expected[$index]
+            $elapsed = [int]$row.Groups['elapsed'].Value
+            if ($expected[$index] -eq 'within-budget') {
+                $elapsed | Should -BeLessOrEqual 600
+            }
+            else {
+                $elapsed | Should -BeGreaterThan 600
+                if ($expected[$index] -eq 'justified-long-proof') {
+                    $row.Groups['criterion'].Value.Trim() | Should -BeExactly 'REQ-B'
+                    $row.Groups['alternatives'].Value | Should -Match 'Mock.*file assertion'
+                    $row.Groups['reason'].Value | Should -Match 'Neither proves required cross-process failure'
+                }
+                else {
+                    $row.Groups['reason'].Value.Trim() | Should -BeExactly '-'
+                }
+            }
+        }
+        Write-Host 'Scripted 299/300/600/601-second decisions only; no real long proof or timeout extension.'
+    }
+
+    It 'test:PlanWorkflow.ProgressUpdates coalesces observable changes without inventing opaque progress' {
+        foreach ($path in @(
+            'plugins\create-implementation-plan\skills\cip\SKILL.md'
+            'plugins\continue-implementation\skills\ci\SKILL.md'
+        )) {
+            $skill = Get-PlanWorkflowInstructions -Path $path
+            $skill | Should -Match '(?s)coordinating or observing child sessions or subagents.*?next permitted coordination response point'
+            $skill | Should -Match '(?s)actual start, substantive progress,.*?blocker/changed next action.*?owner-accepted completion'
+            $skill | Should -Match '(?s)step/role, observed\s+fact and next action or actor.*?coalesce related changes and suppress duplicates'
+            $skill | Should -Match '(?s)Unchanged observations, elapsed time and source churn alone trigger no update and prove no\s+completion'
+            $skill | Should -Match 'Distinguish source activity from proof, and proof or a worker return from owner acceptance'
+            $skill | Should -Match '(?s)opaque synchronous blocking call, report only actual dispatch/return.*?interval is unavailable'
+            $skill | Should -Match '(?s)Add no timer, polling, cancellation, extra delegate.*?opaque internals'
+            $skill | Should -Match '(?s)Preserve existing role budgets, wait/redirect behavior, deterministic command\s+deadlines, worker authority and human gates'
+        }
+
+        $manifest = Get-Content (Join-Path $repoRoot 'plugins\create-implementation-plan\plugin.json') -Raw |
+            ConvertFrom-Json
+        @($manifest.files | Where-Object {
+            $_.src -eq 'skills/cip/assets/workflow-guidance.md' -and
+                $_.dest -eq 'skills/cip/assets/workflow-guidance.md'
+        }).Count | Should -Be 1
+
+        $app = Get-Content (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
+        $section = ($app -split '### Brief progress updates', 2)[1]
+        $section = ($section -split '### Opt-in controlled local batches', 2)[0]
+        $section | Should -Match 'not a new status loop or journal event'
+        $section | Should -Match 'Report unavailable state as unavailable'
+        $section | Should -Match 'not live native kickoff qualification or accepted plan progress'
+        $rows = @([regex]::Matches($section, '(?m)^\| (?<event>[a-z-]+) \| (?<fact>[^|]+) \| (?<point>yes|no) \| (?<update>[^|]+) \|') |
+            ForEach-Object {
+                [pscustomobject]@{
+                    Event = $_.Groups['event'].Value
+                    Fact = $_.Groups['fact'].Value.Trim()
+                    ResponsePoint = $_.Groups['point'].Value -ceq 'yes'
+                    Update = $_.Groups['update'].Value.Trim()
+                }
+            })
+
+        # Independent observation trace: proof waits for a response point; activity never earns acceptance.
+        $observations = @(
+            @{ Event = 'start'; Point = $true; Update = $true }
+            @{ Event = 'unchanged'; Point = $true; Update = $false }
+            @{ Event = 'churn'; Point = $true; Update = $false }
+            @{ Event = 'proof'; Point = $false; Update = $false }
+            @{ Event = 'blocker'; Point = $true; Update = $true }
+            @{ Event = 'accepted'; Point = $true; Update = $true }
+            @{ Event = 'repeated'; Point = $true; Update = $false }
+            @{ Event = 'opaque-dispatch'; Point = $true; Update = $true }
+            @{ Event = 'opaque-interval'; Point = $false; Update = $false }
+            @{ Event = 'opaque-return'; Point = $true; Update = $true }
+        )
+        $rows.Count | Should -Be $observations.Count
+        $updates = @{}
+        for ($index = 0; $index -lt $observations.Count; $index++) {
+            $observed = $observations[$index]
+            $row = $rows[$index]
+            $row.Event | Should -BeExactly $observed.Event
+            $row.ResponsePoint | Should -Be $observed.Point
+            ($row.Update -cne '-') | Should -Be $observed.Update
+            if ($observed.Update) {
+                $row.Update | Should -Match 'Step 1\.[123] / (Implementer|Validator)'
+                $updates[$row.Event] = $row.Update
+            }
+        }
+        $updates.Count | Should -Be 5
+        @($updates.Values | Sort-Object -Unique).Count | Should -Be 5
+        $updates['start'] | Should -Match 'started; coordinator awaits'
+        $updates['blocker'] | Should -Match '(?s)proof passed; owner acceptance pending.*?Validator blocked; operator answers.*?coordinator checks 1.1'
+        $updates['blocker'] | Should -Not -Match 'completed|result accepted'
+        $updates['accepted'] | Should -Match 'result accepted by owner.*?not the Step 1.2 human gate'
+        ($rows | Where-Object Event -EQ accepted).Fact | Should -Match 'Owner checked and accepted.*exact result'
+        $updates['opaque-dispatch'] | Should -Match 'dispatched; internal state unavailable until return'
+        ($rows | Where-Object Event -EQ opaque-interval).Fact | Should -BeExactly 'No observation inside the blocking call'
+        $updates['opaque-return'] | Should -Match 'returned a failed check.*?examines the failure, no completion accepted'
+        Write-Host 'Local guidance replay: ten observations, five coalesced briefs; opaque interval unobserved. No live native qualification.'
+    }
+
+    Context 'Consequential execution handoff' {
+        BeforeAll {
+            $moduleRoot = Join-Path $repoRoot 'scripts\skalary'
+            foreach ($module in 'CiCoordination', 'CoordinationJournal', 'CiIssue', 'PlanState', 'DirectWorkflow', 'SecretGuard') {
+                Import-Module (Join-Path $moduleRoot "$module.psm1") -DisableNameChecking
+            }
+            . (Join-Path $PSScriptRoot 'fixtures\IntentMonitorFixture.ps1')
+            $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'changed-promise') -Recovery -Unattended
+            $failed = & (Join-Path $fixture.Worker 'app.ps1')
+            if ($failed.Ready -or $failed.Value -ne 0) { throw 'Fixture must demonstrate a failed local result.' }
+            Set-Content (Join-Path $fixture.Worker 'implementation.txt') 'Existing adapter source remains usable'
+            Invoke-IntentFixtureGit $fixture.Worker @('add', '--', 'implementation.txt') | Out-Null
+            Invoke-IntentFixtureGit $fixture.Worker @('commit', '-qm', 'Retain failed approach without acceptance') | Out-Null
+            $recoverable = Invoke-IntentFixtureGit $fixture.Worker @('rev-parse', 'HEAD')
+            $run = Open-PlanWorkflowIssueFixture $fixture
+            Add-CiIssueDecision $run -EventId changed-promise -SliceId gate -Criterion REQ-1 `
+                -Choice 'Open action: /cip original planning conversation; reconfirm changed result promise, not queued acknowledgement' `
+                -Assumption 'Step 1.1 observed basis: direct app check Ready=false, Value=0' `
+                -Rationale 'Attempted existing local adapter; failed local proof requires Ready=true, Value=1; queued acknowledgement changes acceptance' `
+                -Consequence "1.1 gate and 1.2 recovery [after: 1.1] stay open; accepted refs: none; recoverable-only $recoverable retains usable adapter; independent 1.3 remains admitted" `
+                -Disposition needs-human | Out-Null
+            Add-CiJournalEvent $run.Journal -EventId recoverable-source -Kind redirect -Outcome needs-human `
+                -SliceId gate -Reason 'Failed local proof; retained adapter is recoverable only, not accepted.' `
+                -Reference @(@{ Kind = 'commit'; Repo = 'local'; Value = $recoverable }) | Out-Null
+            Invoke-IntentFixtureGit $fixture.Root @('add', '--', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $fixture.Root @('commit', '-qm', 'Retain blocked approach and recoverable ref') | Out-Null
+        }
+
+        AfterAll {
+            if ($fixture) { Invoke-IntentFixtureGit $fixture.Root @('worktree', 'remove', '--force', $fixture.Worker) | Out-Null }
+        }
+
+    It 'test:PlanWorkflow.ExecutionFollowUp reopens bounded context on the existing route owner' {
+        $skill = Get-PlanWorkflowInstructions -Path 'plugins\continue-implementation\skills\ci\SKILL.md'
+        $app = Get-Content (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
+        $container = Get-Content (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\container-coordinator.md') -Raw
+        $skill | Should -Match '(?s)Inventory.*?existing record.*?Ordinary App choices use.*?unattended-decissions.md.*?Add-CiIssueDecision.*?not both'
+        $skill | Should -Match '(?s)no matching structured record.*?existing plan\s+capture/handoff.*?not a new journal or schema'
+        $skill | Should -Match 'Details-only and ambiguous answers leave the original action open'
+        $app | Should -Match '(?s)observed basis.*?Assumption.*?Rationale.*?Choice.*?Consequence'
+        $container | Should -Match '(?s)existing owner journal.*?criterion/step.*?observed basis.*?open action.*?Reason'
+        $context = [regex]::Match($skill, '(?s)```text\r?\n(?<context>.*?)```').Groups['context'].Value.Trim()
+        $context | Should -Not -BeNullOrEmpty
+        $ordinary = New-IntentFixture -Root (Join-Path $TestDrive 'owner-follow-up') -SourceOnly
+        $context = $context.Replace('<actual worker commit>', $ordinary.Base)
+        @(Find-HighConfidenceSecret -Value $context).Count | Should -Be 0
+        $confinement = New-PlanConfinementContext -PlanDir $ordinary.Plan -RepoRoot $ordinary.Root
+        $directory = Resolve-ConfinedPlanPath -Context $confinement -Path (Join-Path $ordinary.Plan 'assets') -PathType Container
+        $log = Join-Path $directory.Item.FullName 'unattended-decissions.md'
+        Set-Content -LiteralPath $log -Value $context -NoNewline
+        # Replay separate owner routes against the same unchanged disposable Git baseline.
+        foreach ($route in 'ordinary', 'retained') {
+            $path = $log
+            if ($route -eq 'retained') {
+                & (Join-Path $moduleRoot 'Add-WorkflowNote.ps1') -Kind Capture -PlanDir $ordinary.Plan `
+                    -RepoRoot $ordinary.Root -Phase 1 -Step '1.1' -Concern correctness-reliability `
+                    -Requirement REQ-1 -Message $context | Out-Null
+                $path = Resolve-PlanAssetPath -PlanDir $ordinary.Plan -RepoRoot $ordinary.Root -Kind Capture
+                Test-Path $log | Should -BeFalse
+            }
+            else { Test-Path (Resolve-PlanAssetPath -PlanDir $ordinary.Plan -Kind Capture) | Should -BeFalse }
+            $stream = Open-ConfinedPlanFile -Context $confinement -Path $path
+            $reader = [IO.StreamReader]::new($stream)
+            try { $fresh = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            $fresh | Should -Match 'Step 1.1 / REQ-1; observed basis: direct app check returned Ready=false, Value=0'
+            $fresh | Should -Match '(?s)Open action: /cip.*?Decision: wait.*?Consequence: 1.1 and 1.2 stay open'
+            $fresh | Should -Match ([regex]::Escape($ordinary.Base))
+            Remove-Item -LiteralPath $path
+        }
+        (Test-PlanCriteriaBaseline -RepoRoot $ordinary.Root -PlanReference abc123).BaselineCommit |
+            Should -BeExactly $ordinary.Base
+        @(Get-ChildItem (Join-Path $ordinary.Plan 'assets') -Filter 'coordination-*.jsonl').Count | Should -Be 0
+        Test-Path (Resolve-PlanAssetPath -PlanDir $ordinary.Plan -Kind Capture) | Should -BeFalse
+        $issue = $fixture
+            $fresh = Get-CiIssueHandback -OwnerRoot $issue.Root -PlanReference abc123 -RunId follow-up
+            $fresh.Decisions.Count | Should -Be 1
+            $decision = $fresh.Decisions[0]
+            $decision.SliceId | Should -BeExactly gate
+            $decision.UnattendedDecision.Criterion | Should -BeExactly REQ-1
+            $decision.UnattendedDecision.Assumption | Should -Match 'Step 1.1 observed basis: direct app check'
+            $decision.UnattendedDecision.Choice | Should -Match 'Open action: /cip original planning conversation'
+            $decision.UnattendedDecision.Consequence | Should -Match '1.2 recovery \[after: 1.1\].*stay open'
+            $fresh.Accepted.Count | Should -Be 0
+            Test-Path (Join-Path $issue.Plan 'assets\unattended-decissions.md') | Should -BeFalse
+            Test-Path (Resolve-PlanAssetPath -PlanDir $issue.Plan -Kind Capture) | Should -BeFalse
+    }
+
+    It 'test:PlanWorkflow.InfeasibleApproach accepts an aligned substitute but retains a changed-promise stop' {
+        foreach ($path in 'SKILL.md', 'assets\app-coordinator.md', 'assets\container-coordinator.md') {
+            $guidance = Get-PlanWorkflowInstructions -Path "plugins\continue-implementation\skills\ci\$path"
+            $guidance | Should -Match '(?s)infeasible approach.*?failed constraint/check.*?step and\s+dependency IDs.*?accepted versus recoverable-only refs.*?what remains usable'
+            $guidance | Should -Match '(?s)substitute.*?confirmed outcome.*?acceptance.*?delegated.scope.*?(?:current|fresh).*?(?:acceptance|evidence)'
+            $guidance | Should -Match '(?s)(?:Missing alignment|alignment cannot be shown).*?dependents.*?open'
+            $guidance | Should -Match 'synthetic recovery'
+        }
+            $independent = $null
+            try {
+                $failed = & (Join-Path $fixture.Worker 'app.ps1')
+                $failed.Ready | Should -BeFalse
+                $failed.Value | Should -Be 0
+                $fixture.Set.Accepted.Count | Should -Be 0
+                $run.Journal.RevisionSet.BlockedSlices | Should -Contain gate
+                $start = Invoke-IntentFixtureGit $fixture.Root @('rev-parse', 'HEAD')
+                @(Get-CiReadySlice $fixture.Set | ForEach-Object Id) | Should -Be @('independent')
+                $independent = Join-Path $TestDrive 'independent-worker'
+                Invoke-IntentFixtureGit $fixture.Root @('worktree', 'add', '-q', '-b', 'independent', $independent, $start) | Out-Null
+                $independentGate = New-CiIntentGate -RevisionSet $fixture.Set -SliceId independent `
+                    -WorkRoot $independent -ExpectedStartCommit $start -NextProof 'local proof'
+                $substitute = Invoke-CiControlledBatch -Gate $independentGate -Actor coordinator `
+                    -ActionId in-bounds-substitute -Proof 'local proof' -DirectionChange -DirectionAssessment @{
+                        Proof = 'local proof'; WritePath = @('independent.txt')
+                        ReopensDecision = @(); MaterialChange = $false
+                    } -Observe {
+                        @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'Independent result absent'
+                            Reference = "commit:$start"; Remaining = @('independent-result') }
+                    } -Run { Set-Content (Join-Path $independent 'independent.txt') 'Independent outcome proved' }
+                $substitute.Executed | Should -BeTrue
+                $substitute.Decision | Should -BeExactly continue
+                (Get-Content (Join-Path $independent 'independent.txt') -Raw).Trim() | Should -BeExactly 'Independent outcome proved'
+                $workerPlan = Join-Path $independent ([IO.Path]::GetRelativePath($fixture.Root, (Join-Path $fixture.Plan 'plan.md')))
+                Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace('[ ] 1.3', '[x] 1.3')) -NoNewline
+                Invoke-IntentFixtureGit $independent @('add', '--', 'independent.txt', 'docs') | Out-Null
+                Invoke-IntentFixtureGit $independent @('commit', '-qm', 'Proved independent outcome only') | Out-Null
+                $result = Test-CiSliceResult $fixture.Set -SliceId independent -WorkerRoot $independent `
+                    -ExpectedIntegrationCommit $start -ExpectedStartCommit $start
+                Invoke-IntentFixtureGit $fixture.Root @('merge', '--ff-only', $result.ResultCommit) | Out-Null
+                Add-CiJournalIntegration $run.Journal -Result $result -IntegrationCommit $result.ResultCommit `
+                    -EventId independent-accepted -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:PlanWorkflow.InfeasibleApproach' }) | Out-Null
+                Invoke-IntentFixtureGit $fixture.Root @('add', '--', 'docs') | Out-Null
+                Invoke-IntentFixtureGit $fixture.Root @('commit', '-qm', 'Record accepted independent source') | Out-Null
+                $fresh = Get-CiIssueHandback -Run $run
+                $fresh.Accepted.Count | Should -Be 1
+                $fresh.Accepted[0].SliceId | Should -BeExactly independent
+                $fresh.Accepted.ResultCommit | Should -Not -Contain $recoverable
+                $fresh.RemainingSlices | Should -Contain gate
+                $fresh.RemainingSlices | Should -Contain recovery
+                $fresh.Evidence.Value | Should -Contain $recoverable
+                $plan = Get-Content (Join-Path $fixture.Plan 'plan.md') -Raw
+                $plan | Should -Match '\[ \] 1.1'
+                $plan | Should -Match '\[ \] 1.2'
+                $plan | Should -Match '\[x\] 1.3'
+                (Get-Content (Join-Path $fixture.Worker 'implementation.txt') -Raw).Trim() |
+                    Should -BeExactly 'Existing adapter source remains usable'
+                (Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference abc123).BaselineCommit |
+                    Should -BeExactly $fixture.Base
+            }
+            finally {
+                if ($independent) { Invoke-IntentFixtureGit $fixture.Root @('worktree', 'remove', '--force', $independent) | Out-Null }
+            }
+        Write-Host 'Disposable Git/current owner acceptance only; no live App/container resume qualification.'
+    }
     }
 
     It 'test:PlanWorkflow.Estimates gives a small uncertain integration distinct planning estimates' {

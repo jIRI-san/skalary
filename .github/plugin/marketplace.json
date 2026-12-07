@@ -32,7 +32,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.74"
+      "version": "1.3.75"
     },
     {
       "description": "Risk-selected code review and isolated local PR comparison for human review.",
@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.207"
+      "version": "1.0.208"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.132"
+      "version": "1.0.133"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -136,7 +136,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.14"
+      "version": "1.0.16"
     },
     {
       "description": "Discover source-qualified Skalary model settings and safely preview category-scoped changes.",

@@ -68,6 +68,21 @@ Describe 'isolated direct-workflow consumer installs' {
         $drSkill | Should -Match 'report rule below does not apply to this caller role'
     }
 
+    It 'test:PlanWorkflow.SharedGuidanceInstall supplies both installed skill entry points' {
+        $relative = 'create-implementation-plan\skills\cip\assets\workflow-guidance.md'
+        $installed = Join-Path $script:fixtureRoot $relative
+        $installed | Should -Exist
+        [System.IO.File]::ReadAllBytes($installed) |
+            Should -Be ([System.IO.File]::ReadAllBytes((Join-Path $script:repoRoot "plugins\$relative")))
+        foreach ($skill in @(
+            'create-implementation-plan\skills\cip\SKILL.md'
+            'continue-implementation\skills\ci\SKILL.md'
+        )) {
+            Get-Content -LiteralPath (Join-Path $script:fixtureRoot $skill) -Raw |
+                Should -Match 'assets/workflow-guidance\.md'
+        }
+    }
+
     It 'installs the review-pr helper closure by native source paths without a consumer mirror' {
         $scripts = Join-Path $script:fixtureRoot 'code-review\skills\review-pr\scripts'
         foreach ($name in @('Prepare-ReviewPr.ps1', 'ReviewPr.psm1')) {

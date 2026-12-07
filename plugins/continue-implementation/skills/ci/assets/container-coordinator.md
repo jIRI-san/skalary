@@ -26,6 +26,20 @@ the retained checkpoint, never a fresh gate that clears a redirect/pause. Preser
 effects and return `42` rather than repeating them. This local helper proof does not qualify live
 Podman interception, restore a lost terminal review or change container/host resume admission.
 
+Retain consequential follow-ups in that existing owner journal: name criterion/step, observed basis,
+decision or open action, owning gate and consequence in bounded `Reason`/existing references.
+When the event has no matching structured record, put only the missing bounded context in the
+existing plan capture/handoff; never add a journal/schema or copy a transcript. Confine and
+secret-screen it. Delegates return context to the owner, not journal writes.
+For an infeasible approach record the attempt, concrete failed constraint/check, affected step and
+dependency IDs, accepted versus recoverable-only refs and what remains usable. A substitute requires
+demonstrated alignment with confirmed outcome, acceptance, caller promise and delegated scope,
+then current `Test-CiSliceResult`/combined evidence through the same owner acceptance.
+Missing alignment or a changed promise leaves affected work and dependents open, preserves
+recoverable work unaccepted, and returns the existing operator-action `42` and scoped CIP
+reconfirmation. Independent admitted work may still pass its own proof. Keep the qualified resume
+and Git baseline checks below; no synthetic recovery, weaker acceptance or alternate resume path.
+
 Native startup commits the initial owner journal before the first CLI turn. With the modules
 above imported, reopen it (also on an admitted resume) rather than creating a second journal:
 
