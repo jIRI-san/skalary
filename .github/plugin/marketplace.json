@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.209"
+      "version": "1.0.210"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -149,7 +149,7 @@
         "skalary",
         "skill"
       ],
-      "version": "1.0.10"
+      "version": "1.0.11"
     },
     {
       "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",

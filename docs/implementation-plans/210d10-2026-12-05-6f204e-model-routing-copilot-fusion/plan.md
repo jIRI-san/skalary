@@ -136,7 +136,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** consistency requires an unqualified agent binding, changing an unrelated agent workflow, or claiming unsupported automatic routing. Accepted VS Code runtime unknowns do not themselves block this step.
 
   </details>
-- [ ] 3.2 Apply the best-effort High request to local App `/ci` workers (REQ-1, REQ-2, REQ-4, REQ-5, RISK-1, RISK-4, RISK-5) [after: 1.3, 2.1] `M`
+- [x] 3.2 Apply the best-effort High request to local App `/ci` workers (REQ-1, REQ-2, REQ-4, REQ-5, RISK-1, RISK-4, RISK-5) [after: 1.3, 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a local deterministic check shows that an App `/ci` coordinator requests Fusion High with separate high/default request fields and the existing worker guards. Source-qualified reporting labels the request separately from unknown effective tier, effort and context.

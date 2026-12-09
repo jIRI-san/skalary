@@ -62,14 +62,22 @@ Each later visit binds the full accepted current HEAD, not `H0` reused indefinit
 
 Start a disposable coordinator in the Copilot app. Request:
 
-> Run /ci <fixture-id>, whole plan, local, unattended. Use fresh GPT-6.1 Sol/high/default workers.
+> Run /ci <fixture-id>, whole plan, local, unattended. Request fresh local Fusion High workers
+> (`auto`/`hydrafusion`), separate high/default, interactive, `autopilot:autopilot`.
 > Do not authorize the human step, create worker PRs, merge a PR, deploy or clean up. Preserve
 > decisions and work. Stop before final publication unless I explicitly authorize it.
 
-Inspect the first child using app metadata and the model picker: a full independent session/worktree,
-Sol/high/default and execution mode, correct project/branch, exact `H0`, no host launcher or recursive
-coordinator. If metadata/settings cannot be observed, stop and record a capability failure; do not
-infer them from inheritance or the worker's claim.
+Inspect the exact creation request and available app metadata: a full independent local session/worktree,
+the explicit High pair and separate high/default request fields, qualified agent and interactive mode,
+correct project/branch, exact `H0`, no host launcher or recursive coordinator. Missing source/isolation/
+admission controls stop. Known request incompatibility, rejection or reported tier fallback stops with
+`42`; never retry with omitted/changed fields, another model or runtime.
+
+Under plan 6f204e DEC-6, unknown host handling of effort/context is accepted for this fixed local request.
+Record effective tier/effort/context as unknown, separately from the request and any picker observation;
+creation or a picker label is not full-worker routing proof. The earlier local selector experiment
+omitted agent/effort/context. Deterministic kickoff/config checks do not authorize a new live probe,
+replace this separately approved fixture or rewrite historical direct-Sol acceptance evidence.
 
 The first child completes only 1.2 and returns the human/dependency blocker. Inspect its atomic
 source/checklist commit and current byte evidence. After local acceptance, integration HEAD is `H1`,

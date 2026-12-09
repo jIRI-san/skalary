@@ -37,7 +37,15 @@ and already-overridden `Model`, `FusionTier` (`standard`/`high` for Fusion), `Re
 `Context`, `FallbackModel` and `Qualification` (`request-evidenced`, `direct-retained`, `unqualified`
 or `unsupported`). Missing individual settings stay unknown; mismatched request revisions or
 missing modes make the request settings unknown. This reader neither authenticates admission nor
-recomputes launcher overrides. Live effective model/tier and provider fallback remain unknown.
+recomputes launcher overrides. Live effective model/tier, effort/context and provider fallback remain unknown.
+
+The fixed local App worker exception uses `Runtime = 'app-created-worker'`, `Mode = 'app-worker'`,
+`Model = 'auto'`, `AutoTier = 'hydrafusion'`, `ReasoningEffort = 'high'` and `Context = 'default'`.
+Only matching supplied source/revision evidence displays this High request; no generic Auto/Standard
+mapping is inferred. Missing required request fields or contradictory tiers/substitution fail visibly.
+Old admitted direct App requests remain direct. Known incompatibility, rejection or reported tier
+fallback stops dispatch without changed fields, model or runtime. Unknown host handling stays unknown;
+do not launch a probe or infer these fields from checkout policy.
 
 VS Code recommendations are separate from unknown UI selection and effective tier. An optional
 `UIObservation` in the same caller evidence can supply `Source`, `ObservedAt` and `Selection`

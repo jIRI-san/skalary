@@ -43,7 +43,8 @@ Whole-container entrypoint reads primary high from its own admitted image policy
 configuration or a host environment override, and keeps high/default. Missing tier in an older
 admitted policy retains direct Sol with a warning; invalid tiers and rejected calls stop without
 direct-model retry. Exact-image/source/runtime admission is unchanged. An old admitted image is
-not rewritten from checkout policy. Native tasks and App-created sessions remain direct Sol.
+not rewritten from checkout policy. Native tasks retain direct Sol; local App session creation uses
+its separate fixed High request below, not CLI Fusion syntax.
 Deterministic request captures prove construction only, not effective tier, provider fallback,
 account availability or an unobserved container/Sandbox executable.
 
@@ -56,8 +57,14 @@ Whole-container ownership uses the qualified-image `ci-plan` route; missing imag
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
 App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
-`autopilot:autopilot` agent, explicit Sol/high/default/interactive kickoff, and
-integration-branch/full-HEAD/native-tuple binding. The App displays `autopilot`, but its unqualified
+`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "hydrafusion"` High request,
+separate high/default fields, interactive mode, local placement and
+integration-branch/full-HEAD/native-tuple binding. Tier, effort and context are requested, not proven
+effective; the narrower local selector experiment omitted agent/effort/context. Unknown host handling
+is accepted, not known incompatibility, rejection or reported tier fallback: these stop with `42`
+without retrying changed fields/model/runtime. No Standard mapping, live probe or saved-setting change
+is implied. Old admitted direct requests remain bound to their original snapshot.
+The App displays `autopilot`, but its unqualified
 name does not resolve at session creation. One parent declares ready
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
 IDs, allows disjoint dependency-ready steps across phases and serializes shared/unknown writers.

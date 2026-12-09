@@ -52,13 +52,20 @@ These are example evidence values, not a live invocation or new admission. The c
 request settings **after mode overrides**: ordinary CLI launches use configured effort/context;
 `ci-plan` and retained CLI App phase/finalization use high/default. For a Fusion request, supply
 `Model = 'fusion'` and explicit `FusionTier = 'standard'` or `'high'`; do not copy the checkout
-recommendation into runtime evidence. Native task and App-created-worker direct retention remains
+recommendation into runtime evidence. Native task and old admitted App-created-worker direct requests remain
 separate from CLI selection. `Qualification` accepts `request-evidenced`, `direct-retained`,
 `unqualified` or `unsupported`. Missing individual fields stay unknown.
 
+For the fixed local App worker, supply matching source/revision evidence with
+`Runtime = 'app-created-worker'; Mode = 'app-worker'; Model = 'auto'; AutoTier = 'hydrafusion';
+ReasoningEffort = 'high'; Context = 'default'`. Omit `FusionTier` or supply `'high'`; the literal
+App selector is displayed separately from the requested High tier. Incomplete/contradictory High
+requests, another host/mode or a model substitution fail visibly; no generic Auto/Standard mapping
+is inferred. `FallbackModel` may be `'none'` or absent (unknown), not a direct-model retry.
+
 Missing admission, missing mode evidence or a request revision that differs from the admitted
 revision makes request settings unknown. The reader does not authenticate admission, discover
-installed sources or recompute launcher overrides. Live effective model/tier, delegation and provider
+installed sources or recompute launcher overrides. Live effective model/tier, effort/context, delegation and provider
 fallback remain unknown even when requested values are known. Equal model bindings are no availability
 fallback. Existing `preview`/`validate`/`diff` and mutation digests are unchanged; `validate` reports
 validator availability, not a completed validation.
@@ -147,7 +154,13 @@ Ordinary host/container/Sandbox launches retain the configured alias, effort and
 explicit `long_context`. Whole-container `ci-plan` and retained CLI App phase/finalization select High
 with their existing high/default overrides. A legacy admitted policy without a tier retains its
 direct binding with a warning; a rejected Fusion call stops without direct-model retry.
-Native App-created workers still pin Sol/high/default: retained CLI transport is not that API.
+Local App-created workers request `auto`/`hydrafusion`, separate high/default, plugin-qualified
+`autopilot:autopilot` and interactive mode with unchanged worktree/source/admission controls.
+These are best-effort request fields, not verified effective tier/effort/context. Known incompatibility,
+rejection or reported tier fallback stops without changed fields/model/runtime; silent host behavior
+stays unknown. The selector experiment omitted agent/effort/context and is not full-worker proof.
+No live probe is required or authorized by these deterministic checks. Retained CLI transport is
+not the App session API; old admitted direct requests are preserved.
 Checkout requests do not update installed resources or qualify an exact image or Sandbox executable;
 effective tier and live isolated behavior remain unknown.
 

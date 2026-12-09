@@ -270,6 +270,18 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $withEvidence.ModelSettings.AdmittedRequests.Requests[0].Model | Should -Be 'gpt-6.1-sol'
         $withEvidence.ModelSettings.AdmittedRequests.Requests[0].Context | Should -Be 'unknown'
         $withEvidence.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
+        $admitted.Requests = @(@{
+            Task = 'Standard'; Runtime = 'app-created-worker'; Mode = 'app-worker'
+            SourceRevision = $revision; Model = 'auto'; AutoTier = 'hydrafusion'
+            ReasoningEffort = 'high'; Context = 'default'; Qualification = 'request-evidenced'
+        })
+        $appEvidence = & $reader -Action show -Category models-reviews -RepoRoot $consumer `
+            -AdmittedSource $admitted | ConvertFrom-Json
+        $appEvidence.ModelSettings.DesiredCheckout.Source | Should -Be 'unknown'
+        $appEvidence.ModelSettings.AdmittedRequests.Requests[0].AutoTier | Should -Be 'hydrafusion'
+        $appEvidence.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
+        $appEvidence.ModelSettings.AdmittedRequests.EffectiveReasoningEffort | Should -Be 'unknown'
+        $appEvidence.ModelSettings.AdmittedRequests.EffectiveContext | Should -Be 'unknown'
     }
 
     Describe 'Source-qualified model request settings' {
@@ -323,6 +335,15 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                 }
                 & $script:reader -Action show -Category $Category -RepoRoot $script:repoRoot `
                     -AutopilotRoot $script:autopilotRoot -AdmittedSource $admitted | ConvertFrom-Json
+            }
+            function New-AppWorkerRequest {
+                @{
+                    Task = 'Standard'; Runtime = 'app-created-worker'; Mode = 'app-worker'
+                    SourceRevision = $script:checkoutRevision
+                    Model = 'auto'; AutoTier = 'hydrafusion'
+                    ReasoningEffort = 'high'; Context = 'default'
+                    FallbackModel = 'none'; Qualification = 'request-evidenced'
+                }
             }
         }
 
@@ -438,7 +459,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $noSource.ModelSettings.AdmittedRequests.Requests | Should -BeNullOrEmpty
         }
 
-        It 'test:ModelRouting.EffectiveSettings preserves direct native task, App-created worker and Waza exceptions with absent fields unknown' {
+        It 'test:ModelRouting.EffectiveSettings preserves old admitted direct App workers, native tasks and Waza with absent fields unknown' {
             $native = New-ModelRequest -Runtime native-task -Mode task -Qualification direct-retained
             $native.Remove('Context')
             $waza = New-ModelRequest -Runtime waza -Mode eval -Task WazaExecutor -Qualification direct-retained
@@ -462,7 +483,76 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $result.ModelSettings.AdmittedRequests.Requests[1].ReasoningEffort | Should -Be 'high'
             $result.ModelSettings.AdmittedRequests.Requests[1].Context | Should -Be 'default'
             $result.ModelSettings.AdmittedRequests.Requests[2].ReasoningEffort | Should -Be 'unknown'
-            $result.ModelSettings.Limitations -join ' ' | Should -Match 'App-created workers retain.*not CLI Fusion'
+            $result.ModelSettings.Limitations -join ' ' | Should -Match 'old admitted App worker direct requests remain direct'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings shows only matching local App High request evidence without claiming effective settings' {
+            foreach ($category in @('models-reviews', 'autopilot')) {
+                $result = Read-ModelSettings -Category $category -Requests @((New-AppWorkerRequest)) `
+                    -Revision $script:checkoutRevision
+                $admitted = $result.ModelSettings.AdmittedRequests
+                $admitted.Revision | Should -Be $script:checkoutRevision
+                $admitted.Requests | Should -HaveCount 1
+                $row = $admitted.Requests[0]
+                $row.SourceRevision | Should -Be $script:checkoutRevision
+                $row.Qualification | Should -Be 'request-evidenced'
+                $row.Selection | Should -Be 'fusion'
+                $row.Model | Should -Be 'auto'
+                $row.AutoTier | Should -Be 'hydrafusion'
+                $row.FusionTier | Should -Be 'high'
+                $row.ReasoningEffort | Should -Be 'high'
+                $row.Context | Should -Be 'default'
+                $row.AvailabilityFallback | Should -BeFalse
+                foreach ($field in @('EffectiveModel', 'EffectiveTier', 'EffectiveReasoningEffort', 'EffectiveContext', 'ProviderFallback')) {
+                    $admitted.$field | Should -Be 'unknown'
+                }
+            }
+            $noFallbackEvidence = New-AppWorkerRequest
+            $noFallbackEvidence.Remove('FallbackModel')
+            $unknownFallback = Read-ModelSettings -Requests @($noFallbackEvidence) -Revision $script:checkoutRevision
+            $unknownFallback.ModelSettings.AdmittedRequests.Requests[0].AvailabilityFallback | Should -Be 'unknown'
+        }
+
+        It 'test:ModelRouting.EffectiveSettings leaves App High unknown for absent or mismatched admission and mode evidence' {
+            $absent = Read-ModelSettings -Requests @() -Revision $script:checkoutRevision
+            $absent.ModelSettings.AdmittedRequests.Requests | Should -BeNullOrEmpty
+            $noMode = New-AppWorkerRequest
+            $noMode.Remove('Mode')
+            $noRevision = New-AppWorkerRequest
+            $noRevision.Remove('SourceRevision')
+            $mismatch = New-AppWorkerRequest
+            $mismatch.SourceRevision = $script:oldRevision
+            $result = Read-ModelSettings -Requests @($noMode, $noRevision, $mismatch) -Revision $script:checkoutRevision
+            $result.ModelSettings.AdmittedRequests.Requests.Qualification | Should -Be @(
+                'missing-mode-evidence', 'missing-request-revision', 'source-revision-mismatch'
+            )
+            foreach ($row in $result.ModelSettings.AdmittedRequests.Requests) {
+                foreach ($field in @('Selection', 'Model', 'AutoTier', 'FusionTier', 'ReasoningEffort', 'Context')) {
+                    $row.$field | Should -Be 'unknown'
+                }
+            }
+        }
+
+        It 'test:ModelRouting.EffectiveSettings rejects incomplete, contradictory and other-host App High evidence' {
+            $invalid = @(
+                @{ AutoTier = 'standard' }, @{ AutoTier = 'balance' }, @{ AutoTier = 'hydrafusion-max' },
+                @{ Model = 'hydrafusion' }, @{ Model = 'gpt-6.1-sol' }, @{ FusionTier = 'standard' },
+                @{ ReasoningEffort = 'medium' }, @{ Context = 'long_context' },
+                @{ Runtime = 'host' }, @{ Runtime = 'native-task' }, @{ Runtime = 'cloud' },
+                @{ Mode = 'ordinary' }, @{ FallbackModel = 'gpt-6.1-sol' }
+            )
+            foreach ($change in $invalid) {
+                $request = New-AppWorkerRequest
+                foreach ($key in $change.Keys) { $request[$key] = $change[$key] }
+                { Read-ModelSettings -Requests @($request) -Revision $script:checkoutRevision } |
+                    Should -Throw '*App worker*'
+            }
+            foreach ($field in @('AutoTier', 'ReasoningEffort', 'Context')) {
+                $request = New-AppWorkerRequest
+                $request.Remove($field)
+                { Read-ModelSettings -Requests @($request) -Revision $script:checkoutRevision } |
+                    Should -Throw '*Local App worker evidence requires*'
+            }
         }
 
         It 'test:ModelRouting.EffectiveSettings separates VS Code recommendations, sourced UI selection and unknown effective tier' {
