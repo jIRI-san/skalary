@@ -212,7 +212,9 @@ Invoke `<autopilot-root>/scripts/launch.ps1` directly with `-PlanSlug <folder>`,
 The publisher is the explicit local Git materialization of the native catalog, not an inferred
 consumer/authoring path. Enable every named companion from that revision; the launcher archives
 that exact source, checks its own bytes, and carries the same roots into Podman/Sandbox.
-These modes bind Sol high/default in memory without changing saved config.
+These modes request Fusion High when the admitted policy declares that tier; older admitted
+policies without a tier retain direct Sol. Both request high effort and default context in memory
+without changing saved config.
 One invocation executes one target, never a whole-plan loop or worker PR.
 
 Existing remote Git transport requires explicit permission to publish the source/work branch.
