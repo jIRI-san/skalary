@@ -30,6 +30,8 @@ archive move are artifacts, not duplicate plan identities.
 Each criteria check reuses its freshly resolved plan confinement and batches baseline tree, index-stage, and
 Git-filtered worktree blob reads. No result survives the call: marker history, confinement,
 unmerged-index refusal, and every protected asset comparison remain current on each invocation.
+When a refusal names a resolved plan, the diagnostic pairs its canonical ID and readable slug;
+the successful result still returns the machine `PlanId` unchanged.
 
 Reports at `assets/reviews/phase-<N>.md` or `final.md` are advisory. Native roles, budgets,
 progress-based recovery, one-terminal-review sequencing, and visible non-clean stops remain readable

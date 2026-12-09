@@ -404,7 +404,7 @@ Describe 'Dormant direct workflow core' {
         {
             Test-PlanCriteriaBaseline -RepoRoot $fixture.Root `
                 -PlanReference $fixture.PlanReference
-        } | Should -Throw '*staged planning-confirmed marker change*'
+        } | Should -Throw "*Plan 'a1c106 — direct-fixture' has a staged planning-confirmed marker change.*"
     }
 
     It 'refuses missing, uncommitted, and ambiguous confirmation baselines' {
@@ -416,7 +416,16 @@ Describe 'Dormant direct workflow core' {
 
         $uncommitted = New-DirectWorkflowFixture -Id 'b1c102'
         $newMarker = 'sha256:' + ('b' * 64)
-        $content = (Get-Content -LiteralPath $uncommitted.PlanPath -Raw).Replace(
+        $original = Get-Content -LiteralPath $uncommitted.PlanPath -Raw
+        Set-Content -LiteralPath $uncommitted.PlanPath `
+            -Value $original.Replace("<!-- planning-confirmed: $script:marker -->", '') `
+            -Encoding utf8NoBOM -NoNewline
+        {
+            Test-PlanCriteriaBaseline -RepoRoot $uncommitted.Root `
+                -PlanReference $uncommitted.PlanReference
+        } | Should -Throw "*Plan 'b1c102 — direct-fixture' has no valid planning-confirmed marker.*"
+
+        $content = $original.Replace(
             $script:marker,
             $newMarker
         )
@@ -425,7 +434,7 @@ Describe 'Dormant direct workflow core' {
         {
             Test-PlanCriteriaBaseline -RepoRoot $uncommitted.Root `
                 -PlanReference $uncommitted.PlanReference
-        } | Should -Throw '*uncommitted planning-confirmed marker*'
+        } | Should -Throw "*Plan 'b1c102 — direct-fixture' has an uncommitted planning-confirmed marker.*"
 
         $ambiguous = New-DirectWorkflowFixture -Id 'b1c103'
         $withoutMarker = (Get-Content -LiteralPath $ambiguous.PlanPath -Raw).Replace(

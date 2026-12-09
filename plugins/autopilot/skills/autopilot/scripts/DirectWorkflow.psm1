@@ -104,12 +104,13 @@ function Test-PlanCriteriaBaseline {
     )
 
     $resolved = Resolve-DirectPlan -RepoRoot $RepoRoot -PlanReference $PlanReference
+    $planLabel = "$($resolved.Plan.Id) — $($resolved.Plan.Slug)"
     $planPath = Join-Path $resolved.Plan.Path 'plan.md'
     $planContent = Get-ConfinedPlanText -Context $resolved.Context -Path $planPath
     $marker = (Get-PlanHeaderMarkers -Content $planContent).PlanningConfirmed
     if ([string]::IsNullOrWhiteSpace($marker) -or
         $marker -cnotmatch '^sha256:[0-9a-f]{64}$') {
-        throw "Plan '$($resolved.Plan.Id)' has no valid planning-confirmed marker."
+        throw "Plan '$planLabel' has no valid planning-confirmed marker."
     }
 
     $relativePlanPath = [System.IO.Path]::GetRelativePath(
@@ -120,21 +121,21 @@ function Test-PlanCriteriaBaseline {
         'show', "HEAD`:$relativePlanPath"
     ) -AllowFailure
     if ($headPlan.ExitCode -ne 0) {
-        throw "Plan '$($resolved.Plan.Id)' is not committed at HEAD."
+        throw "Plan '$planLabel' is not committed at HEAD."
     }
     $headMarker = (Get-PlanHeaderMarkers -Content ($headPlan.Output -join "`n")).PlanningConfirmed
     if ($headMarker -cne $marker) {
-        throw "Plan '$($resolved.Plan.Id)' has an uncommitted planning-confirmed marker."
+        throw "Plan '$planLabel' has an uncommitted planning-confirmed marker."
     }
     $indexPlan = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
         'show', ":$relativePlanPath"
     ) -AllowFailure
     if ($indexPlan.ExitCode -ne 0) {
-        throw "Plan '$($resolved.Plan.Id)' is missing from the Git index."
+        throw "Plan '$planLabel' is missing from the Git index."
     }
     $indexMarker = (Get-PlanHeaderMarkers -Content ($indexPlan.Output -join "`n")).PlanningConfirmed
     if ($indexMarker -cne $marker) {
-        throw "Plan '$($resolved.Plan.Id)' has a staged planning-confirmed marker change."
+        throw "Plan '$planLabel' has a staged planning-confirmed marker change."
     }
 
     $needle = "<!-- planning-confirmed: $marker -->"
