@@ -104,8 +104,13 @@ globs:
   Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
 - In-context CI has one integration writer and disjoint dependency-ready native worktrees with
-  the plugin-qualified `autopilot:autopilot` agent, explicit Sol high/default and exact source/native
-  binding. Phase numbers are checkpoints; human gates block explicit dependents, not independent later
+  the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
+  The fixed local worker requests `auto`/`hydrafusion` with separate high/default fields; these are
+  best-effort requests, not verified effective tier/effort/context. Known incompatibility, rejection
+  or reported tier fallback stops without changed fields/model/runtime. Silent host handling stays
+  unknown; no live probe, generic Auto/Standard mapping or other-host change follows. Reporting uses
+  matching supplied admission evidence, not checkout inference; old admitted direct requests remain direct.
+  Phase numbers are checkpoints; human gates block explicit dependents, not independent later
   work. Active assignments prevent duplicates,
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
   Parent acceptance binds current integration HEAD and combined evidence; movement requires

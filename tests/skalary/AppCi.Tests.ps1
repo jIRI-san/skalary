@@ -189,7 +189,8 @@ flowchart TD
     It 'test:AppCi.WorkerKickoff binds exact full-session identity and all settings' {
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
-        $guide | Should -Match 'kickoff.model: "gpt-6.1-sol"'
+        $guide | Should -Match 'kickoff.model: "auto"'
+        $guide | Should -Match 'auto_tier: "hydrafusion"'
         $guide | Should -Match 'reasoning_effort: "high"'
         $guide | Should -Match 'context_tier: "default"'
         $guide | Should -Match 'mode: "interactive"'
@@ -197,6 +198,29 @@ flowchart TD
         $guide | Should -Not -Match 'agent: "autopilot"'
         $guide | Should -Match 'Never silently substitute'
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
+        $guide | Should -Match 'distinct worktree and exact HEAD before mutation'
+        $guide | Should -Match 'repeat the baseline'
+        $guide | Should -Match 'admitted native publisher/revision/companions'
+        $guide | Should -Match 'Known incompatibility, host rejection or reported tier fallback stops'
+        $guide | Should -Match 'Do not retry with omitted or changed fields, a different model or a different runtime'
+        $guide | Should -Match 'Effective tier, effort and context remain unknown'
+        $guide | Should -Match 'Do not run a live probe'
+
+        $example = [regex]::Match($guide, '(?s)```json\s*(?<request>\{.*?\})\s*```')
+        $example.Success | Should -BeTrue
+        $request = $example.Groups['request'].Value | ConvertFrom-Json
+        $request.project_id | Should -Be '<current-project-id>'
+        $request.execution_location | Should -Be 'local'
+        $request.workspace_type | Should -Be 'worktree'
+        $request.base_branch | Should -Be '<integration-branch>'
+        $request.coordinate_with_creator | Should -BeTrue
+        $request.kickoff.model | Should -Be 'auto'
+        $request.kickoff.auto_tier | Should -Be 'hydrafusion'
+        $request.kickoff.reasoning_effort | Should -Be 'high'
+        $request.kickoff.context_tier | Should -Be 'default'
+        $request.kickoff.agent | Should -Be 'autopilot:autopilot'
+        $request.kickoff.mode | Should -Be 'interactive'
+        $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'
     }
     It 'test:CiRouting.TwoModes maps old defaults explicitly and refuses unsupported paths' {
         foreach ($mode in @('in-context', 'manual', 'host-autopilot')) {

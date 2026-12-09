@@ -279,6 +279,8 @@ function Get-AdmittedModelSettings {
         Requests = @()
         EffectiveModel = 'unknown'
         EffectiveTier = 'unknown'
+        EffectiveReasoningEffort = 'unknown'
+        EffectiveContext = 'unknown'
         ProviderFallback = 'unknown'
     }
     if (-not $AdmittedSource['Source'] -or -not $AdmittedSource['Revision']) { return $state }
@@ -303,6 +305,7 @@ function Get-AdmittedModelSettings {
             Qualification = 'missing-mode-evidence'
             Selection = 'unknown'
             Model = 'unknown'
+            AutoTier = 'unknown'
             FusionTier = 'unknown'
             ReasoningEffort = 'unknown'
             Context = 'unknown'
@@ -329,7 +332,22 @@ function Get-AdmittedModelSettings {
                 $row.Context -cnotin @('unknown', 'default', 'long_context')) {
                 throw 'Invalid admitted model, fallback, effort or context.'
             }
-            if ($row.Model -cin @('none', 'auto', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence') -or
+            if ($row.Model -ceq 'auto') {
+                if ($row.Runtime -cne 'app-created-worker' -or $row.Mode -cne 'app-worker' -or
+                    $request['AutoTier'] -cne 'hydrafusion' -or
+                    $row.ReasoningEffort -cne 'high' -or $row.Context -cne 'default' -or
+                    ($request['FusionTier'] -and $request['FusionTier'] -cne 'high') -or
+                    $row.FallbackModel -cnotin @('unknown', 'none')) {
+                    throw 'Local App worker evidence requires auto/hydrafusion with high/default and no model substitution; other Auto tiers are not inferred.'
+                }
+                $row.Selection = 'fusion'
+                $row.AutoTier = 'hydrafusion'
+                $row.FusionTier = 'high'
+            }
+            elseif ($request['AutoTier']) {
+                throw 'AutoTier is supported only for the explicit local App worker auto/hydrafusion request.'
+            }
+            if ($row.Model -cin @('none', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence') -or
                 $row.FallbackModel -cin @('auto', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence')) {
                 throw 'Admitted requests require a concrete direct model or explicit Fusion selection; Auto tiers are not inferred.'
             }
@@ -340,7 +358,7 @@ function Get-AdmittedModelSettings {
                 $row.Selection = 'fusion'
                 $row.FusionTier = $request['FusionTier']
             }
-            elseif ($row.Model -cne 'unknown') {
+            elseif ($row.Model -cnotin @('unknown', 'auto')) {
                 if ($request['FusionTier'] -and $request['FusionTier'] -cne 'none') {
                     throw 'A direct model request cannot carry a Fusion tier.'
                 }
@@ -437,10 +455,12 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
         Limitations = @(
             'Caller-supplied requests must already include mode overrides; no admission, source or runtime discovery is performed.'
             'CLI requests can select Fusion; ordinary launches own configured effort/context, ci-plan and retained CLI App modes own high/default.'
-            'Native tasks retain direct alias bindings; App-created workers retain their existing direct pins, not CLI Fusion selection.'
+            'Local App-created workers request auto/hydrafusion with separate high/default fields only from matching supplied evidence; no generic Auto/Standard mapping.'
+            'Native tasks retain direct alias bindings; old admitted App worker direct requests remain direct, not rewritten from checkout policy or CLI Fusion selection.'
+            'Known App incompatibility, rejection or reported tier fallback stops dispatch without changed fields, model or runtime; silent host behavior remains unknown.'
             'VS Code recommendations and sourced UI observations do not establish agent routing, effective tier or per-step effort.'
             'Waza stays direct. Equal aliases are not availability fallbacks; direct retention is not failure-time substitution.'
-            'Live effective model/tier, delegation and provider fallback remain unknown.'
+            'Live effective model/tier, effort/context, delegation and provider fallback remain unknown.'
         )
     }
 }

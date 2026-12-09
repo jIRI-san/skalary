@@ -54,15 +54,22 @@ overrides; the reader does not duplicate launcher resolution or validate admissi
 are labeled as requests, with supplied qualification status, never as live routed-model observations.
 Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
 Absent individual fields remain unknown; invalid Fusion tiers and contradictory direct/tier pairs
-throw. Opaque `auto`, `hydrafusion`, `hydrafusion-max` and generic Auto tier IDs `efficiency`,
-`balance`, `intelligence` are rejected for both model and fallback model, not classified as concrete
-direct models. Equal bindings have no availability alternative. Actual provider fallback remains unknown.
+throw. The sole Auto exception is matching local `app-created-worker`/`app-worker` evidence with
+`Model = 'auto'`, `AutoTier = 'hydrafusion'`, high effort and default context. It displays the literal
+selector and requested High tier, not host-effective values; contradictory/incomplete pairs and
+model substitution throw. No generic Auto/Standard mapping or other-host support is inferred.
+Opaque `hydrafusion`, `hydrafusion-max` and generic Auto tier IDs `efficiency`, `balance`,
+`intelligence` remain invalid models/fallbacks; Auto is never an availability fallback.
+Equal bindings have no availability alternative. Effective model/tier, reasoning effort, context and
+provider fallback remain explicitly unknown.
 
 VS Code recommendations, UI selection and effective tier are separate. An optional caller
 `UIObservation` records source/date/Standard-or-High selection; it establishes no runtime tier or
 per-step effort. No installed-cache, UI or runtime discovery fills gaps. CLI request support, native
-task/App-created-worker direct retention and special high/default mode ownership are disclosed, not
-newly qualified. Installed consumers can display supplied request evidence without maintainer files;
+task direct retention, old admitted direct App requests and special high/default mode ownership are
+disclosed, not rewritten from checkout policy. Known App incompatibility, rejection or reported
+fallback stops dispatch without changed fields/model/runtime; silent host behavior stays unknown.
+Installed consumers can display supplied request evidence without maintainer files;
 checkout desired values remain unknown when that source is absent.
 
 Evidence is show-only and excluded from the mutation-preview digest, preserving the existing writer

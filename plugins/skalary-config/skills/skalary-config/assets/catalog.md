@@ -28,9 +28,14 @@ evidence, with source/revision and each request's matching revision and mode. Re
 already reflect ordinary configured effort/context or special `ci-plan`/retained CLI App high/default
 overrides. Missing admission/mode or mismatched revisions produce unknown request settings, not
 checkout-derived effective values. Qualification and direct retention are visible; equal bindings
-provide no availability fallback. App-created workers remain direct and separately gated.
+provide no availability fallback. Old admitted App worker requests remain direct. For the fixed local
+App route only, matching `app-created-worker`/`app-worker` evidence may supply `Model = 'auto'`,
+`AutoTier = 'hydrafusion'` and separate high/default fields. This displays a High request, not
+effective tier/effort/context. Bare Auto, a Standard mapping, incomplete High fields or another
+host/mode do not establish that request. Known incompatibility, rejection or reported fallback stops
+the dispatch without changed fields/model/runtime; unknown host behavior stays unknown.
 
 VS Code recommended tiers, a sourced UI observation (when explicitly supplied), and effective tier
 are separate. UI selection and effective tier default to unknown; no UI/cache/runtime discovery is
-performed. Requests and observations never establish live effective model/tier or provider behavior.
+performed. Requests and observations never establish live effective model/tier, effort/context or provider behavior.
 The evidence does not participate in canonical mutation-preview digests or any configuration writer.

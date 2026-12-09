@@ -100,16 +100,48 @@ replays exact starting-source, protected-boundary, reader-compatibility and real
 (select one scenario value).
 
 Before local dispatch require available native `create_session`, `get_session`, session-status and
-messaging tools. Missing creation/observation or inability to bind/inspect exact source/settings
-stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
+messaging tools. Missing creation/observation or inability to bind/inspect exact source and requested
+kickoff fields stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
 
-For local execution call app `create_session` with the current project, `workspace_type: "worktree"`,
+For local execution call app `create_session` with the current project, `execution_location: "local"`,
+`workspace_type: "worktree"`,
 `base_branch` explicitly set to the integration branch, and `coordinate_with_creator: true`.
-Bind `kickoff.model: "gpt-6.1-sol"`, `reasoning_effort: "high"`, `context_tier: "default"`,
+Bind `kickoff.model: "auto"`, `auto_tier: "hydrafusion"`, `reasoning_effort: "high"`, `context_tier: "default"`,
 `mode: "interactive"` (never default plan mode), and `agent: "autopilot:autopilot"`.
 Use the plugin-qualified agent identity, not its unqualified display name.
 The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
-Auto, reasoning or long context. Never silently substitute a model or another client/runtime.
+tier, reasoning or long context. Never silently substitute a model or another client/runtime.
+
+The fixed local High request is:
+
+```json
+{
+  "project_id": "<current-project-id>",
+  "execution_location": "local",
+  "workspace_type": "worktree",
+  "base_branch": "<integration-branch>",
+  "coordinate_with_creator": true,
+  "kickoff": {
+    "model": "auto",
+    "auto_tier": "hydrafusion",
+    "reasoning_effort": "high",
+    "context_tier": "default",
+    "agent": "autopilot:autopilot",
+    "mode": "interactive",
+    "prompt": "<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>"
+  }
+}
+```
+
+This App-specific selector requests High only; it is not a generic Auto/Standard mapping or the
+CLI's Fusion syntax. Separate high/default fields are requested settings, not verified host controls
+or per-step values. The observed local selector experiment omitted agent, effort and context; it
+does not prove the full kickoff was exercised. Effective tier, effort and context remain unknown;
+accepted creation or a picker label does not establish routing. Do not run a live probe to fill gaps.
+Known incompatibility, host rejection or reported tier fallback stops the affected dispatch visibly
+with `42`. Do not retry with omitted or changed fields, a different model or a different runtime.
+Silent host behavior remains unknown; this is not a host fail-closed guarantee. Existing admitted
+snapshots retain their recorded direct request; checkout changes do not rebind an active run.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
 expected full starting commit, integration branch, admitted native publisher/revision/companions and
