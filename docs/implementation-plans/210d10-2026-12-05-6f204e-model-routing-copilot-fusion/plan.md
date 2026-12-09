@@ -73,7 +73,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** a focused check fails or the work requires an unqualified binding, a credential action, a paid model probe, or a change to another runtime's confirmed contract. Preserve the existing qualification stop and evidence; after scoped confirmation and separately admitted execution, the accepted VS Code unknowns alone do not block this step.
 
   </details>
-- [ ] 1.3 Establish the best-effort App worker request (REQ-2, REQ-4, REQ-5, RISK-1, RISK-4) `S`
+- [x] 1.3 Establish the best-effort App worker request (REQ-2, REQ-4, REQ-5, RISK-1, RISK-4) `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** record the exact local App `/ci` worker request for Fusion High and distinguish the evidenced selector from unknown host handling of effort/context. This unblocks step 3.2's deterministic kickoff demonstration.
