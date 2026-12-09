@@ -167,7 +167,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** reporting an evidenced effective value would require inventing a second authority. Reporting unknown when evidence is unavailable is an allowed result.
 
   </details>
-- [ ] 4.2 Run focused deterministic qualification (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, RISK-2, RISK-4) [after: 3.1, 3.2, 4.1] `S`
+- [x] 4.2 Run focused deterministic qualification (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, RISK-2, RISK-4) [after: 3.1, 3.2, 4.1] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one focused local check proves the evidenced Native/Autopilot request mappings or explicit direct-binding retention, exact best-effort App worker request, preserved effort/context request fields, VS Code best-effort instructions and field preservation or an independently supported change, Waza exception, generated-file consistency, and source-qualified config output. It does not claim unobserved effective settings.
