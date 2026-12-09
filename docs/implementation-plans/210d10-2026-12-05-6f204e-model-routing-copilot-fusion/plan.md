@@ -1,7 +1,7 @@
 # 6f204e: Model routing and Copilot Fusion
 <!-- plan-id: 6f204e -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:bd66e61a4a823000e26635a26262e296c6a3cd6d5dc16bc12716b3c2ea5e2dc8 -->
+<!-- planning-confirmed: sha256:2f7fcc1719a4ad5ba53fc124437636845f9f9624cc80819463e8b9c5313f8883 -->
 <!-- epic: 210d10 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
@@ -73,18 +73,18 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** a focused check fails or the work requires an unqualified binding, a credential action, a paid model probe, or a change to another runtime's confirmed contract. Preserve the existing qualification stop and evidence; after scoped confirmation and separately admitted execution, the accepted VS Code unknowns alone do not block this step.
 
   </details>
-- [ ] 1.3 Qualify the App-created worker contract (REQ-2, REQ-4, RISK-1) `S`
+- [ ] 1.3 Establish the best-effort App worker request (REQ-2, REQ-4, REQ-5, RISK-1, RISK-4) `S`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** evidence establishes whether App `/ci` worker creation can select the confirmed Fusion tier while preserving effort and context.
+  **Outcome:** record the exact local App `/ci` worker request for Fusion High and distinguish the evidenced selector from unknown host handling of effort/context. This unblocks step 3.2's deterministic kickoff demonstration.
 
   **Likely touchpoints:** the exact Copilot App `/ci` worker creation contract and `plugins/continue-implementation/skills/ci/assets/app-coordinator.md`.
 
-  **Constraints:** visible model-picker availability is not proof of session-creation support. Do not translate generic Auto tiers, including `hydrafusion`, into Fusion Standard or High without an explicit contract.
+  **Constraints:** use the App-specific `create_session` schema and observed local `auto`/`hydrafusion` High request. Preserve explicit high effort/default context and the existing agent and admission settings in the proposed full request. Do not infer other selectors or treat the picker observation as proof of full-kickoff support. No new live invocation solely to remove accepted unknowns.
 
-  **Verify:** record the API evidence, exact setting shape, and whether reasoning effort/context are independently expressible in the `/ci` plan log.
+  **Verify:** record exact selector and API evidence, the proposed full worker request, omitted fields in the experiment, and the limits of available readback in the `/ci` plan log.
 
-  **Stop/escalate when:** the exact session-creation pathway lacks a supported explicit mapping or is ambiguous. Leave the App binding unchanged and return it for scoped `/cip` reconfirmation; continue other qualified paths.
+  **Stop/escalate when:** the exact local High selector is unavailable or the pathway is known to reject the required worker request. Unknown host handling of effort/context alone is accepted under DEC-6; do not omit fields to bypass a known incompatibility.
 
   </details>
 
@@ -136,18 +136,18 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** consistency requires an unqualified agent binding, changing an unrelated agent workflow, or claiming unsupported automatic routing. Accepted VS Code runtime unknowns do not themselves block this step.
 
   </details>
-- [ ] 3.2 Apply the mapping to qualified App `/ci` workers (REQ-1, REQ-2, REQ-4, RISK-1, RISK-4) [after: 1.3, 2.1] `M`
+- [ ] 3.2 Apply the best-effort High request to local App `/ci` workers (REQ-1, REQ-2, REQ-4, REQ-5, RISK-1, RISK-4, RISK-5) [after: 1.3, 2.1] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** App `/ci` workers use Fusion only if their exact session-creation pathway accepts the confirmed tier and retains independent effort/context.
+  **Outcome:** a local deterministic check shows that an App `/ci` coordinator requests Fusion High with separate high/default request fields and the existing worker guards. Source-qualified reporting labels the request separately from unknown effective tier, effort and context.
 
-  **Likely touchpoints:** `plugins/continue-implementation/skills/ci/assets/app-coordinator.md` and the session-creation contract used by that workflow.
+  **Likely touchpoints:** `plugins/continue-implementation/skills/ci/assets/app-coordinator.md`, its direct tests and distribution, the existing config view and focused tests, and the directly affected architecture/design notes.
 
-  **Constraints:** do not map generic `auto_tier` values to Fusion tiers. If the current contract cannot select Fusion, preserve the explicit model pin; do not change it to Auto, an alias, or another model as a substitute.
+  **Constraints:** use only the evidenced local High selector for this fixed-High route; keep exact `reasoning_effort`, `context_tier`, and the existing plugin-qualified agent, worktree, source and admission guards. Do not add a Standard mode, infer runtime values, or change native task, CLI launcher, Waza or VS Code routing.
 
-  **Verify:** when supported, test or statically validate the exact worker request shape and preserved effort/context. When unsupported or ambiguous, record the contract evidence, leave the pin unchanged, and block only this route for scoped `/cip` reconfirmation.
+  **Verify:** focused tests validate the exact kickoff, preserved fields, and stop/no-substitution guidance; the config view distinguishes present/absent admitted request evidence and unknown effective values. No live invocation or claim that the host honors the effort/context fields.
 
-  **Stop/escalate when:** Fusion cannot be selected through the exact App worker API without substituting a generic tier or losing effort/context.
+  **Stop/escalate when:** the contract no longer exposes the evidenced selector, a known incompatibility prevents the required kickoff, or the host reports rejection or tier fallback. Stop visibly without retrying with changed settings, model or runtime.
 
   </details>
 
@@ -167,17 +167,17 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** reporting an evidenced effective value would require inventing a second authority. Reporting unknown when evidence is unavailable is an allowed result.
 
   </details>
-- [ ] 4.2 Run focused deterministic qualification (REQ-1, REQ-2, REQ-3, REQ-4, RISK-2, RISK-4) [after: 3.1, 3.2, 4.1] `S`
+- [ ] 4.2 Run focused deterministic qualification (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, RISK-2, RISK-4) [after: 3.1, 3.2, 4.1] `S`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** one focused local check proves the evidenced Native/Autopilot request mappings or explicit direct-binding retention, separately qualified App-created-worker mapping, preserved effort/context settings, VS Code best-effort instructions and field preservation or an independently supported change, Waza exception, generated-file consistency, and source-qualified config output. It does not claim any unobserved effective tier.
+  **Outcome:** one focused local check proves the evidenced Native/Autopilot request mappings or explicit direct-binding retention, exact best-effort App worker request, preserved effort/context request fields, VS Code best-effort instructions and field preservation or an independently supported change, Waza exception, generated-file consistency, and source-qualified config output. It does not claim unobserved effective settings.
 
-  **Likely touchpoints:** `tests/skalary/ModelAllowlist.Tests.ps1`, `tests/autopilot/ModelConfiguration.Tests.ps1`, focused native dispatch and configuration tests, `scripts/skalary/Sync-ModelBindings.ps1 -Check`, `scripts/skalary/Test-ModelAllowlist.ps1`, and design notes covering changed behavior.
+  **Likely touchpoints:** `tests/skalary/ModelAllowlist.Tests.ps1`, `tests/autopilot/ModelConfiguration.Tests.ps1`, `tests/skalary/AppCi.Tests.ps1`, focused native dispatch and configuration tests, `scripts/skalary/Sync-ModelBindings.ps1 -Check`, `scripts/skalary/Test-ModelAllowlist.ps1`, and design notes covering changed behavior.
 
   **Constraints:** target less than five minutes elapsed with dependencies already present; do not install packages, run broad suites, or invoke a paid model. Report measured elapsed time. If required evidence takes more than ten minutes, identify why the shorter check is insufficient before continuing.
 
   **Verify:** focused Pester tests pass, the generated binding check reports no drift, and `.\scripts\skalary\Test-ModelAllowlist.ps1 -RepoRoot .` reports success. Treat the config reader's `models-reviews` validate response only as validator-availability metadata. Directly affected design notes reflect the implemented behavior. Record exact commands and elapsed duration in the plan log.
 
-  **Stop/escalate when:** a declared prerequisite remains incomplete, including the separate App-created-worker route, or a deterministic check fails. Accepted Native/Autopilot and VS Code unknowns are not additional blockers; do not claim whole-plan completion while 3.2 is gated or replace a missing check with a live model call.
+  **Stop/escalate when:** a declared prerequisite remains incomplete or a deterministic check fails. Accepted App, Native/Autopilot and VS Code runtime unknowns are not additional blockers; do not replace a missing check with a live model call.
 
   </details>
