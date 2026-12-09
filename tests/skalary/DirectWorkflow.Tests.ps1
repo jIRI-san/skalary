@@ -408,6 +408,27 @@ Describe 'Dormant direct workflow core' {
     }
 
     It 'refuses missing, uncommitted, and ambiguous confirmation baselines' {
+        $headMissing = New-DirectWorkflowFixture -Id 'b1c100'
+        Invoke-DirectFixtureGit -Root $headMissing.Root -Argument @(
+            'rm', '--cached', '--', $headMissing.PlanPath
+        ) | Out-Null
+        Invoke-DirectFixtureGit -Root $headMissing.Root -Argument @(
+            'commit', '--quiet', '-m', 'remove plan from HEAD'
+        ) | Out-Null
+        {
+            Test-PlanCriteriaBaseline -RepoRoot $headMissing.Root `
+                -PlanReference $headMissing.PlanReference
+        } | Should -Throw "*Plan 'b1c100 — direct-fixture' is not committed at HEAD.*"
+
+        $indexMissing = New-DirectWorkflowFixture -Id 'b1c104'
+        Invoke-DirectFixtureGit -Root $indexMissing.Root -Argument @(
+            'rm', '--cached', '--', $indexMissing.PlanPath
+        ) | Out-Null
+        {
+            Test-PlanCriteriaBaseline -RepoRoot $indexMissing.Root `
+                -PlanReference $indexMissing.PlanReference
+        } | Should -Throw "*Plan 'b1c104 — direct-fixture' is missing from the Git index.*"
+
         $missing = New-DirectWorkflowFixture -PlanOnlyBaseline -Id 'b1c101'
         {
             Test-PlanCriteriaBaseline -RepoRoot $missing.Root `
