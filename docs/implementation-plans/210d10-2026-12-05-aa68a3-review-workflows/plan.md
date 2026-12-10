@@ -57,8 +57,10 @@
   **Stop/escalate when:** Provider identity or a fresh ref cannot be demonstrated (including unverifiable forks), auth is unavailable, or resolving the source would need provider writes. Do not claim support from fixtures alone.
 
   </details>
-- [ ] 1.3 Check the desktop handoff on a local fixture (REQ-2, REQ-3, RISK-2) @human [after: 1.2] `S`
+- [x] 1.3 Check the desktop handoff on a local fixture (REQ-2, REQ-3, RISK-2) @human [after: 1.2] `S`
   <details><summary>Details</summary>
+
+  **Manual disposition:** Human retry confirmed a separate VS Code window opened on the prepared fixture review worktree; Graph comparison matched the exact endpoints and showed only `first PR file.txt` and `second.txt` (excluding `target-only.txt`). Workspace Trust banner was present and left untouched.
 
   **Steps:**
   1. Invoke the skill on the fixture with another desktop VS Code checkout open. Do not grant new Workspace Trust or install extensions for this check.
