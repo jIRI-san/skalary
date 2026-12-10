@@ -801,6 +801,17 @@ flowchart LR
         $script:coordination | Should -Match 'same owners, run/criteria and schedule first'
     }
 
+    It 'test:Unatended.Monitoring hands back human gates without blocking finite visits or deferring deadline cleanup' {
+        $script:coordination | Should -Match 'During a scheduled or otherwise finite visit, never call `relay_session_input` or any\s+other blocking user-input relay/wait'
+        $script:coordination | Should -Match 'Keep human/material/host gates pending in the owning session'
+        $script:coordination | Should -Match 'Surface the exact gate to the coordinator/user without answering it'
+        $script:coordination | Should -Match 'owning session ID, current\s+request ID, affected criterion/question, choices'
+        $script:coordination | Should -Match 'practical consequence and missing operator/host\s+action'
+        $script:coordination | Should -Match 'Apply the stop rules below before returning from the visit'
+        $script:coordination | Should -Match 'do not postpone owned-schedule cleanup at the admitted deadline\s+until a user responds'
+        $script:coordination | Should -Match 'otherwise retain only the admitted schedule within its finite end'
+    }
+
     It 'test:Unatended.Monitoring distinguishes finish/end/all-operator-blocked stops from running or unknown work' {
         foreach ($row in @(
                 'verified requested finish.*Clear only the run-owned schedule',

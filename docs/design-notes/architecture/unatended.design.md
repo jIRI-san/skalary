@@ -38,6 +38,11 @@ capacity/observation examples: blocked A yields to independent C while B runs; u
 A-dependent E wait. Unknown A plus running B reserves both slots. A becoming ready waits behind
 B/C rather than preempting them. A single-plan human gate still allows CI's independent admitted
 slices, never an unrelated replacement plan or new worker quota.
+Scheduled and other finite visits never block on `relay_session_input` or another user-input
+relay/wait: an open relay can delay deadline cleanup. Leave human/material/host gates in their
+owning session and hand back the exact owner/request, criterion/question, choices, consequence and
+missing action without answering. Apply existing stop rules before returning; pending input neither
+extends the finite end nor delays owned-schedule cleanup.
 [Factory handoff](../../../plugins/unatended/skills/unatended/assets/factory-handoff.md) owns the
 selected-chain choreography. It reuses the existing consumer configuration/checkpoint/original
 request without a handoff schema, factory dependency in ordinary CI, adapter or runtime change.
