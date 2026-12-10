@@ -1,6 +1,6 @@
 {
   "name": "unatended",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",
   "author": "jIRI-san",
   "license": "MIT",
