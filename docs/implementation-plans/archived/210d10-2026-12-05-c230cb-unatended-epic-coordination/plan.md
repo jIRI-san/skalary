@@ -20,6 +20,7 @@
 - Risks - [assets/risks.md](assets/risks.md)
 - Decisions - [assets/decisions.md](assets/decisions.md)
 - References - [assets/references.md](assets/references.md)
+- App observation handback - [assets/unattended-decissions.md](assets/unattended-decissions.md)
 - Runtime reviews - advisory `assets/reviews/phase-<N>.md` and `assets/reviews/final.md`
 - AI-credit ledger - `assets/ai-credits.json` (created by execution)
 
@@ -94,7 +95,7 @@
 ## Phase 4: Qualify the local App behavior
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 4.1 Admit and observe a disposable local App demonstration (REQ-11, REQ-12, RISK-1, RISK-7, RISK-9) [after: 3.1] @human `M`
+- [x] 4.1 Admit and observe a disposable local App demonstration (REQ-11, REQ-12, RISK-1, RISK-7, RISK-9) [after: 3.1] @human `M`
   <details><summary>Details</summary>
 
   **Steps:**
