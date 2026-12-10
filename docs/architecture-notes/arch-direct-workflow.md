@@ -131,6 +131,13 @@ globs:
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
   or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
+- Explicit operator-selected finalization-only re-admission binds one clean exact current owner
+  source, confirmed completed active plan and a new run under actual current runtime/native identity.
+  It declares no implementation slices, dispatch or recovered acceptance. Old journals/failures stay
+  unchanged; completion grants no new human credit. Only new-run journal/usage metadata and the
+  supported archive lifecycle may follow admission. Fresh typed evidence, one live exact-source
+  whole-plan review and normal archive acceptance precede new terminal success. Historical resume
+  guards remain unchanged; this mode cannot restore accepted slices or reconstruct lost live review.
 - `/unatended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
   capacity defaults to two eligible executing plan CI owners; known non-running blocked plans yield
   slots without losing identity, while unknown-active work reserves capacity. Single-plan runs stay

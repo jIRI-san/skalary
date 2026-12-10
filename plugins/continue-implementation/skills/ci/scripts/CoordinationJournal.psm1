@@ -284,9 +284,18 @@ function Get-CiJournalRecords {
     if ($records[0].PSObject.Properties.Name -contains 'IssueAdmission') {
         Assert-CiIssueMetadata -Admission $records[0].IssueAdmission
     }
+    $finalization = $records[0].PSObject.Properties.Name -contains 'FinalizationOnly'
+    if ($finalization -and ($records[0].FinalizationOnly -isnot [bool] -or -not $records[0].FinalizationOnly -or
+        $records[0].Repositories.Count -ne 1 -or $records[0].Slices.Count -or
+        $records[0].PSObject.Properties.Name -contains 'IssueAdmission')) {
+        throw 'Invalid finalization-only journal declaration.'
+    }
     $seen = @()
     for ($i = 1; $i -lt $records.Count; $i++) {
         $entry = $records[$i]
+        if ($finalization -and ($entry.SliceId -or $entry.Kind -cin @('dispatch', 'integrate', 'checkpoint'))) {
+            throw 'Finalization-only journal cannot contain implementation events.'
+        }
         $fields = @('RunId', 'WriterId', 'EventId', 'Kind', 'Outcome', 'SliceId', 'Reason',
             'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint', 'UnattendedDecision')
         if (@($entry.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
@@ -393,6 +402,23 @@ function Open-CiCoordinationJournal {
         Repositories = @($RevisionSet.Repositories | Select-Object Id, Branch, Base)
         Slices = @($RevisionSet.Slices); Verification = @($RevisionSet.Verification)
     }
+    if ($RevisionSet.PSObject.Properties.Name -contains 'FinalizationOnly' -and $RevisionSet.FinalizationOnly) {
+        if ($RunId -cne $RevisionSet.RunId -or $RevisionSet.Repositories.Count -ne 1 -or
+            $RevisionSet.Slices.Count -or $RevisionSet.Accepted.Count -or $null -ne $IssueAdmission) {
+            throw 'Finalization-only journal requires its new run, sole owner and no implementation or issue admission.'
+        }
+        if (-not $Resume) {
+            if (Test-Path -LiteralPath $path) { throw 'Finalization-only admission requires a new journal.' }
+            $head = @(& git -C $owner.Root status --porcelain=v2 --branch --no-ahead-behind --untracked-files=all)
+            if ($LASTEXITCODE -ne 0 -or $plan.IsArchived -or
+                -not (Get-PlanProgress -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root).IsComplete -or
+                "# branch.oid $($owner.Base)" -cnotin $head -or "# branch.head $($owner.Branch)" -cnotin $head -or
+                @($head | Where-Object { -not $_.StartsWith('# ', [StringComparison]::Ordinal) }).Count) {
+                throw 'Finalization-only admission source moved or is not clean, complete and active.'
+            }
+        }
+        $header | Add-Member -NotePropertyName FinalizationOnly -NotePropertyValue $true
+    }
     if ($null -ne $Feedback) {
         if ($Feedback.Enabled -isnot [bool] -or $Feedback.ReadOnly -isnot [bool] -or
             -not $Feedback.ReadOnly -or $Feedback.Owner -cne $WriterId -or
@@ -486,6 +512,10 @@ function Add-CiJournalEvent {
         [object]$UnattendedDecision,
         [switch]$IfNew
     )
+    if ($Journal.Header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $Journal.Header.FinalizationOnly -and
+        ($SliceId -or $Kind -cin @('dispatch', 'integrate', 'checkpoint'))) {
+        throw 'Finalization-only journal does not authorize implementation events.'
+    }
     if ($SliceId -and $SliceId -cnotin $Journal.Header.Slices.Id) { throw 'Undeclared journal slice.' }
     $withheld = @()
     if ($Reason.Length -gt 240 -or $Reason -match '[\r\n`{}<>]' -or
@@ -607,6 +637,9 @@ function Add-CiJournalIntegration {
 function Restore-CiJournalAcceptance {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
+    if ($Journal.Header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $Journal.Header.FinalizationOnly) {
+        throw 'Finalization-only admission has no accepted slices to restore or live review authority to reconstruct.'
+    }
     $Journal.RevisionSet.RequiresJournalReconciliation = $true
     $Journal.RevisionSet.Accepted = @()
     $records = @(Read-CiCoordinationJournal $Journal -ReadOnly:$ReadOnly)
@@ -729,6 +762,9 @@ function Resume-CiCoordinationJournal {
     $stream = Open-ConfinedPlanFile -Context $context -Path $path
     try { $records = @(Get-CiJournalRecords $stream) } finally { $stream.Dispose() }
     $header = $records[0]
+    if ($header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $header.FinalizationOnly) {
+        throw 'Finalization-only admission cannot resume from journal history or reconstruct live review authority.'
+    }
     if ($RepositoryRoot.Count -ne $header.Repositories.Count -or
         @($RepositoryRoot.Keys | Where-Object { $_ -cnotin $header.Repositories.Id }).Count -or
         (Resolve-Path -LiteralPath $RepositoryRoot[$header.Owner]).Path -ne (Resolve-Path -LiteralPath $OwnerRoot).Path) {

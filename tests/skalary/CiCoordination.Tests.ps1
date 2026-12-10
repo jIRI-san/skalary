@@ -186,6 +186,258 @@ flowchart TD
 exit 0
 '@
         }
+        function Initialize-FinalizationFixture {
+            Initialize-Fixture -JournalOnly
+            $native = Join-Path $script:scratch 'native'
+            $payload = Join-Path $native 'plugins\continue-implementation\helper.ps1'
+            New-Item -ItemType Directory (Split-Path -Parent $payload) -Force | Out-Null
+            Set-Content $payload 'fixture helper'
+            (Get-Item $payload).IsReadOnly = $true
+            @{
+                Publisher = $script:producer; Revision = $script:producerBase
+                Root = $native; Companions = @('continue-implementation')
+            } | ConvertTo-Json | Set-Content (Join-Path $native 'native-source.json')
+            $script:currentIdentity = Get-CiRuntimeIdentity -Runtime app -HostVersion fixture-host `
+                -CliPath $script:cli -NativeRoot $native -NativePublisher $script:producer `
+                -NativeRevision $script:producerBase -NativeCompanions continue-implementation
+            $oldIdentity = $script:currentIdentity | ConvertTo-Json | ConvertFrom-Json
+            $oldIdentity.HostVersion = 'historical-host'
+            $script:oldJournal = Open-CiCoordinationJournal (New-FixtureRevisionSet) `
+                -RunId historical-run -WriterId historical-owner -Identity $oldIdentity
+            Add-CiJournalEvent $script:oldJournal -EventId historical-failure -Kind terminal -Outcome failure `
+                -Reason 'Historical runtime cannot resume.' | Out-Null
+            Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+            $script:completedHead = Commit $script:producer
+            $script:oldJournalBytes = [IO.File]::ReadAllBytes($script:oldJournal.Path)
+            $script:finalArgs = @{
+                Owner = 'producer'; PlanReference = 'abc123'
+                Repository = @(@{ Id = 'producer'; Root = $script:producer; Branch = 'main'; Base = $script:completedHead })
+                Verification = @('test:Fixture.Version', 'review:cr')
+                FinalizationOnly = $true; RunId = 'finalization-run'
+            }
+        }
+        function Verify-Finalization {
+            {
+                param($Revisions, $Checks)
+                $evidence = Invoke-DirectEvidence -RepoRoot $Revisions[0].Root -Marker $Checks `
+                    -TestResult @{ 'Fixture.Version' = ((Get-Content (Join-Path $Revisions[0].Root 'version.txt') -Raw).Trim() -ceq 'v1') } `
+                    -ActiveReviewResult $script:finalReview -CurrentSource $script:reviewedHead -RequestedScope @('whole-plan')
+                -not @($evidence | Where-Object { -not $_.Success }).Count
+            }
+        }
+        function Test-FinalizationAcceptance($Parameters) {
+            # Keep the fixture's Git shorthand out of the acceptance script's command lookup.
+            & (Get-Module CiCoordination) {
+                param($Script, $BoundParameters)
+                & $Script @BoundParameters
+            } (Join-Path $script:repo 'scripts\skalary\Test-AppCiWorkerResult.ps1') $Parameters
+        }
+    }
+    It 'test:CiCoordinator.FinalizationOnlyLifecycle admits new tooling and finalizes without inheriting historical acceptance' {
+        Initialize-FinalizationFixture
+        Import-Module (Join-Path $script:repo 'scripts\skalary\DirectWorkflow.psm1') -DisableNameChecking
+        $set = New-CiRevisionSet @script:finalArgs
+        $set.Slices.Count | Should -Be 0
+        $set.Accepted.Count | Should -Be 0
+        $set.RequiresJournalReconciliation | Should -BeFalse
+        $journal = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity
+        $script:reviewedHead = Commit $script:producer
+        $script:finalReview = $null
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $script:reviewedHead } -Verify (Verify-Finalization) } |
+            Should -Throw '*verification failed*'
+        $script:finalReview = Write-DirectReviewReport -RepoRoot $script:producer -PlanReference abc123 `
+            -ReviewType cr -Stage final -Source $script:reviewedHead -Scope @('whole-plan') -Verdict clean `
+            -Task @([pscustomobject]@{ Name = 'fixture review'; Status = 'complete' }) -Finding @() -ResultOnly
+        $verified = Test-CiRevisionSet $set -ExpectedHead @{ producer = $script:reviewedHead } -Verify (Verify-Finalization)
+        $verified.Status | Should -Be 'verified'
+        $verified.VerifiedSlices.Count | Should -Be 0
+        Git $script:producer @('worktree', 'add', '-qb', 'finalizer', $script:producerWorker, $script:reviewedHead) | Out-Null
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:producerWorker -Plan abc123 | Out-Null
+        $archiveHead = Commit $script:producerWorker
+        $acceptance = @{
+            IntegrationRoot = $script:producer; WorkerRoot = $script:producerWorker; PlanReference = 'abc123'
+            ExpectedStartCommit = $script:reviewedHead; ExpectedCriteriaCommit = $set.CriteriaCommit
+            Finalization = $true; ReviewedSourceCommit = $script:reviewedHead; RunId = $set.RunId
+            ActiveReviewResult = $script:finalReview; RequestedScope = @('whole-plan')
+        }
+        $acceptance.ActiveReviewResult = $null
+        { Test-FinalizationAcceptance $acceptance } | Should -Throw '*original clean source-bound*'
+        $acceptance.ActiveReviewResult = $script:finalReview
+        $acceptance.RequestedScope = @('wrong-scope')
+        { Test-FinalizationAcceptance $acceptance } | Should -Throw '*original clean source-bound*'
+        $acceptance.RequestedScope = @('whole-plan')
+        (Test-FinalizationAcceptance $acceptance).Status | Should -Be 'finalized'
+        Git $script:producer @('merge', '--ff-only', $archiveHead) | Out-Null
+        $journal = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner `
+            -Identity $script:currentIdentity -Resume
+        Add-CiJournalEvent $journal -EventId final-review -Kind review -Outcome success `
+            -Reason 'Current whole-plan review accepted.' -Reference @(@{ Kind = 'evidence'; Value = 'review:cr' }) | Out-Null
+        Add-CiJournalEvent $journal -EventId terminal -Kind terminal -Outcome success -Reason 'Reviewed archive integrated.' `
+            -Reference @(@{ Kind = 'commit'; Repo = 'producer'; Value = $script:reviewedHead }) | Out-Null
+        $terminalHead = Commit $script:producer
+        (Test-CiRevisionSet $set -ExpectedHead @{ producer = $terminalHead } -Verify (Verify-Finalization)).Status |
+            Should -Be 'verified'
+        $records = @(Read-CiCoordinationJournal $journal)
+        $records[0].FinalizationOnly | Should -BeTrue
+        $records[0].Identity.HostVersion | Should -Be 'fixture-host'
+        $records[0].Repositories[0].Base | Should -Be $script:completedHead
+        $records[0].WriterId | Should -Be 'current-owner'
+        @($records | Where-Object { $_.PSObject.Properties.Name -contains 'Kind' -and $_.Kind -eq 'terminal' }).Count | Should -Be 1
+        $historicalPath = Join-Path (Split-Path -Parent $journal.Path) 'coordination-historical-run.jsonl'
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($historicalPath)) |
+            Should -Be ([Convert]::ToBase64String($script:oldJournalBytes))
+        Get-Content $historicalPath -Raw | Should -Match '"Outcome":"failure"'
+        $set.Accepted.Count | Should -Be 0
+    }
+    It 'test:CiCoordinator.FinalizationOnlyAdmission refuses incomplete, unconfirmed, empty and archived plans' {
+        Initialize-Fixture -JournalOnly
+        $admission = @{
+            Owner = 'producer'; PlanReference = 'abc123'; Repository = $script:repositories
+            Verification = @('test:Fixture.Version'); FinalizationOnly = $true; RunId = 'finish'
+        }
+        { New-CiRevisionSet @admission } | Should -Throw '*complete, confirmed, unarchived*'
+        Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+        $admission.Repository[0].Base = Commit $script:producer
+        $completed = Get-Content $script:plan -Raw
+        Set-Content $script:plan ($completed -replace '(?m)^- \[x\].*\r?\n?', '') -NoNewline
+        $admission.Repository[0].Base = Commit $script:producer
+        { New-CiRevisionSet @admission } | Should -Throw '*complete, confirmed, unarchived*'
+        Set-Content $script:plan $completed -NoNewline
+        Commit $script:producer | Out-Null
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:producer -Plan abc123 | Out-Null
+        $admission.Repository[0].Base = Commit $script:producer
+        { New-CiRevisionSet @admission } | Should -Throw '*complete, confirmed, unarchived*'
+        $archivedPlan = Join-Path $script:producer "docs\implementation-plans\archived\$script:folder\plan.md"
+        Set-Content $archivedPlan ($completed -replace '<!-- planning-confirmed: [^>]+ -->', '<!-- planning-confirmed: pending -->') -NoNewline
+        $admission.Repository[0].Base = Commit $script:producer
+        { New-CiRevisionSet @admission } | Should -Throw '*no valid planning-confirmed*'
+    }
+    It 'test:CiCoordinator.FinalizationOnlyGuards cannot dispatch, credit slices, select prerequisites or resume history' {
+        Initialize-FinalizationFixture
+        $set = New-CiRevisionSet @script:finalArgs
+        { New-CiRevisionSet @script:finalArgs -Slice $script:slices } | Should -Throw
+        { New-CiRevisionSet @script:finalArgs -Resume } | Should -Throw
+        { New-FixtureRevisionSet } | Should -Throw '*HEAD moved*'
+        $script:repositories[0].Base = $script:completedHead
+        { New-FixtureRevisionSet } | Should -Throw '*unfinished AI step*'
+        { New-CiRevisionSet -Owner producer -PlanReference abc123 -Repository $script:repositories `
+            -Slice @() -Verification check } | Should -Throw
+        $legacy = New-CiRevisionSet -Owner producer -PlanReference abc123 -Repository $script:repositories `
+            -Slice $script:slices -Verification check -Resume
+        { Test-CiRevisionSet $legacy -ExpectedHead @{ producer = $script:completedHead } -Verify { $true } } |
+            Should -Throw '*Reconcile*'
+        { Get-CiReadySlice $set } | Should -Throw '*does not authorize implementation*'
+        { Test-CiSliceResult $set -SliceId produce -WorkerRoot $script:producer -ExpectedIntegrationCommit $script:completedHead } |
+            Should -Throw '*does not authorize implementation*'
+        { Add-CiAcceptedSlice $set -Result @{} -IntegrationCommit $script:completedHead } |
+            Should -Throw '*does not authorize implementation*'
+        { Complete-CiForeignStep $set -StepId '1.3' -ExpectedHead @{} -Verify { $true } } |
+            Should -Throw '*does not authorize implementation*'
+        { Get-CiReviewLayerRequest $set -LayerId layer -Head $script:completedHead -Verify { $true } -Approach fixture -WorkItemId fixture } |
+            Should -Throw '*does not authorize implementation*'
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $script:completedHead } -RequiredSlice produce -Verify { $true } } |
+            Should -Throw '*no slice selection*'
+        $journal = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity
+        foreach ($kind in 'dispatch', 'integrate', 'checkpoint') {
+            { Add-CiJournalEvent $journal -EventId forbidden -Kind $kind -Outcome started -Reason forbidden } |
+                Should -Throw '*does not authorize implementation*'
+        }
+        Commit $script:producer | Out-Null
+        { Restore-CiJournalAcceptance $journal } | Should -Throw '*no accepted slices*'
+        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId finalization-run `
+            -WriterId current-owner -Identity $script:currentIdentity -RepositoryRoot @{ producer = $script:producer } } |
+            Should -Throw '*cannot resume from journal history*'
+        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId historical-run `
+            -WriterId historical-owner -Identity $script:currentIdentity -RepositoryRoot @{ producer = $script:producer } } |
+            Should -Throw '*identity*'
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:oldJournal.Path)) |
+            Should -Be ([Convert]::ToBase64String($script:oldJournalBytes))
+    }
+    It 'test:CiCoordinator.FinalizationOnlyBinding refuses wrong owners, moved admission and runtime or writer substitution' {
+        Initialize-FinalizationFixture
+        $wrong = $script:finalArgs.Clone()
+        $wrong.Owner = 'other'
+        { New-CiRevisionSet @wrong } | Should -Throw '*one declared criteria owner*'
+        $wrong.Owner = 'producer'
+        $wrong.Repository = @($script:finalArgs.Repository[0], $script:finalArgs.Repository[0])
+        { New-CiRevisionSet @wrong } | Should -Throw '*one criteria-owner*'
+        $wrong = $script:finalArgs.Clone()
+        $wrong.RunId = 'historical-run'
+        { New-CiRevisionSet @wrong } | Should -Throw '*new run ID*'
+        $set = New-CiRevisionSet @script:finalArgs
+        { Open-CiCoordinationJournal $set -RunId wrong-run -WriterId current-owner -Identity $script:currentIdentity } |
+            Should -Throw '*requires its new run*'
+        Set-Content (Join-Path $script:producer 'uncommitted.txt') 'dirty'
+        { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity } |
+            Should -Throw '*source moved or is not clean*'
+        Remove-Item -LiteralPath (Join-Path $script:producer 'uncommitted.txt')
+        Git $script:producer @('commit', '--allow-empty', '-qm', 'moved') | Out-Null
+        { New-CiRevisionSet @script:finalArgs } | Should -Throw '*HEAD moved*'
+        { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity } |
+            Should -Throw '*source moved or is not clean*'
+        $script:finalArgs.Repository[0].Base = Git $script:producer @('rev-parse', 'HEAD')
+        $set = New-CiRevisionSet @script:finalArgs
+        $journal = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity
+        Commit $script:producer | Out-Null
+        foreach ($field in 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision', 'NativePayloadSha256', 'NativeCompanions') {
+            $changed = $script:currentIdentity | ConvertTo-Json | ConvertFrom-Json
+            $changed.$field = switch ($field) {
+                NativeRevision { 'f' * 40 }
+                CliSha256 { 'f' * 64 }
+                NativePayloadSha256 { 'f' * 64 }
+                NativeCompanions { @('other-plugin') }
+                default { 'changed' }
+            }
+            if ($field -eq 'NativeCompanions') { $changed.NativeCompanions = @('other-plugin') }
+            { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $changed -Resume } |
+                Should -Throw '*identity*'
+        }
+        { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId different-owner -Identity $script:currentIdentity -Resume } |
+            Should -Throw '*writer*'
+        @(Read-CiCoordinationJournal $journal).Count | Should -Be 1
+    }
+    It 'test:CiCoordinator.FinalizationOnlyEvidence refuses failed, missing and stale evidence and source changes even when restored' {
+        Initialize-FinalizationFixture
+        $set = New-CiRevisionSet @script:finalArgs
+        $head = $script:completedHead
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $head } -Verify { $false } } |
+            Should -Throw '*verification failed*'
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $head } -Verify {} } |
+            Should -Throw '*no verdict*'
+        { Test-CiRevisionSet $set -ExpectedHead @{ other = $head } -Verify { $true } } |
+            Should -Throw '*exact declared repository set*'
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $script:producerBase } -Verify { $true } } |
+            Should -Throw '*HEAD moved*'
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $head } -Verify {
+            Git $script:producer @('commit', '--allow-empty', '-qm', 'moved during check') | Out-Null
+            $true
+        } } | Should -Throw '*HEAD moved*'
+        $version = Join-Path $script:producer 'version.txt'
+        Set-Content $version 'v2'
+        Commit $script:producer | Out-Null
+        Set-Content $version 'v1'
+        $head = Commit $script:producer
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $head } -Verify { throw 'must not run' } } |
+            Should -Throw '*outside new-run journal/usage*'
+    }
+    It 'test:CiCoordinator.FinalizationOnlyHistory preserves readable historical failure without conferring authority' {
+        Initialize-FinalizationFixture
+        $set = New-CiRevisionSet @script:finalArgs
+        $journal = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity
+        Add-CiJournalEvent $journal -EventId stopped -Kind terminal -Outcome failure -Reason 'Live review unavailable.' | Out-Null
+        Commit $script:producer | Out-Null
+        $context = & (Get-Module CiCoordination) {
+            param($Reader, $Root)
+            & $Reader -Consumer fixture -TrustedConsumer @{ fixture = $Root }
+        } (Join-Path $script:repo 'scripts\skalary\Get-RecentRunAdvice.ps1') $script:producer
+        $context.ReadableRuns | Should -Be 2
+        $context.Authority | Should -Be 'historical-context-only'
+        @($context.Coverage | Where-Object RunId -EQ 'finalization-run')[0].RecordedOutcome | Should -Be 'failure'
+        @($context.Coverage | Where-Object RunId -EQ 'historical-run')[0].RecordedOutcome | Should -Be 'failure'
+        Add-Content $script:oldJournal.Path 'tampered historical record'
+        $head = Commit $script:producer
+        { Test-CiRevisionSet $set -ExpectedHead @{ producer = $head } -Verify { throw 'must not run' } } |
+            Should -Throw '*outside new-run journal/usage*'
     }
     It 'test:CiCoordinator.CrossRepoBarrier checks the exact combined producer and consumer revisions' {
         Initialize-Fixture
