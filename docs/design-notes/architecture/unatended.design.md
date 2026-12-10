@@ -43,6 +43,11 @@ relay/wait: an open relay can delay deadline cleanup. Leave human/material/host 
 owning session and hand back the exact owner/request, criterion/question, choices, consequence and
 missing action without answering. Apply existing stop rules before returning; pending input neither
 extends the finite end nor delays owned-schedule cleanup.
+Schedule removal alone neither cancels nor satisfies retained gates and must not become a broader
+owner stop. Later direct operator responses use the original owner's handler and existing
+exact-source/permission/time checks, not an added active-monitoring prerequisite. Cleanup supplies
+no permission or restored automatic authority, cannot extend expired bounds or override explicit
+operator cancellation, and does not admit a schedule restart.
 [Factory handoff](../../../plugins/unatended/skills/unatended/assets/factory-handoff.md) owns the
 selected-chain choreography. It reuses the existing consumer configuration/checkpoint/original
 request without a handoff schema, factory dependency in ordinary CI, adapter or runtime change.

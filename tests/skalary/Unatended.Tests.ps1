@@ -812,6 +812,15 @@ flowchart LR
         $script:coordination | Should -Match 'otherwise retain only the admitted schedule within its finite end'
     }
 
+    It 'test:Unatended.Monitoring retains direct operator handling after schedule cleanup without restoring automatic authority' {
+        $script:coordination | Should -Match 'Clearing the owned monitoring schedule alone retains pending gates; it neither cancels nor satisfies\s+them'
+        $script:coordination | Should -Match 'Do not send a broader stop to their owners merely because monitoring ended'
+        $script:coordination | Should -Match "A later direct\s+operator response returns to the original owner's handler and its existing exact-source, permission\s+and time checks"
+        $script:coordination | Should -Match 'active monitoring is not an added prerequisite'
+        $script:coordination | Should -Match 'Cleanup grants no permission,\s+restores no prior automatic authority, extends no expired bound and overrides no explicit operator\s+cancellation'
+        $script:coordination | Should -Match 'Do not restart scheduling without applicable admission'
+    }
+
     It 'test:Unatended.Monitoring distinguishes finish/end/all-operator-blocked stops from running or unknown work' {
         foreach ($row in @(
                 'verified requested finish.*Clear only the run-owned schedule',
