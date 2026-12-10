@@ -95,6 +95,14 @@ Each visit:
    claims. Return actual identities, changed facts, consequential choices and actionable blockers.
    Then return control; no `Start-Sleep`, busy loop, shell poller or scheduled child swarm.
 
+During a scheduled or otherwise finite visit, never call `relay_session_input` or any
+other blocking user-input relay/wait. Keep human/material/host gates pending in the owning session.
+Surface the exact gate to the coordinator/user without answering it: owning session ID, current
+request ID, affected criterion/question, choices, practical consequence and missing operator/host
+action. Apply the stop rules below before returning from the visit; a pending gate must not hold
+the visit open. In particular, do not postpone owned-schedule cleanup at the admitted deadline
+until a user responds; otherwise retain only the admitted schedule within its finite end.
+
 | Current stop facts | Owned schedule and handback |
 |---|---|
 | Existing owners establish verified requested finish, with all required gates met | Clear only the run-owned schedule via `save_session_automation` with tool input `clear: true` and the inspected owner/automation identity; report that verified finish. |
@@ -104,6 +112,12 @@ Each visit:
 
 Cancellation failure stays visible as an active/uncertain schedule; never claim it stopped.
 No stop condition authorizes archive, cleanup, merge, provider effects or a human checklist mark.
+Clearing the owned monitoring schedule alone retains pending gates; it neither cancels nor satisfies
+them. Do not send a broader stop to their owners merely because monitoring ended. A later direct
+operator response returns to the original owner's handler and its existing exact-source, permission
+and time checks; active monitoring is not an added prerequisite. Cleanup grants no permission,
+restores no prior automatic authority, extends no expired bound and overrides no explicit operator
+cancellation. Do not restart scheduling without applicable admission.
 A later explicitly admitted resume inspects the same owners, run/criteria and schedule first;
 lost bindings stop visibly instead of reconstructing authority from history.
 
