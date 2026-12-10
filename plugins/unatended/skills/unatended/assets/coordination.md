@@ -112,6 +112,12 @@ until a user responds; otherwise retain only the admitted schedule within its fi
 
 Cancellation failure stays visible as an active/uncertain schedule; never claim it stopped.
 No stop condition authorizes archive, cleanup, merge, provider effects or a human checklist mark.
+Clearing the owned monitoring schedule alone retains pending gates; it neither cancels nor satisfies
+them. Do not send a broader stop to their owners merely because monitoring ended. A later direct
+operator response returns to the original owner's handler and its existing exact-source, permission
+and time checks; active monitoring is not an added prerequisite. Cleanup grants no permission,
+restores no prior automatic authority, extends no expired bound and overrides no explicit operator
+cancellation. Do not restart scheduling without applicable admission.
 A later explicitly admitted resume inspects the same owners, run/criteria and schedule first;
 lost bindings stop visibly instead of reconstructing authority from history.
 
