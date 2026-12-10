@@ -5,6 +5,21 @@ This is instruction-only choreography, not a scheduler, acceptance engine or rec
 Each notification or scheduled wake performs one finite visit and returns. Never execute this
 guide from an App CI slice worker; only the admitted plan/epic coordinator owns these actions.
 
+## Deadline gate before automatic effects
+
+At visit entry and immediately before each automatic effect, compare current host time with the
+admitted finite end. Recheck after owner/status inspection and between effects; a visit that began
+before the end does not retain permission past it. This gate applies to every automatic action in
+this guide, including delegated answers/approvals, owner or worker creation/continuation, integration,
+idle refresh and schedule creation/renewal.
+
+At or after the finite end, perform only owned-schedule cleanup/readback and handback: no new
+automatic effects. Inspect only what cleanup/reporting needs, retain pending gates and source, and
+do not stop existing children. If current time or the end binding cannot be established, withhold
+automatic effects and report the missing evidence; do not extend or renew the schedule.
+Later direct operator responses remain governed by their original handler's separate permission
+and time checks, not this automatic-visit gate.
+
 ## Reconcile owners before capacity
 
 For a plan, retain only the selected canonical plan and its suitable CI coordinator; use
@@ -83,9 +98,11 @@ the same visit; neither starts a new owner/journal or grants permission.
 
 Each visit:
 
-1. Inspect current target/source/criteria, known owners, pending forms, slice activity and schedule.
+1. Apply the deadline gate, then inspect current target/source/criteria, known owners, pending forms,
+   slice activity and schedule.
    Reuse the exact run binding; lost authority or unsupported recovery stops affected action.
-2. Answer only real current delegated questions/continuations through plan-session setup's
+2. Recheck the deadline after inspection and immediately before each effect.
+   Answer only real current delegated questions/continuations through plan-session setup's
    host forms, with the exact request IDs. Leave human/material/host gates pending.
 3. Ask CI to continue only newly eligible admitted work. In plan mode stay within that plan;
    in epic mode reconcile reservations, then admit eligible plans into free slots.

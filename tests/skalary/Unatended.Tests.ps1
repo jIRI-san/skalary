@@ -801,6 +801,17 @@ flowchart LR
         $script:coordination | Should -Match 'same owners, run/criteria and schedule first'
     }
 
+    It 'test:Unatended.Monitoring gates late wakes and inspection overruns before automatic effects' {
+        $script:coordination | Should -Match 'At visit entry and immediately before each automatic effect, compare current host time with the\s+admitted finite end'
+        $script:coordination | Should -Match 'Recheck after owner/status inspection and between effects'
+        $script:coordination | Should -Match 'At or after the finite end, perform only owned-schedule cleanup/readback and handback: no new\s+automatic effects'
+        $script:coordination | Should -Match 'delegated answers/approvals, owner or worker creation/continuation, integration,\s+idle refresh and schedule creation/renewal'
+        $script:coordination | Should -Match 'do not stop existing children'
+        $script:coordination | Should -Match 'If current time or the end binding cannot be established, withhold\s+automatic effects'
+        $script:coordination | Should -Match '(?s)Each visit:\s+1\. Apply the deadline gate, then inspect.*?2\. Recheck the deadline after inspection and immediately before each effect\.\s+Answer only'
+        $script:coordination | Should -Match "Later direct operator responses remain governed by their original handler's separate permission\s+and time checks"
+    }
+
     It 'test:Unatended.Monitoring hands back human gates without blocking finite visits or deferring deadline cleanup' {
         $script:coordination | Should -Match 'During a scheduled or otherwise finite visit, never call `relay_session_input` or any\s+other blocking user-input relay/wait'
         $script:coordination | Should -Match 'Keep human/material/host gates pending in the owning session'

@@ -38,6 +38,12 @@ capacity/observation examples: blocked A yields to independent C while B runs; u
 A-dependent E wait. Unknown A plus running B reserves both slots. A becoming ready waits behind
 B/C rather than preempting them. A single-plan human gate still allows CI's independent admitted
 slices, never an unrelated replacement plan or new worker quota.
+Automatic visits compare current host time with the admitted end at entry and immediately before
+each effect, rechecking after inspection and between effects. At/after the end only owned-schedule
+cleanup/readback and handback remain; no delegated answer, continuation/start, integration, refresh
+or schedule renewal. Existing children, source and gates stay intact. Unknown time/end withholds
+automatic effects rather than extending authority. This ordering is an instruction contract, not
+proof of live host deadline enforcement; separate direct operator handlers keep their own checks.
 Scheduled and other finite visits never block on `relay_session_input` or another user-input
 relay/wait: an open relay can delay deadline cleanup. Leave human/material/host gates in their
 owning session and hand back the exact owner/request, criterion/question, choices, consequence and
