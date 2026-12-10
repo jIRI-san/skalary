@@ -16,6 +16,10 @@
   are not current outstanding questions.
 - **Activity:** matched current App/runtime observation; informs status, not acceptance or completion.
   **Terminal history:** owner-recorded run disposition; not a current activity observation.
+- **Historical acceptance:** existing owner-verified source records recovered from a journal or
+  archived run. They describe that source/run; they do not supply current proof or live authority.
+- **Context versus protected criteria:** intent, requirements, risks and decisions are baseline-bound.
+  RFC and Capture remain contextual prose; baseline success does not approve their current contents.
 - **Container identity:** `DockerImageId` identifies an image. It is not a container ID or proof of
   a live container or status.
 - **Panel instance:** App focus and renderer lifecycle handle, not a plan/run identifier.
@@ -37,6 +41,10 @@
   decision/criterion reference. The view supplies no answer/edit transport.
 - The runtime routes canvas lifecycle calls; the App renders the provider's view. Renderer ready
   means the provider is connected, not that plan, worker or engine observations are current.
+- An explicit owner-supplied observation is transient presentation input. Native agent tools are
+  not assumed extension APIs; refresh invalidates observations it cannot re-observe.
+- Archived `210d10 — skalary-workflow-follow-ups` remains provenance. The active canvas plan
+  retains the delivered `0ebae0 — planning-execution-workflow` dependency and executes individually.
 
 ## Invariants
 

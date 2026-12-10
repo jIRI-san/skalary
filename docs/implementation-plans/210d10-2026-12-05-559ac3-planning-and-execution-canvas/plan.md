@@ -1,7 +1,7 @@
 # 559ac3: Planning and execution canvas
 <!-- plan-id: 559ac3 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:34110bba8c5ec196fdb06a05048dbdd90a95f23f88550d5a0c1fea180916a2ce -->
+<!-- planning-confirmed: sha256:baa96889560512459ae1953c6a33eb3a73b0c324f957c1dca058f89ee7251061 -->
 <!-- epic: 210d10 -->
 <!-- depends-on: 0ebae0 -->
 <!-- scope: plan -->
@@ -10,46 +10,66 @@
 
 ## Assets
 
-**Draft for epic `210d10`, child 6.** Depends on child 3, **Planning and execution workflow**
-(`0ebae0 — planning-execution-workflow`). Its source contract was operator-confirmed through the
-parent against baseline `8f640c4a3a52be4ab9f5f22c48849bda488e4d5a`; that confirms interface prose,
-not implemented behavior or this plan's criteria. See
-[contract scope and open choices](assets/decisions.md).
+**Scoped refresh of `559ac3 — planning-and-execution-canvas`, December 10, 2026.**
+The original eight-file plan is restored at `e40c365f451cda71a81b41d05c1954815ac74834`.
+The operator confirmed the revised intent, requirements, decisions and risks on December 10.
+The script-owned confirmation marker and committed Git baseline govern these criteria.
+The prerequisite `0ebae0 — planning-execution-workflow` is integrated and archived.
+Keep its dependency and the archived `210d10 — skalary-workflow-follow-ups` provenance;
+execute this plan individually, without reopening the epic.
+
+The selected delivery is one read-only native plugin canvas in the local Windows Copilot App.
+No implementation, installation, publication or unattended execution is authorized by this visit.
+See [decisions](assets/decisions.md) and [current source comparison](assets/references.md#current-source-comparison-2026-12-10).
 
 - [Intent](assets/intent.md)
 - [Domain model](assets/domain.md)
-- [Draft design / RFC](assets/design.md)
-- [Candidate requirements and checks](assets/requirements.md)
+- [Design / RFC and estimates](assets/design.md)
+- [Requirements and exact check selectors](assets/requirements.md)
 - [Risks](assets/risks.md)
 - [Decisions and dependency handoff](assets/decisions.md)
 - [References and host observations](assets/references.md)
 
 ## Phase 1: Planning view
 
-- [ ] 1.1 Open an identified plan in the read-only App canvas (REQ-1, REQ-2, REQ-7, RISK-1, RISK-2) `M`
+- [ ] 1.1 Deliver the native plan-view slice (REQ-1, REQ-2, REQ-7, REQ-8, RISK-1, RISK-2, RISK-7) `L`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** In a supported local App worktree, the operator selects workspace/root and canonical
-  six-character plan ID, then sees confined plan metadata and intent. If a current
+  **Outcome:** Smallest usable slice: select workspace/root and canonical plan ID, open the
+  packaged canvas and see the plan's identity, metadata and intent. Demonstrate the real
+  provider open callback, loopback page and selected fixture data in a disposable local SDK/test
+  harness first; human App rendering/install qualification belongs to 3.2, not this fixture.
+  If a current
   `Test-PlanCriteriaBaseline` verifies the baseline, show that result; otherwise show the confined
   plan as draft/unverified without implying confirmation. Every human-facing reference shows ID and
   readable slug.
 
-  **Likely touchpoints:** qualified native extension packaging and the existing plan readers,
-  confined assets and criteria-baseline checker. Keep the existing conversation usable.
+  **Likely touchpoints:** `plugins/planning-execution-canvas/plugin.json`,
+  its `com.github.copilot/extensions/planning-execution-canvas/` entry/activation/renderer assets,
+  a thin read-only PowerShell adapter and the existing readers, confinement and baseline checker.
+  Canonical PowerShell belongs under `scripts/skalary`; bundle via `Sync-PluginScripts.ps1` and
+  regenerate the marketplace via `Build-Marketplace.ps1`. Reuse declared native companion resources
+  or generated closures, never consumer-checkout scripts. Keep the existing conversation usable.
 
   **Constraints:** `Get-PlanState` and `Get-PlanMetadata` describe structural/checklist state; displayed
   markers alone do not prove confirmation. A baseline failure with a confined draft is an
   unverified status, not a reason to hide that draft. Never infer a run/session from a plan. The
-  caller supplies an authorized repository root and plan ID.
+  caller supplies an authorized repository root and plan ID. Use current SDK docs for
+  request-driven activation and `ctx.session`/`ctx.workingDirectory`; no fixed path into this
+  machine's installed cache. No changes to global SDK/dependencies, automatic installation,
+  new source-state schema or consumer mirror.
 
-  **Verify:** On a disposable native App worktree, resolve one draft plan and one plan with a verified
-  criteria baseline using existing readers. Verify metadata/intent and that generated human-facing
-  plan references include canonical ID and slug.
+  **Verify:** `test:CanvasPlanScopeAndBaseline`, `test:CanvasHumanPlanReferences` and
+  `test:CanvasNativePackage`, using the exact selectors in requirements. Cover draft, verified,
+  changed criteria, archived plan, missing ID and confinement refusal; load the package without
+  authoring-tree helpers. Open a loopback page backed by a selected disposable plan and inspect
+  its rendered identity/intent. Record what the harness proves separately from App qualification.
 
   **Stop/escalate when:** Plan scope cannot be confined or its identity cannot be resolved. If
   confirmation cannot be verified, retain the draft with explicit unverified status; do not infer
-  confirmation from a marker or add a consumer copy or fallback authority.
+  confirmation from a marker or add a consumer copy or fallback authority. If native package
+  discovery/resource closure requires a different installation route or producer change, stop
+  affected work for scoped `/cip` rather than silently switching distribution.
 
   </details>
 - [ ] 1.2 Show planning records and return through existing `/cip` (REQ-2, REQ-3, REQ-7, RISK-2, RISK-4) [after: 1.1] `M`
@@ -59,8 +79,8 @@ not implemented behavior or this plan's criteria. See
   explicitly captured pending questions and the existing RFC/diagrams. Use the original live owner
   picker when available; otherwise return through ordinary `/cip` with the plan and decision/criterion.
 
-  **Likely touchpoints:** confined `intent.md`, `decisions.md`, `design.md`, current baseline
-  verification and the existing planning owner conversation.
+  **Likely touchpoints:** confined `intent.md`, `decisions.md`, `design.md`, Capture resolved
+  through `Resolve-PlanAssetPath`, current baseline verification and existing planning conversation.
 
   **Constraints:** Do not invent generic open-point IDs, timestamps, deep links, decision APIs or
   return tokens. Read a pending question only when it exists in an existing owner record. A recorded
@@ -71,13 +91,14 @@ not implemented behavior or this plan's criteria. See
   criteria. A plan with no pending-question record does not fabricate one.
 
   **Stop/escalate when:** A return would require answering, editing, unverified context or an invented
-  identifier; show the ordinary `/cip` route with its plan reference instead.
+  identifier; show a copyable ordinary `/cip` reference instead. Never submit that reference
+  or an answer automatically. A current baseline protects criteria, not mutable RFC/capture prose.
 
   </details>
 
 ## Phase 2: Execution view
 
-- [ ] 2.1 Show known-run progress, decisions and scoped worker observations (REQ-4, REQ-7, RISK-2, RISK-3) [after: 1.1] `M`
+- [ ] 2.1 Show known-run progress, decisions and scoped worker observations (REQ-4, REQ-7, RISK-2, RISK-3, RISK-6, RISK-7) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** For an explicitly known owner-supplied run journal or issue handback, show structural
@@ -86,20 +107,28 @@ not implemented behavior or this plan's criteria. See
   activity or pending input. Show unavailable assignment/blocker data where no matching source exists.
 
   **Likely touchpoints:** `Get-PlanState`/`Get-PlanMetadata`, known-owner journal or issue handback,
-  exact-source integration result, and matched read-only App observations.
+  exact-source integration result, and matched read-only App observations. Use existing owner
+  results for ordinary runs and the recorded read-only `Get-CiIssueHandback` path for explicit
+  issue runs. A read-only canvas action may receive the owner's existing result as transient input;
+  it does not collect sessions or recreate live acceptance.
 
   **Constraints:** A plan alone maps to no run/session. Do not select among old journals or issue
   handbacks, treat history or an unmatched child as live, or treat checklist state, `Accepted=false`,
   child activity/pending input, attempt exits, or blocker records as acceptance. Show the owner
   relationship from child to its known step/slice; unmatched assignments stay unavailable. Keep
   missing, stale, terminal and inaccessible evidence distinct when its source establishes that
-  distinction.
+  distinction. Do not call `Open-CiCoordinationJournal`/resume or write journal state just to read.
+  A historical accepted revision is labeled historical; a later source or restored journal does
+  not inherit fresh review. `/unatended` may coordinate owners, but the canvas introduces no new
+  epic scheduler, run selector or factory controls.
 
   **Verify:** Use a known-owner fixture with planned/checklist progress, an exact-source accepted
   integration, an owner-bound child-to-step/slice assignment, recorded decision, affected blocker
   scope and matched activity/pending input. Include an unassigned child, unavailable blocker,
   independent step and missing/stale/terminal examples; verify unavailable mappings remain explicit
-  and only checked integration is accepted.
+  and only checked integration is accepted. `test:CanvasExecutionProjection` also covers archived
+  acceptance, mismatched source/run, missing repository roots, and a supplied host observation
+  that cannot be re-observed on refresh.
 
   **Stop/escalate when:** Run/journal/writer/revision or child assignment cannot be matched from owner
   evidence. Display unavailable rather than infer status or progress.
@@ -120,7 +149,9 @@ not implemented behavior or this plan's criteria. See
 
   **Verify:** Test explicit exact-run/engine match and missing, mismatched and unavailable observations.
   A matching image alone never renders a running/stopped state. No live engine trial unless authorized
-  observation already binds the container to the run.
+  observation already binds the container to the run. `test:CanvasPodmanObservation` exercises the
+  positive/negative projection using scoped data. No container creation, engine start or inventory
+  scan is part of this step.
 
   **Stop/escalate when:** Run-to-container identity is not directly established by an allowed owner
   observation; do not manufacture Podman telemetry.
@@ -129,15 +160,17 @@ not implemented behavior or this plan's criteria. See
 
 ## Phase 3: Boundary checks
 
-- [ ] 3.1 Verify references, gaps and read-only workflow boundaries (REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, RISK-1, RISK-2, RISK-3, RISK-4, RISK-5) [after: 1.2, 2.2] `S`
+- [ ] 3.1 Verify boundaries and document the installed workflow (REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2, RISK-3, RISK-4, RISK-5, RISK-6, RISK-7) [after: 1.2, 2.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Cross-check plan references, records, acceptance, worker observations and failures;
   verify the viewer makes no changes to workflow state. A manual read-only refresh re-reads the
   existing owner sources and revalidates their bindings while the panel stays open.
 
-  **Likely touchpoints:** focused projection checks and a disposable local App smoke check; update
-  related design and operator documentation in the implementation change.
+  **Likely touchpoints:** `tests/skalary/PlanningExecutionCanvas.Tests.ps1`, the native package
+  and directly related design/operator docs. Add a canvas design note and root-index entry;
+  update plan-workflow/native-distribution notes and the operator guide for manual open/refresh
+  and limits. Retain the single existing authority boundaries.
 
   **Constraints:** Provider availability is not source freshness. Label displayed data as a snapshot;
   until manually refreshed it is unverified and may be stale. After refresh, do not claim freshness
@@ -149,9 +182,38 @@ not implemented behavior or this plan's criteria. See
   verified baseline, planned vs checked progress, assignment/blocker mappings, missing/stale/terminal
   observations, image ID vs live container, and ID+slug references. Change an owner source while the
   panel remains connected; verify the snapshot changes only after manual refresh and owner records
-  stay unchanged.
+  stay unchanged. Use `test:CanvasReadOnlyBoundary` plus affected earlier IDs. Cover disabled
+  provider, rehydrate without transient observations, source switch, malicious Markdown/diagram
+  content and no automatic submission of a return reference.
 
   **Stop/escalate when:** A view claims confirmation, acceptance, live status or freshness without
   its authoritative source, or any interaction mutates criteria or execution.
+
+  </details>
+- [ ] 3.2 Qualify the exact native package in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5) @human [after: 3.1] `S`
+  <details><summary>Human App qualification</summary>
+
+  **Steps:**
+  1. Review the exact implementation/package revision and install/enable it through the normal
+     native client in a disposable consumer with prepared draft, confirmed and known-run fixtures.
+     This step requires the operator's installation permission; planning approval is not that permission.
+  2. Discover/open the canvas, inspect identity, planning records and an inert diagram, then view
+     checklist versus accepted/historical progress, decisions and unavailable worker/container state.
+     If an already authorized owner-matched live observation exists, inspect it without expanding scope.
+  3. Change a fixture source while connected, manually refresh, then reload/reconnect the provider.
+     Verify the source changes only on read and lost transient observations do not reappear as live.
+     Use the copyable `/cip` reference or an actually supplied owner link; answer no question in canvas.
+  4. Disable/close the provider and confirm normal conversation `/cip` and `/ci` remain usable
+     without starting an implementation run.
+
+  **Verify:** Through the existing human-step confirmation, record the actual installed revision,
+  consumer/host, observed rendering, refresh/reconnect, read-only owner-file comparison and any
+  unavailable live paths. Fixtures establish rendering, not real live worker/container qualification.
+  No unsupported provider or stale/changed package can satisfy this step. Keep it open if the
+  operator cannot perform the check; independent already-admitted implementation can be preserved.
+
+  **Rollback:** Close the panel, disable/remove only the trial plugin through the native client,
+  and remove only the explicitly selected disposable fixture. Restore its prior enabled state if
+  changed. Do not modify real plans, journals, unrelated plugins or the archived epic.
 
   </details>
