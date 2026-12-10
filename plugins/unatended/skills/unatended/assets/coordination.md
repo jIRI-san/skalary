@@ -95,6 +95,14 @@ Each visit:
    claims. Return actual identities, changed facts, consequential choices and actionable blockers.
    Then return control; no `Start-Sleep`, busy loop, shell poller or scheduled child swarm.
 
+During a scheduled or otherwise finite visit, never call `relay_session_input` or any
+other blocking user-input relay/wait. Keep human/material/host gates pending in the owning session.
+Surface the exact gate to the coordinator/user without answering it: owning session ID, current
+request ID, affected criterion/question, choices, practical consequence and missing operator/host
+action. Apply the stop rules below before returning from the visit; a pending gate must not hold
+the visit open. In particular, do not postpone owned-schedule cleanup at the admitted deadline
+until a user responds; otherwise retain only the admitted schedule within its finite end.
+
 | Current stop facts | Owned schedule and handback |
 |---|---|
 | Existing owners establish verified requested finish, with all required gates met | Clear only the run-owned schedule via `save_session_automation` with tool input `clear: true` and the inspected owner/automation identity; report that verified finish. |
