@@ -35,8 +35,16 @@
   **Stop/escalate when:** Repo or refs cannot be verified, no unique merge base exists, a path would be overwritten, or safe local checkout is unavailable. Missing editor yields a retained review worktree and exact comparison instructions, not a claimed window.
 
   </details>
-- [ ] 1.2 Add Azure Repos resolution and provider-specific human review handoffs (REQ-1, REQ-3, RISK-1, RISK-3) [after: 1.1] `M`
+- [x] 1.2 Add Azure Repos resolution and provider-specific human review handoffs (REQ-1, REQ-3, RISK-1, RISK-3) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
+
+  **Manual disposition:** Integrated fixture-backed provider support from retained commit
+  `3b3fed677ee4f7c269435f19cb2d4f0bedb7c786` (cherry-picked as `95a7ae95`) with
+  focused passing checks (`ReviewPrProvider`, `ReviewPr`, `ReviewPrNative`,
+  `ReviewConsumerInstall`, `PluginScriptBundle`). One live read-only GitHub metadata
+  cross-check succeeded on [#43](https://github.com/jIRI-san/skalary/pull/43). Azure
+  live read-only cross-check remained unavailable because `az` is not installed in this
+  environment, so support remains fixture-qualified only as required by the step.
 
   **Outcome:** An identified Azure DevOps Services PR uses the same local preparation with provider-specific source/target resolution, then hands the human to the Azure Repos page. GitHub points to official extension Review Mode and web fallback.
 
