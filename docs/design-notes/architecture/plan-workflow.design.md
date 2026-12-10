@@ -244,6 +244,35 @@ action and dependents; independent already-admitted work remains allowed. No exe
 `Invoke-DirectEvidence` evaluates current supplied tests/files and an active complete clean exact-scope
 review. Persisted reports are advisory.
 
+### Finalization-only re-admission
+
+`New-CiRevisionSet -FinalizationOnly -RunId <new-id>` is an explicit operator-selected admission
+for one clean exact owner HEAD with a nonempty completed, confirmed, unarchived plan. It shares
+criteria/checkout checks, but declares no slices or accepted work; `-Slice` and constructor
+`-Resume` are incompatible. `Open-CiCoordinationJournal` binds that new ID, sole writer and
+current actual runtime/native identity in the ordinary journal, adding only `FinalizationOnly`.
+Legacy declarations/headers and implementation/resume guards retain their format and behavior.
+
+`Test-CiRevisionSet` runs the normal current callback without a slice selection. Before archive,
+every admission-to-head change must be this new journal or usage metadata; after archive the
+existing `Assert-CiArchivedPlanSource` checks the lifecycle. Source/checklist/old-journal edits,
+even restored ones, refuse. The current typed evidence, one live whole-plan review and existing
+worker archive acceptance remain authoritative, followed by genuine new-run terminal recording.
+No accepted slices, old terminal success, human credit or live review authority are imported.
+Read-only advice recognizes the additive header as history only.
+Native in-context kickoff explicitly carries finalization-only admission to the worker. The worker's
+sole CR uses `Write-DirectReviewReport -ResultOnly`, validates the live result/current evidence locally,
+then archives without creating/replacing `final.md`. Parent acceptance remains worker-owned, not the
+coordinator-owned `ActiveReviewResult` route. Default report paths and source allowances are unchanged.
+
+`Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
+may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is
+path relocation, not reconstruction. Lost review stops. Compaction needing source edits requires
+separate authorization before a new clean admission. No automatic re-admission, historical
+fingerprint rewrite, issue/layer publication or new launcher/host qualification is added.
+Focused `CiCoordinator.FinalizationOnly*` cases cover new-run lifecycle, typed/live-review
+refusals, source/identity binding, historical preservation and legacy guard compatibility.
+
 Ordinary CI exposes exactly in context/container through `Resolve-CiExecutionMode`. Legacy
 manual/host defaults map to in context; container defaults map to the unavailable whole-container
 route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather than silently widen.

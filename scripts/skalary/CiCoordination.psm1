@@ -49,18 +49,24 @@ function Assert-CiCriteria {
 }
 
 function New-CiRevisionSet {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Implementation')]
     param(
         [Parameter(Mandatory)][string]$Owner,
         [Parameter(Mandatory)][string]$PlanReference,
         [Parameter(Mandatory)][hashtable[]]$Repository,
-        [Parameter(Mandatory)][hashtable[]]$Slice,
+        [Parameter(Mandatory, ParameterSetName = 'Implementation')][hashtable[]]$Slice = @(),
         [Parameter(Mandatory)][string[]]$Verification,
-        [switch]$Resume
+        [Parameter(ParameterSetName = 'Implementation')][switch]$Resume,
+        [Parameter(Mandatory, ParameterSetName = 'Finalization')][switch]$FinalizationOnly,
+        [Parameter(Mandatory, ParameterSetName = 'Finalization')]
+        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId
     )
-    if (-not $Repository.Count -or -not $Slice.Count -or -not $Verification.Count -or
+    if (-not $Repository.Count -or (-not $FinalizationOnly -and -not $Slice.Count) -or -not $Verification.Count -or
         @($Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
         throw 'Declare repositories, slices and combined verification before dispatch.'
+    }
+    if ($PSCmdlet.ParameterSetName -eq 'Finalization' -and (-not $FinalizationOnly -or $Repository.Count -ne 1)) {
+        throw 'Finalization-only admission requires one criteria-owner repository.'
     }
     $repos = foreach ($repo in $Repository) {
         if ($repo.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or -not $repo.Branch -or
@@ -85,6 +91,22 @@ function New-CiRevisionSet {
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $ownerRepo.Root -PlanReference $PlanReference
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $ownerRepo.Root
     $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $ownerRepo.Root
+    if ($FinalizationOnly) {
+        if ($plan.IsArchived -or -not (Get-PlanProgress -Metadata $metadata).IsComplete) {
+            throw 'Finalization-only admission requires a complete, confirmed, unarchived plan.'
+        }
+        if (Test-Path -LiteralPath (Join-Path $plan.Path "assets\coordination-$RunId.jsonl")) {
+            throw 'Finalization-only admission requires a new run ID; preserve every existing journal.'
+        }
+        return [pscustomobject]@{
+            Owner = $Owner; PlanId = $baseline.PlanId
+            CriteriaCommit = $baseline.BaselineCommit; Marker = $baseline.Marker
+            Repositories = @($repos); Slices = @()
+            Verification = @($Verification); Accepted = @(); ActiveSlices = @(); BlockedSlices = @()
+            RequiresJournalReconciliation = $false
+            FinalizationOnly = $true; RunId = $RunId
+        }
+    }
     $slices = foreach ($item in $Slice) {
         if ($item.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
             $item.Repo -cnotin $repos.Id -or $item.InterfaceOwner -cnotin $repos.Id) {
@@ -143,6 +165,40 @@ function New-CiRevisionSet {
     }
 }
 
+function Assert-CiImplementationAdmission {
+    param([object]$RevisionSet)
+    if ($RevisionSet.PSObject.Properties.Name -contains 'FinalizationOnly' -and $RevisionSet.FinalizationOnly) {
+        throw 'Finalization-only admission does not authorize implementation dispatch, acceptance or layer publication.'
+    }
+}
+
+function Assert-CiFinalizationSource {
+    param([object]$RevisionSet, [string]$Head)
+    if ($RevisionSet.Repositories.Count -ne 1 -or $RevisionSet.Slices.Count -or $RevisionSet.Accepted.Count -or
+        $RevisionSet.ActiveSlices.Count -or $RevisionSet.BlockedSlices.Count) {
+        throw 'Finalization-only admission cannot carry implementation slices or acceptance.'
+    }
+    $repo = $RevisionSet.Repositories[0]
+    $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $repo.Root
+    if (-not (Get-PlanProgress -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $repo.Root).IsComplete) {
+        throw 'Finalization-only source must retain its completed checklist.'
+    }
+    if ($plan.IsArchived) {
+        Import-Module (Join-Path $PSScriptRoot 'CiContainer.psm1') -DisableNameChecking
+        Assert-CiArchivedPlanSource -RepoRoot $repo.Root -PlanReference $RevisionSet.PlanId `
+            -RunId $RevisionSet.RunId -SourceCommit $repo.Base -ResultCommit $Head
+        return
+    }
+    $relative = [IO.Path]::GetRelativePath($repo.Root, $plan.Path).Replace('\', '/')
+    $allowed = @("$relative/assets/coordination-$($RevisionSet.RunId).jsonl", "$relative/assets/ai-credits.json")
+    $changed = Read-CiGit $repo.Root @('log', '-m', '--format=', '--name-only', '--no-renames', "$($repo.Base)..$Head")
+    foreach ($path in $changed.Split("`n")) {
+        if ($path -and $path -cnotin $allowed) {
+            throw "Finalization-only source changed outside new-run journal/usage metadata: '$path'."
+        }
+    }
+}
+
 function Get-CiBlockedSlice {
     param([object]$RevisionSet)
     $blocked = @($RevisionSet.BlockedSlices)
@@ -158,6 +214,7 @@ function Get-CiBlockedSlice {
 function Get-CiReadySlice {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$RevisionSet, [string[]]$ActiveSlice = @())
+    Assert-CiImplementationAdmission $RevisionSet
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before redispatch.' }
     Assert-CiCriteria $RevisionSet
     if (@($ActiveSlice | Select-Object -Unique).Count -ne $ActiveSlice.Count -or
@@ -204,6 +261,7 @@ function Test-CiSliceResult {
         [Parameter(Mandatory)][string]$ExpectedIntegrationCommit,
         [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ExpectedStartCommit
     )
+    Assert-CiImplementationAdmission $RevisionSet
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before result acceptance.' }
     $slice = @($RevisionSet.Slices | Where-Object Id -CEQ $SliceId)
     $accepted = @($RevisionSet.Accepted | ForEach-Object SliceId)
@@ -263,6 +321,7 @@ function Add-CiAcceptedSlice {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$RevisionSet, [Parameter(Mandatory)][object]$Result,
         [Parameter(Mandatory)][string]$IntegrationCommit)
+    Assert-CiImplementationAdmission $RevisionSet
     Assert-CiCriteria $RevisionSet
     foreach ($commit in @($Result.StartCommit, $Result.ResultCommit, $Result.IntegrationCommit)) {
         if ($commit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
@@ -299,9 +358,15 @@ function Test-CiRevisionSet {
         [Parameter(Mandatory)][scriptblock]$Verify,
         [string[]]$RequiredSlice)
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before verification.' }
-    $required = @(if ($PSBoundParameters.ContainsKey('RequiredSlice')) { $RequiredSlice } else { $RevisionSet.Slices.Id })
-    if (-not $required.Count -or @($required | Select-Object -Unique).Count -ne $required.Count -or
-        @($required | Where-Object { $_ -cnotin $RevisionSet.Slices.Id }).Count) {
+    $finalization = $RevisionSet.PSObject.Properties.Name -contains 'FinalizationOnly' -and $RevisionSet.FinalizationOnly
+    if ($finalization -and $PSBoundParameters.ContainsKey('RequiredSlice')) {
+        throw 'Finalization-only verification has no slice selection.'
+    }
+    $required = @(if ($PSBoundParameters.ContainsKey('RequiredSlice')) { $RequiredSlice } else {
+        $RevisionSet.Slices | ForEach-Object Id
+    })
+    if (-not $finalization -and (-not $required.Count -or @($required | Select-Object -Unique).Count -ne $required.Count -or
+        @($required | Where-Object { $_ -cnotin $RevisionSet.Slices.Id }).Count)) {
         throw 'Combined verification requires declared slice identities.'
     }
     Assert-CiCriteria $RevisionSet
@@ -312,6 +377,7 @@ function Test-CiRevisionSet {
     $revisions = foreach ($repo in $RevisionSet.Repositories) {
         Assert-CiCheckout -Root $repo.Root -Branch $repo.Branch -Commit $ExpectedHead[$repo.Id] | Out-Null
         Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $repo.Base, $ExpectedHead[$repo.Id]) | Out-Null
+        if ($finalization) { Assert-CiFinalizationSource $RevisionSet $ExpectedHead[$repo.Id] }
         foreach ($result in @($RevisionSet.Accepted | Where-Object Repo -CEQ $repo.Id)) {
             Read-CiGit $repo.Root @('merge-base', '--is-ancestor', $result.ResultCommit, $ExpectedHead[$repo.Id]) | Out-Null
         }
@@ -340,6 +406,7 @@ function Complete-CiForeignStep {
         [Parameter(Mandatory)][string]$StepId,
         [Parameter(Mandatory)][hashtable]$ExpectedHead,
         [Parameter(Mandatory)][scriptblock]$Verify)
+    Assert-CiImplementationAdmission $RevisionSet
     $slices = @($RevisionSet.Slices | Where-Object StepId -CEQ $StepId)
     if (-not $slices.Count -or @($slices | Where-Object Repo -CEQ $RevisionSet.Owner).Count) {
         throw 'Parent progress requires a declared wholly foreign AI step.'
@@ -703,6 +770,7 @@ function Get-CiReviewLayerRequest {
         [Parameter(Mandatory)][string]$WorkItemId,
         [System.Collections.IDictionary]$ExpectedCut
     )
+    Assert-CiImplementationAdmission $RevisionSet
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile accepted sources before layer publication.' }
     $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $delivery = Get-CiDeliveryPlan -RepoRoot $repo.Root -PlanReference $RevisionSet.PlanId
@@ -864,6 +932,7 @@ function Update-CiReviewLayerRevision {
         [Parameter(Mandatory)][string]$Head,
         [Parameter(Mandatory)][scriptblock]$Verify
     )
+    Assert-CiImplementationAdmission $RevisionSet
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile accepted sources before layer repair.' }
     $repo = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $delivery = Get-CiDeliveryPlan -RepoRoot $repo.Root -PlanReference $RevisionSet.PlanId

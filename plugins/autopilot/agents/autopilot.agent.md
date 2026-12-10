@@ -58,6 +58,16 @@ Report reviewed source/run identity for the parent's blob-integrity acceptance. 
 with `42`. Skip only the review/compaction portions below; retain all evidence, source-integrity, archive,
 permission and incomplete-outcome guards.
 
+For an explicit **finalization-only native App worker** kickoff, bind the admitted
+`FinalizationOnly` declaration/run and exact source/native identity. You still own the sole terminal
+CR; this is not `APP_CI_LIFECYCLE_ONLY`. Request `Write-DirectReviewReport -ResultOnly`, never write
+or replace `final.md` or another review artifact. Retain the original result in your live context;
+validate it with `Test-DirectReviewResult` and current `Invoke-DirectEvidence` at the exact source
+and ordered scope before archival. Only the new run's journal/usage metadata and archive move are
+allowed; source-changing compaction stops for separate authorization/new admission. Return actual
+reviewed source/run and evidence outcome, not serialized authority. Lost live review stops with
+`42`, without reconstruction or unchanged-scope rerun. Ordinary finalization/report paths stay unchanged.
+
 When `FACTORY_LOOP_REPAIR_MODE=true`, the existing launcher has admitted one corrective call for
 the supplied incident and stable build lineage. Revalidate `Test-PlanCriteriaBaseline`, then repair
 only the confirmed implementation scope for the selected phase. Never edit plan assets, `plan.md`,

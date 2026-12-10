@@ -110,6 +110,10 @@ authentication, signing, attestation, audit trails, rollback journals, multi-ten
 or multi-operator concurrency unless the change introduces that boundary.
 
 The verdict is exactly `clean`, `findings`, or `incomplete`; missing/non-complete tasks cannot be clean.
-Write `phase-N.md` or `final.md` under the canonical plan. If corrective source changes alter the scope,
+For an explicitly admitted **finalization-only native App worker**, use
+`Write-DirectReviewReport -ResultOnly` instead of writing or replacing a report. Return the validated
+live result to that worker, which retains review ownership and checks current exact-source/scope
+evidence before archive; do not serialize it as authority or transfer ownership to the coordinator.
+Otherwise write `phase-N.md` or `final.md` under the canonical plan. If corrective source changes alter the scope,
 replace that stage file; otherwise do not rerun unchanged scope. Exhausted budget or unresolved
 findings stops visibly. The in-memory result, not persisted Markdown, feeds direct evidence.

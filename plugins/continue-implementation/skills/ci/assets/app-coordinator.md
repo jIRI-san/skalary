@@ -497,6 +497,63 @@ Use a new attempt/event ID after an observed refusal, not a changed payload unde
 Exclusive file access serializes appends; identical event redelivery is idempotent, conflicting
 redelivery stops. The journal is metadata/history, not transferable execution or review authority.
 
+### Explicit finalization-only admission
+
+Only after explicit operator re-admission, an already-complete, confirmed, unarchived plan may
+start a **new** current-toolchain finalization run. This is not old-run resume, implementation
+acceptance, repeated qualification or permission to clear a historical runtime guard.
+Bind the sole owner repository's exact clean current `Base` and branch:
+
+```powershell
+$set = New-CiRevisionSet -FinalizationOnly -RunId $newRunId -Owner owner `
+    -PlanReference $planId -Repository @(@{
+        Id = 'owner'; Root = $ownerRoot; Branch = $branch; Base = $cleanHead
+    }) -Verification $currentTypedChecks
+$journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $newRunId `
+    -WriterId $soleCoordinatorId -Identity $currentActualIdentity
+```
+
+Collect `$currentActualIdentity` with `Get-CiRuntimeIdentity` above using the executing host/CLI
+and admitted native materialization, never copied old identity. Preserve any explicitly admitted
+`Feedback` on open/reopen. The new run ID must have no existing journal. No `-Slice`, dummy step,
+`-Resume` constructor, accepted-slice import, human mark or old terminal success is allowed.
+Ordinary implementation/resume guards remain unchanged; dispatch, result acceptance, foreign
+progress and layer publication/repair reject this mode.
+
+Commit the new journal, then use `Test-CiRevisionSet` with exact current heads and the normal
+`Invoke-DirectEvidence` callback. No `-RequiredSlice`; verification returns no accepted slices.
+Admission-to-review movement permits only this new run's journal and usage metadata, checked
+through every intervening commit. Product, checklist, criteria, old journals and other plan assets
+cannot change even temporarily. If conditional compaction needs source edits, stop for separate
+authorization and a new clean admission; this mode cannot perform those edits.
+
+Use the existing finalization path below: fresh typed evidence, exactly one live exact-source
+whole-plan CR, `Archive-Plan.ps1`, and `Test-AppCiWorkerResult -Finalization` with the actual
+reviewed source/new run. For native in-context execution, explicitly name a **finalization-only
+native App worker** in the kickoff and carry the admitted `FinalizationOnly` declaration, run ID,
+criteria and exact source/native bindings. That worker owns the sole CR and requests
+`Write-DirectReviewReport -ResultOnly`: no `final.md`, review directory or other tracked report
+write, including replacement of an existing report. It retains the original result in its own
+live context and uses it with `Test-DirectReviewResult` and `Invoke-DirectEvidence` at the exact
+source/ordered scope before archival. Return the actual reviewed source, run and evidence outcome,
+not serialized review authority. The parent uses ordinary worker-owned finalization acceptance;
+do not pass a reconstructed `-ActiveReviewResult` or transfer review ownership to the coordinator.
+Missing/lost worker live review stops without an unchanged-scope rerun.
+
+The separate coordinator-owned review path additionally supplies the original
+`-ActiveReviewResult` and ordered `-RequestedScope`; neither a journal nor persisted report
+reconstructs that authority. Re-resolve the archived plan and reopen this same live journal
+handle using `Open-CiCoordinationJournal -Resume` with the unchanged set, writer and actual
+identity. Only after genuine archive acceptance/integration record and commit the new terminal
+event with its reviewed-source reference. This reopen relocates the handle; it does not restore
+execution or review. `Resume-CiCoordinationJournal` and `Restore-CiJournalAcceptance` refuse this
+mode. Lost live authority stays stopped; do not automatically re-admit or rerun unchanged review.
+
+Historical journals/events remain byte-identical through archive, including failures. Checklist
+completion is an admission precondition, not newly granted human or implementation credit.
+This explicit low-level route adds no automatic launcher, scheduler, issue/layer publication,
+plugin install or host qualification.
+
 Use declared dependencies, human gates, writer conflicts and current evidence, not phase order.
 An independent later-phase step may run during an earlier human wait; its dependent cutover cannot.
 Select the wave from current metadata and run installed autopilot `Get-PhaseExecutionState.ps1
