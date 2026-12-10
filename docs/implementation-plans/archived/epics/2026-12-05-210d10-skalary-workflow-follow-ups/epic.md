@@ -26,11 +26,11 @@
 <!-- child-plans:start -->
 | Plan | Slug | Depends on |
 |---|---|---|
-| `0ebae0` | planning-execution-workflow | — |
-| `6f204e` | model-routing-copilot-fusion | — |
-| `7ec46a` | workflow-map-and-prompt-retirement | — |
-| `aa68a3` | review-workflows | — |
-| `c230cb` | unatended-epic-coordination | — |
+| `0ebae0` | planning-execution-workflow _(archived)_ | — |
+| `6f204e` | model-routing-copilot-fusion _(archived)_ | — |
+| `7ec46a` | workflow-map-and-prompt-retirement _(archived)_ | — |
+| `aa68a3` | review-workflows _(archived)_ | — |
+| `c230cb` | unatended-epic-coordination _(archived)_ | — |
 <!-- child-plans:end -->
 
 Membership is the `<!-- epic: 210d10 -->` marker in each child `plan.md`; the table above is a generated
