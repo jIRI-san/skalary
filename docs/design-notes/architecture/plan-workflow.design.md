@@ -98,6 +98,15 @@ successful whole-plan finalization before calling it after the committed learnin
 targets never archive. Commit the move; criteria and intent are preserved, not reconfirmed or rewritten.
 No extra lifecycle record is created.
 
+Journal recovery of archived non-issue plans resolves each accepted dispatch/result revision against
+only the resolved folder's canonical active/archive paths, requiring one regular file and the same
+path across the slice. Historical identity/confirmation, checklist and source-scope checks remain
+mandatory; issue handback retains its admitted path binding. No arbitrary rename search or lifecycle
+acceptance is added. Keep live owner acceptance across archive and reopen its relocated journal with
+the retained revision set; shell-local handles do not survive separate calls. Replay restores historical
+sources, not live review. Fixed future packages cannot change an old journal's pinned native/runtime
+identity; recovery/re-admission remains a separate operator action.
+
 Each epic child owns one outcome, explicit non-goals and interface boundaries, plus dependency rationale.
 `/cip` disposes every discovered edge case into a requirement, risk, or non-goal. Nontrivial AI steps
 state outcome, likely touchpoints, constraints, and verification in their existing details block;

@@ -485,6 +485,11 @@ Changed CLI/native bytes/revisions/image or writer, missing evidence, malformed/
 unknown roots or incompatible Git state stops before redispatch. Preserve the damaged tail for
 operator repair; no automatic truncation/reset or alternate image/host.
 
+After a committed archive, historical acceptance resolves dispatch/result plan files only in the
+canonical folder's active/archive locations. Missing, duplicate, changed-identity or moved-within-slice
+paths refuse; this does not admit arbitrary renames or restore live review. A newer fixed package
+still cannot resume a journal pinned to older native/runtime bytes or rewrite its header.
+
 Outstanding dispatches remain active after interruption, excluding them from readiness. Reconcile
 their known native session/result with authoritative app/runtime observations before a `refused`
 event clears an assignment for a new attempt; a timeout, idle state or missing message alone cannot.
@@ -525,6 +530,13 @@ Native local finalization owns current final evidence, one unchanged-scope termi
 compaction and archive move, using the root skill's helpers. Report the full actually reviewed source commit and run ID;
 accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.
 This checks source/plan integrity at every lifecycle commit.
+
+Keep the accepted revision set, journal and actual finalization result in the same live owner context
+through integration and terminal recording. Separate synchronous shell calls do not retain PowerShell
+handles. After the archive move, resolve the plan again by canonical ID and reopen the journal with
+`Open-CiCoordinationJournal -Resume` using that retained set and unchanged identity; do not replace
+live acceptance/review with journal replay. Lost handles require explicit recovery under the original
+identity and current gates, not a new finalization or a reconstructed review.
 
 For app Podman/Sandbox only, the coordinator first runs conditional compaction; commit any authorized
 source edits before selecting the clean completed source commit. Run current final evidence and the

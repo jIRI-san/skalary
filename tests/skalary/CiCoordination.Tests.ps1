@@ -7,6 +7,7 @@ Describe 'Exact cross-repository coordination' {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -Force
         Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -Force
+        Import-Module (Join-Path $script:repo 'scripts\skalary\PlanState.psm1') -Force
         $script:gitExecutable = @(Get-Command git -CommandType Application)[0].Source
         function Git([string]$Root, [string[]]$Argument) {
             $output = @(& $script:gitExecutable -c core.fsmonitor=false -C $Root @Argument 2>&1)
@@ -76,7 +77,70 @@ Describe 'Exact cross-repository coordination' {
             Commit $script:producer | Out-Null
             return $journal
         }
-        function Initialize-Fixture([switch]$JournalOnly, [switch]$Dependent) {
+        function New-ArchivedJournalFixture([string]$Fault = '') {
+            Initialize-Fixture -JournalOnly -SingleStep
+            $set = New-FixtureRevisionSet
+            $identity = [pscustomobject][ordered]@{
+                Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+                CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+                NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+                DockerImageId = ''
+            }
+            $journal = Open-CiCoordinationJournal $set -RunId archive-run -WriterId coordinator -Identity $identity
+            $original = Get-Content $script:plan -Raw
+            $archivedDir = Join-Path $script:producer "docs\implementation-plans\archived\$script:folder"
+            $archivedPlan = Join-Path $archivedDir 'plan.md'
+            $historical = if ($Fault -eq 'identity') { $original.Replace('plan-id: abc123', 'plan-id: def456') } else { $original }
+            Set-Content $script:plan $historical -NoNewline
+            switch ($Fault) {
+                'missing' { Remove-Item -LiteralPath $script:plan }
+                'ambiguous' {
+                    New-Item -ItemType Directory $archivedDir -Force | Out-Null
+                    Copy-Item -LiteralPath $script:plan -Destination $archivedPlan
+                }
+                'moved' { Move-Item -LiteralPath $script:plan -Destination (Join-Path $script:producer 'other-plan.md') }
+            }
+            $start = Commit $script:producer
+            if ($Fault -eq 'ambiguous') { Remove-Item -LiteralPath $archivedDir -Recurse }
+            if ($Fault -eq 'moved') { Remove-Item -LiteralPath (Join-Path $script:producer 'other-plan.md') }
+            $completed = $original.Replace('- [ ] 1.1 ', '- [x] 1.1 ')
+            $resultText = if ($Fault -eq 'tampered') { $completed + "`nUnauthorized plan prose.`n" }
+                else { $historical.Replace('- [ ] 1.1 ', '- [x] 1.1 ') }
+            Set-Content $script:plan $resultText -NoNewline
+            Set-Content (Join-Path $script:producer 'version.txt') 'v2'
+            $resultCommit = Commit $script:producer
+            $result = [pscustomobject]@{
+                SliceId = 'produce'; Repo = 'producer'; StartCommit = $start
+                ResultCommit = $resultCommit; IntegrationCommit = $resultCommit
+            }
+            if ($Fault) {
+                # Corrupt historical references must reach replay, without claiming live acceptance.
+                Add-CiJournalEvent $journal -EventId produce-integrated -Kind integrate -Outcome success `
+                    -SliceId produce -Reason 'Corrupt fixture history.' -Reference @(
+                        @{ Kind = 'commit'; Repo = 'producer'; Value = $start }
+                        @{ Kind = 'commit'; Repo = 'producer'; Value = $resultCommit }
+                        @{ Kind = 'commit'; Repo = 'producer'; Value = $resultCommit }
+                        @{ Kind = 'evidence'; Value = 'test:Archive.Source' }
+                    ) | Out-Null
+            }
+            else {
+                Add-CiJournalIntegration $journal -Result $result -IntegrationCommit $resultCommit `
+                    -EventId produce-integrated -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:Archive.Source' }) |
+                    Out-Null
+            }
+            Set-Content $script:plan $completed -NoNewline
+            Commit $script:producer | Out-Null
+            & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 -RepoRoot $script:producer |
+                Out-Null
+            $archiveCommit = Commit $script:producer
+            $journal.Path = Join-Path $archivedDir 'assets\coordination-archive-run.jsonl'
+            $journal.Context = New-PlanConfinementContext -PlanDir $archivedDir -RepoRoot $script:producer
+            [pscustomobject]@{
+                Identity = $identity; StartCommit = $start; ResultCommit = $resultCommit
+                ArchiveCommit = $archiveCommit; JournalPath = $journal.Path; Journal = $journal
+            }
+        }
+        function Initialize-Fixture([switch]$JournalOnly, [switch]$Dependent, [switch]$SingleStep) {
         $script:scratch = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         $script:producer = Join-Path $script:scratch 'producer'
         $script:consumer = Join-Path $script:scratch 'consumer'
@@ -106,6 +170,9 @@ Describe 'Exact cross-repository coordination' {
 - [ ] 1.2 Consumer `S`
 - [ ] 1.3 Human @human `S`
 '@
+        if ($SingleStep) {
+            Set-Content $script:plan ((Get-Content $script:plan -Raw) -replace '(?m)^- \[ \] 1\.[23].*\r?\n', '') -NoNewline
+        }
         if ($Dependent) {
             Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace(
                 '- [ ] 1.2 Consumer `S`', '- [ ] 1.2 Consumer [after: 1.1] `S`')) -NoNewline
@@ -337,6 +404,49 @@ exit 0
         finally { $lock.Dispose() }
         [IO.File]::AppendAllText($journal.Path, '{"EventId":"interrupted')
         { Read-CiCoordinationJournal $journal } | Should -Throw '*interrupted tail*'
+    }
+    It 'test:CoordinationJournal.ArchivedResume recovers non-issue acceptance from the pre-archive plan path without writes' {
+        Import-Module (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\scripts\CoordinationJournal.psm1') -Force
+        $fixture = New-ArchivedJournalFixture
+        $journalHash = (Get-FileHash $fixture.JournalPath).Hash
+        $resumed = Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
+            -RunId archive-run -WriterId coordinator -Identity $fixture.Identity `
+            -RepositoryRoot @{ producer = $script:producer }
+        $resumed.RevisionSet.RequiresJournalReconciliation | Should -BeFalse
+        $resumed.RevisionSet.Accepted.Count | Should -Be 1
+        $resumed.RevisionSet.Accepted.StartCommit | Should -Be $fixture.StartCommit
+        $resumed.RevisionSet.Accepted.ResultCommit | Should -Be $fixture.ResultCommit
+        $resumed.RevisionSet.Accepted.IntegrationCommit | Should -Be $fixture.ArchiveCommit
+        $restored = Restore-CiJournalAcceptance $resumed -ReadOnly
+        $restored.RequiresCurrentEvidenceAndScopeReview | Should -BeTrue
+        $restored.PendingSlice.Count | Should -Be 0
+        (Get-FileHash $fixture.JournalPath).Hash | Should -Be $journalHash
+        Git $script:producer @('status', '--porcelain') | Should -BeNullOrEmpty
+        $changedIdentity = $fixture.Identity | ConvertTo-Json | ConvertFrom-Json
+        $changedIdentity.NativePayloadSha256 = '3' * 64
+        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
+            -RunId archive-run -WriterId coordinator -Identity $changedIdentity `
+            -RepositoryRoot @{ producer = $script:producer } } | Should -Throw '*identity*'
+        (Get-FileHash $fixture.JournalPath).Hash | Should -Be $journalHash
+    }
+    foreach ($case in @(
+        @{ Fault = 'missing'; Error = '*Missing or ambiguous journal plan revision*' }
+        @{ Fault = 'ambiguous'; Error = '*Missing or ambiguous journal plan revision*' }
+        @{ Fault = 'moved'; Error = '*Missing or ambiguous journal plan revision*' }
+        @{ Fault = 'tampered'; Error = '*changed plan content*' }
+        @{ Fault = 'identity'; Error = '*plan identity or criteria marker changed*' }
+    )) {
+        It "test:CoordinationJournal.ArchivedRefusal refuses $($case.Fault) historical plan recovery" -TestCases @($case) {
+            param($Fault, $Error)
+            $fixture = New-ArchivedJournalFixture -Fault $Fault
+            $journalHash = (Get-FileHash $fixture.JournalPath).Hash
+            { Restore-CiJournalAcceptance $fixture.Journal } | Should -Throw $Error
+            $fixture.Journal.RevisionSet.RequiresJournalReconciliation | Should -BeTrue
+            $fixture.Journal.RevisionSet.Accepted.Count | Should -Be 0
+            (Get-FileHash $fixture.JournalPath).Hash | Should -Be $journalHash
+            Git $script:producer @('rev-parse', 'HEAD') | Should -Be $fixture.ArchiveCommit
+            Git $script:producer @('status', '--porcelain') | Should -BeNullOrEmpty
+        }
     }
     It 'refuses changed qualified runtime identities and different writers before resume' {
         Initialize-Fixture -JournalOnly

@@ -642,14 +642,42 @@ function Restore-CiJournalAcceptance {
         $planPath = [IO.Path]::GetRelativePath(
             @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0].Root,
             (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
-        if ($ReadOnly -and $plan.IsArchived -and $Journal.Header.PSObject.Properties.Name -contains 'IssueAdmission') {
-            $planPath = $Journal.Header.IssueAdmission.PlanPath
-        }
         if ($result.Repo -ceq $Journal.Header.Owner) {
+            if ($plan.IsArchived) {
+                $candidates = @($planPath, "docs/implementation-plans/$($plan.FolderName)/plan.md")
+                $historicalPaths = @(foreach ($commit in @($result.StartCommit, $result.ResultCommit)) {
+                    $tree = @(& git -C $repo.Root -c core.quotepath=false ls-tree $commit -- @candidates)
+                    if ($LASTEXITCODE -ne 0 -or $tree.Count -ne 1) {
+                        throw "Missing or ambiguous journal plan revision at '$commit'."
+                    }
+                    if ($tree[0] -cnotmatch '^100(?:644|755) blob (?:[0-9a-f]{40}|[0-9a-f]{64})\t(?<path>.+)$' -or
+                        $Matches.path -cnotin $candidates) {
+                        throw 'Journal plan revision is not a regular canonical plan file.'
+                    }
+                    $Matches.path
+                })
+                if ($historicalPaths[0] -cne $historicalPaths[1]) {
+                    throw 'Recovered journal slice moved its plan path.'
+                }
+                $planPath = $historicalPaths[0]
+                if ($ReadOnly -and $Journal.Header.PSObject.Properties.Name -contains 'IssueAdmission' -and
+                    $planPath -cne $Journal.Header.IssueAdmission.PlanPath) {
+                    throw 'Recovered journal plan path differs from issue admission.'
+                }
+            }
             $oldText = @(& git -C $repo.Root show "$($result.StartCommit):$planPath")
             if ($LASTEXITCODE -ne 0) { throw 'Missing journal dispatch plan revision.' }
             $newText = @(& git -C $repo.Root show "$($result.ResultCommit):$planPath")
             if ($LASTEXITCODE -ne 0) { throw 'Missing journal result plan revision.' }
+            if ($plan.IsArchived) {
+                foreach ($text in @(($oldText -join "`n"), ($newText -join "`n"))) {
+                    $markers = Get-PlanHeaderMarkers -Content $text
+                    $id = if ($markers.PlanId) { $markers.PlanId.ToLowerInvariant() } else { $plan.FolderId }
+                    if ($id -cne $Journal.Header.PlanId -or $markers.PlanningConfirmed -cne $Journal.Header.Marker) {
+                        throw 'Recovered journal plan identity or criteria marker changed.'
+                    }
+                }
+            }
             $old = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $repo.Root -PlanContent ($oldText -join "`n")
             $new = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $repo.Root -PlanContent ($newText -join "`n")
             if (($old.Content -replace '(?m)^(\s*-\s)\[[ x~]\]', '$1[ ]') -cne
