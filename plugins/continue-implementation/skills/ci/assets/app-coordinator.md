@@ -524,7 +524,18 @@ authorization and a new clean admission; this mode cannot perform those edits.
 
 Use the existing finalization path below: fresh typed evidence, exactly one live exact-source
 whole-plan CR, `Archive-Plan.ps1`, and `Test-AppCiWorkerResult -Finalization` with the actual
-reviewed source/new run. Coordinator-owned review additionally supplies the original
+reviewed source/new run. For native in-context execution, explicitly name a **finalization-only
+native App worker** in the kickoff and carry the admitted `FinalizationOnly` declaration, run ID,
+criteria and exact source/native bindings. That worker owns the sole CR and requests
+`Write-DirectReviewReport -ResultOnly`: no `final.md`, review directory or other tracked report
+write, including replacement of an existing report. It retains the original result in its own
+live context and uses it with `Test-DirectReviewResult` and `Invoke-DirectEvidence` at the exact
+source/ordered scope before archival. Return the actual reviewed source, run and evidence outcome,
+not serialized review authority. The parent uses ordinary worker-owned finalization acceptance;
+do not pass a reconstructed `-ActiveReviewResult` or transfer review ownership to the coordinator.
+Missing/lost worker live review stops without an unchanged-scope rerun.
+
+The separate coordinator-owned review path additionally supplies the original
 `-ActiveReviewResult` and ordered `-RequestedScope`; neither a journal nor persisted report
 reconstructs that authority. Re-resolve the archived plan and reopen this same live journal
 handle using `Open-CiCoordinationJournal -Resume` with the unchanged set, writer and actual

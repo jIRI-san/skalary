@@ -289,6 +289,52 @@ exit 0
         Get-Content $historicalPath -Raw | Should -Match '"Outcome":"failure"'
         $set.Accepted.Count | Should -Be 0
     }
+    It 'test:CiCoordinator.FinalizationOnlyNativeReview keeps worker-owned review live without a tracked report' {
+        foreach ($path in @(
+            'plugins\continue-implementation\skills\ci\assets\app-coordinator.md',
+            'plugins\autopilot\agents\autopilot.agent.md',
+            'plugins\code-review\skills\cr\SKILL.md'
+        )) {
+            Get-Content (Join-Path $script:repo $path) -Raw |
+                Should -Match '(?s)finalization-only\s+native App worker.{0,400}Write-DirectReviewReport -ResultOnly'
+        }
+        Initialize-FinalizationFixture
+        Import-Module (Join-Path $script:repo 'scripts\skalary\DirectWorkflow.psm1') -DisableNameChecking
+        $script:finalArgs.Verification = @('test:Fixture.Version')
+        $set = New-CiRevisionSet @script:finalArgs
+        Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner `
+            -Identity $script:currentIdentity | Out-Null
+        $source = Commit $script:producer
+        Git $script:producer @('worktree', 'add', '-qb', 'finalizer', $script:producerWorker, $source) | Out-Null
+        $workerReview = Write-DirectReviewReport -RepoRoot $script:producerWorker -PlanReference abc123 `
+            -ReviewType cr -Stage final -Source $source -Scope @('whole-plan') -Verdict clean `
+            -Task @([pscustomobject]@{ Name = 'worker fixture review'; Status = 'complete' }) -ResultOnly
+        $workerReview.ReportPath | Should -BeNullOrEmpty
+        (Test-DirectReviewResult $workerReview -Kind cr -CurrentSource $source -RequestedScope @('whole-plan')) |
+            Should -BeTrue
+        $workerEvidence = Invoke-DirectEvidence -RepoRoot $script:producerWorker -Marker @('test:Fixture.Version', 'review:cr') `
+            -TestResult @{ 'Fixture.Version' = ((Get-Content (Join-Path $script:producerWorker 'version.txt') -Raw).Trim() -ceq 'v1') } `
+            -ActiveReviewResult $workerReview -CurrentSource $source -RequestedScope @('whole-plan')
+        @($workerEvidence | Where-Object { -not $_.Success }).Count | Should -Be 0
+        Git $script:producerWorker @('status', '--porcelain', '--untracked-files=all') | Should -BeNullOrEmpty
+        Test-Path (Join-Path $script:producerWorker "docs\implementation-plans\$script:folder\assets\reviews") | Should -BeFalse
+        & (Join-Path $script:repo 'scripts\skalary\Archive-Plan.ps1') -RepoRoot $script:producerWorker -Plan abc123 | Out-Null
+        $archiveHead = Commit $script:producerWorker
+        $acceptance = Test-FinalizationAcceptance @{
+            IntegrationRoot = $script:producer; WorkerRoot = $script:producerWorker; PlanReference = 'abc123'
+            ExpectedStartCommit = $source; ExpectedCriteriaCommit = $set.CriteriaCommit
+            Finalization = $true; ReviewedSourceCommit = $source; RunId = $set.RunId
+        }
+        $acceptance.Status | Should -Be 'finalized'
+        Git $script:producer @('merge', '--ff-only', $archiveHead) | Out-Null
+        (Test-CiRevisionSet $set -ExpectedHead @{ producer = $archiveHead } -Verify {
+            param($Revisions, $Checks)
+            $evidence = Invoke-DirectEvidence -RepoRoot $Revisions[0].Root -Marker $Checks `
+                -TestResult @{ 'Fixture.Version' = ((Get-Content (Join-Path $Revisions[0].Root 'version.txt') -Raw).Trim() -ceq 'v1') }
+            -not @($evidence | Where-Object { -not $_.Success }).Count
+        }).Status | Should -Be 'verified'
+        Test-Path (Join-Path $script:producer "docs\implementation-plans\archived\$script:folder\assets\reviews") | Should -BeFalse
+    }
     It 'test:CiCoordinator.FinalizationOnlyAdmission refuses incomplete, unconfirmed, empty and archived plans' {
         Initialize-Fixture -JournalOnly
         $admission = @{

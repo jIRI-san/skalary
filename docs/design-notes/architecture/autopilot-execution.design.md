@@ -172,6 +172,13 @@ non-clean, stale or wrong-scope authority and changed reviewed source. The calle
 actual source preservation, current bytes and lifecycle/usage scope. Lost live authority stops without
 reconstruction or automatic unchanged-scope rerun. Native and retained non-app review ownership stays.
 
+An explicitly admitted finalization-only native App worker also uses
+`Write-DirectReviewReport -ResultOnly`, but retains its own sole terminal CR and live evidence.
+Kickoff carries the finalization-only declaration/run and exact source/native binding; this is not
+coordinator-reviewed lifecycle-only mode. No tracked report may be created/replaced, and compaction
+needing source edits stops for separate authorization/new admission. The parent accepts the ordinary
+worker-owned reviewed source/run, never reconstructed coordinator authority. Default paths are unchanged.
+
 Plan 2dd53a is bounded delivery by operator decision: native acceptance and Docker phase/usage evidence
 are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live rollout are deferred,
 not passed. The deferral does not establish runtime support or relax future rollout checks.

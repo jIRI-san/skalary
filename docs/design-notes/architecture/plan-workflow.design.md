@@ -251,6 +251,10 @@ even restored ones, refuse. The current typed evidence, one live whole-plan revi
 worker archive acceptance remain authoritative, followed by genuine new-run terminal recording.
 No accepted slices, old terminal success, human credit or live review authority are imported.
 Read-only advice recognizes the additive header as history only.
+Native in-context kickoff explicitly carries finalization-only admission to the worker. The worker's
+sole CR uses `Write-DirectReviewReport -ResultOnly`, validates the live result/current evidence locally,
+then archives without creating/replacing `final.md`. Parent acceptance remains worker-owned, not the
+coordinator-owned `ActiveReviewResult` route. Default report paths and source allowances are unchanged.
 
 `Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
 may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is
