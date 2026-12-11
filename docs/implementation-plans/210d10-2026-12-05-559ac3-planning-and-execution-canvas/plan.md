@@ -190,7 +190,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   its authoritative source, or any interaction mutates criteria or execution.
 
   </details>
-- [ ] 3.3 Enable direct App Open with a confined plan selector (REQ-1, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2) [after: 3.1] `M`
+- [x] 3.3 Enable direct App Open with a confined plan selector (REQ-1, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2) [after: 3.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** An input-free App open lists ID-and-slug choices from the current worktree. Only an
