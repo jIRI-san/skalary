@@ -8,13 +8,43 @@ function escapeHtml(value) {
     })[char]);
 }
 
+function renderRecord(title, record, explanation, missing) {
+    return `<section>
+<h2>${escapeHtml(title)}</h2>
+<p class="muted">${escapeHtml(explanation)}</p>
+${record?.Source ? `<p>Source: <code>${escapeHtml(record.Source)}</code></p>` : ""}
+<pre>${escapeHtml(record?.Error ?? record?.Text ?? missing)}</pre>
+</section>`;
+}
+
+function renderReturn(plan) {
+    const label = planLabel(plan);
+    const reference = item => `/cip ${plan.PlanId}\nPlan: ${label}${item ? `\nRevisit: ${item.Source} ${item.Id}` : ""}`;
+    const references = (plan.ReturnReferences ?? []).map(item => `
+<label>${escapeHtml(item.Id)}
+<textarea readonly rows="3" spellcheck="false" aria-label="${escapeHtml(`Planning reference for ${label}, ${item.Id}`)}">${escapeHtml(reference(item))}</textarea>
+</label>`).join("");
+    return `<section>
+<h2>Return to planning</h2>
+<p>No original live owner picker was supplied. Copy a reference into the planning conversation yourself.
+Nothing is submitted or answered here. Changes to confirmed promises require scoped <code>/cip</code> reconfirmation.</p>
+<label>Plan reference
+<textarea readonly rows="2" spellcheck="false" aria-label="${escapeHtml(`Planning reference for ${label}`)}">${escapeHtml(reference())}</textarea>
+</label>
+${references ? `<details><summary>Existing decision and criterion references</summary>${references}</details>` :
+        '<p class="muted">No decision or criterion identifier is recorded for a targeted return. Use the plan reference; no identifier has been invented.</p>'}
+<p class="muted">References identify recorded context, not a live question or approval. Check the current owner record before revisiting it.</p>
+</section>`;
+}
+
 export function renderPlan(plan) {
     const label = escapeHtml(planLabel(plan));
     const verified = plan.Baseline?.Status === "ready";
     const criteria = verified ? "Verified criteria baseline" : "Draft / unverified criteria";
     const detail = verified
-        ? `Git baseline ${plan.Baseline.BaselineCommit}. This verifies protected criteria, not execution acceptance.`
+        ? `Git baseline ${plan.Baseline.BaselineCommit}. This verifies protected criteria, not execution acceptance or current RFC/capture prose.`
         : plan.BaselineError;
+    const planning = plan.Planning;
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -40,6 +70,14 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin-block
 dd { margin: 0; min-width: 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
 code { font-family: var(--font-mono, Consolas, monospace); font-size: 0.9em; }
+label { display: block; margin-block: 16px 8px; }
+textarea {
+    display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px;
+    font: inherit; color: inherit; background: var(--background-color-default, #ffffff);
+    border: 1px solid var(--border-color-default, #d1d9e0); resize: vertical;
+}
+summary { cursor: pointer; padding-block: 8px; }
+textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 @media (max-width: 420px) { body { padding: 16px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
 </style>
 </head>
@@ -62,8 +100,23 @@ code { font-family: var(--font-mono, Consolas, monospace); font-size: 0.9em; }
 <dt>Checklist</dt><dd>${escapeHtml(plan.Progress.Completed)} / ${escapeHtml(plan.Progress.Total)} marked complete; not accepted work</dd>
 </dl>
 <h2>Intent</h2>
-<p class="muted">Inert Markdown source. Embedded HTML, links and diagrams do not execute.</p>
+<p class="muted">Captured wording and interpretation are shown as recorded, not reconstructed.
+All records are inert Markdown source. Embedded HTML, links and diagrams do not execute.</p>
 <pre>${escapeHtml(plan.Intent ?? plan.IntentError)}</pre>
+${renderRecord("Captured follow-ups", planning?.Capture,
+        "Context only, not baseline-protected criteria. Pending questions, later answers and dispositions remain as recorded; this is not a live picker or approval.",
+        "No capture record is present. Pending questions are unknown, not assumed resolved. Consult any follow-ups recorded in intent or decisions.")}
+${renderRecord("Recorded decisions", planning?.Decisions,
+        verified ? "Protected criteria at the verified baseline. Settled decisions are not live questions or new approval." :
+            "Draft / unverified decisions. Recorded wording is not verified approval or a live question.",
+        "No decision record is present.")}
+${renderRecord("Requirements", planning?.Requirements,
+        verified ? "Protected criteria at the verified baseline." : "Draft / unverified criteria.",
+        "No requirement record is present.")}
+${renderRecord("RFC and diagrams", planning?.Design,
+        "Explanatory context, not baseline-protected promises. Diagrams remain inert source; current prose is not independently approved by criteria verification.",
+        "No RFC/design asset is present.")}
+${renderReturn(plan)}
 </main>
 </body>
 </html>`;

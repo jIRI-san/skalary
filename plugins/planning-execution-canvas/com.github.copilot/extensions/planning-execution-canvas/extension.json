@@ -5,7 +5,7 @@
     {
       "id": "planning-execution-canvas",
       "displayName": "Planning and execution",
-      "description": "Read a selected plan's identity, intent and criteria baseline without changing workflow state.",
+      "description": "Read a selected plan's planning records and criteria baseline, with copyable /cip references and no workflow changes.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,

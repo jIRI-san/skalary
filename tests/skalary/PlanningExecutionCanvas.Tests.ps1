@@ -85,6 +85,132 @@ Describe 'Native planning canvas slice' {
         Write-Host ($output -join "`n")
     }
 
+    It 'test:CanvasPlanningProjection shows recorded context without approving mutable RFC or capture' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'planning') -SourceOnly
+        $logs = Join-Path $fixture.Plan 'assets\logs'
+        [void](New-Item -ItemType Directory $logs)
+        $capture = @'
+Selected wording: "Show one result"; interpretation: preserve the existing local proof.
+Open question: Should the proof include a second result?
+Owner: /cip original planning conversation. Affected: REQ-1, DEC-1.
+Disposition: open. No answer or approval recorded.
+Earlier question: Should the host publish? Disposition: resolved by DEC-1.
+'@
+        $design = @'
+# RFC
+Mutable explanation, not a confirmed promise.
+```mermaid
+flowchart LR
+  Caller --> Owner
+  click Owner "javascript:alert(1)"
+```
+<script>globalThis.compromised=true</script>
+[execute](command:danger)
+'@
+        Set-Content (Join-Path $logs 'capture.md') $capture -NoNewline
+        Set-Content (Join-Path $fixture.Plan 'assets\design.md') $design -NoNewline
+        $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
+        $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $result.Baseline.BaselineCommit | Should -BeExactly $fixture.Base
+        $result.Planning.Capture.Source | Should -BeExactly 'assets/logs/capture.md'
+        $result.Planning.Capture.Text | Should -BeExactly $capture
+        $result.Planning.Design.Text | Should -BeExactly $design
+        $result.Planning.Decisions.Text | Should -Match 'DEC-1: Trust the local worker; only host publishes'
+        $result.ReturnReferences.Id | Should -Contain 'DEC-1'
+        $result.ReturnReferences.Id | Should -Contain 'REQ-1'
+        $result.ReturnReferences.Id | Should -Not -Contain 'REQ-99'
+        $snapshot = Join-Path $TestDrive 'planning.json'
+        $result | ConvertTo-Json -Depth 10 | Set-Content $snapshot
+        $output = & node $nodeFixture planning $package $snapshot 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+        (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before
+        (Get-Content (Join-Path $logs 'capture.md') -Raw) | Should -BeExactly $capture
+        (Get-Content (Join-Path $fixture.Plan 'assets\design.md') -Raw) | Should -BeExactly $design
+    }
+
+    It 'test:CanvasPlanningProjection keeps unverified decisions and missing follow-ups distinct' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'planning-unverified') -SourceOnly
+        Add-Content (Join-Path $fixture.Plan 'assets\decisions.md') '- DEC-2: Proposed, unconfirmed change.'
+        $before = Invoke-IntentFixtureGit $fixture.Root @('diff', 'HEAD', '--')
+        $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $result.Baseline | Should -BeNullOrEmpty
+        $result.BaselineError | Should -Not -BeNullOrEmpty
+        $result.Planning.Decisions.Text | Should -Match 'DEC-2: Proposed, unconfirmed change'
+        $result.Planning.Capture.Text | Should -BeNullOrEmpty
+        $result.Planning.Capture.Source | Should -BeNullOrEmpty
+        $result.Planning.Design.Text | Should -BeNullOrEmpty
+        (Invoke-IntentFixtureGit $fixture.Root @('diff', 'HEAD', '--')) | Should -BeExactly $before
+    }
+
+    It 'test:CanvasPlanningProjection uses legacy capture and inline decision references' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'planning-legacy') -SourceOnly
+        Remove-Item -LiteralPath (Join-Path $fixture.Plan 'assets\requirements.md')
+        Remove-Item -LiteralPath (Join-Path $fixture.Plan 'assets\decisions.md')
+        Add-Content (Join-Path $fixture.Plan 'plan.md') @'
+
+## Requirements
+| ID | Requirement | Acceptance Criteria | Phases/Steps |
+|---|---|---|---|
+| REQ-1 | Exact context | Observe source | 1.1 |
+
+## Decisions
+- **DEC-7 - Recorded choice:** Preserve the original owner.
+```text
+- DEC-99: An example is not a recorded decision.
+```
+'@
+        Set-Content (Join-Path $fixture.Plan 'capture.md') 'Open question: Which proof? Affected: REQ-1. Disposition: open.'
+        $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
+        $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $result.Planning.Capture.Source | Should -BeExactly 'capture.md'
+        $result.Planning.Capture.Text | Should -Match 'Which proof'
+        $result.Planning.Decisions.Source | Should -BeExactly 'plan.md ## Decisions'
+        $result.ReturnReferences.Id | Should -Contain 'DEC-7'
+        $result.ReturnReferences.Id | Should -Contain 'REQ-1'
+        $result.ReturnReferences.Id | Should -Not -Contain 'DEC-99'
+        (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before
+    }
+
+    It 'test:CanvasPlanningProjection refuses split capture and linked capture scope' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'planning-scope') -SourceOnly
+        $logs = Join-Path $fixture.Plan 'assets\logs'
+        [void](New-Item -ItemType Directory $logs)
+        Set-Content (Join-Path $logs 'capture.md') 'Current recap.'
+        Set-Content (Join-Path $fixture.Plan 'capture.md') 'Conflicting recap.'
+        { & $reader -RepoRoot $fixture.Root -PlanId abc123 } | Should -Throw '*both*'
+        Remove-Item -LiteralPath (Join-Path $fixture.Plan 'capture.md')
+        $outside = Join-Path $TestDrive 'outside-capture'
+        Move-Item -LiteralPath $logs -Destination $outside
+        [void](New-Item -ItemType Junction -Path $logs -Target $outside)
+        try {
+            { & $reader -RepoRoot $fixture.Root -PlanId abc123 } | Should -Throw
+        }
+        finally {
+            Remove-Item -LiteralPath $logs -Force
+        }
+    }
+
+    It 'test:CanvasPlanningProjection withholds sensitive capture without hiding other records' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'planning-sensitive') -SourceOnly
+        $logs = Join-Path $fixture.Plan 'assets\logs'
+        [void](New-Item -ItemType Directory $logs)
+        $sensitive = '-----BEGIN ' + 'PRIVATE KEY-----' + "`nfixture`n" + '-----END ' + 'PRIVATE KEY-----'
+        Set-Content (Join-Path $logs 'capture.md') $sensitive -NoNewline
+        $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $result.Planning.Capture.Text | Should -BeNullOrEmpty
+        $result.Planning.Capture.Error | Should -Match 'Capture withheld'
+        $result.Planning.Decisions.Text | Should -Match 'DEC-1'
+        $result.Baseline.Status | Should -BeExactly ready
+        (Get-Content (Join-Path $logs 'capture.md') -Raw) | Should -BeExactly $sensitive
+    }
+
+    It 'test:CanvasPlanningReturn exposes only copyable ordinary references without submission' {
+        $output = & node $nodeFixture return $package $TestDrive 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
     It 'test:CanvasNativePackage contains its reader closure and opens a disposable SDK fixture' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'provider') -SourceOnly
         $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
