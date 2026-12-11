@@ -2,6 +2,33 @@ export function planLabel(plan) {
     return `${plan.PlanId} \u2014 ${plan.Slug}`;
 }
 
+// The provider's CSP allows only this fixed script, not content from the snapshot.
+export const refreshScript = `document.getElementById("canvas-refresh").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const status = document.getElementById("canvas-refresh-status");
+    const snapshot = document.getElementById("canvas-snapshot");
+    button.disabled = true;
+    status.textContent = "Reading selected sources...";
+    try {
+        const response = await fetch("./refresh", {
+            method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
+            headers: { "X-Skalary-Canvas-Refresh": "1" },
+        });
+        if (![200, 409, 503].includes(response.status) ||
+            response.headers.get("content-type") !== "text/html; charset=utf-8") {
+            throw new Error("Canvas refresh response unavailable");
+        }
+        snapshot.innerHTML = await response.text();
+        status.textContent = response.status === 200 ? "Selected sources checked." :
+            response.status === 409 ? "Another read took priority. Try Refresh again." : "Refresh failed.";
+    } catch {
+        status.textContent = "Canvas provider unavailable. Displayed snapshot is stale / unverified. Reconnect before relying on it.";
+        document.getElementById("canvas-execution").hidden = true;
+    } finally {
+        button.disabled = false;
+    }
+});`;
+
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -47,7 +74,7 @@ function renderExecution(plan) {
     const rows = (items, format, missing) => items?.length
         ? `<ul>${items.map(item => `<li>${escapeHtml(format(item))}</li>`).join("")}</ul>`
         : `<p class="muted">${escapeHtml(missing)}</p>`;
-    return `<section>
+    return `<section id="canvas-execution">
 <h2>Execution snapshot</h2>
 <p><strong>${escapeHtml(execution?.Status ?? "unavailable")}</strong>:
 ${escapeHtml(execution?.Detail ?? "No known owner result supplied; the plan selects no run.")}</p>
@@ -84,59 +111,23 @@ ${rows(execution?.Blockers, item => `${item.StepId || "step unavailable"} / ${it
 </section>`;
 }
 
-export function renderPlan(plan) {
-    const label = escapeHtml(planLabel(plan));
-    const verified = plan.Baseline?.Status === "ready";
-    const criteria = verified ? "Verified criteria baseline" : "Draft / unverified criteria";
-    const detail = verified
+export function renderSnapshot(plan, freshness) {
+    const stale = freshness === "stale";
+    const wasVerified = plan.Baseline?.Status === "ready";
+    const verified = wasVerified && !stale;
+    const criteria = verified ? "Verified criteria baseline" :
+        wasVerified ? "Previously verified criteria baseline" : "Draft / unverified criteria";
+    const detail = stale ? "The latest read failed; none of this snapshot was reverified." : verified
         ? `Git baseline ${plan.Baseline.BaselineCommit}. This verifies protected criteria, not execution acceptance or current RFC/capture prose.`
         : plan.BaselineError;
+    const freshnessLabel = stale ? "Stale / unverified snapshot. Retained from the last read of this plan." :
+        freshness === "refreshed" ? "Read-only snapshot. Selected sources were re-read; live freshness is not established." :
+            "Read-only snapshot. Freshness is unverified; source changes are not watched.";
     const planning = plan.Planning;
-    return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${label}</title>
-<style>
-:root { --status-bar-color: var(--background-color-default, #ffffff); }
-body {
-    margin: 0; padding: 24px; background: var(--background-color-default, #ffffff);
-    color: var(--text-color-default, #1f2328);
-    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-    font-size: var(--text-body-medium, 14px); line-height: 1.6;
-}
-main { max-width: 72ch; margin-inline: auto; overflow-wrap: anywhere; }
-h1 { margin: 0 0 16px; font-size: var(--text-title-large, 26px); line-height: 1.25; }
-h2 { margin: 28px 0 8px; font-size: 18px; }
-p { margin: 8px 0; }
-.muted, dt { color: var(--text-color-muted, #59636e); }
-.status { padding-block: 16px; border-block: 1px solid var(--border-color-default, #d1d9e0); }
-.status strong { display: block; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin-block: 24px; }
-dd { margin: 0; min-width: 0; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
-code { font-family: var(--font-mono, Consolas, monospace); font-size: 0.9em; }
-label { display: block; margin-block: 16px 8px; }
-textarea {
-    display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px;
-    font: inherit; color: inherit; background: var(--background-color-default, #ffffff);
-    border: 1px solid var(--border-color-default, #d1d9e0); resize: vertical;
-}
-summary { cursor: pointer; padding-block: 8px; }
-textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
-@media (max-width: 420px) { body { padding: 16px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
-</style>
-</head>
-<body>
-<!-- Read-only plan sheet in the host's semantic theme. Identity and evidence status precede intent.
-     No dashboards, executable Markdown, links, or inferred live activity. -->
-<main>
-<h1>${label}</h1>
-<section class="status" aria-label="Criteria verification">
+    return `<section class="status" aria-label="Criteria verification">
 <strong>${criteria}</strong>
 <p>${escapeHtml(detail)}</p>
-<p class="muted">Read-only snapshot. Freshness is unverified; source changes are not watched.</p>
+<p class="muted">${freshnessLabel}</p>
 </section>
 <dl>
 <dt>Workspace</dt><dd><code>${escapeHtml(plan.Root)}</code></dd>
@@ -164,8 +155,57 @@ ${renderRecord("RFC and diagrams", planning?.Design,
         "Explanatory context, not baseline-protected promises. Diagrams remain inert source; current prose is not independently approved by criteria verification.",
         "No RFC/design asset is present.")}
 ${renderReturn(plan)}
-${renderExecution(plan)}
+${renderExecution(plan)}`;
+}
+
+export function renderPlan(plan, freshness) {
+    const label = escapeHtml(planLabel(plan));
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${label}</title>
+<style>
+:root { --status-bar-color: var(--background-color-default, #ffffff); }
+body {
+    margin: 0; padding: 24px; background: var(--background-color-default, #ffffff);
+    color: var(--text-color-default, #1f2328);
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    font-size: var(--text-body-medium, 14px); line-height: 1.6;
+}
+main { max-width: 72ch; margin-inline: auto; overflow-wrap: anywhere; }
+h1 { margin: 0 0 16px; font-size: var(--text-title-large, 26px); line-height: 1.25; }
+h2 { margin: 28px 0 8px; font-size: 18px; }
+p { margin: 8px 0; }
+.muted, dt { color: var(--text-color-muted, #59636e); }
+.status { padding-block: 16px; border-block: 1px solid var(--border-color-default, #d1d9e0); }
+.status strong { display: block; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin-block: 24px; }
+dd { margin: 0; min-width: 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0; }
+code { font-family: var(--font-mono, Consolas, monospace); font-size: 0.9em; }
+label { display: block; margin-block: 16px 8px; }
+textarea, button {
+    font: inherit; color: inherit; background: var(--background-color-default, #ffffff);
+    border: 1px solid var(--border-color-default, #d1d9e0);
+}
+textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px; resize: vertical; }
+button { padding: 4px 12px; border-radius: 6px; }
+button:disabled { opacity: 0.6; }
+summary { cursor: pointer; padding-block: 8px; }
+textarea:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+@media (max-width: 420px) { body { padding: 16px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
+</style>
+</head>
+<body>
+<main>
+<h1>${label}</h1>
+<button id="canvas-refresh" type="button">Refresh</button>
+<p id="canvas-refresh-status" role="status" class="muted"></p>
+<div id="canvas-snapshot">${renderSnapshot(plan, freshness)}</div>
 </main>
+<script>${refreshScript}</script>
 </body>
 </html>`;
 }

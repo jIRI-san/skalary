@@ -1,0 +1,53 @@
+# Planning and execution canvas
+
+The optional native `planning-execution-canvas` plugin is a read-only viewer for a selected plan in
+the local Windows Copilot App. It does not start `/ci`, confirm criteria, answer questions, or edit
+owner records. The exact installed package still requires human App qualification.
+
+## Open and refresh
+
+1. In a disposable local worktree, select the intended Skalary catalog revision in the normal
+   native client and install/enable `planning-execution-canvas` when authorized. Verify the package
+   and version in **Customize → Installed** in the App; the CLI profile can differ. The package
+   bundles its readers and uses the App SDK; do not install an SDK package or copy an extension into
+   the consumer's `.github/`.
+2. In the authorized workspace, ask Copilot to open **Planning and execution** for the selected plan.
+   The native canvas `planning-execution-canvas` takes an absolute authorized `root` and canonical
+   `planId`; for example, select **abc123 — intent** with
+   `{"root":"C:\\work\\consumer","planId":"abc123"}`. A plan alone selects no run. Check its
+   Git baseline status separately from its recorded stage, RFC, Capture and checklist.
+3. Use **Refresh** in the open panel after the owner changes a selected source. The panel re-reads
+   the selected plan and, if supplied, a known issue journal. Displayed data is a snapshot, not live
+   monitoring. A failed read is labeled stale/unverified or unavailable for the affected source;
+   switching sources does not carry over the previous plan or run. To switch plans or roots,
+   close the current panel and open the new selection. Focusing the same instance does not change
+   its plan input.
+4. On reconnect, the provider re-resolves the open plan input. A former owner transfer or live
+   observation is not restored. If the provider is disabled, unavailable or unsupported, continue
+   with the normal `/cip` or `/ci` conversation. Use the original owner picker if it exists; otherwise
+   copy the selectable `/cip` reference and submit it yourself. A reference does not open a picker or
+   bypass reconfirmation.
+
+## Optional known execution source
+
+Ask Copilot to use the canvas's `show_execution` action only when the owner has already supplied
+one exact run. The action takes `source` with `kind`, `runId`, `writerId`, `journalPath`, and the
+exact `repositoryRoots` map. For `ordinary`, supply the owner's existing read-only `ownerResult`
+(`Records`, `Accepted`, `SourceCommit`, `RequiresCurrentEvidenceAndScopeReview`). A recovered result
+is historical. For `issue`, supply the identity of the explicitly selected recorded issue run;
+the viewer uses the existing handback reader. Do not start/resume a writer to obtain data.
+
+Optional `observations` supply already matched worker assignment status, activity and pending-input
+status, not question text. An existing `podmanObservation` needs the matching `source.podmanTarget`
+with the exact Podman engine, connection and container ID, as well as the same run/source binding.
+There is no discovery or engine probe. After the action, focus the same canvas instance to show the
+new transfer; the action does not push into an open page. **Refresh** checks bindings but cannot
+re-observe activity or container state, or refresh an ordinary owner result. The old observations
+become stale or unavailable and checked ordinary acceptance is shown only as history.
+
+Packaged fixtures cover the readers, loopback refresh and lifecycle callbacks. They do not prove
+installation, in-App rendering/reconnect, or live worker/Podman matching. For local App qualification,
+use the exact intended revision in a disposable consumer; check draft/verified and known-run views,
+inert Markdown/diagrams, a source change followed by Refresh, reconnect without transfers, unchanged
+owner files, and ordinary `/cip` and `/ci` availability when the provider is disabled. Do not treat
+fixture observations, engine availability or an image ID as qualification of a real live path.

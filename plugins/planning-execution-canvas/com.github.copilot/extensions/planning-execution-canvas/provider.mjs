@@ -1,14 +1,15 @@
 import { createServer } from "node:http";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
-import { renderPlan, planLabel } from "./renderer.mjs";
+import { refreshScript, renderPlan, renderSnapshot, planLabel } from "./renderer.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
 ));
+const scriptHash = createHash("sha256").update(refreshScript).digest("base64");
 
 export async function readPlan(selection, workingDirectory, execution, reason = "supply") {
     const input = execution ? JSON.stringify({
@@ -26,7 +27,8 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
     ];
     const stdout = await new Promise((resolve, reject) => {
         const child = execFile("pwsh", args,
-            { cwd: workingDirectory, windowsHide: true, timeout: 30000, maxBuffer: 2 * 1024 * 1024 },
+            { cwd: workingDirectory, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
+                windowsHide: true, timeout: 30000, maxBuffer: 2 * 1024 * 1024 },
             (error, output) => error ? reject(error) : resolve(output));
         child.stdin.on("error", reject);
         child.stdin.end(input ?? "");
@@ -39,7 +41,7 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
 }
 
 // Derived from the native canvas scaffold: one loopback server per panel, closed on onClose.
-export function createPlanCanvas(createCanvas) {
+export function createPlanCanvas(createCanvas, load = readPlan) {
     const servers = new Map();
     const [declaration] = manifest.canvases;
 
@@ -47,10 +49,33 @@ export function createPlanCanvas(createCanvas) {
         const entry = servers.get(instanceId);
         if (!entry) return;
         servers.delete(instanceId);
+        entry.read = null;
         await new Promise((resolve, reject) => {
             entry.server.close(error => error ? reject(error) : resolve());
-            entry.server.closeIdleConnections();
+            entry.server.closeAllConnections();
         });
+    }
+
+    async function refresh(entry) {
+        if (entry.read) return 409;
+        const read = entry.read = Symbol();
+        try {
+            const snapshot = await load(entry.selection, entry.workingDirectory, entry.execution, "refresh");
+            if (entry.read !== read) return 409;
+            entry.snapshot = snapshot;
+            entry.freshness = "refreshed";
+            return 200;
+        } catch {
+            if (entry.read !== read) return 409;
+            entry.snapshot = {
+                ...entry.snapshot,
+                Execution: { Status: "unavailable", Detail: "The selected sources could not be revalidated." },
+            };
+            entry.freshness = "stale";
+            return 503;
+        } finally {
+            if (entry.read === read) entry.read = null;
+        }
     }
 
     return createCanvas({
@@ -60,20 +85,27 @@ export function createPlanCanvas(createCanvas) {
             handler: async ctx => {
                 const entry = servers.get(ctx.instanceId);
                 if (!entry) throw new Error("Open a selected plan before supplying an owner result.");
-                // Discard the previous transfer even if the new source cannot be read.
+                // A source switch supersedes any pending read and never restores the old transfer.
+                const read = entry.read = Symbol();
+                entry.execution = null;
                 entry.snapshot = {
                     ...entry.snapshot, Execution: { Status: "unavailable", Detail: "Owner transfer is being re-read." },
                 };
-                entry.html = renderPlan(entry.snapshot);
                 try {
-                    const snapshot = await readPlan(entry.selection, ctx.workingDirectory, ctx.input);
+                    const snapshot = await load(entry.selection, entry.workingDirectory, ctx.input);
+                    if (entry.read !== read) throw new Error("The selected source changed during the owner read.");
+                    entry.execution = ctx.input;
                     entry.snapshot = snapshot;
-                    entry.html = renderPlan(snapshot);
+                    entry.freshness = "initial";
                     return snapshot.Execution;
                 } catch (error) {
-                    entry.snapshot.Execution = { Status: "unavailable", Detail: "Owner transfer failed; previous execution data was cleared." };
-                    entry.html = renderPlan(entry.snapshot);
+                    if (entry.read === read) {
+                        entry.snapshot.Execution = { Status: "unavailable", Detail: "Owner transfer failed; previous execution data was cleared." };
+                        entry.freshness = "stale";
+                    }
                     throw error;
+                } finally {
+                    if (entry.read === read) entry.read = null;
                 }
             },
         })),
@@ -88,22 +120,30 @@ export function createPlanCanvas(createCanvas) {
                 !/^[0-9a-f]{6}$/.test(selection.planId ?? "")) {
                 throw new Error("Select an authorized absolute repository root and canonical six-character plan ID.");
             }
-            const snapshot = await readPlan(selection, ctx.workingDirectory);
+            const snapshot = await load(selection, ctx.workingDirectory);
             const route = `/${randomBytes(24).toString("hex")}/`;
-            const server = createServer((request, response) => {
+            const server = createServer(async (request, response) => {
                 response.setHeader("Cache-Control", "no-store");
                 response.setHeader("X-Content-Type-Options", "nosniff");
                 response.setHeader("Referrer-Policy", "no-referrer");
                 response.setHeader("Content-Security-Policy",
-                    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
-                if (request.method !== "GET" || request.url !== route ||
-                    request.headers.host !== new URL(entry.url).host) {
+                    `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; connect-src 'self'; base-uri 'none'; form-action 'none'`);
+                const get = request.method === "GET" && request.url === route;
+                const reread = request.method === "POST" && request.url === `${route}refresh` &&
+                    request.headers["x-skalary-canvas-refresh"] === "1" &&
+                    !request.headers["transfer-encoding"] &&
+                    (request.headers["content-length"] ?? "0") === "0";
+                if ((!get && !reread) || request.headers.host !== new URL(entry.url).host) {
                     response.writeHead(404);
                     response.end("Not found");
                     return;
                 }
+                const status = reread ? await refresh(entry) : 200;
+                if (response.destroyed) return;
                 response.setHeader("Content-Type", "text/html; charset=utf-8");
-                response.end(entry.html);
+                response.writeHead(status);
+                response.end(get ? renderPlan(entry.snapshot, entry.freshness) :
+                    renderSnapshot(entry.snapshot, entry.freshness));
             });
             await new Promise((resolve, reject) => {
                 server.once("error", reject);
@@ -112,9 +152,9 @@ export function createPlanCanvas(createCanvas) {
             const entry = {
                 server,
                 url: `http://127.0.0.1:${server.address().port}${route}`,
-                selection: { root: selection.root, planId: selection.planId },
-                snapshot,
-                html: renderPlan(snapshot),
+                selection: { root: snapshot.Root, planId: selection.planId },
+                workingDirectory: ctx.workingDirectory,
+                snapshot, freshness: "initial", execution: null, read: null,
             };
             servers.set(ctx.instanceId, entry);
             return {

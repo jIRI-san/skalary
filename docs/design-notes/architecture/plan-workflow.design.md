@@ -23,6 +23,11 @@ are separate; local App-created workers use their separate best-effort fixed Hig
 
 ## Planning
 
+The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
+owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
+accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains
+run ownership. A refresh or reconnect cannot revive an earlier activity transfer or approval.
+
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
 `New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden
 complexity in `assets/design.md`; binding promises live in protected requirements/decisions and the

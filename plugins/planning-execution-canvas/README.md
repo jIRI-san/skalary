@@ -25,11 +25,12 @@ Issue decisions retain the existing bounded `UnattendedDecision` criterion, choi
 rationale, consequence and disposition as inert history; ordinary decision events retain their reason.
 
 The provider retains presentation only in memory. Rehydrate starts from plan selection and drops
-the transfer. The private refresh read invalidates transferred live activity and downgrades ordinary
-acceptance to historical; re-reading disk cannot re-observe host status. Snapshot freshness remains
-unverified. After `show_execution`, the caller focuses/reopens the same panel using the host canvas
-tool to reload its loopback page; the action does not push into an already loaded iframe.
-Manual refresh UI remains a separate, unfinished plan slice.
+the transfer. **Refresh** in the open panel re-reads the selected plan and any explicit issue journal
+and revalidates the run bindings. It cannot re-observe host activity or independently refresh an
+ordinary owner result; transferred activity becomes stale and ordinary acceptance becomes historical.
+A read failure leaves at most a visibly stale snapshot of the same selection; switching sources
+discards the previous selection. After `show_execution`, focus the same panel to show the newly supplied
+snapshot; the action does not push to a loaded iframe. See the [operator guide](../../docs/planning-execution-canvas.md).
 
 For Podman, the owner may also supply `source.podmanTarget` with its already-known `engine`
 (`podman`), explicit `connection` and full `containerId`, plus a separate `podmanObservation`.
