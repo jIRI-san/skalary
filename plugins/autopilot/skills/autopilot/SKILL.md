@@ -62,6 +62,16 @@ that criteria correction and the existing confirmation baseline; resume only aft
 Do not silently pick an interpretation, redraft unrelated plan content, or reopen a settled choice
 without new evidence.
 
+Apply the autopilot agent's confirmed-agreement decisions before escalating implementation tradeoffs:
+Must stays operator-owned; Should goes to the existing orchestrator for a confirmed alternative,
+omission with reason and operator notification, or escalation; Could stays implementor-owned within
+the agreement. Routine in-bounds work and confirmed alternatives need no repeat prompt.
+Optional omission cannot cross an explicit limit, bypass a human-only gate or invalidate a Must.
+Changing a limit retains its existing owner's authorization. An unavailable operator blocks affected
+work and dependents only; independent admitted work may continue, including unattended/factory runs.
+Unclassified plans gain no inferred priority or omission authority. Retain existing records and
+acceptance gates; an omission decision alone is not evidence or completion.
+
 Implementation uses repository contracts, helpers, tests, configuration, and pinned versions before
 generic technology advice. Treat explicit local rules, observed conventions, and legacy separately;
 confirmed choices beat generic preference, while demonstrated failures defeat precedent. Consult

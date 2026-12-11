@@ -14,6 +14,120 @@ Describe 'native planning and launch admission' {
         $script:nativeTemplate = Join-Path $script:nativeRoot 'create-implementation-plan\skills\cip\assets\plan-template.md'
     }
 
+    It 'test:agreement-dispositions demonstrates packaged status and library choices with truthful App handback' {
+        $demo = Join-Path $PSScriptRoot 'fixtures\Invoke-PlanningAgreementDemo.ps1'
+        $result = & $demo -NativeRoot $script:nativeRoot -Consumer (Join-Path $TestDrive 'agreement-demo')
+        $result.PendingBeforeSyntheticConfirmation | Should -BeTrue
+        $result.StatusBefore | Should -BeExactly running
+        $result.StatusAfterRefresh | Should -BeExactly complete
+        $result.IsComplete | Should -BeTrue
+        $result.Delivered | Should -Be @('REQ-1')
+        $result.Alternative | Should -Be @('REQ-2')
+        $result.Omitted | Should -Be @('REQ-3')
+        $result.CompetingJournalDispositions | Should -Be 0
+        @($result.Evidence | Where-Object Status -EQ failed).Count | Should -Be 2
+        ($result.Evidence | Where-Object Marker -EQ 'test:status-refresh').Status | Should -BeExactly passed
+        $result | ConvertTo-Json -Depth 6 | Write-Host
+    }
+
+    It 'test:agreement-compatibility preserves legacy reading and protects new agreement assets in real Git' {
+        $consumer = Join-Path $TestDrive 'agreement-consumer'
+        New-Item -ItemType Directory -Path $consumer | Out-Null
+        git -C $consumer init -q
+        $LASTEXITCODE | Should -Be 0
+        $ci = Join-Path $script:nativeRoot 'continue-implementation\skills\ci\scripts\DirectWorkflow.psm1'
+        $protocol = Get-Content -LiteralPath (
+            Join-Path $script:nativeRoot 'create-implementation-plan\skills\cip\assets\decision-protocol.md'
+        ) -Raw
+        $protocol | Should -Match 'Existing confirmed plans without this agreement retain their\s+current behavior'
+        $protocol | Should -Match 'no inferred priorities, new omission authority, criteria rewrite or forced migration'
+        $protocol | Should -Match 'only during new planning or explicit scoped replanning'
+
+        $created = & $script:nativePlanner -Title Agreement -Slug agreement -PlanId abc128 `
+            -RepoRoot $consumer
+        $planDir = Split-Path $created.PlanFile
+        $requirements = Join-Path $planDir 'assets\requirements.md'
+        $scaffold = Get-Content -LiteralPath $requirements -Raw
+        $scaffold | Should -Match '\| ID \| Requirement \| Acceptance Criteria \| Phases/Steps \| Operator priority \|'
+        $scaffold | Should -Match '(?m)^\| REQ-1 .*\| TBD \|\r?$'
+        $scaffold | Should -Match 'TBD is pending, never an inferred Must or omission grant'
+        Get-Content -LiteralPath (Join-Path $planDir 'assets\intent.md') -Raw |
+            Should -Match 'Needed outcome and acceptable simpler alternatives: TBD'
+        Get-Content -LiteralPath (Join-Path $planDir 'assets\decisions.md') -Raw |
+            Should -Match 'applicable limits with source/owner'
+
+        $legacy = & $script:nativePlanner -Title Legacy -Slug legacy -PlanId abc129 `
+            -RepoRoot $consumer
+        $legacyRequirements = Join-Path (Split-Path $legacy.PlanFile) 'assets\requirements.md'
+        $fourColumns = @'
+# Requirements
+
+| ID | Requirement | Acceptance Criteria | Phases/Steps |
+|----|-------------|---------------------|--------------|
+| REQ-1 | Show status on refresh. | Observe refreshed status (`test:status-refresh`). | 1.1 |
+'@
+        Set-Content -LiteralPath $legacyRequirements -Value $fourColumns -NoNewline
+        Confirm-NativeFixturePlan $legacy.PlanFile $consumer $script:nativeRoot
+        $legacyBytes = [IO.File]::ReadAllBytes($legacyRequirements)
+        Import-Module $ci -Force -DisableNameChecking
+        (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc129).Status |
+            Should -BeExactly ready
+        $before = Get-PlanMetadata -Path $legacy.PlanFile -RepoRoot $consumer
+
+        $replay = [regex]::Match($protocol,
+            '(?s)### Disposable planning agreement replay\r?\n(?<body>.*?)## Planning follow-ups'
+        ).Groups['body'].Value
+        $table = @([regex]::Matches($replay, '(?m)^\|.*\|\r?$') |
+                ForEach-Object { $_.Value.TrimEnd("`r") }) -join "`n"
+        Set-Content -LiteralPath $requirements -Value "# Requirements`n`n$table" -NoNewline
+        Set-Content -LiteralPath (Join-Path $planDir 'assets\decisions.md') -Value @'
+# Decisions
+
+- DEC-1: Fixture project instruction forbids new dependencies; its operator owns exceptions.
+- DEC-2: Keep the current status UI. Refresh is accepted; realtime remains optional within DEC-1.
+'@ -NoNewline
+        Confirm-NativeFixturePlan $created.PlanFile $consumer $script:nativeRoot
+        Import-Module $ci -Force -DisableNameChecking
+        (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc128).Status |
+            Should -BeExactly ready
+        $agreement = Get-PlanMetadata -Path $created.PlanFile -RepoRoot $consumer
+        @($agreement.Requirements.Keys).Count | Should -Be 3
+        $agreement.Requirements['REQ-1'].Text | Should -Match 'delayed status is acceptable'
+        $agreement.Requirements['REQ-1'].Steps | Should -BeExactly '1.1'
+        $agreement.Requirements['REQ-1'].AcceptanceCriteria | Should -Match 'test:status-refresh'
+        $agreement.Requirements['REQ-1'].Priority | Should -BeExactly Must
+        @($agreement.Requirements['REQ-2'].Branches.Outcome) |
+            Should -Be @('delivered', 'alternative', 'omitted')
+        @($agreement.Requirements['REQ-3'].Branches.Outcome) | Should -Be @('delivered', 'omitted')
+        $after = Get-PlanMetadata -Path $legacy.PlanFile -RepoRoot $consumer
+        $after.Requirements['REQ-1'] | ConvertTo-Json -Compress |
+            Should -BeExactly ($before.Requirements['REQ-1'] | ConvertTo-Json -Compress)
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($legacyRequirements)) |
+            Should -BeExactly ([Convert]::ToBase64String($legacyBytes))
+        (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc129).Status |
+            Should -BeExactly ready
+
+        foreach ($asset in @('requirements.md', 'decisions.md', 'intent.md')) {
+            $path = Join-Path $planDir "assets\$asset"
+            $bytes = [IO.File]::ReadAllBytes($path)
+            try {
+                if ($asset -eq 'requirements.md') {
+                    $text = (Get-Content -LiteralPath $path -Raw).Replace('| Must |', '| Could |')
+                    Set-Content -LiteralPath $path -Value $text -NoNewline
+                }
+                else {
+                    Add-Content -LiteralPath $path -Value 'Unconfirmed agreement change.'
+                }
+                { Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc128 } |
+                    Should -Throw '*differs from Git-filtered baseline*'
+            }
+            finally { [IO.File]::WriteAllBytes($path, $bytes) }
+        }
+        (Test-PlanCriteriaBaseline -RepoRoot $consumer -PlanReference abc128).Status |
+            Should -BeExactly ready
+        @(git -C $consumer status --porcelain) | Should -BeNullOrEmpty
+    }
+
     It 'test:NativePlugins.LaunchFolder checks the declared plan against its literal active folder before transport' {
         $consumer = Join-Path $TestDrive 'launch-folder-consumer'
         New-Item -ItemType Directory $consumer | Out-Null

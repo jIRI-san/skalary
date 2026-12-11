@@ -90,6 +90,11 @@ evidence such as guards, callers, configuration, and tests, and state what it ru
 candidate that a real guard or contract makes unreachable; group findings with one root cause. Keep
 technical defects, plan-intent alignment questions, and optional advice distinct.
 
+For changed caller paths, prefer available, permitted definition/reference lookup and inspect the
+source. If lookup is unsupported or fails, use scoped search and reads where already permitted.
+Report denials without bypassing them. Text hits may miss dynamic or generated callers; when the
+fallback cannot cover requested scope, report the gap as `incomplete`, not `clean`.
+
 When a named risk selects an independent reviewer, provide the exact scope and applicable contracts
 before any earlier findings, analysis, or verdict. Ask for an independent evidence trace and
 disconfirmation check; do not ask the reviewer to validate or rank prior conclusions.

@@ -88,6 +88,11 @@ Reject candidates invalidated by an applicable guard, and group findings with on
 technical defects, plan-intent alignment questions, and optional advice distinct. Static traces are
 valid evidence when a runnable reproduction is unavailable or unnecessary.
 
+Trace proposed boundaries with available, permitted definition/reference lookup, then inspect the
+source. If unavailable or unsuccessful, use permitted scoped search and reads without bypassing
+denials. State missing caller coverage or runtime evidence; a static trace proves neither complete
+semantic reference coverage nor unexercised runtime behavior.
+
 For a new or changed module/integration boundary, challenge the caller success/failure scenarios,
 caller and owner, rough call/data shape, failure behavior and acceptance. Trace binding promises to
 protected requirements/decisions, not the sketch alone; identify missing promises or material drift.

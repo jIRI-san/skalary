@@ -30,8 +30,10 @@ overrides. Missing admission/mode or mismatched revisions produce unknown reques
 checkout-derived effective values. Qualification and direct retention are visible; equal bindings
 provide no availability fallback. Old admitted App worker requests remain direct. For the fixed local
 App route only, matching `app-created-worker`/`app-worker` evidence may supply `Model = 'auto'`,
-`AutoTier = 'hydrafusion'` and separate high/default fields. This displays a High request, not
-effective tier/effort/context. Bare Auto, a Standard mapping, incomplete High fields or another
+`AutoTier = 'standard'` (implementor best effort) or `'hydrafusion'` (retained High) and separate
+high/default fields. This displays requested tiers, not effective tier/effort/context. Historical
+Standard observations did not distinguish explicit selection from default fallback.
+Bare Auto, other tier mappings, incomplete fields or another
 host/mode do not establish that request. Known incompatibility, rejection or reported fallback stops
 the dispatch without changed fields/model/runtime; unknown host behavior stays unknown.
 

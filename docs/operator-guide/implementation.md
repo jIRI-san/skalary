@@ -74,8 +74,13 @@ series of per-phase containers.
 
 | Mode | Worker | Explicit settings |
 |---|---|---|
-| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
+| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `auto` / `standard` (historically observed best effort), high effort, default context, interactive execution mode |
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
+
+Standard applies only to App implementors to reduce cost. Coordinators/planners keep their existing
+settings; local CI owners and finalization workers retain `auto` / `hydrafusion` (High).
+Historical App observations did not distinguish explicit Standard selection from default fallback.
+Effective routing remains unknown; this does not change installed plugins or existing admitted runs.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
@@ -346,6 +351,21 @@ choice is not covered, `/ci` or autopilot preserves progress and stops for opera
 autonomous mode) with the two plausible readings and affected criterion. `/cip` corrects only those
 criteria through the existing reconfirmation/confirmation-commit flow; resume only after the baseline
 passes. Bounded implementation detail proceeds without another approval checkpoint.
+
+Use the confirmed priority when an outcome cannot fit the plan or project limits. **Must** stays with
+the operator; **Should** goes to the existing orchestrator, who can choose a confirmed alternative,
+omit with a reason and notification, or escalate; **Could** stays with the implementor within the
+confirmed agreement. Confirmed alternatives and routine in-bounds work do not need another prompt.
+If the operator is unavailable, the affected work and its dependents wait, not independent work.
+Omitting optional work does not change a limit or clear a human gate.
+
+For explicitly branched requirements, record the chosen branch, requirement and step, deciding
+role, reason and consequence in the existing decision record: `assets/unattended-decissions.md` in
+ordinary App runs, or the owner journal for selected-issue and container runs. The handback separates
+delivered outcomes, proved alternatives and authorized omissions. An omission does not pass its
+functionality checks or satisfy a dependency that needs that behavior. Shared steps still need each
+mapped outcome resolved, and resume checks current evidence again. Unclassified plans keep their
+existing rules.
 
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions before generic
 technology advice. Distinguish explicit rules, observed conventions, and legacy; confirmed local choices

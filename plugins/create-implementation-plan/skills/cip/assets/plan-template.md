@@ -15,6 +15,8 @@
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
 
 - Intent — [assets/intent.md](assets/intent.md)
+  Capture needed outcomes and acceptable simpler alternatives before stricter design; distinguish
+  optional quality improvements and planner-added precision from operator intent.
 - Domain model — [assets/domain.md](assets/domain.md)
 - Approved design — [assets/design.md](assets/design.md)
   Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
@@ -25,8 +27,16 @@
   These are planning prose, not measured duration, model settings, runtime budgets or admission gates;
   existing step sizes and decision-option estimates retain their meanings.
 - Requirements — [assets/requirements.md](assets/requirements.md)
+  Final review presents every REQ ID, outcome, acceptable alternatives, validation and explicit
+  operator-assigned Must/Should/Could priority. Missing/ambiguous priority or details-only answers
+  leave confirmation pending; revisions return to the same final confirmation.
+  Keep the first four columns and append `Operator priority`. Explicit acceptance branches use
+  `Delivered: ...`, `Alternative: ...`, `Omitted: ...`, separated by `<br>`; every functional branch
+  needs typed evidence. A priority alone grants no omission branch; unlabelled legacy criteria stay strict.
 - Risks — [assets/risks.md](assets/risks.md)
 - Decisions — [assets/decisions.md](assets/decisions.md) (extended rationale in `assets/decisions/<topic>.md`)
+  Record relevant change impacts, applicable limits with source/owner and selected plan-local bounds.
+  Examples are not blanket bans; a plan cannot silently override a separately owned project limit.
 - References — [assets/references.md](assets/references.md)
 - Review results — advisory `assets/reviews/phase-<N>.md` and `assets/reviews/final.md`
 - AI-credit ledger — `assets/ai-credits.json` (created by autonomous execution)

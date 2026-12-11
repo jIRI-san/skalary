@@ -15,6 +15,13 @@ Describe 'direct plan intent contract' {
         $script:intentSections = @(
             'Goal', 'Desired outcome', 'Success signals', 'Non-goals', 'Definition of done'
         )
+        $script:executionAgreementPaths = @(
+            'plugins/continue-implementation/skills/ci/SKILL.md'
+            'plugins/autopilot/agents/autopilot.agent.md'
+            'plugins/autopilot/skills/autopilot/SKILL.md'
+            'plugins/unatended/skills/unatended/SKILL.md'
+            'plugins/factory-loop/skills/factory-loop/SKILL.md'
+        )
     }
 
     It 'test:cip-intent-gate keeps intent confirmation in the active planning skill' {
@@ -190,5 +197,151 @@ Describe 'direct plan intent contract' {
         $scaffold['intent.md'] | Should -Match 'Selected operator wording and confirmed interpretation'
         $scaffold['intent.md'] | Should -Match 'Deferred choice, owner, and resolve-or-stop condition'
         $scaffold['design.md'] | Should -Match 'Lightweight RFC'
+    }
+
+    It 'test:agreement-tolerance separates confirmed simpler outcomes from planner-added strictness' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $cip = Get-Content -LiteralPath $script:cipSkill -Raw
+        $protocol | Should -Match 'Before developing a stricter design'
+        $protocol | Should -Match 'tolerance is materially ambiguous, ask one focused question'
+        $protocol | Should -Match 'Reuse confirmed tolerance without\s+another prompt'
+        $protocol | Should -Match 'neither a universal delay threshold nor a mandatory status feature'
+        $protocol | Should -Match 'operator wording, confirmed interpretation and consequential planner-added precision separate'
+        $cip | Should -Match 'Capture the needed outcome, optional quality improvements and acceptable simpler alternatives before'
+
+        $replay = [regex]::Match($protocol,
+            '(?s)### Disposable planning agreement replay\r?\n(?<body>.*?)## Planning follow-ups'
+        ).Groups['body'].Value
+        $replay | Should -Match 'Synthetic local illustration, not a live host interaction'
+        $replay | Should -Match 'Operator revision:\*\* "Delayed status on refresh is enough; realtime would be nice to have."'
+        $replay | Should -Match 'Show operation status on refresh; delayed status is acceptable'
+        $replay | Should -Match 'Realtime status is an optional improvement, not the minimum outcome'
+        $replay | Should -Match 'do\s+not invent a freshness threshold'
+    }
+
+    It 'test:agreement-final-review presents every requirement and retains pending state through details and revision' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $cip = Get-Content -LiteralPath $script:cipSkill -Raw
+        $template = Get-Content -LiteralPath (
+            Join-Path $script:repoRoot 'plugins/create-implementation-plan/skills/cip/assets/plan-template.md'
+        ) -Raw
+        $protocol | Should -Match 'review every REQ ID, not only changed or high-priority items'
+        $protocol | Should -Match 'operator assigns Must, Should or Could'
+        $protocol | Should -Match 'do not infer a priority from emphasis, wording, a recommendation or an unanswered default'
+        $protocol | Should -Match 'planner-added requirement is a proposal for selection, not operator intent'
+        $protocol | Should -Match 'Missing/ambiguous priorities, unresolved tolerance or a details-only answer leave affected confirmation\s+pending'
+        $cip | Should -Match 'Present every REQ ID'
+        $cip | Should -Match 'same final confirmation, not a second\s+approval lifecycle'
+        $template | Should -Match 'every REQ ID, outcome, acceptable alternatives, validation and explicit'
+        $protocol | Should -Match 'label every branch `Delivered: ...`, `Alternative: ...` or'
+        $protocol | Should -Match 'Unlabelled acceptance retains strict evidence'
+        $template | Should -Match '`Delivered: ...`, `Alternative: ...`, `Omitted: ...`, separated by `<br>`'
+
+        $replay = [regex]::Match($protocol,
+            '(?s)### Disposable planning agreement replay\r?\n(?<body>.*?)## Planning follow-ups'
+        ).Groups['body'].Value
+        $rows = @([regex]::Matches($replay,
+            '(?m)^\| (REQ-\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (Must|Should|Could) \|\r?$'))
+        $rows.Count | Should -Be 3
+        @($rows | ForEach-Object { $_.Groups[1].Value }) | Should -Be @('REQ-1', 'REQ-2', 'REQ-3')
+        @($rows | ForEach-Object { $_.Groups[5].Value }) | Should -Be @('Must', 'Should', 'Could')
+        foreach ($row in $rows) {
+            $row.Groups[3].Value | Should -Match '`test:status-[a-z]+`'
+            $row.Groups[3].Value.Trim() | Should -Match '^Delivered: '
+        }
+        $rows[1].Groups[3].Value | Should -Match '<br>Alternative: .*<br>Omitted: '
+        $rows[2].Groups[3].Value | Should -Match '<br>Omitted: '
+        $rows[1].Groups[3].Value | Should -Match 'orchestrator may omit with reason and notification'
+        $rows[2].Groups[3].Value | Should -Match 'implementor may omit with reason and notification'
+        $replay | Should -Match 'operator explicitly assigned'
+        $replay | Should -Match 'Operator answer:\*\* `I need more details`'
+        $replay | Should -Match 'State:\*\* pending; no marker, checklist advance or dependent implementation'
+        $replay | Should -Match 'Re-offer\s+`Confirm plan`, `Revise agreement`, `I need more details` with the same default'
+        $replay | Should -Match 'Later operator answer:\*\* `Revise agreement`'
+        $replay | Should -Match 'final confirmation is still pending. Show all three rows'
+        $replay | Should -Match 'this replay does not\s+supply that answer'
+    }
+
+    It 'test:agreement-priority-routing keeps all three decision owners in execution guidance' {
+        foreach ($relativePath in $script:executionAgreementPaths) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'Must.{0,30}[Oo]perator'
+            $content | Should -Match 'Should.{0,65}[Oo]rchestrator'
+            $content | Should -Match 'Could.{0,30}[Ii]mplementor'
+            $content | Should -Match '(?:omit|omission) with reason and operator notification'
+            $content | Should -Match 'escalat'
+            $content | Should -Match '(?:[Uu]nclassified plans|Existing unclassified plans).{0,100}(?:infer|inferred)'
+        }
+        $agent = Get-Content (Join-Path $script:repoRoot 'plugins/autopilot/agents/autopilot.agent.md') -Raw
+        $agent | Should -Match 'Never autonomously omit or downgrade'
+        $agent | Should -Match 'return that choice to the orchestrator'
+        $agent | Should -Match 'do not add a reviewer or assume its authority'
+        $agent | Should -Match 'blocker, alternatives and rough\s+effort'
+        $agent | Should -Match 'Notification is not an approval request'
+    }
+
+    It 'test:agreement-priority-routing preserves independent work when the operator is unavailable and avoids repeat prompts' {
+        foreach ($relativePath in $script:executionAgreementPaths) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'Routine in-bounds work and confirmed alternatives need no repeat prompt'
+            $content | Should -Match '(?:An|an) unavailable operator.{0,50}affected work and dependents.{0,20}block|An unavailable operator blocks affected work and dependents'
+            $content | Should -Match 'independent admitted work may continue'
+        }
+        $ci = Get-Content -LiteralPath $script:ciSkill -Raw
+        $ci | Should -Match 'including a confirmed simpler result for a Must'
+        $ci | Should -Match 'Unattended/factory discretion does not override'
+    }
+
+    It 'test:agreement-priority-routing keeps Should with existing coordinators and workers out of owner records' {
+        foreach ($relativePath in @(
+                'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
+                'plugins/continue-implementation/skills/ci/assets/container-coordinator.md'
+            )) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'Confirmed agreement decisions'
+            $content | Should -Match '(?:CI|container) orchestrator owns Should decisions'
+            $content | Should -Match 'existing.{0,30}(?:record|capture)'
+            $content | Should -Match 'operator notification'
+            $content | Should -Match 'independent admitted (?:slices|work)'
+            $content | Should -Match '(?:never accepts a slice|not turn them into passing evidence or accepted slices)'
+        }
+        $planRun = Get-Content (Join-Path $script:repoRoot 'plugins/unatended/skills/unatended/assets/plan-run.md') -Raw
+        $planRun | Should -Match 'existing plan CI orchestrator owns Should decisions'
+        $planRun | Should -Match 'outer coordinator relays them rather\s+than granting a slice worker omission authority'
+        $factory = Get-Content (Join-Path $script:repoRoot 'plugins/factory-loop/skills/factory-loop/SKILL.md') -Raw
+        $factory | Should -Match 'deterministic tick is not a new decision owner'
+    }
+
+    It 'test:agreement-boundaries keeps optional omission inside limits and protects required dependencies' {
+        foreach ($relativePath in $script:executionAgreementPaths) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match '(?:Changing|changing) a limit.{0,70}existing owner'
+            $content | Should -Match '(?:[Oo]mission cannot|[Oo]ptional omission cannot).{0,40}bypass a human-only gate or invalidate a Must'
+            $content | Should -Match '(?:omission|omission decision).{0,100}(?:not|neither).{0,75}(?:evidence|completion)'
+        }
+        foreach ($relativePath in $script:executionAgreementPaths[0..1]) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'required dependent needs the absent behavior'
+            $content | Should -Match 'confirmed alternative.{0,40}(?:keep that path blocked|preserves it)'
+            $content | Should -Match 'large bespoke substitute'
+            $content | Should -Match 'workers (?:report to the owner and never write|never write) its journal'
+        }
+    }
+
+    It 'test:agreement-boundaries exposes sourced limits and library tradeoffs without blanket bans' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $protocol | Should -Match 'New tables, existing UI/feature changes, libraries, authentication changes and\s+schema/API versions'
+        $protocol | Should -Match 'not blanket bans or a permission checklist'
+        $protocol | Should -Match 'applicable limits with their source and owner'
+        $protocol | Should -Match 'Translate each selected bound into a clear implementor instruction'
+        $protocol | Should -Match 'explain the need, value, alternatives, rough implementation effort\s+and complexity before implementation begins'
+        $protocol | Should -Match 'Do not silently add the library or build a large bespoke\s+substitute'
+        $protocol | Should -Match 'Actually changing a limit needs its existing owner.s authorized'
+        $protocol | Should -Match 'not independent already-admitted work'
+        $protocol | Should -Match 'no new dependencies'
+        $protocol | Should -Match 'existing endpoint\s+and refresh UI is estimated at 1-2 hours'
+        $protocol | Should -Match 'a bespoke push transport at 3-5 days'
+        $protocol | Should -Match 'keep the current status UI'
+        $protocol | Should -Match 'No unrelated UI or database restriction is inferred'
     }
 }

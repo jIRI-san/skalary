@@ -9,7 +9,13 @@ param(
     [Alias('PlanReference')]
     [string]$Plan,
 
-    [string]$RepoRoot = (Get-Location).Path
+    [string]$RepoRoot = (Get-Location).Path,
+
+    [object]$Journal,
+    [hashtable]$TestResult = @{},
+    [AllowNull()][object]$ActiveReviewResult,
+    [string]$CurrentSource,
+    [string[]]$RequestedScope = @()
 )
 
 Set-StrictMode -Version Latest
@@ -47,6 +53,17 @@ if ($resolved.IsArchived) {
 $progress = Get-PlanProgress -Path $planFile -RepoRoot $root
 if (-not $progress.IsComplete) {
     throw "Cannot archive plan '$($resolved.Id)': incomplete ($($progress.Completed)/$($progress.Total) steps complete)."
+}
+$metadata = Get-PlanMetadata -Path $planFile -RepoRoot $root
+if (@($metadata.Requirements.Values | Where-Object { $_.Branches.Count }).Count) {
+    Import-Module (Join-Path $PSScriptRoot 'CoordinationJournal.psm1') -DisableNameChecking
+    if ($null -eq $Journal -or $Journal.Header.PlanId -cne $resolved.Id -or
+        $Journal.Context.PlanPath -ne $source) {
+        throw 'Branched requirements require their owner journal and current evidence before archival.'
+    }
+    $completion = Get-CiRequirementCompletion -Journal $Journal -TestResult $TestResult `
+        -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
+    if (-not $completion.IsComplete) { throw 'Unresolved requirement branches or dependent outcomes prevent archival.' }
 }
 
 $archiveRoot = Join-Path $corpus.PlansPath 'archived'

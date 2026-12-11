@@ -22,6 +22,15 @@ intent, the broad technical approach, and any relevant limitation, not the check
 
 ## Runtime flow
 
+Implementation/repair tradeoffs retain the [planning agreement](plan-workflow.design.md) owners:
+Must -> operator, Should -> existing implementation orchestrator, Could -> implementor within
+confirmed branches. A deterministic tick never becomes a decision owner. Reasoned/notified optional
+omission avoids conflicting work, not a limit, human merge/production gate or required dependency.
+Unavailable operator input leaves only affected work/dependents blocked; confirmed alternatives
+and routine in-bounds work need no repeat prompt. Existing owner capture/handback records suffice.
+This guidance changes neither repair success/evidence nor checkpoint/completion readers; structural
+contracts do not establish live factory compliance.
+
 Setup writes only missing project-owned configuration, adapter and acceptance files. The criteria
 and secret-guard closure stays in native `skills/ci/scripts` (or the retained manager payload's
 plugin-owned `dependencies/ci/scripts`), never copied into the consumer. Runtime, repair admission

@@ -84,6 +84,14 @@ globs:
   and complexity.
 - Current test, file, and active in-memory review results are evidence. Persisted reports are advisory
   history and cannot satisfy a current evidence marker.
+- Classified requirements may explicitly confirm delivered/alternative/omitted acceptance branches.
+  Route-owned dispositions bind exact requirement, step, branch, deciding role, reason and consequence;
+  ordinary App keeps its existing decision log, selected-issue/container runs their owner journal.
+  There is no second ledger or new evidence type. Optional omission resolves only its authorized
+  branch, never delivers behavior, changes failed/missing evidence into success, omits a Must or
+  closes a human gate. Shared-step outcomes and functional dependents retain current proof obligations.
+  Dispatch, resume and archive retain Git criteria and current-source evidence; legacy unclassified
+  plans gain no priority or skip authority.
 - App Podman/Sandbox terminal review remains in the coordinator's live context. Conditional
   source-changing compaction precedes that sole result-only review; clean evidence at exact source
   admits one isolated lifecycle-only worker, not another review. New app finalization archives the
@@ -113,11 +121,14 @@ globs:
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
 - In-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
-  The fixed local worker requests `auto`/`hydrafusion` with separate high/default fields; these are
-  best-effort requests, not verified effective tier/effort/context. Known incompatibility, rejection
+  Local implementors request `auto`/`standard` as historically observed best effort to reduce cost;
+  coordinators, planners and final review retain their existing settings, including High.
+  Separate high/default worker fields remain unchanged. These are requests, not verified effective
+  tier/effort/context; explicit Standard selection versus default fallback remains unknown.
+  Known incompatibility, rejection
   or reported tier fallback stops without changed fields/model/runtime. Silent host handling stays
-  unknown; no live probe, generic Auto/Standard mapping or other-host change follows. Reporting uses
-  matching supplied admission evidence, not checkout inference; old admitted direct requests remain direct.
+  unknown; no live probe, generic Auto mapping or other-host change follows. Reporting uses
+  matching supplied admission evidence, not checkout inference; old admitted requests retain their settings.
   Phase numbers are checkpoints; human gates block explicit dependents, not independent later
   work. Active assignments prevent duplicates,
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
