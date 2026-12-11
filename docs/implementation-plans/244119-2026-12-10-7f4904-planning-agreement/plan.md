@@ -84,7 +84,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   </details>
 
-- [ ] 2.2 Integrate explicit dispositions with truthful completion and resume (REQ-5, REQ-6, RISK-2, RISK-3, RISK-5) [after: 2.1] `L`
+- [x] 2.2 Integrate explicit dispositions with truthful completion and resume (REQ-5, REQ-6, RISK-2, RISK-3, RISK-5) [after: 2.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an authorized optional omission can resolve the agreed branch and allow completion,
