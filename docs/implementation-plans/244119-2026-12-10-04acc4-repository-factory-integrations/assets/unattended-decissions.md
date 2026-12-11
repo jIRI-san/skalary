@@ -204,3 +204,20 @@ worker. The bounded result and phase timings remain in the worker handback; no r
 logs were committed. Each observed scenario finished below 60 seconds; earlier host overhead
 and the longer limit are not established causes. Another live invocation is not authorized.
 Step 2.3 can proceed with offline evidence; whole-plan review and archive are still pending.
+
+## 2026-12-11 - Step 2.3 accepted; ordinary finalization pending
+
+Owner accepted worker `73174cab6fe761a2af36b476f8d2896abd15f514` from
+`673cd425464344af9e9e293e542642ea8df1fa72`. Changes are only focused factory recovery/evidence
+tests and the 2.3 checkbox. Thirteen owner-run cases passed in 192.24 seconds under the unchanged
+ordinary 60-second ceiling; the merged observation-hygiene case passed in 22.26 seconds.
+The current proof covers no duplicate uncertain create/build/acceptance, identity/config/command
+drift refusal, allowlisted observation persistence and preserved human/production gates.
+
+Product and accepted live-demo inputs are unchanged. Reuse the one observed real demonstration
+only where exact source compatibility holds; no new runtime effects are authorized.
+All implementation checklist steps are complete at `e3efa89fdd1367857c7c07f8945a7208520fc28f`,
+not whole-plan completion. Ordinary finalization now owns the conditional design-note compaction,
+one whole-plan direct CR, final evidence and exact reviewed-source archive. Whole-plan review
+must include the implementation delta from `36311e438a914156af399710db589ef0f43d6976`,
+not only changes since the later timing-criteria amendment.
