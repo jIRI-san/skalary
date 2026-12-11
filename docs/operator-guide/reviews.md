@@ -62,13 +62,21 @@ finalization runs one whole-plan event. Never rerun unchanged scope.
 
 The `/cip` pre-confirmation review is separate from implementation-time report cadence. It always runs once
 after the complete draft and before planning-confirmed: `secondary-model-high`/high reviews read-only.
-If the complete review explicitly reports no findings, skip applicability and edit selection, not final
-confirmation. Otherwise, a complete finding set goes to `primary-model-high`/high for evaluation using
-project context and Simplicity First. A missing or unclear result stops planning. For epic
+Both routes require a completed call and explicit coverage of all requested scope, identifying anything
+unreviewed (none for full coverage); never infer coverage from the verdict or findings. Preserve the
+original verdict, every finding, and every caveat verbatim through applicability, operator selection,
+and final confirmation. A scope-complete advisory `incomplete` verdict may continue; never relabel it as
+`clean`. Explicit no findings skips applicability and edit selection, not caveats, open decisions, or
+final confirmation. Otherwise, every finding goes to `primary-model-high`/high for evaluation using
+project context and Simplicity First. Missing/unreviewed scope or absent/ambiguous/contradictory output
+stops before applicability or confirmation. Failed/interrupted calls, incomplete review execution, and
+incomplete applicability results stop before confirmation. For epic
 children, the reviewer uses only epic intent and targeted sibling intent, interfaces, dependencies,
 decisions, and relevant current delivered behavior. `/cip` shows all findings in one consolidated
 fix/simplify/defer/ignore choice and edits only selected current-plan changes. It creates no report,
-verdict, receipt, lifecycle, clean requirement, or rerun, and standalone `/dr` remains unchanged.
+verdict requirement, receipt, lifecycle, clean requirement, retry, or rerun, and standalone `/dr` remains
+unchanged. Keep the three-call ceiling; a fourth requires a new operator decision. Continuation grants
+no additional call or execution permission and does not replace final operator confirmation.
 
 ## Model alias and budget matrix
 

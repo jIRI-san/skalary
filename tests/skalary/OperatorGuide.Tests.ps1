@@ -192,7 +192,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         $reviews | Should -Match 'Budget exhaustion'
     }
 
-    It 'test:PlanningReview.Documentation documents the conditional applicability pass' {
+    It 'test:PlanningReview.Documentation preserves scope-complete advice and hard stops across active docs' {
         $planning = $script:content['planning.md']
         $reviews = $script:content['reviews.md']
         $readme = $script:content['README.md']
@@ -208,9 +208,41 @@ Describe 'SimpleWorkflow.OperatorGuide' {
             )) {
             $planning | Should -Match ([regex]::Escape($token))
         }
-        $reviews | Should -Match 'It creates no report,\s*\nverdict, receipt, lifecycle, clean requirement, or rerun'
-        $reviews | Should -Match 'standalone `/dr` remains unchanged'
+        $reviews | Should -Match 'It creates no report,\s+verdict requirement, receipt, lifecycle, clean requirement, retry, or rerun'
+        $reviews | Should -Match 'standalone `/dr` remains\s+unchanged'
         $readme | Should -Match 'Pre-confirmation planning review'
+        $readme | Should -Match 'Completed call and explicit full-scope coverage'
+        $readme | Should -Match 'preserve verdict/findings/caveats \(including advisory `incomplete`\)'
+        $readme | Should -Match 'never relabel `incomplete` as `clean`'
+
+        $architecture = Get-Content -LiteralPath (
+            Join-Path $script:repoRoot 'docs/architecture-notes/arch-direct-workflow.md'
+        ) -Raw
+        $design = Get-Content -LiteralPath (
+            Join-Path $script:repoRoot 'docs/design-notes/architecture/plan-workflow.design.md'
+        ) -Raw
+        foreach ($text in @($planning, $reviews, $architecture, $design)) {
+            $normalized = $text -replace '\s+', ' '
+            $normalized | Should -Match 'all requested scope'
+            $normalized | Should -Match 'unreviewed \(none for full coverage\)'
+            $normalized | Should -Match 'never infer coverage from the verdict'
+            $normalized | Should -Match 'original verdict, every finding, and every caveat verbatim through applicability, operator selection, and final confirmation'
+            $normalized | Should -Match 'scope-complete advisory `incomplete` verdict may continue; never relabel it as `clean`'
+            $normalized | Should -Match 'three-call ceiling; a fourth requires a new operator decision'
+            $normalized | Should -Match 'no additional call or execution permission'
+        }
+        foreach ($text in @($planning, $reviews, $readme, $architecture, $design)) {
+            $normalized = $text -replace '\s+', ' '
+            $normalized | Should -Match 'Missing/unreviewed scope'
+            $normalized | Should -Match 'absent/ambiguous/contradictory'
+            $normalized | Should -Match 'Failed/interrupted calls'
+            $normalized | Should -Match 'incomplete review execution'
+            $normalized | Should -Match 'incomplete applicability'
+            $normalized | Should -Not -Match 'missing, ambiguous, failed, interrupted, or incomplete result'
+        }
+        $planning | Should -Match 'earlier one-time call authorization is not reusable permission'
+        $planning | Should -Match 'only after a normal native plugin refresh'
+        $planning | Should -Match 'does not install or publish a plugin'
     }
 
     It 'makes the compaction exclusion explicit in guides and design notes' {

@@ -1,7 +1,10 @@
 # Risks
 
-<!-- For uncertain or high-impact work, the mitigation names the concrete stop/escalation condition. -->
-
 | ID | Risk | Likelihood | Impact | Mitigation | Steps |
 |----|------|------------|--------|------------|-------|
-| RISK-1 | | Low/Medium/High | Low/Medium/High | | 1.2 |
+| RISK-1 | Declarations or parent exposure are mistaken for live worker access. | High | Medium | REQ-3 separates four evidence states. Record host/version when observed; unknown worker/container access stays unknown. No qualification promise. | 1.1, 1.3 |
+| RISK-2 | A generic fallback bypasses authority or overclaims semantic completeness. | Medium | High | DEC-3 and REQ-2 preserve existing guards. Report permission denial; stop the affected task if no permitted equivalent meets acceptance. No runtime/model/native-resource substitution. | 1.2, 1.3 |
+| RISK-3 | Assessment becomes a new platform or an exhaustive MCP inventory. | Medium | Medium | One compact guide section, all skills but grouped needs, existing tools and owners. No live host matrix, scanner, new package, dependency or automatic setup. Stop and seek scoped reconfirmation if a useful fix needs these. | 1.1, 1.2 |
+| RISK-4 | External examples drift, require secrets or cannot be accessed. | Medium | Medium | Bounded read-only non-secret inspection; record source revision/dirty state and limitations. Do not modify or authenticate consumer environments. Stop only the affected evidence claim; remaining assessment can continue. | 1.1, 1.3 |
+| RISK-5 | Duplicated guidance bloats prompts or depends on an uninstalled companion. | Medium | Medium | Short local rules, reuse assets within their own plugin, no common-package dependency. Native metadata/manifest checks and current review verify references; no consumer discovery copies. | 1.2, 2.1 |
+| RISK-6 | A host declaration syntax is guessed or a recommendation silently changes permissions. | Medium | High | Read the existing owner and relevant official version-specific docs only when needed. If schema/support is unproven, keep a documented limitation and guidance rather than write speculative configuration. Permission expansion requires a separate operator action, outside this plan. | 1.2 |
