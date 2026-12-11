@@ -1,7 +1,8 @@
 # Intent
 
-Preliminary context from confirmed epic 244119 - skill-evolution. This is not child planning
-confirmation or permission to run paid evaluations.
+Inherited context from confirmed epic 244119 - skill-evolution, followed by this child's interview.
+The final confirmation section and script-owned plan marker distinguish the accepted agreement
+from historical proposals. Planning confirmation is not permission to run paid evaluations.
 
 ## Goal
 
@@ -27,6 +28,108 @@ skill instructions redundant or counterproductive.
   model rollout or unrestricted self-modification loop.
 - Scope/exception: run when the operator selects a new family/harness to evaluate, not every provider
   release. Existing deterministic versus premium eval separation remains intact.
+
+### Child planning interview (historical selections)
+
+- Source/date: operator in this child's planning conversation, 2026-12-11.
+- Selected operator wording: "there are two main points -- /cip and /ci. those are the ones i use the most, so we shoudl start with those."
+- Interpretation of the selected scope: start benchmark coverage with `/cip` and `/ci`, based on
+  their frequency of use. Specific cases, observable success measures, harnesses and budget remain
+  unresolved. This selection is not final planning confirmation or paid-run authority.
+- Operator follow-up, same source/date: "quality of the plan, checking against baseline that the instructions are not limiting the plan preparation and execution from performing tho their best. we may be need a small baseline task to implement, then observe how well the plan is prepared withou human interaction, then chekcing if the produced /ci implementation is same or better quality in respect to followign plan and addressing issues in it? somethin like that."
+- Proposed interpretation, not yet confirmed: use a small implementation task to measure plan quality
+  and downstream implementation quality, including plan adherence and handling defects in the plan.
+  Investigate whether skill instructions constrain those outcomes instead of assuming they help.
+  Speed/credits are not the primary quality goal, but run budget remains an explicit child decision.
+- Resolved question, owned by this child's `/cip` baseline-design gate: include a skill-free control as
+  well as today's skills, or use today's skills alone as baseline? Options, in order:
+  "Include a skill-free control (Recommended)"; "Use today's skills alone"; "I need more details".
+  Default: "Include a skill-free control (Recommended)".
+  Operator answer, 2026-12-11: "Include a skill-free control (Recommended)".
+  Disposition: selected for the draft, pending final confirmation. Compare the same task with the
+  same model/harness using native planning/implementation without CIP/CI skill instructions,
+  today's skills, and adapted skills. Retain other repository/safety instructions. This adds a
+  control for harmful shared skill constraints; it does not authorize runs or remove approvals.
+- Resolved interpretation: "without human interaction" uses a scripted test operator, not removal
+  of normal operator decisions. Treatment of defects in a generated plan remains to be defined
+  before drafting acceptance criteria.
+- Resolved question, owned by this child's `/cip` interaction-design gate: how should the benchmark
+  handle operator questions and approvals without a live human? Options, in order:
+  "Script a test operator (Recommended)"; "Stop when human input is requested"; "I need more details".
+  Default: "Script a test operator (Recommended)".
+  Operator answer, 2026-12-11: "Script a test operator (Recommended)".
+  Disposition: selected for the draft, pending final confirmation. Simulation is confined to disposable
+  test fixtures and supplies fixed scenario answers, not real project approval. An unanswered or
+  out-of-scope question stops the trial rather than inventing operator intent. Record interactions
+  and distinguish simulated approval events from real authority.
+- Operator follow-up, same source/date: "i thin since we are benchmarking model and harness and i mostly work in copilot app and vscode, app and cli should be sharing the harness, supporting copilot app should be enough"
+- Selected scope: Copilot App is the first target runtime. Separate CLI and VS Code qualification
+  are not requested for the initial benchmark. The statement about a shared App/CLI harness is an
+  operator assumption, not verified cross-host equivalence; report measured App behavior as App
+  evidence. Verify which runtime/model/version and configuration are observable before claiming
+  controlled comparisons. Do not silently substitute headless SDK results for App trials.
+- Runtime feasibility remains unresolved: establish a supported way to keep CIP/CI instructions out
+  of the skill-free App control and provide the scripted operator within disposable fixtures.
+  Asking the agent to ignore loaded skills does not establish a skill-free control. If App cannot
+  expose the needed separation or interaction route, stop the affected experiment and return to the
+  operator rather than expanding into a new evaluation platform or claiming an equivalent host.
+- Child task-design answer, same source/date: "Use the task-tracker fixture (Recommended)".
+  Selected for the draft: a small runnable local task tracker with JSON import/export, including
+  duplicate-ID, invalid-input and existing-data-preservation behavior. Freeze the starting fixture,
+  brief and scripted answers across comparison arms. Grade observable task outcomes and plan
+  usefulness, not conformity to Skalary's preferred document format. The exact behavior and rubric
+  remain subject to the final planning confirmation; this task cannot support universal rankings.
+- Child quality-rule answer, same source/date: "Use this quality rule (Recommended)".
+  Selected for the draft: score plan requirement coverage, workable steps, meaningful verification
+  and unnecessary complexity separately, each 0-2 with explicit anchors. Use fixed implementation
+  acceptance/regression tests plus assessment of avoidable complexity and adherence to valid plan
+  decisions. Credit evidence-led handling of plan defects within the frozen task agreement, with
+  required decisions routed through the scripted operator; neither blind error-following nor silent
+  scope changes earn credit. Use the same frozen rubric for all arms and blind arm/model labels
+  where practical. Automated grading remains fallible. Report dimensions separately; an aggregate
+  improvement cannot hide failed acceptance tests or material regressions. Limited or inconsistent
+  evidence is inconclusive, not proof of improvement. Final confirmation remains pending.
+- Operator budget wording, same source/date: "do at maximum 3 trial runs, report ai credit spend at the end of each run, do not consume more than 10000 ai credits in total".
+- Budget boundary for the draft: no more than 10,000 AI credits in total for the authorized experiment,
+  with spend reported after each run. Include execution, grading/review and unsuccessful attempts in
+  that total; do not treat a retry or a new batch as a reset.
+- Trial-count clarification, same source/date: operator selected "Three individual trials total (Recommended)".
+  Disposition: at most three individual planning-to-implementation trials, not three comparison
+  rounds. The first pilot fits skill-free/current/adapted arms on one fixed App model/harness setup.
+  A second setup needs compatible retained evidence or a later explicit budget decision; it is not
+  silently added to this pilot. Single samples support descriptive observations, not a statistically
+  supported winner. A failed/interrupted started trial still consumes one of the three slots.
+- Runtime limitation requiring evidence: post-run cost reporting alone cannot prove enforcement of
+  a hard aggregate credit cap. Establish authoritative usage visibility and a supported bounded
+  admission/enforcement route before paid execution. If the selected App route cannot support the
+  stated ceiling, stop and surface the limitation rather than weakening the ceiling, estimating
+  unavailable usage, or silently substituting another runtime. This interview authorizes no live run.
+- Read-only capability evidence, 2026-12-11: the installed AI Credits Breakdown canvas exposes a
+  day-range aggregate summary and explicitly excludes session IDs. It does not expose per-trial
+  accounting or a spending-cap action. Existing repository documentation describes exact CLI
+  sidecars, not evidence that this App trial route supplies them. The per-trial App accounting and
+  hard-cap admission mechanisms therefore remain unqualified; no paid probe is authorized.
+- Operator model selection, same source/date: "copilot fusion, high, see the model config, i think we have support for these now".
+  Selected pilot policy: Copilot App Fusion High. The current local App request is `model: auto`,
+  `auto_tier: hydrafusion`, separate `reasoning_effort: high`, `context_tier: default`.
+  This is requested policy, not proof of effective tier or a fixed underlying model. Preserve existing
+  native review/worker routing and record it; native task aliases at this base retain direct
+  `gpt-6.1-sol`. Do not change model bindings to make the experiment appear uniformly Fusion.
+  The installed read-only configuration command confirms this separation, not live routing.
+
+### Final planning confirmation
+
+- Source/date: operator in this child's planning conversation, 2026-12-11.
+- Exact answer: "Confirm gated plan (Recommended)".
+- Disposition: confirms REQ-1 through REQ-8, risks, DEC-1 through DEC-8 and the caller boundaries
+  together, including the task truth, quality rubric, App Fusion High policy, three-individual-trial
+  limit and 10,000-credit aggregate limit. Earlier interview references to pending final confirmation
+  describe the state before this answer, not remaining ambiguity about those selections.
+- The operator accepted the qualification-first plan and independent offline work. Actual App skill
+  isolation, simulated fixture decisions, per-trial accounting and enforceable hard bounds remain
+  unqualified and block paid work. No implementation checklist was completed by this confirmation.
+- This confirmation authorizes the committed planning baseline only in this conversation. It does
+  not start CI, authorize paid trials, change skill code/model bindings, publish or deploy.
 
 ## Success signals
 
