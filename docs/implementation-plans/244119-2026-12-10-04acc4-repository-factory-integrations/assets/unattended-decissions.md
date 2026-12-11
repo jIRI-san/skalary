@@ -169,3 +169,38 @@ handback to distinguish host/setup overhead from a slow or stuck operation. Host
 a hypothesis, not a proven cause or promise that the new deadline will suffice.
 Preserve both prior failed drafts and historical journals. Keep 1.3/REQ-7 and 2.3 open until all
 required current-source proof succeeds; no timeout allowance applies to offline lifecycle tests.
+
+## 2026-12-11 - Step 1.3 / REQ-7: real demonstration accepted
+
+The one DEC-9 invocation completed all three scenarios in 211.62 seconds setup through cleanup.
+Actual local Git merges, installed public setup/start/tick, builds, containers and completed-job
+requests were exercised; remote PR-provider events were simulated. Target was the approved
+disposable Podman client 6.2.0/server 6.2.1 scope, not QZ, live Kubernetes or production.
+
+| Scenario | Supervised time | Observed outcome | Source / merge |
+|---|---:|---|---|
+| Success | 56.159 s | `test-accepted` | `f5badd303ee9ab23131bb5b8dfb98810f2b8b696` / `c545226e8ca4525c6a21e9fc230ae7ea0cbbea20` |
+| Wrong result | 46.198 s | `test-failed` / `test-functional-result-mismatch` | `2702919588ff02a7e264e0d3a1254cc0f3137da1` / `633b3e8e2806d48a7487452654fc01afda9b9c2b` |
+| Missing coverage | 52.563 s | `blocked` / `test-observation-coverage-inconclusive` | `8e5b59ea86a15acd303643451d45eebc3086ac71` / `dbadc8eace58210298f28372e5ead8217b55c4e9` |
+
+| Scenario | Artifact digest | Actual image ID | Container ID |
+|---|---|---|---|
+| Success | `0a53ff2b645b3f1514132edb577163d057700670c9c7e86d4323241300f37887` | `sha256:6ae071a4e6561f2e52a4fb9c1be3a9967f8bbf4ec87a75d52d95c47355477777` | `d63688c6edcde2c68d40b179edbe1284cd0bab7f6991c678217b54c28de7bae9` |
+| Wrong result | `34476f66de1d09bf06c05244e38a62749f1c8c93a3564449e3f2a9cda5e30ee7` | `sha256:c2e9fd9a6dc8e94de29fe09ce4ff90eeb3e04e8f772dab79d3e938af2a26e1d0` | `11d149f5cb7b3bd2ecc6f05e172adc305061e9cacbb2c86a9322404c8cfa08c0` |
+| Missing coverage | `8fac6e2469b37a80049d4a55f50c2d0e35b4d901ea03b3d9491cc24f7d608689` | `sha256:ba5d80e9f6a838d8a06483f5700653d39596e1b9c65defa7831564f370cb6bb3` | `647ebcc85ebdd81e666fc48440bae4b519b4b408e22c0b3e3e63f67ba58210ae` |
+
+Success covered `2026-12-11T20:05:17.3031453Z` to `2026-12-11T20:05:18.3031453Z`;
+the observed history bracketed that interval with two events and zero failures in the bound instance.
+Wrong result stopped before observation. Missing coverage requested a one-second window from
+`2026-12-11T20:07:30.688166Z` but did not establish history. The helper removed all three exact
+containers, twelve new labeled image layers and the owned root; preexisting images and the running
+machine were preserved. Owner rechecks found no demo containers, labeled images or temporary root.
+
+Owner accepted exact worker `d3addc5ea916a0d4bef9959f6720865964f07f0a` at integrated
+`1cb3680173223048c2bbe7a137f0d2454b1fbc75`. Current focused checks passed at the exact worker source
+(107.83 seconds total); the merged lifecycle passed (27.90 seconds). Combined proof reused the one
+approved live result because the merge changed only coordinator metadata relative to the tested
+worker. The bounded result and phase timings remain in the worker handback; no raw application
+logs were committed. Each observed scenario finished below 60 seconds; earlier host overhead
+and the longer limit are not established causes. Another live invocation is not authorized.
+Step 2.3 can proceed with offline evidence; whole-plan review and archive are still pending.
