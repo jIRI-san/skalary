@@ -5,16 +5,25 @@ $ErrorActionPreference = 'Stop'
 
 Describe 'Model and harness benchmark admission (offline)' {
     BeforeAll {
+        $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+        $inputRoot = Join-Path $PSScriptRoot 'fixtures\model-harness-benchmark\agent-input'
+        $answerCard = Get-Content -LiteralPath (Join-Path $inputRoot 'answer-card.json') -Raw
+        $feature = Get-Content -LiteralPath (Join-Path $inputRoot 'FEATURE.md') -Raw
         # Test-only examples of the admission rules, not a live admission or approval surface.
         function Get-SyntheticAdmissionBlocker {
             param([hashtable]$Evidence)
 
             $required = @{
                 Skills = 'ArmScoped'
-                Interaction = 'FixtureOnly'
+                Approvals = 'RealOperator'
                 Writes = 'DisposableNoRealCredentials'
-                Usage = 'ExactSettledTrialAndCampaign'
-                Ceiling = 'EnforcedForAllCharges'
+                Monitoring = 'ManualBestEffort'
+            }
+            if (-not $Evidence.ContainsKey('InitialPrompt') -or
+                $Evidence.InitialPrompt -isnot [string] -or
+                -not $Evidence.InitialPrompt.Contains($feature) -or
+                -not $Evidence.InitialPrompt.Contains($answerCard)) {
+                'InitialPrompt: missing complete frozen brief/card'
             }
             foreach ($key in $required.Keys) {
                 if (-not $Evidence.ContainsKey($key) -or $Evidence[$key] -ceq 'Unknown') {
@@ -29,34 +38,45 @@ Describe 'Model and harness benchmark admission (offline)' {
         function Get-SyntheticBudgetBlocker {
             param(
                 [int]$Started,
-                [string]$Enforcement,
-                [AllowNull()][object]$SettledCredits,
-                [AllowNull()][object]$MaximumNextCharge
+                [bool]$OperatorAuthorized,
+                [bool]$Monitoring,
+                [AllowNull()][object]$VisibleCredits
             )
 
             if ($Started -ge 3) { return 'trial limit' }
-            if ($Enforcement -cne 'HardAllCharges') { return 'unenforced' }
-            if ($null -eq $SettledCredits -or $null -eq $MaximumNextCharge) { return 'incomplete usage' }
-            if (($SettledCredits + $MaximumNextCharge) -gt 10000) { return 'credit limit' }
+            if (-not $OperatorAuthorized) { return 'real approval required' }
+            if (-not $Monitoring) { return 'manual monitoring required' }
+            if ($null -ne $VisibleCredits -and $VisibleCredits -ge 10000) {
+                return 'no next start; operator stops active work'
+            }
         }
     }
 
     It 'test:ModelHarnessBenchmark.Admission rejects substitutes and leaves incomplete evidence blocked' {
+        # Exercise the documented offline prompt assembly, not an App answer action.
+        $guide = Get-Content (Join-Path $repoRoot 'docs\operator-guide\model-harness-benchmark.md') -Raw
+        $promptExample = [regex]::Match($guide, '(?ms)^```powershell\r?\n(?<body>\$inputRoot = .*?)^```')
+        $promptExample.Success | Should -BeTrue
+        Push-Location $repoRoot
+        try { . ([scriptblock]::Create($promptExample.Groups['body'].Value)) }
+        finally { Pop-Location }
+        $initialPrompt | Should -BeExactly ($feature + "`n`nComplete frozen scenario answer card:`n" + $answerCard)
         $evidence = @{
             Skills = 'ArmScoped'
-            Interaction = 'FixtureOnly'
+            Approvals = 'RealOperator'
             Writes = 'DisposableNoRealCredentials'
-            Usage = 'ExactSettledTrialAndCampaign'
-            Ceiling = 'EnforcedForAllCharges'
+            Monitoring = 'ManualBestEffort'
+            InitialPrompt = $initialPrompt
+            Usage = 'Unknown'
+            Ceiling = 'NotEnforced'
         }
         @(Get-SyntheticAdmissionBlocker $evidence) | Should -BeNullOrEmpty
 
         foreach ($case in @(
                 @{ Key = 'Skills'; Value = 'PromptOnly' }
-                @{ Key = 'Interaction'; Value = 'AnswersRealAppGate' }
+                @{ Key = 'Approvals'; Value = 'AnswersRealAppGate' }
                 @{ Key = 'Writes'; Value = 'WorktreeOnly' }
-                @{ Key = 'Usage'; Value = 'DailyAggregate' }
-                @{ Key = 'Ceiling'; Value = 'PostPaidSoft' }
+                @{ Key = 'Monitoring'; Value = 'ProgressEstimate' }
             )) {
             $inputEvidence = $evidence.Clone()
             $inputEvidence[$case.Key] = $case.Value
@@ -66,18 +86,28 @@ Describe 'Model and harness benchmark admission (offline)' {
             $inputEvidence.Remove($case.Key)
             @(Get-SyntheticAdmissionBlocker $inputEvidence) | Should -Be "$($case.Key): incomplete"
         }
+        foreach ($arm in @('skill-free', 'current-skills', 'adapted-skills')) {
+            $inputEvidence = $evidence.Clone()
+            $inputEvidence.InitialPrompt = "$arm`n$initialPrompt"
+            @(Get-SyntheticAdmissionBlocker $inputEvidence) | Should -BeNullOrEmpty
+            foreach ($prompt in @($feature, ($feature + $answerCard.Substring(0, $answerCard.Length - 10)), 'Read answer-card.json later')) {
+                $inputEvidence.InitialPrompt = $prompt
+                @(Get-SyntheticAdmissionBlocker $inputEvidence) | Should -Be 'InitialPrompt: missing complete frozen brief/card'
+            }
+        }
     }
 
-    It 'test:ModelHarnessBenchmark.Budget refuses a fourth start, soft limits, and unsettled or over-budget charges' {
-        # Failed and interrupted starts consume slots; settled spend includes non-trial work.
+    It 'test:ModelHarnessBenchmark.Budget preserves real authority, monitoring and the visible-target stop without requiring attribution' {
         $started = @('completed', 'failed', 'interrupted')
-        Get-SyntheticBudgetBlocker $started.Count HardAllCharges 9000 1 | Should -Be 'trial limit'
-        Get-SyntheticBudgetBlocker 2 PostPaidSoft 9000 1 | Should -Be 'unenforced'
-        Get-SyntheticBudgetBlocker 2 HardAllCharges $null 1 | Should -Be 'incomplete usage'
-        Get-SyntheticBudgetBlocker 2 HardAllCharges 9000 $null | Should -Be 'incomplete usage'
-        $settled = 9000 + 500 # Trial charges plus grading and adaptation charges.
-        Get-SyntheticBudgetBlocker 2 HardAllCharges $settled 501 | Should -Be 'credit limit'
-        Get-SyntheticBudgetBlocker 2 HardAllCharges $settled 500 | Should -BeNullOrEmpty
+        Get-SyntheticBudgetBlocker $started.Count $true $true 9000 | Should -Be 'trial limit'
+        Get-SyntheticBudgetBlocker 2 $false $true 9000 | Should -Be 'real approval required'
+        Get-SyntheticBudgetBlocker 2 $true $false 9000 | Should -Be 'manual monitoring required'
+        foreach ($visible in @($null, 9999)) {
+            Get-SyntheticBudgetBlocker 2 $true $true $visible | Should -BeNullOrEmpty
+        }
+        foreach ($visible in @(10000, 10050)) {
+            Get-SyntheticBudgetBlocker 2 $true $true $visible | Should -Be 'no next start; operator stops active work'
+        }
     }
 }
 
@@ -197,6 +227,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                     Edit-Record $folder $file { param($r) $r.trialId = 'adapted' }
                 }
                 Edit-Record $folder 'campaign.json' { param($r)
+                    $r.accountUsageObservations[1].credits = 6500
                     $r.startedTrials += @{ id = 'adapted'; status = 'completed' }
                     $r.usage += @{ id = 'adapted-root'; trialId = 'adapted'; kind = 'root'
                         afterTrial = 3; credits = 100; settled = $true; evidence = @('evidence.md#L9') }
@@ -205,7 +236,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 $report = Read-Diagnostic $folder
                 ([regex]::Matches($report, 'Sample observation:')).Count | Should -Be 3
                 $report | Should -Match 'Started trials: 3/3; unused slots: 0'
-                $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \| 9610 \|'
+                $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \|'
 
                 $unadaptedSkills = (Get-Content "$folder\current.json" -Raw | ConvertFrom-Json -AsHashtable).skills
                 Edit-Record $folder 'control.json' { param($r) $r.skills = $unadaptedSkills }
@@ -220,7 +251,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 $report | Should -Match 'Changed axes: model; declared: model'
                 $report | Should -Match 'Changed axes: skill; declared: skill'
                 $report | Should -Match 'Changed axes: skill, model; derived: confounded \(verified adjacent transitions\)'
-                $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \| 9610 \|'
+                $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \|'
                 $adaptation = [regex]::Match($report, '(?s)### current -&gt; adapted\s+(.*?)(?=### )').Groups[1].Value
                 $adaptation | Should -Match 'observed sample improvement'
                 $adaptation | Should -Not -Match 'CONFOUNDED'
@@ -304,14 +335,20 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 { Compare-Campaign $folder } | Should -Throw '*integer 0-2*'
             }
 
-            It 'test:ModelHarnessBenchmark.Budget reports all charges once and blocks missing usage, excess spend and fourth starts' {
+            It 'test:ModelHarnessBenchmark.Budget reports unknown spend without losing quality and still rejects conflicting usage or fourth starts' {
                 $folder = New-Campaign
                 $report = Compare-Campaign $folder
                 $report | Should -Match 'Identical duplicate call records ignored: 1'
-                $report | Should -Match '\| control \| 110 \| 15 \| 125 \| 9875 \|'
-                $report | Should -Match '\| current \| 160 \| 20 \| 290 \| 9710 \|'
+                $report | Should -Match '\| control \| 110 \| 15 \| 125 \|'
+                $report | Should -Match '\| current \| 160 \| 20 \| 290 \|'
+                $report | Should -Not -Match 'Remaining of 10000|9710|9875'
+                $report | Should -Match 'Account-usage observations \(unattributed to this campaign\)'
+                $report | Should -Match '\| 2 \| 10050 \| evidence.md#L9 \|'
+                $report | Should -Match 'Account checkpoint 2: visible usage reached.*no next start.*operator must stop active work'
+                $report | Should -Match 'not a hard cap or guaranteed maximum'
+                $report | Should -Match 'Delayed or unattributed charges may exceed it. Earlier stopping is allowed'
                 foreach ($kind in @('root', 'child', 'review', 'grader', 'adaptation')) { $report | Should -Match "\| $kind \|" }
-                foreach ($case in @('missing', 'pending', 'unknown', 'campaign-incomplete', 'trial-incomplete', 'conflict')) {
+                foreach ($case in @('missing', 'empty', 'pending', 'unknown', 'campaign-incomplete', 'trial-incomplete')) {
                     $folder = New-Campaign
                     if ($case -eq 'trial-incomplete') {
                         Edit-Record $folder 'current.json' { param($r) $r.usageComplete = $false }
@@ -320,25 +357,45 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                         Edit-Record $folder 'campaign.json' { param($r)
                             switch ($case) {
                                 missing { $r.usage = @($r.usage | Where-Object trialId -CNE 'current') }
+                                empty { $r.usage = @() }
                                 pending { $r.usage[0].settled = $false }
                                 unknown { $r.usage[0].credits = $null }
                                 campaign-incomplete { $r.usageComplete = $false }
-                                conflict { $r.usage[-1].credits = 999 }
                             }
                         }
                     }
-                    { Compare-Campaign $folder } | Should -Throw '*invalid/incomplete/incompatible*'
-                    $report = Read-Diagnostic $folder
-                    $report | Should -Match 'allowance unavailable'
-                    $report | Should -Not -Match '\| current \| 160 \| 20 \| 290 \| 9710 \|'
+                    $report = Compare-Campaign $folder
+                    $report | Should -Match 'exact trial/campaign totals unknown \(unavailable\)'
+                    $report | Should -Match '\| current \| unknown \| unknown \| unknown \|'
+                    $report | Should -Match 'mixed: improvement and regression signals'
+                    $report | Should -Match '\| invalid-records \| failed \| passed \|'
+                    $report | Should -Match '\| 2 \| 10050 \| evidence.md#L9 \|'
+                    $report | Should -Not -Match '\| current \| 160 \| 20 \| 290 \|'
+                    $report | Should -Not -Match 'Remaining of 10000|9710|9875'
+                    if ($case -eq 'empty') {
+                        Edit-Record $folder 'current-grades.json' { param($r) $r.items = @() }
+                        { & $compare -TrialPath "$folder\control.json","$folder\current.json" -OutputPath "$folder\bad-quality.md" } |
+                            Should -Throw '*invalid/incomplete/incompatible*'
+                    }
                 }
                 $folder = New-Campaign
-                Edit-Record $folder 'campaign.json' { param($r) $r.usage[0].credits = 9810 }
-                Compare-Campaign $folder | Should -Match '\| current \| 160 \| 20 \| 10000 \| 0 \|'
-                $folder = New-Campaign
-                Edit-Record $folder 'campaign.json' { param($r) $r.usage[0].credits = 9811 }
+                Edit-Record $folder 'campaign.json' { param($r) $r.usage[-1].credits = 999 }
                 { Compare-Campaign $folder } | Should -Throw '*invalid/incomplete/incompatible*'
-                Read-Diagnostic $folder | Should -Match 'credit limit exceeded'
+                Read-Diagnostic $folder | Should -Match 'Conflicting duplicate usage call'
+                foreach ($credits in @(9810, 9811)) {
+                    $folder = New-Campaign
+                    Edit-Record $folder 'campaign.json' { param($r) $r.usage[0].credits = $credits }
+                    $report = Compare-Campaign $folder
+                    $report | Should -Match "\| current \| 160 \| 20 \| $($credits + 190) \|"
+                    $report | Should -Match 'observed attributed usage reached.*no next start.*operator must stop active work'
+                }
+                $folder = New-Campaign
+                Edit-Record $folder 'campaign.json' { param($r)
+                    $r.Remove('accountUsageObservations'); $r.usage = @(); $r.usageComplete = $false
+                }
+                $report = Compare-Campaign $folder
+                $report | Should -Match 'Account usage: unknown; no observations supplied'
+                $report | Should -Match 'mixed: improvement and regression signals'
                 $folder = New-Campaign
                 Edit-Record $folder 'campaign.json' { param($r)
                     $r.startedTrials[0].status = 'failed'
@@ -355,6 +412,45 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 $folder = New-Campaign
                 Edit-Record $folder 'campaign.json' { param($r) $r.usage[0].credits = -1 }
                 { Compare-Campaign $folder } | Should -Throw '*nonnegative*'
+            }
+
+            It 'test:ModelHarnessBenchmark.Budget validates separate account observations without turning them into campaign spend' {
+                foreach ($observations in @(@(), @(
+                            @{ afterTrial = 2; credits = 10000; evidence = @('evidence.md#L9') }
+                            @{ afterTrial = 1; credits = 9999; evidence = @('evidence.md#L9') }
+                            @{ afterTrial = 2; credits = 10000; evidence = @('evidence.md#L9') }
+                        ))) {
+                    $folder = New-Campaign
+                    Edit-Record $folder 'campaign.json' { param($r) $r.accountUsageObservations = $observations }
+                    $report = Compare-Campaign $folder
+                    $report | Should -Match '\| current \| 160 \| 20 \| 290 \|'
+                    $report | Should -Not -Match 'Remaining of 10000'
+                    if ($observations.Count) {
+                        ([regex]::Matches($report, '\| 2 \| 10000 \|')).Count | Should -Be 1
+                        $report | Should -Match 'Account checkpoint 2: visible usage reached'
+                    }
+                    else { $report | Should -Match 'Account usage: unknown' }
+                }
+                foreach ($case in @('not-array', 'missing-field', 'invalid-ordinal', 'fractional-ordinal',
+                        'negative', 'string-credits', 'null-credits', 'nonfinite', 'conflict', 'decrease', 'bad-citation')) {
+                    $folder = New-Campaign
+                    Edit-Record $folder 'campaign.json' { param($r)
+                        switch ($case) {
+                            not-array { $r.accountUsageObservations = @{} }
+                            missing-field { $r.accountUsageObservations[0].Remove('credits') }
+                            invalid-ordinal { $r.accountUsageObservations[0].afterTrial = 3 }
+                            fractional-ordinal { $r.accountUsageObservations[0].afterTrial = 0.5 }
+                            negative { $r.accountUsageObservations[0].credits = -1 }
+                            string-credits { $r.accountUsageObservations[0].credits = '6000' }
+                            null-credits { $r.accountUsageObservations[0].credits = $null }
+                            nonfinite { $r.accountUsageObservations[0].credits = [double]::PositiveInfinity }
+                            conflict { $r.accountUsageObservations += @{ afterTrial = 1; credits = 6001; evidence = @('evidence.md#L9') } }
+                            decrease { $r.accountUsageObservations[1].credits = 5999 }
+                            bad-citation { $r.accountUsageObservations[0].evidence = @('evidence.md#L99999') }
+                        }
+                    }
+                    { Compare-Campaign $folder } | Should -Throw
+                }
             }
 
             It 'test:ModelHarnessBenchmark.OfflineBoundary reads data only and refuses escaping, linked, secret or malformed evidence' {

@@ -5,6 +5,10 @@
     { "id": "control", "status": "completed" },
     { "id": "current", "status": "completed" }
   ],
+  "accountUsageObservations": [
+    { "afterTrial": 1, "credits": 6000, "evidence": ["evidence.md#L9"] },
+    { "afterTrial": 2, "credits": 10050, "evidence": ["evidence.md#L9"] }
+  ],
   "usageComplete": true,
   "usage": [
     { "id": "control-root", "trialId": "control", "kind": "root", "afterTrial": 1, "credits": 100, "settled": true, "evidence": ["evidence.md#L9"] },

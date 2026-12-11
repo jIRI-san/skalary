@@ -7,7 +7,8 @@
     Caller TrialPath and OutputPath resolve from the PowerShell filesystem location once.
     Paths inside records and citations resolve from the campaign directory.
     All inputs, citations and the new Markdown OutputPath stay in the first record's directory.
-    Invalid/incomplete/incompatible evidence throws (nonzero process exit); a diagnostic report
+    Invalid/incomplete/incompatible quality evidence or invalid usage throws (nonzero process exit);
+    missing/unsettled usage alone leaves quality reportable with unknown spend. A diagnostic report
     is retained when records can be read. A successful report is not live admission or a winner.
 #>
 [CmdletBinding()]
@@ -356,6 +357,7 @@ if ($records.Count -lt 2) { $diagnostics.Add('Comparison incomplete: fewer than 
 $lines.Add('')
 $lines.Add('## AI-credit usage (attributed, deduplicated)')
 $lines.Add('Declared completeness is input evidence, not independent host qualification. No estimates or day aggregates substitute for call attribution.')
+$lines.Add('Observed attributed charges below are not an exact campaign total unless all usage is complete and settled. Unavailable amounts are unknown, not zero.')
 $usage = @{}
 $usageValid = $campaign.usageComplete
 $duplicates = 0
@@ -404,10 +406,12 @@ foreach ($id in $startedIds) {
         $usageValid = $false
     }
 }
-if (-not $usageValid) { $diagnostics.Add('Usage incomplete/unsettled/conflicting: cumulative total and remaining allowance unavailable; further paid work blocked.') }
+if (-not $usageValid) {
+    $lines.Add('Usage incomplete or unsettled: exact trial/campaign totals unknown (unavailable). Quality findings remain reportable unless evidence is invalid or conflicting.')
+}
 $lines.Add('')
-$lines.Add('| After started trial | Trial credits | Non-trial cumulative | Campaign cumulative | Remaining of 10000 |')
-$lines.Add('|---|---|---|---|---|')
+$lines.Add('| After started trial | Trial credits | Non-trial cumulative | Campaign cumulative |')
+$lines.Add('|---|---|---|---|')
 for ($index = 0; $index -lt $startedIds.Count; $index++) {
     $id = $startedIds[$index]
     if ($usageValid) {
@@ -420,13 +424,60 @@ for ($index = 0; $index -lt $startedIds.Count; $index++) {
                 if ($null -eq $e.trialId) { $nonTrial += [decimal]$e.credits }
             }
         }
-        $lines.Add("| $(Cell $id) | $trialTotal | $nonTrial | $total | $(10000 - $total) |")
-        if ($total -gt 10000) { $diagnostics.Add("${id}: credit limit exceeded (10000); no budget reset or additional paid action.") }
+        $lines.Add("| $(Cell $id) | $trialTotal | $nonTrial | $total |")
+        if ($total -ge 10000) {
+            $lines.Add("$(Cell $id): observed attributed usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
+        }
     }
-    else { $lines.Add("| $(Cell $id) | unavailable | unavailable | unavailable | unavailable |") }
+    else { $lines.Add("| $(Cell $id) | unknown | unknown | unknown |") }
 }
+
+$lines.Add('')
+$lines.Add('## Account-usage observations (unattributed to this campaign)')
+$lines.Add('Account-wide cumulative observations are separate from call charges: never trial/campaign spend, never added to the ledger, and never a remaining-credit calculation.')
+$observations = @{}
+if ($campaign.Contains('accountUsageObservations')) {
+    if ($campaign.accountUsageObservations -isnot [array]) { throw 'Account usage observations must be an array.' }
+    foreach ($observation in $campaign.accountUsageObservations) {
+        Require-Fields $observation @('afterTrial', 'credits', 'evidence')
+        if ($observation.afterTrial -isnot [long] -or $observation.afterTrial -lt 0 -or
+            $observation.afterTrial -gt $startedIds.Count) {
+            throw 'Account observation requires a valid afterTrial ordinal.'
+        }
+        if (($observation.credits -isnot [long] -and $observation.credits -isnot [double] -and
+                $observation.credits -isnot [decimal]) -or
+            -not [double]::IsFinite([double]$observation.credits) -or $observation.credits -lt 0) {
+            throw 'Account observation credits must be a finite nonnegative number.'
+        }
+        $citation = Citation $observation.evidence
+        $fingerprint = Identity @($observation.credits, $citation)
+        if ($observations.ContainsKey($observation.afterTrial)) {
+            if ($observations[$observation.afterTrial].Fingerprint -cne $fingerprint) {
+                throw 'Conflicting account observations at the same checkpoint.'
+            }
+            continue
+        }
+        $observations[$observation.afterTrial] = @{ Entry = $observation; Fingerprint = $fingerprint }
+    }
+}
+if ($observations.Count) {
+    $lines.Add('| After started trial | Observed account credits (unattributed) | Evidence |')
+    $lines.Add('|---|---|---|')
+    $previous = 0
+    foreach ($item in @($observations.Values | Sort-Object { $_.Entry.afterTrial })) {
+        $o = $item.Entry
+        if ($o.credits -lt $previous) { throw 'Conflicting account observations: cumulative credits decreased.' }
+        $previous = $o.credits
+        $lines.Add("| $($o.afterTrial) | $($o.credits) | $(Cell ($o.evidence -join ', ')) |")
+        if ($o.credits -ge 10000) {
+            $lines.Add("Account checkpoint $($o.afterTrial): visible usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
+        }
+    }
+}
+else { $lines.Add('Account usage: unknown; no observations supplied. No spend is inferred from progress or estimates.') }
+$lines.Add('The 10000-credit target is manually monitored best-effort, not a hard cap or guaranteed maximum. Delayed or unattributed charges may exceed it. Earlier stopping is allowed.')
 $lines.Add("Started trials: $($startedIds.Count)/3; unused slots: $([Math]::Max(0, 3 - $startedIds.Count)). No automatic retry, fourth trial or budget reset.")
-$lines.Add('Next paid action: BLOCKED by this offline owner. A report never grants authority, qualifies hard enforcement, installs skills, or starts a trial.')
+$lines.Add('Next paid action: BLOCKED by this offline owner. Real operator authorization, active manual monitoring, skill isolation and disposable-write containment remain required; a report never grants them or starts a trial.')
 $lines.Add('')
 $lines.Add('## Diagnostics and limitations')
 if ($diagnostics.Count) {

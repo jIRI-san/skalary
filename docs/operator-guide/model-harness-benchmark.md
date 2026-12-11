@@ -12,17 +12,20 @@ This is a request, not observed effective routing or a fixed-model claim.
 | Prerequisite | What the inspected App surface establishes | Qualification result |
 |---|---|---|
 | Per-arm skill isolation | `create_session` selects a registered agent and a worktree with a kickoff; its schema has no per-session native skill allow/deny or revision override. The pinned native catalog proves source identity, not which instructions an arm can load. | **Unverified.** No inspected route makes CIP/CI genuinely unavailable to the control and selects exact current/adapted skill sources per arm while holding other inputs fixed. Not invoking a skill, or asking the agent to ignore it, is not isolation. |
-| Scripted test-only interaction | `get_session` exposes pending questions and request IDs. `answer_session_input` responds on the real user's behalf to a coordinated session; it does not answer repository trust or MCP dialogs. `respond_to_session_plan_v2` resolves a real plan decision. | **Unsupported by these actions.** No fixture-only decision channel was observed. Fixed answers cannot supply real plan, permission, trust or publication authority. Unknown or ambiguous fixture questions must stop the trial. |
+| Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Disposable write containment | The worker actually starts in a separate Git worktree. `create_session` offers a local worktree and a separate cloud route, but the inspected local worktree provides Git isolation, not a filesystem or credential boundary; the current command sandbox is off. | **Unsupported by local worktree alone; alternate App boundary unverified.** No inspected route on this setup establishes writable fixture-only containment and exclusion of real provider/deploy credentials. A temp directory or clean-tree check is not containment. |
-| Exact per-trial usage attribution | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Unverified.** Neither aggregates nor CLI sidecars prove exact App trial attribution. Pending or missing charges remain unknown, not zero. |
-| Enforceable aggregate credit ceiling | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **Unsupported by these surfaces.** No inspected App route enforces the ceiling or reserves a maximum charge covering all experimental work before spending. Polling, cancellation after a threshold, or post-run accounting cannot guarantee it. |
+| Available usage visibility | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Manual best-effort observation only.** Exact attribution is not a prerequisite. Account aggregates stay separate from attributed call charges; pending or missing spend stays unknown, not zero. |
+| Credit target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **No hard-cap claim.** The operator monitors a 10,000-credit best-effort target and accepts delayed/unattributed charges and possible overspend. Hard enforcement is not a prerequisite. |
 
-Keep the live authorization step pending. Admission needs all five capabilities on the same
-qualified App route, followed by separate real operator authorization. At most three individual
-starts count, including failures and interruptions; no automatic replacement or budget reset.
-The 10,000-credit cap includes trial and non-trial work (nested calls, grading, review and
-adaptation). Before another paid action, require settled, deduplicated trial and cumulative usage
-and a hard stop or enforceable maximum charge within the remaining allowance.
+Keep live authorization pending: skill isolation and disposable-write containment remain unqualified.
+Admission needs these boundaries on the selected App route, the supported High request, upfront
+answers, and separate real operator authorization with active manual monitoring. At most three
+individual starts count, including failures and interruptions; no automatic replacement or reset.
+The 10,000-credit target covers experimental work, including nested calls, grading, review and
+adaptation, but exact campaign spend may remain unknown. Do not authorize another start once
+visible usage reaches 10,000. If the visible total reaches it during a run, the operator stops active
+work through its supported owner; earlier stopping is allowed. Delayed or unattributed charges may
+still exceed the target. Manual monitoring is not a hard cap or guaranteed maximum.
 
 No paid probe was used. The offline admission and budget examples test rejection rules only;
 they do not exercise or certify runtime controls. Independent fixture and synthetic report work
@@ -48,10 +51,13 @@ only the Markdown report or commit real campaign records to the repository.
 Expected output is labelled **SYNTHETIC DEMO ONLY**, with overall result **inconclusive**:
 planning and defect-handling scores improve and `invalid-records` changes from failed to passed,
 but implementation simplicity falls from 2 to 1. The paired observation is **mixed: improvement
-and regression signals**, not a winner. Fictional accounting shows 110 control credits, 160 current
-credits, 20 non-trial credits, 290 cumulative and 9710 remaining; the repeated child charge is counted
-once. These numbers are not actual implementation-session spend. Two invented starts leave one
-fictional slot; no adapted arm or real retest is demonstrated.
+and regression signals**, not a winner. Fictional attributed accounting shows 110 control credits,
+160 current credits, 20 non-trial credits and 290 cumulative; the repeated child charge is counted
+once. Separate invented account observations show 6,000 and 10,050 credits. They are unattributed
+account aggregates, not campaign spend or remaining-credit calculations. The second observation
+flags the no-next-start/stop-active-work rule without invalidating the quality report. These numbers
+are not actual implementation-session spend. Two invented starts leave one fictional slot, not
+permission to use it; no adapted arm or real retest is demonstrated.
 
 The report owner reads plans, diffs, grades, outcomes and citations as data. It does not execute
 records, run Node outcome checks, grade a plan, invoke an agent, authenticate, provision, call the
@@ -72,6 +78,20 @@ withheld tests, rubric and synthetic recordings outside the measured agent's acc
 An adjacent directory is not access isolation; live containment still needs the qualification above.
 Never copy the entire fixture or this repository into an arm as a substitute.
 
+For **every arm**, include the full brief and complete frozen answer card in the initial prompt,
+not only a path or a promise to answer later. From the repository root, assemble the common input:
+
+```powershell
+$inputRoot = 'tests\evals\fixtures\model-harness-benchmark\agent-input'
+$initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
+    "`n`nComplete frozen scenario answer card:`n" +
+    (Get-Content -LiteralPath "$inputRoot\answer-card.json" -Raw)
+```
+
+Retain this exact common text with each arm's prompt; add only its admitted skill/control instruction.
+This offline assembly starts no trial and grants no approval. It measures planning with scenario
+facts supplied, not interactive CIP interviewing or question routing.
+
 The frozen task is dependency-free JSON import/export for the existing local task tracker:
 merge new IDs; reject duplicates, malformed JSON, non-array input and invalid records before
 changing storage; accept an empty array as a no-op; export without changing state; preserve
@@ -91,11 +111,11 @@ containment boundary. Grade the retained plan and implementation with the frozen
 labels where practical. Do not reward Skalary document format or verbosity. Keep per-dimension
 rationale and dissent alongside independent acceptance/regression outcomes; grading is fallible.
 
-Fixed answer-card replies apply only to exact fixture-question events. Unknown/ambiguous questions,
-extra event fields and non-fixture events stop. Even an exact question match confers **no real
-authority**: App permissions, trust, production plan approvals, publication and deployment remain
-human gates. The fixture operator is not an adapter for `answer_session_input` or a way to approve
-a real App session.
+The answer matcher remains an **offline fixture utility only**: it tests exact events and rejects
+unknown/ambiguous questions, extra fields and non-fixture events. Live arms receive all scenario
+answers up front; do not inject later replies through App actions. Uncovered questions pause for the
+real operator or stop. App permissions, trust, production plan approvals, publication and deployment
+remain human gates; neither the answer card nor matcher confers real authority.
 
 ## Native pilot procedure (blocked until qualified)
 
@@ -109,32 +129,36 @@ paid probe to work around missing support.
    Fusion High request (`auto` / `hydrafusion`, high reasoning/default context) unchanged throughout
    this pilot. Record observed routing separately as `unknown` when unavailable. Preserve declared
    native review/worker bindings and record delegation differences; do not rewrite bindings to
-   make every call look like Fusion.
+   make every call look like Fusion. Obtain real run authority and agreement to active manual usage
+   monitoring, the visible-target stop rule and possible overspend; this guide grants none.
 2. **Skill-free control.** On a genuinely isolated native arm with CIP/CI instructions unavailable,
-   plan and implement the frozen task using the supported fixture-only interaction channel. Retain
+   plan and implement with the complete frozen brief and answer card in its initial prompt. Retain
    ordinary repository/safety instructions. Not invoking CIP/CI is not a skill-free control.
 3. **Current skills.** On the same setup and a fresh copy of the same starting input, use current
-   CIP followed by CI implementation of that arm's generated plan. After each started trial,
-   including failures/interruptions, retain outcomes and settle all root/child/review/grader charges.
-   Report trial, non-trial cumulative and total spend plus remaining allowance before any next paid
-   action. Stop for unknown/pending charges or lost enforcement; reporting alone grants nothing.
+   CIP followed by CI implementation of that arm's generated plan, with the same complete answer
+   card in the initial prompt. During and after each started trial, including failures/interruptions,
+   observe available account usage. Retain outcomes, any attributed root/child/review/grader charges
+   and separate account observations; report unavailable spend as unknown. Do not start again at
+   visible usage of 10,000; stop active work if it reaches that amount. Reporting grants nothing.
 4. **Select an adaptation.** Review both arms' evidence and propose the smallest bounded skill
    change, including removing redundant instructions when observed harness behavior supports it.
    The real operator must select its scope before edits to a disposable candidate revision.
    Preserve production skills and bindings. No justified or authorized change means an unused third
    slot, not a manufactured adaptation or claimed retest.
-5. **Retest and hand back.** Only with remaining trial/credit allowance and separate required
-   authority, run the selected candidate as the third individual trial on the unchanged setup.
+5. **Retest and hand back.** Only with an unused trial slot, visible usage below the target, active
+   monitoring and separate required authority, run the selected candidate as the third individual
+   trial on the unchanged setup with the same complete initial-prompt answer card.
    Compare it with both retained arms; report every dimension, task failure, regression, scope
-   breach, defect-handling limit and all cumulative spend. Include adaptation/review/grading costs
-   between trials. There is no fourth trial, automatic replacement or budget reset.
+   breach, defect-handling limit and observed/unknown spend. Retain available adaptation/review/grading
+   charges between trials without inferring missing ones. There is no fourth trial or automatic reset.
 
 Failed or interrupted starts consume slots; nested work consumes credits, not additional slots.
-Before spending, require supported hard enforcement or an enforceable maximum-charge reservation
-covering all charged work within the remaining 10,000-credit allowance. Stop on real gates, unknown
-questions, setup drift, unavailable old versions, missing evidence, unsupported requested routing,
-lost containment/accounting/enforcement or insufficient allowance. Missing support goes back through
-scoped planning reconfirmation, never an undocumented weaker promise.
+The operator may stop earlier than the 10,000-credit target. Stop on real gates, uncovered questions,
+setup drift, unavailable old versions, missing quality evidence, unsupported requested routing,
+lost isolation/containment, inability to continue monitoring or withdrawn authority. Unknown
+attribution alone does not invalidate quality findings or require hard enforcement. Never estimate
+cost from progress or treat unrelated account totals as exact campaign charges. Missing required
+boundaries go back through scoped planning reconfirmation, never an undocumented weaker promise.
 
 ## Later model or harness comparison
 
@@ -163,14 +187,19 @@ redacted source evidence beside each new report under one explicit local campaig
 
 | Evidence | Required interpretation |
 |---|---|
-| `campaign.json` beside the first trial | Retains **every** ordered `startedTrials` entry, including failed/interrupted starts, and the complete attributed call ledger. Pass all trial records, not only a favorable pair. |
+| `campaign.json` beside the first trial | Retains **every** ordered `startedTrials` entry, including failed/interrupted starts, and all available attributed call records, with explicit completeness. Pass all trial records, not only a favorable pair. |
 | Trial identity | Exact task commit, frozen rubric revision, other-instruction revision, skill/plugin/source identity, requested model policy, App/runtime/tools, observed routing and delegation. Keep synthetic/live origins distinct; do not relabel demo data as measured. |
 | `comparison` | Each post-baseline record declares its change against its **immediate predecessor in `startedTrials` order**: `skill`, `model`, `harness`, `repeat` or `confounded`. Argument order does not set trial order. The first record has no predecessor. |
 | Non-adjacent pairs | Derived descriptively from endpoint identities only after intervening adjacent transitions verify. A -> B model-only and B -> C skill-only makes A -> C a derived confounded pair, not a second declaration on C. Missing or drifting intermediates cannot be skipped. |
 | Plans, diffs and results | Retain each arm's generated plan and implementation diff; grades/outcomes name that exact trial ID. Score all six frozen dimensions with integer 0-2 anchors and rationale/citations. Report the nine fixed outcomes separately with visible/withheld coverage. |
 | Citations | Local `path#L1`-style, 1-based lines into retained evidence. Missing grades/tests are unavailable, never zero or passed; conflicting/duplicate grade dimensions are rejected, not averaged. |
-| Usage | Unique charge IDs cover root, child, reviewer, grader, adaptation and failed work. Identical repeated entries count once; conflicting attribution/charges invalidate completeness. `trialId: null` denotes non-trial spend; `afterTrial` is the count of starts already made (0 for preparation). |
-| Completeness | Both campaign and trial declarations are required; unknown/unsettled/missing spend makes total and remaining allowance unavailable and blocks further paid work. Keep all starts and charges across later comparisons. |
+| Usage | Unique charge IDs record available root, child, reviewer, grader, adaptation and failed-work charges. Identical repeated entries count once; conflicting attribution/charges fail the report. `trialId: null` denotes attributed non-trial campaign spend, not an unattributed account aggregate; `afterTrial` is the count of starts already made (0 for preparation). |
+| Completeness | Both campaign and trial declarations are required. Missing/unsettled/null-credit entries or incomplete declarations leave exact trial/campaign totals unknown, not zero; individual observed settled charges remain visible. Quality remains reportable. Keep every available charge; never infer missing ones. |
+| Optional `accountUsageObservations` | Array of `{ afterTrial, credits, evidence }`, where `credits` is a finite nonnegative account-wide cumulative observation and `evidence` is a local citation array. Ordinals are 0 through the number of starts. One observation per checkpoint; identical repeats deduplicate, conflicts or decreasing cumulative observations fail. Omit the field or use `[]` when unavailable. Account observations stay separate from attributed charges and never produce trial/campaign totals or remaining-credit calculations. |
+
+An observation at or above 10,000 flags **no next start; operator stops active work**, not a failed
+quality report. Reports cannot enforce that rule, establish monitoring or authorize continuation.
+Even complete attributed totals do not guarantee that the best-effort target cannot be exceeded.
 
 Caller `TrialPath` and `OutputPath` resolve from the current PowerShell filesystem location,
 including after `Set-Location`. Paths inside records/citations stay relative to the **first trial
@@ -179,17 +208,19 @@ inside that directory. The output parent must exist; outputs cannot overwrite re
 Network paths, links/reparse traversal and evidence files larger than 1 MiB are rejected. The
 high-confidence secret screen is a backstop, not complete secret detection: redact before retention.
 
-Malformed/missing files fail before report creation. Readable incomplete/incompatible evidence
+Malformed/missing files fail before report creation. Readable incomplete/incompatible quality evidence
 retains a diagnostic report and fails explicitly; a report path alone is not success. Changed
 task/rubric/other instructions remain incompatible even with `confounded`. A valid report can show
-failed checks or mixed quality and succeed as a report, never as a green benchmark verdict.
+failed checks, mixed quality, unknown spend or usage above the target and succeed as a report,
+never as a green benchmark verdict. Malformed/conflicting usage or account observations still fail.
 Inspect separate dimensions and outcomes, not an aggregate that hides regressions.
 
 ## Handback and ownership
 
 Hand back the campaign/report location, pinned inputs/setup, all started trials and their outcomes,
-score rationale/dissent, observed versus unknown capabilities/routing, full trial/non-trial/cumulative
-spend, remaining allowance and blockers. Identify unused slots and unexercised defect recovery.
+score rationale/dissent, observed versus unknown capabilities/routing, available attributed charges,
+unknown trial/campaign totals where incomplete, separate unattributed account observations and
+blockers. Identify unused slots and unexercised defect recovery.
 Distinguish synthetic reporting, live measurements and unqualified promises explicitly.
 
 The offline demo completes neither live qualification nor adaptation/retest. Report creation grants

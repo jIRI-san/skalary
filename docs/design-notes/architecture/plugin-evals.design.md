@@ -20,21 +20,31 @@ The [operator procedure](../../operator-guide/model-harness-benchmark.md) owns p
 native baseline/candidate/adaptation/retest, private campaign retention and blocked App admission.
 The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md) owns executable
 offline examples. Only frozen `agent-input/` enters a trial; evaluator truth, rubric, references and
-withheld tests remain inaccessible to its agent. Generated plans cannot change task truth, and
-exact fixture-question matches confer no real authority.
+withheld tests remain inaccessible to its agent. Every arm's initial prompt contains the same complete
+frozen brief/answer card; the matcher remains an offline fixture utility, never live answer injection.
+Uncovered questions pause for the operator or stop. Generated plans cannot change task truth, and
+scenario facts confer no real authority.
 
-The private campaign keeps every started trial and all deduplicated attributed charges, including
-non-trial adaptation/review. Post-baseline declarations compare immediate predecessors; non-adjacent
+The private campaign keeps every started trial and all available deduplicated attributed charges,
+including non-trial adaptation/review. Missing/unsettled usage leaves exact totals unknown without
+invalidating otherwise valid quality reporting; malformed/conflicting evidence still fails.
+Optional `accountUsageObservations: [{ afterTrial, credits, evidence }]` are separately displayed
+account-wide cumulative observations, never attributed charges, campaign totals or remaining-credit
+calculations. Duplicate checkpoints must agree; cumulative observations cannot decrease.
+Post-baseline declarations compare immediate predecessors; non-adjacent
 pairs derive descriptive axes after adjacent transitions verify. Caller paths resolve from the
 PowerShell location; record/citation paths and new output stay confined to the first trial directory.
 Missing/failed evidence, separate scores/outcomes and unknown routing remain visible. Synthetic
 records prove reporting only; neither a live label nor a successful report proves provenance,
 hard-cap enforcement, a next paid action or promotion.
 
-The initial pilot is at most three individual starts on one App setup and 10,000 total experimental
-credits, subject to qualified native isolation, fixture-only interaction, write containment,
-settled attribution, enforceable bounds and real operator authorization. Those live prerequisites
-remain blocked; App/CLI parity and second-setup coverage are not claimed. A later setup needs
+The initial pilot is at most three individual starts on one App setup, with a manually monitored
+10,000-credit best-effort target, not a hard cap or guaranteed maximum. No next start at visible
+usage of 10,000; the operator stops active work through its supported owner when visible usage
+reaches it during a run, and may stop sooner. Delayed/unattributed charges may exceed the target.
+Exact attribution and hard enforcement are not admission prerequisites; skill isolation, disposable
+write containment, real operator authorization and active monitoring remain required. Isolation and
+containment remain unqualified; App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally
 migration and shared runner ownership; this benchmark neither changes nor qualifies that route.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.

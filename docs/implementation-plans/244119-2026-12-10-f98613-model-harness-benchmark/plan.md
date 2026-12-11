@@ -123,7 +123,7 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   approvals as real authorization.
   </details>
 
-- [ ] 2.3 Align the comparison and procedure with upfront answers and best-effort usage monitoring (REQ-1, REQ-2, REQ-5, REQ-8, RISK-1, RISK-2, RISK-5) [after: 2.2] `S`
+- [x] 2.3 Align the comparison and procedure with upfront answers and best-effort usage monitoring (REQ-1, REQ-2, REQ-5, REQ-8, RISK-1, RISK-2, RISK-5) [after: 2.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** every arm's initial prompt includes the same complete scenario answer card; the
