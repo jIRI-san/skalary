@@ -94,7 +94,7 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   shared runner change overlaps 5bcf79. Report that boundary instead of adding an adapter framework.
   </details>
 
-- [ ] 2.2 Document the native procedure and demonstrate offline handback (REQ-4, REQ-6, REQ-7, REQ-8, RISK-5, RISK-7) [after: 2.1] `M`
+- [x] 2.2 Document the native procedure and demonstrate offline handback (REQ-4, REQ-6, REQ-7, REQ-8, RISK-5, RISK-7) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an operator can prepare the same task, interpret the synthetic comparison and see

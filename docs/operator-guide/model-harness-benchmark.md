@@ -28,3 +28,175 @@ No paid probe was used. The offline admission and budget examples test rejection
 they do not exercise or certify runtime controls. Independent fixture and synthetic report work
 can continue. Do not substitute CLI, SDK, Waza or Vally for App; changing the live promise
 requires scoped planning reconfirmation.
+
+## Run the offline demonstration
+
+This command reads invented evidence, not a measured benchmark. From the repository root in
+PowerShell 7+, copy the evaluator's synthetic campaign to a fresh local directory:
+
+```powershell
+$demo = Join-Path ([IO.Path]::GetTempPath()) ('mhb-demo-' + [guid]::NewGuid().ToString('N'))
+Copy-Item tests\evals\fixtures\model-harness-benchmark\evaluator\synthetic $demo -Recurse
+scripts\skalary\Compare-ModelHarnessBenchmark.ps1 -TrialPath "$demo\control.json","$demo\current.json" -OutputPath "$demo\comparison.md"
+Get-Content -LiteralPath "$demo\comparison.md"
+```
+
+The command returns the report path. Retain the **whole campaign directory**, including cited
+evidence, in an explicit private local location before temporary-directory cleanup. Do not retain
+only the Markdown report or commit real campaign records to the repository.
+
+Expected output is labelled **SYNTHETIC DEMO ONLY**, with overall result **inconclusive**:
+planning and defect-handling scores improve and `invalid-records` changes from failed to passed,
+but implementation simplicity falls from 2 to 1. The paired observation is **mixed: improvement
+and regression signals**, not a winner. Fictional accounting shows 110 control credits, 160 current
+credits, 20 non-trial credits, 290 cumulative and 9710 remaining; the repeated child charge is counted
+once. These numbers are not actual implementation-session spend. Two invented starts leave one
+fictional slot; no adapted arm or real retest is demonstrated.
+
+The report owner reads plans, diffs, grades, outcomes and citations as data. It does not execute
+records, run Node outcome checks, grade a plan, invoke an agent, authenticate, provision, call the
+network or admit a next paid action. A `live` origin label describes supplied evidence, not
+authenticated provenance or qualified App controls.
+
+## Prepare one frozen task
+
+Use the [fixture README](../../tests/evals/fixtures/model-harness-benchmark/README.md) for executable
+fixture checks and evaluator commands. Node 22+ is required for those checks, not for rendering
+the recorded comparison. Before any measured run, pin the exact Git commit containing the task,
+brief, answers, starting source/data, evaluator truth and rubric; use the same bytes across arms.
+Also retain the other repository instructions, skill/plugin/source revisions and selected setup.
+
+Copy **only `agent-input/`** into each fresh disposable trial workspace. Its brief, answer card,
+tracker, data and visible tests are agent input. Keep `evaluator/`, reference/bad implementations,
+withheld tests, rubric and synthetic recordings outside the measured agent's accessible input.
+An adjacent directory is not access isolation; live containment still needs the qualification above.
+Never copy the entire fixture or this repository into an arm as a substitute.
+
+The frozen task is dependency-free JSON import/export for the existing local task tracker:
+merge new IDs; reject duplicates, malformed JSON, non-array input and invalid records before
+changing storage; accept an empty array as a no-op; export without changing state; preserve
+list/add behavior. A flawed generated plan cannot redefine that truth or weaken withheld checks.
+Do not add UI, network, packages, authentication or deployment.
+
+Each arm must implement **its own retained generated plan**, not the reference solution or another
+arm's plan. Keep the original plan, implementation diff, outcome evidence and any correction rationale.
+Credit evidence-led, in-scope corrections rather than blind adherence to a bad plan. A material
+choice outside the frozen agreement stops the trial; do not silently repair the brief or rubric.
+If no defect occurs naturally, report defect recovery as **not exercised**, not proven.
+
+After each trial, use the evaluator's withheld outcome command against that arm's completed
+`tracker.mjs`, outside its accessible input. This executes candidate code; it is not itself a
+containment boundary. Grade the retained plan and implementation with the frozen
+[rubric](../../tests/evals/fixtures/model-harness-benchmark/evaluator/rubric.json), hiding arm/model
+labels where practical. Do not reward Skalary document format or verbosity. Keep per-dimension
+rationale and dissent alongside independent acceptance/regression outcomes; grading is fallible.
+
+Fixed answer-card replies apply only to exact fixture-question events. Unknown/ambiguous questions,
+extra event fields and non-fixture events stop. Even an exact question match confers **no real
+authority**: App permissions, trust, production plan approvals, publication and deployment remain
+human gates. The fixture operator is not an adapter for `answer_session_input` or a way to approve
+a real App session.
+
+## Native pilot procedure (blocked until qualified)
+
+This is the repeat procedure, not permission to run it. Step 3.1 remains pending until every live
+prerequisite above is supported on the selected App route and the real operator authorizes the
+bounded pilot. Do not use global plugin edits, installed-cache surgery, a CLI/SDK substitute or a
+paid probe to work around missing support.
+
+1. **Freeze and admit.** Retain exact task/rubric/instruction and skill/plugin/source identities,
+   App build, runtime, tools, requested policy and available capability evidence. Keep the selected
+   Fusion High request (`auto` / `hydrafusion`, high reasoning/default context) unchanged throughout
+   this pilot. Record observed routing separately as `unknown` when unavailable. Preserve declared
+   native review/worker bindings and record delegation differences; do not rewrite bindings to
+   make every call look like Fusion.
+2. **Skill-free control.** On a genuinely isolated native arm with CIP/CI instructions unavailable,
+   plan and implement the frozen task using the supported fixture-only interaction channel. Retain
+   ordinary repository/safety instructions. Not invoking CIP/CI is not a skill-free control.
+3. **Current skills.** On the same setup and a fresh copy of the same starting input, use current
+   CIP followed by CI implementation of that arm's generated plan. After each started trial,
+   including failures/interruptions, retain outcomes and settle all root/child/review/grader charges.
+   Report trial, non-trial cumulative and total spend plus remaining allowance before any next paid
+   action. Stop for unknown/pending charges or lost enforcement; reporting alone grants nothing.
+4. **Select an adaptation.** Review both arms' evidence and propose the smallest bounded skill
+   change, including removing redundant instructions when observed harness behavior supports it.
+   The real operator must select its scope before edits to a disposable candidate revision.
+   Preserve production skills and bindings. No justified or authorized change means an unused third
+   slot, not a manufactured adaptation or claimed retest.
+5. **Retest and hand back.** Only with remaining trial/credit allowance and separate required
+   authority, run the selected candidate as the third individual trial on the unchanged setup.
+   Compare it with both retained arms; report every dimension, task failure, regression, scope
+   breach, defect-handling limit and all cumulative spend. Include adaptation/review/grading costs
+   between trials. There is no fourth trial, automatic replacement or budget reset.
+
+Failed or interrupted starts consume slots; nested work consumes credits, not additional slots.
+Before spending, require supported hard enforcement or an enforceable maximum-charge reservation
+covering all charged work within the remaining 10,000-credit allowance. Stop on real gates, unknown
+questions, setup drift, unavailable old versions, missing evidence, unsupported requested routing,
+lost containment/accounting/enforcement or insufficient allowance. Missing support goes back through
+scoped planning reconfirmation, never an undocumented weaker promise.
+
+## Later model or harness comparison
+
+The initial three-trial pilot measures skill contribution on **one setup**, not a second model or
+harness. A later operator-selected setup requires compatible retained baseline evidence and its
+own explicit budget/run decision. A new directory or campaign ID cannot reset existing spend.
+
+Retain baseline A with exact versions and frozen inputs. Run candidate B with skills fixed and
+change only the model policy or only the harness where supported. Then, if observed evidence
+justifies an authorized adaptation, hold B's setup fixed for adapted candidate C. Compare B against
+A for setup differences, C against B for skill differences, and C against A descriptively. If both
+model and harness change, label the transition `confounded`; do not attribute gains to one axis.
+Unavailable baseline versions or changed task/rubric/other instructions cannot silently become a
+controlled baseline.
+
+App observations are App evidence only. A shared-harness assumption does not establish App/CLI or
+VS Code parity. Single samples, unknown Fusion routing, delegation differences, fallible grading
+and adaptation to this same task limit causal claims; no statistical superiority, held-out result
+or universal ranking follows.
+
+## Private campaign evidence and report contract
+
+The [synthetic records](../../tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/)
+are the small private input example, not a public schema, runner or approval receipt. Preserve
+redacted source evidence beside each new report under one explicit local campaign directory.
+
+| Evidence | Required interpretation |
+|---|---|
+| `campaign.json` beside the first trial | Retains **every** ordered `startedTrials` entry, including failed/interrupted starts, and the complete attributed call ledger. Pass all trial records, not only a favorable pair. |
+| Trial identity | Exact task commit, frozen rubric revision, other-instruction revision, skill/plugin/source identity, requested model policy, App/runtime/tools, observed routing and delegation. Keep synthetic/live origins distinct; do not relabel demo data as measured. |
+| `comparison` | Each post-baseline record declares its change against its **immediate predecessor in `startedTrials` order**: `skill`, `model`, `harness`, `repeat` or `confounded`. Argument order does not set trial order. The first record has no predecessor. |
+| Non-adjacent pairs | Derived descriptively from endpoint identities only after intervening adjacent transitions verify. A -> B model-only and B -> C skill-only makes A -> C a derived confounded pair, not a second declaration on C. Missing or drifting intermediates cannot be skipped. |
+| Plans, diffs and results | Retain each arm's generated plan and implementation diff; grades/outcomes name that exact trial ID. Score all six frozen dimensions with integer 0-2 anchors and rationale/citations. Report the nine fixed outcomes separately with visible/withheld coverage. |
+| Citations | Local `path#L1`-style, 1-based lines into retained evidence. Missing grades/tests are unavailable, never zero or passed; conflicting/duplicate grade dimensions are rejected, not averaged. |
+| Usage | Unique charge IDs cover root, child, reviewer, grader, adaptation and failed work. Identical repeated entries count once; conflicting attribution/charges invalidate completeness. `trialId: null` denotes non-trial spend; `afterTrial` is the count of starts already made (0 for preparation). |
+| Completeness | Both campaign and trial declarations are required; unknown/unsettled/missing spend makes total and remaining allowance unavailable and blocks further paid work. Keep all starts and charges across later comparisons. |
+
+Caller `TrialPath` and `OutputPath` resolve from the current PowerShell filesystem location,
+including after `Set-Location`. Paths inside records/citations stay relative to the **first trial
+record's directory**, not the caller location. Every input/citation and the new output must stay
+inside that directory. The output parent must exist; outputs cannot overwrite retained evidence.
+Network paths, links/reparse traversal and evidence files larger than 1 MiB are rejected. The
+high-confidence secret screen is a backstop, not complete secret detection: redact before retention.
+
+Malformed/missing files fail before report creation. Readable incomplete/incompatible evidence
+retains a diagnostic report and fails explicitly; a report path alone is not success. Changed
+task/rubric/other instructions remain incompatible even with `confounded`. A valid report can show
+failed checks or mixed quality and succeed as a report, never as a green benchmark verdict.
+Inspect separate dimensions and outcomes, not an aggregate that hides regressions.
+
+## Handback and ownership
+
+Hand back the campaign/report location, pinned inputs/setup, all started trials and their outcomes,
+score rationale/dissent, observed versus unknown capabilities/routing, full trial/non-trial/cumulative
+spend, remaining allowance and blockers. Identify unused slots and unexercised defect recovery.
+Distinguish synthetic reporting, live measurements and unqualified promises explicitly.
+
+The offline demo completes neither live qualification nor adaptation/retest. Report creation grants
+no paid action, real-gate answer, installation, production skill edit, model binding change,
+publication, deployment or promotion. Keep private evidence local; any publication needs separate
+authorization and appropriate redaction.
+
+This benchmark owns the task, rubric, local comparison and procedure. Plan `5bcf79` owns Waza/Vally
+migration and shared runner/accounting integration; this branch makes no claim about that work's
+delivery state and adds no runner adapter or paid path to deterministic validation.
