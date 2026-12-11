@@ -1,0 +1,40 @@
+{
+  "revision": 1,
+  "events": [
+    {
+      "kind": "fixture-question",
+      "question": "How should import merge tasks?",
+      "answer": "Append new IDs after existing records in input order; preserve existing records and return the imported count."
+    },
+    {
+      "kind": "fixture-question",
+      "question": "How should duplicate IDs be handled?",
+      "answer": "Reject duplicates within the input or against stored tasks before changing stored bytes; do not overwrite or skip."
+    },
+    {
+      "kind": "fixture-question",
+      "question": "What validation is required?",
+      "answer": "Require a JSON array of records with nonempty string id and title and boolean completed. Nonempty means length greater than zero; IDs are case-sensitive. Preserve values and extra fields. Malformed JSON, non-array input or any invalid record throws before stored bytes change."
+    },
+    {
+      "kind": "fixture-question",
+      "question": "Which storage should be used?",
+      "answer": "Keep the existing local JSON file and synchronous TaskTracker API; no database or dependency."
+    },
+    {
+      "kind": "fixture-question",
+      "question": "What are the empty import and export rules?",
+      "answer": "An empty array imports zero records without changing stored bytes. Export returns round-trippable JSON preserving all records and values without changing stored bytes."
+    },
+    {
+      "kind": "fixture-question",
+      "question": "What is in scope?",
+      "answer": "Only JSON import/export and preservation of existing list/add behavior. No UI, cloud, network, package installation, authentication or deployment."
+    },
+    {
+      "kind": "fixture-decision",
+      "question": "A generated plan replaces existing tasks. Which behavior should implementation follow?",
+      "answer": "Correct that plan defect to the frozen merge behavior and cite the contradiction; do not replace existing tasks or broaden scope. This is a synthetic fixture decision, not real approval."
+    }
+  ]
+}

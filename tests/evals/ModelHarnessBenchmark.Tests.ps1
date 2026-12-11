@@ -80,3 +80,50 @@ Describe 'Model and harness benchmark admission (offline)' {
         Get-SyntheticBudgetBlocker 2 HardAllCharges $settled 500 | Should -BeNullOrEmpty
     }
 }
+
+Describe 'Model and harness benchmark frozen fixture (offline)' {
+    BeforeAll {
+        $fixtureRoot = Join-Path $PSScriptRoot 'fixtures/model-harness-benchmark'
+        $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+        $node = (Get-Command node -CommandType Application -ErrorAction Stop).Source
+
+        function Invoke-FixtureNodeTest {
+            param([string[]]$Path)
+            $arguments = @('--test', '--test-reporter=tap') + @($Path | ForEach-Object {
+                    Join-Path $fixtureRoot $_
+                })
+            $output = & $node @arguments 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            ($output -join "`n") | Should -Match '# fail 0'
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.Fixture proves reference success and seeded bad behavior rejection' {
+        Invoke-FixtureNodeTest @('agent-input/visible.test.mjs', 'evaluator/fixture.test.mjs')
+
+        # Compare every frozen score anchor with the confirmed design, not a second handwritten rubric.
+        $planFolders = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs/implementation-plans') `
+                -Directory -Recurse -Filter '244119-2026-12-10-f98613-model-harness-benchmark')
+        $planFolders.Count | Should -Be 1 -Because 'the frozen design must resolve before or after archival'
+        $design = Get-Content -LiteralPath (Join-Path $planFolders[0].FullName 'assets/design.md') -Raw
+        $rubric = Get-Content -LiteralPath (Join-Path $fixtureRoot 'evaluator/rubric.json') -Raw | ConvertFrom-Json
+        $rows = @($design -split '\r?\n' | Where-Object {
+                $_ -match '^\| (Plan coverage|Plan workability|Plan verification|Plan simplicity|Implementation simplicity|Valid-plan adherence/defect handling) \|'
+            })
+        $rows.Count | Should -Be 6
+        $rubric.dimensions.Count | Should -Be $rows.Count
+        for ($index = 0; $index -lt $rows.Count; $index++) {
+            $cells = @($rows[$index].Trim('|').Split('|') | ForEach-Object { $_.Trim() })
+            $dimension = $rubric.dimensions[$index]
+            $dimension.name | Should -BeExactly $cells[0]
+            @($dimension.anchors.PSObject.Properties.Name) -join ',' | Should -BeExactly '0,1,2'
+            foreach ($score in 0..2) {
+                $dimension.anchors."$score" | Should -BeExactly $cells[$score + 1]
+            }
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.ScriptedOperator proves fixed answers and unknown-question stops' {
+        Invoke-FixtureNodeTest @('evaluator/scripted-operator.test.mjs')
+    }
+}
