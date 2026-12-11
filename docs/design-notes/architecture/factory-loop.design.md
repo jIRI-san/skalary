@@ -96,7 +96,41 @@ Native field mapping is checked against Podman 5.7 reference/source, not a quali
 [machine](https://docs.podman.io/en/v5.7.0/markdown/podman-machine-inspect.1.html),
 [info](https://docs.podman.io/en/v5.7.0/markdown/podman-info.1.html) and
 [log-size serialization](https://github.com/containers/podman/blob/v5.7.0/libpod/container_inspect.go).
-Live demonstration, Kubernetes mapping and QZ qualification remain separate work.
+Live Podman demonstration and QZ qualification remain separate work.
+
+### Opt-in Kubernetes test mapping (offline-tested only)
+
+`Setup-FactoryLoop.ps1 -Runtime kubernetes` selects a consumer-owned command using the same
+test-delivery checkpoint. Configuration pins context, API server, existing namespace, Deployment,
+one application container, 1-16 replicas and immutable image repository. Every kubectl call names
+context/namespace and a bounded request timeout; context resolution must still match the selected
+server. No ambient target, apply/update, provisioning, Helm or production action exists.
+
+Kubernetes cannot build images. The confined, hash-pinned `buildCommand` receives the verified
+merge snapshot and must build it with the consumer's qualified builder/registry, returning the
+actual registry digest plus artifact/merge/repository binding. Its starter throws until implemented;
+resolving a tag, copying a label or returning a preselected digest is not a build. Offline fixtures
+simulate this command, not registry publication or source-to-image qualification. The owner still
+checks snapshot integrity afterward and stops on uncertain build, without replaying it.
+
+Create records the existing durable operation before `kubectl create -f`. Name and operation-label
+queries must agree on exactly one Deployment; annotations are compared with the full operation and
+artifact. Reconciliation adopts its UID without another create. The owner's read stage waits for
+observed generation and all replica counters; failed rollout conditions block. Generation changes,
+conflicting ownership and image changes block. Ready pods must belong to its sole ReplicaSet and
+report the exact immutable registry image in native `imageID`, not only pod spec/labels. Unknown
+CRI image-ID shapes and manifest-list/platform-digest mismatches remain unsupported and block.
+
+Read binds sorted pod UID/container-ID pairs for functional acceptance and observation. Every
+replica must remain running, unrestarted and unchanged before/after collection; replacement pods,
+previous-container history, missing/extra pods and young instances block. Timestamped mapped signals
+from each current log file must bracket the full window. Empty, capped, rotated-away, unordered,
+unmapped or inaccessible history is inconclusive; no previous-log recovery or collector is invented.
+At most 256 normalized events across replicas are retained; only instance/window/count metadata
+persists. Failure events from any replica retain existing failed/error/critical semantics.
+
+All Kubernetes tests are offline command fixtures. Live cluster/version, registry/builder and
+application acceptance qualification are explicitly absent.
 
 Human merge is required before artifact creation. The artifact is a digest-pinned snapshot derived
 from the actual merge commit; deployment, acceptance, telemetry, approval, and evidence all refer
@@ -213,6 +247,13 @@ one freshly admitted fixture, without claiming another end-to-end proof. Run eac
 case through `Run-UnitTests.ps1 -TestPath tests\factory-loop\RepositoryIntegrations.Tests.ps1
 -TestName '*test:FactoryIntegration.<ID> <scenario>*'`. Keep the full lifecycle and each human-gate
 case in separate invocations under the unchanged 60-second supervisor.
+
+Kubernetes mapping shares these fixtures, intercepting `kubectl` only inside a bounded test scope.
+Run `KubernetesLifecycle public*`, `KubernetesLifecycle adopts*` and `KubernetesLifecycle refuses*`
+as separate `-TestName '*test:FactoryIntegration.<selector>'` invocations. The public case owns the
+real Git merge-to-acceptance flow; restored-stage cases prove recovery without duplicating setup.
+Do not combine them through `-EvidenceTestId`: it selects the whole marker group. The direct
+Kubernetes/Podman observation cases and owner failure case together prove `FactoryIntegration.Observations`.
 
 `tests/factory-loop/FactoryLoop.Tests.ps1` exercises the real local Git demo and code-level
 acceptance with injected clocks and simulated provider boundaries. Pre-merge cases copy

@@ -1,63 +1,81 @@
 function Get-FactoryLoopTestDelivery {
     param([string]$RepoRoot, [System.Collections.IDictionary]$Configuration, [object]$Provider)
     $target = Get-FactoryLoopObjectItem $Configuration 'testDelivery'
-    if ($target -isnot [System.Collections.IDictionary] -or $target.runtime -cne 'podman' -or
+    if ($target -isnot [System.Collections.IDictionary] -or $target.runtime -cnotin @('podman', 'kubernetes') -or
         $target.environment -cne 'test') {
-        throw 'Test delivery requires an explicit Podman test target.'
-    }
-    foreach ($key in 'workload', 'network') {
-        if ([string]$target[$key] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$') {
-            throw "Podman test delivery requires an explicit $key."
-        }
+        throw 'Test delivery requires an explicit Podman or Kubernetes test target.'
     }
     $runtime = Get-FactoryLoopObjectItem $target 'target'
-    if ($runtime -isnot [System.Collections.IDictionary] -or
-        $runtime.mode -cnotin @('local', 'connection') -or $runtime.rootless -isnot [bool]) {
-        throw 'Select an explicit Podman local runtime or connection and rootless/rootful identity.'
-    }
-    foreach ($key in 'host', 'socketPath', 'graphRoot') {
-        if ([string]::IsNullOrWhiteSpace([string]$runtime[$key]) -or
-            ([string]$runtime[$key]).Length -gt 512 -or [string]$runtime[$key] -match '[\r\n]') {
-            throw "Podman runtime requires a bounded $key."
+    if ($target.runtime -ceq 'kubernetes') {
+        if ($runtime -isnot [System.Collections.IDictionary] -or $runtime.Count -ne 3 -or
+            [string]::IsNullOrWhiteSpace([string]$runtime.context) -or
+            $runtime.context.Length -gt 256 -or $runtime.context -match '[\r\n]' -or
+            $runtime.namespace -cnotmatch '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$' -or
+            $runtime.server -cnotmatch '^https://[^/\s?#]+(?::[0-9]+)?/?$' -or
+            $target.workload -cnotmatch '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$' -or
+            $target.container -cnotmatch '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$' -or
+            $target.replicas -notin (1..16) -or
+            $target.imageRepository -cnotmatch '^[a-z0-9][a-z0-9.:-]*/[a-z0-9][a-z0-9._/-]*$') {
+            throw 'Kubernetes requires explicit context/server/namespace, Deployment, container, replicas and image repository.'
         }
     }
-    if ($runtime.mode -ceq 'connection') {
-        $uri = $null
-        if ($runtime.connection -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$' -or
-            -not [uri]::TryCreate([string]$runtime.uri, [UriKind]::Absolute, [ref]$uri) -or
-            $uri.Scheme -cnotin @('ssh', 'unix') -or $uri.Query -or $uri.Fragment -or
-            $uri.UserInfo.Contains(':') -or
-            ($runtime.machine -and $runtime.machine -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')) {
-            throw 'Select a named Podman SSH/unix connection with its exact URI and optional machine.'
+    else {
+        foreach ($key in 'workload', 'network') {
+            if ([string]$target[$key] -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$') {
+                throw "Podman test delivery requires an explicit $key."
+            }
         }
-    }
-    elseif ($runtime.connection -or $runtime.uri -or $runtime.machine) {
-        throw 'A local Podman runtime cannot also select a connection or machine.'
-    }
-    if ($target.memoryMiB -isnot [long] -and $target.memoryMiB -isnot [int] -or
-        $target.memoryMiB -lt 16 -or $target.memoryMiB -gt 65536 -or
-        $target.cpus -lt 0.1 -or $target.cpus -gt 64 -or
-        $target.pidsLimit -lt 16 -or $target.pidsLimit -gt 65536) {
-        throw 'Configure explicit bounded Podman memoryMiB, cpus and pidsLimit.'
+        if ($runtime -isnot [System.Collections.IDictionary] -or
+            $runtime.mode -cnotin @('local', 'connection') -or $runtime.rootless -isnot [bool]) {
+            throw 'Select an explicit Podman local runtime or connection and rootless/rootful identity.'
+        }
+        foreach ($key in 'host', 'socketPath', 'graphRoot') {
+            if ([string]::IsNullOrWhiteSpace([string]$runtime[$key]) -or
+                ([string]$runtime[$key]).Length -gt 512 -or [string]$runtime[$key] -match '[\r\n]') {
+                throw "Podman runtime requires a bounded $key."
+            }
+        }
+        if ($runtime.mode -ceq 'connection') {
+            $uri = $null
+            if ($runtime.connection -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$' -or
+                -not [uri]::TryCreate([string]$runtime.uri, [UriKind]::Absolute, [ref]$uri) -or
+                $uri.Scheme -cnotin @('ssh', 'unix') -or $uri.Query -or $uri.Fragment -or
+                $uri.UserInfo.Contains(':') -or
+                ($runtime.machine -and $runtime.machine -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$')) {
+                throw 'Select a named Podman SSH/unix connection with its exact URI and optional machine.'
+            }
+        }
+        elseif ($runtime.connection -or $runtime.uri -or $runtime.machine) {
+            throw 'A local Podman runtime cannot also select a connection or machine.'
+        }
+        if ($target.memoryMiB -isnot [long] -and $target.memoryMiB -isnot [int] -or
+            $target.memoryMiB -lt 16 -or $target.memoryMiB -gt 65536 -or
+            $target.cpus -lt 0.1 -or $target.cpus -gt 64 -or
+            $target.pidsLimit -lt 16 -or $target.pidsLimit -gt 65536) {
+            throw 'Configure explicit bounded Podman memoryMiB, cpus and pidsLimit.'
+        }
     }
     $signals = Get-FactoryLoopObjectItem $target 'signals'
     if ($signals -isnot [System.Collections.IDictionary] -or $signals.Count -notin (1..32) -or
         @($signals.Keys | Where-Object { $_ -cnotmatch '^[A-Za-z0-9_.:-]{1,80}$' -or
                 $signals[$_] -cnotin @('ok', 'failed', 'error', 'critical') }).Count) {
-        throw 'Configure a bounded Podman application signal mapping before test delivery.'
+        throw 'Configure a bounded application signal mapping before test delivery.'
     }
     $identity = [ordered]@{
-        runtime = 'podman'; environment = 'test'
-        target = $runtime; workload = [string]$target.workload; network = [string]$target.network
-        configurationSha256 = (Get-FileHash -LiteralPath (Resolve-FactoryLoopConsumerPath $RepoRoot `
-                '.factory-loop/factory-loop.json')).Hash.ToLowerInvariant()
+        runtime = [string]$target.runtime; environment = 'test'
+        target = $runtime; workload = [string]$target.workload
     }
+    if ($target.runtime -ceq 'podman') { $identity.network = [string]$target.network }
+    $identity.configurationSha256 = (Get-FileHash -LiteralPath (Resolve-FactoryLoopConsumerPath $RepoRoot `
+            '.factory-loop/factory-loop.json')).Hash.ToLowerInvariant()
     $commands = @($Provider.command)
-    foreach ($name in 'pullRequestCommand', 'acceptanceCommand') {
+    $commandNames = @('pullRequestCommand', 'acceptanceCommand')
+    if ($target.runtime -ceq 'kubernetes') { $commandNames += 'buildCommand' }
+    foreach ($name in $commandNames) {
         $relative = ([string]$target[$name]).Replace('\', '/')
         if ($relative -cnotmatch '^scripts/factory-loop/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.ps1$' -or
             $relative -iin $commands) {
-            throw "Podman test delivery requires a distinct confined $name."
+            throw "Test delivery requires a distinct confined $name."
         }
         $path = Resolve-FactoryLoopConsumerPath $RepoRoot $relative
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required $name is missing." }
@@ -128,6 +146,9 @@ function Invoke-FactoryLoopTestDeliveryTick {
             artifactDigest = $Checkpoint.artifactDigest; artifactPath = $Checkpoint.artifactPath
             imageId = Get-FactoryLoopObjectItem $Checkpoint 'imageId'; deploymentId = $Checkpoint.testDeploymentId
             deploymentOperationId = "$($Checkpoint.chainId):deployment:test:deploy"
+        }
+        if ($target.runtime -ceq 'kubernetes') {
+            $payload.instances = Get-FactoryLoopObjectItem $Checkpoint 'testInstances'
         }
         $call = {
             param($domain, $action, $operationId, $inputPayload)
@@ -208,7 +229,10 @@ function Invoke-FactoryLoopTestDeliveryTick {
                 }
                 $binding = Get-FactoryLoopAdapterDataItem $result 'binding'
                 Assert-FactoryLoopTestBinding $binding $payload imageId
-                if ($result.status -cne 'ok' -or $binding.deploymentId -cnotmatch '^[0-9a-f]{64}$' -or
+                $idPattern = if ($target.runtime -ceq 'kubernetes') {
+                    '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                } else { '^[0-9a-f]{64}$' }
+                if ($result.status -cne 'ok' -or $binding.deploymentId -cnotmatch $idPattern -or
                     $result.providerId -cne $binding.deploymentId) { throw $reason }
                 $Checkpoint.testDeploymentId = [string]$binding.deploymentId
                 $Checkpoint.pendingOperation = $null
@@ -218,7 +242,19 @@ function Invoke-FactoryLoopTestDeliveryTick {
                 $reason = 'test-running-container-or-image-mismatch'
                 $result = & $call deployment read "$($Checkpoint.chainId):deployment:test:read:$($Checkpoint.pollCount)" $payload
                 Assert-FactoryLoopTestBinding (Get-FactoryLoopAdapterDataItem $result 'binding') $payload @('imageId', 'deploymentId')
+                if ($target.runtime -ceq 'kubernetes' -and $result.status -ceq 'waiting' -and
+                    $result.providerId -ceq $payload.deploymentId) {
+                    $Checkpoint.outcome = 'waiting-for-test-rollout'
+                    break
+                }
                 if ($result.status -cne 'ok' -or $result.providerId -cne $payload.deploymentId) { throw $reason }
+                if ($target.runtime -ceq 'kubernetes') {
+                    $instances = Get-FactoryLoopAdapterDataItem $result 'instances'
+                    if ($instances -isnot [array] -or $instances.Count -notin (1..16) -or
+                        @($instances | Where-Object { $_ -isnot [string] -or $_ -cnotmatch '^[0-9a-f-]{36}/[A-Za-z0-9._:/-]{1,256}$' }).Count -or
+                        @($instances | Sort-Object -Unique).Count -ne $instances.Count) { throw $reason }
+                    $Checkpoint.testInstances = $instances
+                }
                 $Checkpoint.stage = 'test-functional-acceptance'
             }
             'test-functional-acceptance' {
@@ -261,10 +297,11 @@ function Invoke-FactoryLoopTestDeliveryTick {
                 $observedThrough = ConvertTo-FactoryLoopTestTime $data.observedThroughUtc
                 if ($result.status -cne 'ok' -or $result.providerId -cne $payload.deploymentId -or
                     $data.covered -isnot [bool] -or -not $data.covered -or
-                    $data.instances -isnot [array] -or $data.instances.Count -ne 1 -or
-                    $data.instances[0] -cne $payload.deploymentId -or $observedFrom -gt $from -or
+                    $data.instances -isnot [array] -or $observedFrom -gt $from -or
                     $observedThrough -lt $through -or $observedThrough -gt ([datetime](& $Clock)).ToUniversalTime() -or
                     $data.events -isnot [array] -or $data.events.Count -gt 256) { throw $reason }
+                $expectedInstances = if ($target.runtime -ceq 'kubernetes') { @($Checkpoint.testInstances) } else { @($payload.deploymentId) }
+                if (($data.instances -join "`n") -cne ($expectedInstances -join "`n")) { throw $reason }
                 $failed = 0
                 foreach ($event in $data.events) {
                     if ($event.status -cnotin @('ok', 'failed', 'error') -or $event.severity -cnotin @('info', 'critical')) {
@@ -278,6 +315,7 @@ function Invoke-FactoryLoopTestDeliveryTick {
                     instanceId = $payload.deploymentId; imageId = $payload.imageId
                     eventCount = $data.events.Count; failureCount = $failed
                 }
+                if ($target.runtime -ceq 'kubernetes') { $Checkpoint.testObservation.instances = @($data.instances) }
                 if ($failed) {
                     $Checkpoint.status = 'failed'
                     $Checkpoint.stage = $Checkpoint.outcome = 'test-failed'

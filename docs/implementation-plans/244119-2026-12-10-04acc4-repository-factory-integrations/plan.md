@@ -118,7 +118,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
 
 ## Phase 2: Kubernetes mapping, consumer setup and boundary regressions
 
-- [ ] 2.1 Implement Kubernetes test-deployment and observation mapping (REQ-4, REQ-6, RISK-2, RISK-3, RISK-4, RISK-5, RISK-10) [after: 1.1] `L`
+- [x] 2.1 Implement Kubernetes test-deployment and observation mapping (REQ-4, REQ-6, RISK-2, RISK-3, RISK-4, RISK-5, RISK-10) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** consumer-owned Kubernetes commands implement Deployment rollout/read/reconciliation
