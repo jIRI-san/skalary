@@ -138,3 +138,34 @@ and the original failed demo worktree; neither is accepted source.
 **Open action:** resolve the runtime-duration/evidence problem before requesting another bounded
 live admission. The approved corrective attempt is exhausted. No timeout increase, additional
 live run, changed acceptance promise or whole-plan completion is authorized by this record.
+
+## 2026-12-11 - Step 1.3: scoped 120-second attempt approved
+
+**Operator decision:** following the timing options, the operator accepted the proposed narrow
+allowance and noted that this host may need more than 60 seconds for the whole lifecycle.
+After reviewing the scoped amendment, the operator selected
+"Confirm 120 seconds and one attempt (Recommended)".
+DEC-9, RISK-11 and the focused-validation amendment are confirmed in commit
+`ddd6144a98417c6e53bd18f172dc71f5efbf753e`, marker
+`sha256:c6767ce79e5fe1535a54d15ce8e2189dd7d7cd837a2bf02dd9d3f3c82a1e6946`.
+
+**Allowed change:** retain the existing supervisor and ordinary focused-test default/ceiling of
+60 seconds. Only the exact selected real Podman demo scenario may explicitly request up to
+120 seconds. Reject other/mixed scopes and larger limits. Preserve child termination, failed
+evidence, all functional/observation assertions and cleanup. The implementation and directly
+related contract tests/docs are included in step 1.3's amended scope.
+
+**One live attempt:** after current-source offline checks and fresh admission, run
+`tests\factory-loop\Invoke-RealPodmanDemo.ps1 -Scenario all -ApprovedScope 04acc4-20261211`
+once, with the helper explicitly selecting the new allowance for each of its three sequential
+scenarios. Revalidate the exact original connection/machine, cached image and absent resource
+names/root first. All original target/resource limits, fixture-merge permission, exclusions and
+cleanup ownership remain unchanged. No further machine startup, installation, pull or provider
+effect is authorized. Another failure does not authorize an automatic retry.
+
+**Timing and consequence:** the five-minute setup-through-cleanup target and stop/report before
+ten minutes remain; reserve time for cleanup. Record phase timings in the existing sanitized
+handback to distinguish host/setup overhead from a slow or stuck operation. Host overhead is
+a hypothesis, not a proven cause or promise that the new deadline will suffice.
+Preserve both prior failed drafts and historical journals. Keep 1.3/REQ-7 and 2.3 open until all
+required current-source proof succeeds; no timeout allowance applies to offline lifecycle tests.
