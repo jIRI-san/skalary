@@ -4,6 +4,7 @@ Acceptance agreement confirmed by the operator on 2026-12-11, including the late
 replacement in DEC-3/DEC-4; all eight requirements remain required for completion. Test IDs below
 name required focused cases, not existing passing proof. QZ and live Kubernetes qualification
 are excluded; prior Docker evidence does not establish Podman acceptance.
+The later DEC-9 reconfirmation changes only the selected real-demo timeout allowance below.
 
 | ID | Requirement | Acceptance Criteria | Phases/Steps |
 |----|-------------|---------------------|--------------|
@@ -31,8 +32,24 @@ other IDs substitute exactly the table's suffix after `test:`. Resolve the selec
 running; select only affected cases and existing regressions. Keep offline checks under the
 existing supervisor timeout.
 
-The real Podman demonstration is explicitly opt-in. Before running, select the exact named case,
-host/resources and narrow invocation; measure setup through cleanup. Target five minutes total.
-If required proof cannot fit the normal budget, report the criterion, alternatives and actual blocker
-before exceeding ten minutes; do not extend the supervisor or substitute a success-shaped skip.
+### Scoped timing allowance (DEC-9; confirmed 2026-12-11)
+
+The real Podman demonstration is explicitly opt-in. Only its selected
+`tests\factory-loop\RealPodmanDemo.Tests.ps1` scenario may explicitly request a maximum of
+120 seconds through the existing `Run-UnitTests.ps1` supervisor. Keep the 60-second default and
+ceiling for ordinary focused tests, including offline factory lifecycle tests. Reject a longer
+request for another or mixed test scope before launching a child; reject requests over 120 seconds.
+Do not introduce a new runner, broad-suite bypass or automatic timeout escalation.
+
+The demo helper selects success, wrong-result and missing-coverage sequentially, with one scenario
+per supervised invocation. Preserve process-tree termination, failure exit/evidence semantics and
+cleanup outside the supervised child. Timeout remains failed/incomplete, never passing evidence.
+Focused supervisor-contract checks must cover the unchanged ordinary ceiling, rejection outside
+the exact demo scope, the explicit live allowance and its bounded termination without waiting for
+a full production-duration timeout or requiring Podman effects.
+
+Before running, admit the exact invocation and host/resources; measure setup through cleanup.
+Target five minutes total and stop/report before ten minutes, reserving time for cleanup. A larger
+per-scenario limit does not enlarge the overall budget or authorize another attempt automatically.
+All REQ-7 cases, source/image/window identities and cleanup remain required.
 Reuse current compatible results across requirements. No paid evals or live QZ/Kubernetes queries.

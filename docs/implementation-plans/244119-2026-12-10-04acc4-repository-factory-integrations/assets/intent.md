@@ -78,6 +78,21 @@ supersedes its Docker runtime/demo choices with Podman; unchanged promises remai
   journals remain unchanged historical records. The uncommitted Docker attempt remains unaccepted
   and stopped; its previous criteria-bound admission and evidence do not qualify Podman.
 
+### Scoped timing amendment confirmed on 2026-12-11
+
+- Source/date: operator, this conversation, 2026-12-11, after the corrective real demo timed out.
+- Selected wording: "ok, let's do that fo rnow. but note that it might be that on this host 60sec is just too short for all that to be done. we will see, i guess"
+- Selected proposal: allow 120 seconds per live Podman scenario, keeping ordinary focused tests
+  at 60 seconds and the overall stop before ten minutes. Preserve all assertions and cleanup.
+- Interpretation: 60 seconds may be insufficient for this host's complete setup/merge/build/
+  deploy/acceptance/observation path. This is a plausible explanation, not a confirmed root cause
+  or a promise that 120 seconds will pass. Do not generalize it into a longer limit for all tests.
+- Scoped final reconfirmation: "Confirm 120 seconds and one attempt (Recommended)".
+  This confirms DEC-9, the focused-validation amendment and RISK-11 with the current intent,
+  requirements, risks and decisions. Preserve completed checklist items and all eight functional
+  requirements. Admit one new three-scenario attempt only after committing the amended baseline;
+  unchanged target/resources and cleanup remain governed by the recorded execution scope.
+
 ## Success signals
 
 - Two distinct consumer configurations can supply different integration behavior to the same loop

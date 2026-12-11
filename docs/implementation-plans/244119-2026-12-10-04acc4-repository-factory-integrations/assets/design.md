@@ -192,6 +192,34 @@ requirements and obtain fresh current-source evidence before acceptance.
 
 ## Tradeoffs and open execution inputs
 
+### Confirmed live-demo timing exception (DEC-9)
+
+The corrective attempt reached actual container creation/read but exhausted the 60-second
+end-to-end supervisor budget before functional proof. Host/setup/process overhead is a plausible
+cause, not an established diagnosis. Keep phase timings in the existing sanitized execution
+handback; do not build a timing service, persistent benchmark system or automatic deadline tuner.
+
+**Caller and owner:** the explicitly admitted demo helper calls the existing unit-test supervisor
+with one selected live scenario and an explicit timeout of 120 seconds. Ordinary callers retain
+the 60-second default and ceiling. Reuse the current timeout parameter and process supervisor;
+guard the exceptional selected scope before child launch. No separate runner or general bypass.
+
+**Rough shape:** approved demo helper -> `Run-UnitTests.ps1` with the exact real-demo file,
+one scenario and explicit 120-second limit -> the same supervised Pester child -> current result
+or timeout/failure -> ownership-checked cleanup outside that child. Scenarios run sequentially.
+
+**Success:** the same real setup/merge/build/deploy/acceptance/observation assertions finish within
+the admitted deadline, retaining exact identities and all three outcomes required by REQ-7.
+More elapsed time alone is not evidence. **Failure:** a longer ordinary/mixed-scope request or a
+limit above 120 is refused before execution; child timeout still terminates its process tree and
+returns failed/incomplete evidence. Cleanup failure remains visible and blocks completion.
+
+**Acceptance and scope:** focused tests prove ordinary limits/refusals and the narrow allowance
+without live Podman effects; the separately admitted actual demo proves REQ-7. Update the existing
+focused-command guidance and directly affected runner contract tests alongside implementation.
+Keep the five-minute overall target and stop before ten minutes, with cleanup time reserved.
+No other factory, consumer or human-gate interface changes in this amendment.
+
 - Test-only completion is smaller than production delivery and matches the selected first slice.
 - Shipped starter commands trade initial convenience for consumer ownership; no automatic migration.
 - Runtime logs are a limited evidence source. A provider without sufficient coverage cannot qualify

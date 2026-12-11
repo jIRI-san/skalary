@@ -61,3 +61,26 @@ and human gates. Runtime-specific evidence IDs are now `FactoryIntegration.Podma
 `FactoryIntegration.RealPodmanDemo`. Historical Docker quotations, QZ file paths and execution
 journals are unchanged. The earlier uncommitted Docker work remains preserved but unaccepted;
 this amendment authorizes plan changes only, not implementation resume or runtime effects.
+
+## Scoped timing amendment - confirmed 2026-12-11
+
+- **DEC-9 - Explicit live-demo timeout allowance.** On 2026-12-11, after a real demo reached
+  functional acceptance before the 60-second supervisor terminated it, the operator accepted the
+  proposal for 120 seconds per live Podman scenario, then selected
+  "Confirm 120 seconds and one attempt (Recommended)" in scoped final reconfirmation.
+  Supersede only the focused-validation rule
+  prohibiting any supervisor extension: retain the existing supervisor, 60-second ordinary
+  default/ceiling, explicit selected demo scope, process-tree termination and failure evidence.
+  The exception applies only to `tests/factory-loop/RealPodmanDemo.Tests.ps1`, not general factory
+  tests or arbitrary integrations. Keep all three required scenarios, assertions, source/image/
+  window identity and external cleanup. Target five minutes setup-through-cleanup; stop/report
+  before ten. The host may need more than 60 seconds for the complete lifecycle; do not claim
+  that hypothesis is established or that more time guarantees success.
+- **Scope and authorization:** add the smallest explicit exception to the existing test-runner
+  interface and directly related contract tests/docs. No global limit increase, separate runner,
+  broad-route bypass, ambient override, reduced coverage or repeated live retries. After scoped
+  final reconfirmation and a committed baseline, admit one new three-scenario attempt against
+  the previously selected target/resources. Preserve both failed worker drafts and historical
+  journals. Another failure leaves 1.3/REQ-7 and dependent 2.3 incomplete and returns to the operator.
+  This reconfirmation authorizes the scoped runner change and one newly admitted attempt, not
+  checklist completion, publication, production or any wider runtime effects.

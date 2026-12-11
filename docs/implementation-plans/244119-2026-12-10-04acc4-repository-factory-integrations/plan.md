@@ -1,7 +1,7 @@
 # 04acc4: Repository-owned factory integrations
 <!-- plan-id: 04acc4 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:4956181847f7c191861f1f3793d7291573d01e21eaeff36f60a835166af6bcbc -->
+<!-- planning-confirmed: sha256:c6767ce79e5fe1535a54d15ce8e2189dd7d7cd837a2bf02dd9d3f3c82a1e6946 -->
 <!-- epic: 244119 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
@@ -18,6 +18,11 @@ reconfirmed the same day. All eight requirements remain required. The earlier Do
 unaccepted; current execution progress is recorded below. Step 1.2's scoped demonstration
 authorization is recorded in `assets/unattended-decissions.md`; it grants no publication or
 production operation.
+
+The DEC-9 timing amendment was reconfirmed on 2026-12-11: only the selected real
+Podman scenario may explicitly request 120 seconds; ordinary focused tests remain capped at 60.
+One new attempt is authorized after the amended baseline is committed and admitted; completion
+still requires all current-source proof.
 
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
 
@@ -94,7 +99,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   process/resources and retain the incomplete result. Never prune shared Podman state.
 
   </details>
-- [ ] 1.3 Demonstrate real Podman success and failure through the installed boundary (REQ-2, REQ-3, REQ-5, REQ-6, REQ-7, RISK-2, RISK-4, RISK-7, RISK-8) [after: 1.1, 1.2] `M`
+- [ ] 1.3 Demonstrate real Podman success and failure through the installed boundary (REQ-2, REQ-3, REQ-5, REQ-6, REQ-7, RISK-2, RISK-4, RISK-7, RISK-8, RISK-11) [after: 1.1, 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the actual disposable sample image runs; the expected request completes, the
@@ -102,14 +107,22 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   The handback separates real Podman effects from simulated PR-provider events.
 
   **Likely touchpoints:** opt-in factory demo fixture, sample application, installed consumer
-  integration tests and a sanitized local execution handback.
+  integration tests and a sanitized local execution handback. DEC-9 also covers
+  `scripts/skalary/Run-UnitTests.ps1`, its directly needed supervision helper, focused command
+  contract tests and `docs/design-notes/project/ci-gates.design.md`.
 
   **Constraints:** use only 1.2's selected resources, real public setup/start/tick and actual Podman
   commands. Measure setup through cleanup; no hidden live calls in default offline tests.
+  DEC-9 allows an explicit 120-second ceiling only for each selected real-demo scenario;
+  ordinary tests retain 60 seconds. Keep the existing supervisor, all assertions, cleanup and
+  overall stop before ten minutes. No automatic retry or broad-suite workaround.
 
   **Verify:** `test:FactoryIntegration.RealPodmanDemo` at the current source, exact image and
   selected environment. Preserve source/merge/artifact/image and observation-window metadata.
   Cleanup removes only named demo resources and reports failures; no raw logs enter Git.
+  For DEC-9, select affected `test:FocusedCommands.Contract` and
+  `test:FocusedCommands.SupervisionIsNotSelectable` cases covering ordinary limits, exceptional
+  scope admission/refusal and unchanged bounded termination. Offline proof is not real demo proof.
 
   **Stop/escalate when:** the selected environment is unavailable, proof exceeds the stated budget,
   required behavior fails or cleanup cannot identify its resources. Missing proof leaves REQ-7
