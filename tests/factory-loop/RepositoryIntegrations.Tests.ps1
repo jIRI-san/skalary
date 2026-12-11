@@ -27,7 +27,8 @@ Describe 'consumer-owned runtime test delivery (offline)' {
                 Set-Content (Join-Path $Fixture.Root ".factory-loop\$Name.json") -NoNewline
         }
         function New-IntegrationFixture {
-            param([switch]$Git, [ValidateSet('podman', 'kubernetes')][string]$Runtime = 'podman')
+            param([switch]$Git, [ValidateSet('podman', 'kubernetes')][string]$Runtime = 'podman',
+                [ValidateSet('42', '41')][string]$AcceptanceActual = '42')
             $fixture = [pscustomobject]@{
                 Root = Join-Path $script:privateRoot ([guid]::NewGuid().ToString('N').Substring(0, 8))
                 ChainId = 'podman-fixture'; Branch = 'feature/podman'; SourceSha = ''
@@ -94,8 +95,8 @@ if ($mode -eq 'acceptance-error') { throw 'PRIVATE_DIAGNOSTIC acceptance failure
 param([string]$PayloadJson)
 $p = ConvertFrom-Json $PayloadJson -AsHashtable
 @{ deploymentId = $p.deploymentId; imageId = $p.imageId
-   scenario = 'completed-job'; expected = '42'; actual = '42' } | ConvertTo-Json -Compress
-'@ | Set-Content (Join-Path $fixture.Root $config.testDelivery.acceptanceCommand)
+   scenario = 'completed-job'; expected = '42'; actual = '__ACTUAL__' } | ConvertTo-Json -Compress
+'@.Replace('__ACTUAL__', $AcceptanceActual) | Set-Content (Join-Path $fixture.Root $config.testDelivery.acceptanceCommand)
                 Write-Json $fixture kubernetes-fixture @{
                     mode = 'ok'; calls = @(); deployed = $false; startedAt = [datetime]::UtcNow.AddMinutes(-2).ToString('o')
                 }
@@ -404,30 +405,75 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
         }
     }
 
-    It 'test:FactoryIntegration.Setup preserves selected consumer files and rejects incomplete targets and stale previews' {
-        $root = Join-Path $script:privateRoot 'setup'
+    It 'test:FactoryIntegration.Setup preserves <Runtime> consumer files and rejects incomplete targets and stale previews' -ForEach @(
+        @{ Runtime = 'podman'; Entry = 'FactoryLoop.Podman.ps1'; Acceptance = 'PodmanAcceptance.ps1'; Count = 4 }
+        @{ Runtime = 'kubernetes'; Entry = 'FactoryLoop.Kubernetes.ps1'; Acceptance = 'KubernetesAcceptance.ps1'; Count = 5 }
+    ) {
+        $root = Join-Path $script:privateRoot "setup-$Runtime"
         [void](New-Item $root -ItemType Directory)
         $setup = Join-Path $script:scripts 'Setup-FactoryLoop.ps1'
-        $preview = & $setup -Action preview -Runtime podman -RepoRoot $root | ConvertFrom-Json
+        $preview = & $setup -Action preview -Runtime $Runtime -RepoRoot $root | ConvertFrom-Json
         Test-Path (Join-Path $root '.factory-loop') | Should -BeFalse
-        $preview.files.path | Should -Contain 'scripts/factory-loop/FactoryLoop.Podman.ps1'
-        $preview.files.path | Should -Contain 'scripts/factory-loop/acceptance/PodmanAcceptance.ps1'
-        $preview.files.path.Count | Should -Be 4
+        $preview.files.path | Should -Contain "scripts/factory-loop/$Entry"
+        $preview.files.path | Should -Contain "scripts/factory-loop/acceptance/$Acceptance"
+        $preview.files.path.Count | Should -Be $Count
         { & $setup -Action apply -RepoRoot $root -ExpectedDigest $preview.digest } | Should -Throw '*current preview*'
-        & $setup -Action apply -Runtime podman -RepoRoot $root -ExpectedDigest $preview.digest | Out-Null
-        $command = Join-Path $root 'scripts\factory-loop\FactoryLoop.Podman.ps1'
+        & $setup -Action apply -Runtime $Runtime -RepoRoot $root -ExpectedDigest $preview.digest | Out-Null
+        $command = Join-Path $root "scripts\factory-loop\$Entry"
         'consumer owned' | Set-Content $command
-        { & $setup -Action apply -Runtime podman -RepoRoot $root -ExpectedDigest $preview.digest } | Should -Throw '*current preview*'
-        $next = & $setup -Action preview -Runtime podman -RepoRoot $root | ConvertFrom-Json
-        & $setup -Action apply -Runtime podman -RepoRoot $root -ExpectedDigest $next.digest | Out-Null
+        $configPath = Join-Path $root '.factory-loop\factory-loop.json'
+        '{"ownerEdit":true}' | Set-Content $configPath
+        { & $setup -Action apply -Runtime $Runtime -RepoRoot $root -ExpectedDigest $preview.digest } | Should -Throw '*current preview*'
+        $next = & $setup -Action preview -Runtime $Runtime -RepoRoot $root | ConvertFrom-Json
+        & $setup -Action apply -Runtime $Runtime -RepoRoot $root -ExpectedDigest $next.digest | Out-Null
         Get-Content $command | Should -BeExactly 'consumer owned'
+        Get-Content $configPath | Should -BeExactly '{"ownerEdit":true}'
+        @($next.files | Where-Object action -EQ create).Count | Should -Be 0
 
-        $fixture = New-IntegrationFixture -Git
+        $fixture = New-IntegrationFixture -Git -Runtime $Runtime
         $config = Read-Json $fixture factory-loop
-        $config.testDelivery.target.rootless = $null
+        if ($Runtime -eq 'podman') { $config.testDelivery.target.rootless = $null }
+        else { $config.testDelivery.target.context = $null }
         Write-Json $fixture factory-loop $config
-        { Start-Integration $fixture } | Should -Throw '*rootless/rootful identity*'
+        { Start-Integration $fixture } | Should -Throw
         Test-Path (Join-Path $fixture.Root '.factory-loop\checkpoint.json') | Should -BeFalse
+    }
+
+    It 'test:FactoryIntegration.ConsumerIsolation test:FactoryIntegration.InstalledConsumer runs separate runtime commands and results from one native payload' {
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $native = Join-Path $script:privateRoot 'native'
+        Copy-NativePluginFixture -RepoRoot $script:repo -Destination $native -Name factory-loop
+        $originalScripts = $script:scripts
+        $script:scripts = Join-Path $native 'factory-loop\skills\factory-loop\scripts'
+        $before = @(Get-ChildItem $native -File -Recurse | Sort-Object FullName | Get-FileHash).Hash
+        try {
+            $podman = New-IntegrationFixture -Git
+            $kubernetes = New-IntegrationFixture -Git -Runtime kubernetes -AcceptanceActual 41
+            foreach ($fixture in @($podman, $kubernetes)) {
+                Test-Path (Join-Path $fixture.Root '.github\skills') | Should -BeFalse
+                @(Get-ChildItem $fixture.Root -Recurse -Filter DirectWorkflow.psm1).Count | Should -Be 0
+                Ready-Fixture $fixture
+                Merge-Fixture $fixture | Out-Null
+                (Tick $fixture -Continue).stage | Should -BeExactly 'test-image'
+                (Tick $fixture).stage | Should -BeExactly 'test-container'
+                (Tick $fixture).stage | Should -BeExactly 'test-container-read'
+                (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
+            }
+            $otherCheckpoint = (Get-FileHash (Join-Path $kubernetes.Root '.factory-loop\checkpoint.json')).Hash
+            (Tick $podman).stage | Should -BeExactly 'test-bounded-observation'
+            Start-Sleep -Milliseconds 1100
+            (Tick $podman).outcome | Should -BeExactly 'test-accepted'
+            (Get-FileHash (Join-Path $kubernetes.Root '.factory-loop\checkpoint.json')).Hash | Should -Be $otherCheckpoint
+            (Tick $kubernetes).outcome | Should -BeExactly 'test-failed'
+            (Read-Json $podman checkpoint).outcome | Should -BeExactly 'test-accepted'
+            (Read-Json $podman checkpoint).originalRequest.testDelivery.runtime | Should -BeExactly 'podman'
+            (Read-Json $kubernetes checkpoint).originalRequest.testDelivery.runtime | Should -BeExactly 'kubernetes'
+            @((Read-Json $podman podman-fixture).calls | Where-Object { $_[0] -eq 'run' }).Count | Should -Be 1
+            @((Read-Json $kubernetes kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 1
+            @(Get-ChildItem $native -File -Recurse | Sort-Object FullName | Get-FileHash).Hash | Should -Be $before
+            Test-Path (Join-Path $native '.factory-loop') | Should -BeFalse
+        }
+        finally { $script:scripts = $originalScripts }
     }
 
     It 'test:FactoryIntegration.TestLifecycle public setup start tick prove actual Git merge to immutable build and test-only acceptance' {

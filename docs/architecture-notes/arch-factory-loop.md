@@ -12,6 +12,11 @@ applies_to:
 
 - The selected consumer repository is explicit on every command; plugin installation roots are
   never inferred as consumer state.
+- Explicit runtime setup creates only missing consumer-owned files under digest-bound approval.
+  Reruns preserve existing configuration/commands, not migrate them. Native baseline/coordinator
+  internals stay installed; independent consumers own separate runtime/acceptance policy and state.
+  Unfinished/unsupported configuration remains a visible stop. Offline installed-consumer proof
+  and QZ recipe guidance grant no live qualification.
 - One local plugin and checkpoint/lock own one active chain per project. A finite poll is
   deterministic and zero-AI; the operator owns scheduling.
 - Project-owned scripts are the live provider boundary. Loopback is clearly simulated; no bundled
