@@ -81,6 +81,47 @@ if (mode === "references") {
         assert.doesNotMatch(hostile, /<script\b/);
         assert.match(hostile, /Capture withheld/);
     });
+} else if (mode === "execution-refresh") {
+    const { readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("refresh re-reads disk without reviving supplied host activity", async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const refresh = await readPlan({ root: consumerRoot, planId: "abc123" }, consumerRoot, execution, "refresh");
+        assert.equal(refresh.Execution.Assignments[0].Status, "stale");
+        assert.equal(refresh.Execution.Assignments[0].Activity, null);
+        assert.equal(refresh.Execution.Assignments[0].PendingInput, null);
+    });
+} else if (mode === "execution") {
+    const { createPlanCanvas, readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("owner transfer renders checked progress, then loses transient liveness on refresh and rehydrate", async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const selection = { root: consumerRoot, planId: "abc123" };
+        const canvas = createPlanCanvas(options => options);
+        const ctx = {
+            instanceId: "execution-fixture", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: selection,
+        };
+        try {
+            const opened = await canvas.open(ctx);
+            assert.match(await (await fetch(opened.url)).text(), /the plan selects no run/);
+            const action = canvas.actions.find(item => item.name === "show_execution");
+            const result = await action.handler({ ...ctx, input: execution });
+            assert.equal(result.Acceptance.length, 0);
+            const html = await (await fetch(opened.url)).text();
+            assert.match(html, /Structural phase \/ step \/ checklist/);
+            assert.match(html, /1\.3 \[ \]/);
+            assert.match(html, /gate: child-gate; observation live; activity busy; pending input yes/);
+            assert.match(html, /unavailable affected scope/);
+            assert.match(html, /not a current gate/);
+            assert.doesNotMatch(html, /<script\b|<form\b|<button\b|PRIVATE QUESTION ANSWER/);
+            const reopened = await canvas.open({ ...ctx, reason: "rehydrate" });
+            const rehydrated = await (await fetch(reopened.url)).text();
+            assert.match(rehydrated, /the plan selects no run/);
+            assert.doesNotMatch(rehydrated, /observation live|child-gate|exact-source owner-checked integration/);
+            await assert.rejects(fetch(opened.url));
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
 } else if (mode === "provider") {
     const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
@@ -116,5 +157,5 @@ if (mode === "references") {
         }
     });
 } else {
-    throw new Error("Choose references, planning, return or provider fixture mode.");
+    throw new Error("Choose references, planning, return, execution or provider fixture mode.");
 }

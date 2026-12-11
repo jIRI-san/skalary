@@ -1,7 +1,7 @@
 {
   "name": "planning-execution-canvas",
-  "version": "0.1.6",
-  "description": "Read-only native canvas for planning records, verified criteria and copyable /cip references.",
+  "version": "0.1.10",
+  "description": "Read-only native canvas for planning records, owner-bound execution snapshots and copyable /cip references.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": ["canvas", "planning", "skalary"],
@@ -43,6 +43,30 @@
     {
       "src": "skills/planning-execution-canvas/scripts/SecretGuard.psm1",
       "dest": "skills/planning-execution-canvas/scripts/SecretGuard.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/Read-CanvasExecution.ps1",
+      "dest": "skills/planning-execution-canvas/scripts/Read-CanvasExecution.ps1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/CiIssue.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/CiIssue.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/CoordinationJournal.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/CoordinationJournal.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/CiCoordination.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/CiCoordination.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/CiContainer.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/CiContainer.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/Test-AppCiWorkerResult.ps1",
+      "dest": "skills/planning-execution-canvas/scripts/Test-AppCiWorkerResult.ps1"
     }
   ]
 }
