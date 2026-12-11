@@ -157,7 +157,7 @@ globs:
   supported archive lifecycle may follow admission. Fresh typed evidence, one live exact-source
   whole-plan review and normal archive acceptance precede new terminal success. Historical resume
   guards remain unchanged; this mode cannot restore accepted slices or reconstruct lost live review.
-- `/unatended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
+- `/unattended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
   capacity defaults to two eligible executing plan CI owners; known non-running blocked plans yield
   slots without losing identity, while unknown-active work reserves capacity. Single-plan runs stay
   within the selected plan and CI owns slice concurrency, journals, evidence and finalization.

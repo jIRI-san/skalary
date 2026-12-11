@@ -6,8 +6,8 @@ Describe 'Unatended entry contracts and local native fixtures (not live App qual
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:plugin = Join-Path $script:repo 'plugins\unatended'
-        $script:skill = Get-Content (Join-Path $script:plugin 'skills\unatended\SKILL.md') -Raw
-        $script:guide = Get-Content (Join-Path $script:plugin 'skills\unatended\assets\plan-run.md') -Raw
+        $script:skill = Get-Content (Join-Path $script:plugin 'skills\unattended\SKILL.md') -Raw
+        $script:guide = Get-Content (Join-Path $script:plugin 'skills\unattended\assets\plan-run.md') -Raw
         Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
         $script:names = @('unatended', 'autopilot', 'continue-implementation',
             'create-implementation-plan', 'code-review', 'design-review')
@@ -179,7 +179,7 @@ flowchart LR
         $manifest.status | Should -BeExactly partial
         @($manifest.dependencies) | Should -Contain continue-implementation
         @($manifest.dependencies) | Should -Not -Contain factory-loop
-        @($manifest.files.src) | Should -Contain 'skills/unatended/assets/factory-handoff.md'
+        @($manifest.files.src) | Should -Contain 'skills/unattended/assets/factory-handoff.md'
         foreach ($name in $script:names) {
             $companion = Get-Content (Join-Path $script:native "$name\plugin.json") -Raw | ConvertFrom-Json
             foreach ($dependency in $companion.dependencies) { $script:names | Should -Contain $dependency }
@@ -187,17 +187,18 @@ flowchart LR
                 Test-Path (Join-Path $script:native "$name\$($file.src)") -PathType Leaf | Should -BeTrue
             }
         }
-        $skill = Get-Content (Join-Path $installed 'skills\unatended\SKILL.md') -Raw
-        $skill | Should -Match '(?m)^name: unatended\r?$'
+        Test-Path (Join-Path $installed 'skills\unatended\SKILL.md') | Should -BeFalse
+        $skill = Get-Content (Join-Path $installed 'skills\unattended\SKILL.md') -Raw
+        $skill | Should -MatchExactly '(?m)^name: unattended\r?$'
         $skill | Should -Match '(?m)^user-invocable: true\r?$'
         $skill | Should -Not -Match '(?m)^context: fork'
         [Text.Encoding]::UTF8.GetByteCount($skill) | Should -BeLessOrEqual 12000
         foreach ($link in [regex]::Matches($skill, '\]\(\./(?<path>[^)]+)\)')) {
-            Test-Path (Join-Path $installed "skills\unatended\$($link.Groups['path'].Value)") |
+            Test-Path (Join-Path $installed "skills\unattended\$($link.Groups['path'].Value)") |
                 Should -BeTrue
         }
         foreach ($source in @($manifest.files.src | Where-Object {
-                    $_ -like 'skills/unatended/assets/*.md'
+                    $_ -like 'skills/unattended/assets/*.md'
                 })) {
             $guidePath = Join-Path $installed $source.Replace('/', '\')
             $guideLinks = [regex]::Matches((Get-Content $guidePath -Raw), '\]\((?<path>\./[^)]+)\)')
@@ -217,7 +218,7 @@ flowchart LR
         }
         @($manifest.files.src | Where-Object { $_ -match '\.ps[md]?1$' }).Count | Should -Be 0
         $skill | Should -Match 'Local package/contract fixtures do not qualify live App behavior'
-        $handoff = Get-Content (Join-Path $installed 'skills\unatended\assets\factory-handoff.md') -Raw
+        $handoff = Get-Content (Join-Path $installed 'skills\unattended\assets\factory-handoff.md') -Raw
         $handoff | Should -Match 'separately enabled `factory-loop` package'
         $handoff | Should -Match 'this outer\s+entry does not execute them'
         $catalog = Get-Content (Join-Path $script:repo '.github\plugin\marketplace.json') -Raw |
@@ -233,7 +234,7 @@ Describe 'Unatended factory handoff instructions (contract proof only, no factor
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:handoff = Get-Content (Join-Path $script:repo `
-            'plugins\unatended\skills\unatended\assets\factory-handoff.md') -Raw
+            'plugins\unatended\skills\unattended\assets\factory-handoff.md') -Raw
         $script:factoryGuide = Get-Content (Join-Path $script:repo `
             'plugins\factory-loop\skills\factory-loop\assets\operator-guide.md') -Raw
     }
@@ -298,7 +299,7 @@ Describe 'Unatended result acceptance (local Git and contracts, not live App aut
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:coordination = Get-Content (Join-Path $script:repo `
-            'plugins\unatended\skills\unatended\assets\coordination.md') -Raw
+            'plugins\unatended\skills\unattended\assets\coordination.md') -Raw
         Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
         $script:native = Join-Path $TestDrive 'result-native'
         Copy-NativePluginFixture -RepoRoot $script:repo -Destination $script:native `
@@ -613,7 +614,7 @@ Describe 'Unatended capacity and finite visits (local contracts, not model or Ap
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:coordination = Get-Content (Join-Path $script:repo `
-            'plugins\unatended\skills\unatended\assets\coordination.md') -Raw
+            'plugins\unatended\skills\unattended\assets\coordination.md') -Raw
         $script:ciGuide = Get-Content (Join-Path $script:repo `
             'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
@@ -781,7 +782,7 @@ flowchart LR
         $script:coordination | Should -Match 'only its CI owner selects that wave'
         $script:ciGuide | Should -Match 'outer epic run with up to two eligible\s+plan CI coordinators'
         $script:ciGuide | Should -Match 'does not change the retained serial app-epic route'
-        $script:ciGuide | Should -Match 'One-plan `/unatended` stays on the selected plan with CI-owned\s+slice concurrency'
+        $script:ciGuide | Should -Match 'One-plan `/unattended` stays on the selected plan with CI-owned\s+slice concurrency'
     }
 
     It 'test:Unatended.Monitoring binds notification and scheduled re-entry to one finite same-owner visit' {
@@ -868,7 +869,7 @@ flowchart LR
         $script:coordination | Should -Match 'replacing known-blocked A with eligible C records DEC-3/REQ-4'
         $script:coordination | Should -Match 'receipt is uncertain, record uncertainty, reserve capacity'
         $installedGuide = Get-Content (Join-Path $script:native `
-            'unatended\skills\unatended\assets\coordination.md') -Raw
+            'unatended\skills\unattended\assets\coordination.md') -Raw
         $installedGuide | Should -BeExactly $script:coordination
         $installedGuide | Should -Match 'They do not execute model decisions, App notifications/automations or live integration'
         @((Get-Content (Join-Path $script:native 'unatended\plugin.json') -Raw |

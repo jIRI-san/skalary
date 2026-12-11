@@ -1,23 +1,23 @@
 ---
-name: unatended
+name: unattended
 description: 'Run one confirmed plan unattended or coordinate two eligible epic plans through existing CI owners, native sessions and finite scheduled visits.'
 argument-hint: 'Explicit plan or epic reference and scoped run agreement'
 user-invocable: true
 ---
 
-# Unatended
+# Unattended
 
-Preserve `/unatended`, including its spelling. This is an instruction entry point over existing
-owners, not another execution engine. Support includes single-plan start/takeover, two eligible
-epic plans, delegated continuation, finite native observation visits and owner-evidence-gated
-completion/integration/idle refresh, plus explicit handback to an existing selected factory owner.
+`/unattended` is an instruction entry point over existing owners, not another execution engine.
+Support includes single-plan start/takeover, two eligible epic plans, delegated continuation,
+finite native observation visits and owner-evidence-gated completion/integration/idle refresh,
+plus explicit handback to an existing selected factory owner.
 Local package/contract fixtures do not qualify live App behavior; a separately admitted App
 demonstration is still required. Do not report whole-plan or host qualification from these fixtures.
 
 ## Resolve and admit
 
 Read repository instructions and matching architecture/design notes. Bind the loaded native
-`<unatended-root>` and the explicitly enabled CI, autopilot and planning companion roots to the
+`<unattended-root>` and the explicitly enabled CI, autopilot and planning companion roots to the
 operator's admitted publisher, full revision and ordered companion set. Follow their native-source
 checks; missing resources, dependencies or mismatched origins stop with operator action `42`.
 Never use consumer helpers, install a package, change profiles/settings or silently choose a model.

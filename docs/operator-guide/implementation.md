@@ -193,10 +193,12 @@ preservation remain required rollout gates; deterministic tests are not live sup
 
 ## Unattended plan or epic
 
-`/unatended <plan-or-epic-reference>` preserves that command spelling. It is a thin native skill
-over ordinary CI/autopilot, not a new runtime. One plan stays within that plan, reusing its suitable
-coordinator; an epic keeps up to two eligible plans moving through their own CI owners. It never
-creates a synthetic epic, starts an unrelated plan to fill a slot or imposes a new slice-worker quota.
+`/unattended <plan-or-epic-reference>` is a thin native skill over ordinary CI/autopilot, not a new
+runtime. Update the existing `unatended` plugin to get the corrected command.
+
+One plan stays within that plan, reusing its suitable coordinator; an epic keeps up to two eligible
+plans moving through their own CI owners. It never creates a synthetic epic, starts an unrelated plan
+to fill a slot or imposes a new slice-worker quota.
 
 At run admission, bind target/repository/base/source/criteria, finish, CI runtime, cadence/end,
 delegated choices and separate effect permissions. Reuse applicable explicit grants; missing merge
@@ -226,8 +228,8 @@ real-Git checks are not evidence of model obedience, App scheduling or live prov
 The separately admitted human 4.1 demonstrations must cover both single-plan and epic behavior;
 until observed, no whole-plan completion or App support claim follows from these fixtures.
 No installation, settings change or real automation is a package-generation side effect.
-See [the skill](../../plugins/unatended/skills/unatended/SKILL.md) and
-[factory handoff](../../plugins/unatended/skills/unatended/assets/factory-handoff.md).
+See [the skill](../../plugins/unatended/skills/unattended/SKILL.md) and
+[factory handoff](../../plugins/unatended/skills/unattended/assets/factory-handoff.md).
 
 ## Opt-in reviewable layers
 

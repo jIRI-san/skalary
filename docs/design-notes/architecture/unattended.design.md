@@ -1,14 +1,15 @@
 ---
-description: Instruction-only /unatended plan/epic admission, capacity, native visits, owner-held acceptance/integration/idle refresh, selected factory handoff and qualification limits.
+description: Instruction-only /unattended plan/epic admission, capacity, native visits, owner-held acceptance/integration/idle refresh, selected factory handoff and qualification limits.
 globs:
   - plugins/unatended/**
   - tests/skalary/Unatended.Tests.ps1
 ---
 
-# Unatended entry
+# Unattended entry
 
-`/unatended <plan-or-epic-reference>` preserves the operator's spelling and drives existing
-CI/autopilot owners rather than adding an engine. An epic-member plan stays one selected plan.
+`/unattended <plan-or-epic-reference>` drives existing CI/autopilot owners rather than adding an
+engine. The `unatended` package ID stays stable for native updates. An epic-member plan stays one
+selected plan.
 The explicit outer epic route admits up to two eligible plan owners, distinct from retained serial
 app-epic CI and the host wrapper; each child keeps ordinary plan CI and its own integration branch.
 
@@ -39,9 +40,9 @@ priority inference for old plans or live App qualification.
 
 The source manifest declares CI; its transitive planning/autopilot/review companions and guide
 resources must belong to one admitted native tuple. No settings or native installation is a skill
-side effect. [The packaged guide](../../../plugins/unatended/skills/unatended/assets/plan-run.md)
+side effect. [The packaged guide](../../../plugins/unatended/skills/unattended/assets/plan-run.md)
 owns the session choreography and concrete delegated-runtime example.
-[Coordination visits](../../../plugins/unatended/skills/unatended/assets/coordination.md) owns
+[Coordination visits](../../../plugins/unatended/skills/unattended/assets/coordination.md) owns
 capacity/observation examples: blocked A yields to independent C while B runs; unconfirmed D and
 A-dependent E wait. Unknown A plus running B reserves both slots. A becoming ready waits behind
 B/C rather than preempting them. A single-plan human gate still allows CI's independent admitted
@@ -62,7 +63,7 @@ owner stop. Later direct operator responses use the original owner's handler and
 exact-source/permission/time checks, not an added active-monitoring prerequisite. Cleanup supplies
 no permission or restored automatic authority, cannot extend expired bounds or override explicit
 operator cancellation, and does not admit a schedule restart.
-[Factory handoff](../../../plugins/unatended/skills/unatended/assets/factory-handoff.md) owns the
+[Factory handoff](../../../plugins/unatended/skills/unattended/assets/factory-handoff.md) owns the
 selected-chain choreography. It reuses the existing consumer configuration/checkpoint/original
 request without a handoff schema, factory dependency in ordinary CI, adapter or runtime change.
 Conflicting chain/owner, unknown effects or moved consumer/source/criteria stops affected delivery;

@@ -19,7 +19,7 @@ Describe 'direct plan intent contract' {
             'plugins/continue-implementation/skills/ci/SKILL.md'
             'plugins/autopilot/agents/autopilot.agent.md'
             'plugins/autopilot/skills/autopilot/SKILL.md'
-            'plugins/unatended/skills/unatended/SKILL.md'
+            'plugins/unatended/skills/unattended/SKILL.md'
             'plugins/factory-loop/skills/factory-loop/SKILL.md'
         )
     }
@@ -305,7 +305,7 @@ Describe 'direct plan intent contract' {
             $content | Should -Match 'independent admitted (?:slices|work)'
             $content | Should -Match '(?:never accepts a slice|not turn them into passing evidence or accepted slices)'
         }
-        $planRun = Get-Content (Join-Path $script:repoRoot 'plugins/unatended/skills/unatended/assets/plan-run.md') -Raw
+        $planRun = Get-Content (Join-Path $script:repoRoot 'plugins/unatended/skills/unattended/assets/plan-run.md') -Raw
         $planRun | Should -Match 'existing plan CI orchestrator owns Should decisions'
         $planRun | Should -Match 'outer coordinator relays them rather\s+than granting a slice worker omission authority'
         $factory = Get-Content (Join-Path $script:repoRoot 'plugins/factory-loop/skills/factory-loop/SKILL.md') -Raw

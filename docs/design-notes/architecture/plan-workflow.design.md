@@ -233,14 +233,14 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 ## Execution
 
-`/unatended <plan-or-epic-reference>` is an instruction-only outer owner, distinct from retained
+`/unattended <plan-or-epic-reference>` is an instruction-only outer owner, distinct from retained
 serial epic CI. A single plan uses ordinary CI; an epic admits up to two eligible plan owners,
 each retaining CI's slice/evidence/journal/finalization boundary. Its finite native visits and
 delegated routine decisions do not approve human work. Selected factory handback supplies explicit
 consumer/criteria/accepted source/chain/operation refs to the existing native owner, with preview
 and separately approved apply for missing setup. One active chain/project serializes delivery;
 two implementing plans are not two chains. No session setup/provider side effect or new runtime.
-See [unatended.design.md](unatended.design.md) for choreography and remaining App qualification;
+See [unattended.design.md](unattended.design.md) for choreography and remaining App qualification;
 live ready-for-human-merge and artifact-specific production approval stay human gates.
 
 CIP and CI share progress, follow-up and validation-budget guidance in CIP's packaged

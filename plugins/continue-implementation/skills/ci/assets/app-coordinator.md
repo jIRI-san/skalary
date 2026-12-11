@@ -661,12 +661,12 @@ the same helper with `-CallerStage factory` at ready-for-human-merge or terminal
 Provider start/tick integration belongs to its separate slice; do not infer readiness from implementation
 success or publish/merge here. Unknown feedback never changes delivery or repeats its PR.
 
-The separate native `/unatended` entry may own an explicit outer epic run with up to two eligible
+The separate native `/unattended` entry may own an explicit outer epic run with up to two eligible
 plan CI coordinators. It counts executing plans, retains known-blocked identities and reserves
 unknown-active capacity; it reuses native same-session finite visits and existing owner decisions.
 Each child still follows ordinary plan CI here, owning its slice worktrees/journal and isolated
 integration branch. The outer owner never launches slices or writes child journals; common-target
-integration remains single-writer. One-plan `/unatended` stays on the selected plan with CI-owned
+integration remains single-writer. One-plan `/unattended` stays on the selected plan with CI-owned
 slice concurrency. This opt-in route does not change the retained serial app-epic route below or
 call the host-only wrapper. Native source/admission and human/host gates still apply.
 

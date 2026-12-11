@@ -28,9 +28,9 @@ before a new chain, never change an active chain's pinned commands/configuration
 targets, signal policy, PR integration, acceptance or builder remain visible stops.
 See the test routes below and [acceptance recipes](acceptance-authoring.md).
 
-### Unatended coordination handback
+### Unattended coordination handback
 
-`/unatended` may observe or hand back an explicitly selected consumer/chain to this existing native
+`/unattended` may observe or hand back an explicitly selected consumer/chain to this existing native
 owner. It does not invoke factory setup during session creation or add another provider, runtime or
 polling schedule. No factory selection means no factory action. Missing setup uses this owner's
 explicit preview and separately approved digest-bound apply; starting a chain is another admitted

@@ -52,7 +52,7 @@ After an uncertain write the owner reconciles the same operation/provider identi
 another scheduled visit is not permission to repeat creation.
 
 Each factory tick is finite, deterministic and zero-AI while waiting. Leave its existing scheduler
-with its owner; `/unatended`'s native schedule observes sessions, not a second factory poller.
+with its owner; `/unattended`'s native schedule observes sessions, not a second factory poller.
 Two implementing plans are not two delivery chains. A blocked factory gate does not complete a plan
 or prevent unrelated already-admitted CI work; dependents that require delivery still wait.
 

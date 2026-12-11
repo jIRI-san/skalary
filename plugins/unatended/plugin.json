@@ -1,6 +1,6 @@
 {
   "name": "unatended",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -14,9 +14,9 @@
   ],
   "status": "partial",
   "files": [
-    { "src": "skills/unatended/SKILL.md", "dest": "skills/unatended/SKILL.md" },
-    { "src": "skills/unatended/assets/plan-run.md", "dest": "skills/unatended/assets/plan-run.md" },
-    { "src": "skills/unatended/assets/coordination.md", "dest": "skills/unatended/assets/coordination.md" },
-    { "src": "skills/unatended/assets/factory-handoff.md", "dest": "skills/unatended/assets/factory-handoff.md" }
+    { "src": "skills/unattended/SKILL.md", "dest": "skills/unattended/SKILL.md" },
+    { "src": "skills/unattended/assets/plan-run.md", "dest": "skills/unattended/assets/plan-run.md" },
+    { "src": "skills/unattended/assets/coordination.md", "dest": "skills/unattended/assets/coordination.md" },
+    { "src": "skills/unattended/assets/factory-handoff.md", "dest": "skills/unattended/assets/factory-handoff.md" }
   ]
 }

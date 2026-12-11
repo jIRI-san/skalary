@@ -148,7 +148,7 @@ Coalesce unchanged genuine blockers and report new actionable facts, not repeate
 
 | Decision scope | Existing record owner |
 |---|---|
-| One non-issue plan | Its CI coordinator records through the existing confined, secret-screened `assets/unattended-decissions.md` and journal interfaces, committing only between worker intervals. `/unatended` does not write another owner's files. |
+| One non-issue plan | Its CI coordinator records through the existing confined, secret-screened `assets/unattended-decissions.md` and journal interfaces, committing only between worker intervals. `/unattended` does not write another owner's files. |
 | Existing issue-linked CI run | Its CI owner uses `Add-CiIssueDecision` and `Get-CiIssueHandback`; do not duplicate that typed owner-journal record in a new log. This entry admits no issue run. |
 | Cross-plan capacity/reporting choice | This epic coordinator's existing conversation, with the affected plan IDs/criteria, reason, consequence, authority and actual owner/evidence references. No common ledger or new epic journal. |
 
@@ -211,7 +211,7 @@ The owner follows installed CI's app-coordinator acceptance path:
    Conflicts preserve both heads and conflicted work for the owner; stop affected integration.
 4. After actual integration, the CI journal owner uses `Add-CiJournalIntegration` with the live checked
    result, exact integrated head and current evidence references. The existing unjournaled
-   `Add-CiAcceptedSlice` route applies only where that owner already uses it. `/unatended` neither
+   `Add-CiAcceptedSlice` route applies only where that owner already uses it. `/unattended` neither
    appends another owner's journal nor fabricates an integrated/refused event.
    Recheck current exact heads and `Test-CiRevisionSet` before releasing required successors.
 
