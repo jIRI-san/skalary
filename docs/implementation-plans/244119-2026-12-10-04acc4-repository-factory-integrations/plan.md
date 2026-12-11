@@ -175,7 +175,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   would overwrite existing files/configuration. Preserve the owner-edited files.
 
   </details>
-- [ ] 2.3 Verify recovery, preserved gates and whole-plan outcome (REQ-2, REQ-3, REQ-4, REQ-6, REQ-8, RISK-1, RISK-3, RISK-6, RISK-9) [after: 1.3, 2.1, 2.2] `S`
+- [x] 2.3 Verify recovery, preserved gates and whole-plan outcome (REQ-2, REQ-3, REQ-4, REQ-6, REQ-8, RISK-1, RISK-3, RISK-6, RISK-9) [after: 1.3, 2.1, 2.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** current-source proof covers uncertain effects, identity/config drift, evidence hygiene,

@@ -595,14 +595,27 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
         @($state.calls | Where-Object { $_[0] -cin @('run', 'start', 'prune') }).Count | Should -Be 0
     }
 
-    It 'test:FactoryIntegration.PodmanContract reconciles uncertain create once and refuses an uncertain build' {
+    It 'test:FactoryIntegration.PodmanContract test:FactoryIntegration.Restart reconciles uncertain create once and refuses uncertain build and acceptance' {
         $fixture = New-IntegrationFixture -Git
         $original = Start-Integration $fixture
         foreach ($mode in 'lose-after-create', 'lose-before-create') {
             Restore-Stage $fixture $original test-container | Out-Null
             Set-Mode $fixture $mode
             (Tick $fixture).outcome | Should -BeExactly 'inconclusive'
-            (Tick $fixture).stage | Should -BeExactly $(if ($mode -ceq 'lose-after-create') { 'test-container-read' } else { 'blocked' })
+            $pending = (Read-Json $fixture checkpoint).pendingOperation
+            $pending.operationId | Should -BeExactly "$($fixture.ChainId):deployment:test:deploy"
+            Set-Mode $fixture ok
+            $restarted = Tick $fixture
+            $restarted.stage | Should -BeExactly $(if ($mode -ceq 'lose-after-create') { 'test-container-read' } else { 'blocked' })
+            if ($mode -ceq 'lose-after-create') {
+                $restarted.testDeploymentId | Should -BeExactly ('b' * 64)
+                (Read-Json $fixture checkpoint).pendingOperation | Should -BeNullOrEmpty
+                (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
+            }
+            else {
+                $restarted.reason | Should -BeExactly 'test-container-reconciliation-inconclusive'
+                (Tick $fixture).outcome | Should -BeExactly 'blocked'
+            }
             @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'run' }).Count | Should -Be 1
         }
         $checkpoint = Restore-Stage $fixture $original test-image
@@ -610,18 +623,109 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
         Write-Json $fixture checkpoint $checkpoint
         (Tick $fixture).reason | Should -BeExactly 'test-image-build-identity-unverified'
         (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+        $checkpoint = Restore-Stage $fixture $original test-functional-acceptance -Deployed
+        $checkpoint.pendingOperation = @{
+            domain = 'acceptance'; action = 'run'; operationId = "$($fixture.ChainId):acceptance:test:run"
+        }
+        Write-Json $fixture checkpoint $checkpoint
+        (Tick $fixture).reason | Should -BeExactly 'test-functional-result-inconclusive'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
     }
 
-    It 'test:FactoryIntegration.Acceptance wrong results targets and command failures cannot pass or persist raw diagnostics' {
+    It 'test:FactoryIntegration.Restart refuses changed runtime identity or ownership before adopting an uncertain create' {
+        $fixture = New-IntegrationFixture -Git
+        $original = Start-Integration $fixture
+        foreach ($mode in 'wrong-host', 'wrong-rootless', 'wrong-running-image', 'conflict', 'denied') {
+            $checkpoint = Restore-Stage $fixture $original test-container -Deployed
+            $checkpoint.pendingOperation = @{
+                domain = 'deployment'; action = 'trigger'; operationId = "$($fixture.ChainId):deployment:test:deploy"
+            }
+            Write-Json $fixture checkpoint $checkpoint
+            Set-Mode $fixture $mode
+            $result = Tick $fixture
+            $result.outcome | Should -BeExactly 'blocked' -Because $mode
+            $result.reason | Should -BeExactly 'test-container-reconciliation-inconclusive'
+            @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'run' }).Count | Should -Be 0
+        }
+    }
+
+    It 'test:FactoryIntegration.Restart refuses configuration and command drift before recovery dispatch' {
+        $fixture = New-IntegrationFixture -Git
+        $original = Start-Integration $fixture
+        $configPath = Join-Path $fixture.Root '.factory-loop\factory-loop.json'
+        $configBytes = [IO.File]::ReadAllBytes($configPath)
+        $checkpoint = Restore-Stage $fixture $original test-container -Deployed
+        Add-Content $configPath ' '
+        $result = Tick $fixture
+        $result.outcome | Should -BeExactly 'blocked'
+        $result.reason | Should -BeExactly 'test-delivery-configuration-or-criteria-changed'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+        [IO.File]::WriteAllBytes($configPath, $configBytes)
+        Write-Json $fixture checkpoint $checkpoint
+        Add-Content (Join-Path $fixture.Root 'scripts\factory-loop\acceptance\PodmanAcceptance.ps1') '# owner edit'
+        $result = Tick $fixture
+        $result.outcome | Should -BeExactly 'blocked'
+        $result.reason | Should -BeExactly 'test-delivery-configuration-or-criteria-changed'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.Acceptance test:FactoryIntegration.EvidenceHygiene wrong results targets and command failures cannot pass or persist raw diagnostics' {
         $fixture = New-IntegrationFixture -Git
         $original = Start-Integration $fixture
         foreach ($mode in 'wrong-result', 'wrong-target', 'acceptance-error') {
             Restore-Stage $fixture $original test-functional-acceptance -Deployed | Out-Null
             Set-Mode $fixture $mode
+            $filesBefore = @(Get-ChildItem (Join-Path $fixture.Root '.factory-loop') -Recurse -File |
+                Select-Object -ExpandProperty FullName | Sort-Object)
             (Tick $fixture).outcome | Should -BeExactly $(if ($mode -ceq 'wrong-result') { 'test-failed' } else { 'blocked' })
             Get-Content (Join-Path $fixture.Root '.factory-loop\checkpoint.json') -Raw |
                 Should -Not -Match 'PRIVATE_DIAGNOSTIC|job:completed'
+            @(Get-ChildItem (Join-Path $fixture.Root '.factory-loop') -Recurse -File |
+                Select-Object -ExpandProperty FullName | Sort-Object) | Should -Be $filesBefore
             @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'logs' }).Count | Should -Be 0
+        }
+    }
+
+    It 'test:FactoryIntegration.EvidenceHygiene retains only bounded observation metadata without raw-log files' {
+        $fixture = New-IntegrationFixture -Git
+        $original = Start-Integration $fixture
+        foreach ($mode in 'ok', 'error-event', 'malformed-logs') {
+            $checkpoint = Restore-Stage $fixture $original test-bounded-observation -Deployed
+            Set-Mode $fixture $mode
+            $filesBefore = @(Get-ChildItem (Join-Path $fixture.Root '.factory-loop') -Recurse -File |
+                Select-Object -ExpandProperty FullName | Sort-Object)
+            $result = Tick $fixture
+            $expected = switch ($mode) { ok { 'test-accepted' } error-event { 'test-failed' } default { 'blocked' } }
+            $result.outcome | Should -BeExactly $expected
+            $persisted = Read-Json $fixture checkpoint
+            if ($mode -cne 'malformed-logs') {
+                $observation = $persisted.testObservation
+                @($observation.Keys | Sort-Object) | Should -Be @(
+                    'eventCount', 'failureCount', 'fromUtc', 'imageId', 'instanceId',
+                    'observedFromUtc', 'observedThroughUtc', 'throughUtc'
+                )
+                $observation.instanceId | Should -BeExactly $checkpoint.testDeploymentId
+                $observation.imageId | Should -BeExactly $checkpoint.imageId
+                ([datetime]$observation.fromUtc).ToUniversalTime() |
+                    Should -Be ([datetime]$checkpoint.telemetryStartedAtUtc).ToUniversalTime()
+                ([datetime]$observation.throughUtc) | Should -Be ([datetime]$observation.fromUtc).AddSeconds(1)
+                ([datetime]$observation.observedFromUtc) | Should -BeLessOrEqual ([datetime]$observation.fromUtc)
+                ([datetime]$observation.observedThroughUtc) | Should -BeGreaterOrEqual ([datetime]$observation.throughUtc)
+                $observation.eventCount | Should -BeLessOrEqual 256
+                $observation.failureCount | Should -Be $(if ($mode -ceq 'ok') { 0 } else { 1 })
+            }
+            else {
+                $persisted.reason | Should -BeExactly 'test-observation-coverage-inconclusive'
+                $persisted.ContainsKey('testObservation') | Should -BeFalse
+            }
+            Get-Content (Join-Path $fixture.Root '.factory-loop\checkpoint.json') -Raw |
+                Should -Not -Match 'PRIVATE_DIAGNOSTIC|PULSE|APP_ERROR|job:completed'
+            @(Get-ChildItem (Join-Path $fixture.Root '.factory-loop') -Recurse -File |
+                Select-Object -ExpandProperty FullName | Sort-Object) | Should -Be $filesBefore
+            $callsBefore = (Read-Json $fixture podman-fixture).calls.Count
+            @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'logs' }).Count | Should -Be 1
+            (Tick $fixture).outcome | Should -BeExactly $expected
+            (Read-Json $fixture podman-fixture).calls.Count | Should -Be $callsBefore
         }
     }
 
