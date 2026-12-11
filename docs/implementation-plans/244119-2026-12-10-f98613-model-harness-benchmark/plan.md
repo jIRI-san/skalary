@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:2f62ea7d4c99c658772cdf739eca7d7fc389b787d9d223b06e25edf0b3d6825c -->
+<!-- planning-confirmed: sha256:4f5546665ca64585fd4d2f9c38df4e1c5961067c7873da66402ee49cd60d1335 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -31,19 +31,23 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
 - [x] 1.1 Establish App admission facts without paid execution (REQ-1, REQ-5, REQ-7, RISK-1, RISK-2, RISK-6, RISK-7) `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** name an evidenced existing App route for per-arm skill isolation, test-only operator
-  interaction, disposable write containment, exact usage attribution and enforceable credit bounds,
-  or report the concrete unsupported prerequisite. This unblocks live admission, not offline work.
+  **Outcome:** name an evidenced existing App route for per-arm skill isolation and disposable write
+  containment, or report the concrete unsupported prerequisite. Record available usage visibility
+  for manual best-effort monitoring; exact attribution and hard-cap enforcement are not prerequisites
+  under the proposed scoped revision. This unblocks live admission only when the remaining required
+  boundaries are supported, not offline work.
 
   **Likely touchpoints:** existing App/native plugin interfaces, current model/configuration owner,
   operator guide qualification section, focused offline admission tests.
 
   **Constraints:** no paid smoke, global setting mutation, installed-cache surgery, SDK substitution
-  or new budget/control-plane service. Coordinate shared runner changes rather than making them.
+  or new budget/control-plane service. Initial prompts supply the frozen answer card; no live
+  fixture-answer action is required. Coordinate shared runner changes rather than making them.
 
-  **Verify:** `test:ModelHarnessBenchmark.Admission` and `test:ModelHarnessBenchmark.Budget`
-  cover rejected/incomplete evidence offline; `review:dr` checks the actual named host evidence,
-  without mistaking fixtures for runtime support.
+  **Verify:** `test:ModelHarnessBenchmark.Admission` covers missing skill-isolation/containment facts
+  without paid execution; `review:dr` checks actual named host evidence. Its original budget-related
+  assertions are superseded by step 2.3, which updates and re-runs the admission test against the
+  revised manual-monitoring contract.
 
   **Stop/escalate when:** any live prerequisite is unsupported or unobservable. Leave live admission
   blocked; independent 1.2 and Phase 2 remain permitted after normal plan confirmation.
@@ -52,18 +56,21 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
 - [x] 1.2 Build the frozen task, answer card, rubric and outcome checks (REQ-2, REQ-4, RISK-2, RISK-4, RISK-5) `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** one runnable offline Node task tracker and exact initial task truth, fixed scripted
-  answers, independent outcome checks and evaluator-only synthetic/reference artifacts.
+  **Outcome:** one runnable offline Node task tracker and exact initial task truth, a fixed scenario
+  answer card for inclusion in each arm's initial prompt, independent outcome checks and
+  evaluator-only synthetic/reference artifacts.
 
   **Likely touchpoints:** `tests/evals/fixtures/model-harness-benchmark/`,
   `tests/evals/ModelHarnessBenchmark.Tests.ps1`.
 
-  **Constraints:** dependency-free; freeze task and rubric before any measured run. Reference
-  solutions/withheld tests stay out of agent inputs. Simulated decisions confer no real authority.
+  **Constraints:** dependency-free; freeze task, answer card and rubric before any measured run.
+  Reference solutions/withheld tests stay out of agent inputs. The offline answer matcher is a
+  fixture test utility only; no live answer injection or simulated authority.
 
   **Verify:** `test:ModelHarnessBenchmark.Fixture` proves reference success and seeded bad behavior
-  rejection; `test:ModelHarnessBenchmark.ScriptedOperator` proves fixed answers and unknown-question
-  stops. Use the existing focused Pester runner with these exact selectors and Node built-in tests.
+  rejection; `test:ModelHarnessBenchmark.ScriptedOperator` verifies the frozen card's exact offline
+  entries and no-authority behavior. Use the existing focused Pester runner with these selectors and
+  Node built-in tests.
 
   **Stop/escalate when:** proposed task truth or permitted script answers would change the confirmed
   agreement. Reconfirm affected criteria instead of making an easier fixture.
@@ -76,7 +83,8 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
 
   **Outcome:** first usable end-to-end demo: explicit synthetic trial records produce a readable
   comparison with scores, outcome failures, cost completeness, cumulative usage and clear limitations.
-  Invalid/incompatible evidence fails explicitly rather than passing.
+  Invalid/incompatible evidence fails explicitly rather than passing. Step 2.3 revises the usage
+  completion rule for valid quality evidence with unavailable attribution.
 
   **Likely touchpoints:** `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`, focused test file
   and synthetic recordings. Reuse existing suitable parsing/accounting helpers, not migration internals.
@@ -115,19 +123,54 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   approvals as real authorization.
   </details>
 
+- [ ] 2.3 Align the comparison and procedure with upfront answers and best-effort usage monitoring (REQ-1, REQ-2, REQ-5, REQ-8, RISK-1, RISK-2, RISK-5) [after: 2.2] `S`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** every arm's initial prompt includes the same complete scenario answer card; the
+  comparison can report quality outcomes when exact usage attribution is unavailable, while marking
+  observed, unattributed and unknown spend explicitly. The 10,000-credit figure is a manually
+  monitored best-effort target, not a hard cap or guaranteed maximum. The operator does not authorize
+  another start once visible usage reaches 10,000 and stops active work if the visible total reaches
+  it during a run; earlier stopping is allowed. Optional account-usage observations appear separately
+  from attributed call charges and cannot become campaign totals or remaining-credit calculations.
+
+  **Likely touchpoints:** `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`,
+  `tests/evals/ModelHarnessBenchmark.Tests.ps1`, fixture README and synthetic `campaign.json`,
+  `docs/operator-guide/model-harness-benchmark.md` and the existing plugin-evals design note.
+
+  **Constraints:** preserve the three-start maximum, real operator approvals, skill-isolation and
+  disposable-write gates, frozen rubric and all outcome checks. Never infer costs from progress,
+  estimates or unrelated aggregate usage; never claim the target cannot be exceeded. Keep the optional
+  observation field local and minimal; add no shared accounting service or general schema framework.
+
+  **Verify:** `test:ModelHarnessBenchmark.Admission`, `test:ModelHarnessBenchmark.Budget`,
+  `test:ModelHarnessBenchmark.Comparability`, `test:ModelHarnessBenchmark.QualityReport`,
+  `test:ModelHarnessBenchmark.OfflineBoundary`,
+  `file:docs/operator-guide/model-harness-benchmark.md#exists` and `review:cr`.
+
+  **Stop/escalate when:** test changes would weaken missing-isolation, write-containment or real-gate
+  rejection, account observations cannot be separated from attributed charges, or a valid unknown-cost
+  comparison cannot be reported without misrepresenting campaign spend. This step does not authorize
+  a paid run.
+  </details>
+
 ## Phase 3: Human-authorized, bounded App pilot
 
-- [ ] 3.1 Authorize a qualified App pilot (REQ-1, REQ-5, RISK-1, RISK-2, RISK-6) [after: 1.1, 2.2] @human `S`
+- [ ] 3.1 Authorize a qualified App pilot (REQ-1, REQ-5, RISK-1, RISK-2, RISK-6) [after: 1.1, 2.3] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**
-  1. Review actual qualification evidence, disposable execution boundary and unchanged High setup.
-  2. Confirm exact frozen task/skill revisions, accountable child/grader/adaptation costs and supported
-     enforcement within 10,000 credits. Unknown or soft-only enforcement cannot be accepted as proof.
-  3. Explicitly authorize up to three individual trials; no publication, installation or deployment.
+  1. Review actual skill-isolation and disposable execution-boundary evidence and unchanged High setup.
+  2. Confirm exact frozen task/skill revisions, the initial-prompt answer card, the 10,000-credit
+     best-effort target, what account usage can be observed and the risk that charges may be missed
+     or exceed it. Confirm the visible-usage stop rule: no next start at 10,000; stop active work if
+     the visible total reaches 10,000 during a run.
+  3. Explicitly authorize up to three individual trials and active operator monitoring; no
+     publication, installation or deployment.
 
-  **Verify:** actual App controls support every prerequisite and the operator grants run authority.
-  An unavailable prerequisite leaves this step pending and requires scoped CIP to change the promise.
+  **Verify:** actual App controls support skill isolation and disposable writes, and the operator
+  explicitly accepts the manual budget-monitoring limitations and grants run authority. An
+  unavailable required boundary leaves this step pending and requires scoped CIP to change it.
 
   **Rollback:** withdraw authorization before spending; preserve offline work. Already incurred
   charges cannot be reversed. Stop admitted work through its supported owner, not a new trial.
@@ -137,19 +180,24 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   <details><summary>Implementation contract</summary>
 
   **Outcome:** up to two real App planning-to-implementation results on the frozen setup, each with
-  plan/diff/outcome evidence, scores and settled per-trial/cumulative AI-credit spend reported before
-  the next paid action. Failure remains evidence, not a retry invitation.
+  plan/diff/outcome evidence and scores. The operator observes available account usage and reports
+  it with attribution limitations; exact per-trial/cumulative spend may remain unknown. Failure
+  remains evidence, not a retry invitation.
 
   **Likely touchpoints:** disposable trial workspaces and the explicit local campaign directory.
 
   **Constraints:** use qualified existing App routes; no actual benchmark implementation in Skalary's
-  product tree. Retain genuine skill isolation and fixed answer card. Charge all nested/grader work.
+  product tree. Retain genuine skill isolation and include the fixed answer card in each initial
+  prompt. Do not simulate responses to later questions or real gates.
 
   **Verify:** live evidence reviewed under `review:cr`; offline comparison checks current records
-  using the same tested rules. Report exact usage sources and unexercised defect-handling coverage.
+  using the same tested rules. Report observed usage, unavailable attribution and unexercised
+  defect-handling coverage without inventing exact totals.
 
-  **Stop/escalate when:** real gate/unknown question, changed setup, unknown usage, enforcement loss
-  or insufficient remaining budget occurs. Count started failed/interrupted trials; no replacement.
+  **Stop/escalate when:** a real gate or uncovered question needs operator input, setup changes, the
+  operator cannot continue monitoring, visible usage reaches 10,000, or the operator withdraws
+  authority. Count failed/interrupted starts; no replacement. Spend may remain unknown or exceed the
+  best-effort target due to delayed/unattributed charges.
   </details>
 
 - [ ] 3.3 Select an evidence-led candidate adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 3.2] @human `S`
@@ -158,7 +206,8 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   **Steps:**
   1. Review baseline/current evidence and the smallest proposed skill adaptation.
   2. Select its exact bounded scope for a disposable candidate revision, or decline adaptation.
-  3. Check remaining trial/credit allowance, including adaptation and grading costs; do not reset it.
+  3. Review visible account usage and the remaining three-start allowance; do not start again at
+     10,000. Attribution may be incomplete and the best-effort target may still be exceeded.
 
   **Verify:** the selected change has observed rationale and explicit authority, or the handback
   states no justified/authorized adaptation and leaves the third slot unused without claiming retest.
@@ -171,8 +220,9 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   <details><summary>Implementation contract</summary>
 
   **Outcome:** if selected and admissible, one isolated candidate revision and its final App trial;
-  otherwise an explicit unused-slot handback. Report every trial, campaign cost, evidence limits,
-  regressions and observed skill contribution without statistical superiority or automatic promotion.
+  otherwise an explicit unused-slot handback. Report every trial, observed or unknown spend, evidence
+  limits, regressions and observed skill contribution without statistical superiority or automatic
+  promotion.
 
   **Likely touchpoints:** disposable candidate skills/fixture and local campaign report; no model policy.
 
@@ -180,11 +230,13 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   current production skills. A future model/harness campaign needs its own explicit budget decision.
 
   **Verify:** `review:cr` inspects candidate scope and current evidence; `review:dr` checks handback
-  against the selected agreement. Record actual charged review/grader work. Offline report success
+  against the selected agreement. Record visible account observations and any available attributed
+  charges separately; exact review/grader attribution may remain unknown. Offline report success
   never substitutes for missing live qualification or adaptation/retest.
 
   **Stop/escalate when:** the selected adaptation touches another owner's scope, changes task truth,
-  cannot stay in the cap, or lacks a supported App installation/isolation route.
+  the operator withdraws manual-monitoring/run authority, or a required App isolation/containment
+  route is unavailable.
   </details>
 
 ## Validation scope

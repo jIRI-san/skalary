@@ -16,28 +16,38 @@ are neither a planning-confirmed baseline nor paid-run authority.
   (Recommended)" and "Use the task-tracker fixture (Recommended)". Use genuine native skill-free,
   current-skill and adapted-skill arms with one frozen task and setup. The small offline Node
   JSON-import/export task and exact truth in design.md are proposed details for final confirmation.
-- **DEC-4 - Scripted test operator.** Operator selected "Script a test operator (Recommended)".
-  Preserve interview behavior using fixed scenario answers and fixture-only decision events.
-  Unexpected questions stop rather than inventing intent. A real App/human gate is not bypassed by
-  a fixture script. Missing supported simulation/isolation blocks that runtime route.
+- **DEC-4 - Scenario-answer delivery (proposed replacement, awaiting scoped confirmation).** The
+  earlier selection was "Script a test operator (Recommended)". The operator later requested:
+  "Give all scenario answers in the initial prompt". Proposed replacement: include the complete same
+  frozen answer card in each arm's initial prompt; do not inject answers later through an App action.
+  This measures planning with scenario facts supplied, not interactive CIP interviewing. The
+  fixture-only answer matcher remains an offline test utility, not the live answer channel. An
+  uncovered question pauses for the human operator or stops; no real App gate is simulated.
 - **DEC-5 - Quality rule.** Operator selected "Use this quality rule (Recommended)". Freeze the
   design.md score anchors and outcome checks before execution, retain score evidence, blind labels
   where practical and expose every dimension. Test failures and regressions cannot be averaged away.
   Single-sample outcomes are descriptive; the overall comparison remains inconclusive.
-- **DEC-6 - Pilot budget.** Operator specified at most three trials, spend after each run and no more
-  than 10,000 AI credits total; then selected "Three individual trials total (Recommended)".
-  Count failed/interrupted started trials, nested/review/grader work and adaptation spend. No automatic
-  retry or batch reset. Require attributable settled usage plus supported hard enforcement before
-  paid actions; unavailable/soft-only accounting stops. A later changed cap needs explicit approval.
+- **DEC-6 - Pilot budget (proposed replacement, awaiting scoped confirmation).** The operator's
+  confirmed budget was at most three individual starts and 10,000 AI credits. The operator later
+  selected "Replace it with manual best-effort monitoring". Proposed replacement: retain the 10,000
+  figure as a manually observed target, not a guaranteed cap. The operator observes available
+  account usage and does not authorize another start once the visible total reaches 10,000; they may
+  stop sooner. If observed usage reaches 10,000 during a run, the operator stops active work through
+  its supported owner. Exact trial attribution and hard enforcement are not prerequisites.
+  Delayed/unattributed charges can be missed and spend may exceed the target. Report observed values
+  only and mark unknowns; no automatic retry or reset. The three-start limit and separate real
+  authorization remain unchanged.
 - **DEC-7 - Adaptation and authority.** Use observed evidence to propose one bounded adaptation.
   A real operator selects the change before candidate edits; use a disposable revision, not automatic
   production changes or promotion. Skip the third trial if no justified authorized adaptation exists.
   Normal plan confirmation does not authorize paid trials, installations, publication or deployment.
 - **DEC-8 - Ownership and stop conditions.** Reuse existing owners. No new platform, cross-host
-  wrapper, global plugin change or speculative shared runner. Read-only qualification precedes live
-  work; unsupported App isolation/simulation/accounting/enforcement stops affected work. Independent
-  fixture/report work can continue without claiming live completion. Later setup comparisons require
-  compatible baseline evidence and separate remaining/new run authority.
+  wrapper, global plugin change or speculative shared runner. Per-arm skill isolation and disposable
+  write containment remain live prerequisites. Upfront scenario answers replace simulated live
+  answer delivery; real gates remain human. Manual account-usage observation replaces exact
+  attribution/hard-cap enforcement as the proposed budget method, with overspend risk explicit.
+  Independent fixture/report work can continue without claiming live completion. Later setup
+  comparisons require compatible baseline evidence and separate remaining/new run authority.
 
 ## Coordination context
 

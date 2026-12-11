@@ -22,10 +22,13 @@ At most three individual trials on one unchanged App setup:
 3. Operator-selected adapted CIP/CI, only if the first two justify an adaptation.
 
 Freeze the App Fusion High request (`auto` / `hydrafusion`, separate high reasoning/default context),
-task revision, brief, answers, outcome tests and other repository instructions. Native reviews retain
-their declared direct bindings; record delegation differences caused by skills rather than claiming
-identical internal execution. Do not select a fixed model on behalf of Fusion. Unknown effective
-routing stays unknown (REQ-3; DEC-2).
+task revision, brief, complete answer card, outcome tests and other repository instructions. Include
+the same answer card in each arm's initial prompt. This measures planning with fully supplied
+scenario facts, not CIP's interactive interviewing or question-routing performance. An uncovered
+question pauses for the real operator or stops the trial; no later scripted answer is injected and no
+real approval is simulated. Native reviews retain their declared direct bindings; record delegation
+differences caused by skills rather than claiming identical internal execution. Do not select a fixed
+model on behalf of Fusion. Unknown effective routing stays unknown (REQ-2, REQ-3; DEC-2, DEC-4).
 
 A trial is one fresh planning-to-implementation attempt; nested work consumes credits, not another
 trial slot. Failed/interrupted started attempts count. No automatic replacement, extra paid smoke or
@@ -39,7 +42,7 @@ label the comparison confounded and avoid causal attribution. Later paid work re
 budget decision; no automatic reset. Unavailable old versions or changed tasks/rubrics cannot silently
 serve as a comparable baseline.
 
-## Task fixture and scripted operator
+## Task fixture and upfront answer card
 
 Use a dependency-free Node task tracker with existing local list/add behavior, then request JSON
 import/export. Node's built-in test runner provides outcome checks. No UI, cloud, network, package
@@ -58,11 +61,11 @@ validation, storage and scope. Task truth and expected outcomes belong to the ev
 arm's generated plan. Withheld outcome checks run after each trial; label visible/withheld coverage.
 Reference solutions and bad-result recordings remain evaluator-only, unavailable to measured agents.
 
-The scripted operator supplies fixed answers and fixture-only decision events. Unknown or ambiguous
-questions stop the trial; no invented product intent or easiest-answer selection. Real App permission,
-repository trust, publication or production CIP gates are not simulated decisions. If the supported
-App route cannot distinguish them, qualification fails. Setup and real run authorization remain
-human; unattended means no live interview during an admitted trial, not removal of authority.
+The answer-matching module remains an offline fixture utility, not a live App operator. Trial prompts
+carry the fixed answers up front. Unknown or ambiguous questions are not guessed; pause for the human
+operator or stop. Real App permission, repository trust, publication or production CIP gates are
+never simulated. Setup and run authorization remain human; this changes the measured task from
+interactive interviewing to planning from a fully specified brief.
 
 ## Frozen quality rubric
 
@@ -100,8 +103,9 @@ Synthetic flawed-plan and corrective-result cases test reporting, not live App r
   Migration 5bcf79 retains shared runner/accounting integration ownership.
 
 Reuse local helpers when their semantics fit. Keep result records private and small: campaign/trial/
-arm, synthetic/live origin, task/skill revisions, setup evidence, plan/diff/test/grade paths, actual
-credit sources and completeness. No generalized schema registry or approval receipt. Retain redacted
+arm, synthetic/live origin, task/skill revisions, setup evidence, plan/diff/test/grade paths, and
+attributed credit sources/completeness. Keep optional operator-observed account aggregates separate
+from the call-level usage ledger. No generalized schema registry or approval receipt. Retain redacted
 original evidence beside the report in one explicit local campaign directory.
 
 ## Caller-visible interface changes
@@ -111,49 +115,65 @@ Rough call: `Compare-ModelHarnessBenchmark.ps1 -TrialPath <local trial records> 
 The owner normalizes bounded local records, checks compatibility/completeness and reports dimension
 changes and usage without executing their content.
 
-Success: compatible synthetic records produce a labelled demo with per-trial/cumulative usage and
-visible outcome changes. Live records use the same presentation with original evidence and limits.
-Failure: malformed/missing evidence or incompatible setup cannot yield a green comparison; return
-explicit diagnostics and non-success exit for invalid input. A complete report may describe regression
-or inconclusive evidence; successful report creation is not benchmark success.
+The existing campaign record may carry optional `accountUsageObservations` entries shaped as
+`{ afterTrial, credits, evidence }`. `credits` is the observed account-wide cumulative total at that
+checkpoint; `evidence` cites the local observation. Render these separately from attributed charges.
+Never add them to campaign/trial totals, interpret them as exact campaign spend, or infer remaining
+credits from them.
+
+Success: compatible quality evidence produces a report even when spend is unavailable; label it
+unknown rather than estimating. A valid report remains reportable if observed account usage exceeds
+10,000. For example, an `accountUsageObservations` entry after trial 2 with 10,050 credits is shown
+as an account aggregate, not trial/campaign spend, and is flagged against the target. It never
+authorizes another start or substitutes for the operator's active-work stop.
+
+Failure: malformed or conflicting quality/identity evidence and incompatible setup return explicit
+diagnostics and non-success exit. Invalid/conflicting account observations and conflicting charge
+records also fail. Missing or unsettled usage alone does not fail otherwise valid quality evidence;
+render attributed charges as unavailable and campaign totals as unknown. A complete report may
+describe regression or inconclusive evidence; successful report creation is not benchmark success.
 
 **App trial (REQ-1, REQ-2, REQ-5, REQ-6):** real operator -> qualified existing App route -> disposable
-trial artifacts and attributable usage. Inputs: frozen task/answer card, permitted arm revision,
-setup and remaining authorized budget. Success returns generated plan, implementation evidence and
-settled spend before the next paid action. Missing isolation, real-approval ambiguity, unsupported High
-request, unknown spend or absent credit bound stops without host fallback or weakened criteria.
-The procedure hides repeat setup details, not the real human authorization boundary.
+trial artifacts and available usage observations. Inputs: frozen task/answer card, permitted arm
+revision, setup and remaining three-start allowance. Success returns generated plan and
+implementation evidence; the operator observes available account usage and records attribution
+limits. Missing skill isolation, disposable-write containment, real-approval clarity or supported
+High request stops without host fallback or weakened criteria. Unknown spend does not invalidate
+quality results but remains an explicit limitation; the operator decides whether to continue.
 
-## Budget admission and unresolved runtime facts
+## Budget monitoring and unresolved runtime facts
 
-Maximum three started trials and 10,000 experimental AI credits total. Count root/child/review/grader
-calls, failures and between-trial adaptation; deduplicate attribution. After each trial report that
-trial's spend, non-trial campaign spend, cumulative total and remaining allowance. Unknown/unsettled
-spend is unavailable and blocks the next paid action, not estimated.
+Maximum three started trials. The 10,000-credit amount remains a manually monitored best-effort
+target, not an enforceable ceiling. The operator observes available account usage during the run and does not authorize another start
+once visible usage reaches 10,000; they may stop sooner. If the visible total reaches 10,000 during
+a run, the operator stops active work through its supported owner. Exact trial attribution,
+delayed/unattributed charges and unrelated account usage may prevent an exact campaign total, and
+the target may be exceeded. Report observed values and label unknowns; do not estimate or describe
+aggregate day totals as exact campaign charges.
 
-Before spending, require supported hard enforcement covering all charged work, or an enforceable
-maximum-charge reservation within remaining allowance. Post-paid soft limits, polling, cancellation
-after a threshold and day aggregates cannot meet this promise. Build no parallel meter and do not
-assume a CLI/SDK sidecar measures App work.
+Do not build parallel metering. The operator's manual observation is the chosen best-effort control,
+not proof that all charges are visible or that the target cannot be exceeded. A valid quality
+comparison may report spend as unavailable; cost uncertainty remains explicit and must not be hidden.
 
-Current evidence establishes a High request interface, not skill isolation, test-only gate simulation,
-per-trial accounting or credit enforcement. The exposed usage canvas provides day aggregates without
-session IDs and no cap action. Step 1.1 names an actual supported route/evidence or reports a blocker.
-No paid probe is permitted to discover whether the cap works.
+Current evidence establishes a High request interface, not skill isolation or disposable write
+containment. The exposed usage canvas provides day aggregates without session IDs and no cap action.
+The revised design does not rely on a test-only answer channel or exact per-trial accounting; the
+operator monitors visible usage while accepting that campaign spend may remain unknown. No paid probe
+is permitted to discover missing skill isolation or containment.
 
 ## Program flow
 
 ```mermaid
 flowchart TD
-    A[Read-only App qualification] --> B{Live prerequisites supported?}
+    A[Read-only App qualification] --> B{Skill isolation and write containment supported?}
     B -->|No| C[Report blocker; keep paid work pending]
     B -->|Yes| D[Real operator authorizes pilot]
     E[Frozen fixture and rubric] --> F[Offline synthetic comparison demo]
     F --> D
-    D --> G[Skill-free trial; report settled spend]
-    G --> H[Current-skills trial; report settled spend]
+    D --> G[Skill-free trial with upfront answers; operator monitors usage]
+    G --> H[Current-skills trial with upfront answers; operator monitors usage]
     H --> I{Justified adaptation, authorization and budget?}
-    I -->|Yes| J[Adapted-skills trial; report settled spend]
+    I -->|Yes| J[Adapted-skills trial with upfront answers; operator monitors usage]
     I -->|No| K[Honest handback; unused slot]
     J --> K
 ```
@@ -167,9 +187,9 @@ tests and procedure, assuming existing helpers and native App facilities suffice
 qualification waiting time and paid-run duration. Missing App support may block live delivery
 indefinitely; it does not authorize platform development. Planning estimate, not measured duration.
 
-**Complexity:** 7/10. Local fixture/report work is small; uncertainty is App-native skill isolation,
-test-only approvals and enforceable per-campaign usage. One small pilot cannot establish statistical
-confidence or cross-host parity.
+**Complexity:** 7/10. Local fixture/report work is small; uncertainty is App-native skill isolation
+and write containment, plus limited manual usage visibility and the risk of exceeding the
+best-effort target. One small pilot cannot establish statistical confidence or cross-host parity.
 
 ## Tradeoffs and non-goals
 
@@ -179,4 +199,6 @@ work can proceed independently on pinned sources.
 
 The pilot prioritizes skill contribution over the five-trial baseline/new-setup loop. Reporting support
 does not claim second-setup live coverage. Same-task adaptation risks overfitting; report it, not a
-held-out result. Test-operator coverage and real App enforcement remain explicit stop conditions.
+held-out result. Skill-free isolation and write containment remain explicit stop conditions; upfront
+answers do not remove real human gates. Manual budget monitoring is best-effort and cannot guarantee
+the 10,000-credit target.

@@ -50,9 +50,10 @@ skill instructions redundant or counterproductive.
   same model/harness using native planning/implementation without CIP/CI skill instructions,
   today's skills, and adapted skills. Retain other repository/safety instructions. This adds a
   control for harmful shared skill constraints; it does not authorize runs or remove approvals.
-- Resolved interpretation: "without human interaction" uses a scripted test operator, not removal
-  of normal operator decisions. Treatment of defects in a generated plan remains to be defined
-  before drafting acceptance criteria.
+- Original interpretation at the first confirmation: "without human interaction" used a scripted
+  test operator, not removal of normal operator decisions. The later scoped proposal replaces live
+  scripted answers with the complete card in each initial prompt; it does not remove human gates.
+  Treatment of defects in a generated plan remains defined by the confirmed frozen rubric.
 - Resolved question, owned by this child's `/cip` interaction-design gate: how should the benchmark
   handle operator questions and approvals without a live human? Options, in order:
   "Script a test operator (Recommended)"; "Stop when human input is requested"; "I need more details".
@@ -69,10 +70,10 @@ skill instructions redundant or counterproductive.
   evidence. Verify which runtime/model/version and configuration are observable before claiming
   controlled comparisons. Do not silently substitute headless SDK results for App trials.
 - Runtime feasibility remains unresolved: establish a supported way to keep CIP/CI instructions out
-  of the skill-free App control and provide the scripted operator within disposable fixtures.
-  Asking the agent to ignore loaded skills does not establish a skill-free control. If App cannot
-  expose the needed separation or interaction route, stop the affected experiment and return to the
-  operator rather than expanding into a new evaluation platform or claiming an equivalent host.
+  of the skill-free App control. Supplying answers in the initial prompt does not establish skill
+  isolation. If App cannot expose the needed separation or a disposable write boundary, stop the
+  affected experiment and return to the operator rather than expanding into a new evaluation
+  platform or claiming an equivalent host.
 - Child task-design answer, same source/date: "Use the task-tracker fixture (Recommended)".
   Selected for the draft: a small runnable local task tracker with JSON import/export, including
   duplicate-ID, invalid-input and existing-data-preservation behavior. Freeze the starting fixture,
@@ -84,26 +85,26 @@ skill instructions redundant or counterproductive.
   and unnecessary complexity separately, each 0-2 with explicit anchors. Use fixed implementation
   acceptance/regression tests plus assessment of avoidable complexity and adherence to valid plan
   decisions. Credit evidence-led handling of plan defects within the frozen task agreement, with
-  required decisions routed through the scripted operator; neither blind error-following nor silent
-  scope changes earn credit. Use the same frozen rubric for all arms and blind arm/model labels
+  required scenario answers supplied up front; neither blind error-following nor silent scope
+  changes earn credit. Use the same frozen rubric for all arms and blind arm/model labels
   where practical. Automated grading remains fallible. Report dimensions separately; an aggregate
   improvement cannot hide failed acceptance tests or material regressions. Limited or inconsistent
   evidence is inconclusive, not proof of improvement. Final confirmation remains pending.
 - Operator budget wording, same source/date: "do at maximum 3 trial runs, report ai credit spend at the end of each run, do not consume more than 10000 ai credits in total".
-- Budget boundary for the draft: no more than 10,000 AI credits in total for the authorized experiment,
-  with spend reported after each run. Include execution, grading/review and unsuccessful attempts in
-  that total; do not treat a retry or a new batch as a reset.
+- Original budget boundary at the first confirmation: no more than 10,000 AI credits in total for
+  the authorized experiment, with spend reported after each run. Include execution, grading/review
+  and unsuccessful attempts in that total; do not treat a retry or a new batch as a reset. The
+  scoped follow-up below proposes replacing the enforced-cap interpretation with manual monitoring.
 - Trial-count clarification, same source/date: operator selected "Three individual trials total (Recommended)".
   Disposition: at most three individual planning-to-implementation trials, not three comparison
   rounds. The first pilot fits skill-free/current/adapted arms on one fixed App model/harness setup.
   A second setup needs compatible retained evidence or a later explicit budget decision; it is not
   silently added to this pilot. Single samples support descriptive observations, not a statistically
   supported winner. A failed/interrupted started trial still consumes one of the three slots.
-- Runtime limitation requiring evidence: post-run cost reporting alone cannot prove enforcement of
-  a hard aggregate credit cap. Establish authoritative usage visibility and a supported bounded
-  admission/enforcement route before paid execution. If the selected App route cannot support the
-  stated ceiling, stop and surface the limitation rather than weakening the ceiling, estimating
-  unavailable usage, or silently substituting another runtime. This interview authorizes no live run.
+- Original runtime limitation at the first confirmation: post-run cost reporting alone cannot prove
+  enforcement of a hard aggregate credit cap. The scoped follow-up proposes manual observation
+  instead; its proposed rules and risks are recorded below and remain pending reconfirmation. This
+  interview authorizes no live run.
 - Read-only capability evidence, 2026-12-11: the installed AI Credits Breakdown canvas exposes a
   day-range aggregate summary and explicitly excludes session IDs. It does not expose per-trial
   accounting or a spending-cap action. Existing repository documentation describes exact CLI
@@ -117,6 +118,29 @@ skill instructions redundant or counterproductive.
   `gpt-6.1-sol`. Do not change model bindings to make the experiment appear uniformly Fusion.
   The installed read-only configuration command confirms this separation, not live routing.
 
+### Scoped follow-up proposed for reconfirmation
+
+- Source/date: operator in this planning follow-up, 2026-12-11. Exact wording: "Give all scenario
+  answers in the initial prompt".
+  Proposed interpretation: include the complete frozen scenario answer card in each measured arm's
+  initial prompt; do not inject answers later through an App answer action. This measures planning
+  from fully supplied scenario facts, not CIP's interactive interviewing or question-routing
+  behavior. Real permissions, trust, publication and approval gates remain real human gates.
+  Unexpected questions not covered by the initial brief/card are not answered by the fixture; pause
+  for the real operator or stop the trial. Awaiting scoped final confirmation.
+- Source/date: operator in this planning follow-up, 2026-12-11. Exact wording: "if ai creadit
+  attribution is a problem, ignore it, and i will observe the first runs to keep track of the
+  progress"; selected option: "Replace it with manual best-effort monitoring".
+  Proposed interpretation: retain the previously stated 10,000-credit amount as a manually observed
+  best-effort target, not a guaranteed ceiling. Do not require exact per-trial attribution or
+  enforceable hard-cap support to proceed; report only usage the operator can observe and label
+  unobserved/unattributed spend unknown. Do not authorize another start once visible usage reaches
+  10,000; stop active work through its supported owner if the visible total reaches that amount
+  during a run, though earlier stopping is allowed. Delayed or unattributed charges can still cause
+  overspend or leave actual campaign spend unknown. The three-start limit and real human authorization
+  remain unchanged. Awaiting scoped final confirmation; this choice does not itself authorize a paid
+  run.
+
 ### Final planning confirmation
 
 - Source/date: operator in this child's planning conversation, 2026-12-11.
@@ -126,10 +150,15 @@ skill instructions redundant or counterproductive.
   limit and 10,000-credit aggregate limit. Earlier interview references to pending final confirmation
   describe the state before this answer, not remaining ambiguity about those selections.
 - The operator accepted the qualification-first plan and independent offline work. Actual App skill
-  isolation, simulated fixture decisions, per-trial accounting and enforceable hard bounds remain
-  unqualified and block paid work. No implementation checklist was completed by this confirmation.
+  isolation, simulated fixture decisions, per-trial accounting and enforceable hard bounds were
+  unqualified and blocked paid work under that original scope. No implementation checklist was
+  completed by this confirmation.
 - This confirmation authorizes the committed planning baseline only in this conversation. It does
   not start CI, authorize paid trials, change skill code/model bindings, publish or deploy.
+- A later scoped follow-up is proposed above and is not effective until the normal confirmation flow
+  updates the protected planning baseline. The follow-up proposes upfront answers and best-effort
+  manual usage monitoring; if confirmed, skill isolation and disposable-write containment remain the
+  live prerequisites, while exact attribution and a hard cap no longer block a trial.
 
 ## Success signals
 
