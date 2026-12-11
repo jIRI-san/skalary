@@ -26,6 +26,14 @@ selects dependency-ready AI work across phases, excludes active IDs and serializ
 writers. Missing write scopes serialize; they never justify guessed parallelism. Reconcile known
 session activity and exact result commits before removing an active ID or redispatching.
 
+Apply the root skill's **Confirmed agreement decisions** to worker tradeoffs. This existing CI
+orchestrator owns Should decisions, not the slice implementor or an added reviewer; Must stays with
+the operator and Could with the implementor within the agreement. Return the applicable protected
+REQ/DEC and bounded choice to the worker, not a new grant or criteria rewrite. Use the existing
+route-owned decision/capture record and operator notification for omissions. Missing operator input
+withholds affected work/dependents, not independent admitted slices. Keep exact-source acceptance
+and checklist gates unchanged; a disposition alone never accepts a slice.
+
 ### One selected GitHub issue
 
 For an explicitly selected issue, import installed `<ci-root>/scripts/CiIssue.psm1` and call

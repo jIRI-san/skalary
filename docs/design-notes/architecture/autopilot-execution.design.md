@@ -50,6 +50,15 @@ account availability or an unobserved container/Sandbox executable.
 
 ## App-first coordination
 
+Priority tradeoffs use the confirmed agreement, not blanket escalation: Must remains operator-owned,
+Should returns to the existing App/container orchestrator, and Could stays with the implementor
+within the agreement. Accepted alternatives and routine in-bounds work need no repeat prompt.
+The agent carries this contract for isolated workers; CI owns its full policy
+([plan workflow](plan-workflow.design.md)). Optional omission cannot change a limit, bypass a human
+gate or invalidate required dependent behavior. Unavailable operator input withholds only the
+affected path; workers return reasons/consequences to existing owner records, never write its journal.
+Routing guidance is not disposition/completion acceptance or live model-compliance proof.
+
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
 Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`
 maps old defaults explicitly; old bounded scope requires reconciliation and unsupported hosts stop.

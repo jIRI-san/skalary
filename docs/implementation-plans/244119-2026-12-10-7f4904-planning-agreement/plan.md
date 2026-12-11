@@ -64,7 +64,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 2: Consume priority decisions without false completion
 
-- [ ] 2.1 Apply the agreement through existing execution decision owners (REQ-3, REQ-4, RISK-2, RISK-4) [after: 1.1] `M`
+- [x] 2.1 Apply the agreement through existing execution decision owners (REQ-3, REQ-4, RISK-2, RISK-4) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Must conflicts reach the operator, Should reaches the existing orchestrator, Could
