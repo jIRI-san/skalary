@@ -45,14 +45,24 @@ steps; see [workshop.design.md](workshop.design.md).
 `/cep` keeps epics as indexes of sibling plans. `/cip` confirms intent, requirements, risks, and
 decisions before writing `planning-confirmed`. After the complete draft, it performs one mandatory
 `secondary-model-high`/high read-only design review. Only findings need a `primary-model-high`/high
-applicability pass and one selected-edit choice. An explicit no-findings result from a complete review
-skips both; outstanding decisions and final confirmation still belong to the operator. A missing,
-ambiguous, failed, interrupted, or incomplete result stops planning. Epic children add bounded
-coherency to the same reviewer call: epic intent and only targeted sibling intent, interfaces,
-dependencies, decisions, and relevant current completed implementation. Every finding remains visible;
-recommendations are `fix`, `simplify`, `defer`, or `ignore`. The pass is conversational advice only: no
-review receipt, verdict, lifecycle, hash, rerun, or automatic clean requirement is added, and
-planning-confirmed remains the sole execution baseline. Complex choices use host-equivalent context, example,
+applicability pass and one selected-edit choice. Both routes require a completed call and explicit
+coverage of all requested scope, identifying anything unreviewed (none for full coverage); never infer
+coverage from the verdict or findings. Preserve the original verdict, every finding, and every caveat
+verbatim through applicability, operator selection, and final confirmation. A scope-complete advisory
+`incomplete` verdict may continue; never relabel it as `clean`. An explicit no-findings result skips
+applicability and edit selection; carry outstanding decisions and caveats to final confirmation.
+Missing/unreviewed scope or absent/ambiguous/contradictory output stops before applicability.
+Those cases, failed/interrupted calls, incomplete review execution, and incomplete applicability
+results all block confirmation. Epic children add bounded coherency to the same reviewer call: epic
+intent and only targeted sibling intent, interfaces, dependencies, decisions, and relevant current
+completed implementation. Recommendations are `fix`, `simplify`, `defer`, or `ignore`.
+The pass is conversational advice: no review receipt, verdict requirement, lifecycle, hash, retry,
+rerun, or automatic clean requirement. Keep the three-call ceiling; a fourth requires a new operator
+decision. Continuation grants no additional call or execution permission and leaves operator
+confirmation and the planning-confirmed baseline unchanged.
+The packaged CIP review asset is canonical. A source edit does not install or publish it; consumers
+change only after a normal native plugin refresh.
+Complex choices use host-equivalent context, example,
 benefits, pros/cons, recommendation/default, 1–10 effort/complexity, and Mermaid only when structure
 matters; free-form input remains one focused question.
 

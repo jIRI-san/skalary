@@ -280,14 +280,33 @@ Standalone DR is not a fixed review panel: select it only when a concrete unreso
 the plan unsafe or not implementation-ready. Its report is advisory; planning owns correction.
 
 Every complete `/cip` draft instead gets one planning-owned read-only `secondary-model-high`/high design
-review. If it explicitly reports no findings, skip the second pass and edit selection. Any open decision
-still goes to the operator before final confirmation. If it reports findings, one `primary-model-high`/high
-applicability pass evaluates them all. Epic children
+review. Both routes require a completed call and an explicit account of all requested scope examined and
+anything unreviewed (none for full coverage). Never infer coverage from the verdict, findings, or silence
+about missing files. Preserve the original verdict, every finding, and every caveat verbatim through
+applicability, operator selection, and final confirmation. A scope-complete advisory `incomplete` verdict
+may continue; never relabel it as `clean`.
+
+If that review explicitly reports no findings, skip the second pass and edit selection. Carry every
+caveat and open decision to the operator at final confirmation. If it reports findings, one
+`primary-model-high`/high applicability pass evaluates them all. Epic children
 use the same review call with epic intent and targeted sibling intent, interfaces, dependencies, decisions,
 and relevant current completed implementation; it does not read every sibling or mutate the epic. The
 operator sees every finding with a `fix`, `simplify`, `defer`, or `ignore` recommendation in one choice.
-Only selected edits change the current plan. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly; no retry,
-clean requirement, review state, or post-edit rerun is added.
+Only selected edits change the current plan. Missing/unreviewed scope or absent/ambiguous/contradictory
+output stops visibly before applicability or confirmation. Failed/interrupted calls, incomplete review
+execution, and incomplete applicability results stop before confirmation. Keep the three-call ceiling;
+a fourth requires a new operator decision. There is no retry, clean requirement, review state, or
+post-edit rerun. Continuation grants no additional call or execution permission and does not replace
+final operator confirmation; an earlier one-time call authorization is not reusable permission.
+
+For example, a reviewer may explicitly confirm full static scope, return four findings, and retain an
+`incomplete` verdict because future runtime qualification is unknown. All four findings go to the
+existing applicability pass and operator choice with the verdict and caveats intact. A requested file
+not examined, unfinished review work, or an incomplete evaluator result instead stops the flow.
+
+The [canonical review asset](../../plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md)
+owns this protocol. A source change reaches consumers only after a normal native plugin refresh.
+This plan does not install or publish a plugin or change an already loaded consumer.
 
 The final confirmation marker is the Git checkpoint. Execution later locates the unique commit that
 introduced its current value and compares `intent.md`, `requirements.md`, `risks.md`, and

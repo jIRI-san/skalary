@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.134"
+      "version": "1.0.135"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
