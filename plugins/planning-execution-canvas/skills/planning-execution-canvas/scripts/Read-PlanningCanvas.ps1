@@ -123,4 +123,4 @@ if ($ExecutionInput) {
     Progress = $state.Progress
     Steps = @($metadata.Steps | Select-Object Id, Body, Phase, Role, After, Status)
     Execution = $execution
-} | ConvertTo-Json -Depth 10
+} | ConvertTo-Json -Depth 10 -EscapeHandling EscapeNonAscii

@@ -32,6 +32,8 @@ globs:
   the old run. Rehydrate reads the open input again and cannot restore transfers. Provider
   availability does not establish source freshness.
 - Artifacts are escaped as text. Generated plan labels pair ID and slug; machine IDs stay unchanged.
+  The PowerShell reader escapes non-ASCII characters in JSON so a hidden Windows child process
+  cannot change smart quotes or other Unicode before Node parses the snapshot.
   Return references are selectable text only. No `session.send`, writer resume, approval, or answer
   transport.
 

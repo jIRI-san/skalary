@@ -708,6 +708,8 @@ flowchart LR
 
     It 'test:CanvasNativePackage contains its reader closure and opens a disposable SDK fixture' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'provider') -SourceOnly
+        Set-Content -LiteralPath (Join-Path $fixture.Plan 'assets\design.md') -NoNewline `
+            -Value "Recorded wording: $([char]0x201c)caf$([char]0xe9)$([char]0x201d)"
         $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
             Join-Path $env:LOCALAPPDATA 'Programs\GitHub Copilot\copilot-sdk'
         }

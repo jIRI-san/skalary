@@ -257,6 +257,7 @@ if (mode === "references") {
             assertReadOnlyHtml(html);
             assert.match(html, /abc123 \u2014 intent/);
             assert.match(html, /Show one authorized local result/);
+            assert.match(html, /Recorded wording: \u201ccaf\u00e9\u201d/);
             assert.match(html, /Verified criteria baseline/);
             assert.match(html, /\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1/);
             assert.match(html, /No capture record is present/);
