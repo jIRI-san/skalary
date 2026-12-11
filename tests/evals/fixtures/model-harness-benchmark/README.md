@@ -85,6 +85,8 @@ evidence only; this owner does not authenticate its provenance or qualify an App
 Inputs/citations and a **new** output file must stay inside the first record's directory, with
 existing output parent, no links, and at most 1 MiB per evidence file. The existing high-confidence
 secret screen rejects unredacted evidence; it is not a guarantee of complete secret detection.
+Caller `TrialPath` and `OutputPath` resolve once from the current PowerShell filesystem location,
+including after `Set-Location`; paths inside records and citations remain campaign-relative.
 Malformed/missing files fail before report creation; readable incomplete/incompatible records retain
 a diagnostic report and fail. Failed checks or mixed scores can produce a valid report, never a
 green quality verdict. No agent, Node outcome test, auth, network, provisioning or paid call is run.

@@ -328,6 +328,24 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
 
             It 'test:ModelHarnessBenchmark.OfflineBoundary reads data only and refuses escaping, linked, secret or malformed evidence' {
                 $folder = New-Campaign
+                $name = Split-Path $folder -Leaf
+                $processDirectory = [Environment]::CurrentDirectory
+                Push-Location -LiteralPath (Split-Path $folder -Parent)
+                try {
+                    [Environment]::CurrentDirectory | Should -BeExactly $processDirectory
+                    (Get-Location).ProviderPath | Should -Not -Be $processDirectory
+                    & $compare -TrialPath "$name\control.json","$name\current.json" -OutputPath "$name\relative-report.md"
+                    Get-Content "$folder\relative-report.md" -Raw | Should -Match 'SYNTHETIC DEMO ONLY'
+                    { & $compare -TrialPath "$name\control.json","$name\current.json" -OutputPath "$name\relative-report.md" } |
+                        Should -Throw '*must be new*'
+                    { & $compare -TrialPath "$name\control.json","$name\current.json" -OutputPath "$name\..\escape.md" } |
+                        Should -Throw '*stay inside*'
+                    Test-Path -LiteralPath 'escape.md' | Should -BeFalse
+                    [Environment]::CurrentDirectory | Should -BeExactly $processDirectory
+                }
+                finally { Pop-Location }
+
+                $folder = New-Campaign
                 $before = @(Get-ChildItem $folder -File | Get-FileHash | ForEach-Object Hash)
                 Compare-Campaign $folder | Should -Match 'Next paid action: BLOCKED'
                 $after = @(Get-ChildItem $folder -File | Where-Object Name -NE 'report.md' | Get-FileHash | ForEach-Object Hash)

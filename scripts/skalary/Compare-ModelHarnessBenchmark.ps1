@@ -4,6 +4,8 @@
     Compares explicit local benchmark records without running their contents.
 .DESCRIPTION
     TrialPath order is not trial order: campaign.json owns the started-trial order and usage.
+    Caller TrialPath and OutputPath resolve from the PowerShell filesystem location once.
+    Paths inside records and citations resolve from the campaign directory.
     All inputs, citations and the new Markdown OutputPath stay in the first record's directory.
     Invalid/incomplete/incompatible evidence throws (nonzero process exit); a diagnostic report
     is retained when records can be read. A successful report is not live admission or a winner.
@@ -19,7 +21,10 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'SecretGuard.psm1') -DisableNameChecking
 . (Join-Path $PSScriptRoot 'internal\Invoke-UnitTestRun.ps1')
 
-$root = Split-Path ([IO.Path]::GetFullPath($TrialPath[0])) -Parent
+$callerRoot = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
+$trialFiles = @($TrialPath | ForEach-Object { [IO.Path]::GetFullPath($_, $callerRoot) })
+$outputFile = [IO.Path]::GetFullPath($OutputPath, $callerRoot)
+$root = Split-Path $trialFiles[0] -Parent
 if ($root.StartsWith('\\')) { throw 'Benchmark inputs must be local, not a network path.' }
 $directory = Get-Item -LiteralPath $root -Force
 while ($null -ne $directory) {
@@ -28,7 +33,7 @@ while ($null -ne $directory) {
     }
     $directory = $directory.Parent
 }
-$output = Resolve-ConfinedRegularPath -Root $root -Path $OutputPath -Label OutputPath -AllowMissing
+$output = Resolve-ConfinedRegularPath -Root $root -Path $outputFile -Label OutputPath -AllowMissing
 if (Test-Path -LiteralPath $output) { throw 'OutputPath must be new; retained evidence is never overwritten.' }
 if (-not (Test-Path -LiteralPath (Split-Path $output -Parent) -PathType Container)) {
     throw 'OutputPath parent must already exist.'
@@ -110,7 +115,7 @@ $rubric = Get-Content -LiteralPath (Join-Path $fixture 'rubric.json') -Raw | Con
 $truth = Get-Content -LiteralPath (Join-Path $fixture 'task-truth.json') -Raw | ConvertFrom-Json
 $dimensions = @($rubric.dimensions.name)
 $outcomeIds = @($truth.outcomes.id)
-$records = @($TrialPath | ForEach-Object { Read-Record $_ })
+$records = @($trialFiles | ForEach-Object { Read-Record $_ })
 $campaign = Read-Record 'campaign.json'
 Require-Fields $campaign @('id', 'origin', 'startedTrials', 'usageComplete', 'usage')
 Require-Text $campaign.id
