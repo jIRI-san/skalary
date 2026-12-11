@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "planning-execution-canvas",
+      "displayName": "Planning and execution",
+      "description": "Read a selected plan's planning records and criteria baseline, with copyable /cip references and no workflow changes.",
+      "actions": [
+        {
+          "name": "show_execution",
+          "description": "Display a known owner's existing read-only result or an explicit recorded issue run. No acceptance, discovery or workflow writes.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source"],
+            "properties": {
+              "source": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "runId", "writerId", "journalPath", "repositoryRoots"],
+                "properties": {
+                  "kind": { "enum": ["ordinary", "issue"] },
+                  "runId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$" },
+                  "writerId": { "type": "string", "minLength": 1, "maxLength": 96 },
+                  "journalPath": { "type": "string", "minLength": 1, "maxLength": 4096 },
+                  "repositoryRoots": {
+                    "type": "object", "minProperties": 1, "maxProperties": 32,
+                    "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 4096 }
+                  },
+                  "podmanTarget": {
+                    "type": "object", "additionalProperties": false,
+                    "description": "Existing owner-known target on an explicit Podman connection; never derived from journal image identity, a name or a default engine.",
+                    "required": ["engine", "connection", "containerId"],
+                    "properties": {
+                      "engine": { "const": "podman" },
+                      "connection": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\r\\n]+$" },
+                      "containerId": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                    }
+                  },
+                  "ownerResult": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["Records", "Accepted", "SourceCommit", "RequiresCurrentEvidenceAndScopeReview"],
+                    "properties": {
+                      "Records": { "type": "array", "minItems": 1, "maxItems": 1024, "items": { "type": "object" } },
+                      "Accepted": {
+                        "anyOf": [
+                          { "const": false },
+                          {
+                            "type": "array", "maxItems": 256,
+                            "items": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": ["SliceId", "Repo", "StartCommit", "ResultCommit", "IntegrationCommit"],
+                              "properties": {
+                                "SliceId": { "type": "string", "maxLength": 96 },
+                                "Repo": { "type": "string", "maxLength": 96 },
+                                "StartCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+                                "ResultCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+                                "IntegrationCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" }
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "SourceCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+                      "RequiresCurrentEvidenceAndScopeReview": { "type": "boolean" }
+                    },
+                    "description": "Transient existing owner fields: Records from Read-CiCoordinationJournal -ReadOnly; Accepted from checked RevisionSet or recovery; SourceCommit; RequiresCurrentEvidenceAndScopeReview. A journal alone proves no acceptance."
+                  }
+                }
+              },
+              "podmanObservation": {
+                "type": "object", "additionalProperties": false,
+                "description": "Allowed existing owner observation, scoped to this run and exact target. Transient presentation only; no probe or current acceptance is authorized.",
+                "required": ["root", "planId", "runId", "writerId", "journalPath", "sourceCommit", "engine", "connection", "containerId", "status"],
+                "properties": {
+                  "root": { "type": "string", "maxLength": 4096 },
+                  "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+                  "runId": { "type": "string", "maxLength": 96 },
+                  "writerId": { "type": "string", "maxLength": 96 },
+                  "journalPath": { "type": "string", "maxLength": 4096 },
+                  "sourceCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+                  "engine": { "const": "podman" },
+                  "connection": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\r\\n]+$" },
+                  "containerId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                  "status": { "enum": ["live", "missing", "stale", "terminal", "inaccessible", "unavailable"] },
+                  "state": { "enum": ["created", "running", "paused", "stopped", "exited"] }
+                }
+              },
+              "observations": {
+                "type": "array", "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["root", "planId", "runId", "writerId", "journalPath", "sourceCommit", "sliceId", "sessionId", "status"],
+                  "properties": {
+                    "root": { "type": "string", "maxLength": 4096 },
+                    "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+                    "runId": { "type": "string", "maxLength": 96 },
+                    "writerId": { "type": "string", "maxLength": 96 },
+                    "journalPath": { "type": "string", "maxLength": 4096 },
+                    "sourceCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+                    "sliceId": { "type": "string", "maxLength": 96 },
+                    "sessionId": { "type": "string", "maxLength": 96 },
+                    "status": { "enum": ["live", "missing", "stale", "terminal", "inaccessible", "unavailable"] },
+                    "activity": { "enum": ["busy", "idle", "unknown"] },
+                    "pendingInput": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "planId"],
+        "properties": {
+          "root": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Explicitly authorized absolute repository root; the plan ID never selects a workspace."
+          },
+          "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" }
+        }
+      }
+    }
+  ]
+}

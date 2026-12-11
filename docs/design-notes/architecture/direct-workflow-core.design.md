@@ -23,6 +23,7 @@ archive move are artifacts, not duplicate plan identities.
 | `Test-PlanCriteriaBaseline` | Finds the unique Git commit introducing the current confirmation marker across active and archived plan paths, rejects staged marker drift, and compares both index and worktree intent, requirements, risks, and decisions by Git-filtered blob identity. |
 | `Write-DirectReviewReport` | Validates source/tasks/findings and atomically writes a confined report by default; opt-in `-ResultOnly` returns the same normalized live result without creating directories or files. |
 | `Invoke-DirectEvidence` | Evaluates supplied current tests/files and the active exact-scope review without persisted authority. Test IDs may include colon-delimited namespaces (for example `test:eval:RCS.AlignmentContract`); the full ID after `test:` must match a live supplied result. |
+| `Test-PlanRequirementDisposition` / `Get-DirectPlanCompletion` | Validate exact confirmed priority/branch/step and owner, then distinguish delivered, alternative and omitted outcomes from current typed evidence. An omission does not pass failed functional evidence or release a functional dependent. |
 | `Resolve-DirectReviewStandards` | Parses optional bounded local Markdown against caller-supplied base rules. |
 | `ConvertTo-UntrustedReviewBlock` | Redacts high-confidence secrets and applies collision-safe framing. |
 | `Get-DesignNoteCompactionContext.ps1` | Requires the canonical repository root, then uses Git paths and the active index to trigger finalization and batch candidates at five maximum. |

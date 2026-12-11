@@ -44,11 +44,20 @@ configuration or a host environment override, and keeps high/default. Missing ti
 admitted policy retains direct Sol with a warning; invalid tiers and rejected calls stop without
 direct-model retry. Exact-image/source/runtime admission is unchanged. An old admitted image is
 not rewritten from checkout policy. Native tasks retain direct Sol; local App session creation uses
-its separate fixed High request below, not CLI Fusion syntax.
+its separate role-scoped requests below, not CLI Fusion syntax.
 Deterministic request captures prove construction only, not effective tier, provider fallback,
 account availability or an unobserved container/Sandbox executable.
 
 ## App-first coordination
+
+Priority tradeoffs use the confirmed agreement, not blanket escalation: Must remains operator-owned,
+Should returns to the existing App/container orchestrator, and Could stays with the implementor
+within the agreement. Accepted alternatives and routine in-bounds work need no repeat prompt.
+The agent carries this contract for isolated workers; CI owns its full policy
+([plan workflow](plan-workflow.design.md)). Optional omission cannot change a limit, bypass a human
+gate or invalidate required dependent behavior. Unavailable operator input withholds only the
+affected path; workers return reasons/consequences to existing owner records, never write its journal.
+Routing guidance is not disposition/completion acceptance or live model-compliance proof.
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
 Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`
@@ -57,13 +66,18 @@ Whole-container ownership uses the qualified-image `ci-plan` route; missing imag
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
 App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
-`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "hydrafusion"` High request,
+`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "standard"` implementor request,
 separate high/default fields, interactive mode, local placement and
 integration-branch/full-HEAD/native-tuple binding. Tier, effort and context are requested, not proven
-effective; the narrower local selector experiment omitted agent/effort/context. Unknown host handling
+effective. The operator selected historical Standard behavior as best effort to reduce implementor
+cost. December 9 experiments opened `standard`, `high`, `low` and `medium` as Standard, while
+`hydrafusion` opened as High; Standard selection versus default fallback remains unverified.
+The experiments omitted agent/effort/context. Coordinators and planners keep their existing settings;
+new local CI owners and finalization workers retain `auto`/`hydrafusion` High with high/default.
+Unknown host handling
 is accepted, not known incompatibility, rejection or reported tier fallback: these stop with `42`
-without retrying changed fields/model/runtime. No Standard mapping, live probe or saved-setting change
-is implied. Old admitted direct requests remain bound to their original snapshot.
+without retrying changed fields/model/runtime. No generic Auto mapping, live probe or saved-setting change
+is implied. Old admitted requests remain bound to their original snapshot.
 The App displays `autopilot`, but its unqualified
 name does not resolve at session creation. One parent declares ready
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
@@ -480,6 +494,11 @@ Fixtures exercise journal-based finalization and refusal of unrelated changes af
 They do not qualify live app, Podman, QZ or paid analysis.
 
 ### Dubious decisions
+
+App implementors use the historically observed `auto`/`standard` request even though the same UI
+result occurred for other tier strings. The operator accepted this best-effort cost reduction;
+current effective routing and whether Standard was explicit or a default fallback remain unknown.
+No live probe or silent substitute is added.
 
 Effective capability qualification is a trusted operator observation, not a general credential
 scanner. The host trusts the mutually trusted container parent's live result transport; a sibling

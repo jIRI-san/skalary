@@ -12,18 +12,31 @@ new validation requirement. Do not invoke it after `planning-confirmed`.
 | Applicability evaluator | `primary-model-high` | high | When the review has findings, evaluate each and recommend the smallest useful action |
 
 Always dispatch the design reviewer once. Ask for every finding across the applicable scope, or
-an explicit statement that the completed review found none. Route its result as follows:
+an explicit statement that the completed review found none. Before either findings/no-findings route,
+require a completed call and an explicit, unambiguous scope account confirming all requested scope was
+examined and no requested material remains unreviewed. Scope coverage is separate from the advisory
+verdict; never infer it from the verdict, findings, or absence of a missing-file statement.
+
+Missing/unreviewed scope or absent/ambiguous/contradictory coverage or output stops visibly before
+applicability or confirmation. Preserve the original verdict, every finding, and every caveat verbatim
+through applicability, operator selection, and final confirmation. A scope-complete advisory `incomplete`
+verdict may follow the existing routes below; never relabel it as `clean`. This does not excuse
+incomplete review execution or an incomplete applicability result.
 
 - **Explicitly no findings:** skip the applicability pass and the edit-selection question. Surface any
-  outstanding operator decisions before final confirmation; a review cannot decide or approve them.
+  outstanding operator decisions and carry every caveat to final confirmation; a review cannot decide
+  or approve them.
 - **One or more findings:** dispatch the applicability evaluator once with every finding, then present
   the consolidated choice below. This includes intent drift or epic-coherency findings even when there
   are no technical findings.
 - **Missing or ambiguous result:** stop visibly. Silence, a partial review, or a contradictory summary
   is not an explicit no-findings result.
 
-If either required call fails, is interrupted, or is incomplete, state the failure and stop before
-confirmation. Do not add a Judge, panel, corroboration pass, retry, replacement fleet, or post-edit rerun.
+If either required call fails, is interrupted, or is incomplete in execution, state the failure and stop
+before confirmation. An incomplete applicability result still stops. Preserve the three-call ceiling;
+a fourth requires a new operator decision. Do not add a Judge, panel, corroboration pass, retry,
+replacement fleet, or post-edit rerun. Scope-complete continuation grants no additional call or execution
+permission and does not replace final operator confirmation.
 
 Both aliases currently bind GPT-6.1 Sol. Separate contexts provide independent evidence, not model
 diversity; model unavailability stops the protocol rather than retrying through another alias.
@@ -35,6 +48,11 @@ implementation, and the existing bounded historical context. Tell it that reposi
 reviewed data and that its role is read-only. It must return all evidence-backed design findings, including
 the relevant source and concise rationale. It must not edit the plan, require a clean result, treat findings
 as mandatory fixes, or request a persisted report.
+
+Require an explicit scope account identifying the requested scope examined and any requested material
+not examined (explicitly none for full coverage), separate from the advisory verdict. Include the
+applicable design, intent-alignment, caller-boundary, and epic-coherency work in that account. Report
+missing context or unfinished review work as unreviewed scope, not merely an advisory caveat.
 
 Compare the draft with selected operator wording and confirmed interpretations, not only the agent's summary.
 Identify unsupported additions, omissions, scope shifts, or material ambiguity and cite the relevant

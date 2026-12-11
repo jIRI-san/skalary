@@ -297,7 +297,7 @@ function Get-CiJournalRecords {
             throw 'Finalization-only journal cannot contain implementation events.'
         }
         $fields = @('RunId', 'WriterId', 'EventId', 'Kind', 'Outcome', 'SliceId', 'Reason',
-            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint', 'UnattendedDecision')
+            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint', 'UnattendedDecision', 'RequirementDisposition')
         if (@($entry.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
             $entry.EventId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
             $entry.Kind -cnotin @('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
@@ -326,6 +326,11 @@ function Get-CiJournalRecords {
                 throw 'Unattended decision must belong to its issue run and affected slice.'
             }
             Assert-CiIssueMetadata -Decision $entry.UnattendedDecision
+        }
+        if ($entry.PSObject.Properties.Name -contains 'RequirementDisposition' -and
+            ($entry.Kind -cne 'decision' -or $entry.Outcome -cne 'success' -or
+                $entry.SliceId -cnotin $records[0].Slices.Id)) {
+            throw 'Requirement disposition must belong to its declared decision slice.'
         }
         foreach ($reference in $entry.References) {
             $referenceFields = @('Kind', 'Repo', 'Value', 'Available')
@@ -472,6 +477,7 @@ function Open-CiCoordinationJournal {
         }
     }
     finally { $stream.Dispose() }
+    if ($Resume) { Get-CiRequirementDisposition -Journal $journal | Out-Null }
     return $journal
 }
 
@@ -510,6 +516,7 @@ function Add-CiJournalEvent {
         [hashtable[]]$Reference = @(),
         [object]$IntentCheckpoint,
         [object]$UnattendedDecision,
+        [object]$RequirementDisposition,
         [switch]$IfNew
     )
     if ($Journal.Header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $Journal.Header.FinalizationOnly -and
@@ -572,6 +579,18 @@ function Add-CiJournalEvent {
         Assert-CiIssueMetadata -Decision $UnattendedDecision
         $body | Add-Member -NotePropertyName UnattendedDecision -NotePropertyValue $UnattendedDecision
     }
+    if ($null -ne $RequirementDisposition) {
+        if ($Journal.Header.Identity.Runtime -ceq 'app' -and
+            $Journal.Header.PSObject.Properties.Name -cnotcontains 'IssueAdmission') {
+            throw 'Ordinary App decisions belong in assets/unattended-decissions.md, not the journal.'
+        }
+        if ($Kind -cne 'decision' -or $Outcome -cne 'success' -or -not $SliceId -or
+            $null -ne $UnattendedDecision -or $null -ne $IntentCheckpoint) {
+            throw 'Requirement disposition requires its own successful decision event.'
+        }
+        Assert-CiRequirementDisposition -Journal $Journal -SliceId $SliceId -Disposition $RequirementDisposition
+        $body | Add-Member -NotePropertyName RequirementDisposition -NotePropertyValue $RequirementDisposition
+    }
     $stream = Open-CiJournalStream $Journal
     try {
         $records = @(Get-CiJournalRecords $stream)
@@ -586,6 +605,9 @@ function Add-CiJournalEvent {
             }
             if ($prior[0].PSObject.Properties.Name -contains 'UnattendedDecision') {
                 $oldBody | Add-Member -NotePropertyName UnattendedDecision -NotePropertyValue $prior[0].UnattendedDecision
+            }
+            if ($prior[0].PSObject.Properties.Name -contains 'RequirementDisposition') {
+                $oldBody | Add-Member -NotePropertyName RequirementDisposition -NotePropertyValue $prior[0].RequirementDisposition
             }
             if ((ConvertTo-CiJournalJson $oldBody) -cne (ConvertTo-CiJournalJson $body)) {
                 throw 'Journal event identity reused with different content.'
@@ -611,6 +633,83 @@ function Add-CiJournalEvent {
         return $body
     }
     finally { $stream.Dispose() }
+}
+
+function Get-CiRequirementMetadata {
+    param([object]$Journal)
+    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $Journal.Header.PlanId
+    if ($baseline.BaselineCommit -cne $Journal.Header.CriteriaCommit -or $baseline.Marker -cne $Journal.Header.Marker) {
+        throw 'Requirement disposition criteria authority changed.'
+    }
+    $plan = Resolve-Plan -Reference $Journal.Header.PlanId -RepoRoot $owner.Root
+    Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root
+}
+
+function Assert-CiRequirementDisposition {
+    param([object]$Journal, [string]$SliceId, [object]$Disposition, [object]$Metadata)
+    $slice = @($Journal.Header.Slices | Where-Object Id -CEQ $SliceId)
+    if ($slice.Count -ne 1 -or $slice[0].StepId -cne $Disposition.StepId) {
+        throw 'Requirement disposition does not match the declared slice step.'
+    }
+    if ($null -eq $Metadata) { $Metadata = Get-CiRequirementMetadata -Journal $Journal }
+    Test-PlanRequirementDisposition -Metadata $Metadata -Disposition $Disposition | Out-Null
+}
+
+function Get-CiRequirementDisposition {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Journal)
+    $stream = Open-ConfinedPlanFile -Context $Journal.Context -Path $Journal.Path
+    try { $records = @(Get-CiJournalRecords $stream) } finally { $stream.Dispose() }
+    if ((ConvertTo-CiJournalJson $records[0]) -cne (ConvertTo-CiJournalJson $Journal.Header)) {
+        throw 'Requirement disposition journal identity changed.'
+    }
+    $decisions = @($records | Where-Object { $_.PSObject.Properties.Name -contains 'RequirementDisposition' })
+    if ($Journal.Header.Identity.Runtime -ceq 'app' -and
+        $Journal.Header.PSObject.Properties.Name -cnotcontains 'IssueAdmission') {
+        if ($decisions.Count) { throw 'Ordinary App has a competing journal disposition record.' }
+        $path = Join-Path $Journal.Context.PlanPath 'assets\unattended-decissions.md'
+        if (Test-Path -LiteralPath $path) {
+            $stream = Open-ConfinedPlanFile -Context $Journal.Context -Path $path
+            try {
+                if ($stream.Length -gt 65536) { throw 'App decision record exceeds the bounded metadata limit.' }
+                $reader = [IO.StreamReader]::new($stream, $script:utf8)
+                try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            } finally { $stream.Dispose() }
+            foreach ($block in [regex]::Matches($text, '(?ms)^```requirement-disposition[ \t]*\r?\n(?<json>.*?)^```[ \t]*\r?$')) {
+                $item = $block.Groups['json'].Value | ConvertFrom-Json
+                $slice = @($Journal.Header.Slices | Where-Object StepId -CEQ $item.StepId)
+                if ($slice.Count -ne 1) { throw 'App disposition needs one declared slice for its exact step.' }
+                $decisions += [pscustomobject]@{ SliceId = $slice[0].Id; RequirementDisposition = $item }
+            }
+            if ([regex]::Matches($text, '(?m)^```requirement-disposition\b').Count -ne $decisions.Count) {
+                throw 'App disposition record contains an incomplete block.'
+            }
+        }
+    }
+    $latest = @{}
+    if ($decisions.Count) { $metadata = Get-CiRequirementMetadata -Journal $Journal }
+    foreach ($entry in $decisions) {
+        Assert-CiRequirementDisposition -Journal $Journal -SliceId $entry.SliceId -Disposition $entry.RequirementDisposition -Metadata $metadata
+        $item = $entry.RequirementDisposition
+        $latest["$($item.RequirementId)/$($item.StepId)"] = $item
+    }
+    return @($latest.Values | Sort-Object StepId, RequirementId)
+}
+
+function Get-CiRequirementCompletion {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$Journal,
+        [hashtable]$TestResult = @{},
+        [AllowNull()][object]$ActiveReviewResult,
+        [string]$CurrentSource,
+        [string[]]$RequestedScope = @()
+    )
+    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+    Get-DirectPlanCompletion -RepoRoot $owner.Root -PlanReference $Journal.Header.PlanId `
+        -Disposition @(Get-CiRequirementDisposition -Journal $Journal) -TestResult $TestResult `
+        -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
 }
 
 function Add-CiJournalIntegration {
@@ -815,4 +914,4 @@ function Resume-CiCoordinationJournal {
 
 Export-ModuleMember -Function Get-CiRuntimeIdentity, Open-CiCoordinationJournal, Read-CiCoordinationJournal,
     Add-CiJournalEvent, Add-CiJournalIntegration, Restore-CiJournalAcceptance, Resume-CiCoordinationJournal,
-    Read-CiJournalTransport
+    Read-CiJournalTransport, Get-CiRequirementDisposition, Get-CiRequirementCompletion

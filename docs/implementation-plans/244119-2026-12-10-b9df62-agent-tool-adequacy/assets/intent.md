@@ -1,18 +1,21 @@
 # Intent
 
-Preliminary context from confirmed epic 244119 - skill-evolution. This is not child planning
-confirmation or authorization to install tools or change host permissions.
+Inherited context from confirmed epic 244119 - skill-evolution, refined by this child's interview.
+The current child agreement was confirmed on 2026-12-11 as recorded below; it does not authorize
+installing tools or changing host permissions.
 
 ## Goal
 
-Determine whether Skalary agents have the tools they need on each supported harness, and make useful
-repository-specific setup explicit without duplicating host controls.
+Assess which tools each Skalary skill benefits from in Skalary, Klikety and QZ, then make small
+Skalary-owned guidance or declaration changes that help skills use those tools when available and
+use a suitable existing fallback otherwise.
 
 ## Desired outcome
 
-Inventory what agents/skills declare, what the harness exposes and what actually works for selected
-tasks. Use concrete LSP/MCP and worker examples to decide whether existing App/CLI/VS Code controls
-are sufficient; improve and persist relevant repo setup only where demonstrated gaps warrant it.
+Produce a compact per-skill assessment, grouping shared needs. Distinguish declared, exposed,
+permitted and demonstrated access without a host-by-worker certification matrix. Use the existing
+configuration owners and conditional instructions rather than adding a new setup framework.
+Implementation changes stay in Skalary; Klikety and QZ are read-only reference contexts.
 
 ### Selected operator wording and confirmed interpretation
 
@@ -30,12 +33,14 @@ are sufficient; improve and persist relevant repo setup only where demonstrated 
 
 ## Success signals
 
-- The operator can see tool needs versus observed availability for a selected agent/harness route,
-  including unknowns and differences between parent and worker.
-- A representative code-navigation or integration task demonstrates a capability's usefulness or
-  a concrete limitation instead of relying only on tool names.
-- Setup uses the appropriate existing configuration owner and is reproducible for a selected repo;
-  missing access has a clear actionable explanation rather than a silent fallback.
+- Every published Skalary skill has a short useful-tool/fallback disposition, including "no change"
+  where current tools suffice.
+- Navigation and integration examples connect recommendations to real work in the three repositories;
+  small read-only checks record actual results or explicit unavailable/untested limitations.
+- Skills prefer relevant available tools without claiming configuration proves access, weakening an
+  existing workflow requirement, or hiding fallback limitations.
+- Existing setup guidance explains owner-managed App/CLI/VS Code differences without installing,
+  authenticating, granting permissions, or changing Klikety/QZ.
 
 ## Non-goals
 
@@ -43,6 +48,9 @@ are sufficient; improve and persist relevant repo setup only where demonstrated 
 - Claiming a skills file grants tools or that one session's capabilities apply to every delegate.
 - Storing secrets in the repository or copying native skills/agents into consumer discovery folders.
 - Taking over the benchmark's comparison methodology or factory lifecycle.
+- A complete live App/CLI/VS Code/worker/container qualification campaign.
+- Changes to Klikety/QZ, personal host settings, credential stores or permission/approval settings.
+- Replacing existing model, runtime, native-resource or execution fallbacks with a generic tool rule.
 
 ### Delegated discretion and deferred choices
 
@@ -66,6 +74,48 @@ are sufficient; improve and persist relevant repo setup only where demonstrated 
 
 ## Definition of done
 
-- Deliver the evidence-led adequacy assessment, a demonstrated selected setup improvement where
-  warranted, and repository-owned guidance/configuration with explicit runtime limitations.
-  No live installation or permission change is authorized by this scaffold.
+- Deliver the per-skill assessment and warranted Skalary-owned instruction/declaration improvements,
+  with concise setup guidance and bounded examples. No forced configuration change when guidance
+  already suffices. Read-only evidence limitations are acceptable when explicitly reported.
+- The operator confirmed child requirements, risks and decisions through the normal final `/cip`
+  gate on 2026-12-11; implementation has not started.
+
+## Child planning clarification - 2026-12-11
+
+- Source: operator in this child's planning conversation, answering the host/worker coverage question.
+- Selected operator wording: "i do not want this to be too complicated, we should do more of an assesment what each skill in skalary can benefit fromusing and than making sure things are configured in a way, where the tools are available to the skills in configuration and/or mentined in a way \"if this tool is availablw, use it, otherwise use fallback approach\""
+- Interpretation for the draft: assess each published Skalary skill's useful tools, reuse existing
+  configuration owners where applicable, and add concise conditional tool/fallback guidance where
+  availability depends on the host. Group shared needs instead of building a host-by-worker matrix
+  or a new capability/permission framework.
+- Disposition: the proposed exhaustive live-host demonstration approach is not selected. Detailed
+  requirements, fallback conditions, and final child confirmation remain pending. Configuration
+  intent is not permission to install tools, authenticate, or change permissions during planning.
+- Open scope question, owned by this child's `/cip` interview: should useful-tool recommendations
+  target maintenance of Skalary itself or skills operating in consuming repositories? This determines
+  representative languages/tasks and prevents assuming C# LSP is relevant to every skill.
+- Operator answer, 2026-12-11: "skalary, klikety and qz".
+- Disposition: use Skalary, Klikety and QZ as the assessment's concrete repository contexts.
+  This resolves the target-project question, not the scope of future cross-repository writes.
+  Read-only discovery identifies configured repositories `jIRI-san/skalary`, `jIRI-san/klikety`
+  and `jIRI-san/qz`; no consumer files have been changed.
+- Pending question, owned by this child's `/cip` scope gate: deliver Skalary skill/configuration
+  guidance with repository-specific setup instructions, or also include applying non-secret
+  configuration changes to Klikety and QZ during later implementation?
+- Operator answer, 2026-12-11: "Keep changes in Skalary".
+- Disposition: resolved as DEC-1 in the proposed draft. Read-only reference use of all three
+  repositories remains in scope; changes to Klikety/QZ are excluded. This supersedes the earlier
+  scaffold's possible cross-repository setup improvement and exhaustive demonstration interpretation.
+  Final planning confirmation is still pending.
+
+## Final planning confirmation - 2026-12-11
+
+- Source: operator in this child's planning conversation.
+- Selected wording: "Confirm plan".
+- Confirmed interpretation: approve the presented REQ-1 through REQ-5, DEC-1 through DEC-5,
+  risks and design together, including the 4-8 hour implementation estimate and complexity 3/10.
+  All published skills are assessed against Skalary/Klikety/QZ contexts; changes remain in Skalary.
+  Useful optional tools have explicit fallback/limitation guidance without changing authority.
+- Disposition: resolves the earlier pending child confirmation and scope questions. Preserve the
+  interview records above as historical wording, not outstanding gates. Save and commit this plan;
+  do not start implementation, install/authenticate tools, change permissions or publish.

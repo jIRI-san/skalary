@@ -72,6 +72,21 @@ and use the same explicit merge command:
 
 ## Tick and resume
 
+For implementation tradeoffs, apply the admitted CI/autopilot confirmed-agreement rule: Must stays
+operator-owned; Should goes to the existing implementation orchestrator for a confirmed alternative,
+omission with reason and operator notification, or escalation; Could stays implementor-owned within
+the agreement. The deterministic tick is not a new decision owner. Routine in-bounds work and
+confirmed alternatives need no repeat prompt. Unclassified plans gain no inferred priority or
+omission authority.
+
+Optional omission cannot cross an explicit limit, bypass a human-only gate or invalidate a Must.
+Changing a limit retains its existing owner's authorization; do not silently add a conflicting
+library or build a large bespoke substitute. An unavailable operator blocks affected work and
+dependents only; independent admitted work may continue. Factory/repair discretion does not override
+this boundary, human merge or artifact-specific production approval. Return requirement/step,
+deciding role, reason and consequence through the existing owner record and handback; an omission
+is neither a successful repair nor passing functional evidence or checklist/completion authority.
+
 After selecting a confirmed plan and a feature branch whose exact source SHA you reviewed, initialize
 one chain and invoke one tick:
 

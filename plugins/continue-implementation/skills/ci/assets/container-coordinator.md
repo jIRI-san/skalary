@@ -40,6 +40,15 @@ recoverable work unaccepted, and returns the existing operator-action `42` and s
 reconfirmation. Independent admitted work may still pass its own proof. Keep the qualified resume
 and Git baseline checks below; no synthetic recovery, weaker acceptance or alternate resume path.
 
+Apply the CI root skill's **Confirmed agreement decisions** before treating a tradeoff as changed
+intent. This existing container orchestrator owns Should decisions; Must stays operator-owned and
+Could implementor-owned within the agreement. Confirmed alternatives need no repeat prompt.
+Delegates report Should choices to this owner, never write the journal or assume its authority.
+Record authorized omissions with reason and operator notification through the existing capture
+path; do not turn them into passing evidence or accepted slices. An unavailable operator leaves
+affected work/dependents blocked while independent admitted work may continue. No omission changes
+an explicit limit, bypasses a human gate or invalidates a Must; qualified resume remains required.
+
 Native startup commits the initial owner journal before the first CLI turn. With the modules
 above imported, reopen it (also on an admitted resume) rather than creating a second journal:
 

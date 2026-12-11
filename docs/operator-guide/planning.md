@@ -57,10 +57,24 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 | Design | Boundaries, data/control flow, alternatives, tradeoffs | `assets/design.md` and decisions |
 | Criteria | Requirements, risks, decisions, and typed acceptance evidence | Implementation-ready draft |
 | Pre-confirmation review | Findings and recommendations, if any | One selected-edit choice for findings; none for an explicit no-findings result |
-| Final | Current intent, requirements, risks, and decisions together after selected edits | `planning-confirmed` marker |
+| Final | Current intent, every requirement with its validation and operator-assigned priority, risks, and decisions after selected edits | `planning-confirmed` marker |
 
 If a correction changes confirmed criteria, reopen the affected confirmation in `/cip`; do not weaken
 an acceptance test during implementation.
+
+Set the minimum outcome before choosing a stricter design. For example, status on refresh may meet
+the need without realtime updates. In the final review, confirm each requirement's outcome, acceptable
+alternatives and validation, and assign **Must**, **Should**, or **Could**. A planner-added improvement
+is a proposal, not a requirement you already approved. Missing priorities, unresolved tolerance and
+`I need more details` leave confirmation pending; revisions return to the same review.
+
+Record applicable project limits with their source and owner, and selected plan limits, in protected
+decisions. If a library conflicts with a dependency limit, review the alternatives and rough effort
+before choosing; confirming the plan does not override the limit. To authorize an optional omission,
+confirm it explicitly in the acceptance criteria. Separate branches with `<br>` and label each
+`Delivered:`, `Alternative:` or `Omitted:`. Delivered and alternative branches need typed evidence;
+omitting realtime does not count as passing its test. A priority label alone does not authorize
+omission. Existing confirmed plans are not reclassified automatically.
 
 Look for the first demonstration in the checklist: what can a caller do, where, and what result
 will they see? For example, "import one sample in the local test database and read the row back"
@@ -280,14 +294,33 @@ Standalone DR is not a fixed review panel: select it only when a concrete unreso
 the plan unsafe or not implementation-ready. Its report is advisory; planning owns correction.
 
 Every complete `/cip` draft instead gets one planning-owned read-only `secondary-model-high`/high design
-review. If it explicitly reports no findings, skip the second pass and edit selection. Any open decision
-still goes to the operator before final confirmation. If it reports findings, one `primary-model-high`/high
-applicability pass evaluates them all. Epic children
+review. Both routes require a completed call and an explicit account of all requested scope examined and
+anything unreviewed (none for full coverage). Never infer coverage from the verdict, findings, or silence
+about missing files. Preserve the original verdict, every finding, and every caveat verbatim through
+applicability, operator selection, and final confirmation. A scope-complete advisory `incomplete` verdict
+may continue; never relabel it as `clean`.
+
+If that review explicitly reports no findings, skip the second pass and edit selection. Carry every
+caveat and open decision to the operator at final confirmation. If it reports findings, one
+`primary-model-high`/high applicability pass evaluates them all. Epic children
 use the same review call with epic intent and targeted sibling intent, interfaces, dependencies, decisions,
 and relevant current completed implementation; it does not read every sibling or mutate the epic. The
 operator sees every finding with a `fix`, `simplify`, `defer`, or `ignore` recommendation in one choice.
-Only selected edits change the current plan. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly; no retry,
-clean requirement, review state, or post-edit rerun is added.
+Only selected edits change the current plan. Missing/unreviewed scope or absent/ambiguous/contradictory
+output stops visibly before applicability or confirmation. Failed/interrupted calls, incomplete review
+execution, and incomplete applicability results stop before confirmation. Keep the three-call ceiling;
+a fourth requires a new operator decision. There is no retry, clean requirement, review state, or
+post-edit rerun. Continuation grants no additional call or execution permission and does not replace
+final operator confirmation; an earlier one-time call authorization is not reusable permission.
+
+For example, a reviewer may explicitly confirm full static scope, return four findings, and retain an
+`incomplete` verdict because future runtime qualification is unknown. All four findings go to the
+existing applicability pass and operator choice with the verdict and caveats intact. A requested file
+not examined, unfinished review work, or an incomplete evaluator result instead stops the flow.
+
+The [canonical review asset](../../plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md)
+owns this protocol. A source change reaches consumers only after a normal native plugin refresh.
+This plan does not install or publish a plugin or change an already loaded consumer.
 
 The final confirmation marker is the Git checkpoint. Execution later locates the unique commit that
 introduced its current value and compares `intent.md`, `requirements.md`, `risks.md`, and

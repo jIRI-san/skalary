@@ -51,6 +51,10 @@ Describe 'isolated direct-workflow consumer installs' {
     }
 
     It 'test:PlanningReview.ConsumerInstall installs the planning review protocol and DR boundary' {
+        $manifest = Get-Content -LiteralPath (
+            Join-Path $script:repoRoot 'plugins\create-implementation-plan\plugin.json'
+        ) -Raw | ConvertFrom-Json
+        @($manifest.files.dest) | Should -Contain 'skills/cip/assets/pre-confirmation-review.md'
         $source = Join-Path $script:repoRoot (
             'plugins\create-implementation-plan\skills\cip\assets\pre-confirmation-review.md'
         )

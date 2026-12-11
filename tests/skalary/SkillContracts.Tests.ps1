@@ -84,11 +84,19 @@ Describe 'Direct workflow skill contracts' {
         $cip | Should -Match '(?s)complete draft.*?secondary-model-high`/high.*?primary-model-high`/high'
         $cip | Should -Match '(?s)selected edits.*?planning-confirmed'
         $cip | Should -Match 'one operator choice'
-        $cip | Should -Match 'never rerun'
-        $guide | Should -Match '(?s)Always dispatch the design reviewer once.*?Explicitly no findings:.*?skip the applicability pass.*?outstanding operator decisions before final confirmation'
+        $cip | Should -Match 'never\s+rerun'
+        $guide | Should -Match '(?s)Always dispatch the design reviewer once.*?Explicitly no findings:.*?skip the applicability pass.*?outstanding operator decisions.*?carry every caveat to final confirmation'
         $guide | Should -Match 'One or more findings:.*?dispatch the applicability evaluator once with every finding'
         $guide | Should -Match 'all findings and their recommendations in one consolidated operator selection'
         $guide | Should -Match 'not persisted as review state'
+        foreach ($text in @($cip, $guide)) {
+            $text | Should -Match '(?s)require a completed\s+call and an explicit,\s*unambiguous.*?all requested scope was\s*examined'
+            $text | Should -Match '(?s)Preserve the original verdict, every finding,\s+and every caveat verbatim'
+            $text | Should -Match '(?s)scope-complete advisory `incomplete`\s+verdict.*?never\s+relabel it as `clean`'
+            $text | Should -Match 'Missing/unreviewed scope or absent/ambiguous/contradictory'
+            $text | Should -Match 'incomplete applicability result'
+            $text | Should -Match '(?s)three-call ceiling;\s+a fourth requires a new operator\s+decision'
+        }
         $dr | Should -Match 'caller role does not alter standalone `/dr` routing'
     }
 

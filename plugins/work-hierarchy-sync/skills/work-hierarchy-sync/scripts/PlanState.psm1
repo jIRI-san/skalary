@@ -1067,12 +1067,30 @@ function ConvertFrom-PlanRequirementLine {
         }
 
         if ($cells[0] -match '^REQ-(?<id>\d+)$') {
+            $number = [int]$Matches.id
+            $priority = if ($cells.Count -ge 5 -and $cells[4] -cin @('Must', 'Should', 'Could')) { $cells[4] } else { '' }
+            $branches = @()
+            $parts = @($cells[2] -split '<br\s*/?>' | ForEach-Object Trim)
+            if ($priority -and @($parts | Where-Object { $_ -cmatch '^(Delivered|Alternative|Omitted): ' }).Count) {
+                foreach ($part in $parts) {
+                    if ($part -cnotmatch '^(?<outcome>Delivered|Alternative|Omitted): \S') {
+                        throw "Requirement '$($cells[0])' must label every confirmed branch."
+                    }
+                    $branches += [pscustomobject]@{
+                        Outcome = $Matches.outcome.ToLowerInvariant()
+                        Text = $part
+                        Evidence = Get-TypedEvidenceMarkers -AcceptanceCriteria $part
+                    }
+                }
+            }
             $requirements[$cells[0]] = [pscustomobject]@{
                 Id = $cells[0]
-                Number = [int]$Matches.id
+                Number = $number
                 Text = $cells[1]
                 AcceptanceCriteria = $cells[2]
                 Steps = $cells[3]
+                Priority = $priority
+                Branches = $branches
             }
         }
     }
