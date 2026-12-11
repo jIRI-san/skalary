@@ -21,7 +21,7 @@ function Save-State {
     [IO.File]::WriteAllText($statePath, (ConvertTo-Json $state -Depth 20 -Compress))
 }
 Save-State
-if ($Domain -cne 'pull-request' -or $Action -cnotin @('open', 'reconcile', 'checks')) {
+if ($Domain -cne 'pull-request' -or $Action -cnotin @('open', 'reconcile', 'checks', 'read')) {
     throw 'Fixture received a forbidden downstream operation.'
 }
 $status = 'ok'
@@ -78,6 +78,15 @@ elseif ($Action -ceq 'reconcile') {
     if (-not $data.pullRequests.Count) { $status = 'not-found' }
     if ($scenario.mode -ceq 'uncertain-absence') { $status = 'ok' }
     if ($scenario.mode -ceq 'conflicting-status') { $status = 'not-found' }
+}
+elseif ($Action -ceq 'read') {
+    $pr = @($state.pullRequests | Where-Object id -CEQ $payload.pullRequestId)[0].Clone()
+    if ($scenario.ContainsKey('mergeCommit')) {
+        $pr.status = 'merged'
+        $pr.mergeCommit = $scenario.mergeCommit
+        $pr.mergedByHuman = $scenario.human
+    }
+    $data.pullRequest = $pr
 }
 else {
     $pr = @($state.pullRequests | Where-Object id -CEQ $payload.pullRequestId)[0].Clone()

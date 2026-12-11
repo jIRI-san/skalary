@@ -46,7 +46,7 @@ bounded observation through public factory entrypoints. The current live path ca
 deployment, so 1.1 supplies that prerequisite; 1.2 admits only the selected demonstration resources.
 No QZ changes, private telemetry or live Kubernetes calls occur.
 
-- [ ] 1.1 Add the opt-in test lifecycle and consumer-owned Podman slice (REQ-1, REQ-2, REQ-3, REQ-5, REQ-6, RISK-1, RISK-2, RISK-3, RISK-4, RISK-7, RISK-9, RISK-10) `L`
+- [x] 1.1 Add the opt-in test lifecycle and consumer-owned Podman slice (REQ-1, REQ-2, REQ-3, REQ-5, REQ-6, RISK-1, RISK-2, RISK-3, RISK-4, RISK-7, RISK-9, RISK-10) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** selected consumer setup and public start/tick can dispatch the Podman implementation

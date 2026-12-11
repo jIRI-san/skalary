@@ -41,6 +41,22 @@
       "dest": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1"
     },
     {
+      "src": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1",
+      "dest": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/podman/factory-loop.json",
+      "dest": "skills/factory-loop/templates/podman/factory-loop.json"
+    },
+    {
+      "src": "skills/factory-loop/templates/podman/FactoryLoop.Podman.ps1",
+      "dest": "skills/factory-loop/templates/podman/FactoryLoop.Podman.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/podman/PodmanAcceptance.ps1",
+      "dest": "skills/factory-loop/templates/podman/PodmanAcceptance.ps1"
+    },
+    {
       "src": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1",
       "dest": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1"
     },

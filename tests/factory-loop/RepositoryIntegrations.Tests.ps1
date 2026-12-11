@@ -1,0 +1,402 @@
+#requires -Version 7.0
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+Describe 'consumer-owned Podman test delivery (offline)' {
+    BeforeAll {
+        $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        $script:scripts = Join-Path $script:repo 'plugins\factory-loop\skills\factory-loop\scripts'
+        $script:privateRoot = Join-Path ([IO.Path]::GetTempPath()) ('fl-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+        [void](New-Item $script:privateRoot -ItemType Directory)
+        Import-Module (Join-Path $script:scripts 'FactoryLoop.Runtime.psm1') -Force -DisableNameChecking
+
+        function Invoke-FixtureGit {
+            param($Fixture, [string[]]$Arguments)
+            $output = @(git -C $Fixture.Root -c user.name=Fixture -c user.email=fixture@example.invalid @Arguments 2>&1)
+            if ($LASTEXITCODE) { throw "Fixture Git failed: $($output -join "`n")" }
+            $output
+        }
+        function Read-Json {
+            param($Fixture, [string]$Name)
+            Get-Content (Join-Path $Fixture.Root ".factory-loop\$Name.json") -Raw |
+                ConvertFrom-Json -AsHashtable -Depth 30
+        }
+        function Write-Json {
+            param($Fixture, [string]$Name, $Value)
+            $Value | ConvertTo-Json -Depth 30 -Compress |
+                Set-Content (Join-Path $Fixture.Root ".factory-loop\$Name.json") -NoNewline
+        }
+        function New-IntegrationFixture {
+            param([switch]$Git)
+            $fixture = [pscustomobject]@{
+                Root = Join-Path $script:privateRoot ([guid]::NewGuid().ToString('N').Substring(0, 8))
+                ChainId = 'podman-fixture'; Branch = 'feature/podman'; SourceSha = ''
+            }
+            [void](New-Item $fixture.Root -ItemType Directory)
+            $preview = & (Join-Path $script:scripts 'Setup-FactoryLoop.ps1') -Action preview -Runtime podman `
+                -RepoRoot $fixture.Root | ConvertFrom-Json
+            & (Join-Path $script:scripts 'Setup-FactoryLoop.ps1') -Action apply -Runtime podman `
+                -RepoRoot $fixture.Root -ExpectedDigest $preview.digest | Out-Null
+            Copy-Item (Join-Path $PSScriptRoot 'fixtures\PreMergeProvider.ps1') `
+                (Join-Path $fixture.Root 'scripts\factory-loop\Provider.ps1')
+            $config = Read-Json $fixture factory-loop
+            $config.preMerge = @{ providerId = 'fixture'; repositoryId = 'project/repository'; requiredCheck = 'required-ci' }
+            $config.observationSeconds = 1
+            $config.testDelivery = @{
+                runtime = 'podman'; environment = 'test'
+                target = [ordered]@{
+                    mode = 'connection'; connection = 'fixture-connection'
+                    uri = 'ssh://core@127.0.0.1:2222/run/user/1000/podman/podman.sock'
+                    machine = 'fixture-machine'; host = 'fixture-host'; rootless = $true
+                    socketPath = '/run/user/1000/podman/podman.sock'; graphRoot = '/home/core/.local/share/containers/storage'
+                }
+                workload = 'fixture-app'; network = 'fixture-network'; memoryMiB = 128; cpus = 1; pidsLimit = 64
+                pullRequestCommand = 'scripts/factory-loop/Provider.ps1'
+                acceptanceCommand = 'scripts/factory-loop/acceptance/PodmanAcceptance.ps1'
+                signals = @{ PULSE = 'ok'; APP_ERROR = 'error'; APP_FAILED = 'failed'; APP_CRITICAL = 'critical' }
+            }
+            Write-Json $fixture factory-loop $config
+            @'
+param([string]$PayloadJson)
+$payload = ConvertFrom-Json $PayloadJson -AsHashtable
+$mode = (Get-Content (Join-Path $global:FactoryPodmanFixtureRoot '.factory-loop/podman-fixture.json') -Raw | ConvertFrom-Json).mode
+if ($mode -eq 'acceptance-error') { throw 'PRIVATE_DIAGNOSTIC acceptance failure' }
+@{
+    deploymentId = if ($mode -eq 'wrong-target') { 'f' * 64 } else { $payload.deploymentId }
+    imageId = $payload.imageId; scenario = 'completed-job'; expected = 'job:completed:42'
+    actual = if ($mode -eq 'wrong-result') { 'job:completed:41' } else { 'job:completed:42' }
+} | ConvertTo-Json -Compress
+'@ | Set-Content (Join-Path $fixture.Root $config.testDelivery.acceptanceCommand)
+            Write-Json $fixture provider-scenario @{ mode = 'passed' }
+            Write-Json $fixture podman-fixture @{
+                mode = 'ok'; calls = @(); deployed = $false; operation = ''; startedAt = ''
+            }
+            if ($Git) {
+                $plan = Join-Path $fixture.Root 'docs\implementation-plans\standalone-2026-01-01-abc123-fixture'
+                [void](New-Item (Join-Path $plan 'assets') -ItemType Directory -Force)
+                @(
+                    '# abc123: Offline fixture'
+                    '<!-- plan-id: abc123 -->'
+                    '<!-- cip-stage: done -->'
+                    ('<!-- planning-confirmed: sha256:' + ('a' * 64) + ' -->')
+                    ''
+                    '## Assets'
+                    '- Intent - [assets/intent.md](assets/intent.md)'
+                    '- Requirements - [assets/requirements.md](assets/requirements.md)'
+                    '- Risks - [assets/risks.md](assets/risks.md)'
+                    '- Decisions - [assets/decisions.md](assets/decisions.md)'
+                    ''
+                    '## Phase 1: Fixture'
+                    '- [ ] 1.1 Offline fixture `S`'
+                ) -join "`n" | Set-Content (Join-Path $plan 'plan.md')
+                foreach ($name in 'intent', 'requirements', 'risks', 'decisions') {
+                    "# $name`nOffline fixture criteria." | Set-Content (Join-Path $plan "assets\$name.md")
+                }
+                Invoke-FixtureGit $fixture @('init', '--quiet', '--initial-branch=main')
+                Invoke-FixtureGit $fixture @('config', 'core.autocrlf', 'false')
+                Invoke-FixtureGit $fixture @('add', '--', 'docs')
+                Invoke-FixtureGit $fixture @('commit', '--quiet', '-m', 'Fixture criteria baseline')
+                Invoke-FixtureGit $fixture @('switch', '--quiet', '-c', $fixture.Branch)
+                [void](New-Item (Join-Path $fixture.Root 'application') -ItemType Directory)
+                'FROM scratch' | Set-Content (Join-Path $fixture.Root 'application\Containerfile')
+                'merge-owned-content' | Set-Content (Join-Path $fixture.Root 'application\image-source.txt')
+                Invoke-FixtureGit $fixture @('add', '--', 'application', 'scripts')
+                Invoke-FixtureGit $fixture @('commit', '--quiet', '-m', 'Fixture application')
+                $fixture.SourceSha = (Invoke-FixtureGit $fixture @('rev-parse', 'HEAD')).Trim()
+            }
+            return $fixture
+        }
+        function Start-Integration {
+            param($Fixture, [bool]$TestDelivery = $true, [string]$ChainId = $Fixture.ChainId)
+            & (Join-Path $script:scripts 'Start-FactoryLoopChain.ps1') -RepoRoot $Fixture.Root `
+                -ChainId $ChainId -WorkItemId fixture-item -PlanReference abc123 -Branch $Fixture.Branch `
+                -SourceSha $Fixture.SourceSha -TestDelivery:$TestDelivery | ConvertFrom-Json -AsHashtable -Depth 30
+        }
+        function With-Podman {
+            param($Fixture, [scriptblock]$Invoke)
+            if (Test-Path Function:\podman) { throw 'Offline fixture refuses to replace an existing Podman function.' }
+            $global:FactoryPodmanFixtureRoot = $Fixture.Root
+            $global:FactoryPodmanFixtureCommand = Join-Path $PSScriptRoot 'fixtures\PodmanCommand.ps1'
+            function global:podman { & $global:FactoryPodmanFixtureCommand -Arguments $args }
+            try {
+                if ((Get-Command podman).CommandType -ne 'Function') { throw 'Offline Podman command is not active.' }
+                & $Invoke
+            }
+            finally {
+                Remove-Item Function:\podman
+                Remove-Variable FactoryPodmanFixtureRoot, FactoryPodmanFixtureCommand -Scope Global
+            }
+        }
+        function Tick {
+            param($Fixture, [switch]$Continue)
+            With-Podman $Fixture {
+                & (Join-Path $script:scripts 'Invoke-FactoryLoopTick.ps1') -RepoRoot $Fixture.Root `
+                    -ContinueTestDelivery:$Continue | ConvertFrom-Json -AsHashtable -Depth 30
+            }
+        }
+        function Set-Mode {
+            param($Fixture, [string]$Mode)
+            $state = Read-Json $Fixture podman-fixture
+            $state.mode = $Mode
+            Write-Json $Fixture podman-fixture $state
+        }
+        function Merge-Fixture {
+            param($Fixture)
+            Invoke-FixtureGit $Fixture @('switch', '--quiet', 'main')
+            Invoke-FixtureGit $Fixture @('merge', '--quiet', '--no-ff', $Fixture.Branch, '-m', 'Explicit simulated human merge')
+            $merge = (Invoke-FixtureGit $Fixture @('rev-parse', 'HEAD')).Trim()
+            Write-Json $Fixture provider-scenario @{ mode = 'passed'; human = $true; mergeCommit = $merge }
+            return $merge
+        }
+        function Ready-Fixture {
+            param($Fixture)
+            Start-Integration $Fixture | Out-Null
+            (Tick $Fixture).stage | Should -BeExactly 'awaiting-checks'
+            (Tick $Fixture).stage | Should -BeExactly 'awaiting-test-merge'
+        }
+        function Restore-Stage {
+            param($Fixture, $Original, [string]$Stage, [switch]$Deployed)
+            $checkpoint = $Original | ConvertTo-Json -Depth 30 | ConvertFrom-Json -AsHashtable -Depth 30
+            $checkpoint.stage = $Stage
+            $checkpoint.mergeCommit = 'e' * 40
+            $checkpoint.artifactDigest = 'd' * 64
+            $checkpoint.artifactPath = Join-Path $Fixture.Root ('.factory-loop\artifacts\' + ('d' * 64))
+            $checkpoint.imageId = 'sha256:' + ('a' * 64)
+            $checkpoint.testDeploymentId = 'b' * 64
+            $checkpoint.telemetryStartedAtUtc = ([datetime]::UtcNow).AddSeconds(-15).ToString('o')
+            Write-Json $Fixture checkpoint $checkpoint
+            Write-Json $Fixture podman-fixture @{
+                mode = 'ok'; calls = @(); deployed = [bool]$Deployed
+                operation = "$($Fixture.ChainId):deployment:test:deploy"
+                startedAt = ([datetime]::UtcNow).AddMinutes(-2).ToString('o')
+            }
+            return $checkpoint
+        }
+        function Invoke-CommandFixture {
+            param($Fixture, [string]$Domain, [string]$Action, [hashtable]$Payload)
+            With-Podman $Fixture {
+                & (Join-Path $Fixture.Root 'scripts\factory-loop\FactoryLoop.Podman.ps1') -Domain $Domain -Action $Action `
+                    -OperationId fixture-command -PayloadJson ($Payload | ConvertTo-Json -Depth 15 -Compress) |
+                    ConvertFrom-Json -AsHashtable -Depth 20
+            }
+        }
+        function New-CommandPayload {
+            param($Fixture)
+            $config = Read-Json $Fixture factory-loop
+            $from = ([datetime]::UtcNow).AddSeconds(-15)
+            Write-Json $Fixture checkpoint @{
+                artifactDigest = 'd' * 64; telemetryStartedAtUtc = $from.ToString('o'); observationSeconds = 1
+            }
+            Write-Json $Fixture podman-fixture @{
+                mode = 'ok'; calls = @(); deployed = $true
+                operation = "$($Fixture.ChainId):deployment:test:deploy"; startedAt = $from.AddMinutes(-1).ToString('o')
+            }
+            @{
+                runtime = 'podman'; target = $config.testDelivery.target; workload = 'fixture-app'; environment = 'test'
+                artifactDigest = 'd' * 64; sourceSha = 'f' * 40; mergeCommit = 'e' * 40
+                imageId = 'sha256:' + ('a' * 64); deploymentId = 'b' * 64
+                deploymentOperationId = "$($Fixture.ChainId):deployment:test:deploy"
+                fromUtc = $from.ToString('o'); throughUtc = $from.AddSeconds(1).ToString('o')
+            }
+        }
+    }
+    AfterAll {
+        if ($script:privateRoot -and (Test-Path -LiteralPath $script:privateRoot)) {
+            Remove-Item -LiteralPath $script:privateRoot -Recurse -Force
+        }
+    }
+
+    It 'test:FactoryIntegration.Setup preserves selected consumer files and rejects incomplete targets and stale previews' {
+        $root = Join-Path $script:privateRoot 'setup'
+        [void](New-Item $root -ItemType Directory)
+        $setup = Join-Path $script:scripts 'Setup-FactoryLoop.ps1'
+        $preview = & $setup -Action preview -Runtime podman -RepoRoot $root | ConvertFrom-Json
+        Test-Path (Join-Path $root '.factory-loop') | Should -BeFalse
+        $preview.files.path | Should -Contain 'scripts/factory-loop/FactoryLoop.Podman.ps1'
+        $preview.files.path | Should -Contain 'scripts/factory-loop/acceptance/PodmanAcceptance.ps1'
+        $preview.files.path.Count | Should -Be 4
+        { & $setup -Action apply -RepoRoot $root -ExpectedDigest $preview.digest } | Should -Throw '*current preview*'
+        & $setup -Action apply -Runtime podman -RepoRoot $root -ExpectedDigest $preview.digest | Out-Null
+        $command = Join-Path $root 'scripts\factory-loop\FactoryLoop.Podman.ps1'
+        'consumer owned' | Set-Content $command
+        { & $setup -Action apply -Runtime podman -RepoRoot $root -ExpectedDigest $preview.digest } | Should -Throw '*current preview*'
+        $next = & $setup -Action preview -Runtime podman -RepoRoot $root | ConvertFrom-Json
+        & $setup -Action apply -Runtime podman -RepoRoot $root -ExpectedDigest $next.digest | Out-Null
+        Get-Content $command | Should -BeExactly 'consumer owned'
+
+        $fixture = New-IntegrationFixture -Git
+        $config = Read-Json $fixture factory-loop
+        $config.testDelivery.target.rootless = $null
+        Write-Json $fixture factory-loop $config
+        { Start-Integration $fixture } | Should -Throw '*rootless/rootful identity*'
+        Test-Path (Join-Path $fixture.Root '.factory-loop\checkpoint.json') | Should -BeFalse
+    }
+
+    It 'test:FactoryIntegration.TestLifecycle public setup start tick prove actual Git merge to immutable build and test-only acceptance' {
+        $fixture = New-IntegrationFixture -Git
+        Ready-Fixture $fixture
+        $merge = Merge-Fixture $fixture
+        (Tick $fixture -Continue).stage | Should -BeExactly 'test-image'
+        'dirty-worktree-is-not-the-build' | Set-Content (Join-Path $fixture.Root 'application\image-source.txt')
+        (Tick $fixture).stage | Should -BeExactly 'test-container'
+        (Tick $fixture).stage | Should -BeExactly 'test-container-read'
+        (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
+        $state = Tick $fixture
+        $state.stage | Should -BeExactly 'test-bounded-observation'
+        $state.mergeCommit | Should -BeExactly $merge
+        $state.artifactDigest | Should -MatchExactly '^[0-9a-f]{64}$'
+        $state.imageId | Should -BeExactly ('sha256:' + ('a' * 64))
+        Start-Sleep -Milliseconds 1100
+        $state = Tick $fixture
+        $state.outcome | Should -BeExactly 'test-accepted'
+        $state.testObservation.instanceId | Should -BeExactly ('b' * 64)
+        $state.testObservation.failureCount | Should -Be 0
+        @((Read-Json $fixture provider-fixture).calls.action | Select-Object -Unique) |
+            Should -Be @('reconcile', 'open', 'checks', 'read')
+    }
+
+    It 'test:FactoryIntegration.HumanAndProductionGates retains merge reservation until explicit continuation' {
+        $fixture = New-IntegrationFixture -Git
+        Ready-Fixture $fixture
+        { Start-Integration $fixture -ChainId other } | Should -Throw '*active factory-loop chain*'
+        (Tick $fixture -Continue).stage | Should -BeExactly 'awaiting-test-merge'
+        Merge-Fixture $fixture | Out-Null
+        (Tick $fixture).stage | Should -BeExactly 'awaiting-test-merge'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.HumanAndProductionGates rejects false merge proof and drift' {
+        $fixture = New-IntegrationFixture -Git
+        Ready-Fixture $fixture
+        $original = Read-Json $fixture checkpoint
+        $merge = Merge-Fixture $fixture
+        foreach ($case in 'non-human', 'non-merge') {
+            Write-Json $fixture checkpoint $original
+            Write-Json $fixture provider-scenario @{
+                mode = 'passed'; human = $case -cne 'non-human'
+                mergeCommit = if ($case -ceq 'non-merge') { $fixture.SourceSha } else { $merge }
+            }
+            (Tick $fixture -Continue).reason | Should -BeExactly 'test-human-merge-or-source-unverified'
+        }
+        Write-Json $fixture checkpoint $original
+        Add-Content (Join-Path $fixture.Root '.factory-loop\factory-loop.json') ' '
+        (Tick $fixture -Continue).reason | Should -BeExactly 'test-delivery-configuration-or-criteria-changed'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.HumanAndProductionGates accepted test chain has no downstream or repeated dispatch' {
+        $fixture = New-IntegrationFixture
+        Write-Json $fixture checkpoint @{
+            schemaVersion = 1; provider = 'live'; status = 'completed'; outcome = 'test-accepted'
+            chainId = $fixture.ChainId; stage = 'test-accepted'; reason = $null; pullRequestId = 'PR-1'
+            originalRequest = @{ repoRoot = $fixture.Root; testDelivery = @{ runtime = 'podman' } }
+        }
+        (Tick $fixture).outcome | Should -BeExactly 'test-accepted'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+        Test-Path (Join-Path $fixture.Root '.factory-loop\provider-fixture.json') | Should -BeFalse
+    }
+
+    It 'test:FactoryIntegration.HumanAndProductionGates default admission cannot be upgraded and production commands remain forbidden' {
+        $fixture = New-IntegrationFixture -Git
+        Start-Integration $fixture -TestDelivery $false | Out-Null
+        { Start-Integration $fixture } | Should -Throw '*changed original request*'
+        { Tick $fixture -Continue } | Should -Throw '*originally opted-in*'
+        Tick $fixture | Out-Null
+        (Tick $fixture).stage | Should -BeExactly 'ready-for-human-merge'
+        $payload = New-CommandPayload $fixture
+        foreach ($pair in @(@('deployment', 'trigger'), @('approval', 'approve'), @('evidence', 'publish'),
+                @('work-item', 'close'), @('pull-request', 'merge'))) {
+            $payload.environment = 'production'
+            { Invoke-CommandFixture $fixture $pair[0] $pair[1] $payload } | Should -Throw
+        }
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.PodmanContract maps explicit connections machines local identity and native image shapes without fallback' {
+        $fixture = New-IntegrationFixture
+        $payload = New-CommandPayload $fixture
+        (Invoke-CommandFixture $fixture deployment read $payload).data.binding.imageId |
+            Should -BeExactly ('sha256:' + ('a' * 64))
+        foreach ($mode in 'wrong-uri', 'machine-stopped', 'wrong-host', 'wrong-rootless', 'wrong-store',
+                'wrong-running-image', 'instance-restarted', 'conflict', 'denied') {
+            Set-Mode $fixture $mode
+            { Invoke-CommandFixture $fixture deployment reconcile $payload } | Should -Throw -Because $mode
+        }
+        $payload.phase = 'build'
+        $payload.artifactPath = Join-Path $fixture.Root ('.factory-loop\artifacts\' + $payload.artifactDigest)
+        [void](New-Item $payload.artifactPath -ItemType Directory -Force)
+        'FROM scratch' | Set-Content (Join-Path $payload.artifactPath 'Containerfile')
+        'merge-owned-content' | Set-Content (Join-Path $payload.artifactPath 'image-source.txt')
+        Set-Mode $fixture wrong-build-image
+        { Invoke-CommandFixture $fixture deployment trigger $payload } | Should -Throw '*inspectable immutable image*'
+        $config = Read-Json $fixture factory-loop
+        $config.testDelivery.target.mode = 'local'
+        $config.testDelivery.target.connection = $config.testDelivery.target.uri = $config.testDelivery.target.machine = $null
+        $config.testDelivery.target.rootless = $false
+        Write-Json $fixture factory-loop $config
+        $payload.target = $config.testDelivery.target
+        Set-Mode $fixture ok
+        (Invoke-CommandFixture $fixture deployment read $payload).data.binding.target.rootless | Should -BeFalse
+        $state = Read-Json $fixture podman-fixture
+        @($state.calls | Where-Object { $_[0] -cin @('run', 'start', 'prune') }).Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.PodmanContract reconciles uncertain create once and refuses an uncertain build' {
+        $fixture = New-IntegrationFixture -Git
+        $original = Start-Integration $fixture
+        foreach ($mode in 'lose-after-create', 'lose-before-create') {
+            Restore-Stage $fixture $original test-container | Out-Null
+            Set-Mode $fixture $mode
+            (Tick $fixture).outcome | Should -BeExactly 'inconclusive'
+            (Tick $fixture).stage | Should -BeExactly $(if ($mode -ceq 'lose-after-create') { 'test-container-read' } else { 'blocked' })
+            @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'run' }).Count | Should -Be 1
+        }
+        $checkpoint = Restore-Stage $fixture $original test-image
+        $checkpoint.pendingOperation = @{ domain = 'deployment'; action = 'trigger'; operationId = 'uncertain-build' }
+        Write-Json $fixture checkpoint $checkpoint
+        (Tick $fixture).reason | Should -BeExactly 'test-image-build-identity-unverified'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.Acceptance wrong results targets and command failures cannot pass or persist raw diagnostics' {
+        $fixture = New-IntegrationFixture -Git
+        $original = Start-Integration $fixture
+        foreach ($mode in 'wrong-result', 'wrong-target', 'acceptance-error') {
+            Restore-Stage $fixture $original test-functional-acceptance -Deployed | Out-Null
+            Set-Mode $fixture $mode
+            (Tick $fixture).outcome | Should -BeExactly $(if ($mode -ceq 'wrong-result') { 'test-failed' } else { 'blocked' })
+            Get-Content (Join-Path $fixture.Root '.factory-loop\checkpoint.json') -Raw |
+                Should -Not -Match 'PRIVATE_DIAGNOSTIC|job:completed'
+            @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'logs' }).Count | Should -Be 0
+        }
+    }
+
+    It 'test:FactoryIntegration.Observations requires continuous retained coverage and maps failure signals separately' {
+        $fixture = New-IntegrationFixture
+        $payload = New-CommandPayload $fixture
+        foreach ($mode in 'empty-logs', 'logs-denied', 'lost-prefix', 'lost-suffix', 'capped-logs', 'malformed-logs',
+                'unknown-signal', 'instance-restarted', 'rotated') {
+            Set-Mode $fixture $mode
+            { Invoke-CommandFixture $fixture telemetry query $payload } | Should -Throw -Because $mode
+        }
+        foreach ($mode in 'error-event', 'failed-event', 'critical-event') {
+            Set-Mode $fixture $mode
+            $result = Invoke-CommandFixture $fixture telemetry query $payload
+            $result.data.covered | Should -BeTrue
+            $result.data.instances | Should -Be @('b' * 64)
+            @($result.data.events | Where-Object { $_.status -cin @('error', 'failed') -or $_.severity -ceq 'critical' }).Count |
+                Should -Be 1
+            $result | ConvertTo-Json -Depth 20 | Should -Not -Match 'PRIVATE_DIAGNOSTIC|PULSE|APP_'
+        }
+    }
+
+    It 'test:FactoryIntegration.Observations owner fails error critical and failed events and blocks missing coverage' {
+        $fixture = New-IntegrationFixture -Git
+        $original = Start-Integration $fixture
+        foreach ($mode in 'error-event', 'failed-event', 'critical-event', 'empty-logs') {
+            Restore-Stage $fixture $original test-bounded-observation -Deployed | Out-Null
+            Set-Mode $fixture $mode
+            (Tick $fixture).outcome | Should -BeExactly $(if ($mode -ceq 'empty-logs') { 'blocked' } else { 'test-failed' })
+        }
+    }
+}

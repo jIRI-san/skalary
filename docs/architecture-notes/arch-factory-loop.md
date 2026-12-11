@@ -41,6 +41,16 @@ applies_to:
   retargeting, native membership and live provider-specific policies are not inferred.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.
+- An original-request `TestDelivery` opt-in extends a single live chain only to test acceptance.
+  Keep its reservation at human-merge readiness; explicit continuation verifies authoritative human
+  merge metadata and the actual two-parent merge's reviewed source before snapshot/build/deploy.
+  Consumer-owned Podman commands bind an explicit local runtime or connection/URI, optional machine,
+  host/storage/socket and rootless/rootful identity. No ambient target or Docker fallback.
+  Build from the immutable merge snapshot, inspect the resulting image and actual running container;
+  labels alone are not source-to-image proof. Reconcile uncertain create once, never blindly retry.
+  Functional results and bounded instance/window observations are separate. Missing coverage blocks;
+  failed/error/critical events fail. Test completion cannot enter production, repair, publication,
+  merge or issue closure and does not create another terminal feedback event.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production
   validation and evidence must identify the same immutable merge-derived artifact.
 - Opted-in pre-merge runs own their terminal advisory handoff: readiness for human merge or terminal

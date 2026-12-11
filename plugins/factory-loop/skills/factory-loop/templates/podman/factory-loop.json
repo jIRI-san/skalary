@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "mode": "live",
+  "pollSeconds": 60,
+  "observationSeconds": 300,
+  "preMerge": null,
+  "commands": {
+    "adapter": "scripts/factory-loop/FactoryLoop.Podman.ps1"
+  },
+  "testDelivery": {
+    "runtime": "podman",
+    "environment": "test",
+    "target": {
+      "mode": null,
+      "connection": null,
+      "uri": null,
+      "machine": null,
+      "host": null,
+      "rootless": null,
+      "socketPath": null,
+      "graphRoot": null
+    },
+    "workload": null,
+    "network": null,
+    "memoryMiB": null,
+    "cpus": null,
+    "pidsLimit": null,
+    "pullRequestCommand": "scripts/factory-loop/FactoryLoop.Adapter.ps1",
+    "acceptanceCommand": "scripts/factory-loop/acceptance/PodmanAcceptance.ps1",
+    "signals": {}
+  }
+}

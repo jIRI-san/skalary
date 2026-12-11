@@ -88,9 +88,29 @@ function Get-FactoryLoopBaselineRoot {
 
 function Get-FactoryLoopSetupFiles {
     [CmdletBinding()]
-    param()
+    param([ValidateSet('default', 'podman')][string]$Runtime = 'default')
 
     $templateRoot = Get-FactoryLoopTemplateRoot
+    if ($Runtime -ceq 'podman') {
+        return @(
+            [pscustomobject]@{
+                RelativePath = '.factory-loop/factory-loop.json'
+                SourcePath = Join-Path $templateRoot 'podman/factory-loop.json'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/FactoryLoop.Adapter.ps1'
+                SourcePath = Join-Path $templateRoot 'FactoryLoop.Adapter.ps1'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/FactoryLoop.Podman.ps1'
+                SourcePath = Join-Path $templateRoot 'podman/FactoryLoop.Podman.ps1'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/acceptance/PodmanAcceptance.ps1'
+                SourcePath = Join-Path $templateRoot 'podman/PodmanAcceptance.ps1'
+            }
+        )
+    }
     $files = @(
         [pscustomobject]@{
             RelativePath = '.factory-loop/factory-loop.json'
@@ -111,12 +131,13 @@ function Get-FactoryLoopSetupFiles {
 function Get-FactoryLoopSetupPreview {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][string]$RepoRoot
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [ValidateSet('default', 'podman')][string]$Runtime = 'default'
     )
 
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
     $entries = [System.Collections.Generic.List[object]]::new()
-    foreach ($file in Get-FactoryLoopSetupFiles) {
+    foreach ($file in Get-FactoryLoopSetupFiles -Runtime $Runtime) {
         $destination = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath $file.RelativePath
         $desired = [System.IO.File]::ReadAllBytes($file.SourcePath)
         $desiredHash = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($desired)).ToLowerInvariant()
@@ -135,7 +156,10 @@ function Get-FactoryLoopSetupPreview {
             })
     }
     $ordered = @($entries | Sort-Object -Property path)
-    $canonical = $ordered | ConvertTo-Json -Depth 8 -Compress
+    $canonical = if ($Runtime -ceq 'podman') {
+        [ordered]@{ root = $root; runtime = $Runtime; files = $ordered } | ConvertTo-Json -Depth 8 -Compress
+    }
+    else { $ordered | ConvertTo-Json -Depth 8 -Compress }
     $digest = [Convert]::ToHexString(
         [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($canonical))
     ).ToLowerInvariant()
@@ -151,10 +175,11 @@ function Invoke-FactoryLoopSetup {
     param(
         [Parameter(Mandatory)][ValidateSet('preview', 'apply')][string]$Action,
         [Parameter(Mandatory)][string]$RepoRoot,
-        [string]$ExpectedDigest
+        [string]$ExpectedDigest,
+        [ValidateSet('default', 'podman')][string]$Runtime = 'default'
     )
 
-    $preview = Get-FactoryLoopSetupPreview -RepoRoot $RepoRoot
+    $preview = Get-FactoryLoopSetupPreview -RepoRoot $RepoRoot -Runtime $Runtime
     if ($Action -eq 'preview') { return $preview }
     if ([string]::IsNullOrWhiteSpace($ExpectedDigest) -or
         $ExpectedDigest -cne $preview.digest) {
@@ -163,17 +188,19 @@ function Invoke-FactoryLoopSetup {
 
     foreach ($entry in $preview.files) {
         if ($entry.action -eq 'preserve') { continue }
-        $file = Get-FactoryLoopSetupFiles | Where-Object RelativePath -CEQ $entry.path
+        $file = Get-FactoryLoopSetupFiles -Runtime $Runtime | Where-Object RelativePath -CEQ $entry.path
         $destination = Resolve-FactoryLoopConsumerPath -RepoRoot $preview.repoRoot -RelativePath $entry.path
         [void](New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force)
         $bytes = [System.IO.File]::ReadAllBytes($file.SourcePath)
-        [System.IO.File]::WriteAllBytes($destination, $bytes)
+        $stream = [System.IO.File]::Open($destination, 'CreateNew', 'Write', 'None')
+        try { $stream.Write($bytes) }
+        finally { $stream.Dispose() }
         $actualHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($actualHash -cne $entry.desiredSha256) {
             throw "Setup verification failed for '$($entry.path)'."
         }
     }
-    return Get-FactoryLoopSetupPreview -RepoRoot $preview.repoRoot
+    return Get-FactoryLoopSetupPreview -RepoRoot $preview.repoRoot -Runtime $Runtime
 }
 
 function ConvertFrom-FactoryLoopAdapterResult {
