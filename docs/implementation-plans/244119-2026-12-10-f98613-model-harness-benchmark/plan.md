@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:4f5546665ca64585fd4d2f9c38df4e1c5961067c7873da66402ee49cd60d1335 -->
+<!-- planning-confirmed: sha256:e9e776106eee4b817b2b0804007ceea8cbcf7ab21bc26b14404c5814361c36aa -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->

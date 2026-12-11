@@ -4,6 +4,9 @@ Inherited context from confirmed epic 244119 - skill-evolution, followed by this
 The final confirmation section and script-owned plan marker distinguish the accepted agreement
 from historical proposals. Planning confirmation is not permission to run paid evaluations.
 
+The scoped follow-up confirmation below is also effective in the current planning baseline.
+Earlier pending/proposed wording is historical and records the state before that confirmation.
+
 ## Goal
 
 Make model-family and harness changes measurable so Skalary skills can adapt based on observed
@@ -118,7 +121,7 @@ skill instructions redundant or counterproductive.
   `gpt-6.1-sol`. Do not change model bindings to make the experiment appear uniformly Fusion.
   The installed read-only configuration command confirms this separation, not live routing.
 
-### Scoped follow-up proposed for reconfirmation
+### Scoped follow-up proposal and disposition
 
 - Source/date: operator in this planning follow-up, 2026-12-11. Exact wording: "Give all scenario
   answers in the initial prompt".
@@ -127,7 +130,9 @@ skill instructions redundant or counterproductive.
   from fully supplied scenario facts, not CIP's interactive interviewing or question-routing
   behavior. Real permissions, trust, publication and approval gates remain real human gates.
   Unexpected questions not covered by the initial brief/card are not answered by the fixture; pause
-  for the real operator or stop the trial. Awaiting scoped final confirmation.
+  for the real operator or stop the trial. At proposal time this awaited confirmation; it was
+  confirmed in the scoped plan revision committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`.
+  The effective decision is recorded in DEC-4 and REQ-2.
 - Source/date: operator in this planning follow-up, 2026-12-11. Exact wording: "if ai creadit
   attribution is a problem, ignore it, and i will observe the first runs to keep track of the
   progress"; selected option: "Replace it with manual best-effort monitoring".
@@ -138,10 +143,11 @@ skill instructions redundant or counterproductive.
   10,000; stop active work through its supported owner if the visible total reaches that amount
   during a run, though earlier stopping is allowed. Delayed or unattributed charges can still cause
   overspend or leave actual campaign spend unknown. The three-start limit and real human authorization
-  remain unchanged. Awaiting scoped final confirmation; this choice does not itself authorize a paid
-  run.
+  remain unchanged. At proposal time this awaited confirmation; it was confirmed in the scoped plan
+  revision committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`. The effective decision is recorded
+  in DEC-6 and REQ-1/REQ-5. This confirmation does not authorize a paid run.
 
-### Final planning confirmation
+### Initial planning confirmation
 
 - Source/date: operator in this child's planning conversation, 2026-12-11.
 - Exact answer: "Confirm gated plan (Recommended)".
@@ -155,10 +161,12 @@ skill instructions redundant or counterproductive.
   completed by this confirmation.
 - This confirmation authorizes the committed planning baseline only in this conversation. It does
   not start CI, authorize paid trials, change skill code/model bindings, publish or deploy.
-- A later scoped follow-up is proposed above and is not effective until the normal confirmation flow
-  updates the protected planning baseline. The follow-up proposes upfront answers and best-effort
-  manual usage monitoring; if confirmed, skill isolation and disposable-write containment remain the
-  live prerequisites, while exact attribution and a hard cap no longer block a trial.
+- The scoped follow-ups above were subsequently confirmed in the planning revision committed as
+  `d46fe06c193cb80d74f5490592b56bc5692811ec`. Upfront answers in each initial prompt and manual
+  best-effort usage monitoring are effective for REQ-1, REQ-2, REQ-5, DEC-4 and DEC-6. Exact trial
+  attribution and hard-cap enforcement are not prerequisites; skill-free isolation, disposable-write
+  containment, real human gates and separate paid-run authorization remain. This confirmation
+  authorizes no paid run.
 
 ## Success signals
 
