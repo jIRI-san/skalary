@@ -640,7 +640,7 @@ try { $decision = $reader.ReadToEnd() } finally { $reader.Dispose() }
             $skill | Should -Match 'Plan publication is request-triggered only'
             $skill | Should -Match 'unrequested or declined plan PR does not block `/ci`'
         }
-        $ci | Should -Match '(?s)assets/decision-protocol\.md.*?create-implementation-plan.*?cip.*?admitted publisher revision'
+        $ci | Should -Match '(?s)assets/decision-protocol\.md.*?create-implementation-plan.*?cip.*?admitted native source'
         $cip | Should -Match '\[requested plan publication\]\(\./assets/decision-protocol\.md#requested-plan-publication\)'
         $ciManifest = Get-Content -LiteralPath (
             Join-Path $repoRoot 'plugins\continue-implementation\plugin.json'

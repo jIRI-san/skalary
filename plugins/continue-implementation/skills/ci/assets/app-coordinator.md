@@ -144,7 +144,8 @@ Silent host behavior remains unknown; this is not a host fail-closed guarantee. 
 snapshots retain their recorded direct request; checkout changes do not rebind an active run.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
-expected full starting commit, integration branch, admitted native publisher/revision/companions and
+expected full starting commit, integration branch, admitted native companion list/payload digest
+(and publisher/revision for a snapshot-bound route) and
 unattended policy. Quote the
 relevant user request and separate confirmed criteria from implementation suggestions. Require the
 worker to verify its distinct worktree and exact HEAD before mutation, load current plan assets,
@@ -433,7 +434,16 @@ integration check over all results, not an atomic cross-repo or remote merge.
 
 ### Portable coordination journal
 
-Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. Collect **current actual** identity with
+Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. For a **new local in-context App run**,
+call `Get-CiRuntimeIdentity -Runtime app -HostVersion <observed-app-build>
+-CliPath <actual-runtime-executable> -AppPluginRoot <loaded-installation-parent>
+-NativeCompanions <ordered-enabled-set>`. Resolve the shared parent from the executing CI skill and
+verify that each declared companion is enabled and loaded from its named subdirectory there.
+The helper fingerprints installed package paths and bytes, including manifests; it does not prove which
+copy the App selected. Do not infer loaded roots from a checkout, package version or guessed cache.
+The journal stores an empty `NativeRevision` for this route, not a substitute Git SHA.
+
+For retained launchers and a previously snapshot-bound App run, collect **current actual** identity with
 `Get-CiRuntimeIdentity -Runtime app|container|sandbox -HostVersion <observed-host-version>
 -CliPath <actual-cli-executable> -NativeRoot <admitted-snapshot-root>
 -NativePublisher <publisher> -NativeRevision <full-sha> -NativeCompanions <declared-set>`.
@@ -444,8 +454,7 @@ app build for app host identity, and the executable loaded by the execution owne
 or wrapper alone. On Windows, pass the actual `copilot-runtime.exe` host when the App uses the
 split SDK runtime: the getter checks process ancestry, reads its stamped product version, and
 fingerprints both the executable and the loaded sibling `runtime.node`. A nearby `copilot.exe`
-is not a substitute. The getter reads the CLI identity and read-only native payload digest, not
-personal installs. Bounded successful Copilot version output may include its normal update notice;
+is not a substitute. Bounded successful Copilot version output may include its normal update notice;
 only the single canonical version is stored. Failure, missing/ambiguous versions and unknown extra
 output stop. Fixtures with recorded output are development checks, not qualification.
 
@@ -476,7 +485,10 @@ Commit journal-only acceptance first so Git is clean before `Complete-CiForeignS
 the parent-owned progress mark before dispatching its dependent. Restart reuses exact accepted
 foreign source, not its historical evidence as permission to complete unchecked owner progress.
 
-On restart recollect executable identity first. Call `Resume-CiCoordinationJournal -OwnerRoot <root>
+On restart recollect executable and plugin identity using the journal's original route first:
+an empty App `NativeRevision` means installed payload; a full SHA means the original snapshot.
+Never convert an existing header or reuse a recorded digest as current evidence.
+Call `Resume-CiCoordinationJournal -OwnerRoot <root>
 -PlanReference <id> -RunId <same-id> -WriterId <same-owner> -Identity <fresh-identity>
 -RepositoryRoot <exact-repo-id-to-owned-root-map>`. It reconstructs declarations without session
 history, checks current criteria/branches/ancestry/scope and reuses accepted revisions. It requires
@@ -514,7 +526,7 @@ $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $newRunId `
 ```
 
 Collect `$currentActualIdentity` with `Get-CiRuntimeIdentity` above using the executing host/CLI
-and admitted native materialization, never copied old identity. Preserve any explicitly admitted
+and native identity route for the new run, never copied old identity. Preserve any explicitly admitted
 `Feedback` on open/reopen. The new run ID must have no existing journal. No `-Slice`, dummy step,
 `-Resume` constructor, accepted-slice import, human mark or old terminal success is allowed.
 Ordinary implementation/resume guards remain unchanged; dispatch, result acceptance, foreign

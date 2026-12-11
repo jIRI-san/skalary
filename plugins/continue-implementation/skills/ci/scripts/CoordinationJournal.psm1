@@ -47,31 +47,40 @@ function Get-CiAppRuntimeHash {
 }
 
 function Get-CiRuntimeIdentity {
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Snapshot')]
     param(
         [Parameter(Mandatory)][ValidateSet('app', 'container', 'sandbox')][string]$Runtime,
         [Parameter(Mandatory)][string]$HostVersion,
         [Parameter(Mandatory)][string]$CliPath,
-        [Parameter(Mandatory)][string]$NativeRoot,
-        [Parameter(Mandatory)][string]$NativePublisher,
-        [Parameter(Mandatory)][string]$NativeRevision,
+        [Parameter(Mandatory, ParameterSetName = 'Snapshot')][string]$NativeRoot,
+        [Parameter(Mandatory, ParameterSetName = 'Snapshot')][string]$NativePublisher,
+        [Parameter(Mandatory, ParameterSetName = 'Snapshot')][string]$NativeRevision,
         [Parameter(Mandatory)][string[]]$NativeCompanions,
-        [string]$MaterializedSourceRoot = '',
-        [string]$DockerImageId = ''
+        [Parameter(ParameterSetName = 'Snapshot')][string]$MaterializedSourceRoot = '',
+        [Parameter(ParameterSetName = 'Snapshot')][string]$DockerImageId = '',
+        [Parameter(Mandatory, ParameterSetName = 'AppInstall')][string]$AppPluginRoot
     )
-    $source = Get-Content -LiteralPath (Join-Path $NativeRoot 'native-source.json') -Raw | ConvertFrom-Json
-    $expectedRoot = if ($MaterializedSourceRoot) {
-        if ($Runtime -cne 'container' -or $NativeRoot -cne '/opt/skalary') {
-            throw 'Native source path mapping is only allowed at the fixed container image root.'
+    $appInstall = $PSCmdlet.ParameterSetName -ceq 'AppInstall'
+    if ($appInstall) {
+        if ($Runtime -cne 'app') { throw 'Installed plugin identity is only supported for in-context App runs.' }
+        $NativeRevision = ''
+        $payloadRoot = $AppPluginRoot
+    } else {
+        $source = Get-Content -LiteralPath (Join-Path $NativeRoot 'native-source.json') -Raw | ConvertFrom-Json
+        $expectedRoot = if ($MaterializedSourceRoot) {
+            if ($Runtime -cne 'container' -or $NativeRoot -cne '/opt/skalary') {
+                throw 'Native source path mapping is only allowed at the fixed container image root.'
+            }
+            $MaterializedSourceRoot
+        } else { $NativeRoot }
+        if ($source.Publisher -cne $NativePublisher -or $source.Revision -cne $NativeRevision -or
+            $source.Root -cne $expectedRoot -or
+            ($source.Companions -join ',') -cne ($NativeCompanions -join ',')) {
+            throw 'Journal native source does not match the admitted publisher/revision/companions.'
         }
-        $MaterializedSourceRoot
-    } else { $NativeRoot }
-    if ($source.Publisher -cne $NativePublisher -or $source.Revision -cne $NativeRevision -or
-        $source.Root -cne $expectedRoot -or
-        ($source.Companions -join ',') -cne ($NativeCompanions -join ',')) {
-        throw 'Journal native source does not match the admitted publisher/revision/companions.'
+        $payloadRoot = $NativeRoot
     }
-    if ($NativeRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+    if ((-not $appInstall -and $NativeRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') -or
         [string]::IsNullOrWhiteSpace($HostVersion) -or
         ($Runtime -eq 'container' -and $DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$') -or
         ($Runtime -ne 'container' -and $DockerImageId)) {
@@ -92,8 +101,8 @@ function Get-CiRuntimeIdentity {
     }
     $payload = foreach ($companion in $NativeCompanions) {
         if ($companion -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid native companion identity.' }
-        $root = Join-Path $NativeRoot "plugins\$companion"
-        $directories = @((Get-Item -LiteralPath $NativeRoot), (Get-Item -LiteralPath $root)) +
+        $root = if ($appInstall) { Join-Path $payloadRoot $companion } else { Join-Path $payloadRoot "plugins\$companion" }
+        $directories = @((Get-Item -LiteralPath $payloadRoot), (Get-Item -LiteralPath $root)) +
             @(Get-ChildItem -LiteralPath $root -Recurse -Force -Directory)
         if (@($directories | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count) {
             throw 'Journal native resource directories must not be links.'
@@ -102,11 +111,22 @@ function Get-CiRuntimeIdentity {
         if (-not $files.Count) { throw 'Journal native companion has no payload.' }
         foreach ($file in $files) {
             if (($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                -not ($file.Attributes -band [IO.FileAttributes]::ReadOnly)) {
-                throw 'Journal native payload must be regular read-only resources.'
+                (-not $appInstall -and -not ($file.Attributes -band [IO.FileAttributes]::ReadOnly))) {
+                throw 'Journal native payload must use regular resources (read-only for snapshots).'
             }
-            [IO.Path]::GetRelativePath($NativeRoot, $file.FullName).Replace('\', '/') + ':' +
+            [IO.Path]::GetRelativePath($payloadRoot, $file.FullName).Replace('\', '/') + ':' +
                 (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+        if ($appInstall) {
+            $manifest = Get-Content -LiteralPath (Join-Path $root 'plugin.json') -Raw | ConvertFrom-Json
+            if ($manifest.name -cne $companion) { throw "Installed companion manifest does not match '$companion'." }
+            foreach ($dependency in $manifest.dependencies) {
+                if ($dependency -cnotin $NativeCompanions) { throw "Missing installed companion '$dependency' required by '$companion'." }
+            }
+            $relativeFiles = @($files | ForEach-Object { [IO.Path]::GetRelativePath($root, $_.FullName).Replace('\', '/') })
+            foreach ($file in $manifest.files) {
+                if ($file.src -cnotin $relativeFiles) { throw "Missing installed resource '$companion/$($file.src)'." }
+            }
         }
     }
     [pscustomobject][ordered]@{
@@ -379,7 +399,8 @@ function Open-CiCoordinationJournal {
         $Identity.Runtime -cnotin @('app', 'container', 'sandbox') -or
         $Identity.CliSha256 -cnotmatch '^[0-9a-f]{64}$' -or
         $Identity.NativePayloadSha256 -cnotmatch '^[0-9a-f]{64}$' -or
-        $Identity.NativeRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        ($Identity.NativeRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -and
+            -not ($Identity.Runtime -ceq 'app' -and $Identity.NativeRevision -is [string] -and $Identity.NativeRevision -ceq '')) -or
         [string]::IsNullOrWhiteSpace($Identity.CliVersion) -or
         [string]::IsNullOrWhiteSpace($Identity.HostVersion) -or
         -not $Identity.NativeCompanions.Count -or

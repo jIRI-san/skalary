@@ -772,6 +772,37 @@ exit 0
             Should -Throw '*writer*'
         @(Read-CiCoordinationJournal $journal).Count | Should -Be 1
     }
+    It 'opens and resumes a local App journal without a publisher snapshot and refuses changed installed bytes' {
+        Initialize-Fixture -JournalOnly
+        $script:set = New-FixtureRevisionSet
+        $installed = Join-Path $script:scratch 'installed'
+        $plugin = Join-Path $installed 'continue-implementation'
+        New-Item -ItemType Directory $plugin -Force | Out-Null
+        Set-Content (Join-Path $plugin 'plugin.json') '{"name":"continue-implementation","dependencies":[],"files":[{"src":"helper.ps1","dest":"not-installed.ps1"}]}'
+        $payload = Join-Path $plugin 'helper.ps1'
+        Set-Content $payload 'fixture helper'
+        $identityArgs = @{
+            Runtime = 'app'; HostVersion = 'fixture-host'; CliPath = $script:cli
+            AppPluginRoot = $installed; NativeCompanions = @('continue-implementation')
+        }
+        $identity = Get-CiRuntimeIdentity @identityArgs
+        $identity.NativeRevision | Should -Be ''
+        Open-CiCoordinationJournal $script:set -RunId installed-run -WriterId coordinator -Identity $identity | Out-Null
+        Commit $script:producer | Out-Null
+        $resume = @{
+            OwnerRoot = $script:producer; PlanReference = 'abc123'; RunId = 'installed-run'
+            WriterId = 'coordinator'; RepositoryRoot = @{ producer = $script:producer }
+        }
+        $journal = Resume-CiCoordinationJournal @resume -Identity (Get-CiRuntimeIdentity @identityArgs)
+        $journal.Header.Identity.NativePayloadSha256 | Should -Be $identity.NativePayloadSha256
+        Set-Content $payload 'changed fixture helper'
+        { Resume-CiCoordinationJournal @resume -Identity (Get-CiRuntimeIdentity @identityArgs) } | Should -Throw '*identity*'
+        Remove-Item -LiteralPath $payload
+        { Get-CiRuntimeIdentity @identityArgs } | Should -Throw '*Missing installed resource*'
+        $identityArgs.Runtime = 'container'
+        { Get-CiRuntimeIdentity @identityArgs } | Should -Throw '*only supported for in-context App runs*'
+    }
+
     It 'detects changed native bytes and refuses to reset an empty interrupted header' {
         Initialize-Fixture -JournalOnly
         $script:set = New-FixtureRevisionSet

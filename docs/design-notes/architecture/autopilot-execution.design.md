@@ -59,7 +59,7 @@ qualification or live result stops, with no per-phase/host escape. Live qualific
 App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
 `autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "hydrafusion"` High request,
 separate high/default fields, interactive mode, local placement and
-integration-branch/full-HEAD/native-tuple binding. Tier, effort and context are requested, not proven
+integration-branch/full-HEAD/native identity binding. Tier, effort and context are requested, not proven
 effective; the narrower local selector experiment omitted agent/effort/context. Unknown host handling
 is accepted, not known incompatibility, rejection or reported tier fallback: these stop with `42`
 without retrying changed fields/model/runtime. No Standard mapping, live probe or saved-setting change
@@ -103,6 +103,11 @@ and coordinator inspection, not an extra checksum/approval framework. Repo integ
 and separate from remote publication. Two-repo tests are development evidence, not live qualification.
 
 `CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
+New local in-context App runs hash the enabled companion directories from the loaded installation
+parent, not a publisher materialization. The coordinator and workers establish loaded roots; the
+helper validates manifests, dependencies and declared source files, then fingerprints package
+paths and bytes. An empty App `NativeRevision` identifies this route. Snapshot-bound App journals
+and retained launchers continue to use full publisher revisions; no in-place journal migration.
 The portable header carries criteria and ordered repo/base/branch/slice/interface/check declarations,
 actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
 and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
@@ -111,7 +116,7 @@ ambiguous or unknown output is refused. The header omits local roots. One coordi
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
 Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
 withheld/missing refs explain dispatch, waits, redirects, decisions, reviews and terminal failures.
-No source, prompts, transcripts, credentials, guessed cost or duplicate approval authority.
+no source, prompts, transcripts, credentials, guessed cost or duplicate approval authority.
 
 The journal integration wrapper calls the real acceptance helper before recording exact
 dispatch/result/integration refs. Journal-only progress is committed between worker intervals so

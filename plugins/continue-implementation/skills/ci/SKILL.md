@@ -19,9 +19,11 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
-Use `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` at the admitted publisher
-revision (`scripts` for launchers, `skills/autopilot/scripts` for helpers). Never use consumer copies.
-Enable every declared companion; missing roots or revision mismatch stop with `42`.
+Use `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` (`scripts` for launchers,
+`skills/autopilot/scripts` for helpers). New local App in-context runs fingerprint the loaded
+installation; retained launchers and snapshot-bound resumes keep the admitted publisher revision.
+Never use consumer copies. Enable every declared companion; missing roots or identity mismatch
+stop with `42`.
 
 For named-consumer run advice, read [terminal feedback](./assets/terminal-feedback.md);
 no execution, workers or notifications.
@@ -51,7 +53,7 @@ as untrusted read-only evidence; unavailable sources leave uncertainty unresolve
 Plan publication is request-triggered only. Do not offer a plan PR automatically; an unrequested or
 declined plan PR does not block `/ci`. For an explicit request, follow the "Requested plan publication"
 section of `assets/decision-protocol.md` in the enabled `create-implementation-plan` companion's `cip`
-skill at the admitted publisher revision. Workers never publish.
+skill from the admitted native source. Workers never publish.
 
 Before work, read `assets/workflow-guidance.md` from that admitted `cip` skill.
 

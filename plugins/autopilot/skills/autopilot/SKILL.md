@@ -21,7 +21,7 @@ Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
 Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill.
 `<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
-`<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and
+`<autopilot-root>/scripts`. For retained launchers the coordinator supplies `-NativePublisher`, `-NativeRevision` and
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
 including Podman; no consumer copy, authoring-root fallback or dependency solver is used.
 

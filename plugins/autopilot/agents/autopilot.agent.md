@@ -42,7 +42,10 @@ Direct status/deployment rights remain unqualified. Parent/workers/tests cannot 
 or deploy; the host's separate publication gate remains unchanged.
 
 An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
-distinct clean worktree, admitted native tuple and criteria baseline. Execute only its one named
+distinct clean worktree, admitted native identity and criteria baseline. For installed App identity,
+recollect the ordered companion list and payload digest from the worker's loaded installation
+using the CI journal helper's `-AppPluginRoot` route. Stop with `42` if they cannot be verified or
+do not match kickoff; retained snapshot workers verify the original tuple instead. Execute only its one named
 dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
 approval or unfinished dependency from another worker. Commit source plus that step's progress
 atomically and report exact commits/evidence or blocker. No sibling integration, human checklist
@@ -59,7 +62,8 @@ with `42`. Skip only the review/compaction portions below; retain all evidence, 
 permission and incomplete-outcome guards.
 
 For an explicit **finalization-only native App worker** kickoff, bind the admitted
-`FinalizationOnly` declaration/run and exact source/native identity. You still own the sole terminal
+`FinalizationOnly` declaration/run and exact source/native identity using the same verification as
+for an App slice. You still own the sole terminal
 CR; this is not `APP_CI_LIFECYCLE_ONLY`. Request `Write-DirectReviewReport -ResultOnly`, never write
 or replace `final.md` or another review artifact. Retain the original result in your live context;
 validate it with `Test-DirectReviewResult` and current `Invoke-DirectEvidence` at the exact source

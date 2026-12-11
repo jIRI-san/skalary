@@ -25,7 +25,8 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
 destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
-An admitted run pins an exact Git publisher revision and ordered companion set. Native materialization
+New local in-context App CI runs pin the ordered enabled companions and installed payload digest.
+Snapshot-based runs pin an exact Git publisher revision and ordered companion set. Native materialization
 checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.
 Missing resources, shadowed origins or a changed identity stop the run; the consumer checkout and
 global cache are not fallback sources. Helpers, templates and scripts resolve from the loaded plugin

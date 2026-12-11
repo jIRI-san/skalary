@@ -135,6 +135,8 @@ globs:
   review/escalation budgets.
 - A run has one portable consumer-local coordination journal writer. Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
+  New local in-context App runs bind the enabled installed companions and payload digest directly;
+  retained launchers and existing snapshot-bound runs keep their publisher snapshot identity.
   Restart verifies current executable/native/image identity, criteria and Git scope/ancestry before
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
