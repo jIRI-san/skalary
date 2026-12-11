@@ -14,7 +14,7 @@
 
 ## Phase 1: GitHub in-editor review
 
-- [ ] 1.1 Prepare and explain the provider-aware GitHub review handoff (REQ-1, REQ-2, REQ-3, RISK-1, RISK-2) `L`
+- [x] 1.1 Prepare and explain the provider-aware GitHub review handoff (REQ-1, REQ-2, REQ-3, RISK-1, RISK-2) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The smallest usable slice is a human opening one accessible, same-repository GitHub PR in the isolated Windows desktop VS Code window, selecting it via the official extension, and reaching its changed files and an inline comment editor. The helper supplies the exact selection, pinned delta, and a distinct fallback; the operator observes actual Review Mode in 1.2.

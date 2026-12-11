@@ -276,7 +276,21 @@ function Initialize-ReviewPrWorktree {
     $comparison = "git -C $quotedPath diff --no-ext-diff --no-textconv $mergeBase $($Metadata.Head) --"
     $threeDot = "git -C $quotedPath diff --no-ext-diff --no-textconv $($Metadata.TargetTip)...$($Metadata.Head) --"
     $handoff = if ($Metadata.Provider -ceq 'github') {
-        "GitHub: the official GitHub Pull Requests and Issues extension offers Review Mode, inline comments and human review submission. Use it only if already available and attached to this exact PR/head; attachment to this worktree and authentication are not established. Otherwise use GitHub web: $($Metadata.Url)"
+        $selection = "$target PR #$($Metadata.Url.Split('/')[-1])"
+        $fallback = "Otherwise use GitHub web: $($Metadata.Url) and the pinned exact comparison: $comparison"
+        if ($Metadata.SourceRepository -ine $Metadata.TargetRepository) {
+            "GitHub fork: $selection from $($Metadata.SourceRepository) at $($Metadata.Head). In-editor fork attachment is unqualified; do not recommend Checkout without substantiated identity and isolation checks. $fallback"
+        } else {
+            @(
+                "GitHub: the official GitHub Pull Requests and Issues extension offers Review Mode, inline comments and human review submission. Selected: $selection ($($Metadata.Url)); pinned head: $($Metadata.Head). Attachment and authentication are unverified, independently of WindowStatus."
+                "1. In the prepared VS Code window for $quotedPath, use an already-enabled official extension and authorized profile. Confirm this is an open same-repository PR. The helper does not check extension availability, authentication or PR open state."
+                '2. Before Checkout, establish the selected extension version and this worktree configuration''s expected effects on shared refs/config and hooks/filters. Helper protections are per-command and are not inherited by the extension; a separate window does not isolate shared Git state. If effects are unknown, move existing refs, add persistent shared settings or execute checkout code, do not try Checkout against caller-shared state. Report the blocker and keep the fallback.'
+                'Keep detached preparation. Only if desktop evidence proves a local ref necessary may a fresh review-owned branch be pinned to the verified head, without moving existing refs or adding persistent shared settings. The helper creates no branch.'
+                "3. Only after those preconditions hold, select $selection in the extension's Pull Requests view, then choose Checkout (the documented route into Review Mode). Verify the displayed repository and PR number; run git -C $quotedPath rev-parse HEAD and require $($Metadata.Head)."
+                '4. Only after identity matches, open a changed file in the extension, open its inline comment editor and observe the review submission controls. The human owns any typed text or submission; preparation and a successful window request do not prove attachment or Review Mode.'
+                "Missing editor/extension/authentication, failed Checkout, wrong head, unrecognized repository or missing controls leaves attachment unqualified. Report the observed blocker; do not force checkout, change setup/auth/trust or submit a review. $fallback"
+            ) -join "`n"
+        }
     } else {
         "Azure Repos: use the local Git comparison and the Azure Repos web page for human inline comments and votes: $($Metadata.Url). Built-in Git/VS Code does not provide Azure in-editor PR review; no extension attachment or authentication is established."
     }

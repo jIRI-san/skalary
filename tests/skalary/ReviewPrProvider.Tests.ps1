@@ -180,7 +180,7 @@ Describe 'fixture-only provider review handoffs' {
         }
     }
 
-    It 'resolves a readable verified fork from its own current branch rather than a synthetic PR ref' {
+    It 'test:ReviewPr.ProviderHandoff keeps a verified fork on the exact fallback without a Checkout recommendation' {
         $script:azure.forkSource = @{
             name = 'refs/heads/pr/topic'; objectId = $script:base; repository = $script:fork.Clone()
         }
@@ -197,6 +197,11 @@ Describe 'fixture-only provider review handoffs' {
         $githubReview = & $script:helper -PullRequest $script:githubUrl -RepoRoot $script:caller -WorktreePath $githubPath -NoEditor
         $githubReview.SourceRepository | Should -BeExactly 'https://github.com/fixture/fork.git'
         $githubReview.Head | Should -BeExactly $script:head
+        $githubReview.ProviderHandoff | Should -Match 'GitHub fork: fixture/project PR #17 from https://github.com/fixture/fork.git'
+        $githubReview.ProviderHandoff | Should -Match 'In-editor fork attachment is unqualified; do not recommend Checkout'
+        $githubReview.ProviderHandoff | Should -Match ([regex]::Escape($githubReview.Comparison))
+        $githubReview.ProviderHandoff | Should -Match ([regex]::Escape($script:githubUrl))
+        $githubReview.ProviderHandoff | Should -Not -Match 'then choose Checkout'
         Should -Invoke Invoke-ReviewPrCommand -ModuleName ReviewPr -Times 2 -Exactly -ParameterFilter { $FilePath -eq 'az' }
         Should -Invoke Invoke-ReviewPrCommand -ModuleName ReviewPr -Times 1 -Exactly -ParameterFilter { $FilePath -eq 'gh' }
         Should -Invoke Invoke-ReviewPrCommand -ModuleName ReviewPr -Times 0 -Exactly -ParameterFilter { $FilePath -eq 'C:\mock provider editor\code.cmd' }
