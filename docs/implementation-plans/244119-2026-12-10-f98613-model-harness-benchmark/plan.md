@@ -49,7 +49,7 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   blocked; independent 1.2 and Phase 2 remain permitted after normal plan confirmation.
   </details>
 
-- [ ] 1.2 Build the frozen task, answer card, rubric and outcome checks (REQ-2, REQ-4, RISK-2, RISK-4, RISK-5) `M`
+- [x] 1.2 Build the frozen task, answer card, rubric and outcome checks (REQ-2, REQ-4, RISK-2, RISK-4, RISK-5) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one runnable offline Node task tracker and exact initial task truth, fixed scripted

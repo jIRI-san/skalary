@@ -1,0 +1,4 @@
+[
+  { "id": "task-1", "title": "Read the brief", "completed": true },
+  { "id": "task-2", "title": "Implement the feature", "completed": false }
+]
