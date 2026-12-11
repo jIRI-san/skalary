@@ -5,7 +5,6 @@ $ErrorActionPreference = 'Stop'
 Describe 'native planning and launch admission' {
     BeforeAll {
         $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-        $script:canonicalPlanner = Join-Path $repo 'scripts\skalary\New-Plan.ps1'
         $script:nativeNames = 'autopilot', 'continue-implementation', 'create-implementation-plan', 'design-review', 'code-review'
         $script:publisher = Join-Path $TestDrive 'publisher'
         $script:nativeRoot = Join-Path $script:publisher 'plugins'
@@ -13,6 +12,22 @@ Describe 'native planning and launch admission' {
         $script:nativeRevision = New-NativePublisherFixture -RepoRoot $repo -Publisher $script:publisher -Name $script:nativeNames
         $script:nativePlanner = Join-Path $script:nativeRoot 'create-implementation-plan\skills\cep\scripts\New-Plan.ps1'
         $script:nativeTemplate = Join-Path $script:nativeRoot 'create-implementation-plan\skills\cip\assets\plan-template.md'
+    }
+
+    It 'test:agreement-dispositions demonstrates packaged status and library choices with truthful App handback' {
+        $demo = Join-Path $PSScriptRoot 'fixtures\Invoke-PlanningAgreementDemo.ps1'
+        $result = & $demo -NativeRoot $script:nativeRoot -Consumer (Join-Path $TestDrive 'agreement-demo')
+        $result.PendingBeforeSyntheticConfirmation | Should -BeTrue
+        $result.StatusBefore | Should -BeExactly running
+        $result.StatusAfterRefresh | Should -BeExactly complete
+        $result.IsComplete | Should -BeTrue
+        $result.Delivered | Should -Be @('REQ-1')
+        $result.Alternative | Should -Be @('REQ-2')
+        $result.Omitted | Should -Be @('REQ-3')
+        $result.CompetingJournalDispositions | Should -Be 0
+        @($result.Evidence | Where-Object Status -EQ failed).Count | Should -Be 2
+        ($result.Evidence | Where-Object Marker -EQ 'test:status-refresh').Status | Should -BeExactly passed
+        $result | ConvertTo-Json -Depth 6 | Write-Host
     }
 
     It 'test:agreement-compatibility preserves legacy reading and protects new agreement assets in real Git' {
@@ -28,9 +43,8 @@ Describe 'native planning and launch admission' {
         $protocol | Should -Match 'no inferred priorities, new omission authority, criteria rewrite or forced migration'
         $protocol | Should -Match 'only during new planning or explicit scoped replanning'
 
-        # Canonical scaffold plus packaged template; full bundle synchronization is a later slice.
-        $created = & $script:canonicalPlanner -Title Agreement -Slug agreement -PlanId abc128 `
-            -RepoRoot $consumer -TemplatePath $script:nativeTemplate
+        $created = & $script:nativePlanner -Title Agreement -Slug agreement -PlanId abc128 `
+            -RepoRoot $consumer
         $planDir = Split-Path $created.PlanFile
         $requirements = Join-Path $planDir 'assets\requirements.md'
         $scaffold = Get-Content -LiteralPath $requirements -Raw
@@ -42,8 +56,8 @@ Describe 'native planning and launch admission' {
         Get-Content -LiteralPath (Join-Path $planDir 'assets\decisions.md') -Raw |
             Should -Match 'applicable limits with source/owner'
 
-        $legacy = & $script:canonicalPlanner -Title Legacy -Slug legacy -PlanId abc129 `
-            -RepoRoot $consumer -TemplatePath $script:nativeTemplate
+        $legacy = & $script:nativePlanner -Title Legacy -Slug legacy -PlanId abc129 `
+            -RepoRoot $consumer
         $legacyRequirements = Join-Path (Split-Path $legacy.PlanFile) 'assets\requirements.md'
         $fourColumns = @'
 # Requirements
@@ -81,6 +95,10 @@ Describe 'native planning and launch admission' {
         $agreement.Requirements['REQ-1'].Text | Should -Match 'delayed status is acceptable'
         $agreement.Requirements['REQ-1'].Steps | Should -BeExactly '1.1'
         $agreement.Requirements['REQ-1'].AcceptanceCriteria | Should -Match 'test:status-refresh'
+        $agreement.Requirements['REQ-1'].Priority | Should -BeExactly Must
+        @($agreement.Requirements['REQ-2'].Branches.Outcome) |
+            Should -Be @('delivered', 'alternative', 'omitted')
+        @($agreement.Requirements['REQ-3'].Branches.Outcome) | Should -Be @('delivered', 'omitted')
         $after = Get-PlanMetadata -Path $legacy.PlanFile -RepoRoot $consumer
         $after.Requirements['REQ-1'] | ConvertTo-Json -Compress |
             Should -BeExactly ($before.Requirements['REQ-1'] | ConvertTo-Json -Compress)

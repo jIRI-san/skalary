@@ -107,7 +107,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 3: Publish and demonstrate the complete agreement
 
-- [ ] 3.1 Synchronize native consumers, update owning docs and demonstrate the combined behavior (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, RISK-4, RISK-5, RISK-6) [after: 2.2] `M`
+- [x] 3.1 Synchronize native consumers, update owning docs and demonstrate the combined behavior (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, RISK-4, RISK-5, RISK-6) [after: 2.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** affected native packages carry the same agreement; the operator can see the final

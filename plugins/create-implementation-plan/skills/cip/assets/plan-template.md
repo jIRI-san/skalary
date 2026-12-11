@@ -30,6 +30,9 @@
   Final review presents every REQ ID, outcome, acceptable alternatives, validation and explicit
   operator-assigned Must/Should/Could priority. Missing/ambiguous priority or details-only answers
   leave confirmation pending; revisions return to the same final confirmation.
+  Keep the first four columns and append `Operator priority`. Explicit acceptance branches use
+  `Delivered: ...`, `Alternative: ...`, `Omitted: ...`, separated by `<br>`; every functional branch
+  needs typed evidence. A priority alone grants no omission branch; unlabelled legacy criteria stay strict.
 - Risks — [assets/risks.md](assets/risks.md)
 - Decisions — [assets/decisions.md](assets/decisions.md) (extended rationale in `assets/decisions/<topic>.md`)
   Record relevant change impacts, applicable limits with source/owner and selected plan-local bounds.
