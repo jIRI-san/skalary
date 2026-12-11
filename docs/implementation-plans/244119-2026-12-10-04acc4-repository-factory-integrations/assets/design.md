@@ -1,12 +1,13 @@
 # Approved design
 
-Confirmed by the operator on 2026-12-11. Interview selections are in `intent.md` and `decisions.md`.
+Confirmed by the operator on 2026-12-11, with the scoped Podman replacement reconfirmed the same
+day. Interview selections and their supersession are in `intent.md` and `decisions.md`.
 
 ## Outcome and proposed behavior
 
-Provide a practical first set of repository-owned Docker and Kubernetes integrations for test
+Provide a practical first set of repository-owned Podman and Kubernetes integrations for test
 deployment, functional acceptance and bounded observations. QZ supplies the concrete use cases;
-the first required demonstration is a disposable application on real Docker, not a live QZ pilot.
+the first required demonstration is a disposable application on real Podman, not a live QZ pilot.
 Kubernetes is implemented and offline-tested, with live qualification explicitly deferred.
 
 The present code has two materially different routes: the live pre-merge owner supports PR
@@ -18,7 +19,7 @@ request binds that choice; existing/default chains are not upgraded retroactivel
 ## Planning estimates
 
 **Rough implementation effort:** 4-7 working days. Assumes reuse of the current lifecycle/helpers,
-ordinary Docker/Kubernetes CLI commands, no infrastructure provisioning and one available Docker
+ordinary Podman/Kubernetes CLI commands, no infrastructure provisioning and one available Podman
 host for the separately admitted demonstration. Includes focused failure cases and docs; QZ and
 live Kubernetes pilots are excluded. This is a planning estimate, not measured duration.
 
@@ -31,11 +32,11 @@ runtime evidence can block qualification despite working command plumbing.
 - **Existing factory owner:** admits the confirmed criteria and explicit test scope, verifies
   authoritative merge/source evidence, owns finite transitions, artifact identity and recovery.
   Default pre-merge and loopback behavior remain unchanged (REQ-2, DEC-5).
-- **Existing setup owner:** extend preview/apply to select Docker or Kubernetes starter files.
+- **Existing setup owner:** extend preview/apply to select Podman or Kubernetes starter files.
   Files become consumer-owned; reruns preserve edits. No installation hooks or overwrites
   (REQ-1, DEC-8).
 - **Consumer adapter:** keep one configured entry command. A small runtime-specific implementation
-  handles Docker containers or Kubernetes Deployments; no generic plugin registry or provider
+  handles Podman containers or Kubernetes Deployments; no generic plugin registry or provider
   catalogue. It translates native command results into the existing envelope (REQ-3, REQ-4).
 - **Consumer acceptance/signal policy:** application behavior stays in the consumer, not in shared
   QZ-specific coordinator code. Runtime adapters collect observations; the consumer maps its known
@@ -44,6 +45,12 @@ runtime evidence can block qualification despite working command plumbing.
 Initial resource scope is ordinary application containers and existing-namespace Kubernetes
 Deployments. Connection secrets remain in existing external credential stores. No cluster setup,
 Helm, StatefulSet rollout, database migration, monitoring-stack installation or production support.
+
+The Podman adapter invokes actual `podman` commands. Bind an explicit connection or local runtime,
+its machine when applicable, rootless/rootful execution identity and application resources.
+Do not translate Docker daemon/context assumptions mechanically, fall back to an ambient connection
+or Docker, or install/start a machine implicitly. Actual target and version are selected at step 1.2;
+offline fixtures are not host qualification (REQ-3, REQ-7; DEC-3, DEC-4, DEC-6).
 
 ## Caller-visible interface changes
 
@@ -77,7 +84,7 @@ checkpoint instead of introducing a deployment journal. Neither a changed config
 may widen an existing original request.
 
 Payload binds the consumer, target environment, merge/source, artifact digest, immutable image and
-operation. The runtime adapter owns native command details, context verification, resource identity,
+operation. The runtime adapter owns native command details, runtime-target verification, resource identity,
 rollout status and same-operation reconciliation. The generic loop owns sequencing and gates.
 Live entrypoints execute the confined consumer command, never injected test runners.
 
@@ -85,7 +92,7 @@ Live entrypoints execute the confined consumer command, never injected test runn
 that actual image, acceptance reports the expected behavior and observation covers its declared
 window/instances. Result is test-accepted, not production delivery.
 
-**Failure:** missing merge proof, wrong image/context, stale commands/config or ambiguous create
+**Failure:** missing merge proof, wrong image/runtime target, stale commands/config or ambiguous create
 results stop before further mutation. A missing resource after uncertain dispatch does not
 authorize another create. No automatic repair, issue creation, production approval request or
 publication follows failure/success. Preserve the existing once-only pre-merge feedback owner
@@ -125,7 +132,7 @@ flowchart TD
     C --> D{Authoritative merge and source verified?}
     D -->|No| X[Blocked]
     D -->|Yes| E[Bind immutable artifact and image]
-    E --> F[Consumer Docker or Kubernetes test deployment]
+    E --> F[Consumer Podman or Kubernetes test deployment]
     F --> G{Actual deployment identity verified?}
     G -->|No| X
     G -->|Yes| H[Consumer functional acceptance]
@@ -142,7 +149,7 @@ Default pre-merge and loopback routes remain unchanged. No production edge exist
 
 ## Identity and existing contracts
 
-The existing application snapshot digest is not a Docker/OCI image digest. Retain both and verify
+The existing application snapshot digest is not an OCI image digest. Retain both and verify
 their source mapping. Build from the immutable merge-derived snapshot or consume an output whose
 source binding can be verified; running image inspection must agree. Tags and self-reported labels
 are not sufficient proof. Any unsupported source/image mapping is a visible stop, not a guessed
@@ -156,13 +163,13 @@ Native installation confinement remains unchanged.
 
 ## First demonstration and proof levels
 
-The first vertical slice is setup -> public factory lifecycle -> real Docker deploy -> acceptance
+The first vertical slice is setup -> public factory lifecycle -> real Podman deploy -> acceptance
 and observation -> test-accepted, with separate wrong-result and missing-coverage cases. Its
-prerequisite is the new explicit test route and Docker implementation; the human step selects the
+prerequisite is the new explicit test route and Podman implementation; the human step selects the
 actual disposable environment before any container effects.
 
 The sample application has a deterministic request/completion result and known diagnostic events.
-Use actual Docker commands and actual local Git commits. PR/check/merge provider metadata used by
+Use actual Podman commands and actual local Git commits. PR/check/merge provider metadata used by
 the disposable fixture is simulated and labeled; it proves gate logic, not a real remote merge.
 The operator performs the demo's explicit merge/continuation gate. No live QZ source or services,
 private logs or existing application resources are used.
@@ -170,12 +177,18 @@ private logs or existing application resources are used.
 | Evidence | Claim permitted |
 |---|---|
 | Offline command fixtures | Envelope, failure mapping, gate and restart logic at the tested source |
-| Actual disposable Docker run | The named image/application/runtime target worked for the demonstrated cases |
+| Actual disposable Podman run | The named image/application/runtime target worked for the demonstrated cases |
 | Kubernetes fixtures | Command mapping and lifecycle logic only; no live cluster qualification |
 | QZ inspection | Design input only; no QZ runtime or deployment acceptance |
 
 Cleanup names only demo-created resources, preserving unrelated containers/networks/volumes and
-local files. No broad prune, automatic tool installation or retry against another daemon.
+local files. No broad prune, automatic tool installation, implicit machine creation/start or retry
+against another connection/runtime.
+
+The earlier Docker-oriented step 1.1 attempt remains unaccepted in its isolated worktree.
+Preserve its files and historical journal; do not treat its evidence as Podman proof or resume its
+old criteria-bound run under the amended agreement. Reconcile any reused code against the Podman
+requirements and obtain fresh current-source evidence before acceptance.
 
 ## Tradeoffs and open execution inputs
 
@@ -187,7 +200,8 @@ local files. No broad prune, automatic tool installation or retry against anothe
 - Exact CLI compatibility must be established from the selected demo host and adapter fixtures
   before claiming support; no unverified version range. Public official docs may resolve a named
   command uncertainty after local inspection, without exposing private data.
-- Select the real demonstration host/context, image source, temporary root and resource limits at
-  execution. QZ and live Kubernetes qualification remain later work, not unfinished criteria here.
+- Select the real demonstration Podman host/connection or local runtime, image source, temporary root
+  and resource limits at execution. QZ and live Kubernetes qualification remain later work, not
+  unfinished criteria here.
 
 The call sketch and program-flow diagram are sufficient; no additional call-stack detail is needed.

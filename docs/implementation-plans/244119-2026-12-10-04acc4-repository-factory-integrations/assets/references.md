@@ -9,8 +9,9 @@
 - Likely touchpoints: `plugins/factory-loop/skills/factory-loop/scripts/Setup-FactoryLoop.ps1`,
   existing factory adapter/operator guidance and `tests/factory-loop/`.
 - Consumer: QZ, selected by the operator in this child's interview on 2026-12-11; location resolved
-  below. Docker and Kubernetes test adapters plus a disposable real Docker demonstration were
-  selected in this interview. Actual demo host/resources await the execution human step.
+  below. The initial Docker choice was superseded by the later 2026-12-11 scoped confirmation:
+  Podman and Kubernetes test adapters plus a disposable real Podman demonstration are now selected.
+  Actual demo host/resources await the execution human step.
 
 ## Current Skalary boundary
 
@@ -24,9 +25,12 @@
   for the application snapshot digest.
 - `tests/factory-loop/FactoryLoop.Tests.ps1`: existing public pre-merge, setup, merge/production
   gates, simulated deployment, observation and restart cases. Extend narrow cases; simulated
-  deployment assertions do not meet the selected real Docker demonstration.
+  deployment assertions do not meet the selected real Podman demonstration.
 
 ## QZ read-only baseline, 2026-12-11
+
+These observed filenames remain historical source references; they do not select Docker as the
+factory runtime or establish Podman qualification.
 
 - Selected consumer checkout: `C:\Users\jiri\root\dev\qz`, configured repository `jIRI-san/qz`,
   clean at `7374986418a058cc87f9cfb7b510074ec4003ec6`. No QZ files changed, commands executed
