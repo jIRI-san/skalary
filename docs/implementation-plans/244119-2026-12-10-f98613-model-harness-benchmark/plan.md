@@ -28,7 +28,7 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
-- [ ] 1.1 Establish App admission facts without paid execution (REQ-1, REQ-5, REQ-7, RISK-1, RISK-2, RISK-6, RISK-7) `M`
+- [x] 1.1 Establish App admission facts without paid execution (REQ-1, REQ-5, REQ-7, RISK-1, RISK-2, RISK-6, RISK-7) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** name an evidenced existing App route for per-arm skill isolation, test-only operator
