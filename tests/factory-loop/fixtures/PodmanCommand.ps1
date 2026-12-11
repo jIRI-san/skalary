@@ -87,7 +87,7 @@ switch ($command[0]) {
         if ($command[-1] -cne $image -or $command[$command.IndexOf('--name') + 1] -cne 'fixture-app' -or
             $command[$command.IndexOf('--network') + 1] -cne 'fixture-network' -or
             $command -cnotcontains '--pull=never' -or $command -cnotcontains '--log-driver=k8s-file' -or
-            $command -cnotcontains '--log-opt=max-size=-1' -or $state.deployed) { throw 'Unbound or duplicate Podman run.' }
+            $command -ccontains '--log-opt=max-size=-1' -or $state.deployed) { throw 'Invalid, unbound or duplicate Podman run.' }
         $checkpoint = Get-Content -LiteralPath (Join-Path $root '.factory-loop/checkpoint.json') -Raw |
             ConvertFrom-Json -AsHashtable
         $state.operation = $checkpoint.pendingOperation.operationId

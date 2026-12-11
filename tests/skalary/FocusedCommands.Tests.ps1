@@ -102,6 +102,65 @@ Describe 'nested trap' {
 
     }
 
+    It 'test:FocusedCommands.Contract admits only the explicit real Podman scenario timeout and retains supervised failure' {
+        $fixture = Join-Path $TestDrive 'demo-timeout'
+        $relative = 'tests/factory-loop/RealPodmanDemo.Tests.ps1'
+        $name = '*test:FactoryIntegration.RealPodmanDemo installed public lifecycle returns the actual scenario result'
+        $id = 'FactoryIntegration.RealPodmanDemo'
+        $test = Join-Path $fixture $relative
+        $evidence = Join-Path $fixture 'evidence.json'
+        [void](New-Item (Split-Path $test -Parent) -ItemType Directory -Force)
+        @'
+Describe 'offline supervisor probe, not real Podman' {
+    It 'test:FactoryIntegration.RealPodmanDemo installed public lifecycle returns the actual scenario result' {
+        $true | Should -BeTrue
+    }
+}
+'@ | Set-Content $test
+        $common = @('-File', $script:unitRunner, '-RepoRoot', $fixture,
+            '-TestPath', $relative, '-TestName', $name,
+            '-EvidenceTestId', $id, '-EvidenceResultPath', $evidence)
+        $allowed = Invoke-CapturedPowerShell ($common + @('-FocusedTimeoutSeconds', '120'))
+        $allowed.ExitCode | Should -Be 0 -Because $allowed.Output
+        (Get-Content $evidence -Raw | ConvertFrom-Json).results[0].status | Should -BeExactly 'passed'
+        Remove-Item $evidence
+
+        foreach ($scope in @(
+                "-TestPath 'tests/Other.Tests.ps1' -TestName '$name' -EvidenceTestId '$id'",
+                "-TestPath '$relative','tests/Other.Tests.ps1' -TestName '$name' -EvidenceTestId '$id'",
+                "-TestPath '$relative' -TestName '*' -EvidenceTestId '$id'",
+                "-TestPath '$relative' -TestName '$name','*other*' -EvidenceTestId '$id'",
+                "-TestPath '$relative' -TestName '$name' -EvidenceTestId '$id','Other'",
+                "-TestPath '$relative' -TestName '$name' -EvidenceTestId '$id' -FullRepository",
+                '-FullRepository'
+            )) {
+            $refused = Invoke-CapturedPowerShell @('-Command',
+                "& '$script:unitRunner' -RepoRoot '$fixture' $scope -EvidenceResultPath '$evidence' -FocusedTimeoutSeconds 61; exit `$LASTEXITCODE")
+            $refused.ExitCode | Should -Be 12 -Because $refused.Output
+            $refused.Output | Should -Match 'FocusedScopeRequired'
+            $refused.Output | Should -Not -Match 'Unit tests:'
+            Test-Path $evidence | Should -BeFalse
+        }
+        $tooLong = Invoke-CapturedPowerShell ($common + @('-FocusedTimeoutSeconds', '121'))
+        $tooLong.ExitCode | Should -Not -Be 0
+        $tooLong.Output | Should -Not -Match 'Unit tests:'
+        Test-Path $evidence | Should -BeFalse
+
+        (Get-Content $test -Raw).Replace('$true | Should -BeTrue', '$false | Should -BeTrue') |
+            Set-Content $test
+        $failed = Invoke-CapturedPowerShell ($common + @('-FocusedTimeoutSeconds', '120'))
+        $failed.ExitCode | Should -Be 1 -Because $failed.Output
+        (Get-Content $evidence -Raw | ConvertFrom-Json).results[0].status | Should -BeExactly 'failed'
+        Remove-Item $evidence
+        (Get-Content $test -Raw).Replace('$false | Should -BeTrue', 'Start-Sleep -Seconds 30') |
+            Set-Content $test
+        $timeout = Invoke-CapturedPowerShell ($common + @(
+                '-FocusedWarningSeconds', '0.2', '-FocusedTimeoutSeconds', '2'))
+        $timeout.ExitCode | Should -Be 13 -Because $timeout.Output
+        $timeout.Output | Should -Match 'process tree was terminated'
+        Test-Path $evidence | Should -BeFalse
+    }
+
     It 'rejects invalid selected content and empty structural evals' {
         $invalidRelative = 'artifacts/focused-invalid-' + [guid]::NewGuid().ToString('N') + '.json'
         $invalidJson = Join-Path $script:repoRoot $invalidRelative

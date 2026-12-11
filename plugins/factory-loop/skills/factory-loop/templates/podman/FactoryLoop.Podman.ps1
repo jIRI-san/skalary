@@ -191,7 +191,7 @@ else {
         $created = Invoke-Podman @('run', '--detach', '--pull=never', '--restart=no', '--name', $delivery.workload,
             '--network', $delivery.network, '--memory', "$($delivery.memoryMiB)m",
             '--cpus', ([string]::Format([cultureinfo]::InvariantCulture, '{0}', $delivery.cpus)),
-            '--pids-limit', [string]$delivery.pidsLimit, '--log-driver=k8s-file', '--log-opt=max-size=-1',
+            '--pids-limit', [string]$delivery.pidsLimit, '--log-driver=k8s-file',
             '--label', "factory.operation=$OperationId", '--label', "factory.artifact=$($inputData.artifactDigest)",
             $inputData.imageId)
         if ($created.Count -ne 1) { throw 'Podman create did not return one container ID.' }

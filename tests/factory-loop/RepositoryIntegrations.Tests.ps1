@@ -491,6 +491,9 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
         'dirty-worktree-is-not-the-build' | Set-Content (Join-Path $fixture.Root 'application\image-source.txt')
         (Tick $fixture).stage | Should -BeExactly 'test-container'
         (Tick $fixture).stage | Should -BeExactly 'test-container-read'
+        $run = @((Read-Json $fixture podman-fixture).calls | Where-Object { $_[0] -ceq 'run' })
+        $run.Count | Should -Be 1
+        $run[0] | Should -Not -Contain '--log-opt=max-size=-1'
         (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
         $state = Tick $fixture
         $state.stage | Should -BeExactly 'test-bounded-observation'
