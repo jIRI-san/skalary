@@ -15,8 +15,9 @@
 
 Planning agreement confirmed by the operator on 2026-12-11; the scoped Podman replacement was
 reconfirmed the same day. All eight requirements remain required. The earlier Docker attempt is
-unaccepted; no implementation step is complete. Live demonstration effects still need step 1.2's
-separate authorization. No publication or production operation is authorized.
+unaccepted; current execution progress is recorded below. Step 1.2's scoped demonstration
+authorization is recorded in `assets/unattended-decissions.md`; it grants no publication or
+production operation.
 
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
 
@@ -74,7 +75,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   provider grant is needed. Leave affected criteria open rather than substitute simulated success.
 
   </details>
-- [ ] 1.2 Select and authorize only the disposable Podman demonstration (REQ-7, RISK-8) [after: 1.1] @human `S`
+- [x] 1.2 Select and authorize only the disposable Podman demonstration (REQ-7, RISK-8) [after: 1.1] @human `S`
   <details><summary>Details</summary>
 
   **Steps:**
