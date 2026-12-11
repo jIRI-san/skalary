@@ -16,7 +16,7 @@ Skalary workflows, services, databases, agent swarms, or cross-plugin path frame
 
 Loopback adapters and demo providers are simulated and cannot represent live deployments. Live ADO
 or GitHub integrations are deliberately not bundled. Explicit setup can create consumer-owned Podman
-test starters; their offline fixtures do not qualify a live host. A project-owned adapter is an explicit command
+and Kubernetes test starters; their offline fixtures do not qualify a live host. A project-owned adapter is an explicit command
 configured by the consumer and must honor the shared JSON contract in the operator guide.
 The adapter keeps operational evidence separate from the PR description: the reviewer needs the
 intent, the broad technical approach, and any relevant limitation, not the checkpoint contents.
@@ -28,6 +28,17 @@ and secret-guard closure stays in native `skills/ci/scripts` (or the retained ma
 plugin-owned `dependencies/ci/scripts`), never copied into the consumer. Runtime, repair admission
 and evidence publication import that same closure. Repair declares autopilot as a native companion
 and the launcher binds both plugins to the coordinator's exact publisher revision.
+
+Selected setup is create-missing/preserve-existing, not a runtime migration or automatic update.
+The installed operator/acceptance guides cover both starters and QZ recipes; the repository entry
+point is [repository integrations](../../factory-loop/repository-integrations.md). Native fixture
+proof copies manifest `files[].src` and executes public setup/start/tick for independent Podman and
+Kubernetes Git consumers with distinct acceptance results. After real start admission, that focused
+case seeds an offline acceptance-stage checkpoint; separate lifecycle cases cover merge/build/deploy
+and observation. It checks consumer state isolation and unchanged installed payload, without copying
+baseline helpers into either consumer. These remain
+offline command fixtures. The uncertain real Podman demo and rejected `--log-opt=max-size=-1`
+flag remain a separate correction/qualification blocker, not solved by setup proof.
 
 `Start-FactoryLoopChain.ps1` validates one confirmed plan through `Test-PlanCriteriaBaseline`, binds
 the full source SHA and stable chain ID, and initializes a confined consumer checkpoint. A finite

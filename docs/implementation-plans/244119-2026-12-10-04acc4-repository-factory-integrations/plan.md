@@ -140,7 +140,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   fabricate complete history.
 
   </details>
-- [ ] 2.2 Finish practical setup, use-case guidance and installed consumer isolation (REQ-1, REQ-4, REQ-5, REQ-7, REQ-8, RISK-5, RISK-6, RISK-7, RISK-10) [after: 1.1, 2.1] `M`
+- [x] 2.2 Finish practical setup, use-case guidance and installed consumer isolation (REQ-1, REQ-4, REQ-5, REQ-7, REQ-8, RISK-5, RISK-6, RISK-7, RISK-10) [after: 1.1, 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** operators can select and own either runtime integration, preserve edits on rerun,
