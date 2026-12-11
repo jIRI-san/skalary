@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$RepoRoot,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{6}$')][string]$PlanId
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{6}$')][string]$PlanId,
+    [switch]$ExecutionInput
 )
 
 Set-StrictMode -Version Latest
@@ -91,6 +92,20 @@ catch {
     $baselineError = $_.Exception.Message
 }
 
+$execution = $null
+if ($ExecutionInput) {
+    $inputText = [Console]::In.ReadToEnd()
+    if ($inputText.Length -gt 1MB) { throw 'Canvas execution input exceeds the bounded view size.' }
+    $executionData = ConvertFrom-Json -InputObject $inputText -AsHashtable
+    if ($null -eq $baseline) {
+        $execution = @{ Status = 'unavailable'; Detail = 'Execution binding requires verified criteria.' }
+    }
+    else {
+        $execution = & (Join-Path $PSScriptRoot 'Read-CanvasExecution.ps1') -Plan $plan -Context $context `
+            -Baseline $baseline -RepoRoot $root -Steps @($metadata.Steps) -InputData $executionData
+    }
+}
+
 [ordered]@{
     Root = $root
     PlanId = $plan.Id
@@ -106,5 +121,6 @@ catch {
     Planning = $planning
     ReturnReferences = @($returnReferences | Sort-Object Source, Id -Unique)
     Progress = $state.Progress
-    Steps = @($metadata.Steps | Select-Object Id, Body, Phase, Role, After)
+    Steps = @($metadata.Steps | Select-Object Id, Body, Phase, Role, After, Status)
+    Execution = $execution
 } | ConvertTo-Json -Depth 10

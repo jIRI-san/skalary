@@ -98,7 +98,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
 
 ## Phase 2: Execution view
 
-- [ ] 2.1 Show known-run progress, decisions and scoped worker observations (REQ-4, REQ-7, RISK-2, RISK-3, RISK-6, RISK-7) [after: 1.1] `M`
+- [x] 2.1 Show known-run progress, decisions and scoped worker observations (REQ-4, REQ-7, RISK-2, RISK-3, RISK-6, RISK-7) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** For an explicitly known owner-supplied run journal or issue handback, show structural

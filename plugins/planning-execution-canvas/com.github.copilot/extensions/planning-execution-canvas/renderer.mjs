@@ -37,6 +37,46 @@ ${references ? `<details><summary>Existing decision and criterion references</su
 </section>`;
 }
 
+function renderExecution(plan) {
+    const execution = plan.Execution;
+    const decisionText = item => {
+        const summary = `${item.SliceId || "scope unavailable"}: ${item.Reason} (${item.Outcome})`;
+        const decision = item.UnattendedDecision;
+        return decision ? `${summary}; Criterion: ${decision.Criterion}; Choice: ${decision.Choice}; Assumption: ${decision.Assumption}; Rationale: ${decision.Rationale}; Consequence: ${decision.Consequence}; Disposition: ${decision.Disposition}` : summary;
+    };
+    const rows = (items, format, missing) => items?.length
+        ? `<ul>${items.map(item => `<li>${escapeHtml(format(item))}</li>`).join("")}</ul>`
+        : `<p class="muted">${escapeHtml(missing)}</p>`;
+    return `<section>
+<h2>Execution snapshot</h2>
+<p><strong>${escapeHtml(execution?.Status ?? "unavailable")}</strong>:
+${escapeHtml(execution?.Detail ?? "No known owner result supplied; the plan selects no run.")}</p>
+${execution?.RunId ? `<p>Run: <code>${escapeHtml(execution.RunId)}</code>; writer: <code>${escapeHtml(execution.WriterId)}</code></p>
+<p>Journal: <code>${escapeHtml(execution.Journal)}</code></p>
+<p>Source: <code>${escapeHtml(execution.SourceCommit)}</code></p>` : ""}
+<h3>Structural phase / step / checklist</h3>
+<p class="muted">Checklist marks and dependencies describe the plan, not accepted work or live readiness.</p>
+${rows(plan.Steps, step => `Phase ${step.Phase}; ${step.Id} [${step.Status || " "}] ${step.Body}; role: ${step.Role}; after: ${(step.After ?? []).join(", ") || "none"}`,
+        "No structural steps are available.")}
+<h3>Checked integration acceptance</h3>
+${rows(execution?.Acceptance, item => `${item.StepId} / ${item.SliceId}: ${item.Status}; result ${item.ResultCommit}; integration ${item.IntegrationCommit}`,
+        "No matched checked integration acceptance is available. Checklist, attempts and activity do not establish acceptance.")}
+<h3>Owner assignments and supplied observations</h3>
+<p class="muted">Live means matched at transfer only; snapshot freshness is unverified. Pending input is a status, never question text or an answer.</p>
+${rows(execution?.Assignments, item => `${item.StepId} / ${item.SliceId}: ${item.SessionId || "assignment unavailable"}; observation ${item.Status}${item.Activity ? `; activity ${item.Activity}` : ""}${typeof item.PendingInput === "boolean" ? `; pending input ${item.PendingInput ? "yes" : "no"}` : ""}`,
+        "Assignments and live activity are unavailable.")}
+${execution?.UnmatchedObservations ? `<p>${escapeHtml(execution.UnmatchedObservations)} unmatched observations: unavailable mapping; not live activity.</p>` : ""}
+<h3>Owner-recorded decisions</h3>
+<p class="muted">History, not a live question or new approval.</p>
+${rows(execution?.Decisions, decisionText,
+        "No owner-recorded execution decisions are available.")}
+<h3>Recorded blockers and affected scope</h3>
+<p class="muted">Recorded blockers are history; they do not establish acceptance or block unrelated independent steps.</p>
+${rows(execution?.Blockers, item => `${item.StepId || "step unavailable"} / ${item.SliceId || "slice unavailable"}: ${item.Scope}; ${item.Reason} (${item.Outcome})`,
+        "Blocker scope is unavailable; absence is not proof of no blockers.")}
+</section>`;
+}
+
 export function renderPlan(plan) {
     const label = escapeHtml(planLabel(plan));
     const verified = plan.Baseline?.Status === "ready";
@@ -117,6 +157,7 @@ ${renderRecord("RFC and diagrams", planning?.Design,
         "Explanatory context, not baseline-protected promises. Diagrams remain inert source; current prose is not independently approved by criteria verification.",
         "No RFC/design asset is present.")}
 ${renderReturn(plan)}
+${renderExecution(plan)}
 </main>
 </body>
 </html>`;

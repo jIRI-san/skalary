@@ -112,7 +112,7 @@
       "version": "0.1.52"
     },
     {
-      "description": "Read-only native canvas for planning records, verified criteria and copyable /cip references.",
+      "description": "Read-only native canvas for planning records, owner-bound execution snapshots and copyable /cip references.",
       "license": "MIT",
       "name": "planning-execution-canvas",
       "source": "plugins/planning-execution-canvas",
@@ -122,7 +122,7 @@
         "planning",
         "skalary"
       ],
-      "version": "0.1.6"
+      "version": "0.1.11"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
