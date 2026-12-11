@@ -47,6 +47,9 @@ is directly under that base. Never substitute paths from the consumer checkout.
 4. Survey repository-owned structure, then select consequential traces by risk and evidence. Follow
    [`./assets/audit-guide.md`](./assets/audit-guide.md) for drift, codebase-wide architecture/design
    proposals, coding standards, and dead-code reachability. Do not claim unexamined areas are clean.
+   Prefer available, permitted reference lookup within the scan boundary; if unsupported or it
+   fails, inspect scoped text hits and source without bypassing denials. Missing hits are not proof
+   of dead code, especially with dynamic calls or generated code. Report missing reachability evidence.
 5. Preserve relevant existing findings and decisions from the maintenance record. Reuse an ID only
    when subject, scope, and citations match exactly. If identity is ambiguous, ask the operator; a
    new ID is the default. Unchanged decisions suppress repeated questions, not evidence gathering.

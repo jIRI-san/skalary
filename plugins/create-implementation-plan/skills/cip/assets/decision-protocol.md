@@ -6,6 +6,10 @@ It is an authoring conversation, not a runtime policy checker.
 ## Intent alignment before drafting
 
 - Resolve facts from the repository and supplied context before asking the operator.
+- For caller promises, prefer available, permitted definition/reference lookup, then read the
+  relevant source. If lookup is unavailable or fails, inspect scoped definitions and callers
+  without bypassing a denial. Text hits are not a complete caller set; keep consequential gaps
+  explicit in the design rather than asserting coverage.
 - Ask about ambiguity only when two plausible interpretations materially change an outcome, acceptance
   criterion, scope, interface, or side effect. Show both readings and their practical difference. Do not
   turn ordinary implementation detail into a new approval checkpoint.
