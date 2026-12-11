@@ -15,6 +15,13 @@ Describe 'direct plan intent contract' {
         $script:intentSections = @(
             'Goal', 'Desired outcome', 'Success signals', 'Non-goals', 'Definition of done'
         )
+        $script:executionAgreementPaths = @(
+            'plugins/continue-implementation/skills/ci/SKILL.md'
+            'plugins/autopilot/agents/autopilot.agent.md'
+            'plugins/autopilot/skills/autopilot/SKILL.md'
+            'plugins/unatended/skills/unatended/SKILL.md'
+            'plugins/factory-loop/skills/factory-loop/SKILL.md'
+        )
     }
 
     It 'test:cip-intent-gate keeps intent confirmation in the active planning skill' {
@@ -247,6 +254,72 @@ Describe 'direct plan intent contract' {
         $replay | Should -Match 'Later operator answer:\*\* `Revise agreement`'
         $replay | Should -Match 'final confirmation is still pending. Show all three rows'
         $replay | Should -Match 'this replay does not\s+supply that answer'
+    }
+
+    It 'test:agreement-priority-routing keeps all three decision owners in execution guidance' {
+        foreach ($relativePath in $script:executionAgreementPaths) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'Must.{0,30}[Oo]perator'
+            $content | Should -Match 'Should.{0,65}[Oo]rchestrator'
+            $content | Should -Match 'Could.{0,30}[Ii]mplementor'
+            $content | Should -Match '(?:omit|omission) with reason and operator notification'
+            $content | Should -Match 'escalat'
+            $content | Should -Match '(?:[Uu]nclassified plans|Existing unclassified plans).{0,100}(?:infer|inferred)'
+        }
+        $agent = Get-Content (Join-Path $script:repoRoot 'plugins/autopilot/agents/autopilot.agent.md') -Raw
+        $agent | Should -Match 'Never autonomously omit or downgrade'
+        $agent | Should -Match 'return that choice to the orchestrator'
+        $agent | Should -Match 'do not add a reviewer or assume its authority'
+        $agent | Should -Match 'blocker, alternatives and rough\s+effort'
+        $agent | Should -Match 'Notification is not an approval request'
+    }
+
+    It 'test:agreement-priority-routing preserves independent work when the operator is unavailable and avoids repeat prompts' {
+        foreach ($relativePath in $script:executionAgreementPaths) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'Routine in-bounds work and confirmed alternatives need no repeat prompt'
+            $content | Should -Match '(?:An|an) unavailable operator.{0,50}affected work and dependents.{0,20}block|An unavailable operator blocks affected work and dependents'
+            $content | Should -Match 'independent admitted work may continue'
+        }
+        $ci = Get-Content -LiteralPath $script:ciSkill -Raw
+        $ci | Should -Match 'including a confirmed simpler result for a Must'
+        $ci | Should -Match 'Unattended/factory discretion does not override'
+    }
+
+    It 'test:agreement-priority-routing keeps Should with existing coordinators and workers out of owner records' {
+        foreach ($relativePath in @(
+                'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
+                'plugins/continue-implementation/skills/ci/assets/container-coordinator.md'
+            )) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'Confirmed agreement decisions'
+            $content | Should -Match '(?:CI|container) orchestrator owns Should decisions'
+            $content | Should -Match 'existing.{0,30}(?:record|capture)'
+            $content | Should -Match 'operator notification'
+            $content | Should -Match 'independent admitted (?:slices|work)'
+            $content | Should -Match '(?:never accepts a slice|not turn them into passing evidence or accepted slices)'
+        }
+        $planRun = Get-Content (Join-Path $script:repoRoot 'plugins/unatended/skills/unatended/assets/plan-run.md') -Raw
+        $planRun | Should -Match 'existing plan CI orchestrator owns Should decisions'
+        $planRun | Should -Match 'outer coordinator relays them rather\s+than granting a slice worker omission authority'
+        $factory = Get-Content (Join-Path $script:repoRoot 'plugins/factory-loop/skills/factory-loop/SKILL.md') -Raw
+        $factory | Should -Match 'deterministic tick is not a new decision owner'
+    }
+
+    It 'test:agreement-boundaries keeps optional omission inside limits and protects required dependencies' {
+        foreach ($relativePath in $script:executionAgreementPaths) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match '(?:Changing|changing) a limit.{0,70}existing owner'
+            $content | Should -Match '(?:[Oo]mission cannot|[Oo]ptional omission cannot).{0,40}bypass a human-only gate or invalidate a Must'
+            $content | Should -Match '(?:omission|omission decision).{0,100}(?:not|neither).{0,75}(?:evidence|completion)'
+        }
+        foreach ($relativePath in $script:executionAgreementPaths[0..1]) {
+            $content = (Get-Content (Join-Path $script:repoRoot $relativePath) -Raw) -replace '\s+', ' '
+            $content | Should -Match 'required dependent needs the absent behavior'
+            $content | Should -Match 'confirmed alternative.{0,40}(?:keep that path blocked|preserves it)'
+            $content | Should -Match 'large bespoke substitute'
+            $content | Should -Match 'workers (?:report to the owner and never write|never write) its journal'
+        }
     }
 
     It 'test:agreement-boundaries exposes sourced limits and library tradeoffs without blanket bans' {

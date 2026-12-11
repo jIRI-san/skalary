@@ -12,6 +12,14 @@ CI/autopilot owners rather than adding an engine. An epic-member plan stays one 
 The explicit outer epic route admits up to two eligible plan owners, distinct from retained serial
 app-epic CI and the host wrapper; each child keeps ordinary plan CI and its own integration branch.
 
+The [planning agreement](plan-workflow.design.md) also bounds unattended discretion. Must remains
+operator-owned, Should belongs to the existing plan CI orchestrator (not this outer coordinator),
+and Could to the implementor within confirmed branches. Authorized optional omissions carry reason
+and notification through existing records; they cannot change limits, human gates or required
+dependent outcomes. Confirmed alternatives/in-bounds work need no repeat prompt. Unavailable input
+blocks only affected work/dependents. These instruction contracts add no completion acceptance,
+priority inference for old plans or live App qualification.
+
 | Boundary | Owner / invariant |
 |---|---|
 | Target and protected criteria | Installed CI discovery and Git baseline; planning confirmation is not effect authority. |

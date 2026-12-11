@@ -36,8 +36,17 @@ permission engine or blanket ban. A library conflict exposes alternatives and ro
 implementation; a plan never silently overrides the limit's owner. Existing confirmed unclassified
 plans keep their behavior, without inferred priorities, omission grants or forced migration.
 The planning replay is synthetic; instruction checks and real-Git criteria fixtures do not establish
-live model compliance. These authoring instructions do not change runtime routing/disposition or
-synchronize native bundles.
+live model compliance. Native bundle synchronization remains separate from authoring guidance.
+
+CI's `Confirmed agreement decisions` section owns execution routing for enrolled agreements:
+blocked Must -> operator, Should -> existing orchestrator (confirmed alternative, reasoned/notified
+omission or escalation), Could -> implementor within the agreement. Confirmed alternatives and
+routine in-bounds work add no prompt. An omission avoids conflicting work, not a sourced limit or
+human gate; required dependent behavior remains protected. Unavailable operator input blocks only
+affected work/dependents. Autopilot carries the worker contract; unattended/factory retain these
+owners rather than gaining override authority. Use existing capture/handback records, not a ledger.
+Instruction routing does not itself grant checklist closure or change disposition/evidence readers;
+focused `agreement-priority-routing`/`agreement-boundaries` checks prove text contracts only.
 
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
 `New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden

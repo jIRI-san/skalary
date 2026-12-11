@@ -55,6 +55,34 @@ skill at the admitted publisher revision. Workers never publish.
 
 Before work, read `assets/workflow-guidance.md` from that admitted `cip` skill.
 
+## Confirmed agreement decisions
+
+Use operator-assigned priorities and authorized alternatives/omission branches from the protected
+agreement, not historical proposals. Existing unclassified plans retain their behavior: do not infer
+priorities or omission authority. Routine in-bounds work and confirmed alternatives need no repeat
+prompt, including a confirmed simpler result for a Must.
+
+When an outcome cannot reasonably fit the confirmed project/plan limits, route the tradeoff:
+
+| Priority | Decision owner and action |
+|---|---|
+| Must | Operator. Seek an in-bounds solution; present the blocker, alternatives and rough effort. Never autonomously omit or downgrade it. A changed minimum uses scoped `/cip` reconfirmation. |
+| Should | Existing orchestrator. Evaluate value, effort and constraints; choose a confirmed alternative, omit with reason and operator notification, or escalate when operator judgment is needed. An implementor returns this choice to that owner, not a new reviewer. |
+| Could | Implementor. Within the confirmed agreement, choose a confirmed alternative or omit with reason and operator notification. |
+
+Optional omission avoids the conflicting work; it does not authorize crossing an explicit limit.
+Actually changing a limit requires its existing owner's authorized change/reconfirmation process.
+Never silently add a conflicting library or build a large bespoke substitute to avoid the decision.
+Omission cannot bypass a human-only gate or invalidate a Must: if a required dependent needs the
+absent behavior and no confirmed alternative preserves it, keep that path blocked and escalate.
+An unavailable operator leaves affected work and dependents blocked; independent admitted work may
+continue. Unattended/factory discretion does not override this boundary or any separate effect grant.
+
+Retain requirement/step, deciding role, choice, reason and consequence in the route's existing
+decision/capture and handback record; workers report to the owner and never write its journal.
+Notification is not an approval request. A recorded omission is not passing functional evidence,
+delivered functionality or checklist/completion authority; retain the existing acceptance gates.
+
 ## Client and worker routing
 
 Ordinary `/ci` offers **In context** or **Container**; ask only for a missing runtime choice.
