@@ -140,11 +140,17 @@ slices still cover the full approved outcome; the first demonstration is not a n
 
 After the complete draft and before final confirmation, run the mandatory planning-owned protocol in
 [`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). Always run one
-`secondary-model-high`/high read-only design pass. If the completed review explicitly reports no
-findings, skip applicability and the edit-selection question; carry open decisions into normal operator
-confirmation. If there are findings, run one `primary-model-high`/high applicability pass. Present
-every finding and recommendation in one operator choice, edit only selected changes, and never rerun
-the protocol. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly.
+`secondary-model-high`/high read-only design pass. Both findings/no-findings routes require a completed
+call and an explicit, unambiguous account confirming all requested scope was examined. Scope coverage
+is separate from the advisory verdict; never infer it. Preserve the original verdict, every finding,
+and every caveat verbatim through applicability, operator selection,
+and final confirmation. A scope-complete advisory `incomplete` verdict may follow these routes; never
+relabel it as `clean`. Explicit no findings skips applicability/edit selection; carry open decisions
+and caveats to final confirmation. Findings require one `primary-model-high`/high applicability pass.
+Present every finding and recommendation in one operator choice; edit only selected changes and never
+rerun the protocol. Missing/unreviewed scope or absent/ambiguous/contradictory output stops visibly before
+applicability. Failed/interrupted calls, incomplete review execution, and incomplete applicability results
+stop visibly before confirmation. No additional call or execution permission is granted.
 
 After any selected edits, confirm the current intent, requirements, risks, and decisions together. Persist
 the existing planning-confirmed marker only after that confirmation. Show changed caller-visible
