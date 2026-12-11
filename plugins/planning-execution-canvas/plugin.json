@@ -1,0 +1,48 @@
+{
+  "name": "planning-execution-canvas",
+  "version": "0.1.4",
+  "description": "Read-only native canvas for a selected plan, its intent and verified criteria baseline.",
+  "author": "jIRI-san",
+  "license": "MIT",
+  "tags": ["canvas", "planning", "skalary"],
+  "dependencies": [],
+  "status": "partial",
+  "files": [
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/extension.mjs",
+      "dest": "extensions/planning-execution-canvas/extension.mjs"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/extension.json",
+      "dest": "extensions/planning-execution-canvas/extension.json"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/provider.mjs",
+      "dest": "extensions/planning-execution-canvas/provider.mjs"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/renderer.mjs",
+      "dest": "extensions/planning-execution-canvas/renderer.mjs"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1",
+      "dest": "skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/Get-PlanState.ps1",
+      "dest": "skills/planning-execution-canvas/scripts/Get-PlanState.ps1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/PlanState.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/PlanState.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/DirectWorkflow.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/DirectWorkflow.psm1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/SecretGuard.psm1",
+      "dest": "skills/planning-execution-canvas/scripts/SecretGuard.psm1"
+    }
+  ]
+}

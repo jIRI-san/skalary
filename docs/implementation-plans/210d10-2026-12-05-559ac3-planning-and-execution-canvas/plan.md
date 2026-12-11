@@ -32,7 +32,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
 
 ## Phase 1: Planning view
 
-- [ ] 1.1 Deliver the native plan-view slice (REQ-1, REQ-2, REQ-7, REQ-8, RISK-1, RISK-2, RISK-7) `L`
+- [x] 1.1 Deliver the native plan-view slice (REQ-1, REQ-2, REQ-7, REQ-8, RISK-1, RISK-2, RISK-7) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Smallest usable slice: select workspace/root and canonical plan ID, open the
