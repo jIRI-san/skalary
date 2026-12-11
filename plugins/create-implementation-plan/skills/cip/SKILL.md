@@ -44,6 +44,12 @@ selected operator wording separately from confirmed interpretation in the existi
 relevant historical intent without giving it veto power. Reuse `assets/design.md` as the operator-readable
 lightweight RFC; do not add a parallel authority.
 
+Capture the needed outcome, optional quality improvements and acceptable simpler alternatives before
+developing a stricter design. Follow the planning agreement section of the same decision protocol:
+clarify materially ambiguous tolerance once, reuse confirmed tolerance, and identify consequential
+planner-added precision instead of treating it as operator intent. Check relevant proposed change
+impacts against sourced project limits and operator-selected plan bounds, not a blanket list of bans.
+
 On an existing-plan visit, read material follow-ups using the protocol's
 [planning follow-ups](./assets/decision-protocol.md#planning-follow-ups-across-visits) guidance.
 Keep source wording, interpretation, pending question and later disposition distinguishable in the
@@ -147,7 +153,14 @@ every finding and recommendation in one operator choice, edit only selected chan
 the protocol. A missing, ambiguous, failed, interrupted, or incomplete result stops planning visibly.
 
 After any selected edits, confirm the current intent, requirements, risks, and decisions together. Persist
-the existing planning-confirmed marker only after that confirmation. Show changed caller-visible
+the existing planning-confirmed marker only after that confirmation. Present every REQ ID with its
+outcome, acceptable alternatives, validation technique and explicit operator-assigned Must/Should/Could
+priority in this final review; identify planner-added requirements and show selected limits and sources.
+Missing or ambiguous priority, unresolved tolerance and details-only answers keep affected confirmation
+pending. Revise the existing protected assets and return to the same final confirmation, not a second
+approval lifecycle. Existing confirmed plans without this agreement retain their semantics: no inferred
+priorities, omission authority or forced migration; adopt it only in new planning or scoped replanning.
+Show changed caller-visible
 promises and their criterion references in this same final confirmation, not a second approval gate.
 A later material deviation reopens only the affected promise/criteria through scoped `/cip`
 reconfirmation and its confirmation commit; unchanged boundaries need no re-pin.

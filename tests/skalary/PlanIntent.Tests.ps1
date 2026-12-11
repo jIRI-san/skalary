@@ -191,4 +191,78 @@ Describe 'direct plan intent contract' {
         $scaffold['intent.md'] | Should -Match 'Deferred choice, owner, and resolve-or-stop condition'
         $scaffold['design.md'] | Should -Match 'Lightweight RFC'
     }
+
+    It 'test:agreement-tolerance separates confirmed simpler outcomes from planner-added strictness' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $cip = Get-Content -LiteralPath $script:cipSkill -Raw
+        $protocol | Should -Match 'Before developing a stricter design'
+        $protocol | Should -Match 'tolerance is materially ambiguous, ask one focused question'
+        $protocol | Should -Match 'Reuse confirmed tolerance without\s+another prompt'
+        $protocol | Should -Match 'neither a universal delay threshold nor a mandatory status feature'
+        $protocol | Should -Match 'operator wording, confirmed interpretation and consequential planner-added precision separate'
+        $cip | Should -Match 'Capture the needed outcome, optional quality improvements and acceptable simpler alternatives before'
+
+        $replay = [regex]::Match($protocol,
+            '(?s)### Disposable planning agreement replay\r?\n(?<body>.*?)## Planning follow-ups'
+        ).Groups['body'].Value
+        $replay | Should -Match 'Synthetic local illustration, not a live host interaction'
+        $replay | Should -Match 'Operator revision:\*\* "Delayed status on refresh is enough; realtime would be nice to have."'
+        $replay | Should -Match 'Show operation status on refresh; delayed status is acceptable'
+        $replay | Should -Match 'Realtime status is an optional improvement, not the minimum outcome'
+        $replay | Should -Match 'do\s+not invent a freshness threshold'
+    }
+
+    It 'test:agreement-final-review presents every requirement and retains pending state through details and revision' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $cip = Get-Content -LiteralPath $script:cipSkill -Raw
+        $template = Get-Content -LiteralPath (
+            Join-Path $script:repoRoot 'plugins/create-implementation-plan/skills/cip/assets/plan-template.md'
+        ) -Raw
+        $protocol | Should -Match 'review every REQ ID, not only changed or high-priority items'
+        $protocol | Should -Match 'operator assigns Must, Should or Could'
+        $protocol | Should -Match 'do not infer a priority from emphasis, wording, a recommendation or an unanswered default'
+        $protocol | Should -Match 'planner-added requirement is a proposal for selection, not operator intent'
+        $protocol | Should -Match 'Missing/ambiguous priorities, unresolved tolerance or a details-only answer leave affected confirmation\s+pending'
+        $cip | Should -Match 'Present every REQ ID'
+        $cip | Should -Match 'same final confirmation, not a second\s+approval lifecycle'
+        $template | Should -Match 'every REQ ID, outcome, acceptable alternatives, validation and explicit'
+
+        $replay = [regex]::Match($protocol,
+            '(?s)### Disposable planning agreement replay\r?\n(?<body>.*?)## Planning follow-ups'
+        ).Groups['body'].Value
+        $rows = @([regex]::Matches($replay,
+            '(?m)^\| (REQ-\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (Must|Should|Could) \|\r?$'))
+        $rows.Count | Should -Be 3
+        @($rows | ForEach-Object { $_.Groups[1].Value }) | Should -Be @('REQ-1', 'REQ-2', 'REQ-3')
+        @($rows | ForEach-Object { $_.Groups[5].Value }) | Should -Be @('Must', 'Should', 'Could')
+        foreach ($row in $rows) {
+            $row.Groups[3].Value | Should -Match '`test:status-[a-z]+`'
+        }
+        $rows[1].Groups[3].Value | Should -Match 'orchestrator may omit with reason and notification'
+        $rows[2].Groups[3].Value | Should -Match 'implementor may omit with reason and notification'
+        $replay | Should -Match 'operator explicitly assigned'
+        $replay | Should -Match 'Operator answer:\*\* `I need more details`'
+        $replay | Should -Match 'State:\*\* pending; no marker, checklist advance or dependent implementation'
+        $replay | Should -Match 'Re-offer\s+`Confirm plan`, `Revise agreement`, `I need more details` with the same default'
+        $replay | Should -Match 'Later operator answer:\*\* `Revise agreement`'
+        $replay | Should -Match 'final confirmation is still pending. Show all three rows'
+        $replay | Should -Match 'this replay does not\s+supply that answer'
+    }
+
+    It 'test:agreement-boundaries exposes sourced limits and library tradeoffs without blanket bans' {
+        $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
+        $protocol | Should -Match 'New tables, existing UI/feature changes, libraries, authentication changes and\s+schema/API versions'
+        $protocol | Should -Match 'not blanket bans or a permission checklist'
+        $protocol | Should -Match 'applicable limits with their source and owner'
+        $protocol | Should -Match 'Translate each selected bound into a clear implementor instruction'
+        $protocol | Should -Match 'explain the need, value, alternatives, rough implementation effort\s+and complexity before implementation begins'
+        $protocol | Should -Match 'Do not silently add the library or build a large bespoke\s+substitute'
+        $protocol | Should -Match 'Actually changing a limit needs its existing owner.s authorized'
+        $protocol | Should -Match 'not independent already-admitted work'
+        $protocol | Should -Match 'no new dependencies'
+        $protocol | Should -Match 'existing endpoint\s+and refresh UI is estimated at 1-2 hours'
+        $protocol | Should -Match 'a bespoke push transport at 3-5 days'
+        $protocol | Should -Match 'keep the current status UI'
+        $protocol | Should -Match 'No unrelated UI or database restriction is inferred'
+    }
 }
