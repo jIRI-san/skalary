@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
-const [mode, packageRoot, consumerRoot, sdkRoot] = process.argv.slice(2);
+const [mode, packageRoot, consumerRoot, sdkRoot, canvasSdkRoot] = process.argv.slice(2);
 const manifest = JSON.parse(await readFile(join(packageRoot, "plugin.json"), "utf8"));
 assert.equal(typeof manifest.extensions, "string", "The installed manifest must declare its extension directory");
 const extensionRoot = join(packageRoot, manifest.extensions, manifest.name);
@@ -15,21 +15,29 @@ const { refreshScript, renderPlan, planLabel } = await import(pathToFileURL(join
 function assertReadOnlyHtml(html) {
     assert.deepEqual([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].map(match => match[0]),
         [`<script>${refreshScript}</script>`]);
-    assert.deepEqual([...html.matchAll(/<button\b[^>]*>/gi)].map(match => match[0]),
-        ['<button id="canvas-refresh" type="button">']);
+    for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
+        assert.match(button, /^<button (?:id="canvas-refresh" type="button"|type="button" data-plan-id="[0-9a-f]{6}")>$/);
+    }
     assert.doesNotMatch(html, /<a\b|<form\b|<iframe\b|<svg\b|<img\b|\son\w+=/i);
 }
 
 function mountRefresh(html, url) {
     assertReadOnlyHtml(html);
     let onClick;
+    let onSelect;
     const button = {
         addEventListener(type, handler) {
             assert.equal(type, "click");
             onClick = handler;
         },
     };
-    const snapshot = { innerHTML: html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1] };
+    const snapshot = {
+        innerHTML: html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1],
+        addEventListener(type, handler) {
+            assert.equal(type, "click");
+            onSelect = handler;
+        },
+    };
     const status = {};
     const execution = {};
     const requests = [];
@@ -40,7 +48,7 @@ function mountRefresh(html, url) {
     runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
         document: { getElementById: id => elements[id] },
         fetch: (path, options) => {
-            assert.equal(path, "./refresh");
+            assert.match(path, /^\.\/(?:refresh|select\/[0-9a-f]{6})$/);
             assert.equal(options.method, "POST");
             assert.equal(options.body, undefined);
             assert.equal(options.credentials, "omit");
@@ -48,7 +56,8 @@ function mountRefresh(html, url) {
             return fetch(new URL(path, url), options);
         },
     });
-    return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }) };
+    return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }),
+        choose: id => onSelect({ target: { closest: () => ({ dataset: { planId: id } }) } }) };
 }
 
 if (mode === "references") {
@@ -238,7 +247,7 @@ if (mode === "references") {
     test("packaged provider opens the selected fixture through the real SDK canvas callback", async () => {
         const canvas = createPlanCanvas(createCanvas);
         assert.equal(canvas.declaration.id, "planning-execution-canvas");
-        assert.deepEqual(canvas.declaration.inputSchema.required, ["root", "planId"]);
+        assert.deepEqual(canvas.declaration.inputSchema.dependencies, { root: ["planId"], planId: ["root"] });
         const ctx = {
             instanceId: "fixture-plan", session: { sessionId: "disposable-fixture" },
             workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
@@ -274,6 +283,96 @@ if (mode === "references") {
         } finally {
             await canvas.onClose(ctx);
         }
+    });
+} else if (["selector-omitted", "selector-empty", "selector-null"].includes(mode)) {
+    const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("bare opens require choice, reject stale selection, clear runs and reset on rehydrate", async () => {
+        const canvas = createPlanCanvas(createCanvas);
+        const ctx = { instanceId: "selector", session: { sessionId: "fixture" }, workingDirectory: consumerRoot };
+        const choose = (url, id = "abc123") => fetch(new URL(`select/${id}`, url), {
+            method: "POST", headers: { "X-Skalary-Canvas-Select": "1" },
+        });
+        const page = async url => (await fetch(url)).text();
+        try {
+            for (const input of [mode === "selector-empty" ? {} : mode === "selector-null" ? null : undefined]) {
+                const opened = await canvas.open({ ...ctx, input });
+                const initial = await page(opened.url);
+                assert.match(initial, /data-plan-id="abc123">abc123 \u2014 intent/);
+                assert.doesNotMatch(initial, /Show one authorized local result|Execution snapshot/);
+                if (mode !== "selector-omitted") continue;
+                const selected = await choose(opened.url);
+                assert.equal(selected.status, 200);
+                assert.match(await selected.text(), /Show one authorized local result/);
+                assert.match(await page(opened.url), /the plan selects no run/);
+                const file = join(sdkRoot, "plan.md");
+                const original = await readFile(file, "utf8");
+                await writeFile(file, original + "\nChanged after discovery.\n");
+                try {
+                    const stale = await choose(opened.url);
+                    assert.equal(stale.status, 503);
+                    assert.match(await stale.text(), /Stale selection/);
+                    assert.doesNotMatch(await page(opened.url), /Show one authorized local result|Execution snapshot/);
+                } finally { await writeFile(file, original); }
+            }
+            for (const input of [{ root: consumerRoot }, { planId: "abc123" }, { root: "", planId: "abc123" }]) {
+                await assert.rejects(canvas.open({ ...ctx, input }), /authorized absolute repository root/);
+            }
+            await assert.rejects(canvas.open({ ...ctx, workingDirectory: undefined }), /working directory/);
+            if (mode === "selector-empty") {
+                const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
+                assert.doesNotMatch(await page(rehydrated.url), /Show one authorized local result|Execution snapshot/);
+            }
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "selector-errors") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("missing workspace and empty or unsafe inventory are visible, never a selected plan", async () => {
+        let inventory = { Status: "empty", Detail: "No plans were found.", Plans: [] };
+        const canvas = createPlanCanvas(options => options, async () => inventory);
+        const ctx = { instanceId: "errors", session: { sessionId: "fixture" }, workingDirectory: consumerRoot };
+        try {
+            for (const Status of ["empty", "missing", "inaccessible", "unsafe"]) {
+                inventory = { ...inventory, Status };
+                const opened = await canvas.open(ctx);
+                const html = await (await fetch(opened.url)).text();
+                assert.match(html, new RegExp(`<strong>${Status}</strong>`));
+                assert.doesNotMatch(html, /Execution snapshot|<button[^>]+data-plan-id=/);
+            }
+            const opened = await canvas.open({ ...ctx, workingDirectory: packageRoot });
+            assert.match(await (await fetch(opened.url)).text(), /no-workspace/);
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "selector-switch") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("selection transport sends only identity and clears transferred execution, including failed switches", async () => {
+        const plans = ["abc123", "def456"].map(PlanId => ({ PlanId, Slug: "intent", Identity: PlanId }));
+        const canvas = createPlanCanvas(options => options, async (selection, dir, execution) => {
+            if (!selection.planId) return { Root: consumerRoot, Status: "ready", Plans: plans };
+            return { Root: consumerRoot, PlanId: selection.planId, Slug: "intent", Progress: { Completed: 0, Total: 3 },
+                Execution: execution ? { RunId: "previous-owner-run", Status: "snapshot" } : null };
+        });
+        const ctx = { instanceId: "switch", session: { sessionId: "fixture" }, workingDirectory: consumerRoot };
+        try {
+            const opened = await canvas.open(ctx);
+            await assert.rejects(canvas.actions[0].handler({ ...ctx, input: {} }), /selected plan/);
+            const choose = id => fetch(new URL(`select/${id}`, opened.url), {
+                method: "POST", headers: { "X-Skalary-Canvas-Select": "1" },
+            });
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            await page.choose("abc123");
+            assert.deepEqual(page.requests, ["./select/abc123"]);
+            assert.match(page.status.textContent, /Plan selected. No run inferred/);
+            await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
+            assert.match(await (await fetch(opened.url)).text(), /previous-owner-run/);
+            assert.equal((await choose("def456")).status, 200);
+            assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run/);
+            await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
+            assert.equal((await choose("ffffff")).status, 503);
+            assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run|Execution snapshot/);
+            await canvas.open({ ...ctx, reason: "rehydrate" });
+            await assert.rejects(canvas.actions[0].handler({ ...ctx, input: {} }), /selected plan/);
+        } finally { await canvas.onClose(ctx); }
     });
 } else if (mode === "boundary-plan") {
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));

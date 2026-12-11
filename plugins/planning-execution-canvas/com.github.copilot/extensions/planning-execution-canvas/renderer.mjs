@@ -23,9 +23,37 @@ export const refreshScript = `document.getElementById("canvas-refresh").addEvent
             response.status === 409 ? "Another read took priority. Try Refresh again." : "Refresh failed.";
     } catch {
         status.textContent = "Canvas provider unavailable. Displayed snapshot is stale / unverified. Reconnect before relying on it.";
-        document.getElementById("canvas-execution").hidden = true;
+        const execution = document.getElementById("canvas-execution");
+        if (execution) execution.hidden = true;
     } finally {
         button.disabled = false;
+    }
+});
+document.getElementById("canvas-snapshot").addEventListener?.("click", async event => {
+    const button = event.target.closest("button[data-plan-id]");
+    if (!button || button.disabled) return;
+    const snapshot = document.getElementById("canvas-snapshot");
+    const status = document.getElementById("canvas-refresh-status");
+    const refresh = document.getElementById("canvas-refresh");
+    const id = button.dataset.planId;
+    refresh.disabled = true;
+    snapshot.textContent = "Reading selected plan...";
+    status.textContent = "Previous plan and run data cleared.";
+    try {
+        const response = await fetch("./select/" + id, {
+            method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
+            headers: { "X-Skalary-Canvas-Select": "1" },
+        });
+        if (![200, 409, 503].includes(response.status) ||
+            response.headers.get("content-type") !== "text/html; charset=utf-8") {
+            throw new Error("Plan selection response unavailable");
+        }
+        snapshot.innerHTML = await response.text();
+        status.textContent = response.status === 200 ? "Plan selected. No run inferred." : "Selection failed. Refresh the list and choose again.";
+    } catch {
+        status.textContent = "Canvas provider unavailable. No plan is displayed; reconnect and choose again.";
+    } finally {
+        refresh.disabled = false;
     }
 });`;
 
@@ -124,7 +152,8 @@ export function renderSnapshot(plan, freshness) {
         freshness === "refreshed" ? "Read-only snapshot. Selected sources were re-read; live freshness is not established." :
             "Read-only snapshot. Freshness is unverified; source changes are not watched.";
     const planning = plan.Planning;
-    return `<section class="status" aria-label="Criteria verification">
+    return `<h2>${escapeHtml(planLabel(plan))}</h2>
+<section class="status" aria-label="Criteria verification">
 <strong>${criteria}</strong>
 <p>${escapeHtml(detail)}</p>
 <p class="muted">${freshnessLabel}</p>
@@ -158,8 +187,18 @@ ${renderReturn(plan)}
 ${renderExecution(plan)}`;
 }
 
-export function renderPlan(plan, freshness) {
-    const label = escapeHtml(planLabel(plan));
+export function renderSelector(inventory) {
+    return `<section aria-label="Plan selection">
+<h2>Plans in this worktree</h2>
+<p class="muted">Choose a plan explicitly, even when only one is listed. Archived plans are historical.
+No alternate folders or runs are discovered.</p>
+<p role="status"><strong>${escapeHtml(inventory.Status)}</strong>: ${escapeHtml(inventory.Detail)}</p>
+<ul>${(inventory.Plans ?? []).map(plan => `<li><button type="button" data-plan-id="${escapeHtml(plan.PlanId)}">${escapeHtml(planLabel(plan))}${plan.IsArchived ? " (archived)" : ""}</button></li>`).join("")}</ul>
+</section>`;
+}
+
+export function renderPlan(plan, freshness, inventory) {
+    const label = plan ? escapeHtml(planLabel(plan)) : "Choose a plan";
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -193,6 +232,7 @@ textarea, button {
 textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px; padding: 8px; resize: vertical; }
 button { padding: 4px 12px; border-radius: 6px; }
 button:disabled { opacity: 0.6; }
+button[data-plan-id] { margin-block: 4px; text-align: start; overflow-wrap: anywhere; max-width: 100%; }
 summary { cursor: pointer; padding-block: 8px; }
 textarea:focus-visible, summary:focus-visible, button:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 @media (max-width: 420px) { body { padding: 16px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
@@ -203,7 +243,7 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible { outline: 2
 <h1>${label}</h1>
 <button id="canvas-refresh" type="button">Refresh</button>
 <p id="canvas-refresh-status" role="status" class="muted"></p>
-<div id="canvas-snapshot">${renderSnapshot(plan, freshness)}</div>
+<div id="canvas-snapshot">${inventory ? renderSelector(inventory) : ""}${plan ? renderSnapshot(plan, freshness) : ""}</div>
 </main>
 <script>${refreshScript}</script>
 </body>

@@ -115,9 +115,9 @@
         }
       ],
       "inputSchema": {
-        "type": "object",
+        "type": ["object", "null"],
         "additionalProperties": false,
-        "required": ["root", "planId"],
+        "dependencies": { "root": ["planId"], "planId": ["root"] },
         "properties": {
           "root": {
             "type": "string",
