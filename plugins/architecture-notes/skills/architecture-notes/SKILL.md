@@ -59,6 +59,10 @@ context: fork
    - `<scripts>/Copy-ArchScaffold.ps1 -TargetRoot <repoRoot>`
 3. Load the index and only the note(s)/contract(s) relevant to the task. Keep context lean.
 
+When inferring or checking a boundary, prefer definition/reference navigation if the host offers it
+for this language and permits the read. Otherwise inspect scoped search hits and real callers.
+Report missing caller evidence; neither text hits nor navigation approve a lock.
+
 ## Step 2: Create a contract
 
 1. Confirm the tier is scaffolded (Step 1.2).

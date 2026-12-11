@@ -22,6 +22,9 @@ workflow. Interview directly. Reuse answers already given and ask one focused qu
 about desired outcome/users, the concept to compare, constraints, and the smallest informative demo.
 Stop when those are clear; leave production detail as disclosed draft assumptions and non-goals.
 
+Prefer available, permitted definition/implementation lookup for likely insertion points. Otherwise
+inspect scoped search hits and source; name any unverified connection instead of assuming it exists.
+
 Propose at most three lifetime-distinct concepts. Normally offer two or three; offer one only when
 requested or when constraints leave no useful alternative, and say why. Concepts differ in real
 shape—such as interface/ownership, UI layout/navigation, or behavior/data flow—not labels or polish.
@@ -56,6 +59,10 @@ actual interface and an executable usage path. Run only the smallest existing bu
 that establishes this demo; add a small targeted test only if nothing existing observes it. No broad
 suite, coverage goal, exhaustive edge cases, or production hardening. Show a failure or blocked
 variant plainly rather than presenting it as runnable.
+
+Use a permitted browser preview for a web demo when available, or the variant's existing launch
+and inspection path. A browser cannot verify native desktop behavior; if neither route proves the
+demo, report the gap. Do not retry denied access through another route.
 
 After implementation, compare every variant together. For each, state concept/status, branch and
 absolute worktree path (plus app session URL when available), base and prototype commit, demo
