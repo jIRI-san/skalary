@@ -98,3 +98,43 @@ ten minutes, measured through cleanup; unchanged test supervisor.
 step 2.2. The old dirty demo work remains read-only recovery input, not accepted evidence. Only
 fresh actual success/wrong-result/missing-coverage proof with source/image/window identities and
 cleanup can complete step 1.3. Another unresolved failure leaves it and dependent step 2.3 open.
+
+## 2026-12-11 - Step 1.3 / REQ-7: corrective visit exhausted
+
+**Observed outcome:** the single approved corrective invocation removed the rejected flag and
+reached actual Podman build/create/read, then `test-functional-acceptance`. The unchanged
+60-second supervisor timed out (exit 13); the helper propagated failure (shell exit 1).
+Measured setup-through-cleanup: 95.69 seconds. No completed functional result or observation
+window exists. Wrong-result and missing-coverage scenarios did not run. This is an incomplete
+attempt, not proof of acceptance or proof that acceptance itself is defective.
+
+**Retained attempt identities:** source `c739b7103a4452d58e34346c3d05d25b0cfd1b62`;
+merge `c9d104408c1604651de108831ad3a91209e2ba89`;
+artifact `0a53ff2b645b3f1514132edb577163d057700670c9c7e86d4323241300f37887`;
+image `sha256:f74cb4e1f721e17981d0df7ec33157215a5d61d37a1785107f724bebd7d95d82`;
+container `42ef4eb2cdb8ab67a2bbf52631551c8888c18d31a7e135534efc39e865cb41f9`.
+Observation is null. Local Git merges and actual Podman operations are distinct from simulated
+PR/provider events. The coordinator read the worker's retained helper output; it is historical
+attempt metadata, not current passing evidence.
+
+**Cleanup:** helper output records removal of the exact container, four demo-created image
+layers and owned temporary root, with preexisting images and running machine preserved.
+The worker also reported empty named-container/scoped-image queries and matching preexisting
+image inventory. The coordinator independently confirmed the temporary root is absent.
+No live retry, machine configuration change, pull, installation or prune occurred.
+
+**Evidence limits:** worker-reported offline PodmanContract/Observations passed five cases.
+The current-source lifecycle rerun timed out after the final assertion placement; the earlier
+passing lifecycle is not credited to that final source. RealPodmanDemo and current TestLifecycle
+remain failed/incomplete. No evidence permits completing 1.3 or dependent 2.3.
+
+**Disposition:** operator-action stop (42), no integration or checklist advance. Session
+`800d8e75-fb96-4865-937b-ee6ea3d335bc`, branch `jiri-san-podman-demo-corrective-visit`,
+remains recoverable-only at unchanged base/result
+`2f42aafd23895686e4d6c46c336f60b79c0b5d2e`, with five tracked modifications and four
+untracked recovered demo files. The coordinator verified that state. Preserve this worktree
+and the original failed demo worktree; neither is accepted source.
+
+**Open action:** resolve the runtime-duration/evidence problem before requesting another bounded
+live admission. The approved corrective attempt is exhausted. No timeout increase, additional
+live run, changed acceptance promise or whole-plan completion is authorized by this record.
