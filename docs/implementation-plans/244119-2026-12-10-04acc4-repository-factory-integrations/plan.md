@@ -99,7 +99,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   process/resources and retain the incomplete result. Never prune shared Podman state.
 
   </details>
-- [ ] 1.3 Demonstrate real Podman success and failure through the installed boundary (REQ-2, REQ-3, REQ-5, REQ-6, REQ-7, RISK-2, RISK-4, RISK-7, RISK-8, RISK-11) [after: 1.1, 1.2] `M`
+- [x] 1.3 Demonstrate real Podman success and failure through the installed boundary (REQ-2, REQ-3, REQ-5, REQ-6, REQ-7, RISK-2, RISK-4, RISK-7, RISK-8, RISK-11) [after: 1.1, 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the actual disposable sample image runs; the expected request completes, the

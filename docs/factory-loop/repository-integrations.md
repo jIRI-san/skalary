@@ -97,6 +97,8 @@ validate this deployed artifact. No QZ files or services are changed by these in
 Map timestamped single-token application signals to `ok`, `failed`, `error` or `critical`.
 Signals must bracket the full window for unchanged, continuously running instances. At most 256
 normalized events are supported; Podman requires effective unrotated `k8s-file` logging.
+The starter omits `--log-opt=max-size=-1`, rejected by Podman 6.2.0, while still requiring effective
+inspected size `-1B`. A finite host fallback limit blocks; no host configuration change is supplied.
 Kubernetes requires complete current logs for every selected replica. Empty logs, unmapped signals,
 rotation/truncation, unavailable access, young/replaced/restarted pods or missing previous history
 are inconclusive, never quiet success. Failed/error/critical events fail independently of acceptance.
@@ -112,11 +114,29 @@ its public ticks test acceptance dispatch, not duplicate merge/build/deployment/
 Separate lifecycle cases exercise those upstream and downstream transitions.
 They prove boundary behavior, not a working host, cluster, registry or application.
 
-The required real Podman demonstration remains **unqualified**: its attempted dispatch was
-uncertain, with no completed acceptance/observation. The coordinator identified the starter's
-`--log-opt=max-size=-1` as rejected by Podman 6.2.0 parsing; the original failure lost stderr, so
-causal attribution remains unproven. Correction and fresh real success/wrong-result/missing-coverage
-proof belong to the separate demo step, not these offline results.
+The disposable sample was demonstrated on 2026-12-11 with Podman client 6.2.0/server 6.2.1:
+success reached `test-accepted` after a completed-job result and covered one-second observation;
+wrong-result reached `test-failed`; missing-coverage reached `blocked` despite passing acceptance.
+The single DEC-9 attempt took 211.62 seconds setup through cleanup. All three owned containers,
+twelve new image layers and the temporary root were removed; existing image inventory and the
+running machine were preserved. Exact source/merge/artifact/image/window identities and phase
+timings are in the execution handback. PR-provider events were simulated; Git merges, builds,
+containers and application requests were real. This qualifies only the selected disposable fixture,
+not a version range, remote PR provider, QZ, live Kubernetes or production.
+
+Earlier attempts did not establish functional/window proof. The first lost native stderr, leaving
+its cause unproven; the corrective attempt timed out at functional acceptance. All three scenarios
+in the successful visit finished below 60 seconds, so the host-overhead hypothesis remains unproven
+and the 120-second allowance is not evidence that a longer deadline caused success.
+
+The opt-in entrypoint is `tests\factory-loop\Invoke-RealPodmanDemo.ps1 -Scenario all -ApprovedScope
+04acc4-20261211`. It rechecks the recorded fixed target, versions, cached image and absent names/root,
+then runs three sequential scenarios through installed public setup/start/tick. DEC-9 allows each
+exact selected scenario to request 120 seconds from the existing supervisor; ordinary offline tests
+retain 60 seconds. One failed case stops, never retries. The outer helper preserves phase timings
+and source/merge/artifact/image/window identities and cleans only owned resources. Target five minutes
+setup through cleanup, stop before ten with cleanup reserve. The helper is not part of offline runs;
+its existence and timeout allowance do not authorize a live visit.
 
 Before any real pilot, separately authorize the exact runtime/version/target, disposable resources,
 builder/base image, limits and cleanup. Prove the source/artifact/actual-image mapping, completed

@@ -5,7 +5,8 @@
 .DESCRIPTION
     Routine use requires repository-relative -TestPath values and runs in a supervised child
     process. Focused runs target less than 30 seconds and terminate the child process tree at
-    60 seconds. The complete tests/ tree remains available only through the direct,
+    60 seconds. Only the exact real Podman demo selection may explicitly request up to
+    120 seconds. The complete tests/ tree remains available only through the direct,
     operator-only -FullRepository switch.
 
     Exit codes:
@@ -35,12 +36,23 @@ param(
     [string]$TestResultPath,
     [ValidateRange(0.05, 30)]
     [double]$FocusedWarningSeconds = 30,
-    [ValidateRange(0.1, 60)]
+    [ValidateRange(0.1, 120)]
     [double]$FocusedTimeoutSeconds = 60
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($FocusedTimeoutSeconds -gt 60 -and (
+        $FullRepository -or $TestPath.Count -ne 1 -or
+        $TestPath[0].Replace('\', '/') -cne 'tests/factory-loop/RealPodmanDemo.Tests.ps1' -or
+        $TestName.Count -ne 1 -or
+        $TestName[0] -cne '*test:FactoryIntegration.RealPodmanDemo installed public lifecycle returns the actual scenario result' -or
+        $EvidenceTestId.Count -ne 1 -or $EvidenceTestId[0] -cne 'FactoryIntegration.RealPodmanDemo')) {
+    [System.Console]::Out.WriteLine(
+        'FocusedScopeRequired: timeouts above 60 seconds require only the exact real Podman demo scenario and evidence ID.')
+    exit 12
+}
 
 if ($FocusedWarningSeconds -ge $FocusedTimeoutSeconds) {
     [System.Console]::Out.WriteLine(

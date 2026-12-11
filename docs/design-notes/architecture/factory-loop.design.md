@@ -37,8 +37,8 @@ Kubernetes Git consumers with distinct acceptance results. After real start admi
 case seeds an offline acceptance-stage checkpoint; separate lifecycle cases cover merge/build/deploy
 and observation. It checks consumer state isolation and unchanged installed payload, without copying
 baseline helpers into either consumer. These remain
-offline command fixtures. The uncertain real Podman demo and rejected `--log-opt=max-size=-1`
-flag remain a separate correction/qualification blocker, not solved by setup proof.
+offline command fixtures. Real Podman qualification requires the separately authorized demo,
+not setup or offline lifecycle proof.
 
 `Start-FactoryLoopChain.ps1` validates one confirmed plan through `Test-PlanCriteriaBaseline`, binds
 the full source SHA and stable chain ID, and initializes a confined consumer checkpoint. A finite
@@ -93,7 +93,10 @@ container; missing/conflicting state stops. Uncertain build/acceptance stops wit
 
 Consumer acceptance returns bounded scenario/expected/actual fields and exact image/container
 identity. Only the verdict is retained, not functional payloads. Observation requires one continuously
-running, unrestarted instance and `k8s-file` logging with `max-size=-1` (`inspect` size `-1B`).
+running, unrestarted instance and effective unlimited `k8s-file` logging (`inspect` size `-1B`).
+Do not pass `--log-opt=max-size=-1`: Podman 6.2.0 rejects negative size input. Omit the option and
+inspect the effective fallback limit; a finite limit still blocks, without changing host configuration.
+The offline fixture rejects the invalid flag and retains finite-limit coverage.
 At most 256 timestamped, mapped application signals must bracket the full window; empty, capped,
 malformed, unordered, rotated or missing history blocks. Query captures no raw log files and persists
 only window/instance/image/count metadata. Error/failed status or critical severity fails independently
@@ -107,7 +110,17 @@ Native field mapping is checked against Podman 5.7 reference/source, not a quali
 [machine](https://docs.podman.io/en/v5.7.0/markdown/podman-machine-inspect.1.html),
 [info](https://docs.podman.io/en/v5.7.0/markdown/podman-info.1.html) and
 [log-size serialization](https://github.com/containers/podman/blob/v5.7.0/libpod/container_inspect.go).
-Live Podman demonstration and QZ qualification remain separate work.
+The opt-in `tests/factory-loop/Invoke-RealPodmanDemo.ps1` copies the current native manifest payload
+and runs public setup/start/tick with real Podman/local Git; PR-provider events remain simulated.
+Each separately selected scenario explicitly requests DEC-9's 120-second allowance from the existing
+supervisor. Ordinary offline checks remain capped at 60 seconds. A failed case stops the visit.
+The outer helper retains phase timings and failed-attempt identities, then removes only owned
+containers, new labeled images and its new temporary root. The 2026-12-11 DEC-9 visit passed all
+three scenarios on client 6.2.0/server 6.2.1 in 211.62 seconds including cleanup. Success covered a
+one-second window; wrong results failed and empty logs blocked. Every scenario finished below
+60 seconds, so earlier timing failures do not establish host overhead or the longer limit as cause.
+Qualification is limited to this disposable sample; remote providers, QZ and live Kubernetes remain
+separate work.
 
 ### Opt-in Kubernetes test mapping (offline-tested only)
 

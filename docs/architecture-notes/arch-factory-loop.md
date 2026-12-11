@@ -78,6 +78,12 @@ applies_to:
   published before issue closure. Unverified access or branch exclusion blocks progress.
 - Deterministic tests use actual local Git/code acceptance, injected clocks, and simulated providers;
   Waza evaluations are opt-in and never run as a deterministic gate.
+- The separately authorized real Podman demo uses installed public setup/start/tick, actual local
+  merges/build/container/application effects and explicitly simulated PR-provider events. Its
+  success/wrong-result/missing-coverage cases retain exact identity, window and cleanup evidence.
+  DEC-9 permits only each exact selected demo case to request 120 seconds through the existing
+  supervisor; ordinary offline tests remain capped at 60. Failure stops the attempt; outer cleanup
+  preserves unrelated resources. This does not qualify QZ, Kubernetes or production.
 
 ## Change control
 

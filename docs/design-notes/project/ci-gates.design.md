@@ -65,6 +65,16 @@ run only selections relevant to the change. Do not recombine slow files into one
 raise the deadline, or use the broad route to evade supervision. Repository maintenance documents its
 concern-to-file selections in its owning design note.
 
+The sole DEC-9 exception is the separately authorized real Podman demonstration. Only
+`tests/factory-loop/RealPodmanDemo.Tests.ps1`, selected by
+`-TestName '*test:FactoryIntegration.RealPodmanDemo installed public lifecycle returns the actual scenario result'`
+and its single matching evidence ID, accepts an explicit `-FocusedTimeoutSeconds` above 60, up to 120.
+Other/mixed selections and larger values are rejected before child launch. Defaults and ordinary
+offline ceilings remain 60 seconds; no environment override or automatic escalation exists.
+The same supervisor, process-tree termination and failed/incomplete evidence rules apply.
+The outer demo helper owns cleanup and runs three scenarios sequentially within the separately
+approved overall budget; this allowance is not permission to run or retry live effects.
+
 ## Direct operator routes
 
 `-FullRepository` is the sole broad selector for `Run-UnitTests.ps1`, `Test-Evals.ps1`, and
@@ -91,6 +101,8 @@ coverage, or runtime-budget machinery.
 ## Evidence
 
 `test:FocusedCommands.Contract` proves scope refusal/confinement and selected-only behavior.
+Its offline demo-path probe checks the 120-second admission, mixed/ordinary/over-limit refusal,
+failed evidence and shortened-deadline termination without real Podman or a two-minute wait.
 `test:FocusedCommands.SupervisionIsNotSelectable` proves the public surface has no bypass, then exercises
 one passing run, one warning, one zero-selection failure, and one timeout that terminates a descendant.
 `test:LocalFirst.BaselineContract` proves workflows and implicit broad/premium callers are absent, the
