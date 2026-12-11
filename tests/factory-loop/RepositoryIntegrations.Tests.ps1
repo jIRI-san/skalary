@@ -452,24 +452,31 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
             foreach ($fixture in @($podman, $kubernetes)) {
                 Test-Path (Join-Path $fixture.Root '.github\skills') | Should -BeFalse
                 @(Get-ChildItem $fixture.Root -Recurse -Filter DirectWorkflow.psm1).Count | Should -Be 0
-                Ready-Fixture $fixture
-                Merge-Fixture $fixture | Out-Null
-                (Tick $fixture -Continue).stage | Should -BeExactly 'test-image'
-                (Tick $fixture).stage | Should -BeExactly 'test-container'
-                (Tick $fixture).stage | Should -BeExactly 'test-container-read'
-                (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
+                $original = Start-Integration $fixture
+                # Lifecycle cases prove merge/build/deploy; this case isolates installed acceptance dispatch.
+                $checkpoint = Restore-Stage $fixture $original test-functional-acceptance -Deployed
+                if ($fixture.Runtime -ceq 'kubernetes') {
+                    $checkpoint.testDeploymentId = '11111111-1111-1111-1111-111111111111'
+                    $checkpoint.testInstances = @(
+                        '33333333-3333-3333-3333-333333333331/containerd://container1'
+                        '33333333-3333-3333-3333-333333333332/containerd://container2'
+                    )
+                    Write-Json $fixture checkpoint $checkpoint
+                    $runtimeState = Read-Json $fixture kubernetes-fixture
+                    $runtimeState.deployed = $true
+                    Write-Json $fixture kubernetes-fixture $runtimeState
+                }
             }
             $otherCheckpoint = (Get-FileHash (Join-Path $kubernetes.Root '.factory-loop\checkpoint.json')).Hash
             (Tick $podman).stage | Should -BeExactly 'test-bounded-observation'
-            Start-Sleep -Milliseconds 1100
-            (Tick $podman).outcome | Should -BeExactly 'test-accepted'
             (Get-FileHash (Join-Path $kubernetes.Root '.factory-loop\checkpoint.json')).Hash | Should -Be $otherCheckpoint
             (Tick $kubernetes).outcome | Should -BeExactly 'test-failed'
-            (Read-Json $podman checkpoint).outcome | Should -BeExactly 'test-accepted'
+            (Read-Json $podman checkpoint).stage | Should -BeExactly 'test-bounded-observation'
+            (Read-Json $kubernetes checkpoint).reason | Should -BeExactly 'test-functional-result-mismatch'
             (Read-Json $podman checkpoint).originalRequest.testDelivery.runtime | Should -BeExactly 'podman'
             (Read-Json $kubernetes checkpoint).originalRequest.testDelivery.runtime | Should -BeExactly 'kubernetes'
-            @((Read-Json $podman podman-fixture).calls | Where-Object { $_[0] -eq 'run' }).Count | Should -Be 1
-            @((Read-Json $kubernetes kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 1
+            @((Read-Json $podman podman-fixture).calls | Where-Object { $_[0] -eq 'run' }).Count | Should -Be 0
+            @((Read-Json $kubernetes kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 0
             @(Get-ChildItem $native -File -Recurse | Sort-Object FullName | Get-FileHash).Hash | Should -Be $before
             Test-Path (Join-Path $native '.factory-loop') | Should -BeFalse
         }

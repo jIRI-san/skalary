@@ -33,8 +33,10 @@ Selected setup is create-missing/preserve-existing, not a runtime migration or a
 The installed operator/acceptance guides cover both starters and QZ recipes; the repository entry
 point is [repository integrations](../../factory-loop/repository-integrations.md). Native fixture
 proof copies manifest `files[].src` and executes public setup/start/tick for independent Podman and
-Kubernetes consumers with distinct acceptance results. It checks consumer state isolation and
-unchanged installed payload, without copying baseline helpers into either consumer. These remain
+Kubernetes Git consumers with distinct acceptance results. After real start admission, that focused
+case seeds an offline acceptance-stage checkpoint; separate lifecycle cases cover merge/build/deploy
+and observation. It checks consumer state isolation and unchanged installed payload, without copying
+baseline helpers into either consumer. These remain
 offline command fixtures. The uncertain real Podman demo and rejected `--log-opt=max-size=-1`
 flag remain a separate correction/qualification blocker, not solved by setup proof.
 

@@ -107,6 +107,9 @@ Raw logs stay ephemeral/local; retain only bounded identity, window, counts and 
 Offline fixtures exercise installed setup/start/tick with real local Git merges and simulated
 PR/runtime commands. Separate Podman/Kubernetes consumers demonstrate distinct commands and
 passing/failing functional results without editing the installed coordinator or sharing state.
+The focused isolation case uses real Git/start admission and seeds offline acceptance-stage state;
+its public ticks test acceptance dispatch, not duplicate merge/build/deployment/observation proof.
+Separate lifecycle cases exercise those upstream and downstream transitions.
 They prove boundary behavior, not a working host, cluster, registry or application.
 
 The required real Podman demonstration remains **unqualified**: its attempted dispatch was
