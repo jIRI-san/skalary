@@ -23,6 +23,11 @@ are separate; local App-created workers use their separate role-scoped best-effo
 
 ## Planning
 
+The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
+owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
+accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains
+run ownership. A refresh or reconnect cannot revive an earlier activity transfer or approval.
+
 CIP's decision protocol owns the planning agreement: needed outcome and acceptable simpler alternatives
 precede stricter design; optional quality improvements and planner-added precision stay distinct from
 operator intent. Final review shows every REQ ID, outcome/alternatives, validation and operator-assigned

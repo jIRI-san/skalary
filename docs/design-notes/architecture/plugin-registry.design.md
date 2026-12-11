@@ -25,6 +25,11 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
 destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
+The [planning and execution canvas](planning-execution-canvas.design.md) declares its SDK extension
+and activation sidecar under `com.github.copilot/extensions/` in its native plugin. The same package
+owns the confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
+Package and SDK callback fixtures do not qualify discovery, rendering or reconnect in the App.
+
 An admitted run pins an exact Git publisher revision and ordered companion set. Native materialization
 checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.
 Missing resources, shadowed origins or a changed identity stop the run; the consumer checkout and
