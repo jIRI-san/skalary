@@ -1,8 +1,9 @@
 # Intent
 
 Confirmed planning context from epic 244119 - skill-evolution and this child's planning interview.
-Final child confirmation was selected on 2026-12-11. It does not authorize publication, deployment,
-private telemetry queries or integration installation; the demo retains its execution human gate.
+Final child confirmation and a later scoped Podman replacement were selected on 2026-12-11.
+Neither authorizes publication, deployment, private telemetry queries or integration installation;
+the demo retains its execution human gate.
 
 ## Goal
 
@@ -16,6 +17,9 @@ existing project-owned command boundary so the generic loop coordinates lifecycl
 supplies its deployment, telemetry and acceptance operations.
 
 ### Selected operator wording and confirmed interpretation
+
+The original interview below is historical provenance. The later scoped confirmation explicitly
+supersedes its Docker runtime/demo choices with Podman; unchanged promises remain effective.
 
 - Source/date: operator, Skill evolution epic conversation, 2026-12-10; epic Goal and Decomposition notes.
 - Original operator wording: "We will need per-query plugin model for the factory so we can customize generic loop for different purposes"
@@ -59,6 +63,20 @@ supplies its deployment, telemetry and acceptance operations.
   planning review. This confirms REQ-1 through REQ-8, risks, design boundaries and DEC-1 through
   DEC-8 together. Earlier pending statements above describe the interview at that point; this
   selection resolves the planning gate without authorizing execution or provider effects.
+- Runtime correction, operator in this conversation, 2026-12-11:
+  "so we want to use podman rather than docker. we need to update the plan if we mentinon docker there"
+- Scoped reconfirmation answer, 2026-12-11: "Confirm Podman replacement (Recommended)".
+- Confirmed interpretation: replace the Docker adapter and required disposable demo with Podman,
+  not add another supported runtime. Use actual Podman commands and bind the selected connection
+  or local runtime explicitly instead of assuming Docker daemon/context semantics; no Docker
+  fallback. Rename runtime evidence to `FactoryIntegration.PodmanContract` and
+  `FactoryIntegration.RealPodmanDemo`. Preserve all eight requirements, Kubernetes scope, deferred
+  QZ pilot, source/image identity, recovery, functional acceptance, observation coverage, test-only
+  termination and human gates. This confirms the affected intent, requirements, risks and decisions
+  together; the user authorized updating and committing the plan only.
+- Consequence: DEC-3/DEC-4 now select Podman. Original quotations, observed QZ paths and old execution
+  journals remain unchanged historical records. The uncommitted Docker attempt remains unaccepted
+  and stopped; its previous criteria-bound admission and evidence do not qualify Podman.
 
 ## Success signals
 
@@ -95,27 +113,30 @@ supplies its deployment, telemetry and acceptance operations.
   credentials crossing roots; adapters bypassing human gates; uncertain mutation outcomes; consumer
   configuration drift. `/cip` routes each into criteria, mitigation or an explicit non-goal.
 - Selected first consumer: QZ; see the 2026-12-11 interview decision in `decisions.md`.
-- Deferred deployment inputs: operator selects the disposable Docker host/context, temporary root,
+- Deferred deployment inputs: operator selects the disposable Podman host/connection or local runtime,
+  machine when applicable, temporary root,
   image source and resource limits before the demonstration step. Missing inputs or denied authority
   block that step, not independent offline implementation. No QZ consumer setup is authorized here.
 - Confirmed bounded implementation discretion: local names/helpers and fixture arrangement within the
-  existing factory owner; consumer-owned starter commands for Docker containers and Kubernetes
+  existing factory owner; consumer-owned starter commands for Podman containers and Kubernetes
   Deployments. Preserve existing consumer files and default pre-merge/loopback behavior. Broader
   workload kinds, new services or a different lifecycle/approval boundary return to the operator.
 - Interview question disposition: the operator described container logs and current container
   applications, requested read-only QZ inspection, and identified a future Kubernetes move.
   No hosted telemetry service, cluster, live target or observation threshold was selected.
-- Runtime-scope question disposition: resolved by the explicit Docker-and-Kubernetes selection;
-  see `decisions.md`. This does not select credentials, a cluster or permission to operate one.
-- Demonstration question disposition: resolved by the explicit disposable Docker selection above.
+- Runtime-scope question disposition: the original Docker choice is superseded by the confirmed
+  Podman replacement; Kubernetes is unchanged. See `decisions.md`. This does not select credentials,
+  a connection/machine, a cluster or permission to operate one.
+- Demonstration question disposition: require disposable Podman proof under the scoped confirmation.
   The QZ pilot remains later; no completion claim may imply live QZ or Kubernetes qualification.
 - Release-scope question disposition: resolved by the explicit test-environments-first selection.
 - Planning gate disposition: the operator confirmed requirements, failure semantics, starter workload
-  limits, risks and design together on 2026-12-11. No implementation checklist item is complete.
+  limits, risks and design together on 2026-12-11, then reconfirmed only the affected Podman replacement
+  later that day. No implementation checklist item is complete.
 
 ## Definition of done
 
 - Demonstrate the confirmed repository-owned integration through the existing loop, preserve its
   identity/restart/human-gate boundaries, and document setup and supported/unsupported behavior.
-  The disposable Docker demonstration scope is confirmed; its actual host/resources and authority
+  The disposable Podman demonstration scope is confirmed; its actual host/resources and authority
   remain subject to the execution human step. QZ and live Kubernetes qualification remain deferred.

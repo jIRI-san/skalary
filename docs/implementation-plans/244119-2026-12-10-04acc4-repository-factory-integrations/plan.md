@@ -1,7 +1,7 @@
 # 04acc4: Repository-owned factory integrations
 <!-- plan-id: 04acc4 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:a5c388a06c4e83c483c391de6af6c0fef655ea5925ad3b3da33e494853dd033e -->
+<!-- planning-confirmed: sha256:4956181847f7c191861f1f3793d7291573d01e21eaeff36f60a835166af6bcbc -->
 <!-- epic: 244119 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
@@ -13,8 +13,9 @@
 
 ## Assets
 
-Planning agreement confirmed by the operator on 2026-12-11. All eight requirements are required
-for completion. Implementation has not started; live demonstration effects still need step 1.2's
+Planning agreement confirmed by the operator on 2026-12-11; the scoped Podman replacement was
+reconfirmed the same day. All eight requirements remain required. The earlier Docker attempt is
+unaccepted; no implementation step is complete. Live demonstration effects still need step 1.2's
 separate authorization. No publication or production operation is authorized.
 
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
@@ -38,17 +39,17 @@ separate authorization. No publication or production operation is authorized.
 
 A subfolder is created only when a concern needs more than one file (`assets/decisions/`, `assets/logs/`); single-file concerns stay flat under `assets/`.
 
-## Phase 1: First usable Docker test delivery
+## Phase 1: First usable Podman test delivery
 
 The smallest useful outcome is a real disposable container deployment, functional result and
 bounded observation through public factory entrypoints. The current live path cannot reach
 deployment, so 1.1 supplies that prerequisite; 1.2 admits only the selected demonstration resources.
 No QZ changes, private telemetry or live Kubernetes calls occur.
 
-- [ ] 1.1 Add the opt-in test lifecycle and consumer-owned Docker slice (REQ-1, REQ-2, REQ-3, REQ-5, REQ-6, RISK-1, RISK-2, RISK-3, RISK-4, RISK-7, RISK-9, RISK-10) `L`
+- [ ] 1.1 Add the opt-in test lifecycle and consumer-owned Podman slice (REQ-1, REQ-2, REQ-3, REQ-5, REQ-6, RISK-1, RISK-2, RISK-3, RISK-4, RISK-7, RISK-9, RISK-10) `L`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** selected consumer setup and public start/tick can dispatch the Docker implementation
+  **Outcome:** selected consumer setup and public start/tick can dispatch the Podman implementation
   through the existing command boundary; the explicit test path verifies merge/artifact identity,
   runs acceptance and observation, and stops at test-accepted or an actionable failure. Offline
   command fixtures prove the flow; 1.3 supplies required real runtime proof.
@@ -58,11 +59,12 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   Update the factory architecture/design boundary with this opt-in behavior.
 
   **Constraints:** DEC-1, DEC-3, DEC-5 through DEC-8. Reuse one checkpoint/lock, existing envelopes and
-  durable recovery. No provider catalogue or second orchestrator. Default pre-merge and loopback
+  durable recovery. Bind the explicit Podman connection or local runtime; no Docker fallback.
+  No provider catalogue or second orchestrator. Default pre-merge and loopback
   stay unchanged; no production/repair/publication action on the new route. Raw logs remain local.
 
   **Verify:** `test:FactoryIntegration.Setup`, `test:FactoryIntegration.TestLifecycle`,
-  `test:FactoryIntegration.HumanAndProductionGates`, `test:FactoryIntegration.DockerContract`,
+  `test:FactoryIntegration.HumanAndProductionGates`, `test:FactoryIntegration.PodmanContract`,
   `test:FactoryIntegration.Acceptance`, `test:FactoryIntegration.Observations`.
   Use the focused selectors in requirements; offline public-entrypoint fixtures are not real
   deployment proof. Retain the selected default pre-merge/gate regressions.
@@ -72,38 +74,39 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   provider grant is needed. Leave affected criteria open rather than substitute simulated success.
 
   </details>
-- [ ] 1.2 Select and authorize only the disposable Docker demonstration (REQ-7, RISK-8) [after: 1.1] @human `S`
+- [ ] 1.2 Select and authorize only the disposable Podman demonstration (REQ-7, RISK-8) [after: 1.1] @human `S`
   <details><summary>Details</summary>
 
   **Steps:**
-  1. Review the exact demo invocation, Docker host/context, temporary consumer root, image source,
-     expected resources and resource limits. Select an isolated target; exclude QZ and shared apps.
+  1. Review the exact demo invocation, Podman host/connection or local runtime, machine if applicable,
+     temporary consumer root, image source, expected resources and resource limits.
+     Select an isolated target; exclude QZ and shared apps.
   2. Approve only those demo effects and its explicit local fixture merge/continuation. Remote
      PR-provider events remain simulated; no real PR, cluster, production or private-log access.
-  3. If runtime access/image availability is missing, defer the demo; do not approve installation
-     or another host implicitly.
+  3. If runtime access/image availability is missing, defer the demo; do not approve installation,
+     machine creation/start or another host implicitly.
 
   **Verify:** the selected scope and actual operator approval are recorded before any container
   mutation. The invocation targets exactly those resources. No inferred approval from this plan.
 
   **Rollback:** withdraw authorization before execution; if started, stop only this demo's known
-  process/resources and retain the incomplete result. Never prune shared Docker state.
+  process/resources and retain the incomplete result. Never prune shared Podman state.
 
   </details>
-- [ ] 1.3 Demonstrate real Docker success and failure through the installed boundary (REQ-2, REQ-3, REQ-5, REQ-6, REQ-7, RISK-2, RISK-4, RISK-7, RISK-8) [after: 1.1, 1.2] `M`
+- [ ] 1.3 Demonstrate real Podman success and failure through the installed boundary (REQ-2, REQ-3, REQ-5, REQ-6, REQ-7, RISK-2, RISK-4, RISK-7, RISK-8) [after: 1.1, 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the actual disposable sample image runs; the expected request completes, the
   observation window is evidenced, and distinct wrong-result/missing-coverage cases cannot pass.
-  The handback separates real Docker effects from simulated PR-provider events.
+  The handback separates real Podman effects from simulated PR-provider events.
 
   **Likely touchpoints:** opt-in factory demo fixture, sample application, installed consumer
   integration tests and a sanitized local execution handback.
 
-  **Constraints:** use only 1.2's selected resources, real public setup/start/tick and actual Docker
+  **Constraints:** use only 1.2's selected resources, real public setup/start/tick and actual Podman
   commands. Measure setup through cleanup; no hidden live calls in default offline tests.
 
-  **Verify:** `test:FactoryIntegration.RealDockerDemo` at the current source, exact image and
+  **Verify:** `test:FactoryIntegration.RealPodmanDemo` at the current source, exact image and
   selected environment. Preserve source/merge/artifact/image and observation-window metadata.
   Cleanup removes only named demo resources and reports failures; no raw logs enter Git.
 
@@ -167,7 +170,7 @@ No QZ changes, private telemetry or live Kubernetes calls occur.
   **Likely touchpoints:** focused factory regressions and ordinary plan execution handback.
 
   **Constraints:** reuse compatible proof, rerun affected cases after source drift, leave missing
-  real Docker proof open. No broad suite, paid evals, provider writes or review-driven new framework.
+  real Podman proof open. No broad suite, paid evals, provider writes or review-driven new framework.
 
   **Verify:** `test:FactoryIntegration.Restart`, `test:FactoryIntegration.EvidenceHygiene`,
   `test:FactoryIntegration.HumanAndProductionGates`; selected existing
