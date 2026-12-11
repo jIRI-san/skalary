@@ -691,6 +691,21 @@ flowchart LR
         Write-Host ($output -join "`n")
     }
 
+    It 'test:CanvasReadOnlyBoundary refreshes selected plan files and marks a failed read stale' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'refresh-plan') -SourceOnly
+        $output = & node $nodeFixture boundary-plan $package $fixture.Root $fixture.Plan 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+        (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) |
+            Should -Match '^M .+/assets/decisions\.md$'
+    }
+
+    It 'test:CanvasReadOnlyBoundary revalidates only the selected run and drops transfers on reconnect' {
+        $output = & node $nodeFixture boundary-lifecycle $package $TestDrive 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
     It 'test:CanvasNativePackage contains its reader closure and opens a disposable SDK fixture' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'provider') -SourceOnly
         $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {

@@ -160,7 +160,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
 
 ## Phase 3: Boundary checks
 
-- [ ] 3.1 Verify boundaries and document the installed workflow (REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2, RISK-3, RISK-4, RISK-5, RISK-6, RISK-7) [after: 1.2, 2.2] `M`
+- [x] 3.1 Verify boundaries and document the installed workflow (REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2, RISK-3, RISK-4, RISK-5, RISK-6, RISK-7) [after: 1.2, 2.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Cross-check plan references, records, acceptance, worker observations and failures;

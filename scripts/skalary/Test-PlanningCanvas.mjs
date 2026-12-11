@@ -1,12 +1,53 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { readFile } from "node:fs/promises";
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const [mode, packageRoot, consumerRoot, sdkRoot] = process.argv.slice(2);
 const extensionRoot = join(packageRoot, "com.github.copilot", "extensions", "planning-execution-canvas");
-const { renderPlan, planLabel } = await import(pathToFileURL(join(extensionRoot, "renderer.mjs")));
+const { refreshScript, renderPlan, planLabel } = await import(pathToFileURL(join(extensionRoot, "renderer.mjs")));
+
+function assertReadOnlyHtml(html) {
+    assert.deepEqual([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].map(match => match[0]),
+        [`<script>${refreshScript}</script>`]);
+    assert.deepEqual([...html.matchAll(/<button\b[^>]*>/gi)].map(match => match[0]),
+        ['<button id="canvas-refresh" type="button">']);
+    assert.doesNotMatch(html, /<a\b|<form\b|<iframe\b|<svg\b|<img\b|\son\w+=/i);
+}
+
+function mountRefresh(html, url) {
+    assertReadOnlyHtml(html);
+    let onClick;
+    const button = {
+        addEventListener(type, handler) {
+            assert.equal(type, "click");
+            onClick = handler;
+        },
+    };
+    const snapshot = { innerHTML: html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1] };
+    const status = {};
+    const execution = {};
+    const requests = [];
+    const elements = {
+        "canvas-refresh": button, "canvas-refresh-status": status,
+        "canvas-snapshot": snapshot, "canvas-execution": execution,
+    };
+    runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
+        document: { getElementById: id => elements[id] },
+        fetch: (path, options) => {
+            assert.equal(path, "./refresh");
+            assert.equal(options.method, "POST");
+            assert.equal(options.body, undefined);
+            assert.equal(options.credentials, "omit");
+            requests.push(path);
+            return fetch(new URL(path, url), options);
+        },
+    });
+    return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }) };
+}
 
 if (mode === "references") {
     test("canonical identity is paired with the readable slug, and plan content remains inert", () => {
@@ -23,7 +64,7 @@ if (mode === "references") {
         assert.match(html, /<h1>abc123 \u2014 intent<\/h1>/);
         assert.match(html, /Draft \/ unverified criteria/);
         assert.match(html, /&lt;script&gt;/);
-        assert.doesNotMatch(html, /<script\b|<a\b|<iframe\b|<svg\b|<img\b/i);
+        assertReadOnlyHtml(html);
         assert.match(html, /Freshness is unverified/);
         assert.match(html, /not accepted work/);
     });
@@ -40,7 +81,7 @@ if (mode === "references") {
         assert.match(html, /not baseline-protected promises/);
         assert.match(html, /Caller --&gt; Owner/);
         assert.match(html, /&lt;script&gt;/);
-        assert.doesNotMatch(html, /<script\b|<a\b|<iframe\b|<svg\b|<img\b|<form\b/i);
+        assertReadOnlyHtml(html);
         for (const id of ["DEC-1", "REQ-1", "REQ-2"]) {
             assert.match(html, new RegExp(`Revisit: assets/(decisions|requirements)\\.md ${id}`));
         }
@@ -69,7 +110,8 @@ if (mode === "references") {
         assert.match(html, /Nothing is submitted or answered here/);
         assert.match(html, /scoped <code>\/cip<\/code> reconfirmation/);
         assert.match(html, /<textarea readonly[^>]*>\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1<\/textarea>/);
-        assert.doesNotMatch(html, /<script\b|<a\b|<form\b|<button\b|\son\w+=|requestId|questionId|token|timestamp/);
+        assertReadOnlyHtml(html);
+        assert.doesNotMatch(html, /requestId|questionId|token|timestamp/);
         const missing = renderPlan({ ...plan, ReturnReferences: [] });
         assert.doesNotMatch(missing, /Revisit:/);
         assert.match(missing, /No decision or criterion identifier is recorded/);
@@ -78,7 +120,7 @@ if (mode === "references") {
             Slug: '</textarea><script>alert(1)</script>',
             Planning: { Capture: { Error: "Capture withheld: sensitive content detected." } },
         });
-        assert.doesNotMatch(hostile, /<script\b/);
+        assertReadOnlyHtml(hostile);
         assert.match(hostile, /Capture withheld/);
     });
 } else if (mode === "execution-decision") {
@@ -94,7 +136,7 @@ if (mode === "references") {
         assert.match(html, /Rationale: Keep the original evidence boundary/);
         assert.match(html, /Consequence: Leave the affected proof open for the operator/);
         assert.match(html, /Disposition: needs-human/);
-        assert.doesNotMatch(html, /<script\b|<form\b|<button\b|<a\b|<iframe\b/i);
+        assertReadOnlyHtml(html);
         assert.equal(JSON.stringify(plan), before);
     });
 } else if (mode === "podman-refresh") {
@@ -131,7 +173,7 @@ if (mode === "references") {
                 Execution: { Podman: { ...result.Podman, Connection: '<script>hostile()</script>' } },
             });
             assert.match(hostile, /&lt;script&gt;/);
-            assert.doesNotMatch(hostile, /<script\b|<a\b|<form\b/);
+            assertReadOnlyHtml(hostile);
             if (mode === "podman") {
                 const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
                 assert.doesNotMatch(await (await fetch(rehydrated.url)).text(), /observed state:|fixture-connection/);
@@ -156,7 +198,7 @@ if (mode === "references") {
         assert.equal(refresh.Execution.Assignments[0].PendingInput, null);
     });
 } else if (mode === "execution") {
-    const { createPlanCanvas, readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     test("owner transfer renders checked progress, then loses transient liveness on refresh and rehydrate", async () => {
         const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
         const selection = { root: consumerRoot, planId: "abc123" };
@@ -177,7 +219,8 @@ if (mode === "references") {
             assert.match(html, /gate: child-gate; observation live; activity busy; pending input yes/);
             assert.match(html, /unavailable affected scope/);
             assert.match(html, /not a current gate/);
-            assert.doesNotMatch(html, /<script\b|<form\b|<button\b|PRIVATE QUESTION ANSWER/);
+            assertReadOnlyHtml(html);
+            assert.doesNotMatch(html, /PRIVATE QUESTION ANSWER/);
             const reopened = await canvas.open({ ...ctx, reason: "rehydrate" });
             const rehydrated = await (await fetch(reopened.url)).text();
             assert.match(rehydrated, /the plan selects no run/);
@@ -204,8 +247,12 @@ if (mode === "references") {
             assert.equal(new URL(opened.url).hostname, "127.0.0.1");
             const response = await fetch(opened.url);
             assert.equal(response.status, 200);
-            assert.match(response.headers.get("content-security-policy"), /default-src 'none'/);
             const html = await response.text();
+            const script = html.match(/<script>([\s\S]+)<\/script>/)[1];
+            const hash = createHash("sha256").update(script).digest("base64");
+            assert.ok(response.headers.get("content-security-policy").includes(`script-src 'sha256-${hash}'; connect-src 'self'`));
+            assert.match(response.headers.get("content-security-policy"), /default-src 'none';.*form-action 'none'/);
+            assertReadOnlyHtml(html);
             assert.match(html, /abc123 \u2014 intent/);
             assert.match(html, /Show one authorized local result/);
             assert.match(html, /Verified criteria baseline/);
@@ -213,6 +260,10 @@ if (mode === "references") {
             assert.match(html, /No capture record is present/);
             assert.equal((await fetch(new URL("/", opened.url))).status, 404);
             assert.equal((await fetch(opened.url, { method: "POST" })).status, 404);
+            const refreshUrl = new URL("refresh", opened.url);
+            assert.equal((await fetch(refreshUrl, { method: "POST" })).status, 404);
+            assert.equal((await fetch(refreshUrl, { method: "POST", headers: { "X-Skalary-Canvas-Refresh": "1" },
+                body: '{"planId":"ffffff"}' })).status, 404);
             await assert.rejects(canvas.open({ ...ctx, input: { root: consumerRoot, planId: "ffffff" } }));
             await assert.rejects(fetch(opened.url));
             await assert.rejects(canvas.open({ ...ctx, input: { root: ".", planId: "abc123" } }),
@@ -221,6 +272,94 @@ if (mode === "references") {
             await canvas.onClose(ctx);
         }
     });
+} else if (mode === "boundary-plan") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    const canvas = createPlanCanvas(options => options);
+    const ctx = {
+        instanceId: "boundary-fixture", session: { sessionId: "disposable-fixture" },
+        workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
+    };
+    test("connected plan refresh is manual and read-only", async () => {
+        try {
+            const opened = await canvas.open(ctx);
+            const planPath = join(sdkRoot, "plan.md");
+            const decisionsPath = join(sdkRoot, "assets", "decisions.md");
+            const planBefore = await readFile(planPath);
+            const decisionsBefore = await readFile(decisionsPath, "utf8");
+            const readPage = async () => (await fetch(opened.url)).text();
+            const page = mountRefresh(await readPage(), opened.url);
+            assert.match(page.snapshot.innerHTML, /Verified criteria baseline/);
+            const changed = `${decisionsBefore}\n- DEC-17: Owner-edited <svg onload=alert(1)>.\n`;
+            await writeFile(decisionsPath, changed, "utf8");
+            assert.equal(page.requests.length, 0);
+            assert.doesNotMatch(await readPage(), /DEC-17/);
+            await page.click();
+            assert.equal(page.requests.length, 1);
+            assert.match(page.snapshot.innerHTML, /Selected sources were re-read/);
+            assert.match(page.snapshot.innerHTML, /Draft \/ unverified criteria/);
+            assert.match(page.snapshot.innerHTML, /DEC-17: Owner-edited &lt;svg onload=alert\(1\)&gt;/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /<svg\b|<script\b|<form\b/);
+            assert.equal(await readFile(decisionsPath, "utf8"), changed);
+            assert.deepEqual(await readFile(planPath), planBefore);
+            const moved = `${planPath}.hidden`;
+            await rename(planPath, moved);
+            try {
+                await page.click();
+                assert.equal(page.status.textContent, "Refresh failed.");
+                assert.match(page.snapshot.innerHTML, /Stale \/ unverified snapshot/);
+                assert.match(page.snapshot.innerHTML, /DEC-17: Owner-edited/);
+                assert.doesNotMatch(page.snapshot.innerHTML, /Verified criteria baseline|observation live|observed state:/);
+                assert.deepEqual(await readFile(moved), planBefore);
+            } finally {
+                await rename(moved, planPath);
+            }
+            await canvas.onClose(ctx);
+            await page.click();
+            assert.match(page.status.textContent, /provider unavailable.*stale \/ unverified/i);
+            assert.equal(page.execution.hidden, true);
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
+} else if (mode === "boundary-lifecycle") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("refresh keeps only the selected run and reconnect drops transfers", async () => {
+        const calls = [];
+        const selection = { root: consumerRoot, planId: "abc123" };
+        const ctx = { instanceId: "run-fixture", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: selection };
+        const input = { source: { kind: "issue", runId: "owner-run" } };
+        const other = { source: { kind: "ordinary", runId: "other-run" } };
+        // The real plan transport and owner readers are covered separately.
+        const canvas = createPlanCanvas(options => options, async (plan, dir, transfer, reason = "supply") => {
+            calls.push([plan, dir, transfer, reason]);
+            const Execution = transfer ? { Status: "snapshot", RunId: transfer.source.runId, Assignments: [{
+                SessionId: "owner-child", Status: reason === "refresh" ? "stale" : "live",
+            }] } : null;
+            return { PlanId: "abc123", Slug: "intent", Root: consumerRoot, Progress: { Completed: 0, Total: 3 }, Execution };
+        });
+        try {
+            const opened = await canvas.open(ctx);
+            const action = canvas.actions.find(item => item.name === "show_execution");
+            await action.handler({ ...ctx, input });
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.match(page.snapshot.innerHTML, /owner-child; observation live/);
+            await page.click();
+            assert.deepEqual(calls.at(-1), [selection, consumerRoot, input, "refresh"]);
+            assert.match(page.snapshot.innerHTML, /owner-child; observation stale/);
+            await action.handler({ ...ctx, input: other });
+            await page.click();
+            assert.deepEqual(calls.at(-1), [selection, consumerRoot, other, "refresh"]);
+            assert.match(page.snapshot.innerHTML, /other-run/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /owner-run/);
+            const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
+            assert.equal(calls.at(-1)[2], undefined);
+            assert.doesNotMatch(await (await fetch(rehydrated.url)).text(), /owner-child|other-run/);
+            await assert.rejects(fetch(opened.url));
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
 } else {
-    throw new Error("Choose references, planning, return, execution or provider fixture mode.");
+    throw new Error(`Unknown canvas fixture mode: ${mode}`);
 }
