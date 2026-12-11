@@ -51,6 +51,12 @@ Keep the first four requirement columns (ID, Requirement, Acceptance Criteria, P
 append `Operator priority`. Leave it `TBD` until assigned. Put the observable validation and any
 authorized alternative/omission branch in acceptance prose, using only `test:`, `file:` and `review:`
 evidence. A priority label alone does not define an acceptable simpler outcome.
+For explicit branch resolution, label every branch `Delivered: ...`, `Alternative: ...` or
+`Omitted: ...`, separated by `<br>` in that acceptance cell. Delivered/alternative branches each
+need current typed evidence; omission describes the absent behavior without claiming functional proof.
+The execution owner records the exact confirmed branch text, requirement/step, outcome, deciding role,
+reason and consequence in its existing route record. Unlabelled acceptance retains strict evidence
+semantics; do not infer an omission branch from prose or a priority.
 
 Explain the agreement's decision ownership when priorities are selected: Must remains required until
 the operator changes it; Should goes to the existing orchestrator, which may choose a confirmed
@@ -82,9 +88,9 @@ not invent a freshness threshold. The following complete final review reflects t
 
 | ID | Requirement | Acceptance Criteria | Phases/Steps | Operator priority |
 |----|-------------|---------------------|--------------|-------------------|
-| REQ-1 | Show operation status on refresh; delayed status is acceptable. | Change fixture status, refresh and observe it through the existing endpoint (`test:status-refresh`). Realtime is not required for this outcome. | 1.1 | Must |
-| REQ-2 | Realtime status is an optional improvement, not the minimum outcome. | If implemented, observe pushed fixture updates (`test:status-push`). Otherwise the existing orchestrator may omit with reason and notification; report omitted, not delivered or tested. REQ-1 must still pass. | 1.2 | Should |
-| REQ-3 | Add a last-refresh indicator if easy within the selected UI bounds. | If implemented, observe the indicator after refresh (`test:status-indicator`). The implementor may omit with reason and notification when conflicting or overly complex; REQ-1 remains required. | 1.2 | Could |
+| REQ-1 | Show operation status on refresh; delayed status is acceptable. | Delivered: Change fixture status, refresh and observe it through the existing endpoint (`test:status-refresh`). Realtime is not required for this outcome. | 1.1 | Must |
+| REQ-2 | Realtime status is an optional improvement, not the minimum outcome. | Delivered: Observe pushed fixture updates (`test:status-push`).<br>Alternative: Reuse delayed status on refresh (`test:status-refresh`); no push transport.<br>Omitted: The existing orchestrator may omit with reason and notification; report realtime omitted, not delivered or tested. REQ-1 must still pass. | 1.2 | Should |
+| REQ-3 | Add a last-refresh indicator if easy within the selected UI bounds. | Delivered: Observe the indicator after refresh (`test:status-indicator`).<br>Omitted: The implementor may omit with reason and notification when conflicting or overly complex; REQ-1 remains required. | 1.2 | Could |
 
 **Priority provenance:** in this synthetic exchange the operator explicitly assigned
 `REQ-1=Must, REQ-2=Should, REQ-3=Could`; these are not template defaults.

@@ -36,7 +36,8 @@ permission engine or blanket ban. A library conflict exposes alternatives and ro
 implementation; a plan never silently overrides the limit's owner. Existing confirmed unclassified
 plans keep their behavior, without inferred priorities, omission grants or forced migration.
 The planning replay is synthetic; instruction checks and real-Git criteria fixtures do not establish
-live model compliance. Native bundle synchronization remains separate from authoring guidance.
+live model compliance. The shipped protocol/template use the reader's exact branch labels; packaged
+planning regressions invoke the native planner, never substitute the canonical authoring script.
 
 CI's `Confirmed agreement decisions` section owns execution routing for enrolled agreements:
 blocked Must -> operator, Should -> existing orchestrator (confirmed alternative, reasoned/notified
@@ -85,7 +86,14 @@ For branched plans, `Get-CiReadySlice` requires the current owner journal and cu
 replace whole-plan review or existing source acceptance. Resume revalidates choices, never replays
 past test success. Archived records remain readable after resolving the moved plan/context.
 Unclassified plans retain existing dispatch/archive semantics. Synthetic real-Git regressions cover
-these readers; native synchronization and live host qualification remain separate.
+these readers. Native synchronization carries the same readers into each declared package closure;
+this packaging proof is not live model or other-host qualification.
+
+`tests/skalary/fixtures/Invoke-PlanningAgreementDemo.ps1` uses a disposable real-Git plan and only
+packaged planner/CI helpers. Its synthetic answers select refresh over a new-library push transport;
+a local file stands in for status. Fresh refresh proof resolves delivered/alternative branches while
+the optional indicator is explicitly omitted in the ordinary App owner record. Missing push/indicator
+evidence stays failed. The demo observes helpers, not a live model's priority judgment or real endpoint.
 
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
 `New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden

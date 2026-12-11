@@ -233,6 +233,9 @@ Describe 'direct plan intent contract' {
         $cip | Should -Match 'Present every REQ ID'
         $cip | Should -Match 'same final confirmation, not a second\s+approval lifecycle'
         $template | Should -Match 'every REQ ID, outcome, acceptable alternatives, validation and explicit'
+        $protocol | Should -Match 'label every branch `Delivered: ...`, `Alternative: ...` or'
+        $protocol | Should -Match 'Unlabelled acceptance retains strict evidence'
+        $template | Should -Match '`Delivered: ...`, `Alternative: ...`, `Omitted: ...`, separated by `<br>`'
 
         $replay = [regex]::Match($protocol,
             '(?s)### Disposable planning agreement replay\r?\n(?<body>.*?)## Planning follow-ups'
@@ -244,7 +247,10 @@ Describe 'direct plan intent contract' {
         @($rows | ForEach-Object { $_.Groups[5].Value }) | Should -Be @('Must', 'Should', 'Could')
         foreach ($row in $rows) {
             $row.Groups[3].Value | Should -Match '`test:status-[a-z]+`'
+            $row.Groups[3].Value.Trim() | Should -Match '^Delivered: '
         }
+        $rows[1].Groups[3].Value | Should -Match '<br>Alternative: .*<br>Omitted: '
+        $rows[2].Groups[3].Value | Should -Match '<br>Omitted: '
         $rows[1].Groups[3].Value | Should -Match 'orchestrator may omit with reason and notification'
         $rows[2].Groups[3].Value | Should -Match 'implementor may omit with reason and notification'
         $replay | Should -Match 'operator explicitly assigned'

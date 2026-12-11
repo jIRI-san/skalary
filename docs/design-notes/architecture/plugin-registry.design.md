@@ -36,5 +36,11 @@ separately invoked owner. Never scan or clean up historical consumer installatio
 `Build-Marketplace.ps1`. Use their detect-only modes where supported.
 Validate in a clean consumer without a `.github/` mirror, and exercise the native helper there;
 matching names or generated files alone do not establish operability.
+Planning consumer tests invoke the packaged `cep/scripts/New-Plan.ps1` and CI reader closure with
+the packaged CIP template/protocol. Canonical-script substitution would mask stale native payloads.
+New bundles remain test subjects; synchronizing a publisher does not rebind an admitted execution snapshot.
+Register new transitive scripts in the owning manifest as well as generating them. Autopilot's
+branch-aware archive helper now requires the CI coordination/container closure; focused parity and
+closure checks cover that package, factory's CI bundle and repository maintenance as shared consumers.
 `Test-SkillSize.ps1` enforces `-MaxBytes 12000` for each source `SKILL.md`;
 keep details in bundled assets loaded on demand.
