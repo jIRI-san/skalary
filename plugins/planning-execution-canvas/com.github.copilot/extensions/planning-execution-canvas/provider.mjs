@@ -13,6 +13,7 @@ const reader = fileURLToPath(new URL(
 export async function readPlan(selection, workingDirectory, execution, reason = "supply") {
     const input = execution ? JSON.stringify({
         source: execution.source, observations: execution.observations ?? [],
+        podmanObservation: execution.podmanObservation,
         transientCurrent: reason === "supply",
     }) : null;
     if (input && Buffer.byteLength(input) > 1024 * 1024) {

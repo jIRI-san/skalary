@@ -15,14 +15,14 @@ Describe 'Native planning canvas slice' {
         foreach ($module in 'CiCoordination', 'CoordinationJournal', 'CiIssue', 'DirectWorkflow', 'PlanState') {
             Import-Module (Join-Path $repoRoot "scripts\skalary\$module.psm1") -DisableNameChecking
         }
-        function New-CanvasOwnerFixture([string]$Name, [switch]$Issue, [switch]$NoIntegration) {
+        function New-CanvasOwnerFixture([string]$Name, [switch]$Issue, [switch]$NoIntegration, [switch]$Container) {
             $fixture = New-IntentFixture -Root (Join-Path $TestDrive $Name) -Recovery -Unattended:$Issue
             # Only disposable fixture journals are ignored, keeping the checked integration exact.
             Add-Content (Join-Path $fixture.Root '.git\info\exclude') 'coordination-*.jsonl'
             $identity = [pscustomobject][ordered]@{
-                Runtime = 'sandbox'; HostVersion = 'local-fixture'; CliVersion = 'fixture'
+                Runtime = $(if ($Container) { 'container' } else { 'sandbox' }); HostVersion = 'local-fixture'; CliVersion = 'fixture'
                 CliSha256 = '1' * 64; NativeRevision = $fixture.Base; NativeCompanions = @('continue-implementation')
-                NativePayloadSha256 = '2' * 64; DockerImageId = ''
+                NativePayloadSha256 = '2' * 64; DockerImageId = $(if ($Container) { 'sha256:' + ('4' * 64) } else { '' })
             }
             if ($Issue) {
                 Invoke-IntentFixtureGit $fixture.Root @('remote', 'add', 'origin', 'https://github.com/fixture/consumer.git') | Out-Null
@@ -87,6 +87,226 @@ Describe 'Native planning canvas slice' {
             $adapter = Join-Path $package 'skills\planning-execution-canvas\scripts\Read-CanvasExecution.ps1'
             & $adapter -Plan $plan -Context $context -Baseline $Owner.Baseline -RepoRoot $fixture.Root `
                 -Steps @($metadata.Steps) -InputData $Data
+        }
+        function New-CanvasPodmanTransfer($Owner) {
+            # Synthetic scoped owner input; no real container or connection was observed.
+            $Owner.Source.podmanTarget = @{ engine = 'podman'; connection = 'fixture-connection'; containerId = '3' * 64 }
+            $observation = @{
+                root = $Owner.Fixture.Root; planId = 'abc123'; runId = $Owner.Source.runId
+                writerId = $Owner.Source.writerId; journalPath = $Owner.Source.journalPath
+                sourceCommit = $Owner.Source.ownerResult.SourceCommit
+                engine = 'podman'; connection = 'fixture-connection'; containerId = '3' * 64
+                status = 'live'; state = 'running'
+            }
+            @{ source = $Owner.Source; observations = @(); podmanObservation = $observation; transientCurrent = $true }
+        }
+    }
+
+    It 'test:CanvasPodmanObservation exact scoped transfer projects only display fields, never acceptance' {
+        $owner = New-CanvasOwnerFixture podman-positive -NoIntegration -Container
+        try {
+            $before = (Get-FileHash $owner.Journal.Path).Hash
+            $beforeStatus = Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')
+            $data = New-CanvasPodmanTransfer $owner
+            $data.podmanObservation.inspect = @{ private = 'RAW INSPECT INVENTORY'; unrelatedContainer = 'OTHER CONTAINER' }
+            foreach ($state in 'running', 'stopped') {
+                $data.podmanObservation.state = $state
+                $result = Read-CanvasOwnerFixture $owner $data
+                $result.Podman.Status | Should -BeExactly live -Because $result.Detail
+                $result.Podman.Engine | Should -BeExactly podman
+                $result.Podman.Connection | Should -BeExactly 'fixture-connection'
+                $result.Podman.ContainerId | Should -BeExactly ('3' * 64)
+                $result.Podman.State | Should -BeExactly $state
+                $result.Podman.Detail | Should -Match 'at transfer only.*unverified.*not accepted progress'
+                $result.Acceptance.Count | Should -Be 0
+                ($result | ConvertTo-Json -Depth 10) | Should -Not -Match 'RAW INSPECT|OTHER CONTAINER|DockerImageId'
+            }
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $before
+            (Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')) | Should -BeExactly $beforeStatus
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation rejects each mismatched run and target binding' {
+        $owner = New-CanvasOwnerFixture podman-bindings -NoIntegration
+        try {
+            $data = New-CanvasPodmanTransfer $owner
+            foreach ($field in 'root', 'planId', 'runId', 'writerId', 'journalPath', 'sourceCommit', 'engine', 'connection', 'containerId') {
+                $old = $data.podmanObservation[$field]
+                $data.podmanObservation[$field] = 'mismatched'
+                $result = Read-CanvasOwnerFixture $owner $data
+                $result.Status | Should -BeExactly snapshot -Because $result.Detail
+                $result.Podman.Status | Should -BeExactly unavailable -Because $field
+                $result.Podman.State | Should -BeNullOrEmpty
+                $result.Podman.ContainerId | Should -BeNullOrEmpty
+                $data.podmanObservation[$field] = $old
+            }
+            foreach ($field in 'engine', 'connection', 'containerId') {
+                $old = $data.source.podmanTarget[$field]
+                $data.source.podmanTarget[$field] = 'wrong'
+                (Read-CanvasOwnerFixture $owner $data).Podman.Status | Should -BeExactly unavailable -Because $field
+                $data.source.podmanTarget[$field] = $old
+            }
+            $owner.Source.ownerResult.SourceCommit = 'f' * 40
+            $data.podmanObservation.sourceCommit = 'f' * 40
+            $staleSource = Read-CanvasOwnerFixture $owner $data
+            $staleSource.Status | Should -BeExactly stale
+            $staleSource.Podman.State | Should -BeNullOrEmpty
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation absent target, image, name and attempt exit cannot supply status' {
+        $owner = New-CanvasOwnerFixture podman-absent -NoIntegration -Container
+        try {
+            $data = New-CanvasPodmanTransfer $owner
+            $observation = $data.podmanObservation
+            $data.Remove('podmanObservation')
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Status | Should -BeExactly snapshot -Because $result.Detail
+            $result.Podman.Status | Should -BeExactly unavailable
+            $result.Podman.State | Should -BeNullOrEmpty
+            $data.podmanObservation = $observation
+            $target = $data.source.podmanTarget
+            $data.source.Remove('podmanTarget')
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Status | Should -BeExactly snapshot -Because $result.Detail
+            $result.Podman.Status | Should -BeExactly unavailable
+            $data.source.podmanTarget = $target
+            $data.podmanObservation = @{
+                status = 'live'; state = 'running'; engine = 'podman'; connection = 'fixture-connection'
+                DockerImageId = $owner.Source.ownerResult.Records[0].Identity.DockerImageId
+                imageTag = 'fixture:latest'; containerName = 'skalary-ci-canvas'; ExitCode = 0; Accepted = $false
+            }
+            Add-CiJournalEvent $owner.Journal -EventId attempt -Kind wait -Outcome success -Reason 'Attempt exited 0' | Out-Null
+            $owner.Source.ownerResult.Records = @(Read-CiCoordinationJournal $owner.Journal -ReadOnly)
+            $owner.Source.ownerResult.Accepted = $false
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Status | Should -BeExactly snapshot -Because $result.Detail
+            $result.Podman.Status | Should -BeExactly unavailable
+            $result.Podman.State | Should -BeNullOrEmpty
+            $result.Acceptance.Count | Should -Be 0
+            $data.podmanObservation = $observation
+            $data.source.podmanTarget.connection = ' '
+            $observation.connection = ' '
+            (Read-CanvasOwnerFixture $owner $data).Podman.Status | Should -BeExactly unavailable
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation stale and terminal observations never retain container state' {
+        $owner = New-CanvasOwnerFixture podman-lifecycle -NoIntegration
+        try {
+            $data = New-CanvasPodmanTransfer $owner
+            foreach ($status in 'missing', 'stale', 'terminal', 'inaccessible', 'unavailable', 'unknown') {
+                $data.podmanObservation.status = $status
+                $result = Read-CanvasOwnerFixture $owner $data
+                $result.Podman.Status | Should -BeExactly $(if ($status -eq 'unknown') { 'unavailable' } else { $status })
+                $result.Podman.State | Should -BeNullOrEmpty
+            }
+            $data.podmanObservation.status = 'live'
+            $data.podmanObservation.state = 'unsupported'
+            (Read-CanvasOwnerFixture $owner $data).Podman.Status | Should -BeExactly unavailable
+            $data.podmanObservation.state = 'running'
+            $data.transientCurrent = $false
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Podman.Status | Should -BeExactly stale
+            $result.Podman.State | Should -BeNullOrEmpty
+            $data.transientCurrent = $true
+            Add-CiJournalEvent $owner.Journal -EventId terminal -Kind terminal -Outcome success -Reason 'Owner run ended' | Out-Null
+            $owner.Source.ownerResult.Records = @(Read-CiCoordinationJournal $owner.Journal -ReadOnly)
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Status | Should -BeExactly terminal
+            $result.Podman.Status | Should -BeExactly terminal
+            $result.Podman.State | Should -BeNullOrEmpty
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation provider rehydrate clears live projection' {
+        $owner = New-CanvasOwnerFixture podman-provider -NoIntegration
+        try {
+            $payload = Join-Path $TestDrive 'podman.json'
+            $data = New-CanvasPodmanTransfer $owner
+            $data.Remove('transientCurrent')
+            $manifest = Get-Content (Join-Path $package 'com.github.copilot\extensions\planning-execution-canvas\extension.json') -Raw | ConvertFrom-Json
+            $schema = $manifest.canvases[0].actions[0].inputSchema | ConvertTo-Json -Depth 40
+            $json = $data | ConvertTo-Json -Depth 40
+            $json | Test-Json -Schema $schema | Should -BeTrue
+            $data.podmanObservation.inspect = @{ private = 'RAW INSPECT INVENTORY' }
+            $invalidJson = $data | ConvertTo-Json -Depth 40
+            Test-Json -Json $invalidJson -Schema $schema -ErrorAction SilentlyContinue | Should -BeFalse
+            $json | Set-Content $payload
+            & node $nodeFixture podman $package $owner.Fixture.Root $payload 2>&1 |
+                Tee-Object -Variable output | ForEach-Object { Write-Host $_ }
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation provider source switch discards the former live projection' {
+        $owner = New-CanvasOwnerFixture podman-switch -NoIntegration
+        try {
+            $payload = Join-Path $TestDrive 'podman-switch.json'
+            $data = New-CanvasPodmanTransfer $owner
+            $data.Remove('transientCurrent')
+            $data | ConvertTo-Json -Depth 40 | Set-Content $payload
+            $output = & node $nodeFixture podman-switch $package $owner.Fixture.Root $payload 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation provider refresh cannot re-observe container state' {
+        $owner = New-CanvasOwnerFixture podman-refresh -NoIntegration
+        try {
+            $payload = Join-Path $TestDrive 'podman-refresh.json'
+            $data = New-CanvasPodmanTransfer $owner
+            $data.Remove('transientCurrent')
+            $data | ConvertTo-Json -Depth 40 | Set-Content $payload
+            $output = & node $nodeFixture podman-refresh $package $owner.Fixture.Root $payload 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasPodmanObservation archived plan cannot revive a matched live transfer' {
+        $owner = New-CanvasOwnerFixture podman-archived -NoIntegration
+        try {
+            $data = New-CanvasPodmanTransfer $owner
+            $archive = Join-Path $owner.Fixture.Root 'docs\implementation-plans\archived'
+            [void](New-Item -ItemType Directory $archive)
+            Move-Item -LiteralPath $owner.Fixture.Plan -Destination $archive
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('add', '--', 'docs') | Out-Null
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('commit', '-qm', 'Archive fixture') | Out-Null
+            $plan = Resolve-Plan -Reference abc123 -RepoRoot $owner.Fixture.Root
+            $owner.Source.journalPath = Join-Path $plan.Path 'assets\coordination-canvas.jsonl'
+            $owner.Source.ownerResult.SourceCommit = Invoke-IntentFixtureGit $owner.Fixture.Root @('rev-parse', 'HEAD')
+            $data.podmanObservation.journalPath = $owner.Source.journalPath
+            $data.podmanObservation.sourceCommit = $owner.Source.ownerResult.SourceCommit
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Status | Should -BeExactly snapshot -Because $result.Detail
+            $result.Podman.Status | Should -BeExactly terminal
+            $result.Podman.State | Should -BeNullOrEmpty
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
         }
     }
 

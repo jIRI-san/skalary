@@ -66,6 +66,13 @@ ${rows(execution?.Acceptance, item => `${item.StepId} / ${item.SliceId}: ${item.
 ${rows(execution?.Assignments, item => `${item.StepId} / ${item.SliceId}: ${item.SessionId || "assignment unavailable"}; observation ${item.Status}${item.Activity ? `; activity ${item.Activity}` : ""}${typeof item.PendingInput === "boolean" ? `; pending input ${item.PendingInput ? "yes" : "no"}` : ""}`,
         "Assignments and live activity are unavailable.")}
 ${execution?.UnmatchedObservations ? `<p>${escapeHtml(execution.UnmatchedObservations)} unmatched observations: unavailable mapping; not live activity.</p>` : ""}
+<h3>Podman observation</h3>
+<p><strong>${escapeHtml(execution?.Podman?.Status ?? "unavailable")}</strong>:
+${escapeHtml(execution?.Podman?.Detail ?? "No exact owner-supplied container/engine observation; status unverified.")}</p>
+${execution?.Podman?.Status === "live" ? `<p>Engine: <code>${escapeHtml(execution.Podman.Engine)}</code>;
+connection: <code>${escapeHtml(execution.Podman.Connection)}</code>;
+container: <code>${escapeHtml(execution.Podman.ContainerId)}</code>;
+observed state: <strong>${escapeHtml(execution.Podman.State)}</strong></p>` : ""}
 <h3>Owner-recorded decisions</h3>
 <p class="muted">History, not a live question or new approval.</p>
 ${rows(execution?.Decisions, decisionText,

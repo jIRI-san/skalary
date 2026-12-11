@@ -97,6 +97,55 @@ if (mode === "references") {
         assert.doesNotMatch(html, /<script\b|<form\b|<button\b|<a\b|<iframe\b/i);
         assert.equal(JSON.stringify(plan), before);
     });
+} else if (mode === "podman-refresh") {
+    const { readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("refresh invalidates a supplied Podman observation without probing its connection", async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const refreshed = await readPlan({ root: consumerRoot, planId: "abc123" }, consumerRoot, execution, "refresh");
+        assert.equal(refreshed.Execution.Podman.Status, "stale");
+        assert.equal(refreshed.Execution.Podman.State, null);
+        assert.doesNotMatch(renderPlan(refreshed), /observed state:|fixture-connection/);
+    });
+} else if (mode === "podman" || mode === "podman-switch") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test(`scoped Podman transfer and ${mode === "podman" ? "rehydrate" : "source-switch"} invalidation`, async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const canvas = createPlanCanvas(options => options);
+        const ctx = {
+            instanceId: "podman-fixture", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
+        };
+        try {
+            const opened = await canvas.open(ctx);
+            const action = canvas.actions.find(item => item.name === "show_execution");
+            const result = await action.handler({ ...ctx, input: execution });
+            assert.equal(result.Podman.Status, "live");
+            assert.equal(result.Podman.State, "running");
+            assert.equal(result.Acceptance.length, 0);
+            const html = await (await fetch(opened.url)).text();
+            assert.match(html, /connection: <code>fixture-connection<\/code>/);
+            assert.match(html, /observed state: <strong>running<\/strong>/);
+            assert.match(html, /snapshot freshness unverified, not accepted progress/);
+            const hostile = renderPlan({
+                PlanId: "abc123", Slug: "intent", Progress: { Completed: 0, Total: 3 },
+                Execution: { Podman: { ...result.Podman, Connection: '<script>hostile()</script>' } },
+            });
+            assert.match(hostile, /&lt;script&gt;/);
+            assert.doesNotMatch(hostile, /<script\b|<a\b|<form\b/);
+            if (mode === "podman") {
+                const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
+                assert.doesNotMatch(await (await fetch(rehydrated.url)).text(), /observed state:|fixture-connection/);
+            } else {
+                const changed = structuredClone(execution);
+                changed.source.runId = "different-run";
+                const rejected = await action.handler({ ...ctx, input: changed });
+                assert.equal(rejected.Podman.Status, "unavailable");
+                assert.doesNotMatch(await (await fetch(opened.url)).text(), /observed state:|fixture-connection/);
+            }
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
 } else if (mode === "execution-refresh") {
     const { readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     test("refresh re-reads disk without reviving supplied host activity", async () => {

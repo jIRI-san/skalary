@@ -134,7 +134,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   evidence. Display unavailable rather than infer status or progress.
 
   </details>
-- [ ] 2.2 Show Podman state only from a matched live observation (REQ-5, REQ-7, RISK-3, RISK-5) [after: 2.1] `M`
+- [x] 2.2 Show Podman state only from a matched live observation (REQ-5, REQ-7, RISK-3, RISK-5) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Show a container status only when a read-only live observation explicitly matches the

@@ -28,6 +28,16 @@
                     "type": "object", "minProperties": 1, "maxProperties": 32,
                     "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 4096 }
                   },
+                  "podmanTarget": {
+                    "type": "object", "additionalProperties": false,
+                    "description": "Existing owner-known target on an explicit Podman connection; never derived from journal image identity, a name or a default engine.",
+                    "required": ["engine", "connection", "containerId"],
+                    "properties": {
+                      "engine": { "const": "podman" },
+                      "connection": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\r\\n]+$" },
+                      "containerId": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                    }
+                  },
                   "ownerResult": {
                     "type": "object",
                     "additionalProperties": false,
@@ -59,6 +69,24 @@
                     },
                     "description": "Transient existing owner fields: Records from Read-CiCoordinationJournal -ReadOnly; Accepted from checked RevisionSet or recovery; SourceCommit; RequiresCurrentEvidenceAndScopeReview. A journal alone proves no acceptance."
                   }
+                }
+              },
+              "podmanObservation": {
+                "type": "object", "additionalProperties": false,
+                "description": "Allowed existing owner observation, scoped to this run and exact target. Transient presentation only; no probe or current acceptance is authorized.",
+                "required": ["root", "planId", "runId", "writerId", "journalPath", "sourceCommit", "engine", "connection", "containerId", "status"],
+                "properties": {
+                  "root": { "type": "string", "maxLength": 4096 },
+                  "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+                  "runId": { "type": "string", "maxLength": 96 },
+                  "writerId": { "type": "string", "maxLength": 96 },
+                  "journalPath": { "type": "string", "maxLength": 4096 },
+                  "sourceCommit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+                  "engine": { "const": "podman" },
+                  "connection": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[^\\r\\n]+$" },
+                  "containerId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                  "status": { "enum": ["live", "missing", "stale", "terminal", "inaccessible", "unavailable"] },
+                  "state": { "enum": ["created", "running", "paused", "stopped", "exited"] }
                 }
               },
               "observations": {
