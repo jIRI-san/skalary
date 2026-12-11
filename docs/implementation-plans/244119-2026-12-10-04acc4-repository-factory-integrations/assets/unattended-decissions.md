@@ -70,3 +70,31 @@ and two boundary notes. Preserve it; do not integrate as accepted or retry uncer
 after identifying the native failure. Required real proof remains missing; step 2.3 and whole-plan
 completion remain blocked. Independent offline setup/docs step 2.2 can proceed from accepted
 Podman/Kubernetes source, without incorporating the failed demo or claiming its completion.
+
+## 2026-12-11 - Step 1.3: one corrective attempt approved
+
+**New observed basis:** upstream Podman 6.2.0 `pkg/specgenutil/specgen.go` parses `max-size`
+through `units.FromHumanSize`; its vendored `github.com/docker/go-units/size.go` rejects negative
+sizes. The shipped `--log-opt=max-size=-1` is therefore invalid. This is a concrete compatibility
+defect, but original-attempt causality remains unproven because native stderr was lost.
+
+Sources:
+- https://github.com/containers/podman/blob/v6.2.0/pkg/specgenutil/specgen.go
+- https://github.com/containers/podman/blob/v6.2.0/vendor/github.com/docker/go-units/size.go
+- https://github.com/containers/podman/blob/v6.2.1/libpod/container.go
+- https://github.com/containers/podman/blob/v6.2.1/libpod/container_inspect.go
+
+**Decision:** after seeing the diagnosis, retained coverage checks and unchanged effects, the
+operator selected "Approve one corrective attempt (Recommended)". Run after accepted step 2.2.
+This grants one bounded corrective visit, not unlimited retries or additional resources.
+
+**Correction and limits:** remove the rejected flag while still requiring the inspected effective
+log limit to be unlimited. A finite limit blocks; do not change machine configuration or weaken
+identity/coverage checks. All target, image, invocation, resources, fixture-merge and cleanup limits
+in scope `04acc4-20261211` above remain unchanged. Fresh five-minute target, stop and report before
+ten minutes, measured through cleanup; unchanged test supervisor.
+
+**Owner and consequence:** the coordinator admits a clean current-source corrective worker after
+step 2.2. The old dirty demo work remains read-only recovery input, not accepted evidence. Only
+fresh actual success/wrong-result/missing-coverage proof with source/image/window identities and
+cleanup can complete step 1.3. Another unresolved failure leaves it and dependent step 2.3 open.
