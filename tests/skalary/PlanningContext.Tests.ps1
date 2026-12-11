@@ -108,212 +108,224 @@ flowchart TD
 }
 
 Describe 'Confirmed requirement dispositions in real Git plans' {
-            BeforeAll {
-                $script:source = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-                Import-Module (Join-Path $script:source 'scripts\skalary\CoordinationJournal.psm1') -Force -DisableNameChecking
-                Import-Module (Join-Path $script:source 'scripts\skalary\CiCoordination.psm1') -Force -DisableNameChecking
-                Import-Module (Join-Path $script:source 'scripts\skalary\DirectWorkflow.psm1') -Force -DisableNameChecking
-                Import-Module (Join-Path $script:source 'scripts\skalary\PlanState.psm1') -Force -DisableNameChecking
-                function Invoke-AgreementGit([string[]]$Arguments) {
-                    $output = @(& git -C $script:agreementRoot @Arguments 2>&1)
-                    if ($LASTEXITCODE -ne 0) { throw "Agreement fixture Git failed: $($output -join ' ')" }
-                    ($output -join "`n").Trim()
-                }
-                function Save-AgreementFixture {
-                    Invoke-AgreementGit @('add', '--', 'docs') | Out-Null
-                    Invoke-AgreementGit @('commit', '-qm', 'fixture') | Out-Null
-                    Invoke-AgreementGit @('rev-parse', 'HEAD')
-                }
-                function New-AgreementFixture([switch]$Shared, [switch]$Dependent, [switch]$Legacy, [string]$Priority = 'Should') {
-                    $script:agreementRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
-                    $dir = Join-Path $script:agreementRoot 'docs\implementation-plans\standalone-2026-01-01-abc123-agreement'
-                    $assets = Join-Path $dir 'assets'
-                    New-Item -ItemType Directory $assets -Force | Out-Null
-                    $script:agreementPlan = Join-Path $dir 'plan.md'
-                    $script:omission = 'Omitted: No realtime enhancement; delayed status remains available.'
-                    $script:alternative = 'Alternative: Delayed status meets the caller contract via `test:delayed`.'
-                    $acceptance = 'Delivered: Realtime status via `test:realtime`.<br>' + $script:alternative + '<br>' + $script:omission
-                    if ($Legacy) { $acceptance = '`test:realtime`'; $Priority = '' }
-                    $requirements = @(
-                        '# Requirements'
-                        '| ID | Requirement | Acceptance Criteria | Phases/Steps | Operator priority |'
-                        '|---|---|---|---|---|'
-                        "| REQ-1 | Status enhancement | $acceptance | 1.1 | $Priority |"
-                    )
-                    $steps = @('- [ ] 1.1 Status (REQ-1) `S`')
-                    if ($Shared) {
-                        $steps[0] = '- [ ] 1.1 Status and baseline (REQ-1, REQ-2) `S`'
-                        $requirements += '| REQ-2 | Baseline | Delivered: Baseline via `test:baseline`. | 1.1 | Must |'
-                    }
-                    if ($Dependent) {
-                        $steps += '- [ ] 1.2 Required caller (REQ-2) [after: 1.1] `S`'
-                        $requirements += '| REQ-2 | Caller | Delivered: Caller contract via `test:caller`. | 1.2 | Must |'
-                    }
-                    Set-Content $script:agreementPlan (@(
-                        '# abc123: Agreement'
-                        '<!-- plan-id: abc123 -->'
-                        '<!-- cip-stage: drafted -->'
-                        "<!-- planning-confirmed: sha256:$('a' * 64) -->"
-                        '## Phase 1: Deliver'
-                    ) + $steps)
-                    Set-Content (Join-Path $assets 'requirements.md') $requirements
-                    Set-Content (Join-Path $assets 'intent.md') '# Preserve confirmed outcomes.'
-                    Set-Content (Join-Path $assets 'risks.md') "# Risks`n| ID | Risk |`n|---|---|`n| RISK-1 | False completion |"
-                    Set-Content (Join-Path $assets 'decisions.md') "# Decisions`n- Use explicit branches and priority owners."
-                    Invoke-AgreementGit @('init', '-q', '--initial-branch=main') | Out-Null
-                    Invoke-AgreementGit @('config', 'core.fsmonitor', 'false') | Out-Null
-                    Invoke-AgreementGit @('config', 'user.name', 'Fixture') | Out-Null
-                    Invoke-AgreementGit @('config', 'user.email', 'fixture@example.invalid') | Out-Null
-                    $base = Save-AgreementFixture
-                    $script:agreementRepos = @(@{ Id = 'owner'; Root = $script:agreementRoot; Branch = 'main'; Base = $base })
-                    $script:agreementSlices = @(@{
-                        Id = 'status'; StepId = '1.1'; Repo = 'owner'; InterfaceOwner = 'owner'
-                        Dependencies = @(); WritePath = @('status.txt'); Verification = @('test:realtime')
-                    })
-                    if ($Dependent) {
-                        $script:agreementSlices += @{
-                            Id = 'caller'; StepId = '1.2'; Repo = 'owner'; InterfaceOwner = 'owner'
-                            Dependencies = @('status'); WritePath = @('caller.txt'); Verification = @('test:caller')
-                        }
-                    }
-                    $script:agreementSet = New-CiRevisionSet -Owner owner -PlanReference abc123 `
-                        -Repository $script:agreementRepos -Slice $script:agreementSlices -Verification 'test:realtime'
-                    $script:agreementIdentity = [pscustomobject]@{
-                        Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture'
-                        CliSha256 = '1' * 64; NativeRevision = $base; NativeCompanions = @('continue-implementation')
-                        NativePayloadSha256 = '2' * 64; DockerImageId = 'sha256:' + ('3' * 64)
-                    }
-                    $script:agreementJournal = Open-CiCoordinationJournal -RevisionSet $script:agreementSet `
-                        -RunId agreement -WriterId coordinator -Identity $script:agreementIdentity
-                }
-                function New-Disposition([string]$Outcome = 'omitted', [string]$Role = 'orchestrator') {
-                    [pscustomobject][ordered]@{
-                        RequirementId = 'REQ-1'; StepId = '1.1'; Outcome = $Outcome; Role = $Role
-                        Branch = if ($Outcome -eq 'omitted') { $script:omission } else { $script:alternative }
-                        Reason = 'Keep the agreed simpler outcome.'; Consequence = 'No realtime enhancement delivered.'
-                    }
-                }
-                function Record-Disposition($Decision, [string]$Id = 'status-choice', [string]$Slice = 'status') {
-                    Add-CiJournalEvent -Journal $script:agreementJournal -EventId $Id -Kind decision -Outcome success `
-                        -SliceId $Slice -Reason 'Confirmed branch chosen; not functional evidence.' -RequirementDisposition $Decision
-                }
-                function Close-AgreementSteps {
-                    Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+    BeforeAll {
+        $script:source = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        Import-Module (Join-Path $script:source 'scripts\skalary\CoordinationJournal.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:source 'scripts\skalary\CiCoordination.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:source 'scripts\skalary\DirectWorkflow.psm1') -Force -DisableNameChecking
+        Import-Module (Join-Path $script:source 'scripts\skalary\PlanState.psm1') -Force -DisableNameChecking
+        function Invoke-AgreementGit([string[]]$Arguments) {
+            $output = @(& git -C $script:agreementRoot @Arguments 2>&1)
+            if ($LASTEXITCODE -ne 0) { throw "Agreement fixture Git failed: $($output -join ' ')" }
+            ($output -join "`n").Trim()
+        }
+        function Save-AgreementFixture {
+            Invoke-AgreementGit @('add', '--', 'docs') | Out-Null
+            Invoke-AgreementGit @('commit', '-qm', 'fixture') | Out-Null
+            Invoke-AgreementGit @('rev-parse', 'HEAD')
+        }
+        function New-AgreementFixture([switch]$Shared, [switch]$Dependent, [switch]$Legacy, [string]$Priority = 'Should') {
+            $script:agreementRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            $dir = Join-Path $script:agreementRoot 'docs\implementation-plans\standalone-2026-01-01-abc123-agreement'
+            $assets = Join-Path $dir 'assets'
+            New-Item -ItemType Directory $assets -Force | Out-Null
+            $script:agreementPlan = Join-Path $dir 'plan.md'
+            $script:omission = 'Omitted: No realtime enhancement; delayed status remains available.'
+            $script:alternative = 'Alternative: Delayed status meets the caller contract via `test:delayed`.'
+            $acceptance = 'Delivered: Realtime status via `test:realtime`.<br>' + $script:alternative + '<br>' + $script:omission
+            if ($Legacy) { $acceptance = '`test:realtime`'; $Priority = '' }
+            $requirements = @(
+                '# Requirements'
+                '| ID | Requirement | Acceptance Criteria | Phases/Steps | Operator priority |'
+                '|---|---|---|---|---|'
+                "| REQ-1 | Status enhancement | $acceptance | 1.1 | $Priority |"
+            )
+            $steps = @('- [ ] 1.1 Status (REQ-1) `S`')
+            if ($Shared) {
+                $steps[0] = '- [ ] 1.1 Status and baseline (REQ-1, REQ-2) `S`'
+                $requirements += '| REQ-2 | Baseline | Delivered: Baseline via `test:baseline`. | 1.1 | Must |'
+            }
+            if ($Dependent) {
+                $steps += '- [ ] 1.2 Required caller (REQ-2) [after: 1.1] `S`'
+                $requirements += '| REQ-2 | Caller | Delivered: Caller contract via `test:caller`. | 1.2 | Must |'
+            }
+            Set-Content $script:agreementPlan (@(
+                    '# abc123: Agreement'
+                    '<!-- plan-id: abc123 -->'
+                    '<!-- cip-stage: drafted -->'
+                    "<!-- planning-confirmed: sha256:$('a' * 64) -->"
+                    '## Phase 1: Deliver'
+                ) + $steps)
+            Set-Content (Join-Path $assets 'requirements.md') $requirements
+            Set-Content (Join-Path $assets 'intent.md') '# Preserve confirmed outcomes.'
+            Set-Content (Join-Path $assets 'risks.md') "# Risks`n| ID | Risk |`n|---|---|`n| RISK-1 | False completion |"
+            Set-Content (Join-Path $assets 'decisions.md') "# Decisions`n- Use explicit branches and priority owners."
+            Invoke-AgreementGit @('init', '-q', '--initial-branch=main') | Out-Null
+            Invoke-AgreementGit @('config', 'core.fsmonitor', 'false') | Out-Null
+            Invoke-AgreementGit @('config', 'user.name', 'Fixture') | Out-Null
+            Invoke-AgreementGit @('config', 'user.email', 'fixture@example.invalid') | Out-Null
+            $base = Save-AgreementFixture
+            $script:agreementRepos = @(@{ Id = 'owner'; Root = $script:agreementRoot; Branch = 'main'; Base = $base })
+            $script:agreementSlices = @(@{
+                    Id = 'status'; StepId = '1.1'; Repo = 'owner'; InterfaceOwner = 'owner'
+                    Dependencies = @(); WritePath = @('status.txt'); Verification = @('test:realtime')
+                })
+            if ($Dependent) {
+                $script:agreementSlices += @{
+                    Id = 'caller'; StepId = '1.2'; Repo = 'owner'; InterfaceOwner = 'owner'
+                    Dependencies = @('status'); WritePath = @('caller.txt'); Verification = @('test:caller')
                 }
             }
+            $script:agreementSet = New-CiRevisionSet -Owner owner -PlanReference abc123 `
+                -Repository $script:agreementRepos -Slice $script:agreementSlices -Verification 'test:realtime'
+            $script:agreementIdentity = [pscustomobject]@{
+                Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture'
+                CliSha256 = '1' * 64; NativeRevision = $base; NativeCompanions = @('continue-implementation')
+                NativePayloadSha256 = '2' * 64; DockerImageId = 'sha256:' + ('3' * 64)
+            }
+            $script:agreementJournal = Open-CiCoordinationJournal -RevisionSet $script:agreementSet `
+                -RunId agreement -WriterId coordinator -Identity $script:agreementIdentity
+        }
+        function New-Disposition([string]$Outcome = 'omitted', [string]$Role = 'orchestrator') {
+            [pscustomobject][ordered]@{
+                RequirementId = 'REQ-1'; StepId = '1.1'; Outcome = $Outcome; Role = $Role
+                Branch = if ($Outcome -eq 'omitted') { $script:omission } else { $script:alternative }
+                Reason = 'Keep the agreed simpler outcome.'; Consequence = 'No realtime enhancement delivered.'
+            }
+        }
+        function Record-Disposition($Decision, [string]$Id = 'status-choice', [string]$Slice = 'status') {
+            Add-CiJournalEvent -Journal $script:agreementJournal -EventId $Id -Kind decision -Outcome success `
+                -SliceId $Slice -Reason 'Confirmed branch chosen; not functional evidence.' -RequirementDisposition $Decision
+        }
+        function Close-AgreementSteps {
+            Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
+        }
+    }
 
-            It 'test:agreement-dispositions resolves authorized omission separately from failed and missing functional evidence across resume' {
-                New-AgreementFixture
-                Record-Disposition (New-Disposition) | Out-Null
-                Close-AgreementSteps
-                Save-AgreementFixture | Out-Null
-                $resumed = Open-CiCoordinationJournal -RevisionSet $script:agreementSet -Resume `
-                    -RunId agreement -WriterId coordinator -Identity $script:agreementIdentity
-                $completion = Get-CiRequirementCompletion -Journal $resumed -TestResult @{ realtime = $false }
-                $completion.IsComplete | Should -BeTrue
-                $completion.Omitted.Count | Should -Be 1
-                $completion.Delivered.Count | Should -Be 0
-                $completion.Alternative.Count | Should -Be 0
-                @($completion.Evidence | Where-Object Status -EQ failed).Count | Should -Be 2
+    It 'test:agreement-dispositions resolves authorized omission separately from failed and missing functional evidence across resume' {
+        New-AgreementFixture
+        Record-Disposition (New-Disposition) | Out-Null
+        Close-AgreementSteps
+        Save-AgreementFixture | Out-Null
+        $resumed = Open-CiCoordinationJournal -RevisionSet $script:agreementSet -Resume `
+            -RunId agreement -WriterId coordinator -Identity $script:agreementIdentity
+        $completion = Get-CiRequirementCompletion -Journal $resumed -TestResult @{ realtime = $false }
+        $completion.IsComplete | Should -BeTrue
+        $completion.Omitted.Count | Should -Be 1
+        $completion.Delivered.Count | Should -Be 0
+        $completion.Alternative.Count | Should -Be 0
+        @($completion.Evidence | Where-Object Status -EQ failed).Count | Should -Be 2
     }
 
     It 'test:agreement-dispositions preserves route ownership and archive readability without a second App record' {
-                New-AgreementFixture
-                $script:agreementIdentity.Runtime = 'app'; $script:agreementIdentity.DockerImageId = ''
-                $script:agreementJournal = Open-CiCoordinationJournal -RevisionSet $script:agreementSet `
-                    -RunId ordinary-app -WriterId coordinator -Identity $script:agreementIdentity
-                { Record-Disposition (New-Disposition) } | Should -Throw '*unattended-decissions.md*'
-                $record = Join-Path (Split-Path $script:agreementPlan) 'assets\unattended-decissions.md'
-                Set-Content $record ("# Existing App decisions`n" + '```requirement-disposition' + "`n" +
-                    ((New-Disposition) | ConvertTo-Json) + "`n" + '```')
-                Close-AgreementSteps
-                { & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 -RepoRoot $script:agreementRoot } |
-                    Should -Throw '*owner journal*'
-                $archived = & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 `
-                    -RepoRoot $script:agreementRoot -Journal $script:agreementJournal
-                $archived.Status | Should -Be archived
-                $script:agreementJournal.Path = Join-Path $archived.Path 'assets\coordination-ordinary-app.jsonl'
-                $script:agreementJournal.Context = New-PlanConfinementContext -PlanDir $archived.Path -RepoRoot $script:agreementRoot
-                Save-AgreementFixture | Out-Null
-                @(Get-CiRequirementDisposition -Journal $script:agreementJournal).Count | Should -Be 1
-            }
+        New-AgreementFixture
+        $script:agreementIdentity.Runtime = 'app'; $script:agreementIdentity.DockerImageId = ''
+        $script:agreementJournal = Open-CiCoordinationJournal -RevisionSet $script:agreementSet `
+            -RunId ordinary-app -WriterId coordinator -Identity $script:agreementIdentity
+        { Record-Disposition (New-Disposition) } | Should -Throw '*unattended-decissions.md*'
+        $record = Join-Path (Split-Path $script:agreementPlan) 'assets\unattended-decissions.md'
+        Set-Content $record ("# Existing App decisions`n" + '```requirement-disposition' + "`n" +
+            ((New-Disposition) | ConvertTo-Json) + "`n" + '```')
+        Close-AgreementSteps
+        { & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 -RepoRoot $script:agreementRoot } |
+            Should -Throw '*owner journal*'
+        $archived = & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 `
+            -RepoRoot $script:agreementRoot -Journal $script:agreementJournal
+        $archived.Status | Should -Be archived
+        $script:agreementJournal.Path = Join-Path $archived.Path 'assets\coordination-ordinary-app.jsonl'
+        $script:agreementJournal.Context = New-PlanConfinementContext -PlanDir $archived.Path -RepoRoot $script:agreementRoot
+        Save-AgreementFixture | Out-Null
+        @(Get-CiRequirementDisposition -Journal $script:agreementJournal).Count | Should -Be 1
+    }
 
-            It 'test:agreement-dispositions refuses wrong owner, unconfirmed branch, wrong mapping, missing reason and human gates' {
-                New-AgreementFixture
-                { Record-Disposition (New-Disposition -Role implementor) } | Should -Throw '*orchestrator*'
-                $choice = New-Disposition
-                $choice.Branch = 'Omitted: Something never confirmed.'
-                { Record-Disposition $choice } | Should -Throw '*exact confirmed branch*'
-                $choice = New-Disposition
-                $choice.StepId = '1.9'
-                { Record-Disposition $choice } | Should -Throw '*slice step*'
-                $choice = New-Disposition
-                $choice.Reason = ''
-                { Record-Disposition $choice } | Should -Throw '*nonempty metadata*'
-                Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('Status (REQ-1)', 'Status @human (REQ-1)')) -NoNewline
-                { Record-Disposition (New-Disposition) } | Should -Throw '*human gate*'
-            }
+    It 'test:agreement-dispositions refuses wrong owner, unconfirmed branch, wrong mapping, missing reason and human gates' {
+        New-AgreementFixture
+        { Record-Disposition (New-Disposition -Role implementor) } | Should -Throw '*orchestrator*'
+        $choice = New-Disposition
+        $choice.Branch = 'Omitted: Something never confirmed.'
+        { Record-Disposition $choice } | Should -Throw '*exact confirmed branch*'
+        $choice = New-Disposition
+        $choice.StepId = '1.9'
+        { Record-Disposition $choice } | Should -Throw '*slice step*'
+        $choice = New-Disposition
+        $choice.Reason = ''
+        { Record-Disposition $choice } | Should -Throw '*nonempty metadata*'
+        Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('Status (REQ-1)', 'Status @human (REQ-1)')) -NoNewline
+        { Record-Disposition (New-Disposition) } | Should -Throw '*human gate*'
+    }
 
-            It 'test:agreement-dispositions refuses Must omission even when the asserted deciding role is operator' {
-                New-AgreementFixture -Priority Must
-                { Record-Disposition (New-Disposition -Role operator) } | Should -Throw '*Must omission*'
-            }
+    It 'test:agreement-dispositions refuses Must omission even when the asserted deciding role is operator' {
+        New-AgreementFixture -Priority Must
+        { Record-Disposition (New-Disposition -Role operator) } | Should -Throw '*Must omission*'
+    }
 
-            It 'test:agreement-dispositions resolves every shared-step requirement and never treats failed branch proof as an omission' {
-                New-AgreementFixture -Shared -Priority Could
-                Record-Disposition (New-Disposition -Role implementor) | Out-Null
-                Close-AgreementSteps
-                $completion = Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ baseline = $true }
-                $completion.IsComplete | Should -BeFalse
-                $choice = New-Disposition
-                $choice.RequirementId = 'REQ-2'; $choice.Outcome = 'delivered'; $choice.Role = 'implementor'
-                $choice.Branch = 'Delivered: Baseline via `test:baseline`.'
-                Record-Disposition $choice -Id baseline-choice | Out-Null
-                (Get-CiRequirementCompletion -Journal $script:agreementJournal).IsComplete | Should -BeFalse
-                (Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ baseline = $true }).IsComplete | Should -BeTrue
-                Add-Content (Join-Path (Split-Path $script:agreementPlan) 'assets\requirements.md') 'Changed criteria.'
-                { Get-CiRequirementCompletion -Journal $script:agreementJournal } | Should -Throw '*Confirmed requirements differs*'
-            }
+    It 'test:agreement-dispositions resolves every shared-step requirement and never treats failed branch proof as an omission' {
+        New-AgreementFixture -Shared -Priority Could
+        Record-Disposition (New-Disposition -Role implementor) | Out-Null
+        Close-AgreementSteps
+        $completion = Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ baseline = $true }
+        $completion.IsComplete | Should -BeFalse
+        $choice = New-Disposition
+        $choice.RequirementId = 'REQ-2'; $choice.Outcome = 'delivered'; $choice.Role = 'implementor'
+        $choice.Branch = 'Delivered: Baseline via `test:baseline`.'
+        Record-Disposition $choice -Id baseline-choice | Out-Null
+        (Get-CiRequirementCompletion -Journal $script:agreementJournal).IsComplete | Should -BeFalse
+        (Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ baseline = $true }).IsComplete | Should -BeTrue
+        Add-Content (Join-Path (Split-Path $script:agreementPlan) 'assets\requirements.md') 'Changed criteria.'
+        { Get-CiRequirementCompletion -Journal $script:agreementJournal } | Should -Throw '*Confirmed requirements differs*'
+    }
 
-            It 'test:agreement-dispositions blocks a Must dependency until a confirmed functional alternative has current proof' {
-                New-AgreementFixture -Dependent
-                Record-Disposition (New-Disposition) | Out-Null
-                $choice = New-Disposition
-                $choice.RequirementId = 'REQ-2'; $choice.StepId = '1.2'; $choice.Outcome = 'delivered'; $choice.Role = 'implementor'
-                $choice.Branch = 'Delivered: Caller contract via `test:caller`.'
-                Record-Disposition $choice -Id caller-choice -Slice caller | Out-Null
-                Close-AgreementSteps
-                $completion = Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ caller = $true }
-                $completion.IsComplete | Should -BeFalse
-                $completion.Delivered.Count | Should -Be 0
-                $completion.Unresolved[0].BlockedBy | Should -Be @('1.1')
-                Record-Disposition (New-Disposition -Outcome alternative -Role implementor) -Id delayed-choice | Out-Null
-                (Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ caller = $true }).IsComplete | Should -BeFalse
-                $completion = Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ caller = $true; delayed = $true }
-                $completion.IsComplete | Should -BeTrue
-                $completion.Omitted.Count | Should -Be 0
+    foreach ($scenario in @(
+            @{ Case = 'omitted-prerequisite'; Outcome = 'omitted'; Proof = @{ caller = $true }; Complete = $false }
+            @{ Case = 'unproved-alternative'; Outcome = 'alternative'; Proof = @{ caller = $true }; Complete = $false }
+            @{ Case = 'proved-alternative'; Outcome = 'alternative'; Proof = @{ caller = $true; delayed = $true }; Complete = $true }
+        )) {
+        It "test:agreement-dispositions resolves Must dependency for $($scenario.Case)" -ForEach @($scenario) {
+            New-AgreementFixture -Dependent
+            Record-Disposition (New-Disposition -Outcome $Outcome) | Out-Null
+            $choice = New-Disposition
+            $choice.RequirementId = 'REQ-2'; $choice.StepId = '1.2'; $choice.Outcome = 'delivered'; $choice.Role = 'implementor'
+            $choice.Branch = 'Delivered: Caller contract via `test:caller`.'
+            Record-Disposition $choice -Id caller-choice -Slice caller | Out-Null
+            Close-AgreementSteps
+            $completion = Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult $Proof
+            $completion.IsComplete | Should -Be $Complete
+            if ($Complete) {
+                $completion.Delivered.Count | Should -Be 1
                 $completion.Alternative.Count | Should -Be 1
-                ($completion.Evidence | Where-Object Marker -EQ 'test:realtime').Status | Should -Be failed
+                $completion.Omitted.Count | Should -Be 0
             }
+            else {
+                $completion.Delivered.Count | Should -Be 0
+                ($completion.Unresolved | Where-Object RequirementId -EQ 'REQ-2').BlockedBy | Should -Be @('1.1')
+            }
+            ($completion.Evidence | Where-Object Marker -EQ 'test:realtime').Status | Should -Be failed
+        }
+    }
 
-            It 'test:agreement-dispositions withholds dependent dispatch without current alternative proof' {
-                New-AgreementFixture -Dependent
-                Record-Disposition (New-Disposition) | Out-Null
-                Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('- [ ] 1.1', '- [x] 1.1')) -NoNewline
-                $script:agreementSet.Accepted = @([pscustomobject]@{ SliceId = 'status' })
-                @(Get-CiReadySlice -RevisionSet $script:agreementSet -Journal $script:agreementJournal).Count | Should -Be 0
-                Record-Disposition (New-Disposition -Outcome alternative -Role implementor) -Id delayed-choice | Out-Null
-                @(Get-CiReadySlice -RevisionSet $script:agreementSet -Journal $script:agreementJournal `
-                    -TestResult @{ delayed = $true }).Id | Should -Be @('caller')
-            }
+    foreach ($scenario in @(
+            @{ Case = 'omitted-prerequisite'; Outcome = 'omitted'; Proof = @{}; Ready = $false }
+            @{ Case = 'unproved-alternative'; Outcome = 'alternative'; Proof = @{}; Ready = $false }
+            @{ Case = 'proved-alternative'; Outcome = 'alternative'; Proof = @{ delayed = $true }; Ready = $true }
+        )) {
+        It "test:agreement-dispositions gates dependent dispatch for $($scenario.Case)" -ForEach @($scenario) {
+            New-AgreementFixture -Dependent
+            Record-Disposition (New-Disposition -Outcome $Outcome) | Out-Null
+            Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('- [ ] 1.1', '- [x] 1.1')) -NoNewline
+            $script:agreementSet.Accepted = @([pscustomobject]@{ SliceId = 'status' })
+            $readySlices = @(Get-CiReadySlice -RevisionSet $script:agreementSet -Journal $script:agreementJournal -TestResult $Proof)
+            if ($Ready) { $readySlices.Id | Should -Be @('caller') }
+            else { $readySlices.Count | Should -Be 0 }
+        }
+    }
 
-            It 'test:agreement-compatibility keeps unclassified plans strict without inferring optional authority' {
-                New-AgreementFixture -Legacy
-                { Record-Disposition (New-Disposition) } | Should -Throw '*no disposition authority*'
-                Close-AgreementSteps
-                (Get-CiRequirementCompletion -Journal $script:agreementJournal).IsComplete | Should -BeFalse
-                (Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ realtime = $true }).IsComplete | Should -BeTrue
-                @(Invoke-DirectEvidence -RepoRoot $script:agreementRoot -Marker test:missing)[0].Status | Should -Be failed
-                { Invoke-DirectEvidence -RepoRoot $script:agreementRoot -Marker waiver:optional } | Should -Throw '*Unsupported*'
-            }
+    It 'test:agreement-compatibility keeps unclassified plans strict without inferring optional authority' {
+        New-AgreementFixture -Legacy
+        { Record-Disposition (New-Disposition) } | Should -Throw '*no disposition authority*'
+        Close-AgreementSteps
+        (Get-CiRequirementCompletion -Journal $script:agreementJournal).IsComplete | Should -BeFalse
+        (Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ realtime = $true }).IsComplete | Should -BeTrue
+        @(Invoke-DirectEvidence -RepoRoot $script:agreementRoot -Marker test:missing)[0].Status | Should -Be failed
+        { Invoke-DirectEvidence -RepoRoot $script:agreementRoot -Marker waiver:optional } | Should -Throw '*Unsupported*'
+    }
 }
