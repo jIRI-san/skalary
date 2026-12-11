@@ -83,6 +83,25 @@ decision/capture and handback record; workers report to the owner and never writ
 Notification is not an approval request. A recorded omission is not passing functional evidence,
 delivered functionality or checklist/completion authority; retain the existing acceptance gates.
 
+For explicit classified branches, the requirement reader recognizes `Delivered: ...`,
+`Alternative: ...`, `Omitted: ...` acceptance segments separated by `<br>`. Use the exact confirmed
+segment, not an inferred branch or a new interpretation. Ordinary App retains
+`assets/unattended-decissions.md` with bounded `requirement-disposition` JSON fences; selected-issue
+and container owners use `Add-CiJournalEvent -RequirementDisposition` in their existing journal.
+Fields are `RequirementId`, `StepId`, `Outcome` (`delivered`, `alternative`, `omitted`), `Role`,
+`Branch`, `Reason`, `Consequence`. Never duplicate an App decision into the journal.
+Read through `Get-CiRequirementDisposition`; report delivered, alternative and omitted separately.
+
+Before closing shared work, verify every mapped requirement with `Get-CiRequirementCompletion`
+and current test/file/live-review inputs. Its `Evidence` retains every failed/missing marker;
+`Requirements[].RequiredEvidence` names the selected branch's obligations, not a waiver.
+Never pass the raw all-markers verdict off as branch completion or skip a selected branch's proof.
+Pass the same owner `-Journal` and current evidence inputs to `Get-CiReadySlice` and
+`Archive-Plan.ps1` for branched plans. Omitted prerequisites do not release functional dependents;
+only a proved confirmed functional alternative can do so. Existing exact-source slice acceptance,
+whole-plan review and human gates remain mandatory. Resume rereads decisions and reruns current
+proof; history alone cannot complete work. Unclassified/unlabelled plans keep their strict behavior.
+
 ## Client and worker routing
 
 Ordinary `/ci` offers **In context** or **Container**; ask only for a missing runtime choice.

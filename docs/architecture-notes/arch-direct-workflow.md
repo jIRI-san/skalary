@@ -76,6 +76,14 @@ globs:
   and complexity.
 - Current test, file, and active in-memory review results are evidence. Persisted reports are advisory
   history and cannot satisfy a current evidence marker.
+- Classified requirements may explicitly confirm delivered/alternative/omitted acceptance branches.
+  Route-owned dispositions bind exact requirement, step, branch, deciding role, reason and consequence;
+  ordinary App keeps its existing decision log, selected-issue/container runs their owner journal.
+  There is no second ledger or new evidence type. Optional omission resolves only its authorized
+  branch, never delivers behavior, changes failed/missing evidence into success, omits a Must or
+  closes a human gate. Shared-step outcomes and functional dependents retain current proof obligations.
+  Dispatch, resume and archive retain Git criteria and current-source evidence; legacy unclassified
+  plans gain no priority or skip authority.
 - App Podman/Sandbox terminal review remains in the coordinator's live context. Conditional
   source-changing compaction precedes that sole result-only review; clean evidence at exact source
   admits one isolated lifecycle-only worker, not another review. New app finalization archives the
