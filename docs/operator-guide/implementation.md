@@ -347,6 +347,21 @@ autonomous mode) with the two plausible readings and affected criterion. `/cip` 
 criteria through the existing reconfirmation/confirmation-commit flow; resume only after the baseline
 passes. Bounded implementation detail proceeds without another approval checkpoint.
 
+Use the confirmed priority when an outcome cannot fit the plan or project limits. **Must** stays with
+the operator; **Should** goes to the existing orchestrator, who can choose a confirmed alternative,
+omit with a reason and notification, or escalate; **Could** stays with the implementor within the
+confirmed agreement. Confirmed alternatives and routine in-bounds work do not need another prompt.
+If the operator is unavailable, the affected work and its dependents wait, not independent work.
+Omitting optional work does not change a limit or clear a human gate.
+
+For explicitly branched requirements, record the chosen branch, requirement and step, deciding
+role, reason and consequence in the existing decision record: `assets/unattended-decissions.md` in
+ordinary App runs, or the owner journal for selected-issue and container runs. The handback separates
+delivered outcomes, proved alternatives and authorized omissions. An omission does not pass its
+functionality checks or satisfy a dependency that needs that behavior. Shared steps still need each
+mapped outcome resolved, and resume checks current evidence again. Unclassified plans keep their
+existing rules.
+
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions before generic
 technology advice. Distinguish explicit rules, observed conventions, and legacy; confirmed local choices
 beat generic preference, while demonstrated failures defeat precedent. Consult official version-specific
