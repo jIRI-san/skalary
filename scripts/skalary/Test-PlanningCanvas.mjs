@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 
 const [mode, packageRoot, consumerRoot, sdkRoot] = process.argv.slice(2);
 const extensionRoot = join(packageRoot, "com.github.copilot", "extensions", "planning-execution-canvas");
@@ -26,6 +27,60 @@ if (mode === "references") {
         assert.match(html, /Freshness is unverified/);
         assert.match(html, /not accepted work/);
     });
+} else if (mode === "planning") {
+    test("owner records preserve pending and disposed wording, with contextual inert RFC/capture", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const html = renderPlan(plan);
+        assert.match(html, /Selected wording: &quot;Show one result&quot;; interpretation:/);
+        assert.match(html, /Open question: Should the proof include a second result\?/);
+        assert.match(html, /Earlier question: Should the host publish\? Disposition: resolved by DEC-1/);
+        assert.match(html, /DEC-1: Trust the local worker; only host publishes/);
+        assert.match(html, /Verified criteria baseline/);
+        assert.match(html, /not execution acceptance or current RFC\/capture prose/);
+        assert.match(html, /not baseline-protected promises/);
+        assert.match(html, /Caller --&gt; Owner/);
+        assert.match(html, /&lt;script&gt;/);
+        assert.doesNotMatch(html, /<script\b|<a\b|<iframe\b|<svg\b|<img\b|<form\b/i);
+        for (const id of ["DEC-1", "REQ-1", "REQ-2"]) {
+            assert.match(html, new RegExp(`Revisit: assets/(decisions|requirements)\\.md ${id}`));
+        }
+        const unverified = renderPlan({ ...plan, Baseline: null, BaselineError: "Changed criteria" });
+        assert.match(unverified, /Draft \/ unverified decisions/);
+        assert.doesNotMatch(unverified, /Protected criteria at the verified baseline/);
+        assert.match(unverified, /Open question: Should the proof include a second result\?/);
+    });
+} else if (mode === "return") {
+    test("missing live owner uses selectable references, not answers, links or invented questions", () => {
+        const plan = {
+            PlanId: "abc123", Slug: "intent", Progress: { Completed: 0, Total: 3 },
+            Baseline: null, BaselineError: "Draft",
+            Intent: 'Selected wording: "Show one result". Confirmed interpretation: a local proof.',
+            Planning: {
+                Capture: { Text: null },
+                Decisions: { Source: "assets/decisions.md", Text: "- DEC-1: A settled choice." },
+            },
+            ReturnReferences: [{ Id: "DEC-1", Source: "assets/decisions.md" }],
+        };
+        const before = JSON.stringify(plan);
+        const html = renderPlan(plan);
+        assert.equal(JSON.stringify(plan), before);
+        assert.match(html, /No capture record is present\. Pending questions are unknown/);
+        assert.match(html, /No original live owner picker was supplied/);
+        assert.match(html, /Nothing is submitted or answered here/);
+        assert.match(html, /scoped <code>\/cip<\/code> reconfirmation/);
+        assert.match(html, /<textarea readonly[^>]*>\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1<\/textarea>/);
+        assert.doesNotMatch(html, /<script\b|<a\b|<form\b|<button\b|\son\w+=|requestId|questionId|token|timestamp/);
+        const missing = renderPlan({ ...plan, ReturnReferences: [] });
+        assert.doesNotMatch(missing, /Revisit:/);
+        assert.match(missing, /No decision or criterion identifier is recorded/);
+        const hostile = renderPlan({
+            ...plan,
+            Slug: '</textarea><script>alert(1)</script>',
+            Planning: { Capture: { Error: "Capture withheld: sensitive content detected." } },
+        });
+        assert.doesNotMatch(hostile, /<script\b/);
+        assert.match(hostile, /Capture withheld/);
+    });
 } else if (mode === "provider") {
     const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
@@ -48,6 +103,8 @@ if (mode === "references") {
             assert.match(html, /abc123 \u2014 intent/);
             assert.match(html, /Show one authorized local result/);
             assert.match(html, /Verified criteria baseline/);
+            assert.match(html, /\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1/);
+            assert.match(html, /No capture record is present/);
             assert.equal((await fetch(new URL("/", opened.url))).status, 404);
             assert.equal((await fetch(opened.url, { method: "POST" })).status, 404);
             await assert.rejects(canvas.open({ ...ctx, input: { root: consumerRoot, planId: "ffffff" } }));
@@ -59,5 +116,5 @@ if (mode === "references") {
         }
     });
 } else {
-    throw new Error("Choose references or provider fixture mode.");
+    throw new Error("Choose references, planning, return or provider fixture mode.");
 }

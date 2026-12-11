@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -DisableNameChecking
+Import-Module (Join-Path $PSScriptRoot 'SecretGuard.psm1') -DisableNameChecking
 
 if (-not [IO.Path]::IsPathFullyQualified($RepoRoot)) {
     throw 'Select an absolute authorized repository root.'
@@ -34,7 +35,7 @@ if ($markers.PlanId -cne $PlanId) { throw 'Plan header does not match the select
 # Check scope before the baseline catch: unsafe assets must never become a readable draft.
 $assets = @{}
 $layout = Get-PlanLayout -PlanDir $plan.Path
-foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisions') {
+foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisions', 'Capture') {
     $path = Resolve-PlanAssetPath -PlanDir $plan.Path -Layout $layout -Kind $kind
     if (Test-Path -LiteralPath $path) {
         $assets[$kind] = (Resolve-ConfinedPlanPath -Context $context -Path $path -PathType Leaf).Item.FullName
@@ -42,6 +43,39 @@ foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisi
 }
 $intent = if ($assets.ContainsKey('Intent')) { Read-CanvasText $assets.Intent } else { $null }
 $metadata = Get-PlanMetadata -Path $planFile -RepoRoot $root -PlanContent $content
+$planning = [ordered]@{}
+foreach ($kind in 'Decisions', 'Requirements', 'Design', 'Capture') {
+    $text = $null
+    $source = $null
+    $readError = $null
+    if ($assets.ContainsKey($kind)) {
+        $source = [IO.Path]::GetRelativePath($plan.Path, $assets[$kind]).Replace('\', '/')
+        try { $text = Read-CanvasText $assets[$kind] }
+        catch [IO.IOException] { $readError = "$kind could not be read: $($_.Exception.Message)" }
+        catch [UnauthorizedAccessException] { $readError = "$kind is inaccessible." }
+    }
+    elseif ($kind -in 'Decisions', 'Requirements' -and $metadata.Sections[$kind].Source -eq 'legacy') {
+        $source = "plan.md ## $kind"
+        $text = $metadata.Sections[$kind].Lines -join "`n"
+    }
+    if ($kind -eq 'Capture' -and @(Find-HighConfidenceSecret -Value $text).Count) {
+        $text = $null
+        $readError = 'Capture withheld: sensitive content detected by the existing secret guard.'
+    }
+    $planning[$kind] = [ordered]@{ Source = $source; Text = $text; Error = $readError }
+}
+
+# Reuse owner-parsed records, never derive question identities or disposition from advisory prose.
+$returnReferences = @(
+    foreach ($decision in $metadata.Decisions) {
+        if ($decision -cmatch '^(?:\*\*)?(DEC-\d+)\b') {
+            [pscustomobject]@{ Id = $Matches[1]; Source = $planning.Decisions.Source }
+        }
+    }
+    foreach ($requirement in $metadata.Requirements.Values) {
+        [pscustomobject]@{ Id = $requirement.Id; Source = $planning.Requirements.Source }
+    }
+)
 $state = & (Join-Path $PSScriptRoot 'Get-PlanState.ps1') -Reference $PlanId -RepoRoot $root -Json |
     ConvertFrom-Json
 if ($state.Kind -cne 'plan' -or $state.PlanId -cne $PlanId) {
@@ -69,6 +103,8 @@ catch {
     BaselineError = $baselineError
     Intent = $intent
     IntentError = if ($null -eq $intent) { 'No intent asset is present in this plan.' } else { $null }
+    Planning = $planning
+    ReturnReferences = @($returnReferences | Sort-Object Source, Id -Unique)
     Progress = $state.Progress
     Steps = @($metadata.Steps | Select-Object Id, Body, Phase, Role, After)
 } | ConvertTo-Json -Depth 10

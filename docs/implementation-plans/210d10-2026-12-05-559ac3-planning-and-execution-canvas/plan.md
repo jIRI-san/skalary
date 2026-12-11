@@ -72,7 +72,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   affected work for scoped `/cip` rather than silently switching distribution.
 
   </details>
-- [ ] 1.2 Show planning records and return through existing `/cip` (REQ-2, REQ-3, REQ-7, RISK-2, RISK-4) [after: 1.1] `M`
+- [x] 1.2 Show planning records and return through existing `/cip` (REQ-2, REQ-3, REQ-7, RISK-2, RISK-4) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Show captured wording and interpretation, protected criteria state, recorded decisions,
