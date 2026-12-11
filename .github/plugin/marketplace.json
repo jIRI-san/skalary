@@ -112,6 +112,19 @@
       "version": "0.1.52"
     },
     {
+      "description": "Read-only native canvas for a selected plan, its intent and verified criteria baseline.",
+      "license": "MIT",
+      "name": "planning-execution-canvas",
+      "source": "plugins/planning-execution-canvas",
+      "strict": false,
+      "tags": [
+        "canvas",
+        "planning",
+        "skalary"
+      ],
+      "version": "0.1.4"
+    },
+    {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
       "license": "MIT",
       "name": "process-pr-comments",

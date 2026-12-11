@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "planning-execution-canvas",
+      "displayName": "Planning and execution",
+      "description": "Read a selected plan's identity, intent and criteria baseline without changing workflow state.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "planId"],
+        "properties": {
+          "root": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Explicitly authorized absolute repository root; the plan ID never selects a workspace."
+          },
+          "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" }
+        }
+      }
+    }
+  ]
+}
