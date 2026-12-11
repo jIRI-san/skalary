@@ -74,8 +74,13 @@ series of per-phase containers.
 
 | Mode | Worker | Explicit settings |
 |---|---|---|
-| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
+| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `auto` / `standard` (historically observed best effort), high effort, default context, interactive execution mode |
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
+
+Standard applies only to App implementors to reduce cost. Coordinators/planners keep their existing
+settings; local CI owners and finalization workers retain `auto` / `hydrafusion` (High).
+Historical App observations did not distinguish explicit Standard selection from default fallback.
+Effective routing remains unknown; this does not change installed plugins or existing admitted runs.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings

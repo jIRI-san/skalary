@@ -56,12 +56,14 @@ recommendation into runtime evidence. Native task and old admitted App-created-w
 separate from CLI selection. `Qualification` accepts `request-evidenced`, `direct-retained`,
 `unqualified` or `unsupported`. Missing individual fields stay unknown.
 
-For the fixed local App worker, supply matching source/revision evidence with
-`Runtime = 'app-created-worker'; Mode = 'app-worker'; Model = 'auto'; AutoTier = 'hydrafusion';
-ReasoningEffort = 'high'; Context = 'default'`. Omit `FusionTier` or supply `'high'`; the literal
-App selector is displayed separately from the requested High tier. Incomplete/contradictory High
-requests, another host/mode or a model substitution fail visibly; no generic Auto/Standard mapping
-is inferred. `FallbackModel` may be `'none'` or absent (unknown), not a direct-model retry.
+For a local App implementor, supply matching source/revision evidence with
+`Runtime = 'app-created-worker'; Mode = 'app-worker'; Model = 'auto'; AutoTier = 'standard';
+ReasoningEffort = 'high'; Context = 'default'`. Omit `FusionTier` or supply `'standard'`.
+Retained High requests use `AutoTier = 'hydrafusion'` and optional `FusionTier = 'high'`.
+The literal selector is displayed separately from the requested tier. Standard is historically
+observed best effort, not proof of explicit selection versus default fallback.
+Incomplete/contradictory requests, another host/mode or a model substitution fail visibly.
+`FallbackModel` may be `'none'` or absent (unknown), not a direct-model retry.
 
 Missing admission, missing mode evidence or a request revision that differs from the admitted
 revision makes request settings unknown. The reader does not authenticate admission, discover
@@ -154,8 +156,9 @@ Ordinary host/container/Sandbox launches retain the configured alias, effort and
 explicit `long_context`. Whole-container `ci-plan` and retained CLI App phase/finalization select High
 with their existing high/default overrides. A legacy admitted policy without a tier retains its
 direct binding with a warning; a rejected Fusion call stops without direct-model retry.
-Local App-created workers request `auto`/`hydrafusion`, separate high/default, plugin-qualified
+Local App implementors request `auto`/`standard`, separate high/default, plugin-qualified
 `autopilot:autopilot` and interactive mode with unchanged worktree/source/admission controls.
+Coordinators/planners keep existing settings; local CI owners and finalization retain `auto`/`hydrafusion` High.
 These are best-effort request fields, not verified effective tier/effort/context. Known incompatibility,
 rejection or reported tier fallback stops without changed fields/model/runtime; silent host behavior
 stays unknown. The selector experiment omitted agent/effort/context and is not full-worker proof.

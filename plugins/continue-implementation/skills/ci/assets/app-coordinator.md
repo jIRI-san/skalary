@@ -111,16 +111,20 @@ Before local dispatch require available native `create_session`, `get_session`, 
 messaging tools. Missing creation/observation or inability to bind/inspect exact source and requested
 kickoff fields stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
 
-For local execution call app `create_session` with the current project, `execution_location: "local"`,
+For local implementation slices call app `create_session` with the current project, `execution_location: "local"`,
 `workspace_type: "worktree"`,
 `base_branch` explicitly set to the integration branch, and `coordinate_with_creator: true`.
-Bind `kickoff.model: "auto"`, `auto_tier: "hydrafusion"`, `reasoning_effort: "high"`, `context_tier: "default"`,
+Bind `kickoff.model: "auto"`, `auto_tier: "standard"`, `reasoning_effort: "high"`, `context_tier: "default"`,
 `mode: "interactive"` (never default plan mode), and `agent: "autopilot:autopilot"`.
 Use the plugin-qualified agent identity, not its unqualified display name.
 The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
 tier, reasoning or long context. Never silently substitute a model or another client/runtime.
 
-The fixed local High request is:
+This Standard request applies only to implementors. Coordinators and planners keep their existing
+settings; a new local CI coordinator or finalization worker retains `auto_tier: "hydrafusion"`
+(High), with the other explicit kickoff fields unchanged. Do not copy the implementor tier to an owner.
+
+The local implementor request is:
 
 ```json
 {
@@ -131,7 +135,7 @@ The fixed local High request is:
   "coordinate_with_creator": true,
   "kickoff": {
     "model": "auto",
-    "auto_tier": "hydrafusion",
+    "auto_tier": "standard",
     "reasoning_effort": "high",
     "context_tier": "default",
     "agent": "autopilot:autopilot",
@@ -141,10 +145,13 @@ The fixed local High request is:
 }
 ```
 
-This App-specific selector requests High only; it is not a generic Auto/Standard mapping or the
-CLI's Fusion syntax. Separate high/default fields are requested settings, not verified host controls
-or per-step values. The observed local selector experiment omitted agent, effort and context; it
-does not prove the full kickoff was exercised. Effective tier, effort and context remain unknown;
+The operator selected this historical Standard request as best effort to reduce implementor cost.
+In the December 9 App experiment, `auto`/`standard` opened as Standard, but `high`, `low` and `medium`
+also opened as Standard; this did not distinguish an explicit selector from default fallback.
+`auto`/`hydrafusion` opened as High. These observations are not CLI syntax or a generic Auto mapping.
+Separate high/default fields are requested settings, not verified host controls or per-step values.
+The experiments omitted agent, effort and context, so they do not prove the full kickoff.
+Effective tier, effort and context remain unknown;
 accepted creation or a picker label does not establish routing. Do not run a live probe to fill gaps.
 Known incompatibility, host rejection or reported tier fallback stops the affected dispatch visibly
 with `42`. Do not retry with omitted or changed fields, a different model or a different runtime.
@@ -590,7 +597,9 @@ Missing alignment or a changed caller promise retains the existing operator-acti
 CIP reconfirmation; no weaker proof, silent substitute or synthetic recovery. Recheck the Git baseline
 on admitted resume. Independent ready work may prove itself; affected work and dependents stay open.
 
-After all required phases close, dispatch one fresh finalization worker with the same exact settings.
+After all required phases close, dispatch one fresh finalization worker with `model: "auto"` and
+`auto_tier: "hydrafusion"` (High), retaining the other exact kickoff settings. The implementor
+Standard request does not lower final review.
 Native local finalization owns current final evidence, one unchanged-scope terminal CR, conditional
 compaction and archive move, using the root skill's helpers. Report the full actually reviewed source commit and run ID;
 accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.

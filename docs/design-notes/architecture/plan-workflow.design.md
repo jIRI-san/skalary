@@ -19,7 +19,7 @@ unknowns do not clear another runtime's criteria or advance a dependent shared-p
 The shared policy also carries `DesiredFusionTier` (low `standard`, mid/high `high`).
 CEP/CIP/CI native delegation explicitly retains `.Cli` direct Sol where the task API lacks an exact
 tier pair, with role effort/context unchanged. Desired policy, native retention, and effective routing
-are separate; local App-created workers use their separate best-effort fixed High contract below.
+are separate; local App-created workers use their separate role-scoped best-effort requests below.
 
 ## Planning
 
@@ -361,11 +361,13 @@ route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather
 Hosts without exact app session capabilities and separately authorized factory repair calls receive
 actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-Local App CI uses scoped fresh worktrees with the fixed `auto`/`hydrafusion` High request, separate
+Local App CI implementors use scoped fresh worktrees with the historical `auto`/`standard` request, separate
 high/default fields, `autopilot:autopilot`, interactive mode, exact source/native binding and one parent
 integration writer. Effective tier/effort/context remain unknown; known incompatibility, rejection or
-reported tier fallback stops dispatch without changed fields/model/runtime. No live probe or generic
-Auto/Standard mapping follows, and old admitted direct snapshots remain unchanged.
+reported tier fallback stops dispatch without changed fields/model/runtime. Standard is an operator-selected
+best-effort cost reduction, not proof of explicit selection versus default fallback.
+Coordinators/planners retain existing settings; local CI owners and finalization keep `auto`/`hydrafusion`
+High. No live probe or generic Auto mapping follows, and old admitted snapshots remain unchanged.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
