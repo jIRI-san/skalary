@@ -145,9 +145,11 @@ paid probe to work around missing support.
    The real operator must select its scope before edits to a disposable candidate revision.
    Preserve production skills and bindings. No justified or authorized change means an unused third
    slot, not a manufactured adaptation or claimed retest.
-5. **Retest and hand back.** Only with an unused trial slot, visible usage below the target, active
-   monitoring and separate required authority, run the selected candidate as the third individual
-   trial on the unchanged setup with the same complete initial-prompt answer card.
+5. **Retest and hand back.** Only with an unused trial slot, active manual monitoring, no observed
+   usage at or above 10,000, and separate required authority, run the selected candidate as the
+   third individual trial on the unchanged setup with the same complete initial-prompt answer card.
+   No numeric observation is required while monitoring remains active; inability to continue
+   monitoring blocks the start.
    Compare it with both retained arms; report every dimension, task failure, regression, scope
    breach, defect-handling limit and observed/unknown spend. Retain available adaptation/review/grading
    charges between trials without inferring missing ones. There is no fourth trial or automatic reset.

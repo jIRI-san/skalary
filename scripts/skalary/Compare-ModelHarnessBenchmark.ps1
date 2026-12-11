@@ -412,6 +412,7 @@ if (-not $usageValid) {
 $lines.Add('')
 $lines.Add('| After started trial | Trial credits | Non-trial cumulative | Campaign cumulative |')
 $lines.Add('|---|---|---|---|')
+$thresholdNotices = [Collections.Generic.List[string]]::new()
 for ($index = 0; $index -lt $startedIds.Count; $index++) {
     $id = $startedIds[$index]
     if ($usageValid) {
@@ -426,10 +427,15 @@ for ($index = 0; $index -lt $startedIds.Count; $index++) {
         }
         $lines.Add("| $(Cell $id) | $trialTotal | $nonTrial | $total |")
         if ($total -ge 10000) {
-            $lines.Add("$(Cell $id): observed attributed usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
+            $thresholdNotices.Add("- $(Cell $id): observed attributed usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
         }
     }
     else { $lines.Add("| $(Cell $id) | unknown | unknown | unknown |") }
+}
+if ($thresholdNotices.Count) {
+    $lines.Add('')
+    $lines.AddRange($thresholdNotices)
+    $thresholdNotices.Clear()
 }
 
 $lines.Add('')
@@ -460,6 +466,7 @@ if ($campaign.Contains('accountUsageObservations')) {
         $observations[$observation.afterTrial] = @{ Entry = $observation; Fingerprint = $fingerprint }
     }
 }
+$lines.Add('')
 if ($observations.Count) {
     $lines.Add('| After started trial | Observed account credits (unattributed) | Evidence |')
     $lines.Add('|---|---|---|')
@@ -470,11 +477,16 @@ if ($observations.Count) {
         $previous = $o.credits
         $lines.Add("| $($o.afterTrial) | $($o.credits) | $(Cell ($o.evidence -join ', ')) |")
         if ($o.credits -ge 10000) {
-            $lines.Add("Account checkpoint $($o.afterTrial): visible usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
+            $thresholdNotices.Add("- Account checkpoint $($o.afterTrial): visible usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
         }
+    }
+    if ($thresholdNotices.Count) {
+        $lines.Add('')
+        $lines.AddRange($thresholdNotices)
     }
 }
 else { $lines.Add('Account usage: unknown; no observations supplied. No spend is inferred from progress or estimates.') }
+$lines.Add('')
 $lines.Add('The 10000-credit target is manually monitored best-effort, not a hard cap or guaranteed maximum. Delayed or unattributed charges may exceed it. Earlier stopping is allowed.')
 $lines.Add("Started trials: $($startedIds.Count)/3; unused slots: $([Math]::Max(0, 3 - $startedIds.Count)). No automatic retry, fourth trial or budget reset.")
 $lines.Add('Next paid action: BLOCKED by this offline owner. Real operator authorization, active manual monitoring, skill isolation and disposable-write containment remain required; a report never grants them or starts a trial.')

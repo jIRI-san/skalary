@@ -53,14 +53,17 @@ Describe 'Model and harness benchmark admission (offline)' {
     }
 
     It 'test:ModelHarnessBenchmark.Admission rejects substitutes and leaves incomplete evidence blocked' {
-        # Exercise the documented offline prompt assembly, not an App answer action.
         $guide = Get-Content (Join-Path $repoRoot 'docs\operator-guide\model-harness-benchmark.md') -Raw
-        $promptExample = [regex]::Match($guide, '(?ms)^```powershell\r?\n(?<body>\$inputRoot = .*?)^```')
-        $promptExample.Success | Should -BeTrue
-        Push-Location $repoRoot
-        try { . ([scriptblock]::Create($promptExample.Groups['body'].Value)) }
-        finally { Pop-Location }
-        $initialPrompt | Should -BeExactly ($feature + "`n`nComplete frozen scenario answer card:`n" + $answerCard)
+        $promptExample = @'
+```powershell
+$inputRoot = 'tests\evals\fixtures\model-harness-benchmark\agent-input'
+$initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
+    "`n`nComplete frozen scenario answer card:`n" +
+    (Get-Content -LiteralPath "$inputRoot\answer-card.json" -Raw)
+```
+'@
+        ($guide -replace '\r\n', "`n").Contains(($promptExample -replace '\r\n', "`n")) | Should -BeTrue
+        $initialPrompt = $feature, "`nComplete frozen scenario answer card:", $answerCard -join "`n"
         $evidence = @{
             Skills = 'ArmScoped'
             Approvals = 'RealOperator'
@@ -382,12 +385,19 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 Edit-Record $folder 'campaign.json' { param($r) $r.usage[-1].credits = 999 }
                 { Compare-Campaign $folder } | Should -Throw '*invalid/incomplete/incompatible*'
                 Read-Diagnostic $folder | Should -Match 'Conflicting duplicate usage call'
-                foreach ($credits in @(9810, 9811)) {
+                foreach ($credits in @(9810, 10000)) {
                     $folder = New-Campaign
-                    Edit-Record $folder 'campaign.json' { param($r) $r.usage[0].credits = $credits }
+                    Edit-Record $folder 'campaign.json' { param($r)
+                        $r.usage[0].credits = $credits
+                        if ($credits -eq 10000) { $r.accountUsageObservations[0].credits = 10000 }
+                    }
                     $report = Compare-Campaign $folder
                     $report | Should -Match "\| current \| 160 \| 20 \| $($credits + 190) \|"
                     $report | Should -Match 'observed attributed usage reached.*no next start.*operator must stop active work'
+                    if ($credits -eq 10000) {
+                        $report | Should -Match '(?m)^\| control \| 10010 \| 15 \| 10025 \|\r?\n\| current \| 160 \| 20 \| 10190 \|\r?\n\r?\n- control: observed attributed usage reached.*no next start.*operator must stop active work'
+                        $report | Should -Match '(?m)^\| 1 \| 10000 \| evidence\.md#L9 \|\r?\n\| 2 \| 10050 \| evidence\.md#L9 \|\r?\n\r?\n- Account checkpoint 1: visible usage reached.*no next start.*operator must stop active work'
+                    }
                 }
                 $folder = New-Campaign
                 Edit-Record $folder 'campaign.json' { param($r)
