@@ -2,7 +2,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-Describe 'consumer-owned Podman test delivery (offline)' {
+Describe 'consumer-owned runtime test delivery (offline)' {
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:scripts = Join-Path $script:repo 'plugins\factory-loop\skills\factory-loop\scripts'
@@ -27,15 +27,16 @@ Describe 'consumer-owned Podman test delivery (offline)' {
                 Set-Content (Join-Path $Fixture.Root ".factory-loop\$Name.json") -NoNewline
         }
         function New-IntegrationFixture {
-            param([switch]$Git)
+            param([switch]$Git, [ValidateSet('podman', 'kubernetes')][string]$Runtime = 'podman')
             $fixture = [pscustomobject]@{
                 Root = Join-Path $script:privateRoot ([guid]::NewGuid().ToString('N').Substring(0, 8))
                 ChainId = 'podman-fixture'; Branch = 'feature/podman'; SourceSha = ''
+                Runtime = $Runtime
             }
             [void](New-Item $fixture.Root -ItemType Directory)
-            $preview = & (Join-Path $script:scripts 'Setup-FactoryLoop.ps1') -Action preview -Runtime podman `
+            $preview = & (Join-Path $script:scripts 'Setup-FactoryLoop.ps1') -Action preview -Runtime $Runtime `
                 -RepoRoot $fixture.Root | ConvertFrom-Json
-            & (Join-Path $script:scripts 'Setup-FactoryLoop.ps1') -Action apply -Runtime podman `
+            & (Join-Path $script:scripts 'Setup-FactoryLoop.ps1') -Action apply -Runtime $Runtime `
                 -RepoRoot $fixture.Root -ExpectedDigest $preview.digest | Out-Null
             Copy-Item (Join-Path $PSScriptRoot 'fixtures\PreMergeProvider.ps1') `
                 (Join-Path $fixture.Root 'scripts\factory-loop\Provider.ps1')
@@ -55,6 +56,27 @@ Describe 'consumer-owned Podman test delivery (offline)' {
                 acceptanceCommand = 'scripts/factory-loop/acceptance/PodmanAcceptance.ps1'
                 signals = @{ PULSE = 'ok'; APP_ERROR = 'error'; APP_FAILED = 'failed'; APP_CRITICAL = 'critical' }
             }
+            if ($Runtime -ceq 'kubernetes') {
+                $config.testDelivery = @{
+                    runtime = 'kubernetes'; environment = 'test'
+                    target = @{ context = 'fixture-context'; namespace = 'fixture-namespace'; server = 'https://fixture.invalid' }
+                    workload = 'fixture-app'; container = 'app'; replicas = 2; imageRepository = 'fixture.invalid/app'
+                    pullRequestCommand = 'scripts/factory-loop/Provider.ps1'
+                    acceptanceCommand = 'scripts/factory-loop/acceptance/KubernetesAcceptance.ps1'
+                    buildCommand = 'scripts/factory-loop/KubernetesBuild.ps1'
+                    signals = @{ PULSE = 'ok'; APP_ERROR = 'error'; APP_FAILED = 'failed'; APP_CRITICAL = 'critical' }
+                }
+                @'
+param([string]$PayloadJson)
+$p = ConvertFrom-Json $PayloadJson -AsHashtable
+if ($p.artifactPath -notlike '*[\\/]artifacts[\\/]*' -or
+    (Get-Content (Join-Path $p.artifactPath 'image-source.txt') -Raw).Trim() -cne 'merge-owned-content') {
+    throw 'Offline builder did not receive the immutable merge snapshot.'
+}
+@{ artifactDigest = $p.artifactDigest; mergeCommit = $p.mergeCommit
+   imageRepository = 'fixture.invalid/app'; imageId = 'sha256:' + ('a' * 64) } | ConvertTo-Json -Compress
+'@ | Set-Content (Join-Path $fixture.Root $config.testDelivery.buildCommand)
+            }
             Write-Json $fixture factory-loop $config
             @'
 param([string]$PayloadJson)
@@ -67,6 +89,17 @@ if ($mode -eq 'acceptance-error') { throw 'PRIVATE_DIAGNOSTIC acceptance failure
     actual = if ($mode -eq 'wrong-result') { 'job:completed:41' } else { 'job:completed:42' }
 } | ConvertTo-Json -Compress
 '@ | Set-Content (Join-Path $fixture.Root $config.testDelivery.acceptanceCommand)
+            if ($Runtime -ceq 'kubernetes') {
+                @'
+param([string]$PayloadJson)
+$p = ConvertFrom-Json $PayloadJson -AsHashtable
+@{ deploymentId = $p.deploymentId; imageId = $p.imageId
+   scenario = 'completed-job'; expected = '42'; actual = '42' } | ConvertTo-Json -Compress
+'@ | Set-Content (Join-Path $fixture.Root $config.testDelivery.acceptanceCommand)
+                Write-Json $fixture kubernetes-fixture @{
+                    mode = 'ok'; calls = @(); deployed = $false; startedAt = [datetime]::UtcNow.AddMinutes(-2).ToString('o')
+                }
+            }
             Write-Json $fixture provider-scenario @{ mode = 'passed' }
             Write-Json $fixture podman-fixture @{
                 mode = 'ok'; calls = @(); deployed = $false; operation = ''; startedAt = ''
@@ -129,9 +162,59 @@ if ($mode -eq 'acceptance-error') { throw 'PRIVATE_DIAGNOSTIC acceptance failure
         }
         function Tick {
             param($Fixture, [switch]$Continue)
+            if ($Fixture.Runtime -ceq 'kubernetes') {
+                return With-Kubernetes $Fixture {
+                    & (Join-Path $script:scripts 'Invoke-FactoryLoopTick.ps1') -RepoRoot $Fixture.Root `
+                        -ContinueTestDelivery:$Continue | ConvertFrom-Json -AsHashtable -Depth 30
+                }
+            }
             With-Podman $Fixture {
                 & (Join-Path $script:scripts 'Invoke-FactoryLoopTick.ps1') -RepoRoot $Fixture.Root `
                     -ContinueTestDelivery:$Continue | ConvertFrom-Json -AsHashtable -Depth 30
+            }
+        }
+        function With-Kubernetes {
+            param($Fixture, [scriptblock]$Invoke)
+            if (Test-Path Function:\kubectl) { throw 'Offline fixture refuses to replace an existing kubectl function.' }
+            $global:FactoryKubernetesFixtureRoot = $Fixture.Root
+            $global:FactoryKubernetesFixtureCommand = Join-Path $PSScriptRoot 'fixtures\KubernetesCommand.ps1'
+            function global:kubectl { & $global:FactoryKubernetesFixtureCommand -Arguments $args }
+            try {
+                if ((Get-Command kubectl).CommandType -ne 'Function') { throw 'Offline kubectl fixture is not active.' }
+                & $Invoke
+            }
+            finally {
+                Remove-Item Function:\kubectl
+                Remove-Variable FactoryKubernetesFixtureRoot, FactoryKubernetesFixtureCommand -Scope Global
+            }
+        }
+        function Set-KubernetesMode {
+            param($Fixture, [string]$Mode)
+            $state = Read-Json $Fixture kubernetes-fixture
+            $state.mode = $Mode
+            Write-Json $Fixture kubernetes-fixture $state
+        }
+        function New-KubernetesPayload {
+            param($Fixture)
+            $payload = New-CommandPayload $Fixture
+            $payload.runtime = 'kubernetes'
+            $payload.deploymentId = '11111111-1111-1111-1111-111111111111'
+            $payload.instances = @('33333333-3333-3333-3333-333333333331/containerd://container1',
+                '33333333-3333-3333-3333-333333333332/containerd://container2')
+            $checkpoint = Read-Json $Fixture checkpoint
+            $checkpoint.chainId = $Fixture.ChainId
+            Write-Json $Fixture checkpoint $checkpoint
+            Write-Json $Fixture kubernetes-fixture @{
+                mode = 'ok'; calls = @(); deployed = $true; startedAt = [datetime]::UtcNow.AddMinutes(-2).ToString('o')
+            }
+            $payload
+        }
+        function Invoke-KubernetesFixture {
+            param($Fixture, [string]$Domain, [string]$Action, $Payload)
+            With-Kubernetes $Fixture {
+                & (Join-Path $Fixture.Root 'scripts\factory-loop\FactoryLoop.Kubernetes.ps1') -Domain $Domain -Action $Action `
+                    -OperationId fixture-command -PayloadJson ($Payload | ConvertTo-Json -Depth 15 -Compress) |
+                    ConvertFrom-Json -AsHashtable -Depth 20
             }
         }
         function Set-Mode {
@@ -162,7 +245,7 @@ if ($mode -eq 'acceptance-error') { throw 'PRIVATE_DIAGNOSTIC acceptance failure
             $checkpoint.artifactDigest = 'd' * 64
             $checkpoint.artifactPath = Join-Path $Fixture.Root ('.factory-loop\artifacts\' + ('d' * 64))
             $checkpoint.imageId = 'sha256:' + ('a' * 64)
-            $checkpoint.testDeploymentId = 'b' * 64
+            $checkpoint.testDeploymentId = if ($Fixture.Runtime -ceq 'kubernetes') { $null } else { 'b' * 64 }
             $checkpoint.telemetryStartedAtUtc = ([datetime]::UtcNow).AddSeconds(-15).ToString('o')
             Write-Json $Fixture checkpoint $checkpoint
             Write-Json $Fixture podman-fixture @{
@@ -203,6 +286,121 @@ if ($mode -eq 'acceptance-error') { throw 'PRIVATE_DIAGNOSTIC acceptance failure
     AfterAll {
         if ($script:privateRoot -and (Test-Path -LiteralPath $script:privateRoot)) {
             Remove-Item -LiteralPath $script:privateRoot -Recurse -Force
+        }
+    }
+
+    It 'test:FactoryIntegration.KubernetesContract binds native Deployment rollout and actual images without ambient targets' {
+        $fixture = New-IntegrationFixture -Runtime kubernetes
+        $payload = New-KubernetesPayload $fixture
+        $result = Invoke-KubernetesFixture $fixture deployment read $payload
+        $result.status | Should -BeExactly 'ok'
+        $result.data.instances | Should -Be $payload.instances
+        Set-KubernetesMode $fixture pending
+        (Invoke-KubernetesFixture $fixture deployment read $payload).status | Should -BeExactly 'waiting'
+        $cases = @{
+            denied = '*failed or returned oversized*'
+            'wrong-server' = '*selected API server*'
+            'wrong-image' = '*immutable image differs*'
+            'wrong-operation' = '*ownership*'
+            'changed-generation' = '*generation*'
+            'wrong-uid' = '*UID changed*'
+            ambiguous = '*conflicting ownership*'
+            'rollout-failed' = '*rollout failed*'
+            'wrong-pod-image' = '*actual pod image*'
+            'previous-container' = '*previous-container history*'
+            'missing-replica' = '*pod coverage*'
+        }
+        foreach ($mode in $cases.Keys) {
+            Set-KubernetesMode $fixture $mode
+            { Invoke-KubernetesFixture $fixture deployment read $payload } | Should -Throw $cases[$mode]
+        }
+        @((Read-Json $fixture kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 0
+    }
+
+    It 'test:FactoryIntegration.KubernetesLifecycle public start tick reach two-replica test acceptance from a real Git merge' {
+        $fixture = New-IntegrationFixture -Git -Runtime kubernetes
+        Ready-Fixture $fixture
+        (Read-Json $fixture kubernetes-fixture).calls.Count | Should -Be 0
+        Merge-Fixture $fixture | Out-Null
+        (Tick $fixture -Continue).stage | Should -BeExactly 'test-image'
+        'dirty-source' | Set-Content (Join-Path $fixture.Root 'application\image-source.txt')
+        (Tick $fixture).stage | Should -BeExactly 'test-container'
+        (Tick $fixture).stage | Should -BeExactly 'test-container-read'
+        (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
+        (Tick $fixture).stage | Should -BeExactly 'test-bounded-observation'
+        Start-Sleep -Milliseconds 1100
+        $state = Tick $fixture
+        $state.outcome | Should -BeExactly 'test-accepted'
+        $state.testObservation.instances.Count | Should -Be 2
+        $state.testObservation.failureCount | Should -Be 0
+        $state.testDeploymentId | Should -BeExactly '11111111-1111-1111-1111-111111111111'
+        @((Read-Json $fixture kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 1
+        @((Read-Json $fixture provider-fixture).calls.action | Select-Object -Unique) |
+            Should -Be @('reconcile', 'open', 'checks', 'read')
+        ($state | ConvertTo-Json -Depth 30) | Should -Not -Match 'PRIVATE_DIAGNOSTIC|PULSE'
+    }
+
+    It 'test:FactoryIntegration.KubernetesLifecycle adopts a lost create once and waits for rollout' {
+        $fixture = New-IntegrationFixture -Git -Runtime kubernetes
+        $original = Start-Integration $fixture
+        Restore-Stage $fixture $original test-container | Out-Null
+        Set-KubernetesMode $fixture lose-after-create
+        (Tick $fixture).outcome | Should -BeExactly 'inconclusive'
+        Set-KubernetesMode $fixture pending
+        (Tick $fixture).stage | Should -BeExactly 'test-container-read'
+        (Tick $fixture).outcome | Should -BeExactly 'waiting-for-test-rollout'
+        Set-KubernetesMode $fixture ok
+        (Tick $fixture).stage | Should -BeExactly 'test-functional-acceptance'
+        @((Read-Json $fixture kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 1
+    }
+
+    It 'test:FactoryIntegration.KubernetesLifecycle refuses absent uncertain create and stale builder configuration' {
+        $fixture = New-IntegrationFixture -Git -Runtime kubernetes
+        $original = Start-Integration $fixture
+        Restore-Stage $fixture $original test-container | Out-Null
+        Set-KubernetesMode $fixture lose-before-create
+        (Tick $fixture).outcome | Should -BeExactly 'inconclusive'
+        Set-KubernetesMode $fixture ok
+        $result = Tick $fixture
+        $result.outcome | Should -BeExactly 'blocked'
+        $result.reason | Should -BeExactly 'test-container-reconciliation-inconclusive'
+        @((Read-Json $fixture kubernetes-fixture).calls | Where-Object { $_[0] -eq 'create' }).Count | Should -Be 1
+        Write-Json $fixture checkpoint $original
+        Add-Content (Join-Path $fixture.Root 'scripts\factory-loop\KubernetesBuild.ps1') '# owner edit'
+        (Tick $fixture).reason | Should -BeExactly 'Original test configuration, commands or confirmed criteria changed.'
+    }
+
+    It 'test:FactoryIntegration.Observations Kubernetes requires every stable replica and complete mapped current-file history' {
+        $fixture = New-IntegrationFixture -Runtime kubernetes
+        $payload = New-KubernetesPayload $fixture
+        $result = Invoke-KubernetesFixture $fixture telemetry query $payload
+        $result.data.covered | Should -BeTrue
+        $result.data.instances | Should -Be $payload.instances
+        $cases = @{
+            replacement = '*instances changed*'
+            'replace-during-read' = '*instances changed*'
+            'young-pod' = '*replacement pod*'
+            'previous-container' = '*previous-container history*'
+            'missing-replica' = '*pod coverage*'
+            'empty-logs' = '*empty or capped*'
+            'logs-denied' = '*failed or returned oversized*'
+            rotated = '*complete bounded window*'
+            'lost-suffix' = '*complete bounded window*'
+            capped = '*failed or returned oversized*'
+            malformed = '*signal is malformed*'
+            'unknown-signal' = '*unmapped*'
+            unordered = '*unordered*'
+        }
+        foreach ($mode in $cases.Keys) {
+            Set-KubernetesMode $fixture $mode
+            { Invoke-KubernetesFixture $fixture telemetry query $payload } | Should -Throw $cases[$mode]
+        }
+        foreach ($mode in 'error-event', 'failed-event', 'critical-event') {
+            Set-KubernetesMode $fixture $mode
+            $data = (Invoke-KubernetesFixture $fixture telemetry query $payload).data
+            @($data.events | Where-Object { $_.status -in @('failed', 'error') -or $_.severity -eq 'critical' }).Count |
+                Should -Be 1
+            ($data | ConvertTo-Json -Depth 20) | Should -Not -Match 'PRIVATE_DIAGNOSTIC|PULSE|APP_'
         }
     }
 

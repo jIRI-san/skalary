@@ -57,6 +57,22 @@
       "dest": "skills/factory-loop/templates/podman/PodmanAcceptance.ps1"
     },
     {
+      "src": "skills/factory-loop/templates/kubernetes/factory-loop.json",
+      "dest": "skills/factory-loop/templates/kubernetes/factory-loop.json"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/FactoryLoop.Kubernetes.ps1",
+      "dest": "skills/factory-loop/templates/kubernetes/FactoryLoop.Kubernetes.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/KubernetesBuild.ps1",
+      "dest": "skills/factory-loop/templates/kubernetes/KubernetesBuild.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/KubernetesAcceptance.ps1",
+      "dest": "skills/factory-loop/templates/kubernetes/KubernetesAcceptance.ps1"
+    },
+    {
       "src": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1",
       "dest": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1"
     },

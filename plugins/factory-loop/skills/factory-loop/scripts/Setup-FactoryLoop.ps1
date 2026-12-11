@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][ValidateSet('preview', 'apply')][string]$Action,
     [Parameter(Mandatory)][string]$RepoRoot,
     [string]$ExpectedDigest,
-    [ValidateSet('default', 'podman')][string]$Runtime = 'default'
+    [ValidateSet('default', 'podman', 'kubernetes')][string]$Runtime = 'default'
 )
 
 Set-StrictMode -Version Latest

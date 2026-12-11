@@ -88,9 +88,33 @@ function Get-FactoryLoopBaselineRoot {
 
 function Get-FactoryLoopSetupFiles {
     [CmdletBinding()]
-    param([ValidateSet('default', 'podman')][string]$Runtime = 'default')
+    param([ValidateSet('default', 'podman', 'kubernetes')][string]$Runtime = 'default')
 
     $templateRoot = Get-FactoryLoopTemplateRoot
+    if ($Runtime -ceq 'kubernetes') {
+        return @(
+            [pscustomobject]@{
+                RelativePath = '.factory-loop/factory-loop.json'
+                SourcePath = Join-Path $templateRoot 'kubernetes/factory-loop.json'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/FactoryLoop.Adapter.ps1'
+                SourcePath = Join-Path $templateRoot 'FactoryLoop.Adapter.ps1'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/FactoryLoop.Kubernetes.ps1'
+                SourcePath = Join-Path $templateRoot 'kubernetes/FactoryLoop.Kubernetes.ps1'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/acceptance/KubernetesAcceptance.ps1'
+                SourcePath = Join-Path $templateRoot 'kubernetes/KubernetesAcceptance.ps1'
+            }
+            [pscustomobject]@{
+                RelativePath = 'scripts/factory-loop/KubernetesBuild.ps1'
+                SourcePath = Join-Path $templateRoot 'kubernetes/KubernetesBuild.ps1'
+            }
+        )
+    }
     if ($Runtime -ceq 'podman') {
         return @(
             [pscustomobject]@{
@@ -132,7 +156,7 @@ function Get-FactoryLoopSetupPreview {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [ValidateSet('default', 'podman')][string]$Runtime = 'default'
+        [ValidateSet('default', 'podman', 'kubernetes')][string]$Runtime = 'default'
     )
 
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
@@ -156,7 +180,7 @@ function Get-FactoryLoopSetupPreview {
             })
     }
     $ordered = @($entries | Sort-Object -Property path)
-    $canonical = if ($Runtime -ceq 'podman') {
+    $canonical = if ($Runtime -cne 'default') {
         [ordered]@{ root = $root; runtime = $Runtime; files = $ordered } | ConvertTo-Json -Depth 8 -Compress
     }
     else { $ordered | ConvertTo-Json -Depth 8 -Compress }
@@ -176,7 +200,7 @@ function Invoke-FactoryLoopSetup {
         [Parameter(Mandatory)][ValidateSet('preview', 'apply')][string]$Action,
         [Parameter(Mandatory)][string]$RepoRoot,
         [string]$ExpectedDigest,
-        [ValidateSet('default', 'podman')][string]$Runtime = 'default'
+        [ValidateSet('default', 'podman', 'kubernetes')][string]$Runtime = 'default'
     )
 
     $preview = Get-FactoryLoopSetupPreview -RepoRoot $RepoRoot -Runtime $Runtime

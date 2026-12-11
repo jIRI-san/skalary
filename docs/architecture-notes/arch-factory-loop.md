@@ -51,6 +51,13 @@ applies_to:
   Functional results and bounded instance/window observations are separate. Missing coverage blocks;
   failed/error/critical events fail. Test completion cannot enter production, repair, publication,
   merge or issue closure and does not create another terminal feedback event.
+- Kubernetes test delivery uses that same owner and consumer-command boundary, with explicit
+  context/server/namespace and Deployment identity. A pinned consumer builder must bind the actual
+  immutable registry image to the merge snapshot; the unconfigured starter refuses. Rollout
+  readiness and actual pod images are checked separately from create/adoption. Acceptance and
+  observation bind every selected pod/container instance; missing history, replacements or uncertain
+  coverage block. Offline fixtures do not qualify a live cluster, builder or registry. No second
+  orchestrator, collector, provisioning, implicit image publication or production route is added.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production
   validation and evidence must identify the same immutable merge-derived artifact.
 - Opted-in pre-merge runs own their terminal advisory handoff: readiness for human merge or terminal

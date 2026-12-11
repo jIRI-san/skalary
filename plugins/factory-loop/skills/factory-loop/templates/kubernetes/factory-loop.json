@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "mode": "live",
+  "pollSeconds": 60,
+  "observationSeconds": 300,
+  "preMerge": null,
+  "commands": {
+    "adapter": "scripts/factory-loop/FactoryLoop.Kubernetes.ps1"
+  },
+  "testDelivery": {
+    "runtime": "kubernetes",
+    "environment": "test",
+    "target": { "context": null, "namespace": null, "server": null },
+    "workload": null,
+    "container": null,
+    "replicas": null,
+    "imageRepository": null,
+    "buildCommand": "scripts/factory-loop/KubernetesBuild.ps1",
+    "pullRequestCommand": "scripts/factory-loop/FactoryLoop.Adapter.ps1",
+    "acceptanceCommand": "scripts/factory-loop/acceptance/KubernetesAcceptance.ps1",
+    "signals": {}
+  }
+}
