@@ -7,10 +7,11 @@ owner records. The exact installed package still requires human App qualificatio
 ## Open and refresh
 
 1. In a disposable local worktree, select the intended Skalary catalog revision in the normal
-   native client and install/enable `planning-execution-canvas` when authorized. Verify the package
-   and version in **Customize → Installed** in the App; the CLI profile can differ. The package
-   bundles its readers and uses the App SDK; do not install an SDK package or copy an extension into
-   the consumer's `.github/`.
+   native client and install/enable `planning-execution-canvas` when authorized. Verify version
+   `1.0.1` or later in **Customize → Installed** in the App; the CLI profile can differ. Version
+   `1.0.0` could be enabled without discovering the canvas because its manifest omitted the
+   extension directory. The package bundles its readers and uses the App SDK; do not install an
+   SDK package or copy an extension into the consumer's `.github/`.
 2. In the authorized workspace, ask Copilot to open **Planning and execution** for the selected plan.
    The native canvas `planning-execution-canvas` takes an absolute authorized `root` and canonical
    `planId`; for example, select **abc123 — intent** with

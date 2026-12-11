@@ -25,9 +25,10 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
 destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
-The [planning and execution canvas](planning-execution-canvas.design.md) declares its SDK extension
-and activation sidecar under `com.github.copilot/extensions/` in its native plugin. The same package
-owns the confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
+The [planning and execution canvas](planning-execution-canvas.design.md) declares the extension
+directory as `"extensions": "./com.github.copilot/extensions"` in its legacy native manifest.
+Bundling the directory in `files[]` alone does not register it. The same package owns the activation
+sidecar and confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
 Package and SDK callback fixtures do not qualify discovery, rendering or reconnect in the App.
 
 An admitted run pins an exact Git publisher revision and ordered companion set. Native materialization

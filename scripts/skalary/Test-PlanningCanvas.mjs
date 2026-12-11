@@ -7,7 +7,9 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
 const [mode, packageRoot, consumerRoot, sdkRoot] = process.argv.slice(2);
-const extensionRoot = join(packageRoot, "com.github.copilot", "extensions", "planning-execution-canvas");
+const manifest = JSON.parse(await readFile(join(packageRoot, "plugin.json"), "utf8"));
+assert.equal(typeof manifest.extensions, "string", "The installed manifest must declare its extension directory");
+const extensionRoot = join(packageRoot, manifest.extensions, manifest.name);
 const { refreshScript, renderPlan, planLabel } = await import(pathToFileURL(join(extensionRoot, "renderer.mjs")));
 
 function assertReadOnlyHtml(html) {
