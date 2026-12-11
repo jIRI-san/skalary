@@ -39,7 +39,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 1: Demonstrate the planning agreement
 
-- [ ] 1.1 Capture outcome tolerance, priorities, validation and selected limits in one final review (REQ-1, REQ-2, REQ-3, REQ-6, RISK-1, RISK-5) `L`
+- [x] 1.1 Capture outcome tolerance, priorities, validation and selected limits in one final review (REQ-1, REQ-2, REQ-3, REQ-6, RISK-1, RISK-5) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the smallest usable demonstration: in a disposable local planning fixture, the operator
@@ -64,7 +64,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 2: Consume priority decisions without false completion
 
-- [ ] 2.1 Apply the agreement through existing execution decision owners (REQ-3, REQ-4, RISK-2, RISK-4) [after: 1.1] `M`
+- [x] 2.1 Apply the agreement through existing execution decision owners (REQ-3, REQ-4, RISK-2, RISK-4) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Must conflicts reach the operator, Should reaches the existing orchestrator, Could
@@ -84,7 +84,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   </details>
 
-- [ ] 2.2 Integrate explicit dispositions with truthful completion and resume (REQ-5, REQ-6, RISK-2, RISK-3, RISK-5) [after: 2.1] `L`
+- [x] 2.2 Integrate explicit dispositions with truthful completion and resume (REQ-5, REQ-6, RISK-2, RISK-3, RISK-5) [after: 2.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an authorized optional omission can resolve the agreed branch and allow completion,
@@ -107,7 +107,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 3: Publish and demonstrate the complete agreement
 
-- [ ] 3.1 Synchronize native consumers, update owning docs and demonstrate the combined behavior (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, RISK-4, RISK-5, RISK-6) [after: 2.2] `M`
+- [x] 3.1 Synchronize native consumers, update owning docs and demonstrate the combined behavior (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, RISK-4, RISK-5, RISK-6) [after: 2.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** affected native packages carry the same agreement; the operator can see the final

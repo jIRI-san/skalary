@@ -695,6 +695,143 @@ function Test-DirectFileEvidence {
     return $regex.IsMatch((Get-Content -LiteralPath $path -Raw -Force))
 }
 
+function Test-PlanRequirementDisposition {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$Metadata,
+        [Parameter(Mandatory)][object]$Disposition
+    )
+    $fields = @('RequirementId', 'StepId', 'Outcome', 'Role', 'Branch', 'Reason', 'Consequence')
+    if (@($Disposition.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
+        @($fields | Where-Object { $_ -cnotin $Disposition.PSObject.Properties.Name }).Count) {
+        throw 'Requirement disposition must identify requirement/step, outcome, role, confirmed branch, reason and consequence.'
+    }
+    foreach ($field in $fields) {
+        $value = $Disposition.$field
+        if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value) -or
+            $value.Length -gt 2048 -or $value -match '[\r\n]') {
+            throw 'Requirement disposition must contain bounded nonempty metadata.'
+        }
+    }
+    if (@(Find-HighConfidenceSecret ($Disposition | ConvertTo-Json -Compress)).Count) {
+        throw 'Requirement disposition contains sensitive metadata.'
+    }
+    $requirement = $Metadata.Requirements[$Disposition.RequirementId]
+    $steps = @($Metadata.Steps | Where-Object Id -CEQ $Disposition.StepId)
+    if ($null -eq $requirement -or $steps.Count -ne 1 -or
+        $Disposition.StepId -cnotin @($requirement.Steps -split '[,\s]+' | Where-Object { $_ }) -or
+        $Disposition.RequirementId -cnotin $steps[0].Refs) {
+        throw 'Requirement disposition must match an exact mapped requirement and step.'
+    }
+    if ($steps[0].Role -ceq 'human') { throw 'Requirement dispositions cannot close a human gate.' }
+    if (-not $requirement.Priority -or -not $requirement.Branches.Count) {
+        throw 'Requirement has no explicit confirmed branches; no disposition authority is inferred.'
+    }
+    $branch = @($requirement.Branches | Where-Object {
+        $_.Text -ceq $Disposition.Branch -and $_.Outcome -ceq $Disposition.Outcome
+    })
+    if ($branch.Count -ne 1) { throw 'Disposition does not select one exact confirmed branch.' }
+    $owner = switch ($requirement.Priority) { Must { 'operator' }; Should { 'orchestrator' }; Could { 'implementor' } }
+    if ($Disposition.Outcome -ceq 'omitted') {
+        if ($requirement.Priority -ceq 'Must') { throw 'Must omission requires scoped reconfirmation, not a disposition.' }
+        if ($Disposition.Role -cne $owner) { throw "Optional omission belongs to the confirmed $owner owner." }
+    }
+    elseif ($Disposition.Role -cnotin @('implementor', 'orchestrator', 'operator')) {
+        throw 'Unknown requirement decision role.'
+    }
+    if ($Disposition.Outcome -cne 'omitted' -and -not $branch[0].Evidence.Count) {
+        throw 'Delivered and alternative branches require current typed evidence.'
+    }
+    return $branch[0]
+}
+
+function Get-DirectPlanCompletion {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][string]$PlanReference,
+        [object[]]$Disposition = @(),
+        [hashtable]$TestResult = @{},
+        [AllowNull()][object]$ActiveReviewResult,
+        [string]$CurrentSource,
+        [string[]]$RequestedScope = @()
+    )
+    Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanReference | Out-Null
+    $resolved = Resolve-DirectPlan -RepoRoot $RepoRoot -PlanReference $PlanReference
+    $metadata = Get-PlanMetadata -Path (Join-Path $resolved.Plan.Path 'plan.md') -RepoRoot $RepoRoot
+    $selected = @{}
+    foreach ($item in $Disposition) {
+        $key = "$($item.RequirementId)/$($item.StepId)"
+        if ($selected.ContainsKey($key)) { throw "Ambiguous disposition for '$key'." }
+        $branch = Test-PlanRequirementDisposition -Metadata $metadata -Disposition $item
+        $selected[$key] = [pscustomobject]@{ Decision = $item; Branch = $branch }
+    }
+    $markers = @($metadata.Requirements.Values | ForEach-Object {
+        foreach ($marker in (Get-TypedEvidenceMarkers -AcceptanceCriteria $_.AcceptanceCriteria)) { $marker }
+    } | Select-Object -Unique)
+    $evidence = @(if ($markers.Count) {
+        Invoke-DirectEvidence -RepoRoot $RepoRoot -Marker $markers -TestResult $TestResult `
+            -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
+    })
+    $outcomes = @(foreach ($requirement in @($metadata.Requirements.Values | Sort-Object Number)) {
+        $mapped = @($metadata.Steps | Where-Object {
+            $_.Id -cin @($requirement.Steps -split '[,\s]+' | Where-Object { $_ }) -or
+            $requirement.Id -cin $_.Refs
+        })
+        if ($requirement.Branches.Count -and -not $mapped.Count) { throw 'Branched requirement has no mapped step.' }
+        foreach ($step in $mapped) {
+            $key = "$($requirement.Id)/$($step.Id)"
+            $choice = $selected[$key]
+            $required = if ($null -ne $choice) { $choice.Branch.Evidence }
+                else { Get-TypedEvidenceMarkers -AcceptanceCriteria $requirement.AcceptanceCriteria }
+            $required = @($required)
+            $proved = -not @($evidence | Where-Object { $_.Marker -cin $required -and -not $_.Success }).Count
+            $resolvedBranch = if ($requirement.Branches.Count) { $null -ne $choice -and $proved } else { $proved }
+            [pscustomobject]@{
+                RequirementId = $requirement.Id; StepId = $step.Id
+                Outcome = if ($null -ne $choice) { $choice.Decision.Outcome } elseif ($requirement.Branches.Count) { 'unresolved' } else { 'delivered' }
+                Resolved = [bool]$resolvedBranch; RequiredEvidence = $required
+                Decision = if ($null -ne $choice) { $choice.Decision } else { $null }
+                BlockedBy = @()
+            }
+        }
+    })
+    # A resolved omission is not a functional prerequisite, including through intermediate steps.
+    $blocked = @($outcomes | Where-Object { $_.Outcome -ceq 'omitted' -or -not $_.Resolved } | ForEach-Object StepId)
+    do {
+        $count = $blocked.Count
+        foreach ($step in $metadata.Steps) {
+            $missing = @($step.After | Where-Object { $_ -cin $blocked })
+            if (-not $missing.Count) { continue }
+            foreach ($outcome in @($outcomes | Where-Object { $_.StepId -ceq $step.Id -and $_.Outcome -cne 'omitted' })) {
+                $outcome.Resolved = $false
+                $outcome.BlockedBy = $missing
+            }
+            $blocked = @($blocked + $step.Id | Select-Object -Unique)
+        }
+    } while ($count -ne $blocked.Count)
+    $steps = @(foreach ($step in $metadata.Steps) {
+        $mapped = @($outcomes | Where-Object StepId -CEQ $step.Id)
+        [pscustomobject]@{
+            StepId = $step.Id
+            Resolved = -not @($mapped | Where-Object { -not $_.Resolved }).Count -and
+                ($step.Role -cne 'human' -or $step.Status -ceq 'x') -and
+                (-not @($step.After | Where-Object { $_ -cin $blocked }).Count -or
+                    ($mapped.Count -gt 0 -and -not @($mapped | Where-Object Outcome -CNE omitted).Count))
+            Checked = $step.Status -ceq 'x'
+        }
+    })
+    [pscustomobject]@{
+        IsComplete = $steps.Count -gt 0 -and -not @($steps | Where-Object { -not $_.Resolved -or -not $_.Checked }).Count
+        Steps = $steps; Requirements = $outcomes
+        Delivered = @($outcomes | Where-Object { $_.Outcome -ceq 'delivered' -and $_.Resolved })
+        Alternative = @($outcomes | Where-Object { $_.Outcome -ceq 'alternative' -and $_.Resolved })
+        Omitted = @($outcomes | Where-Object Outcome -CEQ omitted)
+        Unresolved = @($outcomes | Where-Object { -not $_.Resolved })
+        Evidence = $evidence
+    }
+}
+
 function Invoke-DirectEvidence {
     [CmdletBinding()]
     param(
@@ -746,6 +883,8 @@ function Invoke-DirectEvidence {
 }
 
 Export-ModuleMember -Function @(
+    'Get-DirectPlanCompletion'
+    'Test-PlanRequirementDisposition'
     'ConvertTo-UntrustedReviewBlock'
     'Invoke-DirectEvidence'
     'Resolve-DirectReviewReportPath'

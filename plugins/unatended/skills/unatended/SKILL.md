@@ -68,6 +68,16 @@ to this run unless new facts conflict.
 
 ## Owners and limits
 
+Apply CI's confirmed-agreement decisions, not broader unattended discretion: Must stays
+operator-owned; Should goes to the existing plan CI orchestrator for a confirmed alternative,
+omission with reason and operator notification, or escalation; Could stays implementor-owned within
+the agreement. Routine in-bounds work and confirmed alternatives need no repeat prompt.
+Optional omission cannot cross an explicit limit, bypass a human-only gate or invalidate a Must.
+Changing a limit retains its existing owner's authorization. An unavailable operator blocks affected
+work and dependents only; independent admitted work may continue. Unclassified plans gain no inferred
+priority or omission authority. Use existing owner records and handback, never a new reviewer or
+ledger; notification is not an approval request and an omission alone is not completion evidence.
+
 The App session tools own real identities/communication; CI owns admission, slice subsessions,
 journals, evidence, review and finalization. Read [the plan-run guide](./assets/plan-run.md) before
 starting or answering a child and [coordination visits](./assets/coordination.md) before selecting

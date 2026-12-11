@@ -213,7 +213,9 @@ function Get-CiBlockedSlice {
 
 function Get-CiReadySlice {
     [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$RevisionSet, [string[]]$ActiveSlice = @())
+    param([Parameter(Mandatory)][object]$RevisionSet, [string[]]$ActiveSlice = @(), [object]$Journal,
+        [hashtable]$TestResult = @{}, [AllowNull()][object]$ActiveReviewResult,
+        [string]$CurrentSource, [string[]]$RequestedScope = @())
     Assert-CiImplementationAdmission $RevisionSet
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before redispatch.' }
     Assert-CiCriteria $RevisionSet
@@ -227,11 +229,30 @@ function Get-CiReadySlice {
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
     $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root
+    $omittedSteps = @()
+    if (@($metadata.Requirements.Values | Where-Object { $_.Branches.Count }).Count) {
+        if ($null -eq $Journal -or -not [object]::ReferenceEquals($Journal.RevisionSet, $RevisionSet)) {
+            throw 'Branched requirements need the current owner journal before dispatch.'
+        }
+        Import-Module (Join-Path $PSScriptRoot 'CoordinationJournal.psm1') -DisableNameChecking
+        $completion = Get-CiRequirementCompletion -Journal $Journal -TestResult $TestResult `
+            -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
+        $omittedSteps = @($completion.Requirements | Where-Object {
+            $_.Outcome -ceq 'omitted' -or -not $_.Resolved
+        } | ForEach-Object StepId)
+        do {
+            $count = $omittedSteps.Count
+            $omittedSteps = @($omittedSteps + @($metadata.Steps | Where-Object {
+                @($_.After | Where-Object { $_ -cin $omittedSteps }).Count
+            } | ForEach-Object Id) | Select-Object -Unique)
+        } while ($count -ne $omittedSteps.Count)
+    }
     $selected = @($RevisionSet.Slices | Where-Object Id -CIn $ActiveSlice)
     foreach ($slice in $RevisionSet.Slices) {
         $step = @($metadata.Steps | Where-Object Id -CEQ $slice.StepId)[0]
         if ($slice.Id -cin $accepted -or $slice.Id -cin $ActiveSlice -or $slice.Id -cin $blocked -or
             $step.Status -eq 'x' -or
+            @($step.After | Where-Object { $_ -cin $omittedSteps }).Count -or
             @($slice.Dependencies | Where-Object { $_ -cnotin $accepted }).Count -or
             @($step.After | Where-Object {
                 $dependency = $_

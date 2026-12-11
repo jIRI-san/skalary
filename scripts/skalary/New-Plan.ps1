@@ -89,6 +89,8 @@ TBD
 - Operator wording: TBD
 - Confirmed interpretation: TBD
 - Scope/exception: TBD
+- Needed outcome and acceptable simpler alternatives: TBD
+- Optional quality improvements and consequential planner-added precision: TBD
 
 ## Success signals
 
@@ -175,11 +177,18 @@ Add call stacks only when they clarify important control flow; otherwise state t
         'requirements.md' = @'
 # Requirements
 
-<!-- Every discovered edge case belongs in this table, assets/risks.md, or an explicit non-goal in assets/intent.md. -->
+<!--
+Every discovered edge case belongs in this table, assets/risks.md, or an explicit non-goal in assets/intent.md.
+At final review, present every REQ ID, outcome, acceptable alternatives, validation and operator priority.
+The operator assigns Must/Should/Could; TBD is pending, never an inferred Must or omission grant.
+Keep the first four columns in this order for existing readers. State validation and any confirmed
+alternative/optional omission branch in Acceptance Criteria; a priority alone does not define a branch.
+Existing confirmed unclassified plans retain their semantics; no forced migration.
+-->
 
-| ID | Requirement | Acceptance Criteria | Phases/Steps |
-|----|-------------|---------------------|--------------|
-| REQ-1 | | Use typed evidence markers in criteria: `test:<TestId>` · `file:<path>#exists` · `file:<path>#contains:<regex>` · `file:<path>#count>=1` · `file:<path>#dircount>=1` · `review:cr|dr` | |
+| ID | Requirement | Acceptance Criteria | Phases/Steps | Operator priority |
+|----|-------------|---------------------|--------------|-------------------|
+| REQ-1 | | Use typed evidence markers in criteria: `test:<TestId>` · `file:<path>#exists` · `file:<path>#contains:<regex>` · `file:<path>#count>=1` · `file:<path>#dircount>=1` · `review:cr|dr` | | TBD |
 '@
         'risks.md'        = @'
 # Risks
@@ -194,6 +203,11 @@ Add call stacks only when they clarify important control flow; otherwise state t
 # Decisions
 
 <!-- Key decisions made during planning — one bullet per decision. Extended rationale goes in assets/decisions/<topic>.md. -->
+<!--
+For relevant proposed change impacts, record applicable limits with source/owner and operator-selected
+plan bounds in DEC-N entries. State implementor instructions and alternatives; examples are not bans.
+A feature request or final plan confirmation cannot silently override a separately owned project limit.
+-->
 
 - TBD
 '@
