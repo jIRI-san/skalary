@@ -43,3 +43,30 @@ credited by this approval. Owner: this plan's coordinator.
 machine without touching existing applications. Authorization is bounded to the listed resources,
 not a general deployment grant. Failed behavior or missing identity/coverage leaves step 1.3 and
 REQ-7 incomplete. No whole-plan completion, provider qualification or gate weakening follows.
+
+## 2026-12-11 - Step 1.3 / REQ-7: real demonstration stopped incomplete
+
+**Attempt and observed basis:** the approved invocation built an actual image from the installed
+public lifecycle's merge snapshot, then returned `test-container-dispatch-uncertain`. The
+success-case assertion expected `test-container-read`. Supervisor exit: 1; reported supervisor
+elapsed: 54.367 seconds; measured preflight/setup-through-cleanup: 75.23 seconds. Wrong-result
+and missing-coverage cases did not run. The native create error was suppressed by existing
+adapter/runtime handling and remains unresolved. No functional result or observation window exists.
+
+**Evidence limits:** the failed run did not retain its source/merge/artifact/final-image mapping
+before cleanup; those identities are unavailable, not reconstructed. Later failed-attempt metadata
+and diagnostic changes have syntax proof only. The passing offline lifecycle is not real proof.
+The worker reported removal of four demo-created image layers, preservation of all preexisting
+images and the running machine. The coordinator independently confirmed no matching demo
+containers and no approved temporary root remained.
+
+**Disposition:** no accepted commit and no step 1.3 checkbox change. Recoverable-only work remains
+unstaged in session `d9350d82-cad3-48e5-b444-1bd973ad14ac`, branch
+`jiri-san-real-podman-demo-step-1-3`, at unchanged base
+`2ae7238565304ea0c7562c47243c2f2011e8d086`: demo helper, opt-in tests, sample application/acceptance,
+and two boundary notes. Preserve it; do not integrate as accepted or retry uncertain effects.
+
+**Open action and consequence:** the coordinator owns disposition of a bounded corrective visit
+after identifying the native failure. Required real proof remains missing; step 2.3 and whole-plan
+completion remain blocked. Independent offline setup/docs step 2.2 can proceed from accepted
+Podman/Kubernetes source, without incorporating the failed demo or claiming its completion.
