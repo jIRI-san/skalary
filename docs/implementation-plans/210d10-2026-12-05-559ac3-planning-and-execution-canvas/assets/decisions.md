@@ -62,3 +62,9 @@ implemented within these boundaries, stop affected acceptance for scoped reconfi
 The operator confirmed the December 10 revisions to DEC-2/3/7/8 and affected criteria through the
 normal final planning gate; the script-owned marker and new committed baseline record that confirmation.
 No implementation, publication, merge, deployment, installation or human-step authority is granted here.
+## Confirmed App Open follow-up
+
+- **DEC-9:** Scope plan discovery to the current App worktree's normal implementation-plan
+  inventory. No native file picker, alternate-folder discovery, inferred plan or run, workflow
+  writes, or persistence of the in-panel choice across provider reconnect. Keep explicit
+  root-and-ID callers and existing owner bindings.

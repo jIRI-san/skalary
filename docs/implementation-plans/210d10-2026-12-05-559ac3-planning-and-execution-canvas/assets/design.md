@@ -183,3 +183,26 @@ flowchart LR
 
 The diagram shows ownership and evidence provenance; native provider calls remain a private
 implementation choice. No caller-facing state schema or mutation API is proposed.
+## Scoped follow-up: opening from the App
+
+The UI's Open command may supply no input. The provider owns resolution from the runtime-supplied
+working directory to the current worktree. Adapt the local inventory path to apply existing
+confinement checks before enumerating the corpus or reading candidate metadata, including when
+resolving a direct open. Distinguish inaccessible enumeration from an empty
+`docs/implementation-plans`. Return ID-and-slug labels, not plan contents or run data. Even one
+candidate requires a choice. The existing direct caller may still send `{root, planId}`; partial or
+invalid explicit input must not fall through to inventory mode.
+
+The in-panel selection sends only an inventory identity, never a path. The provider revalidates the
+identity and containment before invoking the existing plan reader. No workspace, no candidates,
+unsafe inventory, and removed or replaced selections have visible states and do not show a different
+plan. Changing selection clears prior execution data; reconnect does not restore an in-panel choice
+or owner transfer from a bare open. No alternate-folder search, file picker, run inference, or
+workflow writes. The binding change is limited to REQ-1, REQ-8 and proposed DEC-9; REQ-6 and REQ-7
+still apply.
+
+Verify a true omitted-input App open in human step 3.2 and use the native fixture for omitted/empty
+input, one or more candidates, explicit choice, missing workspace, linked corpus/candidate,
+inaccessible inventory, stale selection and explicit root-and-ID opens. The Unicode writer repair
+has no caller-visible boundary change:
+the same decoded fields travel as ASCII-safe JSON from the hidden PowerShell reader.

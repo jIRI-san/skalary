@@ -49,6 +49,13 @@ containers when observable, autonomous decisions, progress and blockers.
   qualification. Persist the script-owned marker and commit the new local baseline. Implementation,
   installation, publication, merge and deployment remain unauthorized by this planning confirmation.
 
+- Current follow-up wording: "for the ui -- can canvas just read the context of current session and
+  check for plans in docs/implementation-plans folder? or ask for where the plans are located via
+  file picker?" The operator accepted the proposed fix with "ok, fix the issues". Confirmed scoped
+  interpretation ("Confirm revised scope (Recommended)"): an input-free App open lists plans in the current
+  worktree; the operator selects one. Explicit root-and-ID opens remain supported. No native file
+  picker or arbitrary-folder discovery is included.
+
 ## Success signals
 
 - A plan author can tell what is settled, what is unresolved, and where the existing conversation

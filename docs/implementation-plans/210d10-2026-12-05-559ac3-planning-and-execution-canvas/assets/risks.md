@@ -9,3 +9,10 @@
 | RISK-5 | A probe or renderer exposes unrelated state, raw Podman metadata or executable content. | Medium | High | Limit reads to the authorized run/engine and selected fields; render artifacts inertly. Stop if observing status requires raw arguments, unrelated inventory, new credentials or wider scope. | 2.2, 3.1 |
 | RISK-6 | Recovered journals, archived plans or a successful criteria check are mistaken for live authority or approval of mutable RFC prose. | Medium | High | Separate protected criteria, context, historical acceptance and current observations; reuse existing readers without opening a writer. Preserve archived epic provenance and no-run/no-observation states. | 1.2, 2.1, 3.1 |
 | RISK-7 | Fixture setup exceeds the existing focused deadline and leaves required evidence incomplete. | Medium | Medium | The December 10 prerequisite attempt hit 60 seconds. Keep canvas fixtures small; select one behavior per expensive fixture, retain the timeout and stop affected acceptance when required proof is missing. Do not fix unrelated test infrastructure as part of this plan. | 1.1, 2.1, 3.1 |
+## Confirmed App Open follow-up
+
+- Extend RISK-1: Provider fixture acceptance does not prove that the real App omits input or
+  supplies its working directory. Exercise the real Open button in step 3.2.
+- Extend RISK-2: Check corpus and candidate confinement before reading metadata; revalidate
+  inventory membership and confinement at selection time. Distinguish inaccessible from empty.
+  On stale or unsafe selection, show the error and do not render previous execution data.
