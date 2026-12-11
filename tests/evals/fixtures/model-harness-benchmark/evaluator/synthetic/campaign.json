@@ -1,0 +1,20 @@
+{
+  "id": "offline-demo",
+  "origin": "synthetic",
+  "startedTrials": [
+    { "id": "control", "status": "completed" },
+    { "id": "current", "status": "completed" }
+  ],
+  "usageComplete": true,
+  "usage": [
+    { "id": "control-root", "trialId": "control", "kind": "root", "afterTrial": 1, "credits": 100, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "control-grader", "trialId": "control", "kind": "grader", "afterTrial": 1, "credits": 10, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "adaptation", "trialId": null, "kind": "adaptation", "afterTrial": 1, "credits": 15, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "current-root", "trialId": "current", "kind": "root", "afterTrial": 2, "credits": 120, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "current-child", "trialId": "current", "kind": "child", "afterTrial": 2, "credits": 20, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "current-review", "trialId": "current", "kind": "review", "afterTrial": 2, "credits": 10, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "current-grader", "trialId": "current", "kind": "grader", "afterTrial": 2, "credits": 10, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "campaign-review", "trialId": null, "kind": "review", "afterTrial": 2, "credits": 5, "settled": true, "evidence": ["evidence.md#L9"] },
+    { "id": "current-child", "trialId": "current", "kind": "child", "afterTrial": 2, "credits": 20, "settled": true, "evidence": ["evidence.md#L9"] }
+  ]
+}

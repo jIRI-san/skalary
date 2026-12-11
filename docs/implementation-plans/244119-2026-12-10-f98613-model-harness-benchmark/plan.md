@@ -71,7 +71,7 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
 
 ## Phase 2: Demonstrate comparison without model calls
 
-- [ ] 2.1 Implement the small offline comparison/report owner (REQ-3, REQ-4, REQ-5, REQ-7, RISK-3, RISK-4, RISK-7) [after: 1.2] `L`
+- [x] 2.1 Implement the small offline comparison/report owner (REQ-3, REQ-4, REQ-5, REQ-7, RISK-3, RISK-4, RISK-7) [after: 1.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** first usable end-to-end demo: explicit synthetic trial records produce a readable
