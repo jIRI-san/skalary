@@ -206,6 +206,37 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 ([regex]::Matches($report, 'Sample observation:')).Count | Should -Be 3
                 $report | Should -Match 'Started trials: 3/3; unused slots: 0'
                 $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \| 9610 \|'
+
+                $unadaptedSkills = (Get-Content "$folder\current.json" -Raw | ConvertFrom-Json -AsHashtable).skills
+                Edit-Record $folder 'control.json' { param($r) $r.skills = $unadaptedSkills }
+                Edit-Record $folder 'current.json' { param($r)
+                    $r.modelPolicy.model = 'candidate-model'; $r.comparison = 'model'
+                }
+                Edit-Record $folder 'adapted.json' { param($r) $r.modelPolicy.model = 'candidate-model' }
+                Edit-Record $folder 'adapted-grades.json' { param($r) $r.items[4].value = 2 }
+                & $compare -TrialPath "$folder\adapted.json","$folder\control.json","$folder\current.json" -OutputPath "$folder\transitions.md"
+                $report = Get-Content "$folder\transitions.md" -Raw
+                ([regex]::Matches($report, 'Sample observation:')).Count | Should -Be 3
+                $report | Should -Match 'Changed axes: model; declared: model'
+                $report | Should -Match 'Changed axes: skill; declared: skill'
+                $report | Should -Match 'Changed axes: skill, model; derived: confounded \(verified adjacent transitions\)'
+                $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \| 9610 \|'
+                $adaptation = [regex]::Match($report, '(?s)### current -&gt; adapted\s+(.*?)(?=### )').Groups[1].Value
+                $adaptation | Should -Match 'observed sample improvement'
+                $adaptation | Should -Not -Match 'CONFOUNDED'
+
+                Edit-Record $folder 'adapted.json' { param($r) $r.comparison = 'model' }
+                { & $compare -TrialPath "$folder\control.json","$folder\current.json","$folder\adapted.json" -OutputPath "$folder\invalid-transition.md" } |
+                    Should -Throw '*invalid/incomplete/incompatible*'
+                $invalid = Get-Content "$folder\invalid-transition.md" -Raw
+                $invalid | Should -Match 'incompatible/unlabelled setup change'
+                $invalid | Should -Match 'derived comparison requires verified adjacent transitions'
+                Edit-Record $folder 'adapted.json' { param($r) $r.comparison = 'skill' }
+                Edit-Record $folder 'current.json' { param($r) $r.taskRevision = '1' * 40 }
+                { & $compare -TrialPath "$folder\control.json","$folder\current.json","$folder\adapted.json" -OutputPath "$folder\intermediate-drift.md" } |
+                    Should -Throw '*invalid/incomplete/incompatible*'
+                Get-Content "$folder\intermediate-drift.md" -Raw |
+                    Should -Match 'derived comparison requires verified adjacent transitions'
             }
 
             It 'test:ModelHarnessBenchmark.QualityReport preserves dimension regressions, outcomes, missing evidence and single-sample limits' {

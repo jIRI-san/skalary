@@ -74,9 +74,15 @@ the ledger for a later comparison. A new paid campaign needs its own explicit op
 
 Records identify task/other-instruction revisions, skills/plugins/source, requested model policy,
 App/runtime/tools, observed routing (literal `unknown` when unobserved), and delegation. Later
-records declare the compared axis: `skill`, `model`, `harness`, `repeat`, or `confounded`.
-Multiple changed axes require `confounded`; task/rubric/other-instruction drift is incompatible
-even then. Each pair is reported separately, including all three pairings when three starts exist.
+records declare the axis against their **immediate predecessor in `startedTrials` order**:
+`skill`, `model`, `harness`, `repeat`, or `confounded`. The first record has no predecessor;
+its declaration is not applied to a pair. Multiple changed axes in an adjacent transition require
+`confounded`; task/rubric/other-instruction drift is incompatible even then. Each pair is reported
+separately. Non-adjacent pairs derive their axes from endpoint identities only after every intervening
+transition verifies; they are descriptive, not new declarations or causal claims. Thus A baseline ->
+B model-only -> C skill-only adaptation retains both controlled adjacent comparisons, while A -> C
+is a derived confounded comparison. Missing, unlabelled or drifting intermediate evidence cannot
+be skipped to obtain a valid cross-link. All trial records and the complete ledger remain required.
 Grades/outcomes belong to an exact trial ID; grades use the frozen six names and integer 0-2 anchors,
 outcomes the nine frozen IDs. Citations name retained local files and 1-based lines (`path#L1`).
 Plan/diff/results are read, never executed or graded by this command. A live label describes supplied

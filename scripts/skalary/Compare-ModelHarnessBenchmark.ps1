@@ -265,13 +265,18 @@ foreach ($id in $startedIds) {
 
 $lines.Add('')
 $lines.Add('## Paired observations (never averaged)')
-for ($left = 0; $left -lt $startedIds.Count; $left++) {
-    for ($right = $left + 1; $right -lt $startedIds.Count; $right++) {
+$transitions = @{}
+# Verify adjacent declarations before deriving comparisons across those transitions.
+for ($distance = 1; $distance -lt $startedIds.Count; $distance++) {
+    for ($left = 0; $left + $distance -lt $startedIds.Count; $left++) {
+        $right = $left + $distance
+        $adjacent = $distance -eq 1
         $a = $trials[$startedIds[$left]]
         $b = $trials[$startedIds[$right]]
         if ($null -eq $a -or $null -eq $b) { continue }
         $label = "$($a.Record.id) -> $($b.Record.id)"
-        $compatible = $true
+        $compatible = $a.Record.rubricRevision -ceq [string]$rubric.revision -and
+            $b.Record.rubricRevision -ceq [string]$rubric.revision
         foreach ($field in @('taskRevision', 'rubricRevision', 'instructionsRevision')) {
             if ($a.Record[$field] -cne $b.Record[$field]) {
                 $diagnostics.Add("${label}: incompatible $field.")
@@ -283,14 +288,33 @@ for ($left = 0; $left -lt $startedIds.Count; $left++) {
             if ($a.Identity[$axis[0]] -cne $b.Identity[$axis[0]]) { $changed += $axis[1] }
         }
         $actual = if ($changed.Count -eq 0) { 'repeat' } elseif ($changed.Count -eq 1) { $changed[0] } else { 'confounded' }
-        if ($b.Record.comparison -cne $actual -and $b.Record.comparison -cne 'confounded') {
-            $diagnostics.Add("${label}: incompatible/unlabelled setup change; observed axes $actual.")
-            $compatible = $false
+        if ($adjacent) {
+            if ($b.Record.comparison -cne $actual -and $b.Record.comparison -cne 'confounded') {
+                $diagnostics.Add("${label}: incompatible/unlabelled setup change; observed axes $actual.")
+                $compatible = $false
+            }
+            $transitions[$right] = $compatible
+        }
+        else {
+            foreach ($index in ($left + 1)..$right) {
+                if (-not $transitions[$index]) {
+                    $diagnostics.Add("${label}: derived comparison requires verified adjacent transitions.")
+                    $compatible = $false
+                    break
+                }
+            }
         }
         $lines.Add('')
         $lines.Add("### $(Cell $label)")
-        $lines.Add("Changed axes: $($changed -join ', '); declared: $($b.Record.comparison).")
-        if ($actual -ceq 'confounded' -or $b.Record.comparison -ceq 'confounded') {
+        if ($adjacent) {
+            $lines.Add("Changed axes: $($changed -join ', '); declared: $($b.Record.comparison).")
+        }
+        else {
+            $basis = if ($compatible) { 'verified adjacent transitions' } else { 'unverified/incompatible transitions' }
+            $lines.Add("Changed axes: $($changed -join ', '); derived: $actual ($basis).")
+            $lines.Add('Non-adjacent comparison: descriptive only; no causal attribution from the combined changes.')
+        }
+        if ($actual -ceq 'confounded' -or ($adjacent -and $b.Record.comparison -ceq 'confounded')) {
             $lines.Add('CONFOUNDED: descriptive differences only; no skill/model/harness causal attribution.')
         }
         $up = 0
