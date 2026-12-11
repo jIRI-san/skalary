@@ -128,7 +128,12 @@ try {
         }
     )
     $view.Decisions = @($events | Where-Object Kind -CEQ decision | ForEach-Object {
-        [pscustomobject]@{ SliceId = $_.SliceId; Reason = $_.Reason; Outcome = $_.Outcome }
+        $decision = [ordered]@{ SliceId = $_.SliceId; Reason = $_.Reason; Outcome = $_.Outcome }
+        if ($_.PSObject.Properties.Name -contains 'UnattendedDecision') {
+            $decision.UnattendedDecision = $_.UnattendedDecision |
+                Select-Object Criterion, Choice, Assumption, Rationale, Consequence, Disposition
+        }
+        [pscustomobject]$decision
     })
     $view.Blockers = @($events | Where-Object { $_.Outcome -cin @('needs-human', 'failure', 'refused', 'offline-rebundle') } |
         ForEach-Object {

@@ -39,6 +39,11 @@ ${references ? `<details><summary>Existing decision and criterion references</su
 
 function renderExecution(plan) {
     const execution = plan.Execution;
+    const decisionText = item => {
+        const summary = `${item.SliceId || "scope unavailable"}: ${item.Reason} (${item.Outcome})`;
+        const decision = item.UnattendedDecision;
+        return decision ? `${summary}; Criterion: ${decision.Criterion}; Choice: ${decision.Choice}; Assumption: ${decision.Assumption}; Rationale: ${decision.Rationale}; Consequence: ${decision.Consequence}; Disposition: ${decision.Disposition}` : summary;
+    };
     const rows = (items, format, missing) => items?.length
         ? `<ul>${items.map(item => `<li>${escapeHtml(format(item))}</li>`).join("")}</ul>`
         : `<p class="muted">${escapeHtml(missing)}</p>`;
@@ -63,7 +68,7 @@ ${rows(execution?.Assignments, item => `${item.StepId} / ${item.SliceId}: ${item
 ${execution?.UnmatchedObservations ? `<p>${escapeHtml(execution.UnmatchedObservations)} unmatched observations: unavailable mapping; not live activity.</p>` : ""}
 <h3>Owner-recorded decisions</h3>
 <p class="muted">History, not a live question or new approval.</p>
-${rows(execution?.Decisions, item => `${item.SliceId || "scope unavailable"}: ${item.Reason} (${item.Outcome})`,
+${rows(execution?.Decisions, decisionText,
         "No owner-recorded execution decisions are available.")}
 <h3>Recorded blockers and affected scope</h3>
 <p class="muted">Recorded blockers are history; they do not establish acceptance or block unrelated independent steps.</p>

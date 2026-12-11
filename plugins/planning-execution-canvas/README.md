@@ -21,6 +21,8 @@ slice and session identities. The journal's latest dispatch must assign that ses
 Only bounded status, activity and pending-input booleans are displayed; no transcript, question
 text or answers are accepted by the action schema. Unmatched observations and unmapped blockers
 remain explicitly unavailable. Recorded blockers and decisions are history, not current gates.
+Issue decisions retain the existing bounded `UnattendedDecision` criterion, choice, assumption,
+rationale, consequence and disposition as inert history; ordinary decision events retain their reason.
 
 The provider retains presentation only in memory. Rehydrate starts from plan selection and drops
 the transfer. The private refresh read invalidates transferred live activity and downgrades ordinary

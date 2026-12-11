@@ -76,6 +76,7 @@ Describe 'Native planning canvas slice' {
                 sessionId = 'child-gate'; sliceId = 'gate'; status = 'live'; activity = 'busy'; pendingInput = $true
             }
             [pscustomobject]@{ Fixture = $fixture; Journal = $journal; Source = $source; Observation = $observation
+                Run = if ($Issue) { $run } else { $null }
                 Baseline = Test-PlanCriteriaBaseline -RepoRoot $fixture.Root -PlanReference abc123 }
         }
         function Read-CanvasOwnerFixture($Owner, [hashtable]$Data) {
@@ -186,6 +187,46 @@ Describe 'Native planning canvas slice' {
             $result = Read-CanvasOwnerFixture $owner $data
             $result.Status | Should -BeExactly terminal
             $result.Assignments[0].Status | Should -BeExactly terminal
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasExecutionProjection structured issue decision preserves owner metadata as inert history' {
+        $owner = New-CanvasOwnerFixture issue-decision -Issue -NoIntegration
+        try {
+            $decision = @{
+                Criterion = 'REQ-1'; Choice = 'Use "local" & bounded proof'
+                Assumption = 'The authorized local fixture is available'
+                Rationale = 'Keep the original evidence boundary'
+                Consequence = 'Leave the affected proof open for the operator'
+                Disposition = 'needs-human'
+            }
+            Add-CiIssueDecision -Run $owner.Run -EventId structured-decision -SliceId gate @decision | Out-Null
+            $before = (Get-FileHash $owner.Journal.Path).Hash
+            $beforeStatus = Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')
+            $data = @{ source = $owner.Source; observations = @(); transientCurrent = $true }
+            # The packaged adapter uses recorded Get-CiIssueHandback, not the fixture's live Run.
+            $result = Read-CanvasOwnerFixture $owner $data
+            $result.Status | Should -BeExactly snapshot -Because $result.Detail
+            $result.Acceptance.Count | Should -Be 0
+            $projected = @($result.Decisions | Where-Object { $_.PSObject.Properties.Name -contains 'UnattendedDecision' })
+            $projected.Count | Should -Be 1
+            $projected[0].Reason | Should -BeExactly 'Consequential unattended choice; recorded claims are not approvals.'
+            $projected[0].SliceId | Should -BeExactly gate
+            foreach ($field in $decision.Keys) {
+                $projected[0].UnattendedDecision.$field | Should -BeExactly $decision[$field]
+            }
+            $result.Decisions[0].Reason | Should -BeExactly 'REQ-1 needs operator clarification'
+            $snapshot = Join-Path $TestDrive 'issue-decision.json'
+            @{ PlanId = 'abc123'; Slug = 'intent'; Progress = @{ Completed = 0; Total = 4 }
+                Execution = $result } | ConvertTo-Json -Depth 10 | Set-Content $snapshot
+            $output = & node $nodeFixture execution-decision $package $snapshot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $before
+            (Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')) | Should -BeExactly $beforeStatus
         }
         finally {
             Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null

@@ -81,6 +81,22 @@ if (mode === "references") {
         assert.doesNotMatch(hostile, /<script\b/);
         assert.match(hostile, /Capture withheld/);
     });
+} else if (mode === "execution-decision") {
+    test("real issue decision metadata survives rendering as inert history alongside ordinary reasons", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const before = JSON.stringify(plan);
+        const html = renderPlan(plan);
+        assert.match(html, /History, not a live question or new approval/);
+        assert.match(html, /gate: REQ-1 needs operator clarification \(needs-human\)/);
+        assert.match(html, /Criterion: REQ-1/);
+        assert.match(html, /Choice: Use &quot;local&quot; &amp; bounded proof/);
+        assert.match(html, /Assumption: The authorized local fixture is available/);
+        assert.match(html, /Rationale: Keep the original evidence boundary/);
+        assert.match(html, /Consequence: Leave the affected proof open for the operator/);
+        assert.match(html, /Disposition: needs-human/);
+        assert.doesNotMatch(html, /<script\b|<form\b|<button\b|<a\b|<iframe\b/i);
+        assert.equal(JSON.stringify(plan), before);
+    });
 } else if (mode === "execution-refresh") {
     const { readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     test("refresh re-reads disk without reviving supplied host activity", async () => {
