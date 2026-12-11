@@ -2,21 +2,29 @@
 
 The epic cut was confirmed on 2026-12-10; child choices below were selected in this child's interview
 on 2026-12-11. Exact operator wording and interpretation are retained in intent.md. The initial plan
-choices and later scoped replacements were confirmed in the plan revision committed as
-`d46fe06c193cb80d74f5490592b56bc5692811ec`; this edit reconciles historical status wording.
-Interview selections alone were not a planning-confirmed baseline or paid-run authority.
+choices and earlier scoped replacements were confirmed previously. The operator selected
+"Confirm revised plan (Recommended)" for the model-upgrade, explicit-routing and repository-retention
+replacements below. Intent records that confirmation; the script-owned marker binds the agreement.
+Interview selections alone were not a baseline, and this confirmation grants no paid-run authority.
 
 - **DEC-1 - Outcome and targets.** Initial coverage is CIP and CI. Measure plan quality and working
   implementation, valid-plan adherence and handling defects, not skill formatting or popularity.
-  Keep the manual baseline/candidate/adaptation/retest loop inherited from epic 244119.
-- **DEC-2 - App Fusion High.** Initial runtime is Copilot App, requested `auto` / `hydrafusion`,
-  separate high reasoning/default context as supported by current local App configuration. Record
-  requested and observable effective routing separately. Retain native direct review bindings and
-  declare delegation differences. No binding changes, silent fallback or App/CLI/VS Code parity claim.
-- **DEC-3 - Three arms and the first task.** Operator selected "Include a skill-free control
-  (Recommended)" and "Use the task-tracker fixture (Recommended)". Use genuine native skill-free,
-  current-skill and adapted-skill arms with one frozen task and setup. The small offline Node
-  JSON-import/export task and exact truth in design.md were confirmed in the planning baseline.
+  Compare unchanged skills across model/harness upgrades; adapt only when observed regressions
+  justify it. Preserve the existing frozen quality rule, not a universal model ranking.
+- **DEC-2 - Explicit App models and measured roles (confirmed scoped replacement).** Native Copilot App,
+  baseline `gpt-6.1-sol`, candidate `gpt-6.2-sol`. Switch the main session, delegated work and internal
+  review model selections together. Keep root high reasoning/default context and each role's
+  existing non-model settings identical across arms; unsupported settings stop, not silently change.
+  Use the same benchmark-enabled skill/plugin revision for both. Separate benchmark grading is
+  fixed and excluded from the override; its method/model/settings are selected at human admission.
+  Record requested and observable effective routing separately. No Fusion Auto proxy, silent
+  fallback or App/CLI/VS Code parity claim.
+- **DEC-3 - Two model arms and conditional adaptation (confirmed scoped replacement).** On one unchanged
+  App harness and frozen task, run the current benchmark-enabled skill revision on Sol 6.1, then
+  unchanged on Sol 6.2. A third start is reserved for an authorized regression-led adaptation on
+  Sol 6.2; leave it unused on a qualifying tie/improvement or without justified authority.
+  Remove the skill-free arm and its instruction-disabling prerequisite. Preserve the confirmed
+  offline Node JSON-import/export task, exact truth, outcome checks and rubric.
 - **DEC-4 - Scenario-answer delivery (confirmed scoped replacement).** The
   earlier selection was "Script a test operator (Recommended)". The operator later requested:
   "Give all scenario answers in the initial prompt". Confirmed replacement: include the complete same
@@ -41,17 +49,35 @@ Interview selections alone were not a planning-confirmed baseline or paid-run au
   only and mark unknowns; no automatic retry or reset. The three-start limit and separate real
   authorization remain unchanged. This replacement was confirmed in the scoped plan revision
   committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`; it authorizes no paid run.
-- **DEC-7 - Adaptation and authority.** Use observed evidence to propose one bounded adaptation.
+- **DEC-7 - Adaptation and authority.** Only a regression signal justifies proposing an adaptation;
+  investigate mixed/incomplete evidence before attributing it to skills. Equal-or-better samples
+  need no skill change. Use observed evidence to propose one bounded adaptation.
   A real operator selects the change before candidate edits; use a disposable revision, not automatic
   production changes or promotion. Skip the third trial if no justified authorized adaptation exists.
   Normal plan confirmation does not authorize paid trials, installations, publication or deployment.
-- **DEC-8 - Ownership and stop conditions.** Reuse existing owners. No new platform, cross-host
-  wrapper, global plugin change or speculative shared runner. Per-arm skill isolation and disposable
-  write containment remain live prerequisites. Upfront scenario answers replace simulated live
-  answer delivery; real gates remain human. Manual account-usage observation replaces exact
-  attribution/hard-cap enforcement as the proposed budget method, with overspend risk explicit.
-  Independent fixture/report work can continue without claiming live completion. Later setup
-  comparisons require compatible baseline evidence and separate remaining/new run authority.
+- **DEC-8 - Benchmark-only routing and existing owners (confirmed scoped replacement).** Add the smallest
+  explicit run-scoped model override through the existing native CIP/CI/autopilot/review dispatch
+  owners, including the fixed App worker request. It is an opt-in benchmark exception, not a
+  global alias rewrite or a new runner. Omission preserves ordinary routing exactly; malformed,
+  lost or contradictory benchmark context fails before affected dispatch. Both arms use the same
+  enabling implementation; no per-arm skill instruction edits. Carry the selected model to every
+  measured participant, never to the independent benchmark grader. Qualify request support and
+  record observed/unknown handling. Do not weaken existing native provenance, approvals or
+  source admission; update affected routing contracts/tests alongside the exception.
+  No shared Waza/Vally runner/accounting change, cross-host wrapper, global plugin mutation or
+  repository-wide sandbox setting change. Disposable write containment remains a live prerequisite.
+  Missing containment/routing support blocks live work, not independent offline reporting.
+- **DEC-9 - Repository baselines and later harness comparison (confirmed).** Store new, sanitized,
+  self-contained campaign snapshots and reports under
+  `tests/evals/results/model-harness-benchmark/<campaign-id>/` in local Git. Preserve originals;
+  no overwrite, credential/account-telemetry capture or automatic push/publication. The operator
+  explicitly selects one retained baseline for a new campaign. Extend this private offline report
+  to read that baseline without rewriting its identity, adding it to new starts, or summing its
+  spend into the new campaign. Hold skills, model selections, grading and frozen task constant
+  for a harness comparison. Record observable App/runtime/tool identities and unknown provider
+  details; combined changes are confounded. Changed/missing fixture or grading evidence cannot
+  claim non-regression. A later campaign requires its own explicit run/budget authorization;
+  copying baseline data never resets a current campaign's limits.
 
 ## Coordination context
 

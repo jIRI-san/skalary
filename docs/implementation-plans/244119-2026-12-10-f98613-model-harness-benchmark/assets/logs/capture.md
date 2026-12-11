@@ -1,0 +1,83 @@
+# Planning follow-ups
+
+## 2026-12-11 - Model-upgrade comparison, not skill-free control
+
+**Source:** direct operator clarification in the original f98613 planning conversation.
+
+> ok, so there is misunderstanding in the plan. i want to check 'is running this skill on model v2 giving same or better results than on model v1?" if so, great. if not, then we want to tune the skill to give good results on the new model as well.
+
+**Interpretation:** compare the same unchanged skills on model v1 and model v2, holding cases,
+harness and other settings fixed where supported. If v2 is the same or better, no skill adaptation
+is needed. If v2 regresses, adapt selected skills for v2 and repeat against both retained results.
+The clarified goal does not require an arm without CIP/CI. This is a material correction to the
+existing pilot, not permission to run it.
+
+**Owner and affected agreement:** original f98613 `/cip` conversation; DEC-1, DEC-2, DEC-3,
+DEC-7, DEC-8; REQ-1, REQ-3, REQ-6, REQ-8; associated runtime/control risks and Phase 3.
+Preserve accepted offline work and completed checkboxes.
+
+**Runtime question and answer:** must the revised benchmark measure native App behavior, or may
+it compare explicit v1/v2 selections in one pinned CLI harness inside a disposable runtime?
+Options, in order: "Pinned CLI in a container (Recommended)"; "Native App with explicit models";
+"I need more details". Default: "Pinned CLI in a container (Recommended)".
+The operator selected "Native App with explicit models".
+
+**Selected direction, pending scoped confirmation:** retain native App execution for both arms,
+using explicit model selections rather than Fusion Auto as a fixed-version proxy. Do not substitute
+CLI/container execution or change repository-wide App settings. Disposable write containment still
+needs qualification; skill-free isolation is not needed for the corrected experiment.
+
+**Model-selection answer and additional scope, verbatim:**
+
+> gpt sol 6.1 and gpt sol 6.2. however, we also need to test harness and only way to do that is to store the results in the repo, then rerun with new version of harness and compare to baseline.
+
+**Interpretation, pending scoped confirmation:** first baseline GPT-6.1 Sol (`gpt-6.1-sol`),
+candidate GPT-6.2 Sol (`gpt-6.2-sol`), both in native App. Retain benchmark results in the
+repository so a later harness version can be compared with the earlier baseline without requiring
+the old harness to remain runnable. Compare model changes with harness and skills held fixed;
+compare harness changes with model selection and skills held fixed. Record mixed changes as
+confounded rather than attributing them to either axis. Repository retention is the requested
+approach; "only way" is not interpreted as a universal technical assertion.
+
+**Proposed retention boundary:** versioned, sanitized result snapshots with the frozen-input and
+skill revisions, requested/observed model and harness identities, outcome checks, rubric scores
+and supporting benchmark artifacts needed for later comparison. Do not treat machine-local paths
+alone as durable evidence. Credentials, personal account usage and unrelated transcripts stay
+out of committed snapshots. This changes REQ-8's local-only retention promise; it does not authorize
+push/publication or a later paid harness run. Existing three-start authority does not reset.
+
+**Model-role question and answer:** options, in order: "Switch main and delegated workflow models
+(Recommended)"; "Switch main session only"; "I need more details". Default: "Switch main and
+delegated workflow models (Recommended)". The operator selected "Switch main and delegated
+workflow models (Recommended)".
+
+**Selected role scope, pending scoped confirmation:** each arm selects its model for the main
+session, delegated work and internal reviews. Keep separate benchmark grading fixed. Hold
+non-model per-role settings fixed between arms; do not infer delegated inheritance.
+
+**Concrete routing conflict:** the existing App CI dispatch guidance fixes
+workers to `auto` / `hydrafusion` (`plugins/continue-implementation/skills/ci/assets/app-coordinator.md`,
+local worker dispatch), and `ARCH-Direct-Workflow` describes that fixed request. Installed CIP/CR
+task aliases separately retain `gpt-6.1-sol`. Choosing the parent's model alone cannot satisfy the
+selected whole-workflow comparison. Should the scoped revision include the minimum benchmark-only
+routing support needed to select all measured roles explicitly, while preserving ordinary routing,
+or retain a blocked live pilot until such support exists? Owner: this `/cip` scope gate, affecting
+DEC-2, DEC-8 and REQ-1/REQ-3/REQ-7.
+
+**Routing-scope answer:** options, in order: "Include benchmark-only routing support
+(Recommended)"; "Keep live runs gated on routing support"; "I need more details".
+Default: "Include benchmark-only routing support (Recommended)".
+The operator selected "Include benchmark-only routing support (Recommended)".
+Draft the smallest explicit, run-scoped override through existing routing owners. Normal routing,
+global bindings and non-benchmark consumers stay unchanged. Both model arms use the same
+benchmark-enabled skill revision. This selection permits drafting that scope, not implementation
+or dispatch before final planning confirmation and subsequent execution authorization.
+
+**Final operator answer:** "Confirm revised plan (Recommended)".
+**Disposition:** resolved by the scoped confirmation recorded in `assets/intent.md`, effective
+through DEC-1/DEC-2/DEC-3/DEC-7/DEC-8/DEC-9 and REQ-1/REQ-3/REQ-6/REQ-7/REQ-8/REQ-9 at the new
+script-owned confirmation baseline. This recap remains advisory, not dispatch authority.
+The existing quality rule,
+upfront answers, three-start limit, manual budget monitoring and real human approvals are not
+reopened by this recap. Repository sandbox settings remain unchanged. No implementation,
+checklist advancement, model-binding change or paid run follows from this capture.

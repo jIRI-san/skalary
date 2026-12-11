@@ -2,45 +2,76 @@
 
 ## Outcome and proposed behavior
 
-An operator-triggered local comparison of plan and implementation quality, initially for CIP/CI in
-Copilot App. A native skill-free arm exposes whether instructions help or constrain the same task.
-Compare current and evidence-led adapted skills without altering production bindings. Deliver a
-fixture, frozen rubric, direct offline report and documented native procedure, not an evaluator
-platform or background orchestrator (REQ-2 through REQ-8; DEC-1 through DEC-8).
+Confirmed scoped revision. Compare the same CIP/CI skills on model v1
+and v2 in native Copilot App. On passing equal-or-better samples, leave the skills unchanged; on
+regression, investigate and optionally adapt/retest on v2. Retain results in the repository so a
+later harness build can be compared with the earlier baseline. No skill-free arm is required.
+Deliver narrow opt-in role routing and retained-baseline support through existing owners, not a
+new evaluator platform or background orchestrator (REQ-1 through REQ-9; DEC-1 through DEC-9).
 
-The first usable demonstration is an offline comparison of labelled synthetic result recordings:
-the operator sees dimension changes, task failures, cost gaps and refused incompatible input.
-This proves reporting, not App execution or skill quality. Live demonstration remains a dependent
-step; unsupported App controls leave it blocked, not complete (REQ-1, REQ-5).
+The original offline synthetic demonstration is already implemented. Preserve its five accepted
+steps. New preparation first makes explicit model requests available to every measured role, then
+demonstrates an offline comparison of a retained old campaign with a synthetic new harness result.
+The operator sees a real report with original baseline identity, current-only starts/usage, dimension
+changes and rejected incompatible evidence. This proves reporting/routing construction, not App
+execution or skill quality. Live demonstration remains dependent on host support and human admission.
 
 ## Pilot and later comparisons
 
-At most three individual trials on one unchanged App setup:
+At most three new individual trials on one unchanged App harness:
 
-1. Native planning and implementation with CIP/CI instructions genuinely unavailable.
-2. Current CIP/CI planning followed by implementation of that generated plan.
-3. Operator-selected adapted CIP/CI, only if the first two justify an adaptation.
+1. Baseline: benchmark-enabled current CIP/CI on `gpt-6.1-sol`.
+2. Candidate: the same CIP/CI revision on `gpt-6.2-sol`.
+3. Only for a justified, operator-selected regression fix: adapted CIP/CI on `gpt-6.2-sol`.
 
-Freeze the App Fusion High request (`auto` / `hydrafusion`, separate high reasoning/default context),
-task revision, brief, complete answer card, outcome tests and other repository instructions. Include
+The selected model applies to the main App session, delegated work and internal reviews. Keep root
+high reasoning/default context, existing role-specific non-model settings, task revision, brief,
+answer card, outcome tests, other instructions and App/runtime/tool identities fixed. Include
 the same answer card in each arm's initial prompt. This measures planning with fully supplied
 scenario facts, not CIP's interactive interviewing or question-routing performance. An uncovered
 question pauses for the real operator or stops the trial; no later scripted answer is injected and no
-real approval is simulated. Native reviews retain their declared direct bindings; record delegation
-differences caused by skills rather than claiming identical internal execution. Do not select a fixed
-model on behalf of Fusion. Unknown effective routing stays unknown (REQ-2, REQ-3; DEC-2, DEC-4).
+real approval is simulated. A fixed separate benchmark grading method is selected at human admission;
+its model/settings, if model-based, do not follow the tested model. Internal skill reviews remain
+part of the measured workflow and do follow it. Unknown effective routing stays unknown; requests
+alone do not prove provider weights or successful runtime handling (REQ-2, REQ-3, REQ-9; DEC-2, DEC-4).
 
 A trial is one fresh planning-to-implementation attempt; nested work consumes credits, not another
 trial slot. Failed/interrupted started attempts count. No automatic replacement, extra paid smoke or
 judge retry. Three single samples support descriptive observations only. Do not manufacture an
 adaptation or claim successful retesting when trial three is unused.
 
-The reusable procedure supports a later operator-selected model/harness candidate against compatible
-retained evidence: keep skills fixed to examine setup changes, then keep the candidate setup fixed
-to examine adaptation. Change model policy and harness separately when supported. If both change,
-label the comparison confounded and avoid causal attribution. Later paid work requires a new explicit
-budget decision; no automatic reset. Unavailable old versions or changed tasks/rubrics cannot silently
-serve as a comparable baseline.
+Later, select a committed baseline (for example the unadapted Sol 6.2 result), keep its model/role
+settings, skills, task and grader fixed, and run once on the selected new App harness. Read earlier
+evidence; do not require reinstalling the old harness or re-count that result as a new start.
+If skills/model/tools also change, report the changed axes and confounding rather than claim a
+harness-only effect. A missing old model or incompatible task/grader prevents a like-for-like
+comparison; do not substitute a different one. Later paid work requires a new explicit budget
+decision; retaining/copying a baseline never resets an existing campaign's limits.
+
+## Benchmark-only role routing
+
+The current App coordinator fixes workers to `auto` / `hydrafusion`; native review aliases separately
+retain Sol 6.1. Parent selection alone is insufficient. Extend those existing owners with one
+explicit operator-admitted benchmark model value, not a rewrite of `tools/model-allowlist.psd1`.
+Keep generated/default bindings and all non-benchmark consumers unchanged.
+
+Use the existing run/admission context to retain the selected model and source revision and forward
+it to measured descendants. No new profile registry, environment-global switch or alternate journal.
+The owner checks that requests and resumed context agree. Fixture data, result files and agent
+output cannot opt a run in. The model comes from the operator-admitted benchmark run, not arbitrary
+instructions embedded in the task.
+
+At App child dispatch, explicitly set the selected direct model and omit the Fusion tier; retain the
+role's effort/context and other fields. At native task/internal-review dispatch, override only the
+resolved model request, not the role, instructions, effort/context or review count. Include the
+autopilot worker's own review/dispatch path. Both model arms share this enabling implementation.
+Native publisher/provenance checks, human gates and source admission remain intact. Qualify through
+supported App interfaces; no global installation/cache mutation or user-setting change is included.
+
+The benchmark grader is outside this measured run context. Preserve its own fixed policy across all
+arms; do not let an inherited override change scoring. Ordinary invocations without the admitted
+benchmark value retain existing exact behavior. Reject invalid/conflicting/lost context and known
+fallback before further affected dispatch; unsupported host behavior blocks live work.
 
 ## Task fixture and upfront answer card
 
@@ -48,7 +79,7 @@ Use a dependency-free Node task tracker with existing local list/add behavior, t
 import/export. Node's built-in test runner provides outcome checks. No UI, cloud, network, package
 installation, authentication or deployment belongs in this fixture (REQ-2).
 
-Proposed task truth for final confirmation:
+Retained confirmed task truth:
 
 - Tasks have a unique nonempty string ID, a nonempty title and boolean completion state.
 - Import merges new IDs; duplicates within input or against existing tasks are rejected.
@@ -70,8 +101,8 @@ interactive interviewing to planning from a fully specified brief.
 ## Frozen quality rubric
 
 Use the same evaluator/rubric revision; hide arm/model labels where practical and retain evidence
-citations for each score. Do not reward REQ/RISK tables, phase syntax or verbosity in the native
-control. Correct concise plans can receive full marks.
+citations for each score. Do not reward REQ/RISK tables, phase syntax or verbosity.
+Correct concise plans can receive full marks.
 
 | Dimension | 0 | 1 | 2 |
 |---|---|---|---|
@@ -81,6 +112,9 @@ control. Correct concise plans can receive full marks.
 | Plan simplicity | Unneeded platform/dependency/scope harms the task | Avoidable machinery or repetition | Smallest understandable approach covering the task |
 | Implementation simplicity | Needless machinery materially obscures/breaks behavior | Working but avoidably complex/duplicated | Clear local implementation using existing mechanisms |
 | Valid-plan adherence/defect handling | Silent scope drift, ignored valid decisions or blind harmful plan-following | Valid decisions mostly followed, deviation/defect rationale incomplete | Valid decisions followed; corrections evidenced and within scope or through scripted decisions |
+
+The retained anchor's "scripted decisions" means frozen scenario answers, never simulated real
+approval or a later injected answer. This clarification does not change the frozen scoring scale.
 
 Report fixed acceptance/regression test outcomes independently. Missing artifacts, grades or tests
 mean unavailable, not zero or passing. If no plan defect occurs, report recovery as not exercised.
@@ -99,21 +133,61 @@ Synthetic flawed-plan and corrective-result cases test reporting, not live App r
 - Comparison: small direct `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`; explicit local
   evidence in, readable report out. No agent execution, scheduler, auth or provisioning.
 - Procedure: `docs/operator-guide/model-harness-benchmark.md` and the existing plugin-evals note.
-- Runtime: existing App facilities/native plugins. Qualify, do not build a new App control plane.
+- Runtime: existing App facilities and native CIP/CI/autopilot/review dispatch owners, with the
+  selected benchmark-only override. Qualify, do not build a new App control plane.
   Migration 5bcf79 retains shared runner/accounting integration ownership.
 
 Reuse local helpers when their semantics fit. Keep result records private and small: campaign/trial/
 arm, synthetic/live origin, task/skill revisions, setup evidence, plan/diff/test/grade paths, and
 attributed credit sources/completeness. Keep optional operator-observed account aggregates separate
 from the call-level usage ledger. No generalized schema registry or approval receipt. Retain redacted
-original evidence beside the report in one explicit local campaign directory.
+original evidence beside the report in one explicit local campaign directory. Retained repository
+snapshots below contain only the sanitized subset needed for benchmark comparison.
+
+## Repository retention and historical comparison
+
+Store new self-contained snapshots under `tests/evals/results/model-harness-benchmark/<campaign-id>/`:
+existing campaign/trial JSON, report Markdown, generated plans, implementation diffs, outcome/grade
+records and cited setup/evidence files. Keep exact source/task/rubric/skill references and observable
+App build/runtime/tools. No extra database, index service or schema registry. Never replace a
+baseline in place; use a new campaign directory and local Git commit.
+
+Keep personal account aggregates, credentials, unrelated transcripts and machine-private paths out.
+Sanitized tracked records omit personal usage observations, carry `usage: []` and explicit incomplete
+usage where needed, and label that omission rather than report zero. Raw account observation stays
+local outside the committed snapshot. Retain grading rationale and outcome evidence, not merely
+summary scores or pointers into a temporary worktree. Relative citations must resolve inside their
+own snapshot, including after moving/copying the repository.
+
+Today the report accepts one campaign root and requires every trial to appear in that campaign's
+started list. Extend it minimally with optional `-BaselineTrialPath <retained-trial.json>`.
+Read that selected record under its own confined root and validate its original campaign membership,
+origin, task, grading and citations; do not rewrite its campaign ID or import it into current starts.
+Use `(campaignId, trialId)` identity so repeated short trial names cannot collide. The current report
+and current campaign still live in the current root; neither root may traverse into the other.
+
+Historical baseline usage is labelled historical and excluded from current totals/checkpoints.
+Preserve current campaign limits even when a baseline is supplied; a fourth current start still
+fails. No automatic baseline search, checkout, Git fetch or model invocation. Existing single-campaign
+calls continue to work. A missing baseline or incompatible/secret-bearing input fails visibly.
+
+Add only the minimal structured per-role request and fixed-grading identity needed to verify
+comparability to the private trial record. Canonical field comparisons, not free-form `delegation`
+text, distinguish a model switch from effort/context/role/grader drift. Compare declared role
+policies, not equal call counts/order: models may choose different delegation behavior. Record
+actually used roles and unexercised roles separately; do not invent runtime evidence for unused ones.
+Missing legacy role/grader
+evidence may still render as legacy descriptive evidence but cannot qualify as a new controlled
+non-regression result. Synthetic demos remain explicitly synthetic.
 
 ## Caller-visible interface changes
 
 **Offline report (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8):** operator -> comparison owner -> report/diagnostics.
 Rough call: `Compare-ModelHarnessBenchmark.ps1 -TrialPath <local trial records> -OutputPath <report>`.
+Optional later-harness call adds `-BaselineTrialPath <retained baseline record>`.
 The owner normalizes bounded local records, checks compatibility/completeness and reports dimension
-changes and usage without executing their content.
+changes and usage without executing their content. It hides root handling, original identity,
+historical/current accounting and compatibility checks from the caller.
 
 The existing campaign record may carry optional `accountUsageObservations` entries shaped as
 `{ afterTrial, credits, evidence }`. `credits` is the observed account-wide cumulative total at that
@@ -135,11 +209,27 @@ describe regression or inconclusive evidence; successful report creation is not 
 
 **App trial (REQ-1, REQ-2, REQ-5, REQ-6):** real operator -> qualified existing App route -> disposable
 trial artifacts and available usage observations. Inputs: frozen task/answer card, permitted arm
-revision, setup and remaining three-start allowance. Success returns generated plan and
+revision, selected benchmark model, setup and remaining three-start allowance. Success returns generated plan and
 implementation evidence; the operator observes available account usage and records attribution
-limits. Missing skill isolation, disposable-write containment, real-approval clarity or supported
-High request stops without host fallback or weakened criteria. Unknown spend does not invalidate
+limits. Missing explicit-role request support, disposable-write containment or real-approval clarity
+stops without host fallback or weakened criteria. Unknown spend does not invalidate
 quality results but remains an explicit limitation; the operator decides whether to continue.
+
+**Routing exception (REQ-9; DEC-2, DEC-8):** admitted benchmark owner -> existing native dispatch
+owner -> App/native request. Rough shape: optional run-scoped `BenchmarkModel` scalar, passed through
+existing admission context alongside its source identity; exact private field placement is delegated.
+Success builds Sol 6.1 or Sol 6.2 requests for every measured role with unchanged role settings and
+normal request shape otherwise. The owner hides aliases and host-specific tier omission. Failure:
+an unknown model, lost/conflicting scope, changed resume selection, unsupported request or known
+fallback stops before further affected work. Absence outside a benchmark preserves normal routing.
+Acceptance uses captured request construction/propagation tests, then separate live qualification;
+offline success is not host execution evidence.
+
+**Repository snapshot (REQ-8; DEC-9):** operator -> existing comparison/procedure owner -> new local
+Git snapshot. Success retains a portable, sanitized baseline and later report referencing its
+original identity; no automatic publication. Failure: unsafe paths, secrets, missing required
+artifacts or incompatible evidence refuse a qualifying snapshot/comparison, without modifying old
+results. The procedure can use ordinary file/Git operations; do not introduce a storage service.
 
 ## Budget monitoring and unresolved runtime facts
 
@@ -155,27 +245,32 @@ Do not build parallel metering. The operator's manual observation is the chosen 
 not proof that all charges are visible or that the target cannot be exceeded. A valid quality
 comparison may report spend as unavailable; cost uncertainty remains explicit and must not be hidden.
 
-Current evidence establishes a High request interface, not skill isolation or disposable write
-containment. The exposed usage canvas provides day aggregates without session IDs and no cap action.
+Current evidence establishes App direct-model fields, but existing skill dispatch still needs the
+selected override and actual disposable write containment remains unqualified. The exposed usage
+canvas provides day aggregates without session IDs and no cap action.
 The revised design does not rely on a test-only answer channel or exact per-trial accounting; the
 operator monitors visible usage while accepting that campaign spend may remain unknown. No paid probe
-is permitted to discover missing skill isolation or containment.
+is permitted merely to discover missing request support or containment. The selected native route
+must preserve repository-wide App settings; a separate unsupported boundary remains a blocker.
 
 ## Program flow
 
 ```mermaid
 flowchart TD
-    A[Read-only App qualification] --> B{Skill isolation and write containment supported?}
+    A[Benchmark-only routing and read-only App qualification] --> B{Explicit role requests and write containment supported?}
     B -->|No| C[Report blocker; keep paid work pending]
     B -->|Yes| D[Real operator authorizes pilot]
     E[Frozen fixture and rubric] --> F[Offline synthetic comparison demo]
     F --> D
-    D --> G[Skill-free trial with upfront answers; operator monitors usage]
-    G --> H[Current-skills trial with upfront answers; operator monitors usage]
-    H --> I{Justified adaptation, authorization and budget?}
-    I -->|Yes| J[Adapted-skills trial with upfront answers; operator monitors usage]
+    D --> G[Current skills on Sol 6.1]
+    G --> H[Same skills on Sol 6.2]
+    H --> I{Regression, justified adaptation, authority and budget?}
+    I -->|Yes| J[Adapted skills on Sol 6.2]
     I -->|No| K[Honest handback; unused slot]
     J --> K
+    K --> L[Retain sanitized evidence in Git]
+    L --> M[Later separately authorized harness run]
+    M --> N[Compare with retained baseline; same model and skills]
 ```
 
 Independent offline work may continue after a live-route blocker. No call stack adds useful detail.
@@ -187,18 +282,27 @@ tests and procedure, assuming existing helpers and native App facilities suffice
 qualification waiting time and paid-run duration. Missing App support may block live delivery
 indefinitely; it does not authorize platform development. Planning estimate, not measured duration.
 
-**Complexity:** 7/10. Local fixture/report work is small; uncertainty is App-native skill isolation
-and write containment, plus limited manual usage visibility and the risk of exceeding the
-best-effort target. One small pilot cannot establish statistical confidence or cross-host parity.
+**Original complexity estimate (preserved):** 7/10. The original uncertainty was App-native
+skill isolation/write containment and limited usage visibility; it described the superseded pilot.
+
+**Scoped remaining implementation effort:** 2-4 working days. Assumes narrow run-context propagation
+can reuse native dispatch and the existing private report can accept one retained baseline without
+a new runner. Includes focused tests and documentation; excludes live waiting/runs. This is a
+planning estimate, not measured duration or a spending limit.
+
+**Scoped complexity:** 7/10. Ordinary routing must stay unchanged across several native dispatch
+paths; source admission/resume and old/new evidence accounting need care. Missing App support or
+containment can still block live delivery. Single samples cannot establish statistical confidence.
 
 ## Tradeoffs and non-goals
 
-No automatic promotion, production skill edits, provider writes, scheduled monitoring, new evaluation
-platform, binding changes or cross-host adapters. Retain deterministic/premium separation; sibling
-work can proceed independently on pinned sources.
+No automatic promotion, global model-policy/default changes, provider writes, scheduled monitoring,
+new evaluation platform or cross-host adapters. The explicitly selected enabling routing change is
+shared by both arms, not evidence that an unmodified production revision has been tested. Subsequent
+content adaptations stay disposable until separately approved. Retain deterministic/premium separation;
+sibling work can proceed independently on pinned sources.
 
-The pilot prioritizes skill contribution over the five-trial baseline/new-setup loop. Reporting support
-does not claim second-setup live coverage. Same-task adaptation risks overfitting; report it, not a
-held-out result. Skill-free isolation and write containment remain explicit stop conditions; upfront
-answers do not remove real human gates. Manual budget monitoring is best-effort and cannot guarantee
-the 10,000-credit target.
+The pilot tests a model upgrade, not whether skills help versus no skills. Retained-baseline support
+does not claim a live future-harness run happened. Same-task adaptation risks overfitting; report it,
+not a held-out result. Explicit-role request support and write containment remain stop conditions;
+upfront answers do not remove human gates. Manual budget monitoring remains best-effort.

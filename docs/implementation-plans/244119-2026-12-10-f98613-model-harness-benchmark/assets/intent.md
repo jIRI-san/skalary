@@ -4,8 +4,9 @@ Inherited context from confirmed epic 244119 - skill-evolution, followed by this
 The final confirmation section and script-owned plan marker distinguish the accepted agreement
 from historical proposals. Planning confirmation is not permission to run paid evaluations.
 
-The scoped follow-up confirmation below is also effective in the current planning baseline.
-Earlier pending/proposed wording is historical and records the state before that confirmation.
+The earlier scoped follow-up confirmation remains historical. The model-upgrade revision below
+was explicitly confirmed in this conversation; the script-owned marker binds the new agreement.
+Completed implementation and its acceptance history are preserved. Execution is not started here.
 
 ## Goal
 
@@ -168,20 +169,83 @@ skill instructions redundant or counterproductive.
   containment, real human gates and separate paid-run authorization remain. This confirmation
   authorizes no paid run.
 
+### Model-upgrade correction - confirmed scoped direction
+
+- Source: direct operator follow-up in this original planning conversation; exact wording:
+
+  > ok, so there is misunderstanding in the plan. i want to check 'is running this skill on model v2 giving same or better results than on model v1?" if so, great. if not, then we want to tune the skill to give good results on the new model as well.
+
+- Interpretation: compare unchanged skills on v1 and v2, not skills against a skill-free control.
+  Leave the skill unchanged on a qualifying sample tie/improvement; investigate regression before
+  selecting a bounded adaptation and repeating on v2. Retain the existing frozen quality rule:
+  passing outcomes, no scope violation and no lower dimension. One sample remains descriptive.
+- Operator selected "Native App with explicit models".
+- Exact follow-up: "gpt sol 6.1 and gpt sol 6.2. however, we also need to test harness and only way to do that is to store the results in the repo, then rerun with new version of harness and compare to baseline."
+- Interpretation: baseline `gpt-6.1-sol`, candidate `gpt-6.2-sol`. Version sanitized results and
+  supporting evidence in this repository. A later harness run compares against retained evidence
+  using the same model selection, skill revision, task and grading. Repository retention is the
+  selected approach, not a claim that other storage approaches are technically impossible.
+- Operator selected "Switch main and delegated workflow models (Recommended)": change the model
+  for the main session, delegated implementation and internal reviews, but not the separate
+  benchmark grader. Keep non-model per-role settings identical and record actual requests.
+- Operator selected "Include benchmark-only routing support (Recommended)" after disclosure that
+  existing App workers force Fusion High and native review aliases retain Sol 6.1. Include the
+  minimum opt-in, run-scoped override through existing routing owners. Ordinary routing and
+  global/model-policy defaults remain unchanged; both arms use the same benchmark-enabled skill
+  revision. Do not instruct a trial to ignore existing mandatory routing rules.
+- Supersedes the skill-free/current/adapted pilot and Fusion-only policy in DEC-2/DEC-3, conditional
+  adaptation in DEC-7, routing scope in DEC-8, and local-only result retention. DEC-9 records the
+  new persistence boundary. Skill-free isolation is no longer an experiment prerequisite.
+- Preserve the frozen tracker task/rubric, upfront answers, three-start pilot limit, manually
+  monitored 10,000-credit target, real approvals and disposable write containment. Repository-wide
+  App sandbox settings stay unchanged. No CLI/container substitution, production skill promotion,
+  paid run, installation, push or publication is authorized by these interview answers.
+- Bounded deferment: the real operator selects the fixed benchmark grading method and, if model
+  based, its model/settings before the live pilot. The same grader policy applies to both arms and
+  retest; a later harness comparison must retain it or report incompatibility. No new grading
+  service or automatic model calls in the report. Execution support and observed routing are
+  qualification facts, not choices that an implementation agent may invent.
+- Capture and decision provenance: `assets/logs/capture.md`. That recap is not execution authority.
+  Five accepted steps remain accepted; new preparation steps and the renumbered pending live
+  phase need the new confirmation baseline. Existing coordination journals remain historical.
+
+### Model-upgrade scoped confirmation
+
+- Source: direct operator answer in this original f98613 planning conversation.
+- Exact answer: "Confirm revised plan (Recommended)".
+- Disposition: confirms current intent, REQ-1 through REQ-9, RISK-1 through RISK-11, DEC-1 through
+  DEC-9 and the design together. This includes native App Sol 6.1/Sol 6.2 whole-workflow selection,
+  the benchmark-only routing exception with unchanged ordinary defaults, fixed separate grading,
+  regression-only adaptation, repository-retained baselines and later harness comparison.
+- Caller-visible changes confirmed: explicit run-scoped native routing (REQ-1/REQ-3/REQ-9;
+  DEC-2/DEC-8), optional historical-baseline report input with separate accounting and portable
+  sanitized Git snapshots (REQ-3/REQ-5/REQ-8; DEC-9), and conditional adaptation (REQ-6; DEC-7).
+- Preserve the frozen quality/task agreement, upfront answers, three-start pilot, manual
+  best-effort 10,000-credit target and human approval boundaries. The grader method/settings
+  remain intentionally deferred to live admission. Actual App containment, supported loading
+  and role routing still require qualification; no runtime proof is inferred from offline checks.
+- Five completed steps remain accepted. New steps 3.1/3.2 and pending 4.1-4.4 require the new
+  baseline; old coordination journals are not resumed against revised criteria.
+- Authorizes the normal local confirmation commit, not implementation, paid runs, installations,
+  sandbox-setting changes, production promotion or publication. Subsequent `/ci` owns execution;
+  live trials remain separately human-authorized.
+
 ## Success signals
 
 - A baseline and candidate report identify exact skill revisions, selected model/harness and observed
   capabilities, cases, outcomes and unavailable evidence.
 - The same cases expose both improvement and regression; a failed/empty/unavailable run is not
   presented as a successful comparison.
-- A selected skill adaptation is measured again against the retained baseline and unadapted candidate,
-  with confounding model/harness/tool differences made visible.
+- A regression-led skill adaptation is measured against the retained baseline and unadapted candidate,
+  or a passing tie/improvement leaves skills unchanged. Confounding changes stay visible.
+- A later harness version can be compared with committed, self-contained earlier evidence without
+  rerunning the old harness or counting an old result as a new trial.
 
 ## Non-goals
 
 - Automatic release monitoring, automatic model promotion or unapproved skill edits.
 - Paid LLM runs in ordinary deterministic validation.
-- A new evaluation platform where the existing Waza/structural owners suffice.
+- A new evaluation platform or takeover of the separately owned eval migration.
 - Universal rankings from one opaque run, invented token/cost data, or cross-host equivalence claims.
 
 ### Delegated discretion and deferred choices
@@ -189,22 +253,23 @@ skill instructions redundant or counterproductive.
 - Independent child. Pin compared revisions so other epic work need not wait for the benchmark.
   b9df62's capability findings can improve case design and interpretation but are not a prerequisite
   for capturing a baseline with explicitly observed/unknown capabilities.
-- Interface: existing plugin eval cases, `Invoke-WazaEvals.ps1`, deterministic validation and result
-  consumers. A host-specific experiment is evidence for that host, not implicit Waza parity.
+- Interface: existing native skill/dispatch owners, deterministic validation and the private
+  benchmark report. A host-specific experiment is evidence for that host, not implicit eval parity.
 - Requirement candidates: retained baseline; explicit candidate selection; comparable before/after
   cases; regression/improvement report; targeted adaptation/retest; model/harness/capability identity.
 - Risks: stochastic variance; unavailable old model/harness; changed fixtures/tools/skills between
   runs; judge bias; describe-only evals not exercising actual tool behavior; absent usage telemetry;
   harness updates absorbing skill responsibilities; unsafe write-enabled fixtures.
-- Deferred choices, owner `/cip`: representative cases and real-work versus describe-only coverage,
-  task-success/instruction-following/cost measures, repetitions, comparison thresholds, supported
-  harnesses, artifact location and approved paid-run budget. Confirm observable measures before
-  treating "better performance" as a binding acceptance criterion.
+- The task, rubric and original budget were confirmed earlier; the scoped confirmation above
+  replaces the model/control/runtime and retention promises.
+  Later harness versions and additional run budgets remain operator-selected, not automatic.
 - Preserve disposable write-enabled testing boundaries and explicit run authority. Missing model or
   telemetry is reported as unavailable; it does not justify a substitute model or estimated usage.
 
 ## Definition of done
 
-- Demonstrate a reproducible operator-triggered comparison and selected adaptation/retest using
-  confirmed cases/measures, report regressions and limitations, and document the repeat procedure.
-  Baseline execution and concrete model selection remain unapproved at this scaffold stage.
+- Deliver explicit whole-workflow model selection, repository-retained comparison evidence and a
+  repeat procedure; demonstrate the human-authorized Sol 6.1/Sol 6.2 pilot and conditional retest,
+  or report the concrete remaining live blocker without claiming full completion.
+- Later harness replay support has offline synthetic proof here. A real future-version comparison
+  is a separately authorized run, not a condition requiring an unreleased harness today.

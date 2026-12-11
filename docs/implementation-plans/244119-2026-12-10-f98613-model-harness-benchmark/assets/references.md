@@ -6,12 +6,14 @@
 - [Plugin evals](../../../design-notes/architecture/plugin-evals.design.md): structural/Waza owners, isolation and existing qualification limits.
 - [Eval separation contract](../../../architecture-notes/arch-eval-gate-separation.md): explicit premium evaluation and non-green missing evidence.
 - [CI gates](../../../design-notes/project/ci-gates.design.md): focused deterministic versus explicit broad/premium routes.
-- Likely touchpoints: `scripts/skalary/Invoke-WazaEvals.ps1`, `plugins/*/evals/`,
-  `tests/evals/` and `tools/eval-tools.psd1`. Verify current pinned versions during `/cip`.
+- Scoped touchpoints: `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`, native CIP/CI/autopilot/
+  CR/DR dispatch guidance and existing run-context helpers, focused `tests/evals/` and ordinary
+  model-routing tests. Shared `Invoke-WazaEvals.ps1`, Vally migration and eval pins stay out of scope.
 - Optional sibling input: [b9df62 - agent-tool-adequacy](../../244119-2026-12-10-b9df62-agent-tool-adequacy/plan.md); not a prerequisite.
 - [Model policy](../../../../tools/model-allowlist.psd1) and
   [App coordinator](../../../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md):
-  desired Fusion tiers, retained direct bindings and local App High request. Installed
+  desired Fusion tiers, retained direct bindings and the fixed local App High request that the
+  proposed opt-in benchmark exception must preserve for ordinary runs. Installed
   `Read-SkalaryConfig.ps1 -Action show -Category models-reviews` was read on 2026-12-11;
   it supplies checkout policy, not effective runtime evidence. No configuration was changed.
 - [Current CIP example](../../../../plugins/create-implementation-plan/evals/waza/tasks/phased-plan-with-req-risk.yaml):
@@ -30,3 +32,13 @@
 - Native AI Credits Breakdown capability schema, inspected read-only 2026-12-11: day-range aggregate
   usage only, with session IDs excluded and no cap action. No usage values, private runtime state,
   credentials or paid execution were requested. Per-trial App accounting remains unqualified.
+- Scoped correction: exact model/harness/retention selections in `assets/intent.md` and bounded
+  follow-up provenance in `assets/logs/capture.md`; no paid or publication authority.
+- Targeted epic-coherency context: b9df62 owns general tool adequacy/setup; bda2c6 owns incident-led
+  execution control changes and depends on 7f4904. This child adds model selection only, not a
+  capability inventory, permission engine, watchdog or priority framework. Both local siblings
+  remain preliminary, not delivered interfaces.
+- Current private report requires all records to share one root/campaign and count as starts;
+  retained-baseline support must explicitly change that boundary without reparenting old records.
+  Existing `modelPolicy`/`harness` comparisons support axes, but free-form delegation text does not
+  validate whole-workflow role settings. These are current implementation facts, not live proof.

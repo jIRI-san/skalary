@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:e9e776106eee4b817b2b0804007ceea8cbcf7ab21bc26b14404c5814361c36aa -->
+<!-- planning-confirmed: sha256:b358940cf051adfaff7c03c9271a661ced503979607fc810dcb2520e8a63a22e -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -25,6 +25,14 @@ normal review and operator confirmation. Interview selections alone are not an e
 This planning conversation authorizes no paid run, skill edit, model binding change or `/ci` execution.
 First demonstration: an offline, explicitly synthetic comparison report. Real App qualification
 and pilot proof remain dependent outcomes, never inferred from offline replay.
+
+**Confirmed scoped revision:** compare unchanged skills on Sol 6.1 and Sol 6.2 in
+native App, including delegated work/internal reviews; retain results for future harness comparison.
+Add opt-in benchmark routing and historical-baseline support only through existing owners.
+Five completed steps below preserve historical accepted work; their skill-free/Fusion constraints
+describe that earlier implementation, not the new pilot. New Phase 3 supersedes those constraints
+for remaining work. Former pending steps 3.1-3.4 are now 4.1-4.4; no old journal is resumed under
+the new identities or criteria. No completed checkbox is reset or newly claimed here.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
@@ -154,21 +162,94 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   a paid run.
   </details>
 
-## Phase 3: Human-authorized, bounded App pilot
+## Phase 3: Prepare explicit model routing and retained baselines
 
-- [ ] 3.1 Authorize a qualified App pilot (REQ-1, REQ-5, RISK-1, RISK-2, RISK-6) [after: 1.1, 2.3] @human `S`
+- [ ] 3.1 Add benchmark-only whole-workflow model selection (REQ-1, REQ-3, REQ-7, REQ-9, RISK-2, RISK-3, RISK-6, RISK-7, RISK-11) [after: 2.3] `L`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** an explicitly admitted benchmark model reaches main App requests, delegated workers
+  and internal reviews without changing ordinary routes or the separate grader. First observable
+  behavior: offline captured requests select Sol 6.1 or Sol 6.2 for every measured dispatch class;
+  omission retains existing Fusion/direct defaults. This routing prerequisite prevents pretending
+  that a parent-only model change measures the whole selected workflow.
+
+  **Likely touchpoints:** native CIP/CI/autopilot/CR/DR skill and dispatch guidance, existing
+  run/admission context helpers where used, `tests/skalary/ModelAllowlist.Tests.ps1`, focused
+  `tests/evals/ModelHarnessBenchmark.Tests.ps1`, operator guide and directly affected
+  direct-workflow/model-routing architecture/design notes. Keep default policy/alias generation
+  owned by `tools/model-allowlist.psd1` and its existing generator; no global alias rewrite.
+
+  **Constraints:** one explicit run-scoped override, no registry or new runner. Same enabling
+  implementation in both arms. Preserve role effort/context, native provenance, source admission,
+  permissions and human gates; omit Fusion tier only on the explicit direct-model route. Carry
+  selection through nested dispatch/resume; reject contradiction or lost expected context.
+  Qualify supported loading of the same benchmark-enabled native revision without global-cache
+  surgery or repository-wide App setting changes. No paid probe or installation authority.
+
+  **Verify:** `test:ModelHarnessBenchmark.ModelRouting` covers both model requests, normal defaults,
+  internal-review/autopilot propagation, resume mismatch and grader exclusion. Preserve existing
+  `test:ModelRouting.NativeDispatch` and `test:ModelRouting.FusionTierBindings` ordinary-route
+  assertions. `test:ModelHarnessBenchmark.Admission` replaces obsolete skill-free rejection with
+  explicit-role support while retaining containment/real-gate checks. `review:cr` and `review:dr`
+  cover the changed dispatch boundary and named App evidence; offline requests do not prove execution.
+
+  **Stop/escalate when:** the exception would alter normal routing, bypass native source identity,
+  require a shared eval runner or unsupported host/plugin-loading control, or lose per-role scope.
+  Preserve completed offline work and report a concrete blocked live prerequisite rather than
+  silently switch to main-only testing, Fusion or CLI.
+  </details>
+
+- [ ] 3.2 Compare and retain portable model/harness baselines (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8, RISK-3, RISK-4, RISK-9, RISK-10) [after: 3.1] `L`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** extend the private report to consume the per-role identity shape established by 3.1
+  and one explicitly selected historical baseline. Offline end-to-end demonstration: two confined
+  synthetic campaign directories produce a new-harness comparison without altering the earlier
+  result or counting it as a new start/spend. Document portable sanitized repository snapshots.
+
+  **Likely touchpoints:** `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`, existing focused
+  tests/synthetic recordings, fixture README, operator guide and plugin-evals note. Document
+  `tests/evals/results/model-harness-benchmark/<campaign-id>/` as the live snapshot destination;
+  do not create fake live results.
+
+  **Constraints:** optional explicit baseline input, original campaign/trial identity and citations,
+  no automatic search/fetch/checkout/run. Keep each root confined, current-only budget accounting,
+  strict quality/evidence validation and existing single-campaign behavior. Compare structured
+  role/grader identity, not free-form labels alone. Secret-screen and omit private usage from
+  tracked snapshots without inventing zero; preserve old results. No shared eval-platform changes.
+
+  **Verify:** new `test:ModelHarnessBenchmark.RetainedBaseline` covers portable later-harness replay,
+  same trial names in distinct campaigns, unchanged old files, separate start/spend accounting,
+  fourth-current-start rejection, missing/cross-root/secret-bearing evidence and mixed origin.
+  Reuse affected `test:ModelHarnessBenchmark.Comparability`, `test:ModelHarnessBenchmark.Budget`,
+  `test:ModelHarnessBenchmark.QualityReport`, `test:ModelHarnessBenchmark.OfflineBoundary`;
+  `file:docs/operator-guide/model-harness-benchmark.md#exists`, `review:cr`.
+
+  **Stop/escalate when:** a qualifying comparison needs evidence unavailable from supported owners,
+  a prior artifact must be rewritten to fit, or shared migration infrastructure would be duplicated.
+  A synthetic comparison is not live model or future-harness proof.
+  </details>
+
+## Phase 4: Human-authorized model pilot and retained handback
+
+- [ ] 4.1 Authorize a qualified App pilot (REQ-1, REQ-3, REQ-5, REQ-9, RISK-1, RISK-2, RISK-6, RISK-11) [after: 3.2] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**
-  1. Review actual skill-isolation and disposable execution-boundary evidence and unchanged High setup.
-  2. Confirm exact frozen task/skill revisions, the initial-prompt answer card, the 10,000-credit
+  1. Review explicit Sol 6.1/Sol 6.2 request support for all measured roles, supported native loading
+     of the same benchmark-enabled revision, and actual disposable execution-boundary evidence.
+     No skill-free isolation requirement or repository-wide App sandbox change.
+  2. Confirm frozen task/skill/grading revisions, role settings and unchanged App harness. Select
+     one fixed separate benchmark grading method/model/settings, excluded from the override.
+     Confirm the initial-prompt answer card, the 10,000-credit
      best-effort target, what account usage can be observed and the risk that charges may be missed
      or exceed it. Confirm the visible-usage stop rule: no next start at 10,000; stop active work if
      the visible total reaches 10,000 during a run.
   3. Explicitly authorize up to three individual trials and active operator monitoring; no
      publication, installation or deployment.
 
-  **Verify:** actual App controls support skill isolation and disposable writes, and the operator
+  **Verify:** actual App controls support the selected explicit-role requests and disposable writes,
+  grading is fixed separately, and the operator
   explicitly accepts the manual budget-monitoring limitations and grants run authority. An
   unavailable required boundary leaves this step pending and requires scoped CIP to change it.
 
@@ -176,19 +257,22 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   charges cannot be reversed. Stop admitted work through its supported owner, not a new trial.
   </details>
 
-- [ ] 3.2 Run skill-free and current-skill trials sequentially (REQ-3, REQ-4, REQ-5, REQ-6, RISK-3, RISK-5, RISK-8) [after: 3.1] `M`
+- [ ] 4.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, RISK-3, RISK-5, RISK-8, RISK-9) [after: 4.1] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** up to two real App planning-to-implementation results on the frozen setup, each with
-  plan/diff/outcome evidence and scores. The operator observes available account usage and reports
+  **Outcome:** up to two real App planning-to-implementation results using unchanged benchmark-enabled
+  skills/harness and the selected Sol models, each with plan/diff/outcome evidence and scores.
+  Retain sanitized portable snapshots in local Git. The operator observes available account usage and reports
   it with attribution limitations; exact per-trial/cumulative spend may remain unknown. Failure
   remains evidence, not a retry invitation.
 
-  **Likely touchpoints:** disposable trial workspaces and the explicit local campaign directory.
+  **Likely touchpoints:** disposable trial workspaces, private local usage evidence and
+  `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
 
   **Constraints:** use qualified existing App routes; no actual benchmark implementation in Skalary's
-  product tree. Retain genuine skill isolation and include the fixed answer card in each initial
-  prompt. Do not simulate responses to later questions or real gates.
+  product tree; only sanitized results return to it. Explicitly select the model for main/delegated/
+  internal-review roles, hold other settings fixed and keep the grader unchanged. Include the
+  answer card in each initial prompt. Do not simulate later answers or real gates; do not push results.
 
   **Verify:** live evidence reviewed under `review:cr`; offline comparison checks current records
   using the same tested rules. Report observed usage, unavailable attribution and unexercised
@@ -200,11 +284,13 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   best-effort target due to delayed/unattributed charges.
   </details>
 
-- [ ] 3.3 Select an evidence-led candidate adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 3.2] @human `S`
+- [ ] 4.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 4.2] @human `S`
   <details><summary>Human adaptation choice</summary>
 
   **Steps:**
-  1. Review baseline/current evidence and the smallest proposed skill adaptation.
+  1. Review the Sol 6.1 baseline and unchanged-skill Sol 6.2 result. On a qualifying passing
+     tie/improvement, leave skills unchanged. For regression/mixed evidence, review its cause and
+     the smallest justified adaptation; do not manufacture a change for trial three.
   2. Select its exact bounded scope for a disposable candidate revision, or decline adaptation.
   3. Review visible account usage and the remaining three-start allowance; do not start again at
      10,000. Attribution may be incomplete and the best-effort target may still be exceeded.
@@ -216,17 +302,20 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
   or model-binding change follows from this choice.
   </details>
 
-- [ ] 3.4 Measure the selected adaptation and deliver honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, RISK-3, RISK-4, RISK-8) [after: 3.3] `M`
+- [ ] 4.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, RISK-3, RISK-4, RISK-8, RISK-9) [after: 4.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** if selected and admissible, one isolated candidate revision and its final App trial;
   otherwise an explicit unused-slot handback. Report every trial, observed or unknown spend, evidence
-  limits, regressions and observed skill contribution without statistical superiority or automatic
-  promotion.
+  limits and regression/recovery observations without statistical superiority or automatic promotion.
+  Commit sanitized portable evidence and identify which unchanged-skill result can serve as a later
+  harness baseline. Do not claim a future-harness comparison has already happened.
 
-  **Likely touchpoints:** disposable candidate skills/fixture and local campaign report; no model policy.
+  **Likely touchpoints:** disposable candidate skills/fixture and repository campaign snapshot;
+  no default model policy change.
 
-  **Constraints:** no fourth trial or unaccounted retry. Preserve initial task/rubric/setup and
+  **Constraints:** no fourth trial or unaccounted retry. Preserve initial task/rubric, Sol 6.2
+  execution model, grader and harness during adaptation; preserve
   current production skills. A future model/harness campaign needs its own explicit budget decision.
 
   **Verify:** `review:cr` inspects candidate scope and current evidence; `review:dr` checks handback
@@ -236,7 +325,7 @@ and pilot proof remain dependent outcomes, never inferred from offline replay.
 
   **Stop/escalate when:** the selected adaptation touches another owner's scope, changes task truth,
   the operator withdraws manual-monitoring/run authority, or a required App isolation/containment
-  route is unavailable.
+  route is unavailable. Unsupported model routing is not a reason to use another model or host.
   </details>
 
 ## Validation scope

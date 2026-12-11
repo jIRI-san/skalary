@@ -1,21 +1,29 @@
 # Domain Model
 
-The scoped answer-card and budget changes below are proposals awaiting reconfirmation; they do not
-supersede the current `planning-confirmed` marker.
+The model-upgrade, scoped-routing and repository-retention changes were confirmed together.
+The existing task/rubric, upfront-answer and manual-budget agreements are retained.
 
 ## Terms and meanings
 
 - Setup: App build/harness, requested model policy, observed routing when available, tool availability,
   repository instructions, native plugin revisions and delegated-agent settings.
-- Arm: skill-free native planning/execution, current CIP/CI, or an operator-selected adapted CIP/CI.
+- Arm: unchanged benchmark-enabled CIP/CI on Sol 6.1, the same revision on Sol 6.2, or a
+  regression-led operator-selected adaptation on Sol 6.2.
 - Trial: one started planning-to-implementation attempt in a fresh disposable fixture. Failed and
   interrupted attempts count. Planning reviews, workers and graders are part of its accounted work,
   not free extra trials.
-- Pilot: at most three trials on one fixed App Fusion High setup. The pilot measures skill effects
-  descriptively; it is not the complete two-setup model/harness comparison.
+- Pilot: at most three new trials on one fixed native App harness, with the selected model changed
+  across main/delegated/internal-review roles. Separate benchmark grading remains fixed.
+- Harness comparison: later authorized execution on a new harness against a repository-retained
+  result with the same model/skill/task/grading. The old harness need not be runnable.
+- Benchmark model context: explicit run-scoped override owned by existing native dispatch, not a
+  global default, fixture instruction or new authority store. Omission preserves normal routing.
 - Campaign evidence: original task and initial prompts, source revisions, generated plan, resulting
   diff, verification, operator interventions, attributed usage, separate account-level observations,
   attribution limits and missing evidence for the authorized experiment.
+- Retained baseline: sanitized self-contained repository snapshot with original campaign/trial
+  identity, revision/configuration evidence, plans/diffs, outcomes and grades. Historical evidence
+  is not a new start and does not add historical spend to a new campaign.
 - Synthetic replay: offline canned inputs for checking fixture/report logic. Not a real App trial,
   model score, cost estimate or qualification.
 
@@ -30,17 +38,19 @@ supersede the current `planning-confirmed` marker.
 
 ## Interfaces and ownership
 
-- f98613 owns the small task, outcome rubric, comparison procedure and report.
+- f98613 owns the small task, outcome rubric, private comparison/retention procedure and the selected
+  benchmark-only model override through existing native routing owners.
 - 5bcf79 owns eval-platform migration and shared runner/accounting integration; its reported scope is
   planning context, not delivered capability. No speculative dependency on its completion.
 - b9df62 capability findings are optional interpretation input, not a baseline prerequisite.
-- Existing model policy and native installation owners retain their authority. No global setting
-  change, copied discovery directory or new general-purpose evaluation platform is implied.
+- Existing model policy and native installation owners retain their authority. Defaults stay
+  unchanged; the benchmark exception updates affected dispatch contracts without bypassing source
+  admission. No global setting change, copied discovery directory or new evaluation platform.
 
 ## Invariants
 
 - Ordinary deterministic validation stays offline and incurs no model calls.
-- Proposed pilot bound, pending reconfirmation: no more than three started trials, including failures.
+- Retained pilot bound: no more than three started trials, including failures.
   The 10,000-credit amount is a manual best-effort target, not a hard cap. Do not authorize another
   start once visible usage reaches 10,000; stop active work through its supported owner if the visible
   total reaches that amount during a run. Delayed or unattributed charges may still cause overspend.
