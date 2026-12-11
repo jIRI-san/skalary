@@ -39,7 +39,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 1: Demonstrate the planning agreement
 
-- [ ] 1.1 Capture outcome tolerance, priorities, validation and selected limits in one final review (REQ-1, REQ-2, REQ-3, REQ-6, RISK-1, RISK-5) `L`
+- [x] 1.1 Capture outcome tolerance, priorities, validation and selected limits in one final review (REQ-1, REQ-2, REQ-3, REQ-6, RISK-1, RISK-5) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the smallest usable demonstration: in a disposable local planning fixture, the operator

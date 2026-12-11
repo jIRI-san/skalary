@@ -23,6 +23,22 @@ are separate; local App-created workers use their separate best-effort fixed Hig
 
 ## Planning
 
+CIP's decision protocol owns the planning agreement: needed outcome and acceptable simpler alternatives
+precede stricter design; optional quality improvements and planner-added precision stay distinct from
+operator intent. Final review shows every REQ ID, outcome/alternatives, validation and operator-assigned
+Must/Should/Could priority. Missing/ambiguous assignments and details-only answers remain pending;
+revisions reuse protected assets and the same final confirmation.
+
+`New-Plan.ps1` appends `Operator priority` after the existing four requirement columns, initially `TBD`.
+Alternatives and optional omission branches are acceptance prose, not implied by a label. Relevant
+change impacts, sourced project limits and selected plan bounds go into protected decisions, not a
+permission engine or blanket ban. A library conflict exposes alternatives and rough effort before
+implementation; a plan never silently overrides the limit's owner. Existing confirmed unclassified
+plans keep their behavior, without inferred priorities, omission grants or forced migration.
+The planning replay is synthetic; instruction checks and real-Git criteria fixtures do not establish
+live model compliance. These authoring instructions do not change runtime routing/disposition or
+synchronize native bundles.
+
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
 `New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden
 complexity in `assets/design.md`; binding promises live in protected requirements/decisions and the
