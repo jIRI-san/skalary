@@ -29,7 +29,18 @@ the transfer. The private refresh read invalidates transferred live activity and
 acceptance to historical; re-reading disk cannot re-observe host status. Snapshot freshness remains
 unverified. After `show_execution`, the caller focuses/reopens the same panel using the host canvas
 tool to reload its loopback page; the action does not push into an already loaded iframe.
-Manual refresh UI and Podman observation are separate, unfinished plan slices.
+Manual refresh UI remains a separate, unfinished plan slice.
+
+For Podman, the owner may also supply `source.podmanTarget` with its already-known `engine`
+(`podman`), explicit `connection` and full `containerId`, plus a separate `podmanObservation`.
+The observation must match all three target fields and the exact root, plan, run, writer, journal
+and source revision. Only a `live` observation with a supported state displays container state;
+missing, mismatched, inaccessible, stale or terminal input leaves current state unavailable/unverified.
+Archived/terminal runs suppress live state. Refresh without re-observation invalidates it, and
+rehydrate drops the transfer. No container name, image ID/tag, attempt exit or checklist implies state
+or progress. Only scoped display fields survive projection; no raw inspect data or inventory is shown.
+These private transient fields transfer existing owner observations, not new journal/producer
+authority. The canvas never runs Podman or discovers a connection or container.
 
 Deterministic fixtures exercise the packaged readers and loopback callbacks, not native installation,
 App rendering or real worker/container observation. Human qualification remains separate.

@@ -24,6 +24,10 @@ $view = [ordered]@{
     Status = 'unavailable'; Detail = 'No known owner result supplied; the plan selects no run.'
     RunId = $null; WriterId = $null; Journal = $null; SourceCommit = $null
     Acceptance = @(); Assignments = @(); Decisions = @(); Blockers = @(); UnmatchedObservations = 0
+    Podman = [ordered]@{
+        Status = 'unavailable'; Detail = 'No exact owner-supplied container/engine observation; status unverified.'
+        Engine = $null; Connection = $null; ContainerId = $null; State = $null
+    }
 }
 try {
     $source = $InputData.source
@@ -183,6 +187,38 @@ try {
         }
     )
     $view.UnmatchedObservations = @($observations | Where-Object { $null -ne $_ -and $_ -notin $used }).Count
+    $target = $source['podmanTarget']
+    $container = $InputData['podmanObservation']
+    # The owner supplies the known target separately; journal image identity is not a container binding.
+    if ($target -is [hashtable] -and $container -is [hashtable] -and
+        $target['engine'] -ceq 'podman' -and $target['containerId'] -cmatch '^[0-9a-f]{64}$' -and
+        $target['connection'] -is [string] -and -not [string]::IsNullOrWhiteSpace($target['connection']) -and
+        $target['connection'].Length -le 256 -and $target['connection'] -notmatch '[\r\n]' -and
+        $container['engine'] -ceq $target['engine'] -and $container['connection'] -ceq $target['connection'] -and
+        $container['containerId'] -ceq $target['containerId'] -and
+        $container['root'] -eq $RepoRoot -and $container['planId'] -ceq $Plan.Id -and
+        $container['runId'] -ceq $header.RunId -and $container['writerId'] -ceq $header.WriterId -and
+        $container['journalPath'] -eq $path -and $container['sourceCommit'] -ceq $head) {
+        $status = if ($InputData.transientCurrent -ne $true) { 'stale' }
+            elseif ($Plan.IsArchived -or $view.Status -ceq 'terminal') { 'terminal' }
+            elseif ($container['status'] -cin @('live', 'missing', 'stale', 'terminal', 'inaccessible', 'unavailable')) {
+                $container['status']
+            } else { 'unavailable' }
+        if ($status -ceq 'live' -and $container['state'] -cnotin @('created', 'running', 'paused', 'stopped', 'exited')) {
+            $status = 'unavailable'
+        }
+        $view.Podman.Status = $status
+        if ($status -ceq 'live') {
+            $view.Podman.Engine = $target.engine
+            $view.Podman.Connection = $target.connection
+            $view.Podman.ContainerId = $target.containerId
+            $view.Podman.State = $container['state']
+            $view.Podman.Detail = 'Matched owner-supplied live observation at transfer only; snapshot freshness unverified, not accepted progress.'
+        }
+        else {
+            $view.Podman.Detail = "Matched observation is $status; current container status unavailable/unverified."
+        }
+    }
 }
 catch [UnauthorizedAccessException] {
     $view.Status = 'inaccessible'
