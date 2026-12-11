@@ -45,7 +45,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.101"
+      "version": "1.0.102"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",

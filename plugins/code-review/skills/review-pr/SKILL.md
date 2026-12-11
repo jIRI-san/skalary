@@ -61,10 +61,35 @@ is required. Do not grant Workspace Trust or start reviewed code.
 
 ## Human provider handoff
 
-GitHub: the official **GitHub Pull Requests and Issues** extension offers **Review Mode**, inline
-comments and submission by the human. Use it only if already available and identifying this exact
-PR/head. Attachment to the new worktree and authentication are not established; use the selected
-GitHub web page otherwise. Do not install, sign in, create drafts or submit on the human's behalf.
+GitHub: present the returned `ProviderHandoff` as the primary route for an open same-repository PR
+in a compatible Windows desktop profile. The official **GitHub Pull Requests and Issues**
+extension's documented human **Checkout** enters **Review Mode**; launching VS Code does not.
+
+1. In the prepared window, confirm the official extension is already enabled, the profile has
+   authorized access, and the selected repository/PR is open and same-repository. These facts are
+   not probed by the helper. The operator owns setup, authentication and Workspace Trust.
+2. **Before recommending Checkout**, establish the installed extension version and worktree
+   configuration's expected effects on shared refs/config and hooks/filters. Helper protections
+   are per-command, not inherited by the extension; a separate window does not isolate shared Git
+   state. If effects are unknown, move existing refs, add persistent shared settings or execute
+   checkout code, do not trial Checkout against caller-shared state. Report the blocker and keep
+   the exact diff/web fallback.
+3. Keep detached preparation. Only if desktop evidence proves a local ref necessary may a fresh
+   review-owned branch be pinned to the verified head, without moving existing refs or adding
+   persistent shared settings. Do not create a branch merely to try attachment.
+4. Only when those preconditions hold, select the returned repository and PR number in the
+   extension's **Pull Requests** view, then choose **Checkout**. Check the displayed repo/PR and
+   compare `git -C '<prepared folder>' rev-parse HEAD` with the returned pinned `Head`.
+5. After identity matches, open a changed file and its inline comment editor; observe the review
+   controls without submitting during qualification. Only human observation establishes attachment.
+   The human owns typed text and every submission; do not install, sign in, grant trust, create
+   review drafts or submit on their behalf.
+
+Missing editor/extension/auth, failed Checkout, wrong head, unrecognized repository or missing
+controls leaves Review Mode unqualified. State the known blocker and retain the printed pinned
+comparison and exact selected GitHub web link; do not replace the oracle with the extension's
+current diff. Forks keep this fallback unless the same identity and isolation checks can be
+substantiated; no fork support claim or trial is implied.
 
 Azure Repos: use the exact local Git diff and the selected Azure Repos web page for human inline
 comments and votes. Built-in Git/VS Code does not provide Azure in-editor PR review. No optional
@@ -72,5 +97,6 @@ extension installation, attachment, authentication or provider write is part of 
 
 Both resolvers and handoffs have synthetic metadata/local-remotes and mocked-editor coverage only.
 This does not qualify live provider access, actual desktop/Graph behavior, extension attachment or
-review submission. Pending read-only provider qualification and human desktop checks stay pending.
+review submission. Human GitHub desktop qualification remains separate; Azure qualification is
+deferred and does not gate the GitHub handoff.
 An unavailable provider or editor is a limitation, not permission to substitute or broaden the flow.
