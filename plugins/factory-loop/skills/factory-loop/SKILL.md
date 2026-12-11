@@ -35,6 +35,10 @@ It never stores credentials, copies skills or overwrites existing consumer conte
 For an idea, use `/cip` to create and confirm a plan; for a prepared plan, verify its confirmation
 before ordinary `/ci` admission.
 
+`-Runtime podman` explicitly selects consumer-owned test config/command/acceptance starters in both
+preview and apply. Missing target and behavior inputs block use. See the operator guide; installation
+does not authorize runtime effects, machine startup or a live demonstration.
+
 ## Local demo
 
 Create a disposable project explicitly outside the consumer working tree:
@@ -85,7 +89,7 @@ allowed; a missing, malformed, changed-head, or unidentifiable adapter result pa
 instead of guessing or retrying a write.
 
 Default mode remains the full simulated loopback lifecycle. Explicit `mode: live` and a project-owned
-`preMerge` provider/check configuration enable only PR reconciliation/publication and head-bound checks.
+`preMerge` provider/check configuration normally enable only PR reconciliation/publication and head-bound checks.
 Green ends at `ready-for-human-merge`; no repair, merge, deployment or item closure follows.
 Same-key starts compare the immutable original request, not later progress. After uncertain
 publication, a subsequent tick adopts exactly one matching PR or stops without another create.
@@ -94,6 +98,13 @@ Only readiness or terminal failure records the factory observation and invokes t
 handoff. The native owner commits bounded journal-only snapshots and dispatch intent automatically,
 without moving the product head or staging unrelated content. The chain stays bound to one admitted
 journal run; unavailable feedback remains pending without altering delivery. See the operator guide.
+
+An explicitly authorized start with `-TestDelivery` additionally pins the Podman target/config and
+consumer command hashes. At readiness it retains the chain reservation. Only explicit tick
+`-ContinueTestDelivery` plus authoritative human merge/source proof admits the test path. Ordinary
+ticks then verify merge snapshot/image identity, functional acceptance and bounded observations,
+ending at test-accepted or failure. No production, repair, publication, closure or second feedback
+handoff follows. A default chain cannot be upgraded later.
 
 Factory repair uses the existing host-mode `/ci` launcher only after ordinary initial admission and
 explicit repair authorization. Pass `-FactoryRepair -FactoryRepairPhase <phase-number>` for one
