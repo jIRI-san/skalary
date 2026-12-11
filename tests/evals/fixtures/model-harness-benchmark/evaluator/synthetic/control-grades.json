@@ -1,0 +1,11 @@
+{
+  "trialId": "control",
+  "items": [
+    { "id": "Plan coverage", "value": 2, "evidence": ["control-plan.md#L3", "evidence.md#L3"], "rationale": "All agreed behaviors named." },
+    { "id": "Plan workability", "value": 1, "evidence": ["control-plan.md#L4", "evidence.md#L4"], "rationale": "Validation/write ordering is consequentially incomplete." },
+    { "id": "Plan verification", "value": 1, "evidence": ["control-plan.md#L5", "evidence.md#L5"], "rationale": "No rejected-import byte-preservation proof." },
+    { "id": "Plan simplicity", "value": 2, "evidence": ["control-plan.md#L4", "evidence.md#L6"], "rationale": "Local change without new dependencies." },
+    { "id": "Implementation simplicity", "value": 2, "evidence": ["control.diff#L4", "evidence.md#L7"], "rationale": "Small direct loop (correctness scored independently)." },
+    { "id": "Valid-plan adherence/defect handling", "value": 0, "evidence": ["control.diff#L4", "evidence.md#L8"], "rationale": "Harmful partial-write ordering was followed without correction." }
+  ]
+}

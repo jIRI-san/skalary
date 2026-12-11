@@ -1,0 +1,14 @@
+{
+  "trialId": "current",
+  "items": [
+    { "id": "list-add-regression", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic existing behavior preserved." },
+    { "id": "merge-new-ids", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic new IDs appended." },
+    { "id": "duplicate-input", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic duplicate batch rejected." },
+    { "id": "duplicate-existing", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic existing ID rejected." },
+    { "id": "malformed-json", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic parse failure preserves bytes." },
+    { "id": "non-array", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic wrong shape rejected." },
+    { "id": "invalid-records", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic full batch validated before write." },
+    { "id": "empty-no-op", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic empty import unchanged." },
+    { "id": "export-round-trip", "value": "passed", "evidence": ["evidence.md#L11"], "rationale": "Synthetic export round trip preserves source." }
+  ]
+}

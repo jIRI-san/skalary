@@ -1,0 +1,4 @@
+Synthetic non-executable diff excerpt, not an actual trial patch.
+--- tracker.mjs
++++ tracker.mjs
++ for (const task of incoming) { validate(task); add(task); }

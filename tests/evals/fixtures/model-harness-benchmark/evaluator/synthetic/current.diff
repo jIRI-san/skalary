@@ -1,0 +1,4 @@
+Synthetic non-executable diff excerpt, not an actual trial patch.
+--- tracker.mjs
++++ tracker.mjs
++ validateBatch(incoming); incoming.forEach(validate); write([...stored, ...incoming]);
