@@ -18,7 +18,7 @@ globs:
 
 `Compare-ModelHarnessBenchmark.ps1` is an offline evidence reader, not another eval runner.
 The [operator procedure](../../operator-guide/model-harness-benchmark.md) owns preparation,
-native baseline/candidate/adaptation/retest, private campaign retention and blocked App admission.
+native baseline/candidate/adaptation/retest, sanitized local Git retention and blocked App admission.
 The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md) owns executable
 offline examples. Only frozen `agent-input/` enters a trial; evaluator truth, rubric, references and
 withheld tests remain inaccessible to its agent. Every arm's initial prompt contains the same complete
@@ -34,7 +34,7 @@ account-wide cumulative observations, never attributed charges, campaign totals 
 calculations. Duplicate checkpoints must agree; cumulative observations cannot decrease.
 Post-baseline declarations compare immediate predecessors; non-adjacent
 pairs derive descriptive axes after adjacent transitions verify. Caller paths resolve from the
-PowerShell location; record/citation paths and new output stay confined to the first trial directory.
+PowerShell location; record/citation paths remain relative to their own confined campaign root.
 Missing/failed evidence, separate scores/outcomes and unknown routing remain visible. Synthetic
 records prove reporting only; neither a live label nor a successful report proves provenance,
 hard-cap enforcement, a next paid action or promotion.
@@ -59,6 +59,31 @@ App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally
 migration and shared runner ownership; this benchmark neither changes nor qualifies that route.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.
+
+Optional `-BaselineTrialPath` reads one original historical trial/campaign under a disjoint root.
+Composite campaign/trial keys allow repeated short trial names. The baseline precedes current
+starts for comparison only; current accounting and the fourth-start rejection never import history.
+Historical attributed usage is independently validated but not totalled; account telemetry is refused.
+Output stays new/current-root-only, with report-relative citations into each separately confined
+snapshot. No search/fetch/checkout/run, old-harness dependency, registry or automatic retention.
+`ModelHarnessBenchmark.RetainedBaseline` exercises relocation, unchanged history and negative evidence.
+
+Controlled identity adds `roles` (request/exercised/observedRouting), fixed `grader`,
+`loadMode` and portable projection `{ Revision, Companions, PayloadSha256 }`. Canonical property
+ordering preserves array order and omitted role settings. Models vary on the model axis; skills
+and projection vary on the skill axis; builds/runtime/tools vary on the harness axis. Non-model
+role or load-mode drift is confounded; task/grader drift is incompatible. Declared policies,
+not call counts, define compatibility; unexercised roles cannot claim observed routing.
+Legacy single-campaign reports remain descriptive, never new controlled non-regression evidence;
+historical comparisons require structured identity. Report identities do not qualify App loading.
+
+New self-contained snapshots use `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
+Sanitize copies without rewriting originals: omit personal/account usage, credentials, unrelated
+transcripts and private paths; retain quality/source evidence and relative citations. Campaign
+`usageOmitted: "private usage omitted"` requires empty usage, no account observations and incomplete
+campaign/trial usage. Regenerate the sanitized report; never invent zero or copy raw account tables.
+Secret screening is a backstop over read files, not sanitization of every staged file. Local Git
+retention grants no new live campaign or publication. The two retained fixtures are synthetic only.
 
 `Prepare-ModelHarnessBenchmarkFixture.ps1` owns only offline preparation/verification (4.1).
 It reuses the native snapshot owner with an explicit local revision and the fixed five companions,

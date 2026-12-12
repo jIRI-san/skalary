@@ -199,7 +199,7 @@ commit is recoverable source, not accepted evidence or checklist progress.
   silently switch to main-only testing, Fusion or CLI.
   </details>
 
-- [ ] 3.2 Compare and retain portable model/harness baselines (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8, RISK-3, RISK-4, RISK-9, RISK-10) [after: 3.1] `L`
+- [x] 3.2 Compare and retain portable model/harness baselines (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8, RISK-3, RISK-4, RISK-9, RISK-10) [after: 3.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** extend the private report to consume the per-role identity shape established by 3.1,

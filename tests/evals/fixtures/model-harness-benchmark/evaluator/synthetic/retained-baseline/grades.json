@@ -1,0 +1,11 @@
+{
+  "trialId": "current",
+  "items": [
+    { "id": "Plan coverage", "value": 2, "evidence": ["plan.md#L2"], "rationale": "Invented full coverage." },
+    { "id": "Plan workability", "value": 2, "evidence": ["plan.md#L2"], "rationale": "Invented validation-before-write ordering." },
+    { "id": "Plan verification", "value": 2, "evidence": ["plan.md#L3"], "rationale": "Invented preservation and regression checks." },
+    { "id": "Plan simplicity", "value": 2, "evidence": ["plan.md#L4"], "rationale": "Invented local approach." },
+    { "id": "Implementation simplicity", "value": 2, "evidence": ["implementation.diff#L3"], "rationale": "Invented storage reuse." },
+    { "id": "Valid-plan adherence/defect handling", "value": 2, "evidence": ["evidence.md#L4"], "rationale": "Invented adherence; recovery unexercised." }
+  ]
+}

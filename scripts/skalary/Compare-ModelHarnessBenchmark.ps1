@@ -5,8 +5,9 @@
 .DESCRIPTION
     TrialPath order is not trial order: campaign.json owns the started-trial order and usage.
     Caller TrialPath and OutputPath resolve from the PowerShell filesystem location once.
-    Paths inside records and citations resolve from the campaign directory.
-    All inputs, citations and the new Markdown OutputPath stay in the first record's directory.
+    Paths inside records and citations resolve from their own campaign directory.
+    An explicitly selected BaselineTrialPath is read-only, under a separate, disjoint root.
+    The new Markdown OutputPath and current inputs stay in the first record's directory.
     Invalid/incomplete/incompatible quality evidence or invalid usage throws (nonzero process exit);
     missing/unsettled usage alone leaves quality reportable with unknown spend. A diagnostic report
     is retained when records can be read. A successful report is not live admission or a winner.
@@ -14,7 +15,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateCount(1, 16)][string[]]$TrialPath,
-    [Parameter(Mandatory)][string]$OutputPath
+    [Parameter(Mandatory)][string]$OutputPath,
+    [string]$BaselineTrialPath
 )
 
 Set-StrictMode -Version Latest
@@ -25,14 +27,32 @@ Import-Module (Join-Path $PSScriptRoot 'SecretGuard.psm1') -DisableNameChecking
 $callerRoot = $ExecutionContext.SessionState.Path.CurrentFileSystemLocation.ProviderPath
 $trialFiles = @($TrialPath | ForEach-Object { [IO.Path]::GetFullPath($_, $callerRoot) })
 $outputFile = [IO.Path]::GetFullPath($OutputPath, $callerRoot)
-$root = Split-Path $trialFiles[0] -Parent
-if ($root.StartsWith('\\')) { throw 'Benchmark inputs must be local, not a network path.' }
-$directory = Get-Item -LiteralPath $root -Force
-while ($null -ne $directory) {
-    if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw 'Campaign directory must not traverse a link or reparse point.'
+function Assert-CampaignRoot {
+    param([string]$Path)
+    if ($Path.StartsWith('\\')) { throw 'Benchmark inputs must be local, not a network path.' }
+    $directory = Get-Item -LiteralPath $Path -Force
+    while ($null -ne $directory) {
+        if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'Campaign directory must not traverse a link or reparse point.'
+        }
+        $directory = $directory.Parent
     }
-    $directory = $directory.Parent
+}
+$root = Split-Path $trialFiles[0] -Parent
+Assert-CampaignRoot $root
+$baselineFile = if ($PSBoundParameters.ContainsKey('BaselineTrialPath')) {
+    if ([string]::IsNullOrWhiteSpace($BaselineTrialPath)) { throw 'BaselineTrialPath must select one retained trial.' }
+    [IO.Path]::GetFullPath($BaselineTrialPath, $callerRoot)
+}
+if ($baselineFile) {
+    $baselineRoot = Split-Path $baselineFile -Parent
+    Assert-CampaignRoot $baselineRoot
+    $currentPrefix = $root.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $baselinePrefix = $baselineRoot.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    if ($currentPrefix.StartsWith($baselinePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+        $baselinePrefix.StartsWith($currentPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Historical and current campaign roots must be separate and disjoint.'
+    }
 }
 $output = Resolve-ConfinedRegularPath -Root $root -Path $outputFile -Label OutputPath -AllowMissing
 if (Test-Path -LiteralPath $output) { throw 'OutputPath must be new; retained evidence is never overwritten.' }
@@ -42,10 +62,11 @@ if (-not (Test-Path -LiteralPath (Split-Path $output -Parent) -PathType Containe
 $diagnostics = [Collections.Generic.List[string]]::new()
 $lines = [Collections.Generic.List[string]]::new()
 $texts = @{}
+$evidenceRoot = $root
 
 function Read-LocalText {
     param([string]$Path)
-    $full = Resolve-ConfinedRegularPath -Root $root -Path $Path -Label 'Benchmark evidence'
+    $full = Resolve-ConfinedRegularPath -Root $evidenceRoot -Path $Path -Label 'Benchmark evidence'
     if ($full -eq $output) { throw 'OutputPath cannot be an input or citation.' }
     if (-not $texts.ContainsKey($full)) {
         if ((Get-Item -LiteralPath $full).Length -gt 1MB) { throw 'Benchmark evidence exceeds 1 MiB per file.' }
@@ -99,16 +120,181 @@ function Citation {
         }
         $path = $Matches.path
         $line = [long]$Matches.line
+        Assert-RelativeEvidencePath $path
         $text = Read-LocalText $path
         if ($line -gt ($text -split '\r?\n').Count) { throw 'Evidence citation line is outside the retained file.' }
     }
-    return ($Values -join ', ')
+    return (($Values | ForEach-Object {
+        $parts = $_ -split '#'
+        "$(Display-Path $parts[0])#$($parts[1])"
+    }) -join ', ')
+}
+
+function Assert-RelativeEvidencePath {
+    param([string]$Path)
+    if ([IO.Path]::IsPathRooted($Path) -or $Path -match '^[A-Za-z][A-Za-z0-9+.-]*:') {
+        throw 'Record evidence must use portable campaign-relative paths.'
+    }
+}
+
+function Display-Path {
+    param([string]$Path)
+    [IO.Path]::GetRelativePath((Split-Path $output -Parent),
+        [IO.Path]::GetFullPath($Path, $evidenceRoot)).Replace('\', '/')
 }
 
 function Identity {
     param($Value)
-    # Fixed field order makes equality independent of JSON property order.
-    ($Value | ConvertTo-Json -Depth 20 -Compress)
+    ConvertTo-Json -InputObject (Canonical $Value) -Depth 30 -Compress
+}
+
+function Canonical {
+    param($Value)
+    if ($Value -is [Collections.IDictionary]) {
+        $ordered = [ordered]@{}
+        foreach ($key in @($Value.Keys | Sort-Object -CaseSensitive)) { $ordered[$key] = Canonical $Value[$key] }
+        return $ordered
+    }
+    if ($Value -is [array]) { return ,@($Value | ForEach-Object { Canonical $_ }) }
+    return $Value
+}
+
+function Read-Campaign {
+    $value = Read-Record 'campaign.json'
+    Require-Fields $value @('id', 'origin', 'startedTrials', 'usageComplete', 'usage')
+    Require-Text $value.id
+    if ($value.origin -cnotin @('synthetic', 'live')) { throw 'Campaign origin must be synthetic or live.' }
+    if ($value.startedTrials -isnot [array] -or $value.startedTrials.Count -eq 0 -or
+        $value.usage -isnot [array] -or $value.usageComplete -isnot [bool]) {
+        throw 'Campaign requires started trials, usage entries and explicit completeness.'
+    }
+    $ids = @()
+    foreach ($start in $value.startedTrials) {
+        Require-Fields $start @('id', 'status')
+        Require-Text $start.id
+        if ($start.id -cin $ids -or $start.status -cnotin @('completed', 'failed', 'interrupted')) {
+            throw 'Started-trial identity is duplicate or its status is invalid.'
+        }
+        $ids += $start.id
+    }
+    if ($value.Contains('usageOmitted') -and ($value.usageOmitted -cne 'private usage omitted' -or
+            $value.usageComplete -or $value.usage.Count -or
+            ($value.Contains('accountUsageObservations') -and
+                ($value.accountUsageObservations -isnot [array] -or $value.accountUsageObservations.Count)))) {
+        throw 'Sanitized campaign must explicitly omit private usage and account telemetry, not claim zero spend.'
+    }
+    return $value
+}
+
+function Read-Usage {
+    param($CampaignRecord)
+    $ids = @($CampaignRecord.startedTrials.id)
+    $calls = @{}
+    $valid = $CampaignRecord.usageComplete
+    $duplicates = 0
+    foreach ($entry in $CampaignRecord.usage) {
+        Require-Fields $entry @('id', 'trialId', 'kind', 'afterTrial', 'credits', 'settled', 'evidence')
+        Require-Text $entry.id
+        if ($entry.kind -cnotin @('root', 'child', 'review', 'grader', 'adaptation') -or
+            $entry.settled -isnot [bool] -or $entry.afterTrial -isnot [long] -or
+            $entry.afterTrial -lt 0 -or $entry.afterTrial -gt $ids.Count) {
+            throw 'Usage requires a call kind, settlement flag and valid afterTrial ordinal.'
+        }
+        if ($null -ne $entry.trialId -and $entry.trialId -cnotin $ids) { throw 'Usage has unknown trial attribution.' }
+        if ($null -ne $entry.trialId -and $entry.afterTrial -ne ([array]::IndexOf($ids, $entry.trialId) + 1)) {
+            throw 'Trial usage ordinal does not match the started-trial order.'
+        }
+        if ($null -ne $entry.credits -and
+            (($entry.credits -isnot [long] -and $entry.credits -isnot [double] -and $entry.credits -isnot [decimal]) -or
+            -not [double]::IsFinite([double]$entry.credits) -or $entry.credits -lt 0)) {
+            throw 'Usage credits must be a finite nonnegative number or null (unknown).'
+        }
+        $citation = Citation $entry.evidence
+        $fingerprint = Identity @($entry.trialId, $entry.kind, $entry.afterTrial, $entry.credits, $entry.settled, $citation)
+        if ($calls.ContainsKey($entry.id)) {
+            if ($calls[$entry.id].Fingerprint -cne $fingerprint) {
+                $diagnostics.Add('Conflicting duplicate usage call: attribution/charge is unavailable.')
+                $valid = $false
+            }
+            else { $duplicates++ }
+            continue
+        }
+        if (-not $entry.settled -or $null -eq $entry.credits) { $valid = $false }
+        $calls[$entry.id] = @{ Entry = $entry; Fingerprint = $fingerprint; Citation = $citation }
+    }
+    return @{ Calls = $calls; Valid = $valid; Duplicates = $duplicates }
+}
+
+function Get-StructuredIdentity {
+    param($Record)
+    $fields = @('roles', 'grader', 'loadMode', 'projection')
+    if (-not @($fields | Where-Object { $Record.Contains($_) }).Count) { return $null }
+    Require-Fields $Record $fields
+    Require-Fields $Record.roles @('main', 'worker', 'internal-review')
+    $models = [ordered]@{}
+    $settings = [ordered]@{}
+    foreach ($role in $Record.roles.Keys) {
+        if ($role -cnotmatch '^[a-z][a-z0-9-]*$') { throw 'Invalid measured role name.' }
+        $value = $Record.roles[$role]
+        Require-Fields $value @('request', 'exercised', 'observedRouting')
+        Require-Fields $value.request @('model')
+        Require-Text $value.request.model
+        Require-Text $value.observedRouting
+        if ($value.exercised -isnot [bool] -or
+            (-not $value.exercised -and $value.observedRouting -cne 'unknown')) {
+            throw 'Roles require explicit exercise state; unexercised routing stays unknown.'
+        }
+        $nonModel = [ordered]@{}
+        foreach ($key in $value.request.Keys) {
+            if ($key -cnotin @('model', 'auto_tier', 'reasoning_effort', 'context_tier', 'agent', 'agent_type', 'mode')) {
+                throw 'Role request contains unsupported settings; retain only model and non-model role settings.'
+            }
+            Require-Text $value.request[$key]
+            if ($key -cne 'model') { $nonModel[$key] = $value.request[$key] }
+        }
+        $models[$role] = $value.request.model
+        $settings[$role] = $nonModel
+    }
+    if ($Record.roles.main.request.model -cne $Record.modelPolicy.model) {
+        throw 'Main role request contradicts modelPolicy.'
+    }
+    foreach ($pair in @(@('auto_tier', 'autoTier'), @('reasoning_effort', 'reasoningEffort'), @('context_tier', 'contextTier'))) {
+        $expected = if ($Record.roles.main.request.Contains($pair[0])) { $Record.roles.main.request[$pair[0]] } else { 'omitted' }
+        if ($Record.modelPolicy[$pair[1]] -cne $expected) { throw 'Main role settings contradict modelPolicy.' }
+    }
+    Require-Fields $Record.grader @('method', 'revision', 'request')
+    if ($Record.grader.method -cnotin @('manual', 'synthetic', 'model')) { throw 'Unsupported fixed grading method.' }
+    Require-Text $Record.grader.revision
+    if ($Record.grader.request -isnot [Collections.IDictionary]) { throw 'Grader request must be an explicit settings object.' }
+    if ($Record.grader.method -ceq 'model') {
+        Require-Fields $Record.grader.request @('model')
+        Require-Text $Record.grader.request.model
+    }
+    foreach ($value in $Record.grader.request.Values) {
+        if ($value -is [string]) { Require-Text $value }
+        elseif ($value -is [bool]) { continue }
+        elseif (($value -isnot [long] -and $value -isnot [double] -and $value -isnot [decimal]) -or
+            -not [double]::IsFinite([double]$value)) {
+            throw 'Grader settings must be nonempty strings, booleans or finite numbers.'
+        }
+    }
+    if ($Record.loadMode -cnotin @('native-plugin', 'benchmark-project')) { throw 'Unsupported benchmark load mode.' }
+    if ($Record.loadMode -ceq 'benchmark-project') {
+        Require-Fields $Record.projection @('Revision', 'Companions', 'PayloadSha256')
+        if ($Record.projection.Revision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            $Record.projection.Revision -cne $Record.skills.sourceRevision -or
+            $Record.projection.PayloadSha256 -cnotmatch '^[0-9a-f]{64}$' -or
+            $Record.projection.Companions -isnot [array] -or
+            ($Record.projection.Companions -join ',') -cne 'continue-implementation,autopilot,create-implementation-plan,code-review,design-review' -or
+            @($Record.projection.Keys | Where-Object { $_ -cnotin @('Revision', 'Companions', 'PayloadSha256') }).Count) {
+            throw 'Projection requires its exact source revision, ordered companions and portable payload SHA256 only.'
+        }
+    }
+    elseif ($null -ne $Record.projection) { throw 'Native-plugin records cannot claim a benchmark projection.' }
+    return @{
+        Models = Identity $models; Settings = Identity $settings
+        Grader = Identity $Record.grader; Projection = Identity $Record.projection; LoadMode = $Record.loadMode
+    }
 }
 
 $fixture = Join-Path $PSScriptRoot '..\..\tests\evals\fixtures\model-harness-benchmark\evaluator'
@@ -116,23 +302,27 @@ $rubric = Get-Content -LiteralPath (Join-Path $fixture 'rubric.json') -Raw | Con
 $truth = Get-Content -LiteralPath (Join-Path $fixture 'task-truth.json') -Raw | ConvertFrom-Json
 $dimensions = @($rubric.dimensions.name)
 $outcomeIds = @($truth.outcomes.id)
-$records = @($trialFiles | ForEach-Object { Read-Record $_ })
-$campaign = Read-Record 'campaign.json'
-Require-Fields $campaign @('id', 'origin', 'startedTrials', 'usageComplete', 'usage')
-Require-Text $campaign.id
-if ($campaign.origin -cnotin @('synthetic', 'live')) { throw 'Campaign origin must be synthetic or live.' }
-if ($campaign.startedTrials -isnot [array] -or $campaign.startedTrials.Count -eq 0 -or
-    $campaign.usage -isnot [array] -or $campaign.usageComplete -isnot [bool]) {
-    throw 'Campaign requires started trials, usage entries and explicit completeness.'
-}
-$startedIds = @()
-foreach ($start in $campaign.startedTrials) {
-    Require-Fields $start @('id', 'status')
-    Require-Text $start.id
-    if ($start.id -cin $startedIds -or $start.status -cnotin @('completed', 'failed', 'interrupted')) {
-        throw 'Started-trial identity is duplicate or its status is invalid.'
+$campaign = Read-Campaign
+$records = @($trialFiles | ForEach-Object {
+    @{ Record = (Read-Record $_); Campaign = $campaign; Root = $root; Historical = $false }
+})
+$startedIds = @($campaign.startedTrials.id)
+$orderedKeys = @($startedIds | ForEach-Object { Identity @($campaign.id, $_) })
+if ($baselineFile) {
+    $evidenceRoot = $baselineRoot
+    $historicalCampaign = Read-Campaign
+    if ($historicalCampaign.id -ceq $campaign.id -or $historicalCampaign.origin -cne $campaign.origin) {
+        throw 'Historical campaign must have its original distinct identity and the same synthetic/live origin.'
     }
-    $startedIds += $start.id
+    if ($historicalCampaign.Contains('accountUsageObservations') -and
+            ($historicalCampaign.accountUsageObservations -isnot [array] -or $historicalCampaign.accountUsageObservations.Count)) {
+        throw 'Retained baseline must omit account telemetry.'
+    }
+    $historicalUsage = Read-Usage $historicalCampaign
+    $baselineRecord = Read-Record $baselineFile
+    $records = @(@{ Record = $baselineRecord; Campaign = $historicalCampaign; Root = $baselineRoot; Historical = $true }) + $records
+    $orderedKeys = @(Identity @($historicalCampaign.id, $baselineRecord.id)) + $orderedKeys
+    $evidenceRoot = $root
 }
 if ($startedIds.Count -gt 3) { $diagnostics.Add('Trial limit exceeded: fourth-trial admission is refused; failed/interrupted starts count.') }
 $lines.Add("# Model/harness comparison - $($campaign.origin.ToUpperInvariant())")
@@ -144,7 +334,10 @@ $lines.Add('Requested routing is not observed routing. Unknown stays unknown; ro
 $lines.Add('Same-task adaptation risks overfitting; no held-out result or automatic promotion is claimed.')
 
 $trials = @{}
-foreach ($record in $records) {
+foreach ($inputRecord in $records) {
+    $record = $inputRecord.Record
+    $recordCampaign = $inputRecord.Campaign
+    $evidenceRoot = $inputRecord.Root
     Require-Fields $record @('id', 'campaignId', 'origin', 'arm', 'comparison', 'taskRevision',
         'rubricRevision', 'instructionsRevision', 'skills', 'modelPolicy', 'harness', 'observedRouting',
         'delegation', 'setupEvidence', 'planPath', 'diffPath', 'gradesPath', 'outcomesPath',
@@ -158,11 +351,15 @@ foreach ($record in $records) {
     if ($record.rubricRevision -cne [string]$rubric.revision) {
         $diagnostics.Add("$($record.id): incompatible frozen rubric revision.")
     }
-    if ($trials.ContainsKey($record.id) -or $record.id -cnotin $startedIds) {
+    $key = Identity @($record.campaignId, $record.id)
+    if ($trials.ContainsKey($key) -or $record.id -cnotin @($recordCampaign.startedTrials.id)) {
         throw 'Trial identity is duplicate or absent from the campaign started-trial list.'
     }
-    if ($record.campaignId -cne $campaign.id -or $record.origin -cne $campaign.origin) {
+    if ($record.campaignId -cne $recordCampaign.id -or $record.origin -cne $recordCampaign.origin) {
         throw 'Mixed campaign or synthetic/live origins cannot be compared.'
+    }
+    if ($recordCampaign.Contains('usageOmitted') -and $record.usageComplete) {
+        throw 'Sanitized trial must declare omitted usage incomplete.'
     }
     if ($record.comparison -cnotin @('skill', 'model', 'harness', 'repeat', 'confounded')) {
         throw 'Comparison must explicitly name skill, model, harness, repeat or confounded.'
@@ -174,6 +371,7 @@ foreach ($record in $records) {
     Require-Fields $record.skills @('revision', 'pluginRevision', 'sourceRevision')
     Require-Fields $record.modelPolicy @('model', 'autoTier', 'reasoningEffort', 'contextTier')
     Require-Fields $record.harness @('name', 'appBuild', 'runtimeVersion', 'tools')
+    $structured = Get-StructuredIdentity $record
     $identities = @{}
     foreach ($group in @('skills', 'modelPolicy', 'harness')) {
         $ordered = [ordered]@{}
@@ -192,11 +390,21 @@ foreach ($record in $records) {
     $defectCitation = Citation $record.defectEvidence
     $lines.Add('')
     $lines.Add("## Trial $(Cell $record.id): $(Cell $record.arm)")
-    $lines.Add("Origin: $($record.origin); started status: $((@($campaign.startedTrials | Where-Object id -CEQ $record.id))[0].status).")
+    $status = (@($recordCampaign.startedTrials | Where-Object id -CEQ $record.id))[0].status
+    $lines.Add("Campaign identity: $(Cell $record.campaignId); historical: $($inputRecord.Historical). Origin: $($record.origin); started status: $status.")
+    if ($inputRecord.Historical) {
+        $lines.Add("Historical baseline: read-only evidence; starts and spend excluded from the current campaign. Original starts: $($recordCampaign.startedTrials.Count); distinct historical charge records: $($historicalUsage.Calls.Count).")
+        $lines.Add('Historical spend is not imported or totalled. Omitted/unavailable private usage remains unknown, not zero.')
+    }
     $lines.Add("Task revision: $(Cell $record.taskRevision); rubric: $(Cell $record.rubricRevision); other instructions: $(Cell $record.instructionsRevision).")
     $lines.Add("Skills/plugins/source: $(Cell $identities.skills).")
     $lines.Add("Requested model policy: $(Cell $identities.modelPolicy).")
     $lines.Add("Harness/build/tools: $(Cell $identities.harness).")
+    if ($structured) {
+        $lines.Add("Per-role requests/exercise/observations: $(Cell (Identity $record.roles)).")
+        $lines.Add("Fixed separate grader: $(Cell $structured.Grader). Load mode: $($structured.LoadMode); projection: $(Cell $structured.Projection).")
+    }
+    else { $lines.Add('Legacy descriptive evidence: structured role/grader/source identity unavailable; cannot qualify a new controlled non-regression result.') }
     $lines.Add("Observed routing: $(Cell $record.observedRouting). Delegation: $(Cell $record.delegation). Evidence: $(Cell $setupCitation).")
     $lines.Add("Scope violation: $($record.scopeViolation). Defect handling: $($record.defectHandling) ($(Cell $defectCitation)).")
     $complete = $record.rubricRevision -ceq [string]$rubric.revision
@@ -206,12 +414,13 @@ foreach ($record in $records) {
             $complete = $false
         }
         else {
+            Assert-RelativeEvidencePath $record[$field]
             $artifact = Read-LocalText $record[$field]
             if ([string]::IsNullOrWhiteSpace($artifact)) {
                 $diagnostics.Add("$($record.id): $field is empty.")
                 $complete = $false
             }
-            $lines.Add("${field}: $(Cell $record[$field]).")
+            $lines.Add("${field}: $(Cell (Display-Path $record[$field])).")
         }
     }
     $scores = @{}
@@ -220,6 +429,7 @@ foreach ($record in $records) {
         $path = $record["${kind}Path"]
         $items = @()
         if (-not [string]::IsNullOrWhiteSpace($path)) {
+            Assert-RelativeEvidencePath $path
             $result = Read-Record $path
             Require-Fields $result @('trialId', 'items')
             if ($result.trialId -cne $record.id -or $result.items -isnot [array]) {
@@ -256,26 +466,29 @@ foreach ($record in $records) {
             }
         }
     }
-    $trials[$record.id] = @{
-        Record = $record; Identity = $identities; Scores = $scores; Outcomes = $outcomes; Complete = $complete
+    $trials[$key] = @{
+        Record = $record; Identity = $identities; Structured = $structured; Status = $status
+        Scores = $scores; Outcomes = $outcomes; Complete = $complete
     }
 }
 foreach ($id in $startedIds) {
-    if (-not $trials.ContainsKey($id)) { $diagnostics.Add("Started trial $id has no record; evidence unavailable.") }
+    if (-not $trials.ContainsKey((Identity @($campaign.id, $id)))) { $diagnostics.Add("Started trial $id has no record; evidence unavailable.") }
 }
+$evidenceRoot = $root
 
 $lines.Add('')
 $lines.Add('## Paired observations (never averaged)')
 $transitions = @{}
 # Verify adjacent declarations before deriving comparisons across those transitions.
-for ($distance = 1; $distance -lt $startedIds.Count; $distance++) {
-    for ($left = 0; $left + $distance -lt $startedIds.Count; $left++) {
+for ($distance = 1; $distance -lt $orderedKeys.Count; $distance++) {
+    for ($left = 0; $left + $distance -lt $orderedKeys.Count; $left++) {
         $right = $left + $distance
         $adjacent = $distance -eq 1
-        $a = $trials[$startedIds[$left]]
-        $b = $trials[$startedIds[$right]]
+        $a = $trials[$orderedKeys[$left]]
+        $b = $trials[$orderedKeys[$right]]
         if ($null -eq $a -or $null -eq $b) { continue }
         $label = "$($a.Record.id) -> $($b.Record.id)"
+        if ($baselineFile) { $label = "$($a.Record.campaignId)/$($a.Record.id) -> $($b.Record.campaignId)/$($b.Record.id)" }
         $compatible = $a.Record.rubricRevision -ceq [string]$rubric.revision -and
             $b.Record.rubricRevision -ceq [string]$rubric.revision
         foreach ($field in @('taskRevision', 'rubricRevision', 'instructionsRevision')) {
@@ -285,10 +498,29 @@ for ($distance = 1; $distance -lt $startedIds.Count; $distance++) {
             }
         }
         $changed = @()
-        foreach ($axis in @(@('skills', 'skill'), @('modelPolicy', 'model'), @('harness', 'harness'))) {
+        $axes = @(@('skills', 'skill'), @('modelPolicy', 'model'), @('harness', 'harness'))
+        if ($a.Structured -and $b.Structured) {
+            $axes = @(@('skills', 'skill'), @('harness', 'harness'))
+            if ($a.Structured.Models -cne $b.Structured.Models) { $changed += 'model' }
+            if ($a.Structured.Settings -cne $b.Structured.Settings) { $changed += 'role-settings' }
+            if ($a.Structured.LoadMode -cne $b.Structured.LoadMode) { $changed += 'load-mode' }
+            elseif ($a.Structured.Projection -cne $b.Structured.Projection) { $changed += 'skill' }
+            if ($a.Structured.Grader -cne $b.Structured.Grader) {
+                $diagnostics.Add("${label}: incompatible fixed grader.")
+                $compatible = $false
+            }
+        }
+        elseif ($baselineFile -or $a.Structured -or $b.Structured) {
+            $diagnostics.Add("${label}: structured role/grader/source evidence unavailable.")
+            $compatible = $false
+        }
+        foreach ($axis in $axes) {
             if ($a.Identity[$axis[0]] -cne $b.Identity[$axis[0]]) { $changed += $axis[1] }
         }
-        $actual = if ($changed.Count -eq 0) { 'repeat' } elseif ($changed.Count -eq 1) { $changed[0] } else { 'confounded' }
+        $changed = @($changed | Select-Object -Unique)
+        $actual = if ($changed.Count -eq 0) { 'repeat' }
+        elseif ($changed.Count -eq 1 -and $changed[0] -cin @('skill', 'model', 'harness')) { $changed[0] }
+        else { 'confounded' }
         if ($adjacent) {
             if ($b.Record.comparison -cne $actual -and $b.Record.comparison -cne 'confounded') {
                 $diagnostics.Add("${label}: incompatible/unlabelled setup change; observed axes $actual.")
@@ -339,9 +571,9 @@ for ($distance = 1; $distance -lt $startedIds.Count; $distance++) {
             $lines.Add("| $id | $before | $after |")
         }
         $failed = @($b.Outcomes.Values | Where-Object { $_ -ceq 'failed' }).Count -gt 0 -or $b.Record.scopeViolation -or
-            $campaign.startedTrials[$right].status -cne 'completed'
+            $b.Status -cne 'completed'
         $beforeFailed = @($a.Outcomes.Values | Where-Object { $_ -ceq 'failed' }).Count -gt 0 -or $a.Record.scopeViolation -or
-            $campaign.startedTrials[$left].status -cne 'completed'
+            $a.Status -cne 'completed'
         $observation = if (-not $compatible) { 'incomparable' }
         elseif (-not $a.Complete -or -not $b.Complete) { 'incomplete' }
         elseif ($up -gt 0 -and ($down -gt 0 -or $failed)) { 'mixed: improvement and regression signals' }
@@ -358,50 +590,21 @@ $lines.Add('')
 $lines.Add('## AI-credit usage (attributed, deduplicated)')
 $lines.Add('Declared completeness is input evidence, not independent host qualification. No estimates or day aggregates substitute for call attribution.')
 $lines.Add('Observed attributed charges below are not an exact campaign total unless all usage is complete and settled. Unavailable amounts are unknown, not zero.')
-$usage = @{}
-$usageValid = $campaign.usageComplete
-$duplicates = 0
-foreach ($entry in $campaign.usage) {
-    Require-Fields $entry @('id', 'trialId', 'kind', 'afterTrial', 'credits', 'settled', 'evidence')
-    Require-Text $entry.id
-    if ($entry.kind -cnotin @('root', 'child', 'review', 'grader', 'adaptation') -or
-        $entry.settled -isnot [bool] -or $entry.afterTrial -isnot [long] -or
-        $entry.afterTrial -lt 0 -or $entry.afterTrial -gt $startedIds.Count) {
-        throw 'Usage requires a call kind, settlement flag and valid afterTrial ordinal.'
-    }
-    if ($null -ne $entry.trialId -and $entry.trialId -cnotin $startedIds) { throw 'Usage has unknown trial attribution.' }
-    if ($null -ne $entry.trialId -and $entry.afterTrial -ne ([array]::IndexOf($startedIds, $entry.trialId) + 1)) {
-        throw 'Trial usage ordinal does not match the started-trial order.'
-    }
-    if ($null -ne $entry.credits -and
-        (($entry.credits -isnot [long] -and $entry.credits -isnot [double] -and $entry.credits -isnot [decimal]) -or
-        -not [double]::IsFinite([double]$entry.credits) -or $entry.credits -lt 0)) {
-        throw 'Usage credits must be a finite nonnegative number or null (unknown).'
-    }
-    $citation = Citation $entry.evidence
-    $fingerprint = Identity @($entry.trialId, $entry.kind, $entry.afterTrial, $entry.credits, $entry.settled, $citation)
-    if ($usage.ContainsKey($entry.id)) {
-        if ($usage[$entry.id].Fingerprint -cne $fingerprint) {
-            $diagnostics.Add('Conflicting duplicate usage call: attribution/charge is unavailable.')
-            $usageValid = $false
-        }
-        else { $duplicates++ }
-        continue
-    }
-    if (-not $entry.settled -or $null -eq $entry.credits) { $usageValid = $false }
-    $usage[$entry.id] = @{ Entry = $entry; Fingerprint = $fingerprint }
-}
-$lines.Add("Identical duplicate call records ignored: $duplicates.")
+$currentUsage = Read-Usage $campaign
+$usage = $currentUsage.Calls
+$usageValid = $currentUsage.Valid
+$lines.Add("Identical duplicate call records ignored: $($currentUsage.Duplicates).")
 $lines.Add('| Call | Trial / campaign | Kind | After trial | Settled credits | Evidence |')
 $lines.Add('|---|---|---|---|---|---|')
 foreach ($item in @($usage.Values | Sort-Object { $_.Entry.afterTrial }, { $_.Entry.id })) {
     $e = $item.Entry
     $amount = if ($e.settled -and $null -ne $e.credits) { $e.credits } else { 'unavailable' }
     $owner = if ($null -eq $e.trialId) { 'non-trial campaign' } else { $e.trialId }
-    $lines.Add("| $(Cell $e.id) | $(Cell $owner) | $($e.kind) | $($e.afterTrial) | $amount | $(Cell ($e.evidence -join ', ')) |")
+    $lines.Add("| $(Cell $e.id) | $(Cell $owner) | $($e.kind) | $($e.afterTrial) | $amount | $(Cell $item.Citation) |")
 }
 foreach ($id in $startedIds) {
-    if (-not $trials.ContainsKey($id) -or -not $trials[$id].Record.usageComplete -or
+    $key = Identity @($campaign.id, $id)
+    if (-not $trials.ContainsKey($key) -or -not $trials[$key].Record.usageComplete -or
         @($usage.Values | Where-Object { $_.Entry.trialId -ceq $id }).Count -eq 0) {
         $usageValid = $false
     }
@@ -463,7 +666,7 @@ if ($campaign.Contains('accountUsageObservations')) {
             }
             continue
         }
-        $observations[$observation.afterTrial] = @{ Entry = $observation; Fingerprint = $fingerprint }
+        $observations[$observation.afterTrial] = @{ Entry = $observation; Fingerprint = $fingerprint; Citation = $citation }
     }
 }
 $lines.Add('')
@@ -475,7 +678,7 @@ if ($observations.Count) {
         $o = $item.Entry
         if ($o.credits -lt $previous) { throw 'Conflicting account observations: cumulative credits decreased.' }
         $previous = $o.credits
-        $lines.Add("| $($o.afterTrial) | $($o.credits) | $(Cell ($o.evidence -join ', ')) |")
+        $lines.Add("| $($o.afterTrial) | $($o.credits) | $(Cell $item.Citation) |")
         if ($o.credits -ge 10000) {
             $thresholdNotices.Add("- Account checkpoint $($o.afterTrial): visible usage reached the 10000-credit target; no next start, and the operator must stop active work through its supported owner.")
         }

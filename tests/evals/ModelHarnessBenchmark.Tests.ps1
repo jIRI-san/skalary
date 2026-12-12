@@ -422,6 +422,238 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                     param([string]$Folder)
                     Get-Content -LiteralPath (Join-Path $Folder 'report.md') -Raw
                 }
+                function New-RetainedPair {
+                    $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+                    [void][IO.Directory]::CreateDirectory($folder)
+                    foreach ($name in @('retained-baseline', 'later-harness')) {
+                        Copy-Item -LiteralPath (Join-Path $recordings $name) -Destination (Join-Path $folder $name) -Recurse
+                    }
+                    return $folder
+                }
+                function Compare-RetainedPair {
+                    param([string]$Folder)
+                    & $compare -TrialPath "$Folder\later-harness\current.json" `
+                        -BaselineTrialPath "$Folder\retained-baseline\current.json" `
+                        -OutputPath "$Folder\later-harness\report.md" | Out-Null
+                    Read-Diagnostic "$Folder\later-harness"
+                }
+            }
+
+            It 'test:ModelHarnessBenchmark.RetainedBaseline replays portable campaigns with repeated trial names without changing history or current accounting' {
+                $folder = New-RetainedPair
+                $before = @(Get-ChildItem "$folder\retained-baseline" -File | Get-FileHash | ForEach-Object Hash)
+                $report = Compare-RetainedPair $folder
+                $report | Should -Match 'retained-demo/current -&gt; later-demo/current'
+                $report | Should -Match 'Changed axes: harness; declared: harness'
+                $report | Should -Match 'Sample observation: \*\*sample tie'
+                $report | Should -Match 'SYNTHETIC DEMO ONLY'
+                $report | Should -Match '\.\./retained-baseline/plan.md#L2'
+                $report | Should -Match 'historical spend|historical charge'
+                $report | Should -Match 'unknown, not zero'
+                $report | Should -Match 'Started trials: 1/3; unused slots: 2'
+                $report | Should -Match '\| current \| 30 \| 0 \| 30 \|'
+                $report | Should -Not -Match ([regex]::Escape($folder))
+                $after = @(Get-ChildItem "$folder\retained-baseline" -File | Get-FileHash | ForEach-Object Hash)
+                $after -join ',' | Should -BeExactly ($before -join ',')
+                $moved = "$folder-moved"
+                Move-Item -LiteralPath $folder -Destination $moved
+                Remove-Item -LiteralPath "$moved\later-harness\report.md"
+                (Compare-RetainedPair $moved) | Should -BeExactly $report
+                { & $compare -TrialPath "$moved\later-harness\current.json" `
+                        -BaselineTrialPath "$moved\retained-baseline\current.json" `
+                        -OutputPath "$moved\retained-baseline\overwrite.md" } | Should -Throw '*stay inside*'
+
+                $folder = New-RetainedPair
+                Edit-Record "$folder\retained-baseline" 'campaign.json' { param($r)
+                    $r.Remove('usageOmitted')
+                    $r.usageComplete = $true
+                    $r.usage = @(@{ id = 'current-root'; trialId = 'current'; kind = 'root'
+                        afterTrial = 1; credits = 9999; settled = $true; evidence = @('evidence.md#L5') })
+                }
+                Edit-Record "$folder\retained-baseline" 'current.json' { param($r) $r.usageComplete = $true }
+                $report = Compare-RetainedPair $folder
+                $report | Should -Match 'distinct historical charge records: 1'
+                $report | Should -Match '\| current \| 30 \| 0 \| 30 \|'
+                $report | Should -Not -Match '10029|observed attributed usage reached'
+            }
+
+            It 'test:ModelHarnessBenchmark.RetainedBaseline retains fourth-current-start rejection and unknown current spend independently of history' {
+                $folder = New-RetainedPair
+                Edit-Record "$folder\later-harness" 'campaign.json' { param($r)
+                    $r.startedTrials += @{ id = 'second'; status = 'failed' },
+                        @{ id = 'third'; status = 'interrupted' }, @{ id = 'fourth'; status = 'failed' }
+                }
+                { Compare-RetainedPair $folder } | Should -Throw '*invalid/incomplete/incompatible*'
+                $report = Read-Diagnostic "$folder\later-harness"
+                $report | Should -Match 'fourth-trial admission is refused'
+                $report | Should -Match 'Started trials: 4/3; unused slots: 0'
+                $report | Should -Match 'Started trial fourth has no record'
+                $folder = New-RetainedPair
+                Edit-Record "$folder\later-harness" 'campaign.json' { param($r)
+                    $r.usage = @(); $r.usageComplete = $false; $r.usageOmitted = 'private usage omitted'
+                }
+                Edit-Record "$folder\later-harness" 'current.json' { param($r) $r.usageComplete = $false }
+                $report = Compare-RetainedPair $folder
+                $report | Should -Match 'sample tie'
+                $report | Should -Match '\| current \| unknown \| unknown \| unknown \|'
+            }
+
+            It 'test:ModelHarnessBenchmark.RetainedBaseline refuses missing, crossing, linked, secret-bearing and mixed-origin evidence' {
+                foreach ($case in @('missing', 'cross-root', 'current-cross-root', 'absolute', 'secret',
+                        'origin', 'membership', 'same-campaign', 'account', 'omission', 'legacy', 'conflicting-usage')) {
+                    $folder = New-RetainedPair
+                    $old = "$folder\retained-baseline"
+                    $new = "$folder\later-harness"
+                    $expected = switch ($case) {
+                        missing {
+                            Remove-Item -LiteralPath "$old\grades.json"
+                            '*does not exist*'
+                        }
+                        cross-root {
+                            Edit-Record $old 'current.json' { param($r) $r.setupEvidence = @('../later-harness/evidence.md#L2') }
+                            '*stay inside*'
+                        }
+                        current-cross-root {
+                            Edit-Record $new 'current.json' { param($r) $r.planPath = '../retained-baseline/plan.md' }
+                            '*stay inside*'
+                        }
+                        absolute {
+                            Edit-Record $old 'current.json' { param($r) $r.planPath = "$old\plan.md" }
+                            '*campaign-relative*'
+                        }
+                        secret {
+                            Add-Content "$old\plan.md" ('-----BEGIN ' + 'PRIVATE KEY-----' + "`nsynthetic-test")
+                            '*high-confidence secret*'
+                        }
+                        origin {
+                            Edit-Record $old 'campaign.json' { param($r) $r.origin = 'live' }
+                            '*synthetic/live*'
+                        }
+                        membership {
+                            Edit-Record $old 'campaign.json' { param($r) $r.startedTrials[0].id = 'another' }
+                            '*absent from*'
+                        }
+                        same-campaign {
+                            Edit-Record $old 'campaign.json' { param($r) $r.id = 'later-demo' }
+                            '*original distinct identity*'
+                        }
+                        account {
+                            Edit-Record $old 'campaign.json' { param($r)
+                                $r.Remove('usageOmitted')
+                                $r.accountUsageObservations = @(@{ afterTrial = 1; credits = 100; evidence = @('evidence.md#L5') })
+                            }
+                            '*omit account telemetry*'
+                        }
+                        omission {
+                            Edit-Record $old 'current.json' { param($r) $r.usageComplete = $true }
+                            '*omitted usage incomplete*'
+                        }
+                        legacy {
+                            Edit-Record $old 'current.json' { param($r)
+                                foreach ($field in @('roles', 'grader', 'projection', 'loadMode')) { $r.Remove($field) }
+                            }
+                            '*invalid/incomplete/incompatible*'
+                        }
+                        conflicting-usage {
+                            Edit-Record $old 'campaign.json' { param($r)
+                                $r.Remove('usageOmitted')
+                                $r.usage = @(
+                                    @{ id = 'duplicate'; trialId = 'current'; kind = 'root'; afterTrial = 1
+                                        credits = 1; settled = $true; evidence = @('evidence.md#L5') }
+                                    @{ id = 'duplicate'; trialId = 'current'; kind = 'root'; afterTrial = 1
+                                        credits = 2; settled = $true; evidence = @('evidence.md#L5') }
+                                )
+                            }
+                            '*invalid/incomplete/incompatible*'
+                        }
+                    }
+                    { Compare-RetainedPair $folder } | Should -Throw $expected -Because $case
+                }
+                $folder = New-RetainedPair
+                { & $compare -TrialPath "$folder\later-harness\current.json" `
+                        -BaselineTrialPath "$folder\later-harness\current.json" `
+                        -OutputPath "$folder\later-harness\report.md" } | Should -Throw '*separate and disjoint*'
+                $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+                $null = New-Item -ItemType $linkType -Path "$folder\linked" -Target "$folder\retained-baseline"
+                try {
+                    { & $compare -TrialPath "$folder\later-harness\current.json" `
+                            -BaselineTrialPath "$folder\linked\current.json" `
+                            -OutputPath "$folder\later-harness\report.md" } | Should -Throw '*link or reparse point*'
+                }
+                finally { Remove-Item -LiteralPath "$folder\linked" -Force }
+            }
+
+            It 'test:ModelHarnessBenchmark.Comparability compares structured role, grading and projection identities instead of free-form labels' {
+                foreach ($case in @('model', 'skill', 'settings', 'load-mode', 'grader', 'missing-role', 'projection', 'main-mismatch')) {
+                    $folder = New-RetainedPair
+                    $oldRecord = Get-Content "$folder\retained-baseline\current.json" -Raw | ConvertFrom-Json -AsHashtable
+                    Edit-Record "$folder\later-harness" 'current.json' { param($r)
+                        $r.harness = $oldRecord.harness
+                        switch ($case) {
+                            model {
+                                $r.modelPolicy.model = 'gpt-6.1-sol'
+                                foreach ($role in $r.roles.Values) { $role.request.model = 'gpt-6.1-sol' }
+                                $r.comparison = 'model'
+                            }
+                            skill { $r.projection.PayloadSha256 = 'b' * 64; $r.comparison = 'skill' }
+                            settings { $r.roles.worker.request.reasoning_effort = 'medium'; $r.comparison = 'confounded' }
+                            load-mode { $r.loadMode = 'native-plugin'; $r.projection = $null; $r.comparison = 'confounded' }
+                            grader { $r.grader.revision = 'changed'; $r.comparison = 'confounded' }
+                            missing-role { $r.roles.Remove('worker') }
+                            projection { $r.projection.Revision = 'b' * 40 }
+                            main-mismatch { $r.modelPolicy.model = 'auto' }
+                        }
+                    }
+                    switch ($case) {
+                        { $_ -in @('model', 'skill') } {
+                            Compare-RetainedPair $folder | Should -Match "Changed axes: $case; declared: $case"
+                        }
+                        { $_ -in @('settings', 'load-mode') } {
+                            Compare-RetainedPair $folder | Should -Match 'CONFOUNDED: descriptive differences only'
+                        }
+                        grader {
+                            { Compare-RetainedPair $folder } | Should -Throw '*invalid/incomplete/incompatible*'
+                            Read-Diagnostic "$folder\later-harness" | Should -Match 'incompatible fixed grader'
+                        }
+                        missing-role { { Compare-RetainedPair $folder } | Should -Throw '*Missing benchmark field: worker*' }
+                        projection { { Compare-RetainedPair $folder } | Should -Throw '*Projection requires*' }
+                        main-mismatch { { Compare-RetainedPair $folder } | Should -Throw '*contradicts modelPolicy*' }
+                    }
+                }
+                $folder = New-RetainedPair
+                Edit-Record "$folder\later-harness" 'current.json' { param($r)
+                    $r.roles = [ordered]@{
+                        'internal-review' = $r.roles.'internal-review'; worker = $r.roles.worker; main = $r.roles.main
+                    }
+                    $r.roles.main.request = [ordered]@{ context_tier = 'default'; reasoning_effort = 'high'; model = 'gpt-6.2-sol' }
+                }
+                Compare-RetainedPair $folder | Should -Match 'Changed axes: harness; declared: harness'
+                $folder = New-RetainedPair
+                foreach ($name in @('retained-baseline', 'later-harness')) {
+                    Edit-Record "$folder\$name" 'current.json' { param($r)
+                        $r.grader = @{ method = 'model'; revision = 'fixed-grading-prompt'
+                            request = @{ model = 'fixed-grader'; temperature = 0.2; deterministic = $true } }
+                    }
+                }
+                Compare-RetainedPair $folder | Should -Match 'sample tie'
+                Remove-Item -LiteralPath "$folder\later-harness\report.md"
+                Edit-Record "$folder\later-harness" 'current.json' { param($r)
+                    $r.grader.request.temperature = 0.3; $r.comparison = 'confounded'
+                }
+                { Compare-RetainedPair $folder } | Should -Throw '*invalid/incomplete/incompatible*'
+                Read-Diagnostic "$folder\later-harness" | Should -Match 'incompatible fixed grader'
+            }
+
+            It 'test:ModelHarnessBenchmark.QualityReport cannot hide historical failures or missing grades behind a later harness' {
+                $folder = New-RetainedPair
+                Edit-Record "$folder\retained-baseline" 'campaign.json' { param($r) $r.startedTrials[0].status = 'interrupted' }
+                $report = Compare-RetainedPair $folder
+                $report | Should -Match 'outcome recovery without a rubric gain'
+                $report | Should -Not -Match 'Sample observation: \*\*sample tie'
+                $folder = New-RetainedPair
+                Edit-Record "$folder\retained-baseline" 'grades.json' { param($r) $r.items = @() }
+                { Compare-RetainedPair $folder } | Should -Throw '*invalid/incomplete/incompatible*'
+                Read-Diagnostic "$folder\later-harness" | Should -Match 'Sample observation: \*\*incomplete'
             }
 
             It 'test:ModelHarnessBenchmark.Comparability separates skill, model and harness changes and refuses drift' {
