@@ -14,7 +14,10 @@ owner records. The exact installed package still requires human App qualificatio
    SDK package or copy an extension into the consumer's `.github/`.
 2. With version `1.0.3` or later, **Open** without input lists plans from the current Git worktree's
    `docs/implementation-plans`, including archived history. Choose an ID-and-slug button even when
-   only one plan is listed. No contents or run are selected automatically; there is no file picker
+   only one plan is listed. Starting with `1.0.5`, open **Choose a plan** and search by ID or name.
+   The filter starts at **Active**; choose **Archived** or **All** to view
+   history. After selection, the picker collapses under **Change plan** and the loaded plan receives
+   focus. No contents or run are selected automatically; there is no file picker
    or alternate-folder search. Missing worktree/corpus, empty inventory, inaccessible or unsafe
    sources are shown separately. Refresh the list and choose again if a candidate changed or moved.
    Explicit callers can still supply an absolute authorized `root` and canonical `planId` to
@@ -34,6 +37,22 @@ owner records. The exact installed package still requires human App qualificatio
    with the normal `/cip` or `/ci` conversation. Use the original owner picker if it exists; otherwise
    copy the selectable `/cip` reference and submit it yourself. A reference does not open a picker or
    bypass reconfirmation.
+
+## Reading artifacts
+
+Version `1.0.5` adds document tiles and a phase/step overview. Expand a phase to see its steps and
+pending, in-progress or done marks. Counts reflect the recorded checklist, not execution acceptance;
+empty phases are not counted as complete.
+
+Click a document tile to open its contents in a read-only side pane **inside the canvas**, not a
+separate editor. On narrow panels the reader appears above the overview. **On this page** lists
+document headings; **Close document** returns focus to its tile. Refresh keeps the open document,
+while changing plans clears it. **Source and checklist details** holds secondary metadata.
+
+Markdown headings, lists, tables, quotes and code are formatted for reading. Checkboxes are disabled.
+HTML comments stay hidden and plain implementation-contract disclosures can expand; other raw HTML
+is displayed as text. Artifact links and images do not navigate or load remote content, and diagrams
+remain code. Only the viewer's generated contents links navigate.
 
 ## Optional known execution source
 

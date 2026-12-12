@@ -598,12 +598,27 @@ flowchart LR
 '@
         Set-Content (Join-Path $logs 'capture.md') $capture -NoNewline
         Set-Content (Join-Path $fixture.Plan 'assets\design.md') $design -NoNewline
+        Set-Content (Join-Path $fixture.Plan 'assets\domain.md') '# Domain context'
+        Set-Content (Join-Path $fixture.Plan 'assets\references.md') '# Supporting references'
+        $planPath = Join-Path $fixture.Plan 'plan.md'
+        Set-Content $planPath ((Get-Content $planPath -Raw).Replace('[ ] 1.1', '[x] 1.1').Replace('[ ] 1.2', '[~] 1.2') +
+            "`n## Phase 2: Completed slice`n`n- [x] 2.1 Delivered slice ``S```n`n## Phase 3: Empty phase`n")
         $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
         $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
         $result.Baseline.BaselineCommit | Should -BeExactly $fixture.Base
         $result.Planning.Capture.Source | Should -BeExactly 'assets/logs/capture.md'
         $result.Planning.Capture.Text | Should -BeExactly $capture
         $result.Planning.Design.Text | Should -BeExactly $design
+        $result.Planning.Plan.Source | Should -BeExactly 'plan.md'
+        $result.Planning.Plan.Text | Should -BeExactly (Get-Content (Join-Path $fixture.Plan 'plan.md') -Raw)
+        $result.Planning.Risks.Text | Should -BeExactly (Get-Content (Join-Path $fixture.Plan 'assets\risks.md') -Raw)
+        $result.Planning.Domain.Text | Should -Match '# Domain context'
+        $result.Planning.References.Text | Should -Match '# Supporting references'
+        $result.Phases.Count | Should -Be 3
+        $result.Phases[0].Total | Should -Be 3
+        $result.Phases[0].Completed | Should -Be 1
+        $result.Phases[1].Completed | Should -Be 1
+        $result.Phases[2].Total | Should -Be 0
         $result.Planning.Decisions.Text | Should -Match 'DEC-1: Trust the local worker; only host publishes'
         $result.ReturnReferences.Id | Should -Contain 'DEC-1'
         $result.ReturnReferences.Id | Should -Contain 'REQ-1'

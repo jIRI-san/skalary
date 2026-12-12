@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
-import { refreshScript, renderPlan, renderSnapshot, renderSelector, planLabel } from "./renderer.mjs";
+import { refreshScript, renderPlan, renderView, planLabel } from "./renderer.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
@@ -208,7 +208,7 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                 response.setHeader("Content-Type", "text/html; charset=utf-8");
                 response.writeHead(status);
                 response.end(get ? renderPlan(entry.snapshot, entry.freshness, entry.inventory) :
-                    `${entry.inventory ? renderSelector(entry.inventory) : ""}${entry.snapshot ? renderSnapshot(entry.snapshot, entry.freshness) : ""}`);
+                    renderView(entry.snapshot, entry.freshness, entry.inventory));
             });
             await new Promise((resolve, reject) => {
                 server.once("error", reject);

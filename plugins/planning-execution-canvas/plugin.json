@@ -1,6 +1,6 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "description": "Read-only native canvas for planning records, owner-bound execution snapshots and copyable /cip references.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -24,6 +24,14 @@
     {
       "src": "com.github.copilot/extensions/planning-execution-canvas/renderer.mjs",
       "dest": "extensions/planning-execution-canvas/renderer.mjs"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/vendor/marked.mjs",
+      "dest": "extensions/planning-execution-canvas/vendor/marked.mjs"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/vendor/marked.LICENSE",
+      "dest": "extensions/planning-execution-canvas/vendor/marked.LICENSE"
     },
     {
       "src": "skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1",

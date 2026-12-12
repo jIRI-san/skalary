@@ -91,7 +91,7 @@ if ($markers.PlanId -cne $PlanId) { throw 'Plan header does not match the select
 # Check scope before the baseline catch: unsafe assets must never become a readable draft.
 $assets = @{}
 $layout = Get-PlanLayout -PlanDir $plan.Path
-foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisions', 'Capture') {
+foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisions', 'References', 'Capture') {
     $path = Resolve-PlanAssetPath -PlanDir $plan.Path -Layout $layout -Kind $kind
     if (Test-Path -LiteralPath $path) {
         $assets[$kind] = (Resolve-ConfinedPlanPath -Context $context -Path $path -PathType Leaf).Item.FullName
@@ -99,8 +99,13 @@ foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisi
 }
 $intent = if ($assets.ContainsKey('Intent')) { Read-CanvasText $assets.Intent } else { $null }
 $metadata = Get-PlanMetadata -Path $planFile -RepoRoot $root -PlanContent $content
-$planning = [ordered]@{}
-foreach ($kind in 'Decisions', 'Requirements', 'Design', 'Capture') {
+$planning = [ordered]@{
+    Plan = [ordered]@{ Source = 'plan.md'; Text = $content; Error = $null }
+    Intent = [ordered]@{
+        Source = if ($assets.ContainsKey('Intent')) { [IO.Path]::GetRelativePath($plan.Path, $assets.Intent).Replace('\', '/') } else { $null }
+    }
+}
+foreach ($kind in 'Domain', 'Decisions', 'Requirements', 'Risks', 'Design', 'References', 'Capture') {
     $text = $null
     $source = $null
     $readError = $null
@@ -176,6 +181,12 @@ if ($ExecutionInput) {
     Planning = $planning
     ReturnReferences = @($returnReferences | Sort-Object Source, Id -Unique)
     Progress = $state.Progress
+    Phases = @(
+        foreach ($title in ($metadata.PhaseSteps.Keys | Sort-Object { [int]([regex]::Match($_, '\d+').Value) })) {
+            $steps = @($metadata.PhaseSteps[$title])
+            [ordered]@{ Title = $title; Total = $steps.Count; Completed = @($steps | Where-Object Status -EQ 'x').Count }
+        }
+    )
     Steps = @($metadata.Steps | Select-Object Id, Body, Phase, Role, After, Status)
     Execution = $execution
 } | ConvertTo-Json -Depth 10 -EscapeHandling EscapeNonAscii

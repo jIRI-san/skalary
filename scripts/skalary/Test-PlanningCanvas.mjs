@@ -10,21 +10,39 @@ const [mode, packageRoot, consumerRoot, sdkRoot, canvasSdkRoot] = process.argv.s
 const manifest = JSON.parse(await readFile(join(packageRoot, "plugin.json"), "utf8"));
 assert.equal(typeof manifest.extensions, "string", "The installed manifest must declare its extension directory");
 const extensionRoot = join(packageRoot, manifest.extensions, manifest.name);
-const { refreshScript, renderPlan, planLabel } = await import(pathToFileURL(join(extensionRoot, "renderer.mjs")));
+const { refreshScript, renderPlan, planLabel, renderMarkdown } = await import(pathToFileURL(join(extensionRoot, "renderer.mjs")));
 
 function assertReadOnlyHtml(html) {
     assert.deepEqual([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].map(match => match[0]),
         [`<script>${refreshScript}</script>`]);
     for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
-        assert.match(button, /^<button (?:id="canvas-refresh" type="button"|type="button" data-plan-id="[0-9a-f]{6}")>$/);
+        assert.match(button, /^<button (?:id="canvas-(?:refresh|reader-close)" type="button"|type="button" data-plan-id="[0-9a-f]{6}"|type="button" data-artifact-id="(?:artifact-[a-z]+|canvas-execution)" aria-controls="(?:artifact-[a-z]+|canvas-execution)" aria-pressed="false" class="artifact-tile")>$/);
     }
-    assert.doesNotMatch(html, /<a\b|<form\b|<iframe\b|<svg\b|<img\b|\son\w+=/i);
+    for (const [anchor] of html.matchAll(/<a\b[^>]*>/gi)) {
+        assert.match(anchor, /^<a href="#artifact-(?:plan|intent|domain|decisions|requirements|risks|design|references|capture)-heading-\d+"(?: class="nested-heading")?>$/);
+    }
+    assert.doesNotMatch(html, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
 }
 
 function mountRefresh(html, url) {
     assertReadOnlyHtml(html);
     let onClick;
     let onSelect;
+    let onFilter;
+    let onSearch;
+    let rows = [];
+    let title;
+    let filter;
+    let search;
+    let empty;
+    let focused = false;
+    let scrolled = false;
+    let panels = [];
+    let tiles = [];
+    let reader;
+    let documentFocus;
+    let tileFocus;
+    const heading = { focus: () => { focused = true; }, scrollIntoView: () => { scrolled = true; } };
     const button = {
         addEventListener(type, handler) {
             assert.equal(type, "click");
@@ -32,12 +50,34 @@ function mountRefresh(html, url) {
         },
     };
     const snapshot = {
-        innerHTML: html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1],
+        get innerHTML() { return this.html; },
+        set innerHTML(value) {
+            this.html = value;
+            rows = [...value.matchAll(/<li data-plan-state="(active|archived)"( hidden)?><button[^>]+>([^<]+)<\/button>/g)]
+                .map(match => ({ dataset: { planState: match[1] }, hidden: Boolean(match[2]), textContent: match[3] }));
+            filter = value.includes('id="canvas-plan-filter"') ? { value: "active" } : null;
+            search = filter ? { value: "" } : null;
+            empty = filter ? { hidden: false } : null;
+            const label = value.match(/<h2 id="canvas-plan-title" tabindex="-1">([^<]+)<\/h2>/)?.[1];
+            title = label ? { textContent: label, focus: () => { focused = true; },
+                scrollIntoView: () => { scrolled = true; } } : null;
+            panels = [...value.matchAll(/<section id="([^"]+)" class="artifact" data-artifact-panel hidden>/g)]
+                .map(match => ({ id: match[1], hidden: true, querySelector: () => ({
+                    focus: () => { documentFocus = match[1]; },
+                }) }));
+            tiles = panels.map(panel => ({ dataset: { artifactId: panel.id },
+                setAttribute(name, value) { this[name] = value; },
+                focus: () => { tileFocus = panel.id; } }));
+            reader = panels.length ? { hidden: true, scrollIntoView() {} } : null;
+        },
         addEventListener(type, handler) {
+            if (type === "change") { onFilter = handler; return; }
+            if (type === "input") { onSearch = handler; return; }
             assert.equal(type, "click");
             onSelect = handler;
         },
     };
+    snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1];
     const status = {};
     const execution = {};
     const requests = [];
@@ -46,7 +86,16 @@ function mountRefresh(html, url) {
         "canvas-snapshot": snapshot, "canvas-execution": execution,
     };
     runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
-        document: { getElementById: id => elements[id] },
+        document: {
+            getElementById: id => id === "canvas-plan-filter" ? filter :
+                id === "canvas-plan-search" ? search :
+                id === "canvas-filter-empty" ? empty : id === "canvas-plan-title" ? title :
+                id === "canvas-reader" ? reader : elements[id],
+            querySelector: selector => selector === "h1" ? heading :
+                tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
+            querySelectorAll: selector => selector === "[data-plan-state]" ? rows :
+                selector === "[data-artifact-panel]" ? panels : tiles,
+        },
         fetch: (path, options) => {
             assert.match(path, /^\.\/(?:refresh|select\/[0-9a-f]{6})$/);
             assert.equal(options.method, "POST");
@@ -57,10 +106,68 @@ function mountRefresh(html, url) {
         },
     });
     return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }),
-        choose: id => onSelect({ target: { closest: () => ({ dataset: { planId: id } }) } }) };
+        choose: id => onSelect({ target: { closest: selector => selector === "button[data-plan-id]" ? { dataset: { planId: id } } : null } }),
+        openDocument: id => onSelect({ target: { closest: selector => selector === "button[data-artifact-id]" ? { dataset: { artifactId: id } } : null } }),
+        closeDocument: () => onSelect({ target: { closest: selector => selector === "#canvas-reader-close" ? {} : null } }),
+        document: () => ({ selected: panels.filter(panel => !panel.hidden).map(panel => panel.id),
+            hidden: reader?.hidden, documentFocus, tileFocus }),
+        filter: value => onFilter({ target: { id: "canvas-plan-filter", value } }),
+        search: value => onSearch({ target: { id: "canvas-plan-search", value } }),
+        visible: () => rows.filter(row => !row.hidden).map(row => row.dataset.planState),
+        empty: () => empty.hidden === false,
+        focused: () => focused && scrolled,
+        heading };
 }
 
 if (mode === "references") {
+    test("Markdown renders structure without active content; every contents link resolves", () => {
+        const text = `# Overview
+
+**Strong** and *emphasis* with \`inline <code>\`.
+
+1. First
+2. Second
+
+- [x] Complete
+- [ ] Pending
+
+> Quoted context
+
+| Criterion | Result |
+| --- | --- |
+| REQ-1 | Ready |
+
+\`\`\`js
+const value = "<script>";
+\`\`\`
+
+[run](javascript:alert(1)) [remote](https://example.invalid)
+![remote image](https://example.invalid/image.png)
+
+<img src=x onerror=alert(1)>
+<iframe src="https://example.invalid"></iframe>
+<script>alert(1)</script>`;
+        const rendered = renderMarkdown(text);
+        for (const element of ["h3", "strong", "em", "code", "ol", "ul", "blockquote", "table", "th", "td", "pre"]) {
+            assert.match(rendered, new RegExp(`<${element}(?:>| )`));
+        }
+        assert.match(rendered, /<input checked="" disabled="" type="checkbox">/);
+        assert.match(rendered, /<input disabled="" type="checkbox">/);
+        assert.match(rendered, /&lt;script&gt;/);
+        assert.doesNotMatch(rendered, /<a\b|<img\b|<iframe\b|<script\b|<[^>]+\son\w+=/i);
+        const contract = renderMarkdown('<!-- metadata -->\n\n<details><summary>Contract & intent</summary>\n\n**Read me**\n\n</details>');
+        assert.match(contract, /<details class="markdown-details"><summary>Contract &amp; intent<\/summary>/);
+        assert.match(contract, /<strong>Read me<\/strong>/);
+        assert.doesNotMatch(contract, /metadata/);
+        assert.doesNotMatch(renderMarkdown('<details open ontoggle="alert(1)">'), /<details/);
+        const html = renderPlan({ PlanId: "abc123", Slug: "readable", Progress: { Completed: 0, Total: 1 }, Intent: text });
+        assertReadOnlyHtml(html);
+        const targets = [...html.matchAll(/<a href="#([^"]+)"/g)].map(match => match[1]);
+        assert.equal(targets.length, 1);
+        for (const id of targets) {
+            assert.equal([...html.matchAll(new RegExp(`id="${id}"`, "g"))].length, 1);
+        }
+    });
     test("canonical identity is paired with the readable slug, and plan content remains inert", () => {
         const plan = {
             PlanId: "abc123", Slug: "intent", Root: consumerRoot,
@@ -72,7 +179,7 @@ if (mode === "references") {
         assert.equal(planLabel(plan), "abc123 \u2014 intent");
         const html = renderPlan(plan);
         assert.match(html, /<title>abc123 \u2014 intent<\/title>/);
-        assert.match(html, /<h1>abc123 \u2014 intent<\/h1>/);
+        assert.match(html, /<h1 tabindex="-1">abc123 \u2014 intent<\/h1>/);
         assert.match(html, /Draft \/ unverified criteria/);
         assert.match(html, /&lt;script&gt;/);
         assertReadOnlyHtml(html);
@@ -88,6 +195,10 @@ if (mode === "references") {
         assert.match(html, /Earlier question: Should the host publish\? Disposition: resolved by DEC-1/);
         assert.match(html, /DEC-1: Trust the local worker; only host publishes/);
         assert.match(html, /Verified criteria baseline/);
+        assert.match(html, /<strong>1 \/ 3<\/strong> phases complete/);
+        assert.match(html, /<strong>2 \/ 4<\/strong> steps done/);
+        assert.match(html, /class="phase-count">1 \/ 3 done/);
+        assert.match(html, /class="phase-count">0 \/ 0 done/);
         assert.match(html, /not execution acceptance or current RFC\/capture prose/);
         assert.match(html, /not baseline-protected promises/);
         assert.match(html, /Caller --&gt; Owner/);
@@ -346,7 +457,9 @@ if (mode === "references") {
 } else if (mode === "selector-switch") {
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     test("selection transport sends only identity and clears transferred execution, including failed switches", async () => {
-        const plans = ["abc123", "def456"].map(PlanId => ({ PlanId, Slug: "intent", Identity: PlanId }));
+        const plans = ["abc123", "def456"].map((PlanId, index) => ({
+            PlanId, Slug: "intent", Identity: PlanId, IsArchived: index === 1,
+        }));
         const canvas = createPlanCanvas(options => options, async (selection, dir, execution) => {
             if (!selection.planId) return { Root: consumerRoot, Status: "ready", Plans: plans };
             return { Root: consumerRoot, PlanId: selection.planId, Slug: "intent", Progress: { Completed: 0, Total: 3 },
@@ -360,16 +473,60 @@ if (mode === "references") {
                 method: "POST", headers: { "X-Skalary-Canvas-Select": "1" },
             });
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.deepEqual(page.visible(), ["active"]);
+            page.filter("archived");
+            assert.deepEqual(page.visible(), ["archived"]);
+            page.filter("all");
+            assert.deepEqual(page.visible(), ["active", "archived"]);
+            page.search(" DEF456 ");
+            assert.deepEqual(page.visible(), ["archived"]);
+            page.search("INTENT");
+            assert.deepEqual(page.visible(), ["active", "archived"]);
+            page.search("not-a-plan");
+            assert.equal(page.empty(), true);
+            page.search("");
+            page.filter("active");
             await page.choose("abc123");
             assert.deepEqual(page.requests, ["./select/abc123"]);
             assert.match(page.status.textContent, /Plan selected. No run inferred/);
+            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /<details[^>]* open/);
+            assert.equal(page.focused(), true, "Selection must bring the loaded plan into view");
+            assert.equal(page.heading.textContent, "abc123 \u2014 intent");
+            await page.openDocument("artifact-plan");
+            assert.deepEqual(page.document().selected, ["artifact-plan"]);
+            assert.equal(page.document().documentFocus, "artifact-plan");
+            assert.equal(page.requests.length, 1, "Document selection is local, never a read or mutation request");
+            page.filter("archived");
+            page.search("def456");
+            await page.click();
+            assert.deepEqual(page.document().selected, ["artifact-plan"], "Refresh retains the open document");
+            await page.openDocument("artifact-requirements");
+            assert.deepEqual(page.document().selected, ["artifact-requirements"]);
+            await page.closeDocument();
+            assert.equal(page.document().hidden, true);
+            assert.equal(page.document().tileFocus, "artifact-requirements");
+            await page.openDocument("canvas-execution");
+            assert.deepEqual(page.visible(), ["archived"], "Refresh retains the filter");
+            page.filter("all");
+            assert.deepEqual(page.visible(), ["archived"], "Refresh retains the search");
+            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
             await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
             assert.match(await (await fetch(opened.url)).text(), /previous-owner-run/);
-            assert.equal((await choose("def456")).status, 200);
+            await page.choose("def456");
+            assert.equal(page.document().hidden, true, "A plan switch clears the document selection");
             assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run/);
             await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
             assert.equal((await choose("ffffff")).status, 503);
             assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run|Execution snapshot/);
+            const archivedOnly = mountRefresh(renderPlan(null, "initial", {
+                Status: "ready", Plans: plans.filter(plan => plan.IsArchived),
+            }), opened.url);
+            assert.deepEqual(archivedOnly.visible(), []);
+            assert.equal(archivedOnly.empty(), true);
+            archivedOnly.filter("archived");
+            assert.equal(archivedOnly.empty(), false);
+            assert.deepEqual(archivedOnly.visible(), ["archived"]);
             await canvas.open({ ...ctx, reason: "rehydrate" });
             await assert.rejects(canvas.actions[0].handler({ ...ctx, input: {} }), /selected plan/);
         } finally { await canvas.onClose(ctx); }
