@@ -1,7 +1,7 @@
 # 559ac3: Planning and execution canvas
 <!-- plan-id: 559ac3 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:7b1b38d5e8b36494b1433d440e02cdf2272ccc59385fcfbf2376714b185fb4a5 -->
+<!-- planning-confirmed: sha256:8f82932e33e54315605c3d70d39b5696cbd51ff451340bfbffbf74f7fd6defcf -->
 <!-- epic: 210d10 -->
 <!-- depends-on: 0ebae0 -->
 <!-- scope: plan -->
@@ -21,6 +21,11 @@ execute this plan individually, without reopening the epic.
 The selected delivery is one read-only native plugin canvas in the local Windows Copilot App.
 No implementation, installation, publication or unattended execution is authorized by this visit.
 See [decisions](assets/decisions.md) and [current source comparison](assets/references.md#current-source-comparison-2026-12-10).
+
+**December 12 follow-up:** The operator confirmed the execution-dashboard requirements, DEC-10,
+RISK-8 and REQ priorities. Step 2.3 remains pending implementation; step 3.2 remains a human-only
+App qualification gate. This planning confirmation authorizes the updated criteria baseline, not
+implementation, installation, publication, merge or deployment.
 
 - [Intent](assets/intent.md)
 - [Domain model](assets/domain.md)
@@ -51,7 +56,8 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   regenerate the marketplace via `Build-Marketplace.ps1`. Reuse declared native companion resources
   or generated closures, never consumer-checkout scripts. Keep the existing conversation usable.
 
-  **Constraints:** `Get-PlanState` and `Get-PlanMetadata` describe structural/checklist state; displayed
+  **Constraints:** `Get-PlanProgress` and `Get-PlanMetadata` provide owner-parsed structural/checklist
+  and phase/step state; displayed
   markers alone do not prove confirmation. A baseline failure with a confined draft is an
   unverified status, not a reason to hide that draft. Never infer a run/session from a plan. The
   caller supplies an authorized repository root and plan ID. Use current SDK docs for
@@ -98,22 +104,29 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
 
 ## Phase 2: Execution view
 
-- [x] 2.1 Show known-run progress, decisions and scoped worker observations (REQ-4, REQ-7, RISK-2, RISK-3, RISK-6, RISK-7) [after: 1.1] `M`
+- [x] 2.1 Show explicitly selected run progress, assigned sessions and available activity/credit observations (REQ-4, REQ-7, RISK-2, RISK-3, RISK-6, RISK-7) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** For an explicitly known owner-supplied run journal or issue handback, show structural
-  phase/step state separately from exact-source accepted progress, owner-recorded decisions and
-  affected blocker scope, plus owner-bound child-to-step/slice assignments and matched live session
-  activity or pending input. Show unavailable assignment/blocker data where no matching source exists.
+  **Outcome:** Require explicit selection from confined journal identities for recorded history.
+  Preserve the distinct transient known-owner input from DEC-7; it may display only already
+  owner-checked, exact-source acceptance under its existing bindings. The two inputs are mutually
+  exclusive, and changing the input clears the previous source's data.
+  Show structural phase/step state separately from exact-source checked integration acceptance,
+  owner-recorded decisions and affected blocker scope. For journal-bound child sessions, show current
+  App status/attention and current busy period, and reconcile worker-local checklist marks against
+  the parent without merging. Show current runtime-agent tasks, latest activity, reported active
+  time, result and viewing-session AI credits when the host reports them. Distinguish viewer-session
+  and configured-agent usage from per-worker/task credits; the latter remain unavailable when the API
+  does not expose them.
 
-  **Likely touchpoints:** `Get-PlanState`/`Get-PlanMetadata`, known-owner journal or issue handback,
+  **Likely touchpoints:** `Get-PlanProgress`/`Get-PlanMetadata`, known-owner journal or issue handback,
   exact-source integration result, and matched read-only App observations. Use existing owner
   results for ordinary runs and the recorded read-only `Get-CiIssueHandback` path for explicit
   issue runs. A read-only canvas action may receive the owner's existing result as transient input;
   it does not collect sessions or recreate live acceptance.
 
-  **Constraints:** A plan alone maps to no run/session. Do not select among old journals or issue
-  handbacks, treat history or an unmatched child as live, or treat checklist state, `Accepted=false`,
+  **Constraints:** A plan alone maps to no run/session. Do not choose the newest journal or issue
+  handback implicitly, treat history or an unmatched child as live, or treat checklist state, `Accepted=false`,
   child activity/pending input, attempt exits, or blocker records as acceptance. Show the owner
   relationship from child to its known step/slice; unmatched assignments stay unavailable. Keep
   missing, stale, terminal and inaccessible evidence distinct when its source establishes that
@@ -126,9 +139,16 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   integration, an owner-bound child-to-step/slice assignment, recorded decision, affected blocker
   scope and matched activity/pending input. Include an unassigned child, unavailable blocker,
   independent step and missing/stale/terminal examples; verify unavailable mappings remain explicit
-  and only checked integration is accepted. `test:CanvasExecutionProjection` also covers archived
-  acceptance, mismatched source/run, missing repository roots, and a supplied host observation
-  that cannot be re-observed on refresh.
+  and only checked integration is accepted. Verify both the explicitly selected recorded-history
+  input and the transient known-owner input, including that only the latter can preserve existing
+  exact-source acceptance and that refresh/reconnect cannot make a transient observation fresh.
+  Verify viewer credits preserve billing completeness,
+  configured-agent totals are not added twice, and unavailable child/task credits are not estimated.
+  `test:CanvasExecutionProjection` also covers archived acceptance, mismatched source/run, missing
+  repository roots, and a supplied host observation that cannot be re-observed on refresh.
+  `test:CanvasActivity samples read-only APIs, reconciles marks and preserves auto-refresh state`
+  and `test:CanvasActivity observes worker progress without merging and refuses the primary checkout`
+  cover the current session/task, credit and worker projections.
 
   **Stop/escalate when:** Run/journal/writer/revision or child assignment cannot be matched from owner
   evidence. Display unavailable rather than infer status or progress.
@@ -157,15 +177,39 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   observation; do not manufacture Podman telemetry.
 
   </details>
+- [ ] 2.3 Read ordinary App decision history as a separate source (REQ-4, REQ-7, RISK-8) [after: 2.1] `S`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** Show entries from the selected plan's existing confined
+  `assets/unattended-decissions.md` decision log as separately labeled ordinary App history.
+  Never attribute an entry to a selected journal/run without an exact identity binding.
+
+  **Likely touchpoints:** Existing confined plan-asset reader, execution projection,
+  `tests/skalary/PlanningExecutionCanvas.Tests.ps1`, and directly related operator/design docs.
+
+  **Constraints:** Reuse the read path and log format; add no producer, ledger, identity schema or
+  writer access. Keep the log separate from selected journal events and current status. A missing,
+  unreadable or malformed log is a source-specific error, not empty success or grounds to suppress
+  other valid sources.
+
+  **Verify:** Cover a log-only decision, missing/read/parse errors and no exact run identity.
+  Confirm history is separately labeled, never implies acceptance/live status, and leaves the source
+  unchanged. Update only directly related docs.
+  `test:CanvasActivity reads confined ordinary App decision history without run attribution`.
+
+  **Stop/escalate when:** The log cannot be read within plan confinement or entries need inferred
+  run identity; report the error without widening scope.
+
+  </details>
 
 ## Phase 3: Boundary checks
 
 - [x] 3.1 Verify boundaries and document the installed workflow (REQ-1, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2, RISK-3, RISK-4, RISK-5, RISK-6, RISK-7) [after: 1.2, 2.2] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** Cross-check plan references, records, acceptance, worker observations and failures;
-  verify the viewer makes no changes to workflow state. A manual read-only refresh re-reads the
-  existing owner sources and revalidates their bindings while the panel stays open.
+  **Outcome:** Cross-check plan references, records, acceptance, worker/session observations and
+  failures; verify the viewer makes no changes to workflow state. Default-on bounded auto-refresh
+  and manual refresh use the same read-only source path and revalidate the selected bindings.
 
   **Likely touchpoints:** `tests/skalary/PlanningExecutionCanvas.Tests.ps1`, the native package
   and directly related design/operator docs. Add a canvas design note and root-index entry;
@@ -173,18 +217,22 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   and limits. Retain the single existing authority boundaries.
 
   **Constraints:** Provider availability is not source freshness. Label displayed data as a snapshot;
-  until manually refreshed it is unverified and may be stale. After refresh, do not claim freshness
-  beyond what the owner source itself establishes. On refresh failure retain only an explicitly
-  stale/unverified snapshot. Do not add polling, subscriptions or telemetry state. Fixture proof is not
+  before a successful read it is unverified and may be stale. After a successful manual or scheduled
+  read, do not claim freshness beyond what the owner source itself establishes. On read failure retain
+  only an explicitly stale/unverified same-selection snapshot and expose the source error. Refresh
+  at only the selected 1/2/5/10-minute interval, defaulting on at one minute; skip hidden pages and
+  overlapping reads. Do not add a subscription or persistent telemetry state. Fixture proof is not
   host or engine qualification. All human-facing plan references show canonical ID and readable slug.
 
   **Verify:** Use the bounded checks in [requirements](assets/requirements.md), including draft vs
   verified baseline, planned vs checked progress, assignment/blocker mappings, missing/stale/terminal
-  observations, image ID vs live container, and ID+slug references. Change an owner source while the
-  panel remains connected; verify the snapshot changes only after manual refresh and owner records
-  stay unchanged. Use `test:CanvasReadOnlyBoundary` plus affected earlier IDs. Cover disabled
-  provider, rehydrate without transient observations, source switch, malicious Markdown/diagram
-  content and no automatic submission of a return reference.
+  observations, image ID vs live container, and ID+slug references.   Verify explicit journal selection,
+  no inferred newest run, parent/worker separation, reported vs unavailable credits, all auto-refresh
+  intervals and off/manual behavior. Change an owner source while the panel remains connected; verify
+  it changes only on a successful scheduled or manual read and owner records stay unchanged. Use
+  `test:CanvasReadOnlyBoundary` plus affected earlier IDs. Cover disabled provider, rehydrate without
+  transient observations, source switch, malicious Markdown/diagram content and no automatic
+  submission of a return reference.
 
   **Stop/escalate when:** A view claims confirmation, acceptance, live status or freshness without
   its authoritative source, or any interaction mutates criteria or execution.
@@ -209,7 +257,7 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
 
   </details>
 
-- [ ] 3.2 Qualify the exact native package in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5) @human [after: 3.3] `S`
+- [ ] 3.2 Qualify planning-execution-canvas 1.0.6 and its execution dashboard in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5, RISK-8) @human [after: 2.3, 3.3] `S`
   <details><summary>Human App qualification</summary>
 
   **Steps:**
@@ -219,16 +267,25 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   2. Discover/open the canvas, inspect identity, planning records and an inert diagram, then view
      checklist versus accepted/historical progress, decisions and unavailable worker/container state.
      If an already authorized owner-matched live observation exists, inspect it without expanding scope.
-  3. Change a fixture source while connected, manually refresh, then reload/reconnect the provider.
-     Verify the source changes only on read and lost transient observations do not reappear as live.
+  3. Verify auto-refresh is enabled at one minute by default and the picker offers 1, 2, 5 and
+     10 minutes. Change a fixture source while connected and verify one real scheduled one-minute
+     refresh updates it; turn auto-refresh off and use manual Refresh. Fixture-controlled checks,
+     not human wall-clock waits, verify the other interval delays and timer behavior. Reload/reconnect
+     and verify the default-on one-minute setting and that lost transient observations do not
+     reappear as live.
      Use the copyable `/cip` reference or an actually supplied owner link; answer no question in canvas.
   4. Disable/close the provider and confirm normal conversation `/cip` and `/ci` remain usable
      without starting an implementation run.
 
   **Verify:** Use the App Open button with no preselected plan; confirm it asks for a choice and
-  renders the chosen plan. Through the existing human-step confirmation, record the actual installed revision,
-  consumer/host, observed rendering, refresh/reconnect, read-only owner-file comparison and any
-  unavailable live paths. Fixtures establish rendering, not real live worker/container qualification.
+  renders the chosen plan. Verify ordinary App decision history is labeled separately and is not
+  attributed to the selected run without an exact identity binding. Select a recorded run explicitly;
+  verify assignment/session status, current
+  activity, attention/result fields, parent-versus-worker checklist marks and available credits. Confirm
+  unsupported child/task credit totals are labeled unavailable, not estimated. Through the existing
+  human-step confirmation, record the actual installed revision, consumer/host, observed rendering,
+  scheduled/manual refresh and reconnect, read-only owner-file comparison and any unavailable live
+  paths. Fixtures establish rendering, not real live worker/container qualification.
   No unsupported provider or stale/changed package can satisfy this step. Keep it open if the
   operator cannot perform the check; independent already-admitted implementation can be preserved.
 

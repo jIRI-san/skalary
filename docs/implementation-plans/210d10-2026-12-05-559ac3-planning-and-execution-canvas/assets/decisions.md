@@ -49,7 +49,7 @@
 
 | Area | Confirmed source | Boundary that remains |
 |---|---|
-| Plan | Authorized workspace/root plus canonical plan ID; `Get-PlanState -Json`, confined metadata/assets, and a current `Test-PlanCriteriaBaseline` result. | A printed marker is not a verified baseline. Baseline prose is not proof the consumer path is implemented. |
+| Plan | Authorized workspace/root plus canonical plan ID; owner-parsed `Get-PlanProgress` and `Get-PlanMetadata`, confined assets, and a current `Test-PlanCriteriaBaseline` result. | A printed marker is not a verified baseline. Baseline prose is not proof the consumer path is implemented. |
 | Planning view | Confined `intent.md`, `decisions.md`, `design.md`, and any existing owner-captured pending question. | No generic open-point IDs, timestamps or deep link. A recorded decision is not a live question. |
 | Run and progress | A known owner's journal/issue handback binds plan, criteria, run, writer, runtime and slices; exact-source checked integrations establish accepted progress. | Plan-only run/session mapping does not exist. Checklist state, a journal claim alone, or `Accepted=false` is not accepted progress. Historical acceptance is labeled historical and does not satisfy current proof. |
 | Worker | Matched live App/runtime observation may report activity or pending input. Existing App decision log and issue handback provide recorded history. | Activity/pending input and retained decisions/blockers never imply completion or live status. |
@@ -68,3 +68,27 @@ No implementation, publication, merge, deployment, installation or human-step au
   inventory. No native file picker, alternate-folder discovery, inferred plan or run, workflow
   writes, or persistence of the in-panel choice across provider reconnect. Keep explicit
   root-and-ID callers and existing owner bindings.
+
+## Proposed December 12 follow-up — awaiting scoped confirmation
+
+- **Proposed DEC-10 — Execution dashboard observation and refresh boundary:** Preserve DEC-5's
+  distinctions between structure, accepted integration, history and live observations, but revise
+  its manual-only refresh clause if this proposal is confirmed. Preserve both existing execution
+  inputs: an explicitly selected confined journal supplies recorded history, not current acceptance;
+  an explicitly supplied transient known-owner result may display only already owner-checked,
+  exact-source acceptance under DEC-7. The inputs are mutually exclusive and switching source
+  clears the previous source's data. Read the confined ordinary App decision log as separately
+  labeled history; do not attribute its entries to a selected run without an exact identity binding.
+  A recorded run is selected explicitly from confined journal identities for the selected plan;
+  there is no newest-run inference. The view may read only currently offered App/runtime APIs and
+  only the child sessions explicitly assigned by the selected journal. Show parent/worker checklist
+  marks separately and never treat observed marks, idle status or task completion as integration
+  acceptance. Show the real current viewing-session credit amount and billing completeness, and
+  separately labeled configured-agent subtotals already included in that amount. App-child and
+  runtime-task-specific credits remain unavailable unless an API directly reports them; no
+  estimate, premium-request conversion, inferred attribution or double-counting. Auto-refresh is
+  enabled at one minute by default, with 2/5/10-minute options and an off switch. It is a transient,
+  visible-page-only, non-overlapping read through the existing bounded refresh path. Refresh/reconnect
+  never creates or resumes work, stores telemetry, changes a checklist or accepts a result.
+- This proposal is grounded in the delivered 1.0.6 source and the operator wording recorded in
+  `assets/intent.md`; it remains proposed until final confirmation and a new verified baseline.

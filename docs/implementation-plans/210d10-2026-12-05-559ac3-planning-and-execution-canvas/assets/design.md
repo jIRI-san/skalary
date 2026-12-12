@@ -1,8 +1,8 @@
 # RFC: Planning and execution canvas
 
-**Status:** December 10 scoped refresh confirmed by the operator. Original confirmation is
-preserved in Git. The prerequisite is now delivered, while this canvas has no implementation.
-Selected scope: local Windows Copilot App, one native plugin, read-only views and manual refresh.
+**Status:** December 10 scoped refresh remains the last confirmed baseline. On December 12 the
+operator requested a scope update to reflect delivered planning-execution-canvas 1.0.6 behavior;
+this draft is awaiting scoped confirmation. The human App qualification step remains open.
 Binding promises remain in requirements/decisions; this mutable RFC is explanatory context.
 
 ## Fit with current changes
@@ -13,10 +13,11 @@ historical acceptance and missing-observation distinctions. Archive support mean
 historical plans without treating them as executable. `/unatended`, review layers and factory
 handoffs remain their owners' concerns: the canvas displays existing selected facts, not their controls.
 
-Three assumptions need updating: the prerequisite is no longer only a proposed sibling contract;
-native plugin-owned canvases have a current marketplace example; agent-visible App tools still do
-not establish extension access to live sessions or Podman. Preserve the unavailable path rather than
-adding another producer or claiming a live integration.
+The native package now includes an explicit recorded-run dashboard, read-only App/runtime
+observations and bounded auto-refresh. Its SDK/API evidence is narrower than the requested ideal:
+the viewer can show its own reported AI credits, but the App session-inspection and runtime task
+surfaces do not report separate child/task credit totals. Preserve that as unavailable; do not
+estimate, add a producer or claim a live observation beyond its source.
 
 ## Planning estimates
 
@@ -34,20 +35,34 @@ the estimate is not permission to build replacement infrastructure.
 ## Outcome and proposed behavior
 
 Use one discoverable panel with planning and execution views. Select a plan by authorized
-workspace/root and canonical plan ID. Read its structural/checklist state using `Get-PlanState
--Json`, phase/step role and dependencies using `Get-PlanMetadata`, and show verification from a
+workspace/root and canonical plan ID. Read structural/checklist state through the existing
+owner-parsed `Get-PlanProgress`, phase/step role and dependencies through `Get-PlanMetadata`, and show verification from a
 current `Test-PlanCriteriaBaseline` result rather than displayed markers alone. Read captured
 wording/interpretation from confined intent, planning decisions from `decisions.md`, and RFC/diagrams
-from the existing design asset. Show pending questions only when captured by an existing owner
-surface; do not synthesize open-question IDs or timestamps.
+from the existing design asset. Also read the existing confined ordinary App decision log as
+separately labeled history, not as a decision for a selected run without an exact identity binding.
+Show pending questions only when captured by an existing owner surface; do not synthesize
+open-question IDs or timestamps.
 
-An execution view requires a known owner-supplied run/journal/issue handback; a plan does not select
-its run. Present structural/planned checklist state separately from accepted progress, which comes
-only from exact-source checked integrations. A known owner's record provides decisions, blockers,
-run/writer/runtime and slice context. Matched live App/runtime observations add activity or
-pending-input status, never acceptance. Retained issue handback/ordinary App logs are history, not
-evidence of live state. Distinguish missing, stale, inaccessible and terminal information to the
-extent the owner can establish it.
+An execution view preserves both existing, mutually exclusive input modes. Explicit selection from
+confined journal identities for the selected plan supplies recorded history, not current acceptance;
+an explicitly supplied transient known-owner result may display only its already owner-checked,
+exact-source acceptance under DEC-7. Changing input clears the prior source's data. A plan does not
+select its run and the newest record is not inferred. Present structural/planned parent checklist
+state separately from worker-local checklist marks and accepted progress, which comes only from
+exact-source checked integrations. Match a worker to the exact journal assignment and its plan/step
+identity before showing its mark. Matched App observations can add current status, pending-input/error
+flags and the current busy period, never acceptance or lifetime active time. Current runtime-agent
+tasks add their reported status, latest activity, model, active time and result without inferred
+assignment to a plan step.
+
+Show actual viewing-session credits with their billing completeness and configured-agent usage
+groups as subtotals already contained in the session total. The available APIs do not attribute
+separate credits to App child sessions or runtime task invocations; display unavailable, never
+estimate or double-count. Retained issue handback and ordinary App decision-log entries are
+separately labeled history, not evidence of live state or run attribution without an exact binding.
+Distinguish missing, stale, inaccessible and terminal information to the extent the owner can
+establish it.
 
 Show Podman status only when an allowed live observation explicitly matches the container to the
 run and engine. An image ID or owner-reported attempt exit/blocker does not establish a live
@@ -60,14 +75,16 @@ generic decision ID, answer/edit transport or criteria side effect is implied. E
 plan reference uses canonical six-character ID plus readable slug. Keep `/cip` and `/ci` usable
 without a canvas.
 
-Each view is a snapshot of its existing sources. A manual **Refresh** re-reads only the selected,
-authorized plan/run sources and revalidates their bindings. Do not infer source freshness when the
-owner provides no freshness evidence. Until refreshed, label displayed data as a snapshot whose
-freshness is unverified; on refresh failure, retain only a visibly stale/unverified snapshot. Do
-not add polling, subscriptions, fabricated observation timestamps, or a persistent snapshot store.
-Host observations supplied once cannot become live again merely because disk records refreshed.
-On source selection change, clear the former plan/run data rather than retaining it under a new
-heading. On reconnect, re-resolve the selected input; lost transient observations become unavailable.
+Each view is a snapshot of its existing sources. **Auto-refresh** starts enabled at one minute;
+the operator can choose 1, 2, 5 or 10 minutes, or turn it off and use manual **Refresh**. A transient
+per-panel timer reads only while the page is visible, skips overlapping reads and uses the same
+bounded path; it creates no subscription or persistent telemetry store. Each read revalidates the
+selected plan/run bindings. Do not infer source freshness when the owner provides no freshness
+evidence. On failure retain only a visibly stale/unverified same-selection snapshot and expose the
+source error. Host observations that cannot be re-observed become unavailable, not live because
+disk records refreshed. On source selection change, clear former plan/run data. On reconnect,
+re-resolve input and reset the timer to enabled at one minute; lost transient observations stay
+unavailable.
 
 ## Native package and private read path
 
@@ -99,7 +116,8 @@ remain valid. Confinement/identity failure stops that read, not a success-shaped
 ```text
 open({ root, planId, optional knownOwnerReference, optional ownerObservations })
   -> resolve confined selected plan via existing packaged readers
-  -> read intent / decisions / RFC / Capture; verify protected criteria separately
+  -> read intent / decisions / RFC / Capture and ordinary App decision history as separate sources
+  -> verify protected criteria separately
   -> render { identity, criteriaStatus, planningContext, checklist, sourceErrors }
 
 owner supplies existing read-only result for one exact plan/run/source
@@ -107,8 +125,12 @@ owner supplies existing read-only result for one exact plan/run/source
   -> show { historicalAcceptance, assignments, decisions, blockers, observedActivity }
      with unavailable sections where the existing owner cannot establish a fact
 
-manual Refresh / provider rehydrate
-  -> re-resolve input and re-read supported selected disk sources
+ordinary App decision log
+  -> read the existing confined asset without opening or resuming a writer
+  -> render entries as separately labeled history; bind to a run only on exact identity evidence
+
+visible-page timer or manual Refresh / provider rehydrate
+  -> re-resolve input and re-read supported selected sources
   -> revalidate owner bindings; invalidate observations that cannot be re-observed
   -> render new snapshot or same-selection stale/error state
 ```
@@ -144,11 +166,12 @@ unless an authorized live observation is actually supplied.
 |---|---|---|
 | Operator -> confined plan readers | Supply workspace/root and canonical plan ID; the current baseline checker verifies confirmation separately from metadata and displayed markers. Readers hide artifact resolution and parsing. | Draft or archived content remains readable with its explicit status. Wrong ID/confinement refuses the affected read. Human-readable references contain ID plus slug. REQ-1, REQ-7. |
 | Viewer -> existing planning assets | Read captured wording/interpretation, actual decisions, resolved pending-question capture and RFC/diagram. Assets retain their authority and contextual meaning. | No pending record means no synthesized question. A verified baseline does not certify mutable RFC/capture prose; executable content is not run. REQ-2. |
-| Operator -> known owner execution records | Select only a known owner-supplied read-only result or issue handback. Owners bind run/revision/writer/runtime/slices and history; the view does not discover a run or resume its writer. | Structural checklist differs from exact-source accepted integration. Missing owner record means no selected run, not an idle run. Recovered acceptance is historical, not current proof. REQ-4, DEC-7. |
-| Viewer -> matched live host/runtime observations | Combine owner-matched observations for assigned children; activity/pending input augments but never replaces acceptance. The owner hides source matching and lifecycle semantics. | Show current activity only when matched; stale, missing, inaccessible and terminal records retain distinct source-backed meaning. REQ-4, REQ-6. |
+| Operator -> execution view inputs | Either select one explicitly listed journal ID for the current plan or supply the existing known-owner result through the current transient input. The provider keeps the modes mutually exclusive and clears old source data on change. | Selected journal is recorded history, not current acceptance. A supplied result preserves only existing owner-checked exact-source acceptance under DEC-7. No input means no inferred run; neither source opens/resumes a writer. REQ-4, DEC-7, proposed DEC-10. |
+| Viewer -> existing ordinary App decision log | Read the existing confined `assets/unattended-decissions.md` through the plan-asset path; do not create or resume its writer. | Valid entries appear as separately labeled history. Missing, unreadable or malformed content has an explicit source state; entries are not assigned to a run or treated as live status without an exact identity binding. REQ-4, RISK-8. |
+| Viewer -> matched App/runtime observations and usage | Read the offered current-session APIs and only exact journal-assigned App sessions. Separate runtime tasks from plan assignments; expose actual totals with their API completeness. | Status/result is observation, never acceptance. Missing child/task AI credits remain unavailable; no estimate or double-count. REQ-4, proposed DEC-10. |
 | Viewer -> owner-approved Podman observation | Observe only if the existing owner evidence matches a live container and engine to the known run. | Show status only for an exact live match; image ID, exit, blocker, name or default engine cannot imply it. REQ-5. |
 | Plan author -> original owner conversation or ordinary `/cip` | Expose a host-supplied link, or copyable plan/decision/criterion reference; the operator uses the existing picker or sends `/cip`. | No invented link or auto-submit. Missing/stale link leaves the copyable route; this does not claim delivery to a handler. REQ-3, REQ-6. |
-| Operator -> selected owner sources via manual **Refresh** | Re-read the selected source set and revalidate its plan/run identity and assignments. The view owns no subscription or durable snapshot. | Changed owner facts appear only after a successful refresh. An error keeps prior content visibly stale/unverified; successful read claims only what its source proves. REQ-4, REQ-6. |
+| Operator -> selected sources via scheduled or manual **Refresh** | Select interval 1/2/5/10 minutes or turn off; a transient visible-page timer uses the same bounded read as manual Refresh and revalidates plan/run identity and assignments. | Changed facts appear after a successful read. An error keeps the same selection visibly stale/unverified with source error. No overlapping or hidden-page reads, telemetry store or authority change. REQ-4, REQ-6, proposed DEC-10. |
 | Operator -> native plugin provider | Native client owns installation/enablement, SDK owns callbacks and reconnect. Provider hides loopback/rendering and packaged reader resolution. | Normal clean-consumer install opens the panel; disabled/unsupported provider leaves conversation intact, without another installation route. REQ-8, DEC-3. |
 
 ## Program flow
@@ -173,8 +196,9 @@ flowchart LR
   preferred; without one, ordinary `/cip` reference is the confirmed fallback. It does not promise
   deep-link targeting or auto-populate a decision handler.
 - Observation freshness and terminal meaning are limited to what each matched source provides.
-  Manual refresh is the requested in-panel update path; an explicit owner action can supply a new
-  existing observation, but no polling, subscriptions or telemetry schema is added. Existing RFC
+  The December 12 proposal supersedes the earlier confirmed manual-only refresh path if approved:
+  use the bounded default-on scheduled read and retain manual refresh, with no subscriptions or
+  telemetry schema. An explicit owner action can still supply an existing observation. Existing RFC
   diagrams are rendered inertly from their source; no second design authority.
 - Identity display is human-facing only: canonical six-character plan ID plus readable slug. Exact
   machine ID, CLI argument and dependency marker formats are preserved.

@@ -3,15 +3,17 @@
 ## Terms and meanings
 
 - **Plan and criteria identity:** workspace/root plus canonical plan ID selects the plan. Structural
-  markers and checklist come from `Get-PlanState -Json`; `Get-PlanMetadata` adds phase/step role and
-  `After`. `Test-PlanCriteriaBaseline` verifies the baseline commit and marker. Displayed markers
+  markers and checklist come from owner-parsed `Get-PlanProgress`; `Get-PlanMetadata` adds phase/step
+  role and `After`. `Test-PlanCriteriaBaseline` verifies the baseline commit and marker. Displayed markers
   alone do not prove confirmation.
 - **Planned/checklist progress:** plan metadata and checklist state. **Accepted progress:** only
   exact-source checked integration results in the known owner's run. These are distinct.
 - **Run and assignment:** a run exists for this view only when supplied by a known owner record. A
   plan alone maps to no session/run. Child session status belongs to an assignment only when matched
   by owner/runtime observations.
-- **Recorded decision:** a planning decision or existing `/ci` handback entry. **Live question:**
+- **Recorded decision:** a planning decision, existing `/ci` handback entry, or ordinary App
+  decision-log entry. Ordinary App log entries are separately labeled history and have no run
+  assignment unless an exact identity binding is present. **Live question:**
   an actually present open owner question or matched pending-input observation. Historical decisions
   are not current outstanding questions.
 - **Activity:** matched current App/runtime observation; informs status, not acceptance or completion.
@@ -33,10 +35,10 @@
 
 ## Interfaces and ownership
 
-- Existing plan readers, confined assets, criteria-baseline checker, known owner journal/issue
-  handback and matched live observations are the only proposed sources; see [DEC-5](decisions.md)
-  and [the source contract](references.md#operator-confirmed-child-3-source-contract). The sources'
-  exact scope and meaning stay with those owners.
+- Existing plan readers, confined assets including the ordinary App decision log, criteria-baseline
+  checker, known owner journal/issue handback and matched live observations are the only proposed
+  sources; see [DEC-5](decisions.md) and [the source contract](references.md#operator-confirmed-child-3-source-contract).
+  The sources' exact scope and meaning stay with those owners.
 - Return to the original live owner picker when available; otherwise ordinary `/cip` with plan and
   decision/criterion reference. The view supplies no answer/edit transport.
 - The runtime routes canvas lifecycle calls; the App renders the provider's view. Renderer ready

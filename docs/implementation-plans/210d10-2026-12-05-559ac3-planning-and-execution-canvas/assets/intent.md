@@ -49,6 +49,12 @@ containers when observable, autonomous decisions, progress and blockers.
   qualification. Persist the script-owned marker and commit the new local baseline. Implementation,
   installation, publication, merge and deployment remain unauthorized by this planning confirmation.
 
+## Proposed December 12 execution-dashboard follow-up
+
+- **Selected operator wording, December 12, 2026:** "Step → assigned session → current status → latest activity → elapsed active time → needs attention → result"; "try top extract as much information as possible, especially used ai credits, if possible, for each session. we do not have to have real time information, but once a minute update would be good"; and "ok, so the autorefresh shoiuld be on by default, add picker with 1, 2, 5, 10 minutes in it".
+- **Proposed interpretation, awaiting this visit's final confirmation:** Preserve both existing execution inputs: explicitly selected confined journal history, which is not current acceptance, and the transient known-owner result, which may display only its already owner-checked exact-source acceptance under DEC-7. Read the confined ordinary App decision log as separately labeled history and never assign it to a selected run without an exact identity binding. Reconcile a known-run journal with only its explicit session assignments and read-only current App/runtime observations. Show worker and parent checklist marks separately; show task activity and elapsed time only from APIs that report them. Use actual reported viewer-session/configured-agent credits when available; label unsupported separate worker/subagent credit attribution as unavailable, never estimate or double-count it. Auto-refresh starts enabled at one minute, offers one/two/five/ten-minute intervals and an off switch, and remains a bounded read-only snapshot rather than a live authority or new telemetry store.
+- The package containing this behavior is `planning-execution-canvas` 1.0.6, published on `main`. This proposed record does not complete human App qualification 3.2, authorize installation or rollout, or change any other plan's authority. Existing DEC-5 and the current confirmed criteria remain effective until this scoped proposal is confirmed and its new Git baseline is verified.
+
 - Current follow-up wording: "for the ui -- can canvas just read the context of current session and
   check for plans in docs/implementation-plans folder? or ask for where the plans are located via
   file picker?" The operator accepted the proposed fix with "ok, fix the issues". Confirmed scoped
