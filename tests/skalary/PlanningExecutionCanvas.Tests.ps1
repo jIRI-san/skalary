@@ -568,6 +568,56 @@ Describe 'Native planning canvas slice' {
         }
     }
 
+    It 'test:CanvasActivity samples read-only APIs, reconciles marks and preserves auto-refresh state' {
+        $output = & node $nodeFixture activity $package $TestDrive 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
+    It 'test:CanvasActivity explicitly selects confined recorded journals without accepting them' {
+        $owner = New-CanvasOwnerFixture recorded-run -NoIntegration
+        try {
+            $before = (Get-FileHash $owner.Journal.Path).Hash
+            $selected = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 -RunId canvas | ConvertFrom-Json
+            $selected.RunError | Should -BeNullOrEmpty
+            $selected.Run.EventCount | Should -Be 3
+            $selected.Run.CriteriaMatches | Should -BeTrue
+            $selected.Run.Assignments.SessionId | Should -Not -Contain 'child-gate'
+            $selected.Execution | Should -BeNullOrEmpty
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $before
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasActivity refuses an interrupted recorded journal without losing plan documents' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'broken-recorded-run') -SourceOnly
+        Set-Content -LiteralPath (Join-Path $fixture.Plan 'assets\coordination-broken.jsonl') -Value '{"interrupted":' -NoNewline
+        $broken = & $reader -RepoRoot $fixture.Root -PlanId abc123 -RunId broken | ConvertFrom-Json
+        $broken.Run | Should -BeNullOrEmpty
+        $broken.RunError | Should -Match 'interrupted tail'
+        $broken.Planning.Plan.Text | Should -Not -BeNullOrEmpty
+    }
+
+    It 'test:CanvasActivity observes worker progress without merging and refuses the primary checkout' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'worker-checklist') -Recovery
+        try {
+            $relative = [IO.Path]::GetRelativePath($fixture.Root, (Join-Path $fixture.Plan 'plan.md'))
+            $workerPlan = Join-Path $fixture.Worker $relative
+            Set-Content $workerPlan ((Get-Content $workerPlan -Raw).Replace('[ ] 1.3', '[x] 1.3')) -NoNewline
+            $parent = Get-Content (Join-Path $fixture.Plan 'plan.md') -Raw
+            $snapshot = & $reader -RepoRoot $fixture.Worker -PlanId abc123 -WorkerOwnerRoot $fixture.Root | ConvertFrom-Json
+            ($snapshot.Steps | Where-Object Id -EQ '1.3').Status | Should -BeExactly x
+            (Get-Content (Join-Path $fixture.Plan 'plan.md') -Raw) | Should -BeExactly $parent
+            { & $reader -RepoRoot $fixture.Root -PlanId abc123 -WorkerOwnerRoot $fixture.Worker } |
+                Should -Throw '*not the primary checkout*'
+        }
+        finally {
+            Invoke-IntentFixtureGit $fixture.Root @('worktree', 'remove', '--force', $fixture.Worker) | Out-Null
+        }
+    }
+
     It 'test:CanvasHumanPlanReferences renders canonical ID plus slug and disables active content' {
         $output = & node $nodeFixture references $package $TestDrive 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
@@ -786,7 +836,11 @@ flowchart LR
     It 'test:CanvasPlanScopeAndBaseline confines corpus and candidate before inventory or direct metadata reads' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'linked-inventory') -SourceOnly
         $corpus = Join-Path $fixture.Root 'docs\implementation-plans'
-        foreach ($target in @($fixture.Plan, $corpus)) {
+        $archive = Join-Path $corpus 'archived'
+        New-Item -ItemType Directory $archive | Out-Null
+        $archivedPlan = Join-Path $archive (Split-Path $fixture.Plan -Leaf)
+        Copy-Item -LiteralPath $fixture.Plan -Destination $archivedPlan -Recurse
+        foreach ($target in @($fixture.Plan, $archivedPlan, $archive, $corpus)) {
             $outside = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
             Move-Item -LiteralPath $target -Destination $outside
             New-Item -ItemType Junction -Path $target -Target $outside | Out-Null

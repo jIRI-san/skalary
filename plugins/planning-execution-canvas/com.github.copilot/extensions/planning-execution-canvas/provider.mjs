@@ -5,6 +5,7 @@ import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
 import { refreshScript, renderPlan, renderView, planLabel } from "./renderer.mjs";
+import { createObserver } from "./observations.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
@@ -25,13 +26,17 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
         "-RepoRoot", selection.root,
         ...(selection.planId ? ["-PlanId", selection.planId] : ["-ListPlans"]),
         ...(selection.identity ? ["-ExpectedIdentity", selection.identity] : []),
+        ...(selection.runId ? ["-RunId", selection.runId] : []),
+        ...(selection.workerOwnerRoot ? ["-WorkerOwnerRoot", selection.workerOwnerRoot] : []),
         ...(input ? ["-ExecutionInput"] : []),
     ];
     const stdout = await new Promise((resolve, reject) => {
         const child = execFile("pwsh", args,
             { cwd: workingDirectory, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
                 windowsHide: true, timeout: 30000, maxBuffer: 2 * 1024 * 1024 },
-            (error, output) => error ? reject(error) : resolve(output));
+            (error, output) => error ? reject(error.killed
+                ? new Error("Plan reader exceeded the 30-second limit.", { cause: error })
+                : error) : resolve(output));
         child.stdin.on("error", reject);
         child.stdin.end(input ?? "");
     });
@@ -43,7 +48,7 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
 }
 
 // Derived from the native canvas scaffold: one loopback server per panel, closed on onClose.
-export function createPlanCanvas(createCanvas, load = readPlan) {
+export function createPlanCanvas(createCanvas, load = readPlan, observer = createObserver) {
     const servers = new Map();
     const [declaration] = manifest.canvases;
 
@@ -71,6 +76,8 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
             }
             const snapshot = await load(entry.selection, entry.workingDirectory, entry.execution, "refresh");
             if (entry.read !== read) return 409;
+            snapshot.Observation = await entry.observe(snapshot);
+            if (entry.read !== read) return 409;
             entry.snapshot = snapshot;
             entry.freshness = "refreshed";
             return 200;
@@ -80,9 +87,13 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                 entry.inventory = { Status: "inaccessible", Detail: error.message, Plans: [] };
                 return 503;
             }
+            const detail = `The selected sources could not be revalidated: ${String(error.message).slice(0, 1000)}`;
             entry.snapshot = {
                 ...entry.snapshot,
-                Execution: { Status: "unavailable", Detail: "The selected sources could not be revalidated." },
+                Execution: { Status: "unavailable", Detail: detail },
+                Observation: null,
+                Run: null,
+                RunError: detail,
             };
             entry.freshness = "stale";
             return 503;
@@ -109,6 +120,8 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
             }
             const snapshot = await load({ root: entry.root, planId: id, identity: candidate.Identity }, entry.workingDirectory);
             if (entry.read !== read) return 409;
+            snapshot.Observation = await entry.observe(snapshot);
+            if (entry.read !== read) return 409;
             entry.selection = { root: entry.root, planId: id };
             entry.snapshot = snapshot;
             entry.freshness = "initial";
@@ -132,11 +145,15 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                 // A source switch supersedes any pending read and never restores the old transfer.
                 const read = entry.read = Symbol();
                 entry.execution = null;
+                entry.selection = { root: entry.selection.root, planId: entry.selection.planId };
                 entry.snapshot = {
-                    ...entry.snapshot, Execution: { Status: "unavailable", Detail: "Owner transfer is being re-read." },
+                    ...entry.snapshot, Run: null, RunError: null, Observation: null,
+                    Execution: { Status: "unavailable", Detail: "Owner transfer is being re-read." },
                 };
                 try {
                     const snapshot = await load(entry.selection, entry.workingDirectory, ctx.input);
+                    if (entry.read !== read) throw new Error("The selected source changed during the owner read.");
+                    snapshot.Observation = await entry.observe(snapshot);
                     if (entry.read !== read) throw new Error("The selected source changed during the owner read.");
                     entry.execution = ctx.input;
                     entry.snapshot = snapshot;
@@ -166,7 +183,9 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                 !/^[0-9a-f]{6}$/.test(selection.planId ?? ""))) {
                 throw new Error("Select an authorized absolute repository root and canonical six-character plan ID.");
             }
+            const observe = observer(ctx.session, load);
             const snapshot = selection ? await load(selection, ctx.workingDirectory) : null;
+            if (snapshot) snapshot.Observation = await observe(snapshot);
             let root = snapshot?.Root;
             let inventory;
             if (bare) {
@@ -197,12 +216,30 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                     request.headers["x-skalary-canvas-select"] === "1" &&
                     !request.headers["transfer-encoding"] &&
                     (request.headers["content-length"] ?? "0") === "0";
-                if ((!get && !reread && !choose) || request.headers.host !== new URL(entry.url).host) {
+                const chooseRun = entry.selection && request.method === "POST" &&
+                    new RegExp(`^${route}run/(?:[A-Za-z0-9][A-Za-z0-9._-]{0,95})?$`).test(request.url) &&
+                    request.headers["x-skalary-canvas-run"] === "1" &&
+                    !request.headers["transfer-encoding"] &&
+                    (request.headers["content-length"] ?? "0") === "0";
+                if ((!get && !reread && !choose && !chooseRun) || request.headers.host !== new URL(entry.url).host) {
                     response.writeHead(404);
                     response.end("Not found");
                     return;
                 }
+                if (chooseRun) {
+                    if (entry.read) { response.writeHead(409); response.end("Another read is pending."); return; }
+                    const runId = request.url.slice(`${route}run/`.length);
+                    if (runId && !entry.snapshot?.Runs?.some(run => run.RunId === runId)) {
+                        response.writeHead(404); response.end("Unknown recorded run."); return;
+                    }
+                    entry.selection = { ...entry.selection, runId: runId || undefined };
+                    entry.execution = null;
+                    entry.snapshot.Execution = null;
+                    entry.snapshot.Run = null;
+                    entry.snapshot.Observation = null;
+                }
                 const status = choose ? await select(entry, request.url.slice(-6)) :
+                    chooseRun ? await refresh(entry) :
                     reread ? await refresh(entry) : 200;
                 if (response.destroyed) return;
                 response.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -221,6 +258,7 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                 root, inventory,
                 workingDirectory: ctx.workingDirectory,
                 snapshot, freshness: "initial", execution: null, read: null,
+                observe,
             };
             servers.set(ctx.instanceId, entry);
             return {

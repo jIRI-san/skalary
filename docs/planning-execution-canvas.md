@@ -25,8 +25,12 @@ owner records. The exact installed package still requires human App qualificatio
    `{"root":"C:\\work\\consumer","planId":"abc123"}`. A plan alone selects no run. Check its
    Git baseline status separately from its recorded stage, RFC, Capture and checklist.
 3. Use **Refresh** in the open panel after the owner changes a selected source. The panel re-reads
-   the selected plan and, if supplied, a known issue journal. Displayed data is a snapshot, not live
-   monitoring. A failed read is labeled stale/unverified or unavailable for the affected source;
+   the selected plan and explicitly selected recorded run, plus available session observations.
+   **Auto-refresh** starts enabled at **1 minute**. Use the adjacent picker for **1, 2, 5 or 10 minutes**,
+   or turn the switch off for manual updates. It runs only while the page is visible, skips overlapping
+   reads, and resets to enabled at one minute on reconnect. Refresh retains the open document,
+   reader/page position, disclosures, search and filter. Displayed data is a timestamped observation,
+   not real-time monitoring. A failed read is labeled stale/unverified or unavailable for the affected source;
    switching sources does not carry over the previous plan or run. A bare-open panel keeps its
    plan-choice buttons; selecting another clears the previous data, including on failure. For an
    explicit-input panel or a different root, close the panel and open the new selection. Focusing
@@ -54,6 +58,36 @@ HTML comments stay hidden and plain implementation-contract disclosures can expa
 is displayed as text. Artifact links and images do not navigate or load remote content, and diagrams
 remain code. Only the viewer's generated contents links navigate.
 
+## Execution at a glance
+
+Choose **Recorded run** to inspect one journal in the selected plan's `assets` directory. Even a
+single journal needs an explicit choice; no newest-run guess is made. This does not resume the run.
+The last run record and recent journal timeline expose dispatch, decisions, waits, verification,
+integration and terminal outcomes as history, not new approvals or current gates.
+
+Each recorded assignment shows its step and App session, observed status/attention flags, worker
+and parent checklist marks, current busy-period duration, latest journal activity and recorded result.
+Worker marks are read from the session's own linked worktree; they do not require a merge to appear.
+**Done - not reflected in parent** means the worker checked the step but the parent still has not.
+It does not mean the result was accepted. The coordinator still owns evidence checks and integration.
+An idle session is not necessarily finished, and its present activity may concern later work.
+Unavailable sessions, changed checklist structures and inaccessible worktrees remain explicit.
+
+**Viewing session** shows actual reported AI credits for the conversation hosting the canvas.
+Partial billing remains a reported subtotal; unavailable billing is not zero. This is session-wide,
+not plan-specific: it includes runtime subagents and unrelated work in the same conversation.
+The configured-agent breakdown combines invocations by name and is already included in that total.
+App child-session credit totals and lifetime active time are not exposed by the inspected status API.
+Child credit rows therefore show **Unavailable**, not token-based estimates. No plan cost is invented.
+The separate runtime-subagent list shows supplied intent/activity, active time, model and a bounded
+latest response/result; these tasks are not automatically mapped to plan steps.
+
+Refresh samples up to 16 uniquely assigned App sessions and 20 runtime tasks, two detail reads at a
+time. RPC observation calls have a 10-second timeout and pending requests are not duplicated. Worker
+checklists use the existing bounded reader, never the primary checkout or another repository.
+Hosts without the offered App `get_session` tool keep session details unavailable; no fallback starts
+or reconnects another session. Session reads use the normal native tool permission pipeline.
+
 ## Optional known execution source
 
 Ask Copilot to use the canvas's `show_execution` action only when the owner has already supplied
@@ -70,6 +104,8 @@ There is no discovery or engine probe. After the action, focus the same canvas i
 new transfer; the action does not push into an open page. **Refresh** checks bindings but cannot
 re-observe activity or container state, or refresh an ordinary owner result. The old observations
 become stale or unavailable and checked ordinary acceptance is shown only as history.
+This transferred acceptance view is separate from recorded-run history. Selecting a recorded run
+clears a prior owner transfer; supplying another owner transfer clears the recorded-run selection.
 
 Packaged fixtures cover the readers, loopback refresh and lifecycle callbacks. They do not prove
 installation, in-App rendering/reconnect, or live worker/Podman matching. For local App qualification,

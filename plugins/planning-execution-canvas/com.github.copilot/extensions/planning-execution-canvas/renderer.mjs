@@ -86,10 +86,13 @@ function updateView(focusPlan = false) {
         heading.scrollIntoView({ block: "start" });
     }
 }
-document.getElementById("canvas-snapshot").addEventListener("change", event => {
-    if (event.target.id !== "canvas-plan-filter") return;
-    planFilter = event.target.value;
-    applyPlanFilter();
+document.getElementById("canvas-snapshot").addEventListener("change", async event => {
+    if (event.target.id === "canvas-plan-filter") {
+        planFilter = event.target.value;
+        applyPlanFilter();
+    } else if (event.target.id === "canvas-run") {
+        await refreshView("./run/" + encodeURIComponent(event.target.value), "X-Skalary-Canvas-Run");
+    }
 });
 document.getElementById("canvas-snapshot").addEventListener("input", event => {
     if (event.target.id !== "canvas-plan-search") return;
@@ -97,33 +100,82 @@ document.getElementById("canvas-snapshot").addEventListener("input", event => {
     applyPlanFilter();
 });
 applyPlanFilter();
-document.getElementById("canvas-refresh").addEventListener("click", async event => {
-    const button = event.currentTarget;
+function viewState() {
+    return {
+        details: Array.from(document.querySelectorAll("details")).map(node => ({
+            key: node.id || node.querySelector("summary")?.textContent, open: node.open,
+        })),
+        reader: document.getElementById("canvas-reader")?.scrollTop ?? 0,
+        scroll: globalThis.scrollY ?? 0, focus: document.activeElement?.id,
+    };
+}
+function restoreView(state) {
+    for (const node of document.querySelectorAll("details")) {
+        const key = node.id || node.querySelector("summary")?.textContent;
+        const saved = state.details.find(item => item.key === key);
+        if (saved) node.open = saved.open;
+    }
+    const reader = document.getElementById("canvas-reader");
+    if (reader) reader.scrollTop = state.reader;
+    if (state.focus) document.getElementById(state.focus)?.focus({ preventScroll: true });
+    globalThis.scrollTo?.(0, state.scroll);
+}
+async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refresh") {
+    const button = document.getElementById("canvas-refresh");
+    if (button.disabled) return;
     const status = document.getElementById("canvas-refresh-status");
     const snapshot = document.getElementById("canvas-snapshot");
     button.disabled = true;
+    const runSelect = document.getElementById("canvas-run");
+    if (runSelect) runSelect.disabled = true;
+    if (path.startsWith("./run/")) {
+        for (const id of ["canvas-activity-data", "canvas-execution"]) {
+            const previous = document.getElementById(id);
+            if (previous) previous.hidden = true;
+        }
+    }
     status.textContent = "Reading selected sources...";
     try {
-        const response = await fetch("./refresh", {
+        const response = await fetch(path, {
             method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
-            headers: { "X-Skalary-Canvas-Refresh": "1" },
+            headers: { [header]: "1" },
         });
         if (![200, 409, 503].includes(response.status) ||
             response.headers.get("content-type") !== "text/html; charset=utf-8") {
             throw new Error("Canvas refresh response unavailable");
         }
-        snapshot.innerHTML = await response.text();
+        const html = await response.text();
+        const state = viewState();
+        if (snapshot.innerHTML !== html) snapshot.innerHTML = html;
         updateView();
-        status.textContent = response.status === 200 ? "Selected sources checked." :
+        restoreView(state);
+        status.textContent = response.status === 200 ? "Last checked " + new Date().toLocaleTimeString() + "." :
             response.status === 409 ? "Another read took priority. Try Refresh again." : "Refresh failed.";
     } catch {
         status.textContent = "Canvas provider unavailable. Displayed snapshot is stale / unverified. Reconnect before relying on it.";
         const execution = document.getElementById("canvas-execution");
         if (execution) execution.hidden = true;
+        const activity = document.getElementById("canvas-activity-data");
+        if (activity) activity.hidden = true;
     } finally {
         button.disabled = false;
+        const run = document.getElementById("canvas-run");
+        if (run) run.disabled = false;
     }
-});
+}
+document.getElementById("canvas-refresh").addEventListener("click", () => refreshView());
+let autoRefresh = null;
+const autoRefreshToggle = document.getElementById("canvas-auto-refresh");
+const refreshInterval = document.getElementById("canvas-refresh-interval");
+function scheduleAutoRefresh() {
+    clearInterval(autoRefresh);
+    autoRefresh = autoRefreshToggle.checked ? setInterval(() => {
+        if (!document.hidden) return refreshView();
+    }, Number(refreshInterval.value) * 60000) : null;
+}
+autoRefreshToggle.addEventListener("change", scheduleAutoRefresh);
+refreshInterval.addEventListener("change", scheduleAutoRefresh);
+scheduleAutoRefresh();
 document.getElementById("canvas-snapshot").addEventListener("click", async event => {
     const artifact = event.target.closest("button[data-artifact-id]");
     if (artifact) {
@@ -137,7 +189,7 @@ document.getElementById("canvas-snapshot").addEventListener("click", async event
         return;
     }
     const button = event.target.closest("button[data-plan-id]");
-    if (!button || button.disabled) return;
+    if (!button || button.disabled || document.getElementById("canvas-refresh").disabled) return;
     const snapshot = document.getElementById("canvas-snapshot");
     const status = document.getElementById("canvas-refresh-status");
     const refresh = document.getElementById("canvas-refresh");
@@ -250,6 +302,83 @@ ${rows(execution?.Blockers, item => `${item.StepId || "step unavailable"} / ${it
 </section>`;
 }
 
+function creditsLabel(credits) {
+    if (credits?.Value == null || !["complete", "partial"].includes(credits.Status)) return "Unavailable";
+    return `${credits.Value.toLocaleString("en", { maximumFractionDigits: 2 })} AI credits${credits.Status === "partial" ? " (reported subtotal)" : ""}`;
+}
+
+function duration(ms) {
+    if (ms == null || !Number.isFinite(ms) || ms < 0) return "Unavailable";
+    const minutes = Math.floor(ms / 60000);
+    return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m ${Math.floor(ms / 1000) % 60}s`;
+}
+
+export function renderActivity(plan) {
+    const observation = plan.Observation;
+    const run = plan.Run;
+    const mark = step => !step ? "Unknown" : step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending";
+    const fact = (label, value) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+    const workers = observation?.Workers ?? [];
+    const lastEvent = run?.Events?.at(-1);
+    const rows = (run?.Assignments ?? []).map(assignment => {
+        const parent = (plan.Steps ?? []).find(s => s.Id === assignment.StepId);
+        const worker = workers.find(w => w.Id === assignment.SessionId);
+        const matches = parent ? (worker?.Steps ?? []).filter(s => s.Id === parent.Id && s.Body === parent.Body && s.Phase === parent.Phase) : [];
+        const child = matches.length === 1 ? matches[0] : null;
+        const attention = worker?.Attention?.join("; ");
+        const latest = assignment.Latest;
+        return `<article class="worker-row">
+<div class="worker-heading"><h3>${escapeHtml(assignment.StepId ? `Step ${assignment.StepId}` : assignment.SliceId)} <span class="muted">${escapeHtml(parent?.Body ?? "No unique step mapping")}</span></h3>
+<strong class="${attention ? "needs-attention" : ""}">${escapeHtml(attention || worker?.Status || "Status unknown")}</strong></div>
+<p>${escapeHtml(worker?.Name || assignment.SessionId || "No unique App session assignment")} ${worker?.Branch ? `<span class="muted">&middot; ${escapeHtml(worker.Branch)}</span>` : ""}</p>
+<dl class="work-facts">
+${fact("Worker checklist", `${mark(child)}${child?.Status === "x" && parent?.Status !== "x" ? " - not reflected in parent" : ""}`)}
+${fact("Parent checklist", mark(parent))}
+${fact("Current busy period", worker?.BusySeconds == null ? "Unavailable; not lifetime active time" : duration(worker.BusySeconds * 1000))}
+${fact("Session AI credits", creditsLabel(worker?.Credits))}
+${fact("Latest recorded activity", latest ? `${latest.TimeUtc} - ${latest.Kind}: ${latest.Reason} (${latest.Outcome})` : "No journal event")}
+${fact("Recorded result", assignment.ResultCommit ? `Result ${assignment.ResultCommit}; integration ${assignment.IntegrationCommit} (history, not current acceptance)` : "No checked integration recorded")}
+</dl>
+${worker?.Error || worker?.ChecklistError ? `<p class="observation-error">${escapeHtml(worker.Error || worker.ChecklistError)}</p>` : ""}
+${worker?.Steps && !child ? '<p class="observation-error">Worker checklist structure differs; completion is unknown.</p>' : ""}
+${assignment.SessionId && !worker ? '<p class="muted">Session details not observed in this refresh.</p>' : ""}
+</article>`;
+    }).join("");
+    return `<section class="activity-section" aria-labelledby="activity-heading">
+<h2 id="activity-heading">Execution at a glance</h2>
+<label for="canvas-run">Recorded run</label>
+<select id="canvas-run"><option value="">Choose a run - no automatic selection</option>
+${(plan.Runs ?? []).map(item => `<option value="${escapeHtml(item.RunId)}"${item.RunId === run?.RunId ? " selected" : ""}>${escapeHtml(item.RunId)}</option>`).join("")}</select>
+${plan.RunError ? `<p class="observation-error" role="status">${escapeHtml(plan.RunError)}</p>` : ""}
+${!plan.Runs?.length ? '<p class="muted">No coordination journals recorded for this plan.</p>' : ""}
+<div id="canvas-activity-data">
+${run ? `<p class="muted">Writer ${escapeHtml(run.WriterId)} &middot; ${run.CriteriaMatches ? "Matches the selected criteria baseline" : "Different or unverified criteria baseline - historical context only"}.</p>
+<p class="activity-summary"><strong>${run.Assignments?.length ?? 0}</strong> recorded assignments &middot; <strong>${workers.filter(w => !w.Error).length} / ${observation?.WorkerCount ?? 0}</strong> sessions observed &middot; <strong>${workers.filter(w => w.Status === "busy").length}</strong> observed busy &middot; <strong>${workers.filter(w => w.Attention?.length).length}</strong> observed attention flags</p>
+<p class="muted">Current session activity may include later work. Idle is not done. Worker checklist marks are observations, not accepted integration.</p>
+${lastEvent ? `<p><strong>Last run record: ${escapeHtml(lastEvent.Kind)} / ${escapeHtml(lastEvent.Outcome)}</strong> &mdash; ${escapeHtml(lastEvent.Reason)} <span class="muted">(historical)</span></p>` : ""}
+${rows || '<p class="muted">No step assignments recorded in this run.</p>'}
+<details id="canvas-journal-timeline"><summary>Journal activity (${run.EventCount} events; latest ${run.Events?.length ?? 0})</summary>
+<ol class="journal-timeline">${[...(run.Events ?? [])].reverse().map(event => `<li><span class="muted">${escapeHtml(event.TimeUtc)}</span> <strong>${escapeHtml(event.Kind)} / ${escapeHtml(event.Outcome)}</strong>${event.SliceId ? ` &middot; ${escapeHtml(event.SliceId)}` : ""}<p>${escapeHtml(event.Reason)}</p></li>`).join("")}</ol>
+</details>` : '<p class="muted">Choose a recorded run for step assignments, worker checklists and journal activity. This does not resume it.</p>'}
+${observation ? `<details id="canvas-session-details"><summary>Viewing session: ${escapeHtml(observation.Status)} &middot; ${escapeHtml(creditsLabel(observation.Credits))}</summary>
+<p class="muted">Session ${escapeHtml(observation.SessionId)}. Session-wide usage includes other plans and runtime subagents; it is not this plan\'s total. Child-worktree sessions are billed separately and their credits are not exposed by App session inspection. No estimates or double-counted totals.</p>
+<p class="muted">Observed ${escapeHtml(observation.ObservedAt)}. At most 16 assigned App sessions and 20 runtime tasks per refresh.</p>
+${observation.CreditError || observation.ActivityError ? `<p class="observation-error">${escapeHtml(observation.CreditError || observation.ActivityError)}</p>` : ""}
+${observation.AgentUsage?.length ? `<h3>Credits by configured agent</h3><p class="muted">Across all invocations in this viewing session; already included in its total, not separate child sessions.</p>
+<dl class="work-facts">${observation.AgentUsage.map(group => fact(group.Name,
+        `${creditsLabel(group.Credits)}${Number.isInteger(group.Invocations) ? ` across ${group.Invocations} invocations` : ""}`)).join("")}</dl>` : ""}
+<h3>Runtime subagents (${observation.TaskCount})</h3>
+<p class="muted">Tasks exposed by this conversation, not separately hosted App sessions or inferred step assignments. Name-level usage cannot identify a particular invocation.</p>
+${observation.TaskError ? `<p class="observation-error">${escapeHtml(observation.TaskError)}</p>` : ""}
+${(observation.Tasks ?? []).map(task => `<article class="worker-row"><h4>${escapeHtml(task.Name || task.Id)} &middot; ${escapeHtml(task.Status)}</h4>
+<dl class="work-facts">${fact("Latest activity", task.Activity || "Unavailable")}${fact("Active time", duration(task.ActiveMs))}${fact("Model", task.Model || "Unavailable")}${fact("Invocation AI credits", "Unavailable")}</dl>
+${task.Result ? `<details><summary>Latest response / result</summary><p>${escapeHtml(task.Result)}</p></details>` : ""}
+${task.Error ? `<p class="observation-error">${escapeHtml(task.Error)}</p>` : ""}</article>`).join("")}
+</details>` : '<p class="observation-error">Session observations unavailable.</p>'}
+</div>
+</section>`;
+}
+
 export function renderSnapshot(plan, freshness) {
     const stale = freshness === "stale";
     const wasVerified = plan.Baseline?.Status === "ready";
@@ -302,6 +431,7 @@ ${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" valu
 <div class="phase-list">${phases.map(phase => `<details class="phase"><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
 <ul>${(plan.Steps ?? []).filter(step => step.Phase === phase.Title).map(step => `<li><span class="step-state">${step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending"}</span> <strong>${escapeHtml(step.Id)}</strong> ${escapeHtml(step.Body)}</li>`).join("") || "<li>No steps recorded.</li>"}</ul></details>`).join("") || '<p class="muted">No structural phases recorded.</p>'}</div>
 </section>
+${renderActivity(plan)}
 <section aria-labelledby="artifacts-heading">
 <h2 id="artifacts-heading">Plan documents</h2>
 <p class="muted">Choose a document to read beside this overview.</p>
@@ -339,7 +469,7 @@ export function renderSelector(inventory) {
 <label for="canvas-plan-search">Find a plan</label>
 <input id="canvas-plan-search" type="search" placeholder="Search by ID or name" autocomplete="off">
 <p class="muted">Choose a plan explicitly, even when only one is listed. Archived plans are historical.
-No alternate folders or runs are discovered.</p>
+No alternate folders are discovered. A recorded run requires its own explicit selection.</p>
 <p role="status"><strong>${escapeHtml(inventory.Status)}</strong>: ${escapeHtml(inventory.Detail)}</p>
 <label for="canvas-plan-filter">Show plans</label>
 <select id="canvas-plan-filter">
@@ -380,6 +510,23 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .workspace-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 .workspace-layout:has(.document-reader:not([hidden])) { grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); }
 .plan-overview { min-width: 0; }
+.activity-section { margin-block: 28px 32px; }
+.activity-section > select { max-width: 100%; }
+.activity-summary { margin-block: 16px; }
+.worker-row { border-top: 1px solid var(--border-color-default, #d1d9e0); padding-block: 16px; }
+.worker-heading { display: flex; gap: 16px; justify-content: space-between; align-items: baseline; }
+.worker-heading h3 { margin: 0; font-size: 15px; }
+.worker-heading h3 span { font-weight: normal; }
+.worker-heading > strong { white-space: nowrap; }
+.work-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px 20px; margin-block: 12px 0; }
+.work-facts > div:nth-child(n+5) { grid-column: 1 / -1; }
+.work-facts dt { font-size: 12px; }
+.work-facts dd { font-size: 13px; }
+.observation-error, .needs-attention { color: var(--true-color-red, #b42318); }
+.journal-timeline { padding-left: 20px; }
+.journal-timeline li { padding-block: 8px; }
+.refresh-toolbar { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+.refresh-toolbar label { margin: 0; }
 .progress-section { margin-bottom: 32px; }
 .progress-summary { font-size: 16px; }
 .progress-summary > span { margin-inline: 8px; }
@@ -450,6 +597,8 @@ button[data-plan-id] { margin-block: 4px; text-align: start; overflow-wrap: anyw
 summary { cursor: pointer; padding-block: 8px; }
 textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, table:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 @media (max-width: 760px) {
+    .work-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .worker-heading { display: block; }
     .workspace-layout:has(.document-reader:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .document-reader { position: relative; top: 0; max-height: 80vh; grid-row: 1; }
     .artifact { padding: 16px; }
@@ -460,7 +609,9 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focu
 <body>
 <main>
 <h1 tabindex="-1">${label}</h1>
-<button id="canvas-refresh" type="button">Refresh</button>
+<div class="refresh-toolbar"><button id="canvas-refresh" type="button">Refresh</button>
+<label title="Re-read at the selected interval while this page is visible. No overlapping reads."><input id="canvas-auto-refresh" type="checkbox" role="switch" checked> Auto-refresh</label>
+<select id="canvas-refresh-interval" aria-label="Auto-refresh interval"><option value="1" selected>1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></div>
 <p id="canvas-refresh-status" role="status" class="muted"></p>
 <div id="canvas-snapshot">${renderView(plan, freshness, inventory)}</div>
 </main>
