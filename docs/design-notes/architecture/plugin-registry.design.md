@@ -25,6 +25,14 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
 destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
+The sole benchmark exception is `Prepare-ModelHarnessBenchmarkFixture.ps1`: an explicitly selected
+five-companion Git closure projected into a **fresh synthetic no-remote fixture**, never a publisher
+or production consumer. It preserves `src` under `.github`, including autopilot root resources and
+CIP/CEP shared paths; duplicate logical labels do not create aliases. It rejects linked/unsafe paths,
+collisions and archive-byte drift before publishing, with no overwrite or installed fallback.
+The [benchmark boundary](plugin-evals.design.md#modelharness-benchmark-boundary) owns portable
+verification and the remaining App qualification limits. This is not a distribution/manager route.
+
 New local in-context App CI runs pin the ordered enabled companions and installed payload digest.
 Snapshot-based runs pin an exact Git publisher revision and ordered companion set. Native materialization
 checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.

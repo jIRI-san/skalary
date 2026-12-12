@@ -3,6 +3,179 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Describe 'Model and harness benchmark companion projection (offline)' {
+    BeforeAll {
+        $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+        $prepare = Join-Path $repoRoot 'scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1'
+        Import-Module (Join-Path $repoRoot 'tests\NativePluginFixture.psm1') -Force
+        $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+        $publisher = Join-Path $TestDrive 'projection-publisher'
+        $first = New-NativePublisherFixture -RepoRoot $repoRoot -Publisher $publisher -Name $companions
+        $changed = 'plugins\create-implementation-plan\skills\cip\assets\plan-template.md'
+        Add-Content -LiteralPath (Join-Path $publisher $changed) '<!-- projection revision two -->'
+        git -C $publisher add -- $changed
+        git -C $publisher -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm second-projection
+        $second = git -C $publisher rev-parse HEAD
+        Add-Content -LiteralPath (Join-Path $publisher $changed) '<!-- uncommitted must not project -->'
+        function New-ProjectionDestination {
+            Join-Path $TestDrive ('projection-' + [guid]::NewGuid().ToString('N'))
+        }
+        function New-BadProjectionPublisher {
+            $root = Join-Path $TestDrive ('bad-publisher-' + [guid]::NewGuid().ToString('N'))
+            $null = New-NativePublisherFixture -RepoRoot $repoRoot -Publisher $root -Name $companions
+            $root
+        }
+        function Commit-ProjectionFixture {
+            param([string]$Root, [string[]]$Paths)
+            git -C $Root add -- @Paths
+            git -C $Root -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm projection-fixture
+            if ($LASTEXITCODE) { throw 'Projection fixture commit failed.' }
+            git -C $Root rev-parse HEAD
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.Projection selects two pinned revisions and preserves full native mapping, bytes and portable identity' {
+        $one = & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination (New-ProjectionDestination)
+        $two = & $prepare -Publisher $publisher -Revision $second -Companions $companions -Destination (New-ProjectionDestination)
+        $again = & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination (New-ProjectionDestination)
+        $one.PayloadSha256 | Should -BeExactly $again.PayloadSha256
+        $one.PayloadSha256 | Should -Not -Be $two.PayloadSha256
+        $one.Revision | Should -BeExactly $first
+        $two.Revision | Should -BeExactly $second
+        foreach ($result in @($one, $two, $again)) {
+            @(git -C $result.Root remote).Count | Should -Be 0
+            $template = Get-Content -LiteralPath (Join-Path $result.Root '.github\skills\cip\assets\plan-template.md') -Raw
+            $template.Contains('projection revision two') | Should -Be ($result.Revision -ceq $second)
+            $template | Should -Not -Match 'uncommitted must not project'
+            $result.Files.Destination | Should -Contain '.github/scripts/launch.ps1'
+            $result.Files.Destination | Should -Contain '.github/devcontainer/Dockerfile'
+            $result.Files.Destination | Should -Contain '.github/schemas/autopilot.schema.json'
+            $result.Files.Destination | Should -Contain '.github/agents/scripts/Get-ReviewScope.ps1'
+            $result.Files.Destination | Should -Contain '.github/skills/cep/scripts/New-Plan.ps1'
+            $result.Files.Destination | Should -Not -Contain '.github/skills/autopilot/scripts/launch.ps1'
+            $result.Files.Destination | Should -Not -Contain '.github/skills/cep/assets/plan-template.md'
+            foreach ($file in $result.Files) {
+                (Get-FileHash -LiteralPath (Join-Path $result.Root $file.Destination)).Hash.ToLowerInvariant() |
+                    Should -BeExactly $file.Sha256
+            }
+            $declared = foreach ($name in $companions) {
+                $manifest = Get-Content (Join-Path $publisher "plugins\$name\plugin.json") -Raw | ConvertFrom-Json
+                $manifest.files.src | Select-Object -Unique | ForEach-Object { "plugins/$name/$_" }
+            }
+            @(Compare-Object @($declared | Sort-Object) @($result.Files.Source | Sort-Object)).Count | Should -Be 0
+        }
+        $null = Commit-ProjectionFixture -Root $one.Root -Paths @('.github', '.gitattributes', 'benchmark-projection.json')
+        $worktree = New-ProjectionDestination
+        git -C $one.Root worktree add --quiet --detach $worktree HEAD
+        try {
+            (& $prepare -Publisher $publisher -Revision $first -Companions $companions `
+                -Destination $worktree -Verify).PayloadSha256 | Should -BeExactly $one.PayloadSha256
+        }
+        finally { git -C $one.Root worktree remove --force $worktree }
+    }
+
+    It 'test:ModelHarnessBenchmark.Projection refuses overwrite, repository nesting, revision shortcuts and an incomplete companion set' {
+        $destination = New-ProjectionDestination
+        [void][IO.Directory]::CreateDirectory($destination)
+        { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination $destination } |
+            Should -Throw '*already exists*'
+        { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination (Join-Path $publisher 'nested') } |
+            Should -Throw '*outside existing repositories*'
+        { & $prepare -Publisher $publisher -Revision 'HEAD' -Companions $companions -Destination (New-ProjectionDestination) } |
+            Should -Throw '*full lowercase Git commit*'
+        { & $prepare -Publisher $publisher -Revision $first -Companions @('autopilot') -Destination (New-ProjectionDestination) } |
+            Should -Throw '*explicitly ordered*'
+    }
+
+    It 'test:ModelHarnessBenchmark.Projection refuses changed bytes, extra discovery files, identity drift and remote fixtures' {
+        $result = & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination (New-ProjectionDestination)
+        $skill = Join-Path $result.Root '.github\skills\ci\SKILL.md'
+        $bytes = [IO.File]::ReadAllBytes($skill)
+        Add-Content $skill 'drift'
+        { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination $result.Root -Verify } |
+            Should -Throw '*drifted projected resource*'
+        [IO.File]::WriteAllBytes($skill, $bytes)
+        $extra = Join-Path $result.Root '.github\agents\ambient.agent.md'
+        Set-Content $extra 'not declared'
+        { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination $result.Root -Verify } |
+            Should -Throw '*Undeclared projected resource*'
+        Remove-Item -LiteralPath $extra
+        { & $prepare -Publisher $publisher -Revision $second -Companions $companions -Destination $result.Root -Verify } |
+            Should -Throw '*drifted benchmark projection identity*'
+        git -C $result.Root remote add origin https://example.invalid/never-contacted
+        { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination $result.Root -Verify } |
+            Should -Throw '*no-remote fixture*'
+    }
+
+    It 'test:ModelHarnessBenchmark.Projection refuses missing, unsafe and colliding manifest resources before publishing' -ForEach @(
+        @{ Fault = 'missing'; Expected = '*Missing or linked native resource*' }
+        @{ Fault = 'unsafe'; Expected = '*Unsafe native resource path*' }
+        @{ Fault = 'collision'; Expected = '*Colliding benchmark resource*' }
+    ) {
+        $bad = New-BadProjectionPublisher
+        $manifestPath = 'plugins\design-review\plugin.json'
+        $manifest = Get-Content (Join-Path $bad $manifestPath) -Raw | ConvertFrom-Json
+        $src = switch ($Fault) {
+            missing { 'skills/dr/absent.md' }
+            unsafe { 'skills/dr/../dr/SKILL.md' }
+            collision { 'skills/ci/skill.md' }
+        }
+        $manifest.files += [pscustomobject]@{ src = $src; dest = 'logical-label-only' }
+        $paths = @($manifestPath)
+        if ($Fault -eq 'collision') {
+            $relative = "plugins\design-review\$src"
+            [void][IO.Directory]::CreateDirectory((Split-Path (Join-Path $bad $relative)))
+            Set-Content (Join-Path $bad $relative) 'collision'
+            $paths += $relative
+        }
+        $manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $bad $manifestPath)
+        $pin = Commit-ProjectionFixture $bad $paths
+        $destination = New-ProjectionDestination
+        { & $prepare -Publisher $bad -Revision $pin -Companions $companions -Destination $destination } | Should -Throw $Expected
+        Test-Path -LiteralPath $destination | Should -BeFalse
+    }
+
+    It 'test:ModelHarnessBenchmark.Projection refuses Git links before archiving and archive byte substitution before publishing' {
+        $bad = New-BadProjectionPublisher
+        $blob = git -C $bad rev-parse 'HEAD:plugins/autopilot/skills/autopilot/SKILL.md'
+        git -C $bad update-index --add --cacheinfo "120000,$blob,plugins/autopilot/linked"
+        git -C $bad -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm git-link
+        $pin = git -C $bad rev-parse HEAD
+        $destination = New-ProjectionDestination
+        { & $prepare -Publisher $bad -Revision $pin -Companions $companions -Destination $destination } |
+            Should -Throw '*Linked or unsupported native Git resource*'
+        Test-Path $destination | Should -BeFalse
+        $bad = New-BadProjectionPublisher
+        Set-Content (Join-Path $bad '.gitattributes') 'plugins/autopilot/skills/autopilot/SKILL.md export-subst'
+        Add-Content (Join-Path $bad 'plugins\autopilot\skills\autopilot\SKILL.md') '$Format:%H$'
+        $pin = Commit-ProjectionFixture $bad @('.gitattributes', 'plugins\autopilot\skills\autopilot\SKILL.md')
+        { & $prepare -Publisher $bad -Revision $pin -Companions $companions -Destination $destination } |
+            Should -Throw '*Drifted native archive resource*'
+        Test-Path $destination | Should -BeFalse
+    }
+
+    It 'test:ModelHarnessBenchmark.Projection refuses linked destination ancestors and linked projected resources' {
+        $outside = New-ProjectionDestination
+        [void][IO.Directory]::CreateDirectory($outside)
+        $link = New-ProjectionDestination
+        $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+        $null = New-Item -ItemType $linkType -Path $link -Target $outside
+        try {
+            { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination (Join-Path $link 'fixture') } |
+                Should -Throw '*Linked fixture/source path*'
+            $result = & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination (New-ProjectionDestination)
+            $nested = Join-Path $result.Root '.github\linked'
+            $null = New-Item -ItemType $linkType -Path $nested -Target $outside
+            try {
+                { & $prepare -Publisher $publisher -Revision $first -Companions $companions -Destination $result.Root -Verify } |
+                    Should -Throw '*Linked fixture/source path*'
+            }
+            finally { Remove-Item -LiteralPath $nested -Force }
+        }
+        finally { Remove-Item -LiteralPath $link -Force }
+    }
+}
+
 Describe 'Model and harness benchmark request construction (offline)' {
     BeforeAll {
         $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
