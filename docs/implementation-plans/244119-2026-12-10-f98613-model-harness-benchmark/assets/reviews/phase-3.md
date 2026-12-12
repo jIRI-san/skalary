@@ -1,46 +1,39 @@
 ## Source
 
-5751124169658743dfcea6a562ab75ad209362dc
+9e26767ebeb915ba78a5025a48724af035e00584
 
 ## Scope
 
-- .github/plugin/marketplace.json
-- docs/architecture-notes/arch-direct-workflow.md
-- docs/design-notes/architecture/autopilot-execution.design.md
 - docs/design-notes/architecture/plugin-evals.design.md
 - docs/implementation-plans/244119-2026-12-10-f98613-model-harness-benchmark/plan.md
 - docs/operator-guide/model-harness-benchmark.md
-- plugins/autopilot/plugin.json
-- plugins/autopilot/skills/autopilot/SKILL.md
-- plugins/code-review/plugin.json
-- plugins/code-review/skills/cr/SKILL.md
-- plugins/continue-implementation/plugin.json
-- plugins/continue-implementation/skills/ci/SKILL.md
-- plugins/continue-implementation/skills/ci/assets/app-coordinator.md
-- plugins/continue-implementation/skills/ci/scripts/CiCoordination.psm1
-- plugins/continue-implementation/skills/ci/scripts/CoordinationJournal.psm1
-- plugins/create-implementation-plan/plugin.json
-- plugins/create-implementation-plan/skills/cip/SKILL.md
-- plugins/design-review/plugin.json
-- plugins/design-review/skills/dr/SKILL.md
-- plugins/factory-loop/plugin.json
-- plugins/factory-loop/skills/ci/scripts/CiCoordination.psm1
-- plugins/factory-loop/skills/ci/scripts/CoordinationJournal.psm1
-- scripts/skalary/CiCoordination.psm1
-- scripts/skalary/CoordinationJournal.psm1
+- scripts/skalary/Compare-ModelHarnessBenchmark.ps1
 - tests/evals/ModelHarnessBenchmark.Tests.ps1
-- tests/skalary/CiCoordination.Tests.ps1
-- tests/skalary/ModelAllowlist.Tests.ps1
+- tests/evals/fixtures/model-harness-benchmark/README.md
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/campaign.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/current.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/evidence.md
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/grades.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/implementation.diff
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/outcomes.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/plan.md
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/campaign.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/current.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/evidence.md
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/grades.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/implementation.diff
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/outcomes.json
+- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/plan.md
 
 ## Completed tasks
 
-- [x] Request copy, invalid/lost context, ordinary defaults, fixed grader and journal propagation — complete
-- [x] Five skill dispatch protocols, generated closure and corrected offline/human gate ownership — complete
+- [x] Historical identity, separate accounting and structured compatibility — complete
+- [x] Portable citations, immutable history and snapshot confinement — complete
 
 ## Findings
 
-None.
+- Display-Path accepts the absolute result returned by Path.GetRelativePath for valid disjoint roots on different Windows volumes. Input-relative checks do not check this computed output. Such reports contain absolute machine paths and are not portable under REQ-8/RISK-9. Refuse non-relative computed citations without changing history or mounting drives.
 
 ## Verdict
 
-clean
+findings
