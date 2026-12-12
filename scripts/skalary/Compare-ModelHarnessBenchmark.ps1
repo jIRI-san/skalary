@@ -139,8 +139,12 @@ function Assert-RelativeEvidencePath {
 
 function Display-Path {
     param([string]$Path)
-    [IO.Path]::GetRelativePath((Split-Path $output -Parent),
-        [IO.Path]::GetFullPath($Path, $evidenceRoot)).Replace('\', '/')
+    $relative = [IO.Path]::GetRelativePath((Split-Path $output -Parent),
+        [IO.Path]::GetFullPath($Path, $evidenceRoot))
+    if ([IO.Path]::IsPathRooted($relative)) {
+        throw 'Report citations must be relative; select campaign roots on the same filesystem volume.'
+    }
+    $relative.Replace('\', '/')
 }
 
 function Identity {

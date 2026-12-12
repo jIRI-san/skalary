@@ -65,7 +65,9 @@ Composite campaign/trial keys allow repeated short trial names. The baseline pre
 starts for comparison only; current accounting and the fourth-start rejection never import history.
 Historical attributed usage is independently validated but not totalled; account telemetry is refused.
 Output stays new/current-root-only, with report-relative citations into each separately confined
-snapshot. No search/fetch/checkout/run, old-harness dependency, registry or automatic retention.
+snapshot. Computed rooted citations fail before output; Windows campaign roots on different
+volumes cannot produce portable relative paths. No search/fetch/checkout/run, old-harness dependency,
+registry or automatic retention.
 `ModelHarnessBenchmark.RetainedBaseline` exercises relocation, unchanged history and negative evidence.
 
 Controlled identity adds `roles` (request/exercised/observedRouting), fixed `grader`,

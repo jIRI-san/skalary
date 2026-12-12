@@ -172,7 +172,9 @@ That trial must belong to its historical started list, with the same synthetic/l
 current campaign and a distinct campaign ID. The roots must be disjoint, not equal or nested.
 Each root validates its own evidence; an input cannot cite across into the other root. Output stays
 in the current root and must be new. Citations in the report are rebased relative to the output
-directory, so moving both snapshots together preserves their resolution.
+directory, so moving both snapshots together preserves their resolution. Both campaign roots must
+be on the same filesystem volume: a computed absolute citation (for example from `C:` to `D:`
+on Windows) is refused before report creation instead of exposing a machine-specific path.
 
 Supply **all current trial records**. The historical baseline precedes the first current trial for
 comparison declarations; later current trials still compare against their immediate current

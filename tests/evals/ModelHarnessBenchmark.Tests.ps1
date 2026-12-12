@@ -439,6 +439,27 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 }
             }
 
+            It 'test:ModelHarnessBenchmark.RetainedBaseline refuses computed absolute citations across Windows volumes without accessing drives' {
+                $tokens = $null; $parseErrors = $null
+                $ast = [Management.Automation.Language.Parser]::ParseFile($compare, [ref]$tokens, [ref]$parseErrors)
+                $parseErrors | Should -BeNullOrEmpty
+                $display = $ast.Find({ param($node)
+                    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq 'Display-Path'
+                }, $true)
+                # Exercise the production path calculation without mounting or reading another volume.
+                . ([scriptblock]::Create($display.Extent.Text))
+                $output = Join-Path $TestDrive 'later\report.md'
+                $evidenceRoot = Join-Path $TestDrive 'baseline'
+                Display-Path 'plan.md' | Should -BeExactly '../baseline/plan.md'
+                if ($IsWindows) {
+                    $output = 'C:\synthetic\later\report.md'
+                    $evidenceRoot = 'D:\synthetic\baseline'
+                    { Display-Path 'plan.md' } | Should -Throw '*citations must be relative*same filesystem volume*'
+                    $evidenceRoot = 'C:\synthetic\baseline'
+                    Display-Path 'plan.md' | Should -BeExactly '../baseline/plan.md'
+                }
+            }
+
             It 'test:ModelHarnessBenchmark.RetainedBaseline replays portable campaigns with repeated trial names without changing history or current accounting' {
                 $folder = New-RetainedPair
                 $before = @(Get-ChildItem "$folder\retained-baseline" -File | Get-FileHash | ForEach-Object Hash)

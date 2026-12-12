@@ -147,7 +147,8 @@ its policy is declared, not inferred execution. Free-form delegation text is onl
 Legacy single-campaign records above remain usable with an explicit limitation, not as newly
 controlled non-regression evidence.
 
-Each root must be disjoint and independently confined. Absolute record paths, cross-root citations,
+Each root must be disjoint, independently confined and on the same filesystem volume. Computed
+absolute report citations across Windows volumes fail before report creation. Absolute record paths, cross-root citations,
 missing/linked/secret-bearing evidence, mixed synthetic/live origin and historical account telemetry
 fail. Baseline input resolves from the caller location like other explicit paths; its internal
 evidence resolves only from its own directory. Nothing writes the historical root.
