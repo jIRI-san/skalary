@@ -292,7 +292,7 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   and hold the pilot; no changes to global plugins, worktree trust or default routing as a workaround.
   </details>
 
-- [ ] 4.3 Align admission guidance and offline reporting with the host-App decision (REQ-1, REQ-2, REQ-7, RISK-6, RISK-14) [after: 3.2, 4.2] `S`
+- [x] 4.3 Align admission guidance and offline reporting with the host-App decision (REQ-1, REQ-2, REQ-7, RISK-6, RISK-14) [after: 3.2, 4.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the operator can use the existing host App and disposable fixture worktrees without

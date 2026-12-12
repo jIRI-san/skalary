@@ -696,7 +696,10 @@ else { $lines.Add('Account usage: unknown; no observations supplied. No spend is
 $lines.Add('')
 $lines.Add('The 10000-credit target is manually monitored best-effort, not a hard cap or guaranteed maximum. Delayed or unattributed charges may exceed it. Earlier stopping is allowed.')
 $lines.Add("Started trials: $($startedIds.Count)/3; unused slots: $([Math]::Max(0, 3 - $startedIds.Count)). No automatic retry, fourth trial or budget reset.")
-$lines.Add('Next paid action: BLOCKED by this offline owner. Real operator authorization, active manual monitoring, skill isolation and disposable-write containment remain required; a report never grants them or starts a trial.')
+$lines.Add('Next paid action: BLOCKED by this offline owner. Real operator authorization, active manual monitoring, qualified project-source loading and role requests, and explicit acknowledgment of residual host risk remain required.')
+$lines.Add('Use declared fixture write paths, synthetic no-remote data and normal trust/tool approvals; do not perform provider/deploy actions or read/copy host credentials. These precautions do not enforce filesystem or credential isolation.')
+$lines.Add('Evaluator inputs are withheld from prompts and trial worktrees but remain host-accessible in principle. Observed leakage or prohibited access contaminates the trial and consumes its start.')
+$lines.Add('A report never grants permission or starts a trial.')
 $lines.Add('')
 $lines.Add('## Diagnostics and limitations')
 if ($diagnostics.Count) {

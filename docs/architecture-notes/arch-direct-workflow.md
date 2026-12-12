@@ -20,7 +20,7 @@ globs:
   that selection and native source admission across nested calls/resume; the separate fixed grader
   is excluded. Preserve role effort/context and ordinary request shapes when omitted; remove App
   `auto_tier` only for explicit direct-model requests. Invalid/lost/conflicting selection or known
-  fallback stops before affected work. Offline request construction is not App loading, containment
+  fallback stops before affected work. Offline request construction is not App loading, host isolation
   or effective-routing qualification; unsupported live prerequisites remain blocked. f98613 step
   3.1 covers that offline construction only. Step 4.2 implements offline project-source binding and
   documents the qualification procedure; step 5.1 owns separately authorized actual App qualification
@@ -33,8 +33,10 @@ globs:
   the active skill, used helpers and applicable agents independently of available observations;
   missing rows or mismatched skill/agent selectors fail before affected work.
   Offline captured observations cannot qualify actual App
-  discovery, request support, revision switching or independent write containment; HUMAN 5.1 owns
-  those facts. Ordinary native routing and all real permission/trust gates remain unchanged.
+  discovery, request support or revision switching; HUMAN 5.1 owns those facts and records the
+  operator-managed host precautions and residual-risk acknowledgment selected by DEC-11, not
+  independent write containment. Ordinary native routing and all real permission/trust gates remain
+  unchanged.
 - Native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
   Missing resources/dependencies or mismatched loaded-launcher bytes stop; no dependency solver or

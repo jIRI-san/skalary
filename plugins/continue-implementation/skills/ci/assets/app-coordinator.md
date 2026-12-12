@@ -190,7 +190,9 @@ materialization does not prove App loading. Step 4.2 implements offline benchmar
 binding and documents the qualification procedure. Separately authorized actual App qualification
 across parent/child worktrees and human pilot admission belong to step 5.1. This model helper
 alone does not enable project dispatch or replace native source checks. Supported loading of the same
-projected revision for both arms and disposable containment remain **unqualified live prerequisites**.
+projected revision for both arms, helper execution, role requests and revision switching remain
+**unqualified live prerequisites**. DEC-11 selects operator-managed host precautions and explicit
+residual-risk acknowledgment instead of enforced containment; worktrees do not provide isolation.
 No installation, global-cache change, repository-wide App setting or live probe is authorized here.
 
 ### Benchmark-only projected sources
@@ -271,8 +273,9 @@ nested dispatch/resume. Preserve these requirements through handoff/compaction s
 observations; only the trusted caller may select the next operation's set. A parent's observations do not
 prove child loading. The inherited fixture base and digest stay fixed; the expected current HEAD
 advances only through admitted implementation. Worktrees do not supply write containment. Human
-trust/permissions, model request support, actual parent/child/helper loading and revision switching,
-and independent containment still require the separate operator-guide HUMAN 5.1 qualification.
+trust/permissions, model request support, actual parent/child/helper loading and revision switching
+still require the separate operator-guide HUMAN 5.1 qualification. That gate records host precautions
+and residual-risk acknowledgment, not independent containment.
 Do not launch a qualification probe or measured trial as part of offline step 4.2.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,

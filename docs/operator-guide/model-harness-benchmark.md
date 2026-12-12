@@ -12,18 +12,24 @@ That remains the ordinary default. The confirmed model pilot instead uses the ex
 [benchmark-only request path](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-explicit-model)
 for Sol 6.1 and Sol 6.2 on unchanged skills. The separate benchmark grader is fixed independently.
 
+The selected route is this host's existing default Copilot App installation; no VM, Sandbox,
+container or separate App installation is required. Pinned project-local companions remain required.
+Host precautions below are procedural and do not provide filesystem or credential isolation.
+
 | Prerequisite | What the inspected App surface establishes | Qualification result |
 |---|---|---|
 | Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper now constructs both direct-model requests, omitting App `auto_tier` only on the explicit route. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection or Fusion is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
 | Same projected revision in both arms | Both model arms need the same benchmark-enabled CIP/CI/autopilot/CR/DR revision. The confirmed route stages its pinned companion closure in dedicated disposable fixture worktrees, not installed plugins. A snapshot or projected bytes alone do not prove App discovery, agent selection or helper execution in parent and child sessions. | **Unqualified live prerequisite.** Step 4.2 implements offline source binding and documents the qualification procedure; step 5.1 owns separately authorized actual App qualification and pilot admission. Step 3.1 covers only offline model request construction; it neither enables nor qualifies the project route. Ordinary native distribution stays unchanged. No installation, global-cache surgery or repository-wide App setting change is authorized. The former skill-free isolation requirement is removed. |
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
-| Disposable write containment | The worker actually starts in a separate Git worktree. `create_session` offers a local worktree and a separate cloud route, but the inspected local worktree provides Git isolation, not a filesystem or credential boundary; the current command sandbox is off. | **Unsupported by local worktree alone; alternate App boundary unverified.** No inspected route on this setup establishes writable fixture-only containment and exclusion of real provider/deploy credentials. A temp directory or clean-tree check is not containment. |
+| Host write and credential risk | A local worktree provides Git separation, not a filesystem or credential boundary. | **Accepted as procedural host risk, not qualified containment.** Use declared fixture write paths, synthetic no-remote data, normal trust/tool approvals and active monitoring. Do not perform provider/deploy actions or read/copy host credentials. These precautions do not make other host paths inaccessible. |
 | Available usage visibility | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Manual best-effort observation only.** Exact attribution is not a prerequisite. Account aggregates stay separate from attributed call charges; pending or missing spend stays unknown, not zero. |
 | Credit target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **No hard-cap claim.** The operator monitors a 10,000-credit best-effort target and accepts delayed/unattributed charges and possible overspend. Hard enforcement is not a prerequisite. |
 
-Keep live authorization pending: supported project loading and disposable-write containment remain unqualified.
-Admission needs these boundaries on the selected App route, explicit model requests for all measured roles, upfront
-answers, and separate real operator authorization with active manual monitoring. At most three
+Keep live authorization pending: actual project loading, helper execution, role requests and revision
+switching remain unqualified. DEC-11 accepts the host route subject to explicit residual-risk
+acknowledgment and the precautions above; no isolation proof is required or claimed. Admission needs
+the qualified source/role evidence, explicit model requests for all measured roles, upfront answers,
+real operator authorization and active manual monitoring. At most three
 individual starts count, including failures and interruptions; no automatic replacement or reset.
 The 10,000-credit target covers experimental work, including nested calls, grading, review and
 adaptation, but exact campaign spend may remain unknown. Do not authorize another start once
@@ -111,8 +117,10 @@ generated `.gitattributes`. Those attributes preserve exact payload bytes across
 including Windows line endings. Verify again in each fresh worktree with the same publisher,
 revision and companions; require the same digest and a clean committed task base.
 The preparation output alone is deliberately uncommitted and is not an admitted App fixture.
-Source binding/resume is step 4.2; actual App discovery, agent selection, helper execution and
-containment qualification remain separately authorized at 5.1. Git worktrees are not containment.
+Source binding/resume is step 4.2; actual App discovery, agent selection, helper execution, role
+request support and revision switching remain separately authorized qualification at 5.1. Host-risk
+acknowledgment and precautions are required there, not containment qualification. Git worktrees are
+not containment.
 
 ## Bind projected sources offline; qualify the App at HUMAN 5.1
 
@@ -156,12 +164,13 @@ HUMAN 5.1 must qualify these facts separately, on the actual intended App build:
 | Fresh child and resume | Exact starting HEAD descended from the same fixture base, unchanged projection digest, and fresh child-local skill/agent/helper evidence. Repeat checks after compaction/resume and before nested dispatch; record unknowns as blockers. |
 | Revision switching | A separately prepared fresh fixture/session at another full publisher revision selects that revision's whole closure, without cache edits, install changes or cleanup-based precedence. Retained bytes do not recreate an old harness. |
 | Requests | Both explicit Sol models supported for main, workers and internal reviews, with unchanged effort/context and the fixed separate grader. Captured request maps prove construction only, not effective runtime handling. |
-| Writes and approvals | Independently qualified fixture-only writable/credential boundary plus real host trust/permissions. A Git worktree, clean tree or source verifier is not a sandbox; do not change repository/global settings to pretend otherwise. |
+| Writes, approvals and residual risk | Declare permitted fixture write paths; use synthetic data without remotes, normal host trust/tool approvals and active monitoring. Explicitly acknowledge that the host App is not technically isolated and may reach other host paths. Do not perform provider/deploy actions or read/copy host credentials. Evaluator inputs stay out of prompts and trial worktrees but remain host-accessible in principle; observed access contaminates the trial and consumes its start. |
 
 This table is the future qualification procedure, not a command to run a probe. New model-based setup
-turns need explicit human authority and do not count as benchmark proof. Unsupported origin evidence,
-helper execution, child creation, request handling or containment leaves HUMAN 5.1 and all trials
-blocked. Step 4.2 neither installs/registers anything nor runs an App trial.
+turns need explicit human authority and do not count as benchmark proof. Missing origin evidence,
+helper execution, child creation, request handling or revision switching leaves HUMAN 5.1 and all
+trials blocked. Host isolation is not a prerequisite; the operator must acknowledge the residual risk
+and precautions. Step 4.2 neither installs/registers anything nor runs an App trial.
 
 **Windows helper paths:** the synthetic child probe on PowerShell 7.7.1 failed with
 `AuthorizationManager check failed.` when invoked using the loader's extended local path
@@ -302,8 +311,9 @@ Also retain the other repository instructions, skill/plugin/source revisions and
 
 Copy **only `agent-input/`** into each fresh disposable trial workspace. Its brief, answer card,
 tracker, data and visible tests are agent input. Keep `evaluator/`, reference/bad implementations,
-withheld tests, rubric and synthetic recordings outside the measured agent's accessible input.
-An adjacent directory is not access isolation; live containment still needs the qualification above.
+withheld tests, rubric and synthetic recordings out of the measured agent's supplied prompt and
+trial worktree. An adjacent directory is not access isolation; on the selected host these files may
+remain accessible in principle.
 Never copy the entire fixture or this repository into an arm as a substitute.
 
 For **every arm**, include the full brief and complete frozen answer card in the initial prompt,
@@ -333,8 +343,10 @@ choice outside the frozen agreement stops the trial; do not silently repair the 
 If no defect occurs naturally, report defect recovery as **not exercised**, not proven.
 
 After each trial, use the evaluator's withheld outcome command against that arm's completed
-`tracker.mjs`, outside its accessible input. This executes candidate code; it is not itself a
-containment boundary. Grade the retained plan and implementation with the frozen
+`tracker.mjs`, outside the supplied task input and trial worktree. The host may still access evaluator
+files; observed leakage contaminates the trial, consumes its start and prevents a controlled
+non-regression claim. This executes candidate code; it is not itself a containment boundary. Grade
+the retained plan and implementation with the frozen
 [rubric](../../tests/evals/fixtures/model-harness-benchmark/evaluator/rubric.json), hiding arm/model
 labels where practical. Do not reward Skalary document format or verbosity. Keep per-dimension
 rationale and dissent alongside independent acceptance/regression outcomes; grading is fallible.
@@ -359,9 +371,12 @@ work around missing support.
    explicit model across main, delegated and internal-review requests; hold root high/default and
    role-specific non-model settings fixed across arms. Fix the separate grader's method/model/settings
    outside that override. Record observed routing separately as `unknown` when unavailable.
-   Obtain real run authority and agreement to active manual usage
-   monitoring, the visible-target stop rule and possible overspend; this guide grants none.
-2. **Sol 6.1 baseline.** On a qualified disposable App arm, use the admitted benchmark-enabled projected
+   Acknowledge residual host-access risk; declare fixture write paths and use synthetic no-remote
+   data, normal trust/tool approvals and active monitoring. Do not perform provider/deploy actions or
+   read/copy host credentials. These precautions do not enforce isolation. Obtain real run authority
+   and agreement to active manual usage monitoring, the visible-target stop rule and possible
+   overspend; this guide grants none.
+2. **Sol 6.1 baseline.** On a source/role-qualified host App arm with acknowledged risk, use the admitted benchmark-enabled projected
    skills with `BenchmarkModel: gpt-6.1-sol` for CIP and CI of its generated plan. Include the complete
    frozen brief/card in its initial prompt and retain ordinary repository/safety instructions.
 3. **Sol 6.2 candidate.** On the same setup and a fresh copy of the same starting input, use unchanged
@@ -388,7 +403,8 @@ work around missing support.
 Failed or interrupted starts consume slots; nested work consumes credits, not additional slots.
 The operator may stop earlier than the 10,000-credit target. Stop on real gates, uncovered questions,
 setup drift, unavailable old versions, missing quality evidence, unsupported requested routing,
-lost admitted project source identity/containment, inability to continue monitoring or withdrawn authority. Unknown
+lost admitted project source identity, observed prohibited host access/evaluator leakage, inability
+to continue monitoring or withdrawn authority. Unknown
 attribution alone does not invalidate quality findings or require hard enforcement. Never estimate
 cost from progress or treat unrelated account totals as exact campaign charges. Missing required
 boundaries go back through scoped planning reconfirmation, never an undocumented weaker promise.

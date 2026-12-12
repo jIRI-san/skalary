@@ -18,10 +18,12 @@ globs:
 
 `Compare-ModelHarnessBenchmark.ps1` is an offline evidence reader, not another eval runner.
 The [operator procedure](../../operator-guide/model-harness-benchmark.md) owns preparation,
-native baseline/candidate/adaptation/retest, sanitized local Git retention and blocked App admission.
-The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md) owns executable
-offline examples. Only frozen `agent-input/` enters a trial; evaluator truth, rubric, references and
-withheld tests remain inaccessible to its agent. Every arm's initial prompt contains the same complete
+native baseline/candidate/adaptation/retest, sanitized local Git retention and separately authorized
+App admission. The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md)
+owns executable offline examples. Only frozen `agent-input/` is supplied to a trial; evaluator truth,
+rubric, references and withheld tests stay out of prompts and trial worktrees by procedure, not physical
+isolation. On the selected host they may remain accessible in principle, so observed leakage
+contaminates the trial. Every arm's initial prompt contains the same complete
 frozen brief/answer card; the matcher remains an offline fixture utility, never live answer injection.
 Uncovered questions pause for the operator or stop. Generated plans cannot change task truth, and
 scenario facts confer no real authority.
@@ -46,19 +48,31 @@ reaches it during a run, and may stop sooner. Delayed/unattributed charges may e
 Exact attribution and hard enforcement are not admission prerequisites. The confirmed pilot compares
 unchanged benchmark-enabled skills on Sol 6.1 and Sol 6.2; a skill-free arm is no longer required.
 Explicit requests for main/delegated/internal-review roles, the same projected revision in both arms,
-disposable write containment, real operator authorization and active monitoring remain required.
+real operator authorization, active monitoring and explicit acknowledgment of residual host risk
+remain required. Use declared fixture write paths, synthetic no-remote data and normal approvals;
+prohibit provider/deploy actions and credential reads/copies. These are operator-managed precautions,
+not filesystem or credential isolation.
 `CiCoordination.psm1` constructs the run-scoped model exception; `CoordinationJournal.psm1` retains
 it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
 that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
 ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
 Step 3.1 proves offline construction only. Step 4.2 implements offline project-source binding and
 documents the qualification procedure. Step 5.1 owns separately authorized actual App qualification
-across parent/child worktrees and human pilot admission. Project loading and containment
-remain unqualified; this routing change neither projects resources nor admits their dispatch.
+across parent/child worktrees and human pilot admission. Project loading, role requests, helper
+execution and revision switching remain unqualified; host isolation is not a prerequisite and is
+not claimed. This routing change neither projects resources nor admits their dispatch.
 App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally
 migration and shared runner ownership; this benchmark neither changes nor qualifies that route.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.
+
+## Dubious decisions
+
+The selected host App does not enforce fixture-only filesystem or credential access. This plan
+chooses procedural precautions and explicit risk disclosure over a VM, Sandbox or separate App
+installation; evaluator material may remain host-accessible, and observed leakage contaminates a
+trial. Revisit this tradeoff if the repository accepts untrusted contributors, becomes a shared
+service, handles third-party credentials or exposes command execution across a trust boundary.
 
 Optional `-BaselineTrialPath` reads one original historical trial/campaign under a disjoint root.
 Composite campaign/trial keys allow repeated short trial names. The baseline precedes current
@@ -110,9 +124,10 @@ child use their own required role sets, never an all-role requirement or observa
 Only observed project agent selectors replace ordinary plugin-qualified names; missing/mixed
 origins and resume drift refuse, never fall back to installed plugins. Observations stay live,
 not portable authority. The checker validates captured records, not their App provenance.
-The operator guide reserves actual parent/child skills, agents, helpers, revision switching,
-request support and independent write containment for HUMAN 5.1. Offline fixtures qualify none
-of those host controls; ordinary native distribution and the separate grader stay unchanged.
+The operator guide reserves actual parent/child skills, agents, helpers, revision switching and
+request support for HUMAN 5.1. Offline fixtures qualify none of those host behaviors. The live gate
+also records precautions and acknowledged host risk, not independent write containment; ordinary
+native distribution and the separate grader stay unchanged.
 
 ## Architecture
 

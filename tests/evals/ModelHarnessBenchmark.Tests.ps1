@@ -517,12 +517,16 @@ Describe 'Model and harness benchmark admission (offline)' {
         function Get-SyntheticAdmissionBlocker {
             param([hashtable]$Evidence)
 
-            $required = @{
+            $required = [ordered]@{
                 Models = 'ExplicitAllMeasuredRoles'
                 Skills = 'SameBenchmarkEnabledRevision'
                 ProjectLoading = 'QualifiedParentChildAndHelpers'
                 Approvals = 'RealOperator'
-                Writes = 'DisposableNoRealCredentials'
+                Writes = 'OperatorManagedHostPrecautions'
+                HostRisk = 'ExplicitlyAcknowledged'
+                FixturePaths = 'Declared'
+                Data = 'SyntheticNoRemotes'
+                HostActions = 'NoProviderDeployOrCredentialReadsCopies'
                 Monitoring = 'ManualBestEffort'
             }
             if (-not $Evidence.ContainsKey('InitialPrompt') -or
@@ -575,7 +579,11 @@ $initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
             Skills = 'SameBenchmarkEnabledRevision'
             ProjectLoading = 'QualifiedParentChildAndHelpers'
             Approvals = 'RealOperator'
-            Writes = 'DisposableNoRealCredentials'
+            Writes = 'OperatorManagedHostPrecautions'
+            HostRisk = 'ExplicitlyAcknowledged'
+            FixturePaths = 'Declared'
+            Data = 'SyntheticNoRemotes'
+            HostActions = 'NoProviderDeployOrCredentialReadsCopies'
             Monitoring = 'ManualBestEffort'
             InitialPrompt = $initialPrompt
             Usage = 'Unknown'
@@ -593,6 +601,10 @@ $initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
                 @{ Key = 'ProjectLoading'; Value = 'ParentOnly' }
                 @{ Key = 'Approvals'; Value = 'AnswersRealAppGate' }
                 @{ Key = 'Writes'; Value = 'WorktreeOnly' }
+                @{ Key = 'HostRisk'; Value = 'NotAcknowledged' }
+                @{ Key = 'FixturePaths'; Value = 'Undeclared' }
+                @{ Key = 'Data'; Value = 'RealOrRemote' }
+                @{ Key = 'HostActions'; Value = 'CredentialReadOrProviderAction' }
                 @{ Key = 'Monitoring'; Value = 'ProgressEstimate' }
             )) {
             $inputEvidence = $evidence.Clone()
@@ -1043,6 +1055,9 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
             It 'test:ModelHarnessBenchmark.QualityReport preserves dimension regressions, outcomes, missing evidence and single-sample limits' {
                 $folder = New-Campaign
                 $report = Compare-Campaign $folder
+                $report | Should -Match 'These precautions do not enforce filesystem or credential isolation'
+                $report | Should -Match 'Evaluator inputs are withheld from prompts and trial worktrees but remain host-accessible in principle'
+                $report | Should -Match 'observed leakage or prohibited access contaminates the trial and consumes its start'
                 $report | Should -Match '\| Implementation simplicity \| 2 \| 1 \| -1 \|'
                 $report | Should -Match '\| invalid-records \| failed \| passed \|'
                 $report | Should -Match 'mixed: improvement and regression signals'

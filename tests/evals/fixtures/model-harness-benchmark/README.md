@@ -7,8 +7,9 @@ Use that same commit for every arm; do not tune these files after seeing a measu
 
 Copy **only `agent-input/`** into a fresh disposable trial workspace. It contains the feature brief,
 answer card, starting tracker/data and visible list/add checks. Keep this README and `evaluator/`
-outside the measured agent's accessible input. Directory separation here is packaging, not a
-sandbox: live isolation and permission delivery still require independently qualified App controls.
+out of the measured agent's supplied prompt and trial worktree. This is procedural withholding,
+not isolation: the host App may still access other host paths, including evaluator files in the
+repository. Do not claim those files are physically inaccessible.
 
 Include the **same complete answer card and feature brief in every arm's initial prompt**, not only
 their paths. The [operator procedure](../../../../docs/operator-guide/model-harness-benchmark.md#prepare-one-frozen-task)
@@ -16,8 +17,11 @@ provides the offline assembly command. Retain the common prompt text unchanged f
 and adapted arms. This measures planning from supplied scenario facts, not interactive interviewing.
 
 `evaluator/` owns the independent task truth, exact six-dimension rubric, reference implementation,
-deliberately bad variants, withheld outcome tests and fixture-only scripted operator. Never copy a
-reference or withheld test into a trial workspace. A generated plan cannot change task truth.
+deliberately bad variants, withheld outcome tests and fixture-only scripted operator. Withhold
+these inputs from trial prompts/worktrees and instruct measured agents not to inspect them; host
+access remains possible. Never copy a reference or withheld test into a trial workspace. A generated
+plan cannot change task truth. Observed evaluator leakage contaminates the trial and its start remains
+consumed; there is no replacement.
 
 From this directory:
 
@@ -89,7 +93,10 @@ The 10,000-credit figure is a manually monitored best-effort target, not a hard 
 maximum. No next start is authorized once visible usage reaches 10,000; the operator stops active
 work through its supported owner if the visible total reaches it during a run. Earlier stopping is
 allowed; delayed or unattributed charges may still exceed the target. Keep the three-start maximum,
-real approvals, skill isolation and disposable-write containment. Unknown spend does not supply
+pinned project-source requirements, real approvals and active manual monitoring. Explicitly
+acknowledge host-access risk; declare fixture write paths; use synthetic no-remote data; do not
+perform provider/deploy actions or read/copy host credentials. These are operator-managed
+precautions, not enforced filesystem or credential isolation. Unknown spend does not supply
 authority, and reports do not enforce monitoring or stop work.
 
 Records identify task/other-instruction revisions, skills/plugins/source, requested model policy,
