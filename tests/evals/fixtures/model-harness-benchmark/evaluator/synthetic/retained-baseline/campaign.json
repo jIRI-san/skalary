@@ -1,0 +1,8 @@
+{
+  "id": "retained-demo",
+  "origin": "synthetic",
+  "startedTrials": [{ "id": "current", "status": "completed" }],
+  "usageComplete": false,
+  "usageOmitted": "private usage omitted",
+  "usage": []
+}

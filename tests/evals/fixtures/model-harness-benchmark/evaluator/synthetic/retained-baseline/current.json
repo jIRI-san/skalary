@@ -1,0 +1,36 @@
+{
+  "id": "current",
+  "campaignId": "retained-demo",
+  "origin": "synthetic",
+  "arm": "retained-sol-6.2",
+  "comparison": "repeat",
+  "taskRevision": "8e8db9a1a46e37e8aace1bcd47345ac5c449f2bd",
+  "rubricRevision": "1",
+  "instructionsRevision": "frozen-other-instructions-demo-1",
+  "skills": { "revision": "current-demo-1", "pluginRevision": "5d99a26ab00fa34be5a3c59140f581797d47bb8b", "sourceRevision": "5d99a26ab00fa34be5a3c59140f581797d47bb8b" },
+  "modelPolicy": { "model": "gpt-6.2-sol", "autoTier": "omitted", "reasoningEffort": "high", "contextTier": "default" },
+  "harness": { "name": "Copilot App", "appBuild": "synthetic-old-build", "runtimeVersion": "synthetic-runtime", "tools": "synthetic-local-files-and-node" },
+  "roles": {
+    "main": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default" }, "exercised": true, "observedRouting": "unknown" },
+    "worker": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default", "agent": "autopilot:autopilot" }, "exercised": false, "observedRouting": "unknown" },
+    "internal-review": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default", "agent_type": "code-review:cr" }, "exercised": true, "observedRouting": "unknown" }
+  },
+  "grader": { "method": "synthetic", "revision": "frozen-anchors-demo-1", "request": {} },
+  "loadMode": "benchmark-project",
+  "projection": {
+    "Revision": "5d99a26ab00fa34be5a3c59140f581797d47bb8b",
+    "Companions": ["continue-implementation", "autopilot", "create-implementation-plan", "code-review", "design-review"],
+    "PayloadSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "observedRouting": "unknown",
+  "delegation": "synthetic internal review; worker policy declared but not exercised",
+  "setupEvidence": ["evidence.md#L2"],
+  "planPath": "plan.md",
+  "diffPath": "implementation.diff",
+  "gradesPath": "grades.json",
+  "outcomesPath": "outcomes.json",
+  "scopeViolation": false,
+  "defectHandling": "not-exercised",
+  "defectEvidence": ["evidence.md#L4"],
+  "usageComplete": false
+}

@@ -1,0 +1,3 @@
+Synthetic non-executable implementation sketch, not a measured patch:
++ Validate imported records and duplicate IDs before one merge/write.
++ Export records without mutation; reuse existing local storage.

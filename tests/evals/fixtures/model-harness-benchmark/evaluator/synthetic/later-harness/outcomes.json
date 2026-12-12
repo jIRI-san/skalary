@@ -1,0 +1,14 @@
+{
+  "trialId": "current",
+  "items": [
+    { "id": "list-add-regression", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "merge-new-ids", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "duplicate-input", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "duplicate-existing", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "malformed-json", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "non-array", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "invalid-records", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "empty-no-op", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." },
+    { "id": "export-round-trip", "value": "passed", "evidence": ["evidence.md#L3"], "rationale": "Synthetic pass." }
+  ]
+}

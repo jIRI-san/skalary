@@ -128,7 +128,8 @@ Get-Content -LiteralPath "$demo\comparison.md"
 
 The command returns the report path. Retain the **whole campaign directory**, including cited
 evidence, in an explicit private local location before temporary-directory cleanup. Do not retain
-only the Markdown report or commit real campaign records to the repository.
+only the Markdown report or commit raw private campaign records. For reusable local Git baselines,
+retain a new sanitized snapshot as described below; never rewrite a previously retained baseline.
 
 Expected output is labelled **SYNTHETIC DEMO ONLY**, with overall result **inconclusive**:
 planning and defect-handling scores improve and `invalid-records` changes from failed to passed,
@@ -145,6 +146,91 @@ The report owner reads plans, diffs, grades, outcomes and citations as data. It 
 records, run Node outcome checks, grade a plan, invoke an agent, authenticate, provision, call the
 network or admit a next paid action. A `live` origin label describes supplied evidence, not
 authenticated provenance or qualified App controls.
+
+## Replay an explicitly retained baseline
+
+Two self-contained synthetic campaigns demonstrate a later App build without reconstructing the
+old harness, changing skills or counting history as another start. This is offline reporting only:
+
+```powershell
+$demo = Join-Path ([IO.Path]::GetTempPath()) ('mhb-retained-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $demo | Out-Null
+$synthetic = 'tests\evals\fixtures\model-harness-benchmark\evaluator\synthetic'
+Copy-Item "$synthetic\retained-baseline" "$demo\retained-baseline" -Recurse
+Copy-Item "$synthetic\later-harness" "$demo\later-harness" -Recurse
+scripts\skalary\Compare-ModelHarnessBenchmark.ps1 -TrialPath "$demo\later-harness\current.json" -BaselineTrialPath "$demo\retained-baseline\current.json" -OutputPath "$demo\later-harness\comparison.md"
+```
+
+Expected: `retained-demo/current` versus `later-demo/current`, harness-only change, sample tie,
+overall inconclusive, one current start and 30 fictional current credits. The baseline's private
+usage is explicitly omitted/unknown. Its original campaign/trial IDs and citations remain intact;
+the historical files are read-only. The projection digest and exercised-role observations in these
+fixtures are invented, not an App qualification or measured result.
+
+`-BaselineTrialPath` selects exactly one historical trial beside its original `campaign.json`.
+That trial must belong to its historical started list, with the same synthetic/live origin as the
+current campaign and a distinct campaign ID. The roots must be disjoint, not equal or nested.
+Each root validates its own evidence; an input cannot cite across into the other root. Output stays
+in the current root and must be new. Citations in the report are rebased relative to the output
+directory, so moving both snapshots together preserves their resolution. Both campaign roots must
+be on the same filesystem volume: a computed absolute citation (for example from `C:` to `D:`
+on Windows) is refused before report creation instead of exposing a machine-specific path.
+
+Supply **all current trial records**. The historical baseline precedes the first current trial for
+comparison declarations; later current trials still compare against their immediate current
+predecessors. Derived pairs require all intervening transitions to verify. Original historical
+starts and attributed charges are validated separately, never imported into the current ledger,
+target checkpoints or three-start count. Even identical call IDs across roots stay separate.
+A fourth current start still fails; failed/interrupted current starts never disappear.
+Historical account observations are refused. There is no baseline search, fetch, checkout,
+old-harness installation, model invocation or automatic new campaign authorization.
+
+### Structured comparison identity
+
+New controlled comparisons require the following fields in addition to the legacy trial shape.
+Use the two synthetic records as concrete JSON examples:
+
+| Field | Meaning |
+|---|---|
+| `roles` | Object keyed by `main`, `worker`, `internal-review`, plus any further named measured roles. Each value has `request`, boolean `exercised`, and `observedRouting` (`unknown` when unavailable or unexercised). Policies are compared, not call counts or order. Different exercised roles remain visible without pretending they change the declared policy. |
+| `roles.<role>.request` | Exact request fields: required `model`; optional `auto_tier`, `reasoning_effort`, `context_tier`, `agent`, `agent_type`, `mode`. Preserve absence; do not invent effective defaults. Main must match `modelPolicy`, whose absent-setting value is `omitted`. Do not retain prompts, transcripts or machine paths here. |
+| `grader` | Fixed separate `{ method, revision, request }`; method is `manual`, `synthetic` or `model`. Model grading requires a model in its settings object; manual/synthetic grading can use `{}`. Record all selected grading settings. Any grader change is incompatible, even if labelled confounded. |
+| `loadMode` | `benchmark-project` or `native-plugin`. Load-mode drift is confounded even at the same source revision, never silently attributed to a skill or harness change. |
+| `projection` | Project mode: exactly `Revision`, ordered `Companions`, `PayloadSha256` from the preparation identity; revision must equal `skills.sourceRevision`. Native mode: `null`. Retain the relative `Files` mapping from `benchmark-projection.json` as local setup evidence, not the preparation result's absolute `Root`. |
+
+Canonical comparisons ignore JSON property order but preserve array order and absent request fields.
+Role-model changes are the model axis; changed non-model role settings are confounded. Harness
+build/runtime/tools are the harness axis. Skill/plugin/source revisions and projection identity are
+the skill axis. Multiple changed axes require `confounded`; task/rubric/instruction or grader drift
+is incompatible regardless. Free-form delegation text cannot supply missing structured identity.
+Legacy single-campaign reports still render, explicitly labelled descriptive and ineligible for a
+new controlled non-regression claim. Legacy/missing structured data cannot qualify a historical
+comparison. The report compares recorded identity; it cannot prove loaded bytes or effective models.
+Step 4.2 owns source binding; actual App qualification remains human step 5.1.
+
+### Keep a sanitized local Git snapshot
+
+After an independently authorized measured run, create a **new**, self-contained directory at
+`tests/evals/results/model-harness-benchmark/<campaign-id>/`. Preserve original campaign/trial IDs,
+the complete started list/statuses, exact source/version identities, generated plans, implementation
+diffs, grades with rationale, outcome records, setup mappings and every cited local evidence file.
+Keep the raw originals private and unchanged. Do not create fake live results or overwrite earlier
+snapshots. A later campaign has its own explicit authorization; retention grants no new start.
+
+Before local Git inclusion, sanitize the copies: remove credentials, personal/account telemetry,
+unrelated transcripts and absolute/private machine paths from **all** records, artifacts and reports.
+Use campaign-relative citations and recheck their lines after redaction. Remove
+`accountUsageObservations`, set campaign `usage: []` and `usageComplete: false`, add
+`usageOmitted: "private usage omitted"`, and set each copied trial's `usageComplete: false`.
+This explicitly omits private usage, never fabricates zero or alters original quality observations.
+The report rejects contradictory omission/completeness declarations.
+
+Run the offline comparison against the sanitized copies to generate a new sanitized report; do not
+copy a raw report containing account tables or private paths. Review the whole snapshot before
+staging those exact paths and committing locally. The high-confidence secret screen covers read
+evidence but is not complete secret detection or a sanitizer, and it does not inspect unrelated
+files you add. Keep evidence self-contained and copy/move-check its resolution before retention.
+No automatic push, publication, account-usage capture, shared runner or retention registry is added.
 
 ## Prepare one frozen task
 
@@ -272,14 +358,14 @@ or universal ranking follows.
 The [synthetic records](../../tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/)
 are the small private input example, not a public schema, runner or approval receipt. Preserve
 redacted source evidence beside each new report under one explicit local campaign directory.
-The current report's record shape is unchanged by this routing work; structured per-role compatibility
-and historical-baseline inputs belong to the separate retained-baseline step, not a delivered live result.
+Structured role/grader/load-mode/projection compatibility and the explicit historical input are
+implemented offline; neither supplies live source qualification or measured results.
 
 | Evidence | Required interpretation |
 |---|---|
 | `campaign.json` beside the first trial | Retains **every** ordered `startedTrials` entry, including failed/interrupted starts, and all available attributed call records, with explicit completeness. Pass all trial records, not only a favorable pair. |
 | Trial identity | Exact task commit, frozen rubric revision, other-instruction revision, skill/plugin/source identity, requested model policy, App/runtime/tools, observed routing and delegation. Keep synthetic/live origins distinct; do not relabel demo data as measured. |
-| `comparison` | Each post-baseline record declares its change against its **immediate predecessor in `startedTrials` order**: `skill`, `model`, `harness`, `repeat` or `confounded`. Argument order does not set trial order. The first record has no predecessor. |
+| `comparison` | Each post-baseline record declares its change against its **immediate predecessor in `startedTrials` order**: `skill`, `model`, `harness`, `repeat` or `confounded`. Argument order does not set trial order. With a retained baseline, the first current record declares against that selected historical trial; otherwise the first record has no predecessor. |
 | Non-adjacent pairs | Derived descriptively from endpoint identities only after intervening adjacent transitions verify. A -> B model-only and B -> C skill-only makes A -> C a derived confounded pair, not a second declaration on C. Missing or drifting intermediates cannot be skipped. |
 | Plans, diffs and results | Retain each arm's generated plan and implementation diff; grades/outcomes name that exact trial ID. Score all six frozen dimensions with integer 0-2 anchors and rationale/citations. Report the nine fixed outcomes separately with visible/withheld coverage. |
 | Citations | Local `path#L1`-style, 1-based lines into retained evidence. Missing grades/tests are unavailable, never zero or passed; conflicting/duplicate grade dimensions are rejected, not averaged. |
@@ -291,10 +377,11 @@ An observation at or above 10,000 flags **no next start; operator stops active w
 quality report. Reports cannot enforce that rule, establish monitoring or authorize continuation.
 Even complete attributed totals do not guarantee that the best-effort target cannot be exceeded.
 
-Caller `TrialPath` and `OutputPath` resolve from the current PowerShell filesystem location,
-including after `Set-Location`. Paths inside records/citations stay relative to the **first trial
-record's directory**, not the caller location. Every input/citation and the new output must stay
-inside that directory. The output parent must exist; outputs cannot overwrite retained evidence.
+Caller `TrialPath`, `BaselineTrialPath` and `OutputPath` resolve from the current PowerShell filesystem
+location, including after `Set-Location`. Record/citation paths must be relative to their **own
+campaign directory**, not the caller location. Current input and output stay in the first current
+trial's directory; the baseline and its evidence stay under its separate root.
+The output parent must exist; outputs cannot overwrite retained evidence.
 Network paths, links/reparse traversal and evidence files larger than 1 MiB are rejected. The
 high-confidence secret screen is a backstop, not complete secret detection: redact before retention.
 
