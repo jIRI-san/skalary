@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:b358940cf051adfaff7c03c9271a661ced503979607fc810dcb2520e8a63a22e -->
+<!-- planning-confirmed: sha256:9c2531b0083506ba4d832493a8750870c365b2feda23fb813080df63b8dd9450 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -26,13 +26,13 @@ This planning conversation authorizes no paid run, skill edit, model binding cha
 First demonstration: an offline, explicitly synthetic comparison report. Real App qualification
 and pilot proof remain dependent outcomes, never inferred from offline replay.
 
-**Confirmed scoped revision:** compare unchanged skills on Sol 6.1 and Sol 6.2 in
-native App, including delegated work/internal reviews; retain results for future harness comparison.
-Add opt-in benchmark routing and historical-baseline support only through existing owners.
-Five completed steps below preserve historical accepted work; their skill-free/Fusion constraints
-describe that earlier implementation, not the new pilot. New Phase 3 supersedes those constraints
-for remaining work. Former pending steps 3.1-3.4 are now 4.1-4.4; no old journal is resumed under
-the new identities or criteria. No completed checkbox is reset or newly claimed here.
+**Confirmed scoped revision:** compare unchanged skills on Sol 6.1 and Sol 6.2 in the App, with
+the selected companion revision staged in disposable `.github` worktrees and verified across
+parent and child sessions. Normal native distribution stays unchanged. Retain the five
+historically accepted steps; their original skill-free/Fusion wording is not pilot policy.
+Keep Phase 3 offline; add Phase 4 projection and source binding, moving former live steps
+4.1-4.4 to 5.1-5.4. No prior journal is resumed against revised criteria. The offline 3.1 worker
+commit is recoverable source, not accepted evidence or checklist progress.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
@@ -183,18 +183,18 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   implementation in both arms. Preserve role effort/context, native provenance, source admission,
   permissions and human gates; omit Fusion tier only on the explicit direct-model route. Carry
   selection through nested dispatch/resume; reject contradiction or lost expected context.
-  Qualify supported loading of the same benchmark-enabled native revision without global-cache
-  surgery or repository-wide App setting changes. No paid probe or installation authority.
+  This step is offline request construction only; 4.2 separately qualifies benchmark project
+  loading and binds the projected sources. No paid probe or installation authority.
 
   **Verify:** `test:ModelHarnessBenchmark.ModelRouting` covers both model requests, normal defaults,
   internal-review/autopilot propagation, resume mismatch and grader exclusion. Preserve existing
   `test:ModelRouting.NativeDispatch` and `test:ModelRouting.FusionTierBindings` ordinary-route
   assertions. `test:ModelHarnessBenchmark.Admission` replaces obsolete skill-free rejection with
   explicit-role support while retaining containment/real-gate checks. `review:cr` and `review:dr`
-  cover the changed dispatch boundary and named App evidence; offline requests do not prove execution.
+  cover the changed dispatch boundary; offline requests do not prove execution or App loading.
 
   **Stop/escalate when:** the exception would alter normal routing, bypass native source identity,
-  require a shared eval runner or unsupported host/plugin-loading control, or lose per-role scope.
+  require a shared eval runner, or lose per-role scope.
   Preserve completed offline work and report a concrete blocked live prerequisite rather than
   silently switch to main-only testing, Fusion or CLI.
   </details>
@@ -202,8 +202,9 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
 - [ ] 3.2 Compare and retain portable model/harness baselines (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8, RISK-3, RISK-4, RISK-9, RISK-10) [after: 3.1] `L`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** extend the private report to consume the per-role identity shape established by 3.1
-  and one explicitly selected historical baseline. Offline end-to-end demonstration: two confined
+  **Outcome:** extend the private report to consume the per-role identity shape established by 3.1,
+  the load mode and portable projection identity specified below, and one explicitly selected
+  historical baseline. Offline end-to-end demonstration: two confined
   synthetic campaign directories produce a new-harness comparison without altering the earlier
   result or counting it as a new start/spend. Document portable sanitized repository snapshots.
 
@@ -230,15 +231,72 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   A synthetic comparison is not live model or future-harness proof.
   </details>
 
-## Phase 4: Human-authorized model pilot and retained handback
+## Phase 4: Prepare the disposable App layout and source binding
 
-- [ ] 4.1 Authorize a qualified App pilot (REQ-1, REQ-3, REQ-5, REQ-9, RISK-1, RISK-2, RISK-6, RISK-11) [after: 3.2] @human `S`
+- [ ] 4.1 Materialize pinned companion resources in a disposable fixture (REQ-7, REQ-10, RISK-12, RISK-13) [after: 2.3] `M`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** operator prepares a dedicated synthetic fixture from one local full revision using
+  the five explicitly named workflow companions. Offline MVP: create two separate fixture roots
+  for distinct Git revisions and show which `.github` skills, agents and resources plus portable
+  digest belong to each. Neither operation installs a plugin or invokes a model.
+
+  **Likely touchpoints:** existing native snapshot/manifest owner where suitable, a small
+  benchmark-specific preparation command or helper, focused Pester and the benchmark guide.
+
+  **Constraints:** preserve source layout for ordinary installs; validate the benchmark-specific
+  project mapping against the entire required manifest closure, including helper and agent
+  resources. Refuse unsafe, linked, colliding, preexisting or outside-fixture destinations.
+  Use a clean committed fixture base before opening App worktrees; no automatic registration,
+  config toggles, package installation, historical manager, or production `.github` files.
+
+  **Verify:** `test:ModelHarnessBenchmark.Projection` proves exact revision selection and byte
+  mapping, repeatable portable identity and negative cases without model calls; `review:cr`
+  checks destination confinement and that ordinary distribution stays unchanged.
+
+  **Stop/escalate when:** a required file cannot be represented without undeclared or conflicting
+  overrides, or the destination cannot be proven to be the dedicated fixture.
+  </details>
+
+- [ ] 4.2 Bind parent and child App dispatch to the projected sources (REQ-1, REQ-3, REQ-7, REQ-9, REQ-10, RISK-2, RISK-6, RISK-11, RISK-12, RISK-13) [after: 3.1, 4.1] `L`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** the explicit benchmark context binds the projected Git source, payload identity and
+  project load mode through existing App admission/dispatch and resume. Normal plugin-qualified
+  routing remains unchanged. Document the source-only App qualification to be performed at 5.1;
+  the synthetic parent result is partial proof, not qualifying evidence.
+
+  **Likely touchpoints:** existing CIP/CI/autopilot/review source checks and App coordinator guide,
+  focused admission/routing tests, distribution/direct-workflow contracts and operator guide.
+
+  **Constraints:** no plugin-qualified installed fallback in project mode; require observable
+  loaded origins and same fixture input/payload across fresh worktrees. Never guess inheritance or
+  accept a prompt assertion as provenance. No weakened ordinary admission, trust or tool approvals.
+  Keep implementation offline and the App qualification separate from paid benchmark runs.
+  Do not treat Git worktrees as a write sandbox.
+
+  **Verify:** `test:ModelHarnessBenchmark.Admission` and `test:ModelHarnessBenchmark.ModelRouting`
+  cover wrong/missing/mixed provenance, runtime request construction and resume drift;
+  `test:ModelRouting.NativeDispatch` retains ordinary-route coverage. `review:dr` checks the
+  projected source binding and qualification procedure. Offline tests do not clear live admission.
+
+  **Stop/escalate when:** implementation cannot express or check the binding without weakening
+  ordinary guarantees. If supported App evidence is unavailable at 5.1, retain the offline work
+  and hold the pilot; no changes to global plugins, worktree trust or default routing as a workaround.
+  </details>
+
+## Phase 5: Human-authorized model pilot and retained handback
+
+- [ ] 5.1 Authorize a qualified App pilot (REQ-1, REQ-3, REQ-5, REQ-9, REQ-10, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12) [after: 3.2, 4.2] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**
-  1. Review explicit Sol 6.1/Sol 6.2 request support for all measured roles, supported native loading
-     of the same benchmark-enabled revision, and actual disposable execution-boundary evidence.
-     No skill-free isolation requirement or repository-wide App sandbox change.
+  1. Through real host trust/permission gates, qualify the App's project skill and agent selectors,
+     helper execution, fresh parent/child source evidence and revision switching without global
+     plugin changes. Authorize any new model-based setup probe explicitly before it runs; it is
+     not benchmark evidence or authority to start a trial. Verify direct Sol requests for all
+     measured roles, fixed projected bytes for the initial two arms, and actual disposable write
+     containment separately. No skill-free isolation or repository-wide App sandbox change.
   2. Confirm frozen task/skill/grading revisions, role settings and unchanged App harness. Select
      one fixed separate benchmark grading method/model/settings, excluded from the override.
      Confirm the initial-prompt answer card, the 10,000-credit
@@ -248,7 +306,7 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   3. Explicitly authorize up to three individual trials and active operator monitoring; no
      publication, installation or deployment.
 
-  **Verify:** actual App controls support the selected explicit-role requests and disposable writes,
+  **Verify:** `review:dr` checks actual App evidence of loaded projection, selected explicit-role requests and disposable writes;
   grading is fixed separately, and the operator
   explicitly accepts the manual budget-monitoring limitations and grants run authority. An
   unavailable required boundary leaves this step pending and requires scoped CIP to change it.
@@ -257,7 +315,7 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   charges cannot be reversed. Stop admitted work through its supported owner, not a new trial.
   </details>
 
-- [ ] 4.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, RISK-3, RISK-5, RISK-8, RISK-9) [after: 4.1] `M`
+- [ ] 5.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, REQ-10, RISK-3, RISK-5, RISK-8, RISK-9) [after: 5.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** up to two real App planning-to-implementation results using unchanged benchmark-enabled
@@ -269,7 +327,7 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   **Likely touchpoints:** disposable trial workspaces, private local usage evidence and
   `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
 
-  **Constraints:** use qualified existing App routes; no actual benchmark implementation in Skalary's
+  **Constraints:** use qualified App worktrees with the same verified projection; no benchmark implementation in Skalary's
   product tree; only sanitized results return to it. Explicitly select the model for main/delegated/
   internal-review roles, hold other settings fixed and keep the grader unchanged. Include the
   answer card in each initial prompt. Do not simulate later answers or real gates; do not push results.
@@ -284,7 +342,7 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   best-effort target due to delayed/unattributed charges.
   </details>
 
-- [ ] 4.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 4.2] @human `S`
+- [ ] 5.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 5.2] @human `S`
   <details><summary>Human adaptation choice</summary>
 
   **Steps:**
@@ -302,7 +360,7 @@ the new identities or criteria. No completed checkbox is reset or newly claimed 
   or model-binding change follows from this choice.
   </details>
 
-- [ ] 4.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, RISK-3, RISK-4, RISK-8, RISK-9) [after: 4.3] `M`
+- [ ] 5.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-10, RISK-3, RISK-4, RISK-8, RISK-9) [after: 5.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** if selected and admissible, one isolated candidate revision and its final App trial;

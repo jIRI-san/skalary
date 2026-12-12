@@ -42,3 +42,15 @@
   retained-baseline support must explicitly change that boundary without reparenting old records.
   Existing `modelPolicy`/`harness` comparisons support axes, but free-form delegation text does not
   validate whole-workflow role settings. These are current implementation facts, not live proof.
+- [Native distribution contract](../../../architecture-notes/arch-install-confinement.md) and
+  [publisher packaging](../../../design-notes/architecture/plugin-registry.design.md): no normal
+  consumer mirror; use explicit source revision and companion payload identity. The retired
+  manager and publisher-mirror removals (`5c2dc07b`, `1a3982aa`) are history, not runtime owners.
+- [App skill discovery documentation](https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app#adding-agent-skills)
+  documents project skill availability, not override precedence. App 1.7.0 disposable fixture
+  `c3743c3ab9344b5ed4e690555deecff44cdaa29b` demonstrated one same-name project skill and asset
+  selecting locally. Its approvals did not permit helper execution or child creation; no
+  assertion about the actual Skalary workflow closure follows.
+- Prior routing candidate `3d4312c20c92f0eff9109c217d08effda3295571` is available for source reuse
+  only. Historical CI did not accept it. No proof, journal or completed checkbox is carried into a
+  new execution admission without current evidence.

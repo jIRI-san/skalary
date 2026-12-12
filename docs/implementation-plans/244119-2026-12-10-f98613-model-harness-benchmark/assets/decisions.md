@@ -78,6 +78,21 @@ Interview selections alone were not a baseline, and this confirmation grants no 
   details; combined changes are confounded. Changed/missing fixture or grading evidence cannot
   claim non-regression. A later campaign requires its own explicit run/budget authorization;
   copying baseline data never resets a current campaign's limits.
+- **DEC-10 - Disposable benchmark projection (confirmed scoped revision).** For this benchmark only, project
+  the declared CIP, CI, autopilot, CR and DR companion payloads from one explicit full Git
+  revision into a dedicated disposable fixture repository's `.github/` layout. Keep the native
+  publisher and its manifest/source layouts authoritative. Do not commit generated copies to the
+  Skalary publisher, change normal consumer discovery, alter installed plugins/settings or revive
+  the retired manager. Reuse an existing native snapshot/verification owner where its contract
+  fits; keep any project layout mapping benchmark-private.
+  Bind a single projection identity and load mode before measured work; preserve both on resume
+  and in the result evidence. Project-mode dispatch must use demonstrably loaded project skills,
+  agents and helpers for every measured role, including App child worktrees, with no silent
+  fallback to installed components. Adopt no general project-copy exception. Use real App trust
+  and permission decisions and separately qualify write containment. Unsupported, ambiguous,
+  mixed or changed origins stop affected live dispatch, not independent offline work. Same
+  projected bytes in both initial model arms; materialize another exact revision only for a
+  designated skill comparison or authorized adaptation, never to reconstruct an old harness.
 
 ## Coordination context
 

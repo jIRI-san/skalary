@@ -230,6 +230,36 @@ skill instructions redundant or counterproductive.
   sandbox-setting changes, production promotion or publication. Subsequent `/ci` owns execution;
   live trials remain separately human-authorized.
 
+### Disposable worktree layout - scoped revision and confirmation
+
+- Source/date: operator in this f98613 conversation, 2026-12-11. Exact wording:
+
+  > when we install the skills into disposable worktree, then app precendence in resolving skills would pick the ones in the worktree rather than what is in the githubapp. that way we can control whatever we are tesing,so we can return to older versions if needed.
+
+  > we would need to move all the plugin files to the repos .github folder and work from there. we used that in the past before we discontinued the custom plugin manager
+
+- Source/date: operator in this conversation, 2026-12-12. Exact wording:
+  "ok, thenupdate the plan and let's implement it". Layout-scope answer:
+  "Disposable benchmark worktrees only (Recommended)".
+- Selected interpretation: project the pinned workflow companions and their resources under
+  `.github` in disposable benchmark repositories, never the Skalary authoring or normal consumer
+  checkout. Keep native distribution as the default. Do not revive the manager, change global
+  installations/settings, or require Sandbox installation or plugin reinstall merely to select a
+  skill revision. A worktree is not an execution sandbox.
+- Observed basis: App 1.7.0 selected the same-name synthetic project skill and resolved its asset
+  from the project directory; the catalog showed one project entry for that name. Tool permission
+  prevented helper execution and nested worktree creation. Custom agent selection, complete
+  companion routing, revision switching and write containment remain unqualified.
+- Preserve the confirmed model pair, measured roles, fixed grader, task, rubric, historical
+  comparisons and budget. The narrow projection exception affects REQ-1/REQ-3/REQ-7/REQ-9 and
+  REQ-10/DEC-10. It does not require benchmarking every plugin release.
+- Final operator answer in this conversation: "Confirm revised plan and proceed locally (Recommended)".
+  Disposition: confirms the revised intent, requirements, risks, decisions and caller boundaries
+  together, including the benchmark-only projection and its offline/live split. Five completed
+  steps and all earlier execution records remain historical. Authorizes a local confirmation
+  commit and eligible offline `/ci` work, not new live probes, benchmark trials, installation or
+  global settings changes, publication or deployment. The live qualification and pilot stay gated.
+
 ## Success signals
 
 - A baseline and candidate report identify exact skill revisions, selected model/harness and observed
@@ -239,7 +269,9 @@ skill instructions redundant or counterproductive.
 - A regression-led skill adaptation is measured against the retained baseline and unadapted candidate,
   or a passing tie/improvement leaves skills unchanged. Confounding changes stay visible.
 - A later harness version can be compared with committed, self-contained earlier evidence without
-  rerunning the old harness or counting an old result as a new trial.
+  rerunning the old harness or counting an old result as a new trial. A retained skill revision
+  can be staged on the current qualified App without reinstalling the previous plugin; this does
+  not recreate the old App/provider behavior.
 
 ## Non-goals
 
