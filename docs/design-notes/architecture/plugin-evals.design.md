@@ -7,6 +7,7 @@ globs:
   - scripts/skalary/Ensure-EvalTools.ps1
   - scripts/skalary/Resolve-EvalToken.ps1
   - scripts/skalary/Compare-ModelHarnessBenchmark.ps1
+  - scripts/skalary/Prepare-ModelHarnessBenchmarkFixture.ps1
   - tools/eval-tools.psd1
   - tests/evals/**
 ---
@@ -58,6 +59,18 @@ App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally
 migration and shared runner ownership; this benchmark neither changes nor qualifies that route.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.
+
+`Prepare-ModelHarnessBenchmarkFixture.ps1` owns only offline preparation/verification (4.1).
+It reuses the native snapshot owner with an explicit local revision and the fixed five companions,
+then maps each distinct manifest source to `.github/<src>` in a fresh no-remote synthetic repo.
+Full closure includes CEP/review-pr, autopilot root resources and CIP's shared assets; `dest` is
+not a runtime remap. Nothing executes or rewrites the projected instructions. The portable digest
+is SHA256 of ordinal-sorted `source>destination:sha256` rows joined by LF without a final LF.
+The record retains revision/load mode separately; local paths never affect identity. `-Verify`
+rebuilds the expected mapping/bytes from Git and rejects drift or undeclared discovery files.
+Generated fixture-only `.gitattributes` prevents line-ending conversion across worktrees. Output
+remains uncommitted until the operator adds frozen task input and commits the complete fixture base.
+This is no App admission, installation, registered project or containment boundary.
 
 ## Architecture
 

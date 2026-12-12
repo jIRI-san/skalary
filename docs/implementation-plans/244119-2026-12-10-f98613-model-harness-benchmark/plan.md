@@ -233,7 +233,7 @@ commit is recoverable source, not accepted evidence or checklist progress.
 
 ## Phase 4: Prepare the disposable App layout and source binding
 
-- [ ] 4.1 Materialize pinned companion resources in a disposable fixture (REQ-7, REQ-10, RISK-12, RISK-13) [after: 2.3] `M`
+- [x] 4.1 Materialize pinned companion resources in a disposable fixture (REQ-7, REQ-10, RISK-12, RISK-13) [after: 2.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** operator prepares a dedicated synthetic fixture from one local full revision using

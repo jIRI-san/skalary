@@ -69,6 +69,51 @@ parent/child worktrees and human pilot admission.
 Until that source route is implemented and qualified, the existing native-source checks remain
 unchanged and no projected-resource dispatch is admitted by this routing helper.
 
+## Prepare and verify the offline companion projection
+
+From the Skalary publisher, invoke the benchmark-only preparation command with a full local
+Git commit and this exact ordered companion set. The destination must not exist; its parent must
+exist outside any repository and contain no linked ancestors. The command initializes a dedicated
+synthetic Git repository without a remote. It does not commit, install, register, open App sessions,
+execute projected helpers or authorize a benchmark.
+
+```powershell
+$companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+$publisher = (Get-Location).Path
+$revision = git rev-parse HEAD
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('mhb-fixture-' + [guid]::NewGuid().ToString('N'))
+$projection = scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1 -Publisher $publisher -Revision $revision -Companions $companions -Destination $fixture
+$projection | Select-Object Revision, PayloadSha256
+$projection.Files | Format-Table Source, Destination
+scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1 -Publisher $publisher -Revision $revision -Companions $companions -Destination $fixture -Verify
+```
+
+Repeat with another explicit local full commit and a **different fresh destination** to compare
+source revisions offline; no checkout or installed-plugin switch is needed. Dirty publisher files
+are not inputs. `benchmark-projection.json` records the source revision, companion order, load mode,
+every source/destination/hash and the portable payload digest. The digest hashes ordinal-sorted
+`source>destination:sha256` rows joined by LF without a trailing newline; it excludes absolute paths.
+Identical closure bytes/mappings produce the same digest even at another root; retain the exact
+revision separately. Verification rebuilds the expectation from the pinned publisher, not from
+trust in the fixture's record. Missing, changed, extra or linked `.github` resources fail.
+
+The mapping is `.github/<files[].src>`, never a blind `files[].dest` remap. This stages every
+declared resource, including CEP and review-pr support owned by the selected companions.
+Autopilot launchers/schemas/devcontainer resources remain at `.github/scripts`, `.github/schemas`
+and `.github/devcontainer`. CIP's shared assets remain under `.github/skills/cip/assets`, where
+CEP's relative references resolve; repeated manifest source entries are copied once. Cross-companion
+and case-insensitive collisions fail, even for identical bytes. No staged instructions are rewritten,
+and neither unlisted files nor installed resources fill gaps.
+
+Before opening any App worktree, add only the frozen `agent-input/` contents described below and
+commit that complete synthetic base, including `.github`, `benchmark-projection.json` and the
+generated `.gitattributes`. Those attributes preserve exact payload bytes across Git checkout,
+including Windows line endings. Verify again in each fresh worktree with the same publisher,
+revision and companions; require the same digest and a clean committed task base.
+The preparation output alone is deliberately uncommitted and is not an admitted App fixture.
+Source binding/resume is step 4.2; actual App discovery, agent selection, helper execution and
+containment qualification remain separately authorized at 5.1. Git worktrees are not containment.
+
 ## Run the offline demonstration
 
 This command reads invented evidence, not a measured benchmark. From the repository root in
