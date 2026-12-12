@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.220"
+      "version": "1.0.222"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -109,7 +109,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.57"
+      "version": "0.1.58"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",

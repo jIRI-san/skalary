@@ -245,11 +245,17 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
             foreach ($name in @('autopilot', 'cr', 'dr')) {
                 [pscustomobject]@{ Resource = ".github/agents/$name.agent.md"; Path = Join-Path $root ".github\agents\$name.agent.md"; Selector = $name }
             }
+            foreach ($helper in @('DirectWorkflow.psm1', 'PlanState.psm1', 'CoordinationJournal.psm1')) {
+                [pscustomobject]@{ Resource = ".github/skills/ci/scripts/$helper"; Path = Join-Path $root ".github\skills\ci\scripts\$helper" }
+            }
         )
+        $required = @('.github/skills/ci/SKILL.md',
+            '.github/skills/ci/scripts/DirectWorkflow.psm1', '.github/skills/ci/scripts/PlanState.psm1',
+            '.github/skills/ci/scripts/CoordinationJournal.psm1')
         $context = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $binding }
         $check = @{
             RunContext = $context; ExpectedBenchmarkSource = $binding
-            ProjectRoot = $root; ExpectedHead = $base; ObservedOrigin = $origins
+            ProjectRoot = $root; ExpectedHead = $base; RequiredOrigin = $required; ObservedOrigin = $origins
         }
     }
     AfterEach {
@@ -261,6 +267,7 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
             $context.BenchmarkModel = $model
             foreach ($agent in @('autopilot:autopilot', 'code-review:cr', 'design-review:dr')) {
                 $request = [ordered]@{ model = 'auto'; auto_tier = 'hydrafusion'; agent = $agent; reasoning_effort = 'high'; context_tier = 'default' }
+                $check.RequiredOrigin = $required + ".github/agents/$($agent.Split(':')[1]).agent.md"
                 $result = Get-CiModelRequest -Request $request -ExpectedBenchmarkModel $model @check
                 $result.agent | Should -BeExactly $agent.Split(':')[1]
                 $result.model | Should -BeExactly $model
@@ -269,6 +276,7 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
                 $result.Contains('auto_tier') | Should -BeFalse
                 $request.agent | Should -BeExactly $agent
             }
+            $check.RequiredOrigin = $required + '.github/agents/cr.agent.md'
         }
         $result = Get-CiModelRequest -Request @{ model = 'auto'; agent_type = 'code-review:cr' } `
             -ExpectedBenchmarkModel 'gpt-6.2-sol' @check
@@ -298,7 +306,7 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
         }
         $bad = $check.Clone()
         $bad.ObservedOrigin = @()
-        { Test-CiBenchmarkSource @bad } | Should -Throw '*observable loaded skill origins*'
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*Missing required benchmark origin*'
         $bad.ObservedOrigin = @([pscustomobject]@{
             Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $publisher 'plugins\continue-implementation\skills\ci\SKILL.md'
         })
@@ -336,6 +344,47 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
         { Test-CiBenchmarkSource @check } | Should -Throw '*projected CI helper origin*'
     }
 
+    It 'test:ModelHarnessBenchmark.Admission requires independently selected role skills helpers and agents before worker mutation' {
+        foreach ($role in @('ci', 'cip', 'autopilot', 'cr', 'dr')) {
+            $skill = ".github/skills/$role/SKILL.md"
+            $helper = ".github/skills/$role/scripts/DirectWorkflow.psm1"
+            $operation = $check.Clone()
+            $operation.RequiredOrigin = @($skill, $helper)
+            $operation.ObservedOrigin = @(
+                [pscustomobject]@{ Resource = $skill; Path = Join-Path $root $skill; Selector = $role }
+                [pscustomobject]@{ Resource = $helper; Path = Join-Path $root $helper }
+                if ($role -cin @('autopilot', 'cr', 'dr')) {
+                    [pscustomobject]@{ Resource = ".github/agents/$role.agent.md"; Path = Join-Path $root ".github\agents\$role.agent.md"; Selector = $role }
+                }
+            )
+            (Test-CiBenchmarkSource @operation).PayloadSha256 | Should -BeExactly $binding.PayloadSha256
+        }
+        # This child expects DR sources; complete CI observations cannot stand in for them.
+        $bad = $operation.Clone()
+        $bad.ObservedOrigin = $origins
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*Missing required benchmark origin*skills/dr/SKILL.md*'
+        $bad.ObservedOrigin = @($operation.ObservedOrigin | Where-Object Resource -CNE $helper)
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*Missing required benchmark origin*DirectWorkflow.psm1*'
+        $bad.ObservedOrigin = @($operation.ObservedOrigin | Where-Object Resource -CNE '.github/agents/dr.agent.md')
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*Missing required benchmark origin*agents/dr.agent.md*'
+        $bad.ObservedOrigin = $operation.ObservedOrigin | ConvertTo-Json | ConvertFrom-Json
+        $bad.ObservedOrigin[0].Selector = 'design-review:dr'
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*selector requires its observed project origin*skills/dr/SKILL.md*'
+        $bad = $operation.Clone()
+        $bad.RequiredOrigin = @()
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*independently selected active skill*'
+        $bad.RequiredOrigin = @($skill, '.github/skills/ci/scripts/CiCoordination.psm1')
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*non-checker helper origins*'
+        $bad = $check.Clone()
+        $bad.RequiredOrigin = $required + '.github/agents/cr.agent.md'
+        { Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @bad } |
+            Should -Throw '*request agent contradicts the independently required origin set*'
+        $bad.RequiredOrigin = $required + '.github/agents/autopilot.agent.md'
+        $bad.ObservedOrigin = @($origins | Where-Object Resource -CNE '.github/agents/autopilot.agent.md')
+        { Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @bad } |
+            Should -Throw '*Missing required benchmark origin*agents/autopilot.agent.md*'
+    }
+
     It 'test:ModelHarnessBenchmark.ModelRouting binds project runtime journal admission and resume without inherited source authority' {
         $identity = Get-CiRuntimeIdentity -Runtime app -HostVersion fixture -CliPath $cli -NativeCompanions $companions @check
         $identity.NativeRevision | Should -BeExactly $revision
@@ -344,26 +393,35 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
             -Repository @(@{ Id = 'fixture'; Root = $root; Branch = $branch; Base = $base }) `
             -Slice @(@{ Id = 'work'; StepId = '1.1'; Repo = 'fixture'; Dependencies = @(); WritePath = @('task.txt'); InterfaceOwner = 'fixture' }) `
             -Verification 'test:ModelHarnessBenchmark.ModelRouting' -BenchmarkModel 'gpt-6.2-sol' `
-            -BenchmarkSource $binding -ObservedOrigin $origins
+            -BenchmarkSource $binding -RequiredOrigin $required -ObservedOrigin $origins
         $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId projected -WriterId fixture -Identity $identity `
-            -ExpectedBenchmarkModel 'gpt-6.2-sol' -ExpectedBenchmarkSource $binding -ObservedOrigin $origins
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' -ExpectedBenchmarkSource $binding -RequiredOrigin $required -ObservedOrigin $origins
         $journal.Header.BenchmarkSource.FixtureCommit | Should -BeExactly $base
         git -C $root add -- docs
         git -C $root -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm journal
         $resume = @{
             OwnerRoot = $root; PlanReference = 'abc123'; RunId = 'projected'; WriterId = 'fixture'
             Identity = $identity; RepositoryRoot = @{ fixture = $root }
-            ExpectedBenchmarkModel = 'gpt-6.2-sol'; ObservedOrigin = $origins
+            ExpectedBenchmarkModel = 'gpt-6.2-sol'; RequiredOrigin = $required; ObservedOrigin = $origins
         }
         { Resume-CiCoordinationJournal @resume } | Should -Throw '*source context is missing or contradicts*'
         $wrong = $binding | ConvertTo-Json | ConvertFrom-Json
         $wrong.FixtureCommit = git -C $root rev-parse HEAD
         { Resume-CiCoordinationJournal @resume -ExpectedBenchmarkSource $wrong } |
             Should -Throw '*source context is missing or contradicts*'
+        $missing = $resume.Clone()
+        $missing.ObservedOrigin = @($origins | Where-Object Resource -CNE '.github/skills/ci/scripts/CoordinationJournal.psm1')
+        { Resume-CiCoordinationJournal @missing -ExpectedBenchmarkSource $binding } |
+            Should -Throw '*Missing required benchmark origin*CoordinationJournal.psm1*'
+        $missing = $resume.Clone()
+        $missing.RequiredOrigin = @()
+        { Resume-CiCoordinationJournal @missing -ExpectedBenchmarkSource $binding } |
+            Should -Throw '*independently selected active skill*'
         $resumed = Resume-CiCoordinationJournal @resume -ExpectedBenchmarkSource $binding
         $resumed.RevisionSet.BenchmarkSource.PayloadSha256 | Should -BeExactly $binding.PayloadSha256
         $check.RunContext = $resumed.RevisionSet
         $check.ExpectedHead = git -C $root rev-parse HEAD
+        $check.RequiredOrigin = $required + '.github/agents/autopilot.agent.md'
         (Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @check).agent |
             Should -BeExactly 'autopilot'
     }

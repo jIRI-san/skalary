@@ -56,6 +56,7 @@ function Test-CiBenchmarkSource {
         [AllowNull()][object]$ExpectedBenchmarkSource,
         [string]$ProjectRoot,
         [string]$ExpectedHead,
+        [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @()
     )
     $source = Get-CiBenchmarkSource $RunContext
@@ -66,10 +67,25 @@ function Test-CiBenchmarkSource {
         throw 'Benchmark source context is missing or contradicts the admitted selection.'
     }
     if ($null -eq $source) {
-        if ($ProjectRoot -or $ExpectedHead -or $ObservedOrigin.Count) {
+        if ($ProjectRoot -or $ExpectedHead -or $RequiredOrigin.Count -or $ObservedOrigin.Count) {
             throw 'Project source observations require explicit benchmark admission.'
         }
         return
+    }
+    $skills = @($RequiredOrigin | Where-Object { $_ -cmatch '^\.github/skills/(ci|cip|autopilot|cr|dr)/SKILL\.md$' })
+    if ($skills.Count -ne 1 -or @($RequiredOrigin | Select-Object -Unique).Count -ne $RequiredOrigin.Count) {
+        throw 'Benchmark operation requires one independently selected active skill and its helper origins.'
+    }
+    $role = $skills[0].Split('/')[2]
+    $helpers = @($RequiredOrigin | Where-Object {
+        ($_ -cmatch "^\.github/skills/$role/scripts/[^/]+\.psm?1$" -and
+            $_ -cne '.github/skills/ci/scripts/CiCoordination.psm1') -or
+        ($role -ceq 'cr' -and $_ -ceq '.github/agents/scripts/Get-ReviewScope.ps1')
+    })
+    if (-not $helpers.Count) { throw 'Benchmark operation requires its non-checker helper origins.' }
+    $required = @($RequiredOrigin)
+    if ($role -cin @('autopilot', 'cr', 'dr')) {
+        $required = @($required + ".github/agents/$role.agent.md" | Select-Object -Unique)
     }
     if (-not $ProjectRoot -or $ExpectedHead -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
         throw 'Benchmark project requires an exact worktree root and expected HEAD.'
@@ -149,6 +165,9 @@ function Test-CiBenchmarkSource {
     if ([IO.Path]::GetFullPath($PSCommandPath) -ine (Join-Path $github 'skills\ci\scripts\CiCoordination.psm1')) {
         throw 'Benchmark source checking requires the projected CI helper origin.'
     }
+    foreach ($relative in $required) {
+        if (-not $files.ContainsKey($relative)) { throw "Required benchmark origin is outside the projection: $relative" }
+    }
     $seen = @{}
     foreach ($origin in $ObservedOrigin) {
         $relative = [string]$origin.Resource
@@ -157,10 +176,21 @@ function Test-CiBenchmarkSource {
             [IO.Path]::GetFullPath($origin.Path) -ine (Join-Path $root $relative)) {
             throw 'Missing, mixed or ambiguous observed benchmark origin.'
         }
+        $selector = if ($relative -cmatch '^\.github/skills/([^/]+)/SKILL\.md$' -or
+            $relative -cmatch '^\.github/agents/([^/]+)\.agent\.md$') { $Matches[1] } else { '' }
+        if ($selector) {
+            $hasSelector = if ($origin -is [System.Collections.IDictionary]) { $origin.Contains('Selector') }
+                else { $null -ne $origin.PSObject.Properties['Selector'] }
+            if (-not $hasSelector -or $origin.Selector -cne $selector) {
+                throw "Benchmark skill/agent selector requires its observed project origin: $relative"
+            }
+        }
         $seen[$relative] = $origin
     }
-    if (-not @($seen.Keys | Where-Object { $_ -cmatch '^\.github/skills/[^/]+/SKILL\.md$' }).Count) {
-        throw 'Benchmark dispatch requires observable loaded skill origins, not prompt assertions.'
+    foreach ($relative in $required) {
+        if (-not @($seen.Keys | Where-Object { $_ -ceq $relative }).Count) {
+            throw "Missing required benchmark origin: $relative"
+        }
     }
     return $source
 }
@@ -174,6 +204,7 @@ function Get-CiModelRequest {
         [AllowNull()][object]$ExpectedBenchmarkSource,
         [string]$ProjectRoot,
         [string]$ExpectedHead,
+        [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
         [switch]$Grader
     )
@@ -182,13 +213,14 @@ function Get-CiModelRequest {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
     $source = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
-        -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -ObservedOrigin $ObservedOrigin
+        -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin
     $result = [ordered]@{}
     foreach ($key in $Request.Keys) { $result[$key] = $Request[$key] }
     if ($model -and -not $Grader) {
         $result['model'] = $model
         $result.Remove('auto_tier')
         if ($source) {
+            $requestedAgents = @()
             foreach ($field in @('agent', 'agent_type')) {
                 if (-not $result.Contains($field)) { continue }
                 $name = switch -CaseSensitive ($result[$field]) {
@@ -198,11 +230,24 @@ function Get-CiModelRequest {
                     { $_ -cin @('autopilot', 'cr', 'dr') } { $_ }
                     default { throw 'Benchmark project agent is not a declared measured role.' }
                 }
+                $resource = ".github/agents/$name.agent.md"
+                if ($resource -cnotin $RequiredOrigin) {
+                    throw 'Benchmark request agent contradicts the independently required origin set.'
+                }
+                $requestedAgents += $resource
                 $origin = @($ObservedOrigin | Where-Object Resource -CEQ ".github/agents/$name.agent.md")
                 if ($origin.Count -ne 1 -or $origin[0].Selector -cne $name) {
                     throw 'Benchmark project agent selector requires its observed project origin.'
                 }
                 $result[$field] = $origin[0].Selector
+            }
+            $activeSkill = @($RequiredOrigin | Where-Object { $_ -cmatch '^\.github/skills/[^/]+/SKILL\.md$' })[0]
+            $activeAgent = ".github/agents/$($activeSkill.Split('/')[2]).agent.md"
+            if (@($requestedAgents | Select-Object -Unique).Count -gt 1 -or
+                @($RequiredOrigin | Where-Object {
+                    $_ -cmatch '^\.github/agents/[^/]+\.agent\.md$' -and $_ -cne $activeAgent -and $_ -cnotin $requestedAgents
+                }).Count) {
+                throw 'Benchmark request agent contradicts the independently required origin set.'
             }
         }
     }
@@ -267,6 +312,7 @@ function New-CiRevisionSet {
         [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [ValidateSet('gpt-6.1-sol', 'gpt-6.2-sol', IgnoreCase = $false)][string]$BenchmarkModel,
         [object]$BenchmarkSource,
+        [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @()
     )
     if (-not $Repository.Count -or (-not $FinalizationOnly -and -not $Slice.Count) -or -not $Verification.Count -or
@@ -296,14 +342,15 @@ function New-CiRevisionSet {
         throw 'Coordination requires unique repository roots and one declared criteria owner.'
     }
     $ownerRepo = @($repos | Where-Object Id -CEQ $Owner)[0]
-    if ($ObservedOrigin.Count -and -not $PSBoundParameters.ContainsKey('BenchmarkSource')) {
+    if (($RequiredOrigin.Count -or $ObservedOrigin.Count) -and -not $PSBoundParameters.ContainsKey('BenchmarkSource')) {
         throw 'Project source observations require explicit benchmark admission.'
     }
     $source = if ($PSBoundParameters.ContainsKey('BenchmarkSource')) {
         if ($repos.Count -ne 1) { throw 'Benchmark project admission requires one fixture repository.' }
         Test-CiBenchmarkSource -RunContext @{ BenchmarkModel = $BenchmarkModel; BenchmarkSource = $BenchmarkSource } `
             -ExpectedBenchmarkSource $BenchmarkSource -ProjectRoot $ownerRepo.Root `
-            -ExpectedHead (Read-CiGit $ownerRepo.Root @('rev-parse', 'HEAD')) -ObservedOrigin $ObservedOrigin
+            -ExpectedHead (Read-CiGit $ownerRepo.Root @('rev-parse', 'HEAD')) `
+            -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin
     }
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $ownerRepo.Root -PlanReference $PlanReference
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $ownerRepo.Root

@@ -103,6 +103,10 @@ Step 4.2 binds a separately admitted `BenchmarkSource` in existing CI revision s
 construction and journals: explicit project load mode, full publisher/fixture commits, portable
 payload digest and ordered companions. The projected CI helper checks its executing origin,
 fixture ancestry and immutable projection record/attributes/bytes plus supplied observed origins.
+An independent caller/operation-selected `RequiredOrigin` set requires the active skill, used
+non-checker helpers and applicable agent; selectors must match. Missing role/helper evidence or a
+request-mismatched target refuses even when the entire projected payload is present. Parent and
+child use their own required role sets, never an all-role requirement or observation-derived set.
 Only observed project agent selectors replace ordinary plugin-qualified names; missing/mixed
 origins and resume drift refuse, never fall back to installed plugins. Observations stay live,
 not portable authority. The checker validates captured records, not their App provenance.

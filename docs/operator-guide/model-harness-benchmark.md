@@ -125,7 +125,12 @@ An old report or a matching filename cannot select it. Native calls without this
 
 Use the verified project CI helper for this route. `Test-CiBenchmarkSource` and `Get-CiModelRequest`
 take `-ExpectedBenchmarkSource`, actual `-ProjectRoot`, exact `-ExpectedHead` and current
-`-ObservedOrigin` records (`Resource`, absolute `Path`, actual `Selector`). They check the pinned
+`-RequiredOrigin` operation paths and `-ObservedOrigin` records (`Resource`, absolute `Path`, actual
+`Selector`). The trusted caller selects the active skill and required helpers before collecting
+observations; the checker requires those exact rows, validates skill/agent selectors and also
+requires the active autopilot/CR/DR agent. The requested target agent must match the independent
+required set. A CI skill or the running checker alone cannot satisfy a child's skill/helper evidence.
+Only the active role/operation is required, not all roles on each call. They check the pinned
 fixture ancestry, committed/staged source, complete projection digest/bytes, undeclared/linked files,
 their own executing CI helper origin and supplied loaded paths. They do not discover or authenticate
 App origins. Captured offline records are test data, never permission or host qualification.
@@ -134,7 +139,10 @@ App origins. Captured offline records are test data, never permission or host qu
 of `Get-CiRuntimeIdentity` checks the same binding alongside the real App/CLI executable identity.
 Its revision/payload fields describe the projection, not an installed plugin fingerprint; the
 journal's explicit load mode disambiguates them. Journal open/reopen/resume require the original
-`-ExpectedBenchmarkSource` and fresh `-ObservedOrigin`. Missing/mixed/changed source stops rather
+`-ExpectedBenchmarkSource`, independently selected `-RequiredOrigin` and fresh `-ObservedOrigin`.
+Carry both original model/source expectations and the recipient operation's required paths through
+handoff/compaction; never infer requirements from whichever observations are available.
+Missing/mixed/changed source stops rather
 than reloading installed components. Every fresh child checks its own origins before mutation;
 a parent's paths or prompt assertions cannot stand in for the child's observation.
 

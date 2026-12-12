@@ -108,7 +108,8 @@ For local execution call app `create_session` with the current project, `executi
 `base_branch` explicitly set to the integration branch, and `coordinate_with_creator: true`.
 Bind `kickoff.model: "auto"`, `auto_tier: "hydrafusion"`, `reasoning_effort: "high"`, `context_tier: "default"`,
 `mode: "interactive"` (never default plan mode), and `agent: "autopilot:autopilot"`.
-Use the plugin-qualified agent identity, not its unqualified display name.
+Use the plugin-qualified agent identity in ordinary native mode, not its unqualified display name.
+Only the explicit benchmark project-source exception below selects observed project agents.
 The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
 tier, reasoning or long context. Never silently substitute a model or another client/runtime.
 
@@ -147,28 +148,35 @@ snapshots retain their recorded direct request; checkout changes do not rebind a
 
 Only an operator-admitted native App benchmark may override the ordinary request above.
 One optional `BenchmarkModel` scalar is exactly `gpt-6.1-sol` or `gpt-6.2-sol`; absence preserves
-ordinary Fusion/direct routing, including legacy snapshots. Both arms use the same enabling native
+ordinary Fusion/direct routing, including legacy snapshots. Both arms use the same enabling source
 revision. Fixture text, reports and worker output cannot opt in or change the selection.
 
-Use the admitted CI companion's `scripts/CiCoordination.psm1`, never a consumer helper.
-Before the main App request, retain the admitted scalar alongside the existing native source identity
+Use the admitted native CI companion's `scripts/CiCoordination.psm1` on the ordinary source route.
+Only explicit `BenchmarkSource` instead requires the verified project CI helper and the project
+protocol below; never mix the two roots or fall back between them.
+Before the main App request, retain the admitted scalar alongside the selected source identity
 in the owner's run context. Call `Get-CiModelRequest -Request <kickoff-map> -RunContext <admission>
 -ExpectedBenchmarkModel <operator-selected-model>` and send its returned map as `kickoff`.
 For CI admission, pass that same scalar to `New-CiRevisionSet -BenchmarkModel`; the returned set
-becomes the run context. Keep publisher/revision/companions/payload checks unchanged.
+becomes the run context. Keep ordinary native checks unchanged; for project mode also pass the
+source binding and operation-selected origin requirements described below.
 Do not try to change an already running main session through this helper: it constructs requests only.
 
 At **every measured dispatch**, including workers, CIP planning review/applicability, delegated tasks,
 autopilot's own internal/terminal CR and CR/DR subcalls, resolve the ordinary role request first,
 then call `Get-CiModelRequest` on that request map with the retained context and independently retained
 expected model. It changes only `model` and removes `auto_tier` on this explicit direct route.
-Preserve role effort/context (including absence), agent, prompt, scope, call budgets and all other
-fields. Do not invent a task Fusion tier. Use the exact returned arguments, not an alias or inheritance.
+Preserve role effort/context (including absence), prompt, scope, call budgets and other fields.
+Native mode preserves the agent; project mode selects only the independently required, observed
+project agent as described below. Do not invent a task Fusion tier. Use the returned arguments.
 The separate benchmark grader is **not** a measured internal review: keep its independently fixed
 request and no benchmark context; `-Grader` defensively leaves its request unchanged.
 
-Include `BenchmarkModel`, its expected value and the unchanged native admission in each measured
-kickoff/delegated prompt and retain them through compaction. The recipient checks them before work
+Include `BenchmarkModel`, its original expected value and the selected source admission in each
+measured kickoff and retain them through compaction. Project mode also carries `BenchmarkSource`,
+original `ExpectedBenchmarkSource` and independently selected `RequiredOrigin` for the recipient's
+operation. A kickoff conveys the admission, not origin observations or host authentication.
+The recipient checks both expected bindings and fresh local origins before work
 and forwards the same context on nested dispatch; an ordinary invocation has neither field.
 On journal creation/reopening pass `Open-CiCoordinationJournal -ExpectedBenchmarkModel <model>`;
 on restart pass `Resume-CiCoordinationJournal -ExpectedBenchmarkModel <original-model>` from the
@@ -197,15 +205,40 @@ The portable binding has no absolute paths. Ordinary calls omit it and keep all 
 
 Import the verified fixture's CI `scripts/CiCoordination.psm1`, not the installed companion, on this
 route only. `Test-CiBenchmarkSource -RunContext <admission> -ExpectedBenchmarkSource <original>
--ProjectRoot <actual-worktree> -ExpectedHead <exact-current-sha> -ObservedOrigin <host-observations>`
+-ProjectRoot <actual-worktree> -ExpectedHead <exact-current-sha> -RequiredOrigin <operation-paths>
+-ObservedOrigin <host-observations>`
 checks fixture ancestry, committed/staged source, pinned projection record/attributes, full payload
 bytes/mapping, undeclared/linked discovery paths and its own executing helper origin.
 `ObservedOrigin` is an array of `{ Resource; Path; Selector }`: resource is a projected relative
 path, path is the actually observed absolute loaded origin, selector is the actual host selector
-for a skill/agent. Include the active skill and each selected agent/helper. A matching local file,
+for a skill/agent. `RequiredOrigin` is a separate list of relative resources selected by the trusted
+caller from the active role and intended operation, **before** collecting observations. Never
+derive it from available observation rows or shrink it to make a check pass. It contains exactly
+one active skill entry and all non-checker helpers needed by that operation; at least one helper
+must belong to that role (CR may use `agents/scripts/Get-ReviewScope.ps1`). Running the CI checker
+itself cannot satisfy helper evidence. Autopilot/CR/DR additionally require their own agent origin
+before mutation even if the caller omits that row from `RequiredOrigin`. Every required path must
+have a fresh observed row, and all supplied skill/agent selectors must match their project names.
+A matching local file,
 copied prompt or self-reported worker claim is not an App observation. This checker validates supplied
 observations; it cannot obtain or authenticate host discovery evidence. Missing supported evidence
 blocks live dispatch at HUMAN 5.1; offline captured fixtures exercise only these checks.
+
+Select the required set per operation, not all five roles on every call:
+
+| Operation | Required origins |
+|---|---|
+| CI admission/runtime/journal/resume | CI skill; the CI `DirectWorkflow.psm1`, `PlanState.psm1` and (for journal/runtime/resume) `CoordinationJournal.psm1` helpers used by that call. |
+| CIP planning | CIP skill and its used planning helpers, such as `PlanState.psm1` / `Set-PlanStage.ps1`. |
+| Worker startup/mutation | Autopilot skill, autopilot agent and its used helpers, including `DirectWorkflow.psm1` for criteria checks. |
+| CR/DR work | That review skill, its agent and used review helpers (for example CR `agents/scripts/Get-ReviewScope.ps1` and its `DirectWorkflow.psm1`). |
+| Nested dispatch | Retain the active caller's required set and add the exact requested target agent. An observed unrelated agent cannot replace it. On target startup, select the target role's own skill/helper set and collect new target-local observations. |
+
+For example, a CI-to-autopilot request requires the active CI skill/helpers plus
+`.github/agents/autopilot.agent.md`. The child's pre-mutation check instead requires
+`.github/skills/autopilot/SKILL.md`, its `scripts/DirectWorkflow.psm1` and the autopilot agent.
+CI-only observations fail the child check. Helpers listed here are examples of the operation's
+used resources, not permission to omit another helper that it actually depends on.
 
 For this explicit route `<ci-root>`, `<cip-root>`, `<cr-root>` and `<dr-root>` are the observed
 project skill directories; `<autopilot-root>` is the verified fixture's `.github` directory.
@@ -214,21 +247,28 @@ Before main or nested measured requests, pass the same source-check arguments to
 It preserves role settings and converts only the declared agent fields (`agent` or `agent_type`)
 from ordinary `autopilot:autopilot`, `code-review:cr`, `design-review:dr` to observed project
 selectors `autopilot`, `cr`, `dr`. Absent/mixed origins, missing selectors, other roles or a
-plugin-qualified fallback refuse. Do not guess a selector from the filename: HUMAN 5.1 must
+plugin-qualified fallback refuse. The requested agent must also match the independently selected
+`RequiredOrigin`; an extra/mismatched target or contradictory `agent`/`agent_type` fails.
+Do not guess a selector from the filename: HUMAN 5.1 must
 observe these selectors on the actual App, or the route remains blocked.
 
-`New-CiRevisionSet -BenchmarkModel <model> -BenchmarkSource <binding> -ObservedOrigin <observations>`
+`New-CiRevisionSet -BenchmarkModel <model> -BenchmarkSource <binding>
+-RequiredOrigin <operation-paths> -ObservedOrigin <observations>`
 admits only one clean fixture repository. `Get-CiRuntimeIdentity` has a separate App project parameter
 set taking the source-check arguments plus the ordinary runtime/CLI/companion arguments (no native
 root/install root). In this mode its revision/payload identify the projection, disambiguated by
 `BenchmarkSource.LoadMode` in the journal. Runtime executable identity checks remain unchanged.
-Open/reopen the journal with `-ExpectedBenchmarkSource` and current `-ObservedOrigin`; resume supplies
-them again. Resume rejects a changed binding before reconstruction and rechecks current files/origins.
+Open/reopen the journal with `-ExpectedBenchmarkSource`, the independently selected `-RequiredOrigin`
+and current `-ObservedOrigin`; resume supplies them again. Resume rejects a changed binding before
+reconstruction and rechecks current files plus every required origin. Missing requirements refuse;
+neither journal history nor observed rows reconstruct the intended operation.
 No absolute observations are persisted as authority. Preserve the original binding through every
 handoff/compaction; never replace it with whatever the recipient happens to load.
 
 After creating a fresh child at the exact integration HEAD, obtain fresh child-local origins and
-repeat the check **before mutation**, then on nested dispatch/resume. A parent's observations do not
+repeat the check with the recipient's declared role/helper requirements **before mutation**, then on
+nested dispatch/resume. Preserve these requirements through handoff/compaction separately from the
+observations; only the trusted caller may select the next operation's set. A parent's observations do not
 prove child loading. The inherited fixture base and digest stay fixed; the expected current HEAD
 advances only through admitted implementation. Worktrees do not supply write containment. Human
 trust/permissions, model request support, actual parent/child/helper loading and revision switching,
@@ -236,9 +276,11 @@ and independent containment still require the separate operator-guide HUMAN 5.1 
 Do not launch a qualification probe or measured trial as part of offline step 4.2.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
-expected full starting commit, integration branch, admitted native companion list/payload digest
-(and publisher/revision for a snapshot-bound route) and
-unattended policy. Quote the
+expected full starting commit, integration branch and unattended policy. Native mode supplies the
+admitted companion list/payload digest (publisher/revision for a snapshot). Project mode instead
+supplies `BenchmarkModel` / original expected model, `BenchmarkSource` / original expected source,
+and the worker operation's independently selected `RequiredOrigin`; require fresh local observations.
+Never request the installed plugin-qualified agent in project mode. Quote the
 relevant user request and separate confirmed criteria from implementation suggestions. Require the
 worker to verify its distinct worktree and exact HEAD before mutation, load current plan assets,
 repeat the baseline, implement directly, run focused current evidence and commit source/checklist

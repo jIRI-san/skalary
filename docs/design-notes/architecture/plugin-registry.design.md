@@ -34,7 +34,9 @@ The [benchmark boundary](plugin-evals.design.md#modelharness-benchmark-boundary)
 verification and the remaining App qualification limits. This is not a distribution/manager route.
 The existing CI owner accepts that projection only through explicit `BenchmarkSource` admission
 and an independently retained expected binding. Its project checker must itself execute from the
-verified fixture CI helper; supplied loaded skill/agent/helper origins must belong to that payload.
+verified fixture CI helper; supplied loaded skill/agent/helper origins must belong to that payload
+and cover the caller's independently selected active-role/helper requirements, with matching
+skill/agent selectors. The checker or an unrelated skill cannot substitute for a missing origin.
 Project selectors never fall back to installed plugin-qualified names. Offline origin captures
 are not App discovery evidence; actual parent/child loading stays a separate human gate.
 

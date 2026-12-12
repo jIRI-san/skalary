@@ -75,7 +75,12 @@ The explicit `BenchmarkSource` exception now binds `benchmark-project`, publishe
 committed `FixtureCommit`, `PayloadSha256` and ordered `Companions` through revision-set admission,
 request construction, runtime identity and journal resume. `Test-CiBenchmarkSource` executes only
 from the projected CI helper and checks exact current HEAD/fixture ancestry, immutable projection
-inputs and complete bytes, plus fresh caller-supplied loaded origins. `Get-CiModelRequest` selects
+inputs and complete bytes, plus fresh caller-supplied loaded origins. Independently selected
+`RequiredOrigin` paths bind the active skill and used non-checker helpers per operation; every path
+needs an observed row, skill/agent selectors are checked, and active autopilot/CR/DR agents are
+mandatory. Admission/runtime/journal/resume thread the same requirements, not a set derived from
+observations. Nested dispatch adds the requested agent; child startup requires its own role's
+skill/helpers. `Get-CiModelRequest` selects
 only observed `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
 Expectations are independently retained, not recovered from the journal or worker prose.
 Actual App origin evidence is external: captured fixtures exercise rejection, not source discovery.

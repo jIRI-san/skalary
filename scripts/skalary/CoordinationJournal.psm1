@@ -63,6 +63,7 @@ function Get-CiRuntimeIdentity {
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][object]$ExpectedBenchmarkSource,
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string]$ProjectRoot,
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string]$ExpectedHead,
+        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string[]]$RequiredOrigin,
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][object[]]$ObservedOrigin
     )
     $appInstall = $PSCmdlet.ParameterSetName -ceq 'AppInstall'
@@ -70,7 +71,7 @@ function Get-CiRuntimeIdentity {
     if ($project) {
         if ($Runtime -cne 'app') { throw 'Benchmark project identity is only supported for App runs.' }
         $projection = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
-            -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -ObservedOrigin $ObservedOrigin
+            -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin
         if ($null -eq $projection -or ($NativeCompanions -join ',') -cne ($projection.Companions -join ',')) {
             throw 'Benchmark project identity requires the admitted companion set.'
         }
@@ -409,6 +410,7 @@ function Open-CiCoordinationJournal {
         [switch]$Resume,
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
         [object]$ExpectedBenchmarkSource,
+        [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @()
     )
     $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
@@ -432,11 +434,12 @@ function Open-CiCoordinationJournal {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
-    $sourceArguments = @{ ObservedOrigin = $ObservedOrigin }
+    $sourceArguments = @{ RequiredOrigin = $RequiredOrigin; ObservedOrigin = $ObservedOrigin }
     if ($null -ne (Get-CiBenchmarkSource $RevisionSet) -or $null -ne $ExpectedBenchmarkSource) {
         $sourceArguments = @{
             ProjectRoot = $owner.Root
             ExpectedHead = (& git -C $owner.Root rev-parse HEAD)
+            RequiredOrigin = $RequiredOrigin
             ObservedOrigin = $ObservedOrigin
         }
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark journal worktree HEAD.' }
@@ -849,6 +852,7 @@ function Resume-CiCoordinationJournal {
         [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback,
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
         [object]$ExpectedBenchmarkSource,
+        [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @())
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
@@ -860,11 +864,12 @@ function Resume-CiCoordinationJournal {
     if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
-    $sourceArguments = @{ ObservedOrigin = $ObservedOrigin }
+    $sourceArguments = @{ RequiredOrigin = $RequiredOrigin; ObservedOrigin = $ObservedOrigin }
     if ($null -ne (Get-CiBenchmarkSource $header) -or $null -ne $ExpectedBenchmarkSource) {
         $sourceArguments = @{
             ProjectRoot = $OwnerRoot
             ExpectedHead = (& git -C $OwnerRoot rev-parse HEAD)
+            RequiredOrigin = $RequiredOrigin
             ObservedOrigin = $ObservedOrigin
         }
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark resume worktree HEAD.' }
@@ -889,13 +894,14 @@ function Resume-CiCoordinationJournal {
     if ($benchmarkModel) { $modelArgument.BenchmarkModel = $benchmarkModel }
     if ($source) {
         $modelArgument.BenchmarkSource = $source
+        $modelArgument.RequiredOrigin = $RequiredOrigin
         $modelArgument.ObservedOrigin = $ObservedOrigin
     }
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume @modelArgument
     $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity `
         -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel `
-        -ExpectedBenchmarkSource $ExpectedBenchmarkSource -ObservedOrigin $ObservedOrigin -Resume
+        -ExpectedBenchmarkSource $ExpectedBenchmarkSource -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin -Resume
     Restore-CiJournalAcceptance $journal | Out-Null
     return $journal
 }
