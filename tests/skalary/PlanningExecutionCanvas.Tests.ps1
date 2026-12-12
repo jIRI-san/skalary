@@ -591,6 +591,129 @@ Describe 'Native planning canvas slice' {
         }
     }
 
+    It 'test:CanvasActivity reads confined ordinary App decision history without run attribution' {
+        $owner = New-CanvasOwnerFixture app-history -NoIntegration
+        $historyPath = Join-Path $owner.Fixture.Plan 'assets\unattended-decissions.md'
+        $text = @'
+# Unattended execution decisions
+
+## 1.3: LOG-ONLY DECISION
+
+- Choice: Use the existing confined reader.
+- Rationale: Preserve plan scope, even when the selected journal is named canvas.
+- Consequence: No new writer or run attribution.
+
+<script>alert("not executable")</script>
+
+```requirement-disposition
+{"RequirementId":"REQ-1","StepId":"1.3","Branch":"delivered","DecidingRole":"operator","Reason":"Recorded choice","Consequence":"History only"}
+```
+'@
+        try {
+            Set-Content -LiteralPath $historyPath -Value $text -NoNewline
+            $before = (Get-FileHash $historyPath).Hash
+            $journalBefore = (Get-FileHash $owner.Journal.Path).Hash
+            $statusBefore = Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')
+            $noRun = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 | ConvertFrom-Json
+            $noRun.AppDecisionHistory.Text | Should -BeExactly $text
+            $noRun.AppDecisionHistory.Error | Should -BeNullOrEmpty
+            $noRun.Run | Should -BeNullOrEmpty
+            $noRun.Execution | Should -BeNullOrEmpty
+            $selected = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 -RunId canvas | ConvertFrom-Json
+            $selected.AppDecisionHistory.Source | Should -BeExactly 'assets/unattended-decissions.md'
+            $selected.AppDecisionHistory.Text | Should -BeExactly $text
+            $selected.AppDecisionHistory.PSObject.Properties.Name | Should -Not -Contain RunId
+            $selected.Run.EventCount | Should -Be 3
+            ($selected.Run | ConvertTo-Json -Depth 8) | Should -Not -Match 'LOG-ONLY DECISION'
+            $selected.Execution | Should -BeNullOrEmpty
+            $snapshot = Join-Path $TestDrive 'app-history.json'
+            $selected | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $snapshot
+            $output = & node $nodeFixture app-decision-history $package $snapshot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+            (Get-FileHash $historyPath).Hash | Should -BeExactly $before
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $journalBefore
+            (Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')) | Should -BeExactly $statusBefore
+
+            Remove-Item -LiteralPath $historyPath
+            $missing = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 -RunId canvas | ConvertFrom-Json
+            $missing.AppDecisionHistory.Error | Should -Match 'unattended-decissions.md'
+            $missing.AppDecisionHistory.Text | Should -BeNullOrEmpty
+            $missing.Run.EventCount | Should -Be 3
+            $missing.Planning.Plan.Text | Should -Not -BeNullOrEmpty
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $journalBefore
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasActivity preserves journal and plan sources on ordinary App history read and parse errors' {
+        $owner = New-CanvasOwnerFixture app-history-errors -NoIntegration
+        $historyPath = Join-Path $owner.Fixture.Plan 'assets\unattended-decissions.md'
+        try {
+            Set-Content -LiteralPath $historyPath -Value '# Execution decisions'
+            $journalBefore = (Get-FileHash $owner.Journal.Path).Hash
+            $lock = [IO.File]::Open($historyPath, 'Open', 'ReadWrite', 'None')
+            try {
+                $unreadable = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 -RunId canvas | ConvertFrom-Json
+                $unreadable.AppDecisionHistory.Error | Should -Match 'Ordinary App decision history could not be read'
+                $unreadable.AppDecisionHistory.Text | Should -BeNullOrEmpty
+                $unreadable.Run.EventCount | Should -Be 3
+            }
+            finally { $lock.Dispose() }
+            $badText = '```requirement-disposition' + "`n{broken}`n" + '```'
+            Set-Content -LiteralPath $historyPath -Value $badText -NoNewline
+            $bad = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 -RunId canvas | ConvertFrom-Json
+            $bad.AppDecisionHistory.Error | Should -Not -BeNullOrEmpty
+            $bad.AppDecisionHistory.Text | Should -BeNullOrEmpty
+            $bad.Run.EventCount | Should -Be 3
+            $bad.Planning.Plan.Text | Should -Not -BeNullOrEmpty
+            [IO.File]::ReadAllText($historyPath) | Should -BeExactly $badText
+            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $journalBefore
+        }
+        finally {
+            Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
+        }
+    }
+
+    It 'test:CanvasActivity rejects empty, interrupted and undecodable ordinary App history' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'invalid-app-history') -SourceOnly
+        $historyPath = Join-Path $fixture.Plan 'assets\unattended-decissions.md'
+        foreach ($badText in @('', ('```requirement-disposition' + "`n{"), ('```requirement-disposition' + "`n[]`n" + '```'))) {
+            Set-Content -LiteralPath $historyPath -Value $badText -NoNewline
+            $bad = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+            $bad.AppDecisionHistory.Error | Should -Not -BeNullOrEmpty
+            $bad.AppDecisionHistory.Text | Should -BeNullOrEmpty
+            $bad.Planning.Plan.Text | Should -Not -BeNullOrEmpty
+            [IO.File]::ReadAllText($historyPath) | Should -BeExactly $badText
+        }
+        [IO.File]::WriteAllBytes($historyPath, [byte[]]@(0xc3, 0x28))
+        $invalidEncoding = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $invalidEncoding.AppDecisionHistory.Error | Should -Not -BeNullOrEmpty
+        $invalidEncoding.AppDecisionHistory.Text | Should -BeNullOrEmpty
+    }
+
+    It 'test:CanvasActivity refuses linked and oversized ordinary App history without reading outside the plan' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'unsafe-app-history') -SourceOnly
+        $historyPath = Join-Path $fixture.Plan 'assets\unattended-decissions.md'
+        $outside = Join-Path $TestDrive 'outside-history.md'
+        Set-Content -LiteralPath $outside -Value 'OUTSIDE HISTORY MUST NOT BE READ'
+        [void](New-Item -ItemType HardLink -Path $historyPath -Target $outside)
+        $before = (Get-FileHash $outside).Hash
+        $unsafe = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $unsafe.AppDecisionHistory.Error | Should -Match 'single-link regular file'
+        $unsafe.AppDecisionHistory.Text | Should -BeNullOrEmpty
+        $unsafe.Planning.Plan.Text | Should -Not -BeNullOrEmpty
+        ($unsafe | ConvertTo-Json -Depth 10) | Should -Not -Match 'OUTSIDE HISTORY MUST NOT BE READ'
+        (Get-FileHash $outside).Hash | Should -BeExactly $before
+        Remove-Item -LiteralPath $historyPath
+        Set-Content -LiteralPath $historyPath -Value ('x' * 65537) -NoNewline
+        $oversized = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $oversized.AppDecisionHistory.Error | Should -Match 'bounded metadata limit'
+        $oversized.AppDecisionHistory.Text | Should -BeNullOrEmpty
+    }
+
     It 'test:CanvasActivity refuses an interrupted recorded journal without losing plan documents' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'broken-recorded-run') -SourceOnly
         Set-Content -LiteralPath (Join-Path $fixture.Plan 'assets\coordination-broken.jsonl') -Value '{"interrupted":' -NoNewline

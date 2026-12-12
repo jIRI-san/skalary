@@ -388,6 +388,34 @@ const value = "<script>";
         assertReadOnlyHtml(hostile);
         assert.match(hostile, /Capture withheld/);
     });
+} else if (mode === "app-decision-history") {
+    test("ordinary App history is inert and separate from selected-run events and current status", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const before = JSON.stringify(plan);
+        const html = renderPlan(plan);
+        const history = html.match(/<details id="canvas-app-decision-history">([\s\S]*?)<\/details>/)?.[1];
+        assert.ok(history);
+        assert.match(history, /Ordinary App decision history/);
+        assert.match(history, /assets\/unattended-decissions\.md/);
+        assert.match(history, /no exact run identity binding/);
+        assert.match(history, /Not attributed to the selected run; not acceptance, current status or a live question/);
+        assert.match(history, /LOG-ONLY DECISION/);
+        assert.match(history, /Use the existing confined reader/);
+        assert.doesNotMatch(history, /REQ-1 needs operator clarification/);
+        assert.match(html, /REQ-1 needs operator clarification/);
+        assert.doesNotMatch(html.match(/<ol class="journal-timeline">([\s\S]*?)<\/ol>/)?.[1] ?? "", /LOG-ONLY DECISION/);
+        assertReadOnlyHtml(html);
+        assert.equal(JSON.stringify(plan), before);
+        const noRun = renderActivity({ ...plan, Run: null, Execution: null });
+        assert.match(noRun, /LOG-ONLY DECISION/);
+        assert.match(noRun, /Choose a recorded run/);
+        for (const error of ["Missing history", "Read denied", "Malformed history"]) {
+            const failed = renderPlan({ ...plan, AppDecisionHistory: { ...plan.AppDecisionHistory, Text: null, Error: error } });
+            assert.match(failed, new RegExp(error));
+            assert.doesNotMatch(failed, /LOG-ONLY DECISION/);
+            assert.match(failed, /REQ-1 needs operator clarification/);
+        }
+    });
 } else if (mode === "execution-decision") {
     test("real issue decision metadata survives rendering as inert history alongside ordinary reasons", async () => {
         const plan = JSON.parse(await readFile(consumerRoot, "utf8"));

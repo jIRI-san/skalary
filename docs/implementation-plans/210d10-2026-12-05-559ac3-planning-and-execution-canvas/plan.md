@@ -177,7 +177,7 @@ implementation, installation, publication, merge or deployment.
   observation; do not manufacture Podman telemetry.
 
   </details>
-- [ ] 2.3 Read ordinary App decision history as a separate source (REQ-4, REQ-7, RISK-8) [after: 2.1] `S`
+- [x] 2.3 Read ordinary App decision history as a separate source (REQ-4, REQ-7, RISK-8) [after: 2.1] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Show entries from the selected plan's existing confined

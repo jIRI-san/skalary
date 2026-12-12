@@ -65,6 +65,13 @@ single journal needs an explicit choice; no newest-run guess is made. This does 
 The last run record and recent journal timeline expose dispatch, decisions, waits, verification,
 integration and terminal outcomes as history, not new approvals or current gates.
 
+**Ordinary App decision history** separately shows the selected plan's existing
+`assets/unattended-decissions.md`, even without a selected run. Its entries have no exact run
+identity binding and are not attributed to the selected journal. They do not establish acceptance,
+current status or a live question. Missing, unreadable or malformed history shows an error in that
+section; valid plan documents and journal history remain available. Refresh re-reads this source
+without changing it or creating a log.
+
 Each recorded assignment shows its step and App session, observed status/attention flags, worker
 and parent checklist marks, current busy-period duration, latest journal activity and recorded result.
 Worker marks are read from the session's own linked worktree; they do not require a merge to appear.

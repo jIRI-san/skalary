@@ -351,6 +351,13 @@ ${assignment.SessionId && !worker ? '<p class="muted">Session details not observ
 ${(plan.Runs ?? []).map(item => `<option value="${escapeHtml(item.RunId)}"${item.RunId === run?.RunId ? " selected" : ""}>${escapeHtml(item.RunId)}</option>`).join("")}</select>
 ${plan.RunError ? `<p class="observation-error" role="status">${escapeHtml(plan.RunError)}</p>` : ""}
 ${!plan.Runs?.length ? '<p class="muted">No coordination journals recorded for this plan.</p>' : ""}
+<details id="canvas-app-decision-history"><summary>Ordinary App decision history</summary>
+<p class="muted">Source: <code>${escapeHtml(plan.AppDecisionHistory?.Source ?? "assets/unattended-decissions.md")}</code>.
+Plan-level history only: no exact run identity binding. Not attributed to the selected run; not acceptance, current status or a live question.</p>
+${plan.AppDecisionHistory?.Error || !plan.AppDecisionHistory?.Text
+        ? `<p class="observation-error" role="status">${escapeHtml(plan.AppDecisionHistory?.Error ?? "Ordinary App decision history is unavailable.")}</p>`
+        : renderMarkdown(plan.AppDecisionHistory.Text)}
+</details>
 <div id="canvas-activity-data">
 ${run ? `<p class="muted">Writer ${escapeHtml(run.WriterId)} &middot; ${run.CriteriaMatches ? "Matches the selected criteria baseline" : "Different or unverified criteria baseline - historical context only"}.</p>
 <p class="activity-summary"><strong>${run.Assignments?.length ?? 0}</strong> recorded assignments &middot; <strong>${workers.filter(w => !w.Error).length} / ${observation?.WorkerCount ?? 0}</strong> sessions observed &middot; <strong>${workers.filter(w => w.Status === "busy").length}</strong> observed busy &middot; <strong>${workers.filter(w => w.Attention?.length).length}</strong> observed attention flags</p>

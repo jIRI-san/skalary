@@ -182,6 +182,35 @@ catch {
     $baselineError = $_.Exception.Message
 }
 
+$appDecisionHistory = [ordered]@{
+    Source = 'assets/unattended-decissions.md'; Text = $null; Error = $null
+}
+try {
+    $stream = Open-ConfinedPlanFile -Context $context -Path (Join-Path $plan.Path $appDecisionHistory.Source)
+    try {
+        if ($stream.Length -gt 65536) { throw 'App decision record exceeds the bounded metadata limit.' }
+        $reader = [IO.StreamReader]::new($stream, [Text.UTF8Encoding]::new($false, $true))
+        try { $historyText = $reader.ReadToEnd() }
+        finally { $reader.Dispose() }
+    }
+    finally { $stream.Dispose() }
+    if ([string]::IsNullOrWhiteSpace($historyText)) { throw 'App decision record is empty.' }
+    if (@(Find-HighConfidenceSecret -Value $historyText).Count) {
+        throw 'App decision history withheld: sensitive content detected by the existing secret guard.'
+    }
+    # Preserve Markdown history; validate existing structured fences without binding them to a run.
+    $blocks = [regex]::Matches($historyText, '(?ms)^```requirement-disposition[ \t]*\r?\n(?<json>.*?)^```[ \t]*\r?$')
+    if ([regex]::Matches($historyText, '(?m)^```requirement-disposition\b').Count -ne $blocks.Count) {
+        throw 'App disposition record contains an incomplete block.'
+    }
+    foreach ($block in $blocks) {
+        $item = $block.Groups['json'].Value | ConvertFrom-Json -AsHashtable -NoEnumerate -ErrorAction Stop
+        if ($item -isnot [System.Collections.IDictionary]) { throw 'App disposition record must contain a JSON object.' }
+    }
+    $appDecisionHistory.Text = $historyText
+}
+catch { $appDecisionHistory.Error = "Ordinary App decision history could not be read: $($_.Exception.Message)" }
+
 $runs = @()
 $run = $null
 $runError = $null
@@ -287,5 +316,6 @@ if ($ExecutionInput) {
     Runs = $runs
     Run = $run
     RunError = $runError
+    AppDecisionHistory = $appDecisionHistory
     Execution = $execution
 } | ConvertTo-Json -Depth 10 -EscapeHandling EscapeNonAscii
