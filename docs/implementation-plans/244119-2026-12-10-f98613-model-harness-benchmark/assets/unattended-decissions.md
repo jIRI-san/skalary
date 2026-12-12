@@ -52,3 +52,18 @@ This mutable execution log does not change protected criteria or approve human s
   progress does not qualify App loading, accept step 3.1 or release dependents.
 - Rationale/consequence: permit approved offline implementation without inventing
   a per-run host loader, changing the benchmark promise or bypassing live gates.
+
+## 2026-12-12 - Step 5.1 isolated App qualification route
+
+- Criteria: REQ-1, REQ-10 and RISK-6. The operator chose "Qualify an isolated App
+  environment" to preserve the live Sol 6.1 versus Sol 6.2 comparison.
+- Observed basis: the corrected project-local helper ran and returned the pinned
+  identity. The local App worktree has command sandboxing off and does not
+  restrict writes or credential access. Hyper-V tooling is present, but host
+  permissions prevented even read-only VM inventory; no eligible guest was verified.
+- Open action: identify a disposable host running the App with no host-write
+  paths or provider/deploy credentials exposed to the worker. Qualify that
+  boundary before additional model-based probes. The route choice does not
+  authorize provisioning, installation, setup probes, or trials.
+- Consequence: nine accepted steps retained; HUMAN 5.1 and steps 5.2-5.4 remain
+  pending. No protected criteria or host settings changed.
