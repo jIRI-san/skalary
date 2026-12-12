@@ -25,6 +25,11 @@ Bind `<autopilot-root>` to this native plugin's root, two directories above the 
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
 including Podman; no consumer copy, authoring-root fallback or dependency solver is used.
 
+Only an admitted `BenchmarkSource` permits the verified fixture's project origins. Follow the CI
+companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
+or resume. On that route `<autopilot-root>` is the verified project `.github` root; retain the
+original expected binding and fresh observed origins. Never fall back to installed resources.
+
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
 execution and the sole terminal review inside one CLI parent. Missing qualification stops with `42`. Do not present another

@@ -19,11 +19,11 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
-Use `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` (`scripts` for launchers,
-`skills/autopilot/scripts` for helpers). New local App in-context runs fingerprint the loaded
-installation; retained launchers and snapshot-bound resumes keep the admitted publisher revision.
-Never use consumer copies. Enable every declared companion; missing roots or identity mismatch
-stop with `42`.
+Use native `<ci-root>/scripts` and `<autopilot-root>` with their admitted resource layout.
+Pin App payloads or retained publisher revisions; missing companions/origins stop with `42`.
+Only admitted `BenchmarkSource` permits project roots: use `assets/app-coordinator.md`
+**Benchmark-only projected sources** before work/dispatch/resume. No consumer/installed fallback
+or live authority from offline checks.
 
 For named-consumer run advice, read [terminal feedback](./assets/terminal-feedback.md);
 no execution, workers or notifications.

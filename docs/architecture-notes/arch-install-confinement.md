@@ -30,3 +30,7 @@ globs:
   installation, global settings, instruction rewrite or installed-resource fallback is allowed.
   Portable projection verification is offline evidence only: it neither admits project dispatch
   nor qualifies App discovery/child inheritance, helper execution, permissions or containment.
+- Only explicit benchmark project admission may resolve execution resources from that verified
+  fixture. Bind its full source/fixture revisions, load mode and payload across requests/resume;
+  require actual observable origins without installed fallback. Captured offline origin records
+  validate the checks, not the host controls. Native distribution remains the ordinary authority.

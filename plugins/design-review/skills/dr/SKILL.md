@@ -22,6 +22,11 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 Bind `<dr-root>` to this loaded skill's native base. Execute own helpers from
 `<dr-root>/scripts`, never the consumer checkout.
 
+Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
+`assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
+Bind `<dr-root>` to the observed project DR skill directory, retaining the original expected
+binding and fresh origins. Never fall back to an installed plugin or guess child inheritance.
+
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
 `assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's

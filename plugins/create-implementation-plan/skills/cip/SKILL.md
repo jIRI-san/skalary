@@ -19,12 +19,11 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
-Bind `<cip-root>` to this loaded skill's native base; own helpers are `<cip-root>/scripts`.
-Templates, aliases and protocols are its `assets`, never consumer or authoring-checkout fallbacks.
-
-For admitted `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), follow the admitted CI companion's
-`assets/app-coordinator.md` benchmark section: `Get-CiModelRequest -ExpectedBenchmarkModel`,
-nested/resume guards and separate grader exclusion.
+Bind `<cip-root>` to this loaded skill: `scripts` for helpers, `assets` for templates/aliases.
+No consumer fallback except admitted `BenchmarkSource`; follow CI's `assets/app-coordinator.md`
+project-source protocol before work/dispatch/resume, never installed fallback.
+For `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), use `Get-CiModelRequest -ExpectedBenchmarkModel`
+per that guide, retaining source/model expectations, role settings and separate grader exclusion.
 
 An explicit `/ws` handoff is draft context. Before planning, verify the current branch, worktree
 path/session, and HEAD against the selected variant identity and prototype commit. If any identity

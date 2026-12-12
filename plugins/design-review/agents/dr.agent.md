@@ -12,6 +12,10 @@ handoffs:
 
 # Design Review
 
+For admitted `BenchmarkSource` only, require fresh project agent/skill/helper origins through the
+CI companion's **Benchmark-only projected sources** protocol before review. Retain the original
+expected binding; neither an absolute prompt path nor an installed same-name agent proves origin.
+
 Read [the DR skill](../skills/dr/SKILL.md) and follow it end to end. Reviewers remain read-only; `edit`
 may only write the canonical plan-associated direct report described by the skill, never for CIP's
 pre-confirmation reviewer role. Return advisory Markdown, then offer the **Update plan** handoff when
