@@ -1,6 +1,6 @@
 ## Source
 
-9e26767ebeb915ba78a5025a48724af035e00584
+9b6b3925c4bc8c2538b2c7d49cdff8b712291024
 
 ## Scope
 
@@ -28,12 +28,12 @@
 ## Completed tasks
 
 - [x] Historical identity, separate accounting and structured compatibility — complete
-- [x] Portable citations, immutable history and snapshot confinement — complete
+- [x] Portable citations, immutable history and snapshot confinement; cross-volume refusal corrected — complete
 
 ## Findings
 
-- Display-Path accepts the absolute result returned by Path.GetRelativePath for valid disjoint roots on different Windows volumes. Input-relative checks do not check this computed output. Such reports contain absolute machine paths and are not portable under REQ-8/RISK-9. Refuse non-relative computed citations without changing history or mounting drives.
+None.
 
 ## Verdict
 
-findings
+clean
