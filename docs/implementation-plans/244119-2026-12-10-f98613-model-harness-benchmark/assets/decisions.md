@@ -9,7 +9,8 @@ Interview selections alone were not a baseline, and this confirmation grants no 
 
 **Current status:** the operator confirmed host-App amendments to DEC-8/DEC-10 and new DEC-11
 after planning review and selected edits. Earlier confirmations remain history; live authority
-still requires the separate human admission.
+still requires the separate human admission. Proposed DEC-12 below awaits scoped reconfirmation
+and is not yet effective.
 
 - **DEC-1 - Outcome and targets.** Initial coverage is CIP and CI. Measure plan quality and working
   implementation, valid-plan adherence and handling defects, not skill formatting or popularity.
@@ -119,6 +120,48 @@ still requires the separate human admission.
   permits only subsequent eligible `/ci` work; setup probes and individual trials still need
   explicit operator authorization. Nine accepted steps remain historical; add offline 4.3 to align
   current guidance/tests before HUMAN 5.1. Do not resume an old journal against revised criteria.
+
+- **DEC-12 - Version-canary evidence for the host App (proposed; pending final confirmation).**
+  Add a distinct, non-secret, version-specific marker to the five selected benchmark skills (CI,
+  CIP, autopilot, CR and DR) and three selected agent instructions (autopilot, CR and DR). CEP and
+  review-pr may remain in the projected dependency closure but are not benchmark entrypoints or
+  canary-qualified roles under this scope; a flow requiring either stops for scoped review. Never
+  include the expected marker in a canary prompt. The active instruction returns its marker and
+  stops without file reads/tool calls, or reports unavailable. Rotate a resource's marker whenever
+  its relevant instruction content changes; test two pinned revisions and reject the old marker
+  against the new revision. This establishes only a limited content-version signal, not attestation.
+
+  Use the existing true-origin path whenever genuine `ObservedOrigin` evidence exists; do not add a
+  canary turn in that case. When origin evidence is unavailable, obtain a canary-only response in
+  the same fresh App context that will perform the benchmark work. Bind the response to that active
+  context, selected resource and exact pinned projection; never reuse it across contexts or resume.
+  If the host cannot bind and continue in the same context, the live route remains blocked. Validate
+  through a distinct call-scoped `CanaryEvidence` path, never by populating `ObservedOrigin`.
+
+  Verify actual projected-path/hash execution for every operation-required helper independently;
+  neither the instruction canary nor the CI checker's own path proves execution of other required
+  helpers. Keep helper requirements intact. Add a minimal retained coverage summary with confined
+  evidence citations bound to resources, contexts and projection. The offline comparison report
+  must treat missing, incompatible or legacy coverage as incomplete for controlled non-regression
+  qualification, not as a tie or improvement. Retained descriptive evidence is not dispatch
+  authority; add no generalized schema, persistent admission store or shared runner/accounting
+  system. Use existing role kinds and `trialId: null`, `afterTrial: 0` for non-trial setup usage;
+  do not invent a setup/canary role kind. Amounts unavailable before a trial remain unknown.
+
+  A match supports only that expected instruction content was available to the responding context;
+  it does not prove exclusive project loading, absence of installed fallback or mixed instructions,
+  effective model routing, or isolation. Reject missing, mismatched, ambiguous, stale/replayed or
+  known-fallback evidence; retain unknown exclusivity as unknown. Canary usage counts toward the
+  existing monitored target, not the three trial starts, and receives no exception from existing
+  role-call ceilings. This narrowly replaces DEC-10's requirement for observable loaded origins
+  only where the host exposes none: reject known fallback, but accept that an unobservable fallback
+  cannot be ruled out. It does not weaken ordinary routing or claim an App origin.
+
+  Add offline instrumentation, context/helper validation and retained-report handling before the
+  live gate, which moves from 5.1 to 6.1. Keep the existing five selected skills and fallback-only
+  canary policy as the operator's current draft choices. This proposal authorizes only the draft
+  edits; it does not authorize implementation, probes, model requests or trials until the complete
+  revised criteria are confirmed and the separate live gate is explicitly authorized.
 
 ## Coordination context
 

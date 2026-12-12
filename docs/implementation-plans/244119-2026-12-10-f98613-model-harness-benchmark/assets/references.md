@@ -40,6 +40,10 @@
 - Coordination, 2026-12-11: Eval migration plan session reports 5bcf79 ownership of migration/shared
   runner/accounting and 0e0f61 ownership of incomplete-review recovery. Neither plan was treated as
   delivered capability or imported approval. Shared changes require explicit coordination.
+- Bounded sibling-state review, 2026-12-12: the 5bcf79 migration plan is archived as abandoned at
+  `1ea8194678916bee2b56c3841a72abfa9bc20941`; its archival commit is not an ancestor of this plan's
+  source revision and establishes neither delivered capability nor a current shared-runner owner.
+  Keep shared runner/accounting work out unless a current owner explicitly agrees.
 - Native AI Credits Breakdown capability schema, inspected read-only 2026-12-11: day-range aggregate
   usage only, with session IDs excluded and no cap action. No usage values, private runtime state,
   credentials or paid execution were requested. Per-trial App accounting remains unqualified.
@@ -53,6 +57,25 @@
   retained-baseline support must explicitly change that boundary without reparenting old records.
   Existing `modelPolicy`/`harness` comparisons support axes, but free-form delegation text does not
   validate whole-workflow role settings. These are current implementation facts, not live proof.
+- Current projected-source code: `plugins/continue-implementation/skills/ci/scripts/CiCoordination.psm1`
+  validates the pinned projection and exact helper path, while `Test-CiBenchmarkSource` and
+  `Get-CiModelRequest` require separate `ObservedOrigin` records for active skill/agent selectors.
+  `scripts/skalary/CoordinationJournal.psm1` threads those records through runtime identity,
+  journal-open and resume calls; resume reconstructs revision sets and nested journal openings.
+  Existing source checks require evidence for each operation-selected resource. The projected
+  checker's own path does not prove execution of every other required helper. The proposed canary
+  path must remain a distinct call-scoped input; it cannot stand in for host-origin or helper
+  execution evidence. These checks are local source evidence, not proof of App-loaded origins or
+  effective model handling.
+- Current comparison-report inspection, 2026-12-12: `Compare-ModelHarnessBenchmark.ps1` validates
+  structured role, grader, load-mode and projection fields, while `setupEvidence` is a citation and
+  paired-result classification does not inspect canary coverage. The proposed local fix is a small
+  retained coverage summary with confined citations; no shared report/accounting owner or general
+  schema is introduced.
+- Current skill-size check, 2026-12-12: `Test-SkillSize.ps1` enforces a 12,000-byte limit; the
+  installed CIP and CI instruction files have only 29 and 10 bytes of headroom respectively.
+  Canary wording must reuse/compact existing prose rather than raise the limit or rely on file reads
+  during a canary-only turn.
 - [Native distribution contract](../../../architecture-notes/arch-install-confinement.md) and
   [publisher packaging](../../../design-notes/architecture/plugin-registry.design.md): no normal
   consumer mirror; use explicit source revision and companion payload identity. The retired

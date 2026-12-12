@@ -8,8 +8,9 @@ The earlier scoped follow-up confirmation remains historical. The model-upgrade 
 was explicitly confirmed in this conversation; the script-owned marker binds the new agreement.
 Completed implementation and its acceptance history are preserved. Execution is not started here.
 
-**Current status:** the operator confirmed the host/default-App follow-up below after planning
-review and selected edits. The script-owned marker binds the scoped replacement of containment.
+**Current status:** DEC-11 is confirmed. The version-canary revision below has operator-selected
+drafting dispositions but still awaits final scoped confirmation; it does not change active criteria
+or grant execution authority.
 
 ## Goal
 
@@ -295,10 +296,57 @@ skill instructions redundant or counterproductive.
   commit and eligible offline `/ci` work, not setup probes, trials, installation, settings changes,
   publication or deployment. The live human admission remains pending.
 
+### Version-specific instruction canaries - proposed scoped revision
+
+- Source/date: direct operator follow-up in this f98613 conversation, 2026-12-12. Exact wording:
+  "good, do that".
+- Context: the operator asked whether a skill or agent could receive a specific instruction that
+  would prove the correct version was active. The proposed response was to add version-specific
+  behavioral canaries and pair their responses with the pinned projection digest and actual
+  projected-helper execution, while explicitly limiting what these signals establish.
+- Operator's draft-selection answers, 2026-12-12:
+  - "Apply all recommended corrections"
+  - "Five selected skills: CI, CIP, autopilot, CR, DR"
+  - "Fallback-only when true origin evidence is unavailable"
+- Proposed interpretation, pending final confirmation: add distinct, version-specific canaries to
+  the five selected benchmark skills (CI, CIP, autopilot, CR, DR) and three selected agent
+  instructions (autopilot, CR, DR). CEP and review-pr may remain in the projected dependency
+  closure, but are not benchmark entrypoints or canary-qualified roles under this scope; a flow
+  requiring either stops for scoped review. Rotate each marker when relevant instruction content
+  changes, and test that a prior revision's marker is rejected by a new pinned revision.
+- Use the existing true-origin path without an added canary when genuine `ObservedOrigin` evidence
+  exists. Otherwise, obtain a canary-only response in the same fresh App context that will perform
+  the work, bind it to that context/resource/projection, and continue in that context. Never reuse
+  canary evidence across contexts or resume. If the host cannot bind and continue in the same
+  context, or cannot show actual projected-path/hash execution for every operation-required helper,
+  live qualification remains blocked. Helpers are separately verified; canaries do not cover them.
+- Proposed evidence limit: a match supports that the expected instruction content was available to
+  the responding context. It is behavioral evidence, not cryptographic attestation or proof of
+  exclusive project loading, absence of installed fallback/mixed instructions, effective model
+  routing, or filesystem isolation. Keep these unknown unless independently observed. Never store a
+  canary response in `ObservedOrigin`, treat it as dispatch authority, or describe it as a host-origin
+  observation. Known mismatch, ambiguity, stale/replayed evidence, or known fallback blocks; unknown
+  exclusivity remains disclosed rather than inferred.
+- Proposed criteria change: preserve every operation-required helper check; add a minimal retained
+  coverage summary that the private comparison report validates, so missing, incompatible or legacy
+  canary coverage cannot qualify a controlled non-regression claim. Keep this descriptive evidence
+  separate from live dispatch authority. Record setup usage with existing role kinds and
+  `trialId: null`, `afterTrial: 0`; do not introduce a setup/canary role kind or an exception from
+  role-call ceilings. Keep markers and triggers below the existing skill-size cap by compacting or
+  reusing prose, not by raising the cap. Move the live human gate from 5.1 to 6.1. The existing
+  3-start and manual 10,000-credit limits remain; canary turns are not trials but their usage counts
+  toward the monitored target.
+- The operator also selected the design-review recommendations to update the stale 5bcf79 ownership
+  statement, document journal/resume propagation and the existing call/accounting limits, and retain
+  the accepted host/evaluator-access tradeoffs without adding shared infrastructure.
+- These selections authorize only the proposed plan edits. They do not authorize final plan
+  confirmation, a commit, implementation, another probe, a model request or a benchmark trial.
+
 ## Success signals
 
-- A baseline and candidate report identify exact skill revisions, selected model/harness and observed
-  capabilities, cases, outcomes and unavailable evidence.
+- A baseline and candidate report identify exact skill revisions, selected model/harness,
+  per-context canary coverage and limits, observed/unknown capabilities, cases, outcomes and
+  unavailable evidence. A canary match is not an origin or exclusivity claim.
 - The same cases expose both improvement and regression; a failed/empty/unavailable run is not
   presented as a successful comparison.
 - A regression-led skill adaptation is measured against the retained baseline and unadapted candidate,

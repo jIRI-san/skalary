@@ -98,3 +98,57 @@ Existing source/role qualification, frozen experiment and separate probe/trial a
 Nine completed steps are retained; the new committed criteria baseline admits eligible offline
 step 4.3. Live admission and separate probe/trial authority remain pending. This recap is advisory;
 the protected criteria and script-owned confirmation marker bind the agreement.
+
+## 2026-12-12 - Version-specific instruction canaries
+
+**Source:** direct operator answer in this f98613 planning follow-up.
+
+> good, do that
+
+**Context:** the operator asked whether a skill or agent could receive a specific instruction that
+would prove the correct version. The proposed response was to add version-specific behavioral
+canaries, paired with pinned projection hashes and actual projected-helper execution, while
+explicitly limiting what those signals prove.
+
+**Selected direction, pending scoped confirmation:** add distinct canaries to the five projected
+skills and three projected agent instructions. Keep expected values out of canary prompts; validate
+each response against the exact pinned source, separately verify helper path/hash execution, and
+never represent a canary as `ObservedOrigin`. Add a benchmark-only typed canary-evidence path and
+offline tests before the live gate; move the human gate from 5.1 to 6.1.
+
+**Interpretation and limit:** a matching marker is behavioral evidence that expected instruction
+content was available to the responding context. It is not cryptographic attestation and cannot
+prove exclusive project loading, absence of installed fallback/mixed instructions, effective model
+routing or filesystem isolation. Known mismatches/fallbacks block; unknown exclusivity remains
+unknown. Canary turns are setup usage, not trial starts, and count toward the monitored target.
+
+**Disposition:** drafting only, pending the mandatory pre-confirmation review and operator
+reconfirmation. No plan checklist progress, implementation, additional probe or trial is authorized.
+
+## 2026-12-12 - Pre-confirmation review dispositions
+
+**Source:** direct operator answer in the original f98613 planning conversation, following the
+completed design review and applicability pass.
+
+**Operator's exact selections:**
+
+- "Apply all recommended corrections"
+- "Five selected skills: CI, CIP, autopilot, CR, DR"
+- "Fallback-only when true origin evidence is unavailable"
+
+**Proposed interpretation:** revise DEC-12 and dependent plan criteria to preserve true-origin
+evidence when available; otherwise require a fresh, context-bound canary in the same App context
+that performs the benchmark work. Keep CEP and review-pr in the projected dependency closure only,
+not as benchmark entrypoints under this scope. Rotate markers on relevant instruction changes,
+verify actual execution of every operation-required helper separately, and make retained comparison
+report missing/incompatible/legacy coverage as incomplete for controlled non-regression claims.
+Document journal/resume propagation, role-call ceilings, existing non-trial accounting fields and
+the skill-size cap. Correct the stale present-tense 5bcf79 ownership statement; its inspected plan
+is archived as abandoned. Keep shared runner/accounting work out, with no new general schema or
+authority store. Preserve the accepted host-access and evaluator-withholding limitations.
+
+**Disposition:** these selections authorize only the proposed draft edits. They do not confirm the
+revised criteria or advance the planning marker/checklist; final `/cip` confirmation remains
+pending. No commit, implementation, setup probe, model request or paid trial is authorized.
+The completed advisory review and applicability findings were presented in the conversation; no
+review report was persisted. The selected-scope edits must remain distinct from that advisory record.

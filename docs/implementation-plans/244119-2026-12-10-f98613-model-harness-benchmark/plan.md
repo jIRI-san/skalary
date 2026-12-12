@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
-<!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:a31e8506fa23797a99ce805596ede6e259ce94655d8ba89c0393e67b8f2a1fcb -->
+<!-- cip-stage: drafted -->
+<!-- planning-confirmed: sha256:b21994d03a55a613b247f1ba6ce62616b143f9ffc11aacc0d2ee589d2950b754 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -26,20 +26,35 @@ This planning conversation authorizes no paid run, skill edit, model binding cha
 First demonstration: an offline, explicitly synthetic comparison report. Real App qualification
 and pilot proof remain dependent outcomes, never inferred from offline replay.
 
-**Confirmed scoped host-App revision:** compare unchanged skills on Sol 6.1 and Sol 6.2 in the App, with
+**Confirmed baseline at DEC-11:** compare unchanged skills on Sol 6.1 and Sol 6.2 in the App, with
 the selected companion revision staged in disposable `.github` worktrees and verified across
 parent and child sessions. Normal native distribution stays unchanged. Retain the five
 historically accepted steps; their original skill-free/Fusion wording is not pilot policy.
-Keep Phase 3 offline; add Phase 4 projection and source binding, moving former live steps
-4.1-4.4 to 5.1-5.4. No prior journal is resumed against revised criteria. The offline 3.1 worker
-commit is recoverable source, not accepted evidence or checklist progress.
+At that confirmation, Phase 3 stayed offline, Phase 4 added projection/source binding, and the
+live steps moved to Phase 5. This history is superseded only by the pending proposal below. No
+prior journal is resumed against revised criteria. The offline 3.1 worker commit is recoverable
+source, not accepted evidence or checklist progress.
 
-**Current scoped change (DEC-11):** use the host's existing default Copilot App installation,
+**Confirmed scoped change (DEC-11):** use the host's existing default Copilot App installation,
 keeping pinned project-local skills in disposable worktrees. No VM, Sandbox, container or separate
 App installation is required. Replace enforced filesystem/credential containment with explicit
 operator-managed host precautions and residual-risk disclosure. Nine completed steps remain
 historically accepted; their earlier containment language is not the current live policy.
-Add only offline step 4.3 before the existing human gate. No trials follow from this confirmation.
+At confirmation, offline step 4.3 preceded the human gate then numbered 5.1. No trials followed
+from that confirmation.
+
+**Proposed scoped change (DEC-12, pending final confirmation):** add version-specific canaries to
+the five selected skills and three agent instructions, and use them only when true origin evidence
+is unavailable. The canary turn and subsequent work must use the same fresh App context; evidence
+cannot be replayed across contexts or resume. Rotate markers when relevant instruction content
+changes. Verify actual execution of every operation-required helper separately, and make retained
+comparison reject missing or incompatible canary coverage for controlled non-regression claims.
+A match remains limited content-availability evidence, not proof of exclusive loading, absence of
+installed fallback, effective model routing or isolation. Reject known mismatches/fallbacks and keep
+unknowns explicit. Add offline Phase 5 before the live gate; move human admission and pilot steps to
+Phase 6. Canary turns are not trial starts, but their usage counts toward the monitored target and
+does not exempt calls from existing role limits. This draft authorizes no implementation, probes or
+trials.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
@@ -270,7 +285,7 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
 
   **Outcome:** the explicit benchmark context binds the projected Git source, payload identity and
   project load mode through existing App admission/dispatch and resume. Normal plugin-qualified
-  routing remains unchanged. Document the source-only App qualification to be performed at 5.1;
+  routing remains unchanged. Document the source-only App qualification to be performed at 6.1;
   the synthetic parent result is partial proof, not qualifying evidence.
 
   **Likely touchpoints:** existing CIP/CI/autopilot/review source checks and App coordinator guide,
@@ -288,7 +303,7 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   projected source binding and qualification procedure. Offline tests do not clear live admission.
 
   **Stop/escalate when:** implementation cannot express or check the binding without weakening
-  ordinary guarantees. If supported App evidence is unavailable at 5.1, retain the offline work
+  ordinary guarantees. If required App evidence is unavailable at 6.1, retain the offline work
   and hold the pilot; no changes to global plugins, worktree trust or default routing as a workaround.
   </details>
 
@@ -321,17 +336,97 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   expose evaluator answers, or require shared eval infrastructure. Reconfirm that separate promise.
   </details>
 
-## Phase 5: Human-authorized model pilot and retained handback
+## Phase 5: Add version-canary evidence for projected sources
 
-- [ ] 5.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14) [after: 4.3] @human `S`
+- [ ] 5.1 Add version canaries to selected projected instruction sources (REQ-11, RISK-12, RISK-15) `M`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** the five selected benchmark skills (CI, CIP, autopilot, CR and DR) and three selected
+  agent instructions (autopilot, CR and DR) have distinct, version-specific markers behind an
+  explicit canary-only trigger; ordinary task behavior stays unchanged. CEP and review-pr may remain
+  in the projected dependency closure, but are not benchmark entrypoints or canary-qualified roles
+  under this scope; a flow requiring either stops for scoped review.
+
+  **Likely touchpoints:** the five selected plugin `SKILL.md` sources, three agent instruction
+  sources, focused benchmark tests, and regenerated pinned projection fixtures.
+
+  **Constraints:** never include the expected value in the canary prompt. The instruction returns
+  its marker and stops without file reads/tool calls, or reports unavailable. Rotate a resource's
+  marker whenever its relevant instruction content changes. Keep each skill below the existing
+  12,000-byte limit by compacting or reusing prose; do not raise the limit. Markers are behavioral
+  signals, not secrets or origin attestations. No model calls, installed-plugin edits or live probes.
+
+  **Verify:** `test:ModelHarnessBenchmark.Canary` checks resource/version distinction, marker
+  rotation across two pinned instruction revisions, rejection of the old marker under the new
+  revision, trigger behavior and that the expected value is not part of the prompt;
+  `test:ModelHarnessBenchmark.Projection` proves the updated source bytes are pinned and projected.
+
+  **Stop/escalate when:** the trigger would change normal skill/agent behavior or the marker cannot
+  be bound to one exact projected source resource.
+  </details>
+
+- [ ] 5.2 Validate context-bound canary and helper evidence in benchmark admission and retained comparison (REQ-1, REQ-3, REQ-8, REQ-10, REQ-11, RISK-2, RISK-11, RISK-12, RISK-15, RISK-16) [after: 5.1] `L`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** the benchmark-only admission path accepts a typed `CanaryEvidence` value separately
+  from true `ObservedOrigin`. When true origin evidence exists, keep using it without an additional
+  canary. Otherwise, obtain a canary-only response inside the same fresh App context that performs
+  the benchmark work, bind that response to the active context, selected resource and pinned
+  projection, and continue work only in that context. Reject missing, mismatched, stale, replayed or
+  cross-context evidence. Select a project agent only after its required evidence validates.
+  Preserve existing true-origin checks and ordinary routing.
+
+  **Likely touchpoints:** `CiCoordination.psm1`, `CoordinationJournal.psm1` runtime identity,
+  journal open/reopen and resume boundaries, the operation-selected helper closure, the private
+  comparison report and its focused tests, and source qualification guidance.
+
+  **Constraints:** call-scoped canary evidence is fresh per relevant App context and is not stored
+  as an origin claim or persistent dispatch authority. Never synthesize `ObservedOrigin`. Verify
+  actual projected-path/hash execution for every operation-required helper separately; a canary or
+  the CI checker's own path does not prove execution of other required helpers. Retained comparison
+  consumes a minimal coverage summary with confined evidence citations bound to resources,
+  contexts and projection; missing, incompatible or legacy coverage cannot qualify a controlled
+  non-regression result. Keep this descriptive record separate from live dispatch authority; add no
+  generalized schema or shared accounting system. Record setup calls using existing role kinds and
+  non-trial fields (`trialId: null`, `afterTrial: 0`); do not add a setup/canary role kind. Amounts
+  unavailable before a trial remain unknown. Canary usage counts toward the monitored credit target,
+  not the trial limit, and receives no exception from existing role-call ceilings. If the App cannot
+  bind the canary to and continue in the same context, or required helper execution is unobservable,
+  the live route remains blocked.
+
+  **Verify:** `test:ModelHarnessBenchmark.Canary`, `test:ModelHarnessBenchmark.Admission`,
+  `test:ModelHarnessBenchmark.ModelRouting` and `test:ModelHarnessBenchmark.Comparability` cover
+  valid/rejected context-bound evidence, all operation-required helpers, and retained coverage
+  behavior without model calls; invalid evidence cannot select an agent, and legacy or missing
+  coverage is incomplete, not a tie or improvement.
+  `test:ModelRouting.NativeDispatch` preserves ordinary behavior; `review:cr` checks the narrowed
+  benchmark-only boundary.
+
+  **Stop/escalate when:** the App cannot keep canary and task work in the same context, cannot bind
+  evidence to that context, cannot evidence each required helper's actual execution, or supporting
+  the route would require fabricating host-origin data, weakening ordinary provenance checks,
+  exceeding role-call ceilings, or adding shared eval-runner/accounting machinery.
+  </details>
+
+## Phase 6: Human-authorized model pilot and retained handback
+
+- [ ] 6.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.2] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**
-  1. Through real host trust/permission gates, qualify the App's project skill and agent selectors,
-     helper execution, fresh parent/child source evidence and revision switching without global
-     plugin changes. Authorize any new model-based setup probe explicitly before it runs; it is
-     not benchmark evidence or authority to start a trial. Verify direct Sol requests for all
-     measured roles and fixed projected bytes for the initial two arms. Use the existing host App,
+  1. Through real host trust/permission gates, qualify the App's active projected sources in fresh
+     parent/child worktrees, actual execution of every operation-required helper from the projected
+     path/hash, and revision switching without global plugin changes. For the five selected skills
+     and three selected agent instructions, use true origin evidence when available; otherwise
+     explicitly authorize one canary-only turn inside each fresh relevant context that will perform
+     the work. The response must be bound to that same context and work must continue in it. A
+     mismatch, ambiguity, stale/replayed response, unavailable marker, unsupported same-context
+     continuation or unobservable required helper blocks the affected role. Do not invoke CEP or
+     review-pr as benchmark entrypoints under this scope. Canary turns are setup usage, not benchmark
+     evidence or trial starts, and their charges count toward the monitored target. Do not make extra
+     canary requests or exceed existing role-call ceilings. Verify direct Sol requests
+     for all measured roles and fixed
+     projected bytes for the initial two arms. Use the existing host App,
      not a VM or separate installation. Record normal permission/trust handling and permitted
      agent-directed fixture write paths; acknowledge that these do not enforce filesystem or credential isolation.
      Use synthetic data, no remotes or provider/deploy actions; do not read/copy host credentials.
@@ -344,12 +439,15 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
      best-effort target, what account usage can be observed and the risk that charges may be missed
      or exceed it. Confirm the visible-usage stop rule: no next start at 10,000; stop active work if
      the visible total reaches 10,000 during a run.
-  3. Explicitly authorize up to three individual trials and active operator monitoring; no
-     publication, installation or deployment.
+  3. Explicitly authorize up to three individual trials and active operator monitoring; the
+     separate canary turns do not consume trial starts. No publication, installation or deployment.
 
-  **Verify:** `review:dr` checks actual App evidence of loaded projection and selected explicit-role
-  requests, the declared host precautions and explicit residual-risk acknowledgment (DEC-11);
-  it must not require or claim enforced containment. Grading is fixed separately, and the operator
+  **Verify:** `review:dr` checks matching same-context canary evidence when true origin evidence is
+  unavailable, actual execution of every operation-required helper, selected explicit-role requests,
+  the declared host precautions and explicit residual-risk acknowledgment (DEC-11). It must not
+  claim host-origin attestation,
+  exclusive loading, absence of installed fallback, effective model routing or enforced containment.
+  Grading is fixed separately, and the operator
   explicitly accepts the manual budget-monitoring limitations and grants run authority. An
   unavailable required boundary leaves this step pending and requires scoped CIP to change it.
 
@@ -360,7 +458,7 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   deviation; do not delete or restore unrelated host files automatically.
   </details>
 
-- [ ] 5.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, REQ-10, RISK-3, RISK-5, RISK-8, RISK-9) [after: 5.1] `M`
+- [ ] 6.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, REQ-10, REQ-11, RISK-3, RISK-5, RISK-8, RISK-9, RISK-12, RISK-15, RISK-16) [after: 6.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** up to two real App planning-to-implementation results using unchanged benchmark-enabled
@@ -372,10 +470,15 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   **Likely touchpoints:** disposable trial workspaces, private local usage evidence and
   `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
 
-  **Constraints:** use qualified App worktrees with the same verified projection; no benchmark implementation in Skalary's
-  product tree; only sanitized results return to it. Explicitly select the model for main/delegated/
-  internal-review roles, hold other settings fixed and keep the grader unchanged. Include the
-  answer card in each initial prompt. Do not simulate later answers or real gates; do not push results.
+  **Constraints:** use qualified App worktrees with the same verified projection; use true origin
+  evidence when available, otherwise perform an explicitly authorized canary-only turn inside the
+  same fresh relevant context before task work, and stop on missing/mismatched/replayed evidence.
+  Canary evidence is not reused across contexts or resume, is not a new role-call exemption, and
+  cannot substitute for actual execution evidence for each required helper. No benchmark
+  implementation in Skalary's product tree;
+  only sanitized results return to it. Explicitly select the model for main/delegated/internal-review
+  roles, hold other settings fixed and keep the grader unchanged. Include the answer card in each
+  initial task prompt. Do not simulate later answers or real gates; do not push results.
 
   **Verify:** live evidence reviewed under `review:cr`; offline comparison checks current records
   using the same tested rules. Report observed usage, unavailable attribution and unexercised
@@ -387,7 +490,7 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   best-effort target due to delayed/unattributed charges.
   </details>
 
-- [ ] 5.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 5.2] @human `S`
+- [ ] 6.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 6.2] @human `S`
   <details><summary>Human adaptation choice</summary>
 
   **Steps:**
@@ -405,7 +508,7 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   or model-binding change follows from this choice.
   </details>
 
-- [ ] 5.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-10, RISK-3, RISK-4, RISK-8, RISK-9) [after: 5.3] `M`
+- [ ] 6.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-10, REQ-11, RISK-3, RISK-4, RISK-8, RISK-9, RISK-12, RISK-15) [after: 6.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** if selected and admissible, one disposable candidate revision and its final host App trial;
@@ -417,7 +520,9 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
   **Likely touchpoints:** disposable candidate skills/fixture and repository campaign snapshot;
   no default model policy change.
 
-  **Constraints:** no fourth trial or unaccounted retry. Preserve initial task/rubric, Sol 6.2
+  **Constraints:** no fourth trial or unaccounted retry. Perform an explicitly authorized canary-only
+  turn for each fresh relevant candidate context before work; count its usage toward the same
+  monitored target. Preserve initial task/rubric, Sol 6.2
   execution model, grader and harness during adaptation; preserve
   current production skills. A future model/harness campaign needs its own explicit budget decision.
 
@@ -436,7 +541,8 @@ Add only offline step 4.3 before the existing human gate. No trials follow from 
 
 Implement proposed test IDs in the one focused Pester file; use
 `scripts/skalary/Run-UnitTests.ps1 -TestPath tests/evals/ModelHarnessBenchmark.Tests.ps1`
-with exact `-EvidenceTestId` selectors for affected criteria. Keep deterministic checks offline and
+with exact `-EvidenceTestId` selectors for affected criteria, including
+`ModelHarnessBenchmark.Canary`. Keep deterministic checks offline and
 within existing command deadlines. Reuse compatible current evidence, not repeated model runs.
 Target five minutes total selected validation including setup; before ten minutes, explain why
 shorter checks cannot provide required proof or report incomplete evidence. No deadline extension.
