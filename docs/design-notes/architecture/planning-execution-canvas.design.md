@@ -124,6 +124,14 @@ globs:
 
 ## Qualification
 
+The operator completed human qualification of native package **1.0.7**, publisher revision
+`0391e001783ee90a6d905479664c12c69ba43e8c`, on Windows Copilot App **1.7.0** on December 12, 2026.
+The [qualification record](../../implementation-plans/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12)
+separates actual App observations, disposable consumer fixtures, owner-file integrity and unqualified
+live paths. Re-enabling left the request-activated provider dormant; opening the same stale panel
+activated it. This observed recovery is documented in the operator guide, not treated as automatic
+reconnection or a reason to trust retained content.
+
 `CanvasReadOnlyBoundary` exercises the connected refresh path through the native package fixture and
 verifies that owner files are not changed by the viewer. This is not App installation, App rendering
 or live observation qualification. See the [operator guide](../../planning-execution-canvas.md).
@@ -135,8 +143,8 @@ that deadline. All use the same packaged reader, without a writer or inferred ru
 The App session RPC probe qualified `metadata.activity`, `tasks.list`, `usage.getMetrics` and offered
 `get_session` execution from a session-scoped canvas against the installed SDK/runtime. Child credit
 and lifetime-active-time APIs were not available through App inspection. This is capability evidence,
-not completion of original plan 559ac3's human App qualification.
+not by itself completion of `559ac3 — planning-and-execution-canvas` human App qualification.
 The source preview also exercised actual journal selection, App child inspection, worker/parent
 checklists and one real 60-second refresh in Edge, preserving document selection, scroll and
 disclosures. Desktop/mobile rendering remained within the viewport. This does not qualify an
-installed update or grant the original human acceptance.
+installed update or grant human acceptance; the separate operator confirmation above supplies that gate.

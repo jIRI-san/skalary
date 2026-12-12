@@ -257,7 +257,7 @@ implementation, installation, publication, merge or deployment.
 
   </details>
 
-- [ ] 3.2 Qualify planning-execution-canvas 1.0.6 and its execution dashboard in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5, RISK-8) @human [after: 2.3, 3.3] `S`
+- [x] 3.2 Qualify planning-execution-canvas 1.0.7 and its execution dashboard in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5, RISK-8) @human [after: 2.3, 3.3] `S`
   <details><summary>Human App qualification</summary>
 
   **Steps:**

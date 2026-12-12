@@ -84,3 +84,36 @@ not implementation authorization or proof of a canvas.
   were this plan's intent, the prerequisite's intent and the archived epic intent, read through
   the installed confined reader. The filtered index reported no errors but could not find this
   plan until its explicit original commit was restored. History is context, not renewed permission.
+
+## Human App qualification (2026-12-12)
+
+The operator explicitly confirmed **"Confirm qualification and record 3.2"** for
+`559ac3 — planning-and-execution-canvas`. Earlier questions about credits were clarification only;
+the human gate remained open until that confirmation.
+
+**Exact target:** native `planning-execution-canvas` **1.0.7**, publisher commit
+`0391e001783ee90a6d905479664c12c69ba43e8c`, on local Windows Copilot desktop App **1.7.0**
+(`get_app_info`). All 19 installed manifest/resource files matched that Git revision before and
+after the checks. Step 3.2's old 1.0.6 label is updated to the tested 1.0.7 payload, which includes
+the approved step 2.3 change; protected criteria are unchanged.
+
+**Consumer scope:** input-free App Open used the current App worktree. Separate explicit-root
+panels read a disposable standalone Git consumer under the session artifact
+`canvas-qualification-1.0.7\owner`, with no authoring `scripts` or `plugins` directories.
+Its `abc123 — intent` confirmed fixture and `def456 — qualification-draft` draft fixture use
+synthetic, clearly labeled journal/decision data, not a live implementation session.
+
+| Check | Observed evidence |
+|---|---|
+| Native Open and navigation | Operator confirmed Active filtering, no automatic plan/run selection, searchable ID-and-slug selection that stays open, 7/8 real-plan checklist progress, document tiles, rendered Markdown and contents navigation. |
+| Draft, confirmed and history sources | Operator confirmed draft/unverified versus verified criteria, a source-specific missing-history error without lost documents, 1/4 fixture checklist progress, explicit recorded-run selection, and ordinary-only decision history separate from the selected journal. Diagram and raw script content stayed inert. |
+| Scheduled and manual refresh | Operator kept the confirmed fixture visible and observed `BASELINE` change to `AUTO-REFRESH-2` without clicking Refresh or reopening. After confirming auto-refresh was off, the operator observed `MANUAL-REFRESH-3` only after manual Refresh; the reader stayed open and auto-refresh stayed off. The 1/2/5/10-minute choices were visible; longer delays remain fixture-tested, not human wall-clock observations. |
+| Owner result and reconnect | The native action projected an existing checked fixture integration for step 1.3; the operator confirmed its owner-checked display. Provider reconnect reset off/5-minute controls to on/1 minute, did not select a recorded run, and did not restore transient owner acceptance as current. |
+| Workflow independence and re-enable | With the canvas disabled, its native provider disappeared while installed CIP resolution and CI admission still worked without starting implementation. Re-enabling left the provider dormant and the retained page correctly warned that it was stale/unverified. Opening the same panel activated the provider and restored the page. The operator then confirmed qualification. |
+| Return references and usage | Final human confirmation covered the copyable ordinary `/cip` return, conversation-wide viewing-session usage, already-included configured-agent subtotals and unavailable child/task costs. No cost estimate, zero-for-unknown or plan-wide total was claimed. |
+| Read-only owner boundary | After restoring only the deliberately changed fixture marker, all 16 fixture and 11 real-plan file hashes matched their pre-check values. Both Git worktrees were clean before recording this approval. |
+
+**Limits:** no live App child or owner-matched Podman observation was available in this fixture.
+Their unavailable presentation was checked; real live matching, per-child credits and lifetime
+active time are not qualified by this record. The provider was restored to enabled. This human
+confirmation completes step 3.2, not the separate whole-plan final review or archive lifecycle.

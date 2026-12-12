@@ -2,7 +2,9 @@
 
 The optional native `planning-execution-canvas` plugin is a read-only viewer for a selected plan in
 the local Windows Copilot App. It does not start `/ci`, confirm criteria, answer questions, or edit
-owner records. The exact installed package still requires human App qualification.
+owner records. Native package `1.0.7` was human-qualified on local Windows Copilot App `1.7.0`;
+see the [exact revision, observations and limits](implementation-plans/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12).
+That record does not qualify a different installed package or a live worker/container path.
 
 ## Open and refresh
 
@@ -41,6 +43,9 @@ owner records. The exact installed package still requires human App qualificatio
    with the normal `/cip` or `/ci` conversation. Use the original owner picker if it exists; otherwise
    copy the selectable `/cip` reference and submit it yourself. A reference does not open a picker or
    bypass reconfirmation.
+   Re-enabling the plugin can leave its request-activated provider dormant and an existing panel
+   showing the stale/unverified warning. Open the canvas again to activate the provider and reconnect;
+   enabling alone is not proof that the retained page is usable.
 
 ## Reading artifacts
 
@@ -80,7 +85,9 @@ It does not mean the result was accepted. The coordinator still owns evidence ch
 An idle session is not necessarily finished, and its present activity may concern later work.
 Unavailable sessions, changed checklist structures and inaccessible worktrees remain explicit.
 
-**Viewing session** shows actual reported AI credits for the conversation hosting the canvas.
+**Viewing session**, a collapsed row near the bottom of **Execution at a glance** in the main
+overview, shows actual reported AI credits for the conversation hosting the canvas. It is not inside
+the **Execution snapshot** document.
 Partial billing remains a reported subtotal; unavailable billing is not zero. This is session-wide,
 not plan-specific: it includes runtime subagents and unrelated work in the same conversation.
 The configured-agent breakdown combines invocations by name and is already included in that total.
