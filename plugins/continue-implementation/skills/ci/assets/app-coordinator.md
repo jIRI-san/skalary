@@ -178,8 +178,9 @@ expected benchmark to recover defaults. Known host rejection, model unavailabili
 also stops without substitution. Unknown effective handling stays unknown, not a fixed-model claim.
 
 Captured request tests cover offline construction/propagation only (f98613 step 3.1). Native source
-materialization does not prove App loading. Benchmark-only project-source binding and parent/child
-loading qualification belong to step 4.2; human pilot admission belongs to step 5.1. This model helper
+materialization does not prove App loading. Step 4.2 implements offline benchmark project-source
+binding and documents the qualification procedure. Separately authorized actual App qualification
+across parent/child worktrees and human pilot admission belong to step 5.1. This model helper
 does not enable project dispatch or replace native source checks. Supported loading of the same
 projected revision for both arms and disposable containment remain **unqualified live prerequisites**.
 No installation, global-cache change, repository-wide App setting or live probe is authorized here.

@@ -50,8 +50,9 @@ disposable write containment, real operator authorization and active monitoring 
 it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
 that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
 ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
-Step 3.1 proves offline construction only. Step 4.2 separately binds and qualifies benchmark project
-loading in parent/child worktrees; step 5.1 owns human live admission. Project loading and containment
+Step 3.1 proves offline construction only. Step 4.2 implements offline project-source binding and
+documents the qualification procedure. Step 5.1 owns separately authorized actual App qualification
+across parent/child worktrees and human pilot admission. Project loading and containment
 remain unqualified; this routing change neither projects resources nor admits their dispatch.
 App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally

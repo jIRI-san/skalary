@@ -15,7 +15,7 @@ for Sol 6.1 and Sol 6.2 on unchanged skills. The separate benchmark grader is fi
 | Prerequisite | What the inspected App surface establishes | Qualification result |
 |---|---|---|
 | Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper now constructs both direct-model requests, omitting App `auto_tier` only on the explicit route. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection or Fusion is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
-| Same projected revision in both arms | Both model arms need the same benchmark-enabled CIP/CI/autopilot/CR/DR revision. The confirmed route stages its pinned companion closure in dedicated disposable fixture worktrees, not installed plugins. A snapshot or projected bytes alone do not prove App discovery, agent selection or helper execution in parent and child sessions. | **Unqualified live prerequisite.** Step 4.2 separately binds and qualifies project loading. Step 3.1 covers only offline model request construction; it neither enables nor qualifies the project route. Ordinary native distribution stays unchanged. No installation, global-cache surgery or repository-wide App setting change is authorized. The former skill-free isolation requirement is removed. |
+| Same projected revision in both arms | Both model arms need the same benchmark-enabled CIP/CI/autopilot/CR/DR revision. The confirmed route stages its pinned companion closure in dedicated disposable fixture worktrees, not installed plugins. A snapshot or projected bytes alone do not prove App discovery, agent selection or helper execution in parent and child sessions. | **Unqualified live prerequisite.** Step 4.2 implements offline source binding and documents the qualification procedure; step 5.1 owns separately authorized actual App qualification and pilot admission. Step 3.1 covers only offline model request construction; it neither enables nor qualifies the project route. Ordinary native distribution stays unchanged. No installation, global-cache surgery or repository-wide App setting change is authorized. The former skill-free isolation requirement is removed. |
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Disposable write containment | The worker actually starts in a separate Git worktree. `create_session` offers a local worktree and a separate cloud route, but the inspected local worktree provides Git isolation, not a filesystem or credential boundary; the current command sandbox is off. | **Unsupported by local worktree alone; alternate App boundary unverified.** No inspected route on this setup establishes writable fixture-only containment and exclusion of real provider/deploy credentials. A temp directory or clean-tree check is not containment. |
 | Available usage visibility | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Manual best-effort observation only.** Exact attribution is not a prerequisite. Account aggregates stay separate from attributed call charges; pending or missing spend stays unknown, not zero. |
@@ -63,8 +63,9 @@ also leaves a supplied grading request unchanged. No shared eval runner or globa
 The focused `ModelHarnessBenchmark.ModelRouting` checks capture both models, ordinary defaults,
 nested/internal reviews, fixed-grader exclusion and resume mismatch offline. These are construction
 and protocol checks, not effective routing, native loading, account availability or live acceptance.
-This is step 3.1's offline outcome. Step 4.2 separately binds the benchmark-only project sources
-and qualifies App loading across parent/child worktrees; step 5.1 owns human live-pilot admission.
+This is step 3.1's offline outcome. Step 4.2 implements offline project-source binding and documents
+the qualification procedure. Step 5.1 owns separately authorized actual App qualification across
+parent/child worktrees and human pilot admission.
 Until that source route is implemented and qualified, the existing native-source checks remain
 unchanged and no projected-resource dispatch is admitted by this routing helper.
 
@@ -156,8 +157,9 @@ remain human gates; neither the answer card nor matcher confers real authority.
 ## Native pilot procedure (blocked until qualified)
 
 This is the repeat procedure, not permission to run it. Step 3.1 is offline request construction,
-not App qualification. Step 4.2 separately qualifies and binds benchmark project loading; step 5.1
-requires every live prerequisite above and real operator authorization for the bounded pilot.
+not App qualification. Step 4.2 implements offline source binding and the qualification procedure.
+Step 5.1 owns separately authorized actual App qualification and requires every live prerequisite
+above plus real operator authorization for the bounded pilot.
 Do not use global plugin edits, installed-cache surgery, a CLI/SDK substitute or a paid probe to
 work around missing support.
 

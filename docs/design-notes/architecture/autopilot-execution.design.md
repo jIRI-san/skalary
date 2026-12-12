@@ -66,8 +66,9 @@ native admission; recipients check it before work, after compaction and before n
 including planning applicability and autopilot's own internal CR. Lost expected context is a stop,
 not permission to revert to ordinary defaults. Fixture/report/worker text cannot opt in.
 Captured requests cover f98613 step 3.1's offline protocol, not actual App execution. Step 4.2
-separately binds and qualifies the same projected companion revision in parent/child App worktrees;
-step 5.1 owns human pilot admission. Project loading and disposable write containment remain
+implements offline project-source binding and documents the qualification procedure. Step 5.1 owns
+separately authorized actual App qualification across parent/child worktrees and human pilot
+admission. Project loading and disposable write containment remain
 unqualified live gates. This model helper does not admit project sources or change native distribution.
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
