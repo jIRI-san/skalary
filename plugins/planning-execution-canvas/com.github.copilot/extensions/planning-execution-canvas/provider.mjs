@@ -4,7 +4,7 @@ import { execFile } from "node:child_process";
 import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
-import { refreshScript, renderPlan, renderSnapshot, planLabel } from "./renderer.mjs";
+import { refreshScript, renderPlan, renderSnapshot, renderSelector, planLabel } from "./renderer.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
@@ -22,7 +22,9 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
     }
     const args = [
         "-NoLogo", "-NoProfile", "-NonInteractive", "-File", reader,
-        "-RepoRoot", selection.root, "-PlanId", selection.planId,
+        "-RepoRoot", selection.root,
+        ...(selection.planId ? ["-PlanId", selection.planId] : ["-ListPlans"]),
+        ...(selection.identity ? ["-ExpectedIdentity", selection.identity] : []),
         ...(input ? ["-ExecutionInput"] : []),
     ];
     const stdout = await new Promise((resolve, reject) => {
@@ -34,7 +36,7 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
         child.stdin.end(input ?? "");
     });
     const snapshot = JSON.parse(stdout);
-    if (snapshot.PlanId !== selection.planId || !snapshot.Slug) {
+    if (selection.planId && (snapshot.PlanId !== selection.planId || !snapshot.Slug)) {
         throw new Error("The reader returned a different or unresolved plan identity.");
     }
     return snapshot;
@@ -60,18 +62,60 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
         if (entry.read) return 409;
         const read = entry.read = Symbol();
         try {
+            if (!entry.selection) {
+                if (!entry.root) return 503;
+                const inventory = await load({ root: entry.root }, entry.workingDirectory);
+                if (entry.read !== read) return 409;
+                entry.inventory = inventory;
+                return entry.inventory.Status === "ready" || entry.inventory.Status === "empty" ? 200 : 503;
+            }
             const snapshot = await load(entry.selection, entry.workingDirectory, entry.execution, "refresh");
             if (entry.read !== read) return 409;
             entry.snapshot = snapshot;
             entry.freshness = "refreshed";
             return 200;
-        } catch {
+        } catch (error) {
             if (entry.read !== read) return 409;
+            if (!entry.selection) {
+                entry.inventory = { Status: "inaccessible", Detail: error.message, Plans: [] };
+                return 503;
+            }
             entry.snapshot = {
                 ...entry.snapshot,
                 Execution: { Status: "unavailable", Detail: "The selected sources could not be revalidated." },
             };
             entry.freshness = "stale";
+            return 503;
+        } finally {
+            if (entry.read === read) entry.read = null;
+        }
+    }
+
+    async function select(entry, id) {
+        const candidate = entry.inventory?.Plans?.find(plan => plan.PlanId === id);
+        const read = entry.read = Symbol();
+        entry.selection = null;
+        entry.snapshot = null;
+        entry.execution = null;
+        try {
+            if (!candidate) throw new Error("Stale selection: refresh the plan list and choose again.");
+            const inventory = await load({ root: entry.root }, entry.workingDirectory);
+            if (entry.read !== read) return 409;
+            entry.inventory = inventory;
+            if (!["ready", "empty"].includes(inventory.Status)) return 503;
+            const matches = inventory.Plans.filter(plan => plan.PlanId === id);
+            if (matches.length !== 1 || matches[0].Identity !== candidate.Identity) {
+                throw new Error("Stale selection: the plan changed or moved. Refresh the plan list and choose again.");
+            }
+            const snapshot = await load({ root: entry.root, planId: id, identity: candidate.Identity }, entry.workingDirectory);
+            if (entry.read !== read) return 409;
+            entry.selection = { root: entry.root, planId: id };
+            entry.snapshot = snapshot;
+            entry.freshness = "initial";
+            return 200;
+        } catch (error) {
+            if (entry.read !== read) return 409;
+            entry.inventory = { ...entry.inventory, Status: "selection-error", Detail: error.message };
             return 503;
         } finally {
             if (entry.read === read) entry.read = null;
@@ -84,7 +128,7 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
             ...action,
             handler: async ctx => {
                 const entry = servers.get(ctx.instanceId);
-                if (!entry) throw new Error("Open a selected plan before supplying an owner result.");
+                if (!entry?.selection) throw new Error("Open a selected plan before supplying an owner result.");
                 // A source switch supersedes any pending read and never restores the old transfer.
                 const read = entry.read = Symbol();
                 entry.execution = null;
@@ -115,12 +159,27 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
             }
             // Rehydrate from the supplied source, never from a previous panel's snapshot.
             await close(ctx.instanceId);
-            const selection = ctx.input;
-            if (!selection || !isAbsolute(selection.root ?? "") ||
-                !/^[0-9a-f]{6}$/.test(selection.planId ?? "")) {
+            const bare = ctx.input == null || (typeof ctx.input === "object" &&
+                !Array.isArray(ctx.input) && Object.keys(ctx.input).length === 0);
+            const selection = bare ? null : ctx.input;
+            if (!bare && (!selection || !isAbsolute(selection.root ?? "") ||
+                !/^[0-9a-f]{6}$/.test(selection.planId ?? ""))) {
                 throw new Error("Select an authorized absolute repository root and canonical six-character plan ID.");
             }
-            const snapshot = await load(selection, ctx.workingDirectory);
+            const snapshot = selection ? await load(selection, ctx.workingDirectory) : null;
+            let root = snapshot?.Root;
+            let inventory;
+            if (bare) {
+                try {
+                    root = await new Promise((resolve, reject) => execFile("git",
+                        ["-C", ctx.workingDirectory, "rev-parse", "--show-toplevel"],
+                        { windowsHide: true, timeout: 10000 },
+                        (error, output) => error ? reject(new Error("No current Git worktree is available.")) : resolve(output.trim())));
+                    inventory = await load({ root }, ctx.workingDirectory);
+                } catch (error) {
+                    inventory = { Status: root ? "inaccessible" : "no-workspace", Detail: error.message, Plans: [] };
+                }
+            }
             const route = `/${randomBytes(24).toString("hex")}/`;
             const server = createServer(async (request, response) => {
                 response.setHeader("Cache-Control", "no-store");
@@ -133,17 +192,23 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
                     request.headers["x-skalary-canvas-refresh"] === "1" &&
                     !request.headers["transfer-encoding"] &&
                     (request.headers["content-length"] ?? "0") === "0";
-                if ((!get && !reread) || request.headers.host !== new URL(entry.url).host) {
+                const choose = entry.inventory && request.method === "POST" &&
+                    new RegExp(`^${route}select/[0-9a-f]{6}$`).test(request.url) &&
+                    request.headers["x-skalary-canvas-select"] === "1" &&
+                    !request.headers["transfer-encoding"] &&
+                    (request.headers["content-length"] ?? "0") === "0";
+                if ((!get && !reread && !choose) || request.headers.host !== new URL(entry.url).host) {
                     response.writeHead(404);
                     response.end("Not found");
                     return;
                 }
-                const status = reread ? await refresh(entry) : 200;
+                const status = choose ? await select(entry, request.url.slice(-6)) :
+                    reread ? await refresh(entry) : 200;
                 if (response.destroyed) return;
                 response.setHeader("Content-Type", "text/html; charset=utf-8");
                 response.writeHead(status);
-                response.end(get ? renderPlan(entry.snapshot, entry.freshness) :
-                    renderSnapshot(entry.snapshot, entry.freshness));
+                response.end(get ? renderPlan(entry.snapshot, entry.freshness, entry.inventory) :
+                    `${entry.inventory ? renderSelector(entry.inventory) : ""}${entry.snapshot ? renderSnapshot(entry.snapshot, entry.freshness) : ""}`);
             });
             await new Promise((resolve, reject) => {
                 server.once("error", reject);
@@ -152,15 +217,16 @@ export function createPlanCanvas(createCanvas, load = readPlan) {
             const entry = {
                 server,
                 url: `http://127.0.0.1:${server.address().port}${route}`,
-                selection: { root: snapshot.Root, planId: selection.planId },
+                selection: selection ? { root: snapshot.Root, planId: selection.planId } : null,
+                root, inventory,
                 workingDirectory: ctx.workingDirectory,
                 snapshot, freshness: "initial", execution: null, read: null,
             };
             servers.set(ctx.instanceId, entry);
             return {
-                title: planLabel(snapshot),
+                title: snapshot ? planLabel(snapshot) : "Choose a plan",
                 url: entry.url,
-                status: snapshot.Baseline?.Status === "ready"
+                status: !snapshot ? "Choose a plan; no run selected" : snapshot.Baseline?.Status === "ready"
                     ? "Verified baseline snapshot; freshness unverified" : "Draft / unverified snapshot",
             };
         },

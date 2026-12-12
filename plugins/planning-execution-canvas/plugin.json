@@ -1,6 +1,6 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "description": "Read-only native canvas for planning records, owner-bound execution snapshots and copyable /cip references.",
   "author": "jIRI-san",
   "license": "MIT",

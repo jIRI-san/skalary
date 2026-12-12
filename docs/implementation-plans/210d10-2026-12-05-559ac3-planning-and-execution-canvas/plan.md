@@ -1,7 +1,7 @@
 # 559ac3: Planning and execution canvas
 <!-- plan-id: 559ac3 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:baa96889560512459ae1953c6a33eb3a73b0c324f957c1dca058f89ee7251061 -->
+<!-- planning-confirmed: sha256:7b1b38d5e8b36494b1433d440e02cdf2272ccc59385fcfbf2376714b185fb4a5 -->
 <!-- epic: 210d10 -->
 <!-- depends-on: 0ebae0 -->
 <!-- scope: plan -->
@@ -190,7 +190,26 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   its authoritative source, or any interaction mutates criteria or execution.
 
   </details>
-- [ ] 3.2 Qualify the exact native package in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5) @human [after: 3.1] `S`
+- [x] 3.3 Enable direct App Open with a confined plan selector (REQ-1, REQ-6, REQ-7, REQ-8, RISK-1, RISK-2) [after: 3.1] `M`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** An input-free App open lists ID-and-slug choices from the current worktree. Only an
+  explicit choice loads the plan. Explicit root-and-ID opens continue to load the requested plan.
+
+  **Likely touchpoints:** Canvas declaration, provider/renderer, plan reader, native package fixture,
+  and operator guide. Reuse existing confinement checks before inventory reads and on selection.
+
+  **Constraints:** No alternate locations, file picker, inferred run, or workflow writes. A new
+  selection cannot carry the previous plan's execution state.
+
+  **Verify:** `test:CanvasNativePackage` with omitted/empty input, explicit selection and direct
+  caller, no workspace or plans, linked corpus/candidate, inaccessible enumeration and stale
+  selection. If confinement or runtime workspace identity cannot be established, report the error
+  without reading outside the current worktree or treating the failure as an empty result.
+
+  </details>
+
+- [ ] 3.2 Qualify the exact native package in the local App (REQ-1, REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-7, REQ-8, RISK-1, RISK-3, RISK-5) @human [after: 3.3] `S`
   <details><summary>Human App qualification</summary>
 
   **Steps:**
@@ -206,7 +225,8 @@ See [decisions](assets/decisions.md) and [current source comparison](assets/refe
   4. Disable/close the provider and confirm normal conversation `/cip` and `/ci` remain usable
      without starting an implementation run.
 
-  **Verify:** Through the existing human-step confirmation, record the actual installed revision,
+  **Verify:** Use the App Open button with no preselected plan; confirm it asks for a choice and
+  renders the chosen plan. Through the existing human-step confirmation, record the actual installed revision,
   consumer/host, observed rendering, refresh/reconnect, read-only owner-file comparison and any
   unavailable live paths. Fixtures establish rendering, not real live worker/container qualification.
   No unsupported provider or stale/changed package can satisfy this step. Keep it open if the

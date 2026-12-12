@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$RepoRoot,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{6}$')][string]$PlanId,
+    [ValidatePattern('^[0-9a-f]{6}$')][string]$PlanId,
+    [switch]$ListPlans,
+    [string]$ExpectedIdentity,
     [switch]$ExecutionInput
 )
 
@@ -17,9 +19,62 @@ if (-not [IO.Path]::IsPathFullyQualified($RepoRoot)) {
     throw 'Select an absolute authorized repository root.'
 }
 $root = (Resolve-Path -LiteralPath $RepoRoot).Path
+# Inventory readers historically follow directory links and suppress enumeration errors.
+# Preflight their entire shallow corpus before any reader can consume candidate metadata.
+$identities = @{}
+try {
+    $corpus = New-PlanCorpusConfinementContext -RepoRoot $root
+    $folders = @(Get-ChildItem -LiteralPath $corpus.PlansPath -Directory -ErrorAction Stop)
+    $archive = @($folders | Where-Object Name -EQ 'archived')
+    if ($archive.Count) {
+        $null = New-PlanConfinementContext -PlanDir $archive[0].FullName -CorpusContext $corpus
+        $folders += @(Get-ChildItem -LiteralPath $archive[0].FullName -Directory -ErrorAction Stop)
+    }
+    foreach ($folder in $folders) {
+        if (-not (ConvertFrom-PlanFolderName -FolderName $folder.Name)) { continue }
+        $candidateContext = New-PlanConfinementContext -PlanDir $folder.FullName -CorpusContext $corpus
+        $files = @(Get-ChildItem -LiteralPath $folder.FullName -Force -ErrorAction Stop)
+        $file = @($files | Where-Object Name -EQ 'plan.md')
+        if (-not $file.Count) { continue }
+        $stream = Open-ConfinedPlanFile -Context $candidateContext -Path $file[0].FullName
+        try {
+            $identities[$folder.FullName] = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))
+        }
+        finally { $stream.Dispose() }
+    }
+}
+catch {
+    if (-not $ListPlans) { throw }
+    $exception = $_.Exception
+    while ($exception.InnerException) { $exception = $exception.InnerException }
+    $status = if ($exception -is [UnauthorizedAccessException] -or
+        $exception -is [IO.IOException]) { 'inaccessible' }
+        elseif ($_.CategoryInfo.Category -eq 'ObjectNotFound') { 'missing' }
+        else { 'unsafe' }
+    [ordered]@{ Root = $root; Status = $status; Detail = $_.Exception.Message; Plans = @() } |
+        ConvertTo-Json -Depth 4 -EscapeHandling EscapeNonAscii
+    return
+}
 $inventory = @(Get-PlanInventory -RepoRoot $root)
+if ($ListPlans) {
+    [ordered]@{
+        Root = $root
+        Status = if ($inventory.Count) { 'ready' } else { 'empty' }
+        Detail = if ($inventory.Count) { 'Choose a plan to read its contents. No run is selected.' }
+            else { 'No plans were found in docs/implementation-plans.' }
+        Plans = @($inventory | ForEach-Object {
+            [ordered]@{ PlanId = $_.Id; Slug = $_.Slug; FolderName = $_.FolderName
+                IsArchived = $_.IsArchived; Identity = "$($_.FolderName):$($identities[$_.Path])" }
+        })
+    } | ConvertTo-Json -Depth 4 -EscapeHandling EscapeNonAscii
+    return
+}
+if (-not $PlanId) { throw 'Select a canonical plan ID.' }
 $plan = Resolve-Plan -Reference $PlanId -RepoRoot $root -Inventory $inventory
 if ($plan.Id -cne $PlanId) { throw 'Resolved plan identity differs from the selected canonical ID.' }
+if ($ExpectedIdentity -and $ExpectedIdentity -cne "$($plan.FolderName):$($identities[$plan.Path])") {
+    throw 'Stale selection: the plan changed or moved. Refresh the plan list and choose again.'
+}
 $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $root
 $planFile = (Resolve-ConfinedPlanPath -Context $context -Path (Join-Path $plan.Path 'plan.md') -PathType Leaf).Item.FullName
 
@@ -123,4 +178,4 @@ if ($ExecutionInput) {
     Progress = $state.Progress
     Steps = @($metadata.Steps | Select-Object Id, Body, Phase, Role, After, Status)
     Execution = $execution
-} | ConvertTo-Json -Depth 10
+} | ConvertTo-Json -Depth 10 -EscapeHandling EscapeNonAscii

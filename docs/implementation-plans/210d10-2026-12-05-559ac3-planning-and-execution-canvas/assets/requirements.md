@@ -56,3 +56,13 @@ provisioning an engine is not evidence for the view itself. If no prepared owner
 observation exists, report that behavior unqualified; do not manufacture a probe. Justify any
 proposed run above 10 minutes with the specific missing evidence and why no shorter check can
 obtain it. A fixture cannot substitute for App rendering, native install, or real source matching.
+## Confirmed App Open follow-up
+
+- REQ-1 addition: An omitted or empty Open input uses only the current App worktree's confined
+  `docs/implementation-plans` inventory. Display ID plus slug; require explicit selection before
+  loading plan contents. Confine corpus and candidate metadata reads before inventory, including
+  direct resolution. Distinguish inaccessible inventory from empty inventory. Reject incomplete
+  explicit input, and keep complete root-and-ID opens.
+- REQ-8 addition: Extend `test:CanvasNativePackage` with the input-free selector and failure cases
+  specified in the RFC. Implement and verify the fixture in 3.3; verify the actual App Open button
+  separately in human step 3.2.

@@ -100,6 +100,15 @@ Describe 'Native planning canvas slice' {
             }
             @{ source = $Owner.Source; observations = @(); podmanObservation = $observation; transientCurrent = $true }
         }
+        function Test-CanvasSelector([string]$InputMode) {
+            $fixture = New-IntentFixture -Root (Join-Path $TestDrive "selector-$InputMode") -SourceOnly
+            $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
+                Join-Path $env:LOCALAPPDATA 'Programs\GitHub Copilot\copilot-sdk'
+            }
+            $output = & node $nodeFixture "selector-$InputMode" $package $fixture.Root $fixture.Plan $sdkRoot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+        }
     }
 
     It 'test:CanvasPodmanObservation exact scoped transfer projects only display fields, never acceptance' {
@@ -706,8 +715,83 @@ flowchart LR
         Write-Host ($output -join "`n")
     }
 
+    It 'test:CanvasNativePackage input-free omitted requires explicit choice and rejects stale selection' {
+        Test-CanvasSelector omitted
+    }
+
+    It 'test:CanvasNativePackage input-free empty resets selection on rehydrate' {
+        Test-CanvasSelector empty
+    }
+
+    It 'test:CanvasNativePackage input-free null requires explicit choice' {
+        Test-CanvasSelector null
+    }
+
+    It 'test:CanvasNativePackage selection switches clear owner transfers and expose inventory errors' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'selector-switch') -SourceOnly
+        $output = & node $nodeFixture selector-switch $package $fixture.Root 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+        $output = & node $nodeFixture selector-errors $package $fixture.Root 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
+    It 'test:CanvasNativePackage inventory contains identities only and retains archived plans' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'inventory') -SourceOnly
+        $result = & $reader -RepoRoot $fixture.Root -ListPlans | ConvertFrom-Json
+        $result.Status | Should -BeExactly ready
+        $result.Plans.Count | Should -Be 1
+        $result.Plans[0].PlanId | Should -BeExactly abc123
+        $result.Plans[0].Slug | Should -BeExactly intent
+        ($result | ConvertTo-Json -Depth 4) | Should -Not -Match 'Show one authorized|Execution|planning-confirmed'
+        $archive = Join-Path $fixture.Root 'docs\implementation-plans\archived'
+        New-Item -ItemType Directory $archive | Out-Null
+        Move-Item -LiteralPath $fixture.Plan -Destination $archive
+        $result = & $reader -RepoRoot $fixture.Root -ListPlans | ConvertFrom-Json
+        $result.Plans[0].IsArchived | Should -BeTrue
+        $result.Plans.Count | Should -Be 1
+    }
+
+    It 'test:CanvasNativePackage inventory distinguishes missing empty and inaccessible enumeration' {
+        $root = Join-Path $TestDrive 'empty-corpus'
+        New-Item -ItemType Directory $root | Out-Null
+        (& $reader -RepoRoot $root -ListPlans | ConvertFrom-Json).Status | Should -BeExactly missing
+        $corpus = Join-Path $root 'docs\implementation-plans'
+        New-Item -ItemType Directory $corpus -Force | Out-Null
+        (& $reader -RepoRoot $root -ListPlans | ConvertFrom-Json).Status | Should -BeExactly empty
+        Mock Get-ChildItem { throw [UnauthorizedAccessException]::new('Fixture enumeration denied.') } `
+            -ParameterFilter { $LiteralPath -like '*empty-corpus*implementation-plans' }
+        $result = & $reader -RepoRoot $root -ListPlans | ConvertFrom-Json
+        $result.Status | Should -BeExactly inaccessible
+        $result.Detail | Should -Match 'Fixture enumeration denied'
+        { & $reader -RepoRoot $root -PlanId abc123 } | Should -Throw '*Fixture enumeration denied*'
+    }
+
+    It 'test:CanvasPlanScopeAndBaseline confines corpus and candidate before inventory or direct metadata reads' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'linked-inventory') -SourceOnly
+        $corpus = Join-Path $fixture.Root 'docs\implementation-plans'
+        foreach ($target in @($fixture.Plan, $corpus)) {
+            $outside = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            Move-Item -LiteralPath $target -Destination $outside
+            New-Item -ItemType Junction -Path $target -Target $outside | Out-Null
+            try {
+                $result = & $reader -RepoRoot $fixture.Root -ListPlans | ConvertFrom-Json
+                $result.Status | Should -BeExactly unsafe
+                $result.Plans.Count | Should -Be 0
+                { & $reader -RepoRoot $fixture.Root -PlanId abc123 } | Should -Throw '*not a regular directory*'
+            }
+            finally {
+                Remove-Item -LiteralPath $target -Force
+                Move-Item -LiteralPath $outside -Destination $target
+            }
+        }
+    }
+
     It 'test:CanvasNativePackage contains its reader closure and opens a disposable SDK fixture' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'provider') -SourceOnly
+        Set-Content -LiteralPath (Join-Path $fixture.Plan 'assets\design.md') -NoNewline `
+            -Value "Recorded wording: $([char]0x201c)caf$([char]0xe9)$([char]0x201d)"
         $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
             Join-Path $env:LOCALAPPDATA 'Programs\GitHub Copilot\copilot-sdk'
         }

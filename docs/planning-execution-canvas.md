@@ -12,19 +12,25 @@ owner records. The exact installed package still requires human App qualificatio
    `1.0.0` could be enabled without discovering the canvas because its manifest omitted the
    extension directory. The package bundles its readers and uses the App SDK; do not install an
    SDK package or copy an extension into the consumer's `.github/`.
-2. In the authorized workspace, ask Copilot to open **Planning and execution** for the selected plan.
-   The native canvas `planning-execution-canvas` takes an absolute authorized `root` and canonical
-   `planId`; for example, select **abc123 — intent** with
+2. With version `1.0.3` or later, **Open** without input lists plans from the current Git worktree's
+   `docs/implementation-plans`, including archived history. Choose an ID-and-slug button even when
+   only one plan is listed. No contents or run are selected automatically; there is no file picker
+   or alternate-folder search. Missing worktree/corpus, empty inventory, inaccessible or unsafe
+   sources are shown separately. Refresh the list and choose again if a candidate changed or moved.
+   Explicit callers can still supply an absolute authorized `root` and canonical `planId` to
+   `planning-execution-canvas`; for example, select **abc123 — intent** with
    `{"root":"C:\\work\\consumer","planId":"abc123"}`. A plan alone selects no run. Check its
    Git baseline status separately from its recorded stage, RFC, Capture and checklist.
 3. Use **Refresh** in the open panel after the owner changes a selected source. The panel re-reads
    the selected plan and, if supplied, a known issue journal. Displayed data is a snapshot, not live
    monitoring. A failed read is labeled stale/unverified or unavailable for the affected source;
-   switching sources does not carry over the previous plan or run. To switch plans or roots,
-   close the current panel and open the new selection. Focusing the same instance does not change
-   its plan input.
+   switching sources does not carry over the previous plan or run. A bare-open panel keeps its
+   plan-choice buttons; selecting another clears the previous data, including on failure. For an
+   explicit-input panel or a different root, close the panel and open the new selection. Focusing
+   the same instance does not change its open input.
 4. On reconnect, the provider re-resolves the open plan input. A former owner transfer or live
-   observation is not restored. If the provider is disabled, unavailable or unsupported, continue
+   observation is not restored. Bare-open panels return to the list and require another choice.
+   If the provider is disabled, unavailable or unsupported, continue
    with the normal `/cip` or `/ci` conversation. Use the original owner picker if it exists; otherwise
    copy the selectable `/cip` reference and submit it yourself. A reference does not open a picker or
    bypass reconfirmation.
