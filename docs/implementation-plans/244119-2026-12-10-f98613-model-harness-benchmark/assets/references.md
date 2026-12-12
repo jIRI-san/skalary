@@ -2,6 +2,17 @@
 
 <!-- Design notes, architecture contracts, and prior plans consulted while drafting. -->
 
+- Host-App follow-up, 2026-12-12: current operator wording and confirmed DEC-11 disposition are in
+  `assets/intent.md` and `assets/logs/capture.md`. Step 4.3 must replace stale containment wording
+  in the report notice, guide, fixture README, offline admission example and provisional direct
+  workflow contract; no underlying permission or source-check bypass is proposed.
+- Corrected helper evidence: child `3d45f4ad-d26a-41c5-8a27-42f44cdaaf1e` reports one successful
+  `Get-CiBenchmarkSource` call from the project module at source
+  `c0da514a122867880708613c05f997ee2d676aab`, fixture
+  `dfc51d76619e886ae13c9e1e1113745889ed838d`, with unchanged HEAD/status/hash. Owner journal
+  commit `bfd9687d704877c1695d34a24428f577cb7ab952` records it; not proof of loaded agent origins,
+  model routing, enforced containment or authorization for another probe.
+
 - [244119 - skill-evolution](../../epics/2026-12-10-244119-skill-evolution/epic.md): operator-selected manual comparison loop and child boundaries.
 - [Plugin evals](../../../design-notes/architecture/plugin-evals.design.md): structural/Waza owners, isolation and existing qualification limits.
 - [Eval separation contract](../../../architecture-notes/arch-eval-gate-separation.md): explicit premium evaluation and non-green missing evidence.

@@ -7,6 +7,10 @@ choices and earlier scoped replacements were confirmed previously. The operator 
 replacements below. Intent records that confirmation; the script-owned marker binds the agreement.
 Interview selections alone were not a baseline, and this confirmation grants no paid-run authority.
 
+**Current status:** the operator confirmed host-App amendments to DEC-8/DEC-10 and new DEC-11
+after planning review and selected edits. Earlier confirmations remain history; live authority
+still requires the separate human admission.
+
 - **DEC-1 - Outcome and targets.** Initial coverage is CIP and CI. Measure plan quality and working
   implementation, valid-plan adherence and handling defects, not skill formatting or popularity.
   Compare unchanged skills across model/harness upgrades; adapt only when observed regressions
@@ -65,8 +69,8 @@ Interview selections alone were not a baseline, and this confirmation grants no 
   record observed/unknown handling. Do not weaken existing native provenance, approvals or
   source admission; update affected routing contracts/tests alongside the exception.
   No shared Waza/Vally runner/accounting change, cross-host wrapper, global plugin mutation or
-  repository-wide sandbox setting change. Disposable write containment remains a live prerequisite.
-  Missing containment/routing support blocks live work, not independent offline reporting.
+  repository-wide sandbox setting change. DEC-11 replaces the enforced-containment prerequisite
+  with explicit host precautions; missing source/routing support still blocks live work.
 - **DEC-9 - Repository baselines and later harness comparison (confirmed).** Store new, sanitized,
   self-contained campaign snapshots and reports under
   `tests/evals/results/model-harness-benchmark/<campaign-id>/` in local Git. Preserve originals;
@@ -89,10 +93,32 @@ Interview selections alone were not a baseline, and this confirmation grants no 
   and in the result evidence. Project-mode dispatch must use demonstrably loaded project skills,
   agents and helpers for every measured role, including App child worktrees, with no silent
   fallback to installed components. Adopt no general project-copy exception. Use real App trust
-  and permission decisions and separately qualify write containment. Unsupported, ambiguous,
+  and permission decisions and the host-risk admission in DEC-11. Unsupported, ambiguous,
   mixed or changed origins stop affected live dispatch, not independent offline work. Same
   projected bytes in both initial model arms; materialize another exact revision only for a
   designated skill comparison or authorized adaptation, never to reconstruct an old harness.
+
+- **DEC-11 - Existing host App with operator-managed precautions (confirmed scoped replacement).**
+  The operator selected the host and default installed Copilot App, not an isolated guest or a
+  separate installation. Retain DEC-10's pinned `.github` projection in disposable worktrees;
+  "default install" names the App executable, not permission to fall back to installed skill bytes.
+  No VM/Sandbox/container provisioning or host/settings/plugin changes are prerequisites.
+  Remove the requirement to prove fixture-only filesystem or credential containment. Instead,
+  explicitly acknowledge host-access risk at live admission, declare fixture write paths, use
+  synthetic no-remote input, retain normal trust/tool approvals and active operator monitoring,
+  and prohibit provider/deploy actions, host credential reads/copies and unrelated writes.
+  These are procedural restrictions, not technical isolation. Do not probe real credentials.
+  Restrictions cover agent-directed benchmark task operations, not normal App-owned authentication,
+  model requests or runtime state. Leave those under the existing App owner and normal permissions.
+  Withhold evaluator material from trial prompts/worktrees, but disclose that same-host access
+  remains possible. Observed prohibited host access or evaluator leakage stops the affected trial
+  and disqualifies its controlled non-regression claim; preserve its consumed start and evidence.
+  Stop through the existing owner without automatic host cleanup/rollback.
+  Preserve all projected-origin, explicit-role request, revision-switch, fixed-grader, task,
+  three-start, manual 10,000-credit, adaptation and publication boundaries. Planning confirmation
+  permits only subsequent eligible `/ci` work; setup probes and individual trials still need
+  explicit operator authorization. Nine accepted steps remain historical; add offline 4.3 to align
+  current guidance/tests before HUMAN 5.1. Do not resume an old journal against revised criteria.
 
 ## Coordination context
 

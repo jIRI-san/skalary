@@ -67,3 +67,7 @@ This mutable execution log does not change protected criteria or approve human s
   authorize provisioning, installation, setup probes, or trials.
 - Consequence: nine accepted steps retained; HUMAN 5.1 and steps 5.2-5.4 remain
   pending. No protected criteria or host settings changed.
+- Later disposition: the operator corrected this route to the host's default App installation.
+  Stop the VM search. The operator confirmed scoped DEC-11 and the affected criteria through
+  `/cip`; `assets/logs/capture.md` links that disposition. A new committed baseline admits
+  eligible offline work, not a resume of the old journal or authority for probes/trials.

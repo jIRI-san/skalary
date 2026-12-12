@@ -81,3 +81,20 @@ The existing quality rule,
 upfront answers, three-start limit, manual budget monitoring and real human approvals are not
 reopened by this recap. Repository sandbox settings remain unchanged. No implementation,
 checklist advancement, model-binding change or paid run follows from this capture.
+
+## 2026-12-12 - Host and existing default App
+
+**Source:** direct operator in this original planning conversation.
+
+> we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+
+**Final operator answer:** "Confirm host-App revision (Recommended)".
+**Disposition:** resolved by scoped confirmation in `assets/intent.md` and DEC-11.
+This supersedes the recent isolated-App-route selection, not the pinned project-resource route.
+Affected: REQ-1/REQ-2/REQ-7, DEC-8/DEC-10/new DEC-11, RISK-6/new RISK-14 and remaining steps.
+Confirmed changed promise: no enforced write/credential containment; operator-managed host
+precautions and explicitly acknowledged risk, with evaluator inputs withheld by procedure only.
+Existing source/role qualification, frozen experiment and separate probe/trial authority remain.
+Nine completed steps are retained; the new committed criteria baseline admits eligible offline
+step 4.3. Live admission and separate probe/trial authority remain pending. This recap is advisory;
+the protected criteria and script-owned confirmation marker bind the agreement.

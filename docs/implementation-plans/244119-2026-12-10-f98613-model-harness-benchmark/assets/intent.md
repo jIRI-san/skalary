@@ -8,6 +8,9 @@ The earlier scoped follow-up confirmation remains historical. The model-upgrade 
 was explicitly confirmed in this conversation; the script-owned marker binds the new agreement.
 Completed implementation and its acceptance history are preserved. Execution is not started here.
 
+**Current status:** the operator confirmed the host/default-App follow-up below after planning
+review and selected edits. The script-owned marker binds the scoped replacement of containment.
+
 ## Goal
 
 Make model-family and harness changes measurable so Skalary skills can adapt based on observed
@@ -259,6 +262,38 @@ skill instructions redundant or counterproductive.
   steps and all earlier execution records remain historical. Authorizes a local confirmation
   commit and eligible offline `/ci` work, not new live probes, benchmark trials, installation or
   global settings changes, publication or deployment. The live qualification and pilot stay gated.
+
+### Existing host and default App - confirmed scoped direction
+
+- Source/date: direct operator in this f98613 conversation, 2026-12-12. Exact wording:
+
+  > we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+
+- Selected direction: run on this host using the existing default Copilot App installation.
+  Stop pursuing VM/Sandbox provisioning or a separate App installation. This supersedes the
+  earlier isolated-App-route selection in the mutable execution log.
+- Confirmed interpretation (DEC-11): retain the chosen disposable worktrees and pinned project
+  skills/agents/helpers. Remove the enforced filesystem/credential containment prerequisite,
+  replacing it with explicitly acknowledged residual host risk, bounded fixture write intent,
+  synthetic/no-remote data, existing real approvals and active operator monitoring.
+  Do not read/copy host credentials or perform provider/deploy actions; do not claim they are
+  technically inaccessible. No host policy change or safety bypass is authorized.
+- Coupled implication for REQ-2/RISK-14: evaluator material is withheld from prompts and trial
+  worktrees and agents are instructed not to inspect it, but it is not physically isolated on
+  this host. Observed leakage/out-of-scope access stops and contaminates the trial; no replacement.
+- Preserve model pair and role scope, fixed separate grading, frozen task/rubric/answer card,
+  source-origin checks, revision switching, manual credit target, three starts and separate live
+  authorization. "Default install" does not change the pinned companion source to installed
+  fallback or grant a paid run. No unrelated promises or sibling scope are reopened.
+- Nine completed steps remain accepted history. The revision adds one small offline guidance/report
+  alignment step 4.3 before HUMAN 5.1; final confirmation binds the changed criteria.
+  The old baseline and journals are historical once a new baseline is confirmed, not authority
+  for silently accepting the changed live policy. No checklist or live gate is advanced here.
+- Final operator answer in this conversation: "Confirm host-App revision (Recommended)".
+  Disposition: confirmed the revised intent, requirements, risks and decisions together, including
+  REQ-1/REQ-2/REQ-7, DEC-8/DEC-10/DEC-11 and RISK-6/RISK-14. This permits the local confirmation
+  commit and eligible offline `/ci` work, not setup probes, trials, installation, settings changes,
+  publication or deployment. The live human admission remains pending.
 
 ## Success signals
 

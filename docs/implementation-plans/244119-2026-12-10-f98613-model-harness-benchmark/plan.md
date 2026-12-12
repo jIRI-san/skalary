@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:9c2531b0083506ba4d832493a8750870c365b2feda23fb813080df63b8dd9450 -->
+<!-- planning-confirmed: sha256:a31e8506fa23797a99ce805596ede6e259ce94655d8ba89c0393e67b8f2a1fcb -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -26,13 +26,20 @@ This planning conversation authorizes no paid run, skill edit, model binding cha
 First demonstration: an offline, explicitly synthetic comparison report. Real App qualification
 and pilot proof remain dependent outcomes, never inferred from offline replay.
 
-**Confirmed scoped revision:** compare unchanged skills on Sol 6.1 and Sol 6.2 in the App, with
+**Confirmed scoped host-App revision:** compare unchanged skills on Sol 6.1 and Sol 6.2 in the App, with
 the selected companion revision staged in disposable `.github` worktrees and verified across
 parent and child sessions. Normal native distribution stays unchanged. Retain the five
 historically accepted steps; their original skill-free/Fusion wording is not pilot policy.
 Keep Phase 3 offline; add Phase 4 projection and source binding, moving former live steps
 4.1-4.4 to 5.1-5.4. No prior journal is resumed against revised criteria. The offline 3.1 worker
 commit is recoverable source, not accepted evidence or checklist progress.
+
+**Current scoped change (DEC-11):** use the host's existing default Copilot App installation,
+keeping pinned project-local skills in disposable worktrees. No VM, Sandbox, container or separate
+App installation is required. Replace enforced filesystem/credential containment with explicit
+operator-managed host precautions and residual-risk disclosure. Nine completed steps remain
+historically accepted; their earlier containment language is not the current live policy.
+Add only offline step 4.3 before the existing human gate. No trials follow from this confirmation.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
@@ -285,9 +292,38 @@ commit is recoverable source, not accepted evidence or checklist progress.
   and hold the pilot; no changes to global plugins, worktree trust or default routing as a workaround.
   </details>
 
+- [ ] 4.3 Align admission guidance and offline reporting with the host-App decision (REQ-1, REQ-2, REQ-7, RISK-6, RISK-14) [after: 3.2, 4.2] `S`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** the operator can use the existing host App and disposable fixture worktrees without
+  being redirected to VM provisioning. The offline admission example and comparison report state
+  operator-managed precautions, not enforced containment. Preserve all source/model/approval gates.
+
+  **Likely touchpoints:** `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`,
+  `tests/evals/ModelHarnessBenchmark.Tests.ps1`, fixture README, benchmark operator guide,
+  benchmark sections of the CI App coordinator guide, plugin-evals design note and the provisional
+  direct-workflow contract. Use existing publisher generation only if packaged guidance changes.
+
+  **Constraints:** no new runtime, permission engine, admission service or record schema. Do not
+  change source-binding helpers, ordinary routing, host settings, installed App/plugins, existing
+  fixture bytes or the frozen task/rubric. No setup probes or trials in this step. Historical
+  accepted work and evidence remain intact; do not relabel old containment evidence as host proof.
+  Evaluator material is withheld from prompts/worktrees and prohibited by instructions, not
+  physically inaccessible on the shared host. Disclose that limitation.
+
+  **Verify:** `test:ModelHarnessBenchmark.Admission` covers the explicitly acknowledged host
+  precautions and rejects missing acknowledgment, approvals, monitoring, origins or role requests.
+  `test:ModelHarnessBenchmark.QualityReport` checks the host-risk notice without granting a run;
+  `test:ModelHarnessBenchmark.OfflineBoundary` remains offline. Reuse existing affected tests.
+  `review:cr` checks the narrow policy change and source/default-route preservation.
+
+  **Stop/escalate when:** the change would weaken source provenance, imply enforced containment,
+  expose evaluator answers, or require shared eval infrastructure. Reconfirm that separate promise.
+  </details>
+
 ## Phase 5: Human-authorized model pilot and retained handback
 
-- [ ] 5.1 Authorize a qualified App pilot (REQ-1, REQ-3, REQ-5, REQ-9, REQ-10, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12) [after: 3.2, 4.2] @human `S`
+- [ ] 5.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14) [after: 4.3] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**
@@ -295,8 +331,13 @@ commit is recoverable source, not accepted evidence or checklist progress.
      helper execution, fresh parent/child source evidence and revision switching without global
      plugin changes. Authorize any new model-based setup probe explicitly before it runs; it is
      not benchmark evidence or authority to start a trial. Verify direct Sol requests for all
-     measured roles, fixed projected bytes for the initial two arms, and actual disposable write
-     containment separately. No skill-free isolation or repository-wide App sandbox change.
+     measured roles and fixed projected bytes for the initial two arms. Use the existing host App,
+     not a VM or separate installation. Record normal permission/trust handling and permitted
+     agent-directed fixture write paths; acknowledge that these do not enforce filesystem or credential isolation.
+     Use synthetic data, no remotes or provider/deploy actions; do not read/copy host credentials.
+     Keep evaluator-only inputs out of prompts and measured worktrees; do not inspect them during
+     a trial. Their host accessibility remains an explicit limitation, not a security guarantee.
+     No skill-free isolation or repository-wide App sandbox change.
   2. Confirm frozen task/skill/grading revisions, role settings and unchanged App harness. Select
      one fixed separate benchmark grading method/model/settings, excluded from the override.
      Confirm the initial-prompt answer card, the 10,000-credit
@@ -306,13 +347,17 @@ commit is recoverable source, not accepted evidence or checklist progress.
   3. Explicitly authorize up to three individual trials and active operator monitoring; no
      publication, installation or deployment.
 
-  **Verify:** `review:dr` checks actual App evidence of loaded projection, selected explicit-role requests and disposable writes;
-  grading is fixed separately, and the operator
+  **Verify:** `review:dr` checks actual App evidence of loaded projection and selected explicit-role
+  requests, the declared host precautions and explicit residual-risk acknowledgment (DEC-11);
+  it must not require or claim enforced containment. Grading is fixed separately, and the operator
   explicitly accepts the manual budget-monitoring limitations and grants run authority. An
   unavailable required boundary leaves this step pending and requires scoped CIP to change it.
 
   **Rollback:** withdraw authorization before spending; preserve offline work. Already incurred
   charges cannot be reversed. Stop admitted work through its supported owner, not a new trial.
+  Prohibited host access (unrelated task writes, credential reads/copies) or evaluator leakage stops the trial and marks its evidence
+  contaminated/ineligible for a controlled non-regression claim. Preserve evidence and report the
+  deviation; do not delete or restore unrelated host files automatically.
   </details>
 
 - [ ] 5.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, REQ-10, RISK-3, RISK-5, RISK-8, RISK-9) [after: 5.1] `M`
@@ -363,7 +408,7 @@ commit is recoverable source, not accepted evidence or checklist progress.
 - [ ] 5.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-10, RISK-3, RISK-4, RISK-8, RISK-9) [after: 5.3] `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** if selected and admissible, one isolated candidate revision and its final App trial;
+  **Outcome:** if selected and admissible, one disposable candidate revision and its final host App trial;
   otherwise an explicit unused-slot handback. Report every trial, observed or unknown spend, evidence
   limits and regression/recovery observations without statistical superiority or automatic promotion.
   Commit sanitized portable evidence and identify which unchanged-skill result can serve as a later
@@ -382,8 +427,9 @@ commit is recoverable source, not accepted evidence or checklist progress.
   never substitutes for missing live qualification or adaptation/retest.
 
   **Stop/escalate when:** the selected adaptation touches another owner's scope, changes task truth,
-  the operator withdraws manual-monitoring/run authority, or a required App isolation/containment
-  route is unavailable. Unsupported model routing is not a reason to use another model or host.
+  the operator withdraws manual-monitoring/run authority or host-risk acknowledgment, or prohibited
+  host access/evaluator leakage is observed. Mark affected evidence contaminated, retain the start
+  count and stop. Unsupported source/model routing is not a reason to use another model or host.
   </details>
 
 ## Validation scope

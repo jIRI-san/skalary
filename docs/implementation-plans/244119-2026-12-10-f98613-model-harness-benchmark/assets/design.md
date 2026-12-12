@@ -2,12 +2,12 @@
 
 ## Outcome and proposed behavior
 
-Confirmed scoped disposable-worktree revision. Compare the same CIP/CI skills on model v1
+Confirmed scoped host-App revision. Compare the same CIP/CI skills on model v1
 and v2 in native Copilot App. On passing equal-or-better samples, leave the skills unchanged; on
 regression, investigate and optionally adapt/retest on v2. Retain results in the repository so a
 later harness build can be compared with the earlier baseline. No skill-free arm is required.
 Deliver narrow opt-in role routing and retained-baseline support through existing owners, not a
-new evaluator platform or background orchestrator (REQ-1 through REQ-10; DEC-1 through DEC-10).
+new evaluator platform or background orchestrator (REQ-1 through REQ-10; DEC-1 through DEC-11).
 
 The original offline synthetic demonstration is already implemented. Preserve its five accepted
 steps. New preparation first makes explicit model requests available to every measured role, then
@@ -16,6 +16,37 @@ The operator sees a real report with original baseline identity, current-only st
 changes and rejected incompatible evidence. This proves reporting/routing construction, not App
 execution or skill quality. Independently prepare the pinned project layout, then bind it to the
 benchmark dispatch context. Live demonstration remains dependent on host support and human admission.
+
+Those nine implementation steps are now accepted history. The remaining offline increment is
+step 4.3: align the existing admission example, report notice and active guidance with DEC-11.
+Then qualify the existing host App route without requiring enforced isolation. No runtime rewrite.
+
+## Host execution boundary (confirmed DEC-11)
+
+Use the current default installed Copilot App on this host, keeping pinned project-local resources
+in dedicated disposable no-remote worktrees. Do not provision a guest, reinstall the App, change
+host settings or patch installed plugins. Keep App/runtime identity unchanged across initial arms;
+an observed update or other axis change remains a comparison limitation, not a reason to reinstall.
+
+Live admission declares intended fixture write paths and synthetic data, uses real trust/tool
+approvals and active monitoring, prohibits unrelated writes, provider/deploy actions and credential
+reads/copies, and explicitly acknowledges residual host risk. The current App may still reach
+other host paths or credentials; instructions, worktrees and clean-tree checks do not enforce
+containment. Do not attempt to prove access by reading credentials or writing outside the fixture.
+The restrictions concern agent-directed task operations, not App-owned authentication, model
+requests and normal runtime state. Those remain with the existing App owner; no new token handling.
+Stop on observed deviations through the existing owner; preserve evidence, mark the affected trial
+contaminated and do not automatically delete/restore unrelated files. Failed starts still count.
+
+Evaluator-only inputs stay out of trial prompts/worktrees and agents are instructed not to inspect
+them. They are withheld by procedure, not physically inaccessible. Available transcript/tool evidence
+can show leakage but cannot prove absence of every access. Disclose this limit in retained results;
+observed leakage cannot qualify as controlled non-regression. Keep the frozen task/rubric unchanged.
+
+Existing comparison and admission examples carry this policy in their current explanatory fields;
+no new safety flag, approval record schema, permission engine or shared eval infrastructure is needed.
+Before live admission, step 4.3 updates active guidance (including the provisional direct-workflow
+contract) and focused examples so the old containment promise cannot silently reappear.
 
 ## Pilot and later comparisons
 
@@ -109,7 +140,8 @@ live agent selector or whole companion closure was proven. Before pilot authorit
 App origin evidence for all required skills/agents, project-resolved helper execution and a native
 child on the exact payload. Test switching which pinned revision is staged in a fresh session
 without changing installed plugins. Any unsupported origin, selector, cleanup-free revision switch,
-human approval or containment fact remains a blocker. An explicit no-benchmark App qualification
+human approval fact remains a blocker. Missing DEC-11 host-risk acknowledgment also blocks live
+admission, but lack of enforced containment does not. An explicit no-benchmark App qualification
 may itself require human permissions and a model turn; do not assume earlier authority covers it.
 
 ## Task fixture and upfront answer card
@@ -129,7 +161,8 @@ Retained confirmed task truth:
 All arms receive the same feature brief and fixed answer card for merge semantics, duplicates,
 validation, storage and scope. Task truth and expected outcomes belong to the evaluator, not an
 arm's generated plan. Withheld outcome checks run after each trial; label visible/withheld coverage.
-Reference solutions and bad-result recordings remain evaluator-only, unavailable to measured agents.
+Reference solutions and bad-result recordings remain evaluator-only: never supplied to measured
+agents, with procedural withholding and leakage handling as described above, not an access barrier.
 
 The answer-matching module remains an offline fixture utility, not a live App operator. Trial prompts
 carry the fixed answers up front. Unknown or ambiguous questions are not guessed; pause for the human
@@ -258,12 +291,18 @@ mixed/mismatched bytes or unrepresentable collision yields a diagnostic before a
 admitted, not a partial success or an install fallback. Verify deterministic two-revision staging
 and revalidation offline; supported App loading remains a separate human admission fact.
 
-**App trial (REQ-1, REQ-2, REQ-5, REQ-6, REQ-10):** real operator -> qualified existing App route -> disposable
+**App trial (REQ-1, REQ-2, REQ-5, REQ-6, REQ-10; DEC-11):** real operator -> qualified existing host App route -> disposable
 trial artifacts and available usage observations. Inputs: frozen task/answer card, permitted arm
 revision, verified project-source identity, selected benchmark model, setup and remaining three-start allowance. Success returns generated plan and
 implementation evidence; the operator observes available account usage and records attribution
-limits. Missing explicit-role request support, projected App origin, disposable-write containment or real-approval clarity
-stops without host fallback or weakened criteria. Unknown spend does not invalidate
+limits. Missing explicit-role request support, projected App origin, host-risk acknowledgment or
+real-approval clarity stops. Enforced containment is not required and must not be inferred.
+Success example: the acknowledged host route, verified origins and supported role requests
+produce the frozen task's plan/implementation in the declared fixture with ordinary approvals.
+Failure example: a child uses installed fallback or accesses evaluator answers; stop that trial,
+retain its consumed start and report ineligible evidence, not a passing replacement. The existing
+App/CI owner handles dispatch/stop and the private report interprets evidence; no new safety owner.
+Unknown spend does not invalidate
 quality results but remains an explicit limitation; the operator decides whether to continue.
 
 **Routing and source exception (REQ-9, REQ-10; DEC-2, DEC-8, DEC-10):** admitted benchmark owner ->
@@ -298,20 +337,24 @@ Do not build parallel metering. The operator's manual observation is the chosen 
 not proof that all charges are visible or that the target cannot be exceeded. A valid quality
 comparison may report spend as unavailable; cost uncertainty remains explicit and must not be hidden.
 
-Current evidence establishes App direct-model fields and one project skill selection, but
-whole-workflow projected sources, agent selection, helper execution, child worktrees and actual
-disposable write containment remain unqualified. The exposed usage
+Current evidence establishes App direct-model fields, a synthetic project skill selection, native
+child creation and one actual corrected project CI helper invocation. The latter returned the
+expected source identity with unchanged HEAD/status/helper hash; it does not authenticate loaded
+skill/agent origins or model handling. Whole-workflow sources, selectors, role handling and
+revision switching remain unqualified. Host precautions require explicit live acknowledgment,
+not an isolation test. The exposed usage
 canvas provides day aggregates without session IDs and no cap action.
 The revised design does not rely on a test-only answer channel or exact per-trial accounting; the
 operator monitors visible usage while accepting that campaign spend may remain unknown. No paid probe
-is permitted merely to discover missing request support or containment. The selected App route
-must preserve repository-wide App settings; a separate unsupported boundary remains a blocker.
+is permitted merely to discover missing request support. A newly specified model-based setup probe
+needs explicit authorization. Preserve repository-wide App settings; missing source/role evidence
+remains a blocker, while no VM or enforced-containment proof is sought under DEC-11.
 
 ## Program flow
 
 ```mermaid
 flowchart TD
-    A[Pinned fixture projection and benchmark-only routing] --> B{App sources, role requests and write containment qualified?}
+    A[Pinned fixture projection and benchmark-only routing] --> B{App sources and role requests qualified; host risk acknowledged?}
     B -->|No| C[Report blocker; keep paid work pending]
     B -->|Yes| D[Real operator authorizes pilot]
     E[Frozen fixture and rubric] --> F[Offline synthetic comparison demo]
@@ -331,7 +374,10 @@ Independent offline work may continue after a live-route blocker. No call stack 
 
 ## Planning estimates
 
-**Rough implementation effort:** 2-4 working days for fixture, rubric, offline comparison, focused
+The earlier estimates below are preserved as historical estimates for accepted implementation,
+not current remaining work or measured duration.
+
+**Historical rough implementation effort:** 2-4 working days for fixture, rubric, offline comparison, focused
 tests and procedure, assuming existing helpers and native App facilities suffice. Excludes live
 qualification waiting time and paid-run duration. Missing App support may block live delivery
 indefinitely; it does not authorize platform development. Planning estimate, not measured duration.
@@ -339,19 +385,26 @@ indefinitely; it does not authorize platform development. Planning estimate, not
 **Original complexity estimate (preserved):** 7/10. The original uncertainty was App-native
 skill isolation/write containment and limited usage visibility; it described the superseded pilot.
 
-**Scoped remaining implementation effort:** 2-4 working days. Assumes narrow run-context propagation
+**Historical scoped implementation effort:** 2-4 working days. Assumes narrow run-context propagation
 can reuse native dispatch and the existing private report can accept one retained baseline without
 a new runner. Includes focused tests and documentation; excludes live waiting/runs. This is a
 planning estimate, not measured duration or a spending limit.
 
-**Scoped complexity:** 7/10. Ordinary routing must stay unchanged across several native dispatch
+**Historical scoped complexity:** 7/10. Ordinary routing must stay unchanged across several native dispatch
 paths; source admission/resume and old/new evidence accounting need care. Missing App support or
-containment can still block live delivery. Single samples cannot establish statistical confidence.
+containment could block that historical scope. DEC-11 now supersedes the containment prerequisite;
+missing source/role support still blocks live delivery. Single samples cannot establish statistical confidence.
 
-**Disposable projection increment:** 1-2 working days, complexity 7/10. Assumes fixed manifest
+**Historical disposable projection increment:** 1-2 working days, complexity 7/10. Assumes fixed manifest
 mapping and existing App admission/dispatch helpers can be reused. Includes offline staging and
 binding tests, not human trust decisions, live qualification waiting or trial duration. Agent
 selector and observed source support are the biggest unknowns, not extra implementation scope.
+
+**Current remaining offline implementation (step 4.3):** 2-4 hours; complexity 3/10.
+Reuse existing report text, procedure,
+admission examples and publisher generation; no runtime mechanism or schema change. Assumes no
+additional source-routing defect. Excludes live qualification/model turns, authorization/waiting
+and trial duration. Planning estimate only, not a time limit or claim of measured work.
 
 ## Tradeoffs and non-goals
 
@@ -369,5 +422,13 @@ and reviews; do not reuse the previous journal or infer an accepted slice.
 
 The pilot tests a model upgrade, not whether skills help versus no skills. Retained-baseline support
 does not claim a live future-harness run happened. Same-task adaptation risks overfitting; report it,
-not a held-out result. Explicit-role request support and write containment remain stop conditions;
+not a held-out result. Explicit-role/source support and acknowledged host precautions remain stop conditions;
 upfront answers do not remove human gates. Manual budget monitoring remains best-effort.
+
+## Dubious decisions
+
+The host route deliberately trades technical filesystem/credential and evaluator-input isolation
+for a usable benchmark in the operator's existing App. Human approvals and bounded instructions
+reduce risk but do not enforce isolation or prove no leakage. Retained results disclose this
+limitation; observed prohibited access invalidates a controlled comparison. The operator confirmed
+this tradeoff in DEC-11. Do not quietly reintroduce VM provisioning as a prerequisite.
