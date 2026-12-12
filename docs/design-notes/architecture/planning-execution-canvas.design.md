@@ -126,7 +126,7 @@ globs:
 
 The operator completed human qualification of native package **1.0.7**, publisher revision
 `0391e001783ee90a6d905479664c12c69ba43e8c`, on Windows Copilot App **1.7.0** on December 12, 2026.
-The [qualification record](../../implementation-plans/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12)
+The [qualification record](../../implementation-plans/archived/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12)
 separates actual App observations, disposable consumer fixtures, owner-file integrity and unqualified
 live paths. Re-enabling left the request-activated provider dormant; opening the same stale panel
 activated it. This observed recovery is documented in the operator guide, not treated as automatic

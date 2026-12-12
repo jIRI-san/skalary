@@ -3,7 +3,7 @@
 The optional native `planning-execution-canvas` plugin is a read-only viewer for a selected plan in
 the local Windows Copilot App. It does not start `/ci`, confirm criteria, answer questions, or edit
 owner records. Native package `1.0.7` was human-qualified on local Windows Copilot App `1.7.0`;
-see the [exact revision, observations and limits](implementation-plans/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12).
+see the [exact revision, observations and limits](implementation-plans/archived/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12).
 That record does not qualify a different installed package or a live worker/container path.
 
 ## Open and refresh
