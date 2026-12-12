@@ -1,6 +1,6 @@
 ## Source
 
-023fa3de4efe1eb46af10324f5c17e22a326a9fc
+97af48cae050f5f312e3d18c63c7087e10e46bb0
 
 ## Scope
 
@@ -37,13 +37,13 @@
 
 ## Completed tasks
 
-- [x] Projected source contract, role origins and handoff — complete
-- [x] Expected binding, journal resume, and separately gated App qualification — complete
+- [x] Projected source contract, required role/helper origins and native/project handoff; missing-origin finding corrected — complete
+- [x] Expected binding, journal resume, ordinary route preservation and separately gated App qualification — complete
 
 ## Findings
 
-- REQ-10 (4.2/5.1): Test-CiBenchmarkSource accepts any projected skill observation and checks only supplied rows, not the executing role skill/helper requirements or skill selectors. Request and journal fixtures pass with only CI skill and agent observations, so missing child-local role evidence does not stop the binding. Require a caller-selected origin set independent of observations. Reconcile adjacent model-routing instructions with the same project source/selector exception and carry both expected bindings.
+None.
 
 ## Verdict
 
-findings
+clean
