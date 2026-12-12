@@ -4,6 +4,44 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'PlanState.psm1') -DisableNameChecking
 
+function Get-CiBenchmarkModel {
+    param([AllowNull()][object]$RunContext)
+    if ($null -eq $RunContext) { return '' }
+    if ($RunContext -isnot [System.Collections.IDictionary] -and $RunContext -isnot [pscustomobject]) {
+        throw 'Benchmark run context must be an object or dictionary.'
+    }
+    $present = if ($RunContext -is [System.Collections.IDictionary]) {
+        $RunContext.Contains('BenchmarkModel')
+    } else { $null -ne $RunContext.PSObject.Properties['BenchmarkModel'] }
+    if (-not $present) { return '' }
+    $model = $RunContext.BenchmarkModel
+    if ($model -isnot [string] -or $model -cnotin @('gpt-6.1-sol', 'gpt-6.2-sol')) {
+        throw 'BenchmarkModel must be exactly gpt-6.1-sol or gpt-6.2-sol.'
+    }
+    return $model
+}
+
+function Get-CiModelRequest {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][System.Collections.IDictionary]$Request,
+        [Parameter(Mandatory)][AllowNull()][object]$RunContext,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$ExpectedBenchmarkModel,
+        [switch]$Grader
+    )
+    $model = Get-CiBenchmarkModel -RunContext $RunContext
+    if ($model -cne $ExpectedBenchmarkModel) {
+        throw 'Benchmark model context is missing or contradicts the admitted selection.'
+    }
+    $result = [ordered]@{}
+    foreach ($key in $Request.Keys) { $result[$key] = $Request[$key] }
+    if ($model -and -not $Grader) {
+        $result['model'] = $model
+        $result.Remove('auto_tier')
+    }
+    return $result
+}
+
 function Read-CiGit {
     param([string]$Root, [string[]]$Argument)
     $output = @(& git -C $Root @Argument 2>&1)
@@ -59,7 +97,8 @@ function New-CiRevisionSet {
         [Parameter(ParameterSetName = 'Implementation')][switch]$Resume,
         [Parameter(Mandatory, ParameterSetName = 'Finalization')][switch]$FinalizationOnly,
         [Parameter(Mandatory, ParameterSetName = 'Finalization')]
-        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId
+        [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
+        [ValidateSet('gpt-6.1-sol', 'gpt-6.2-sol', IgnoreCase = $false)][string]$BenchmarkModel
     )
     if (-not $Repository.Count -or (-not $FinalizationOnly -and -not $Slice.Count) -or -not $Verification.Count -or
         @($Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
@@ -98,7 +137,7 @@ function New-CiRevisionSet {
         if (Test-Path -LiteralPath (Join-Path $plan.Path "assets\coordination-$RunId.jsonl")) {
             throw 'Finalization-only admission requires a new run ID; preserve every existing journal.'
         }
-        return [pscustomobject]@{
+        $set = [pscustomobject]@{
             Owner = $Owner; PlanId = $baseline.PlanId
             CriteriaCommit = $baseline.BaselineCommit; Marker = $baseline.Marker
             Repositories = @($repos); Slices = @()
@@ -106,6 +145,10 @@ function New-CiRevisionSet {
             RequiresJournalReconciliation = $false
             FinalizationOnly = $true; RunId = $RunId
         }
+        if ($PSBoundParameters.ContainsKey('BenchmarkModel')) {
+            $set | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $BenchmarkModel
+        }
+        return $set
     }
     $slices = foreach ($item in $Slice) {
         if ($item.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
@@ -156,13 +199,17 @@ function New-CiRevisionSet {
         $ordered += $ready.Id
         $remaining = @($remaining | Where-Object Id -CNotIn $ordered)
     }
-    [pscustomobject]@{
+    $set = [pscustomobject]@{
         Owner = $Owner; PlanId = $baseline.PlanId
         CriteriaCommit = $baseline.BaselineCommit; Marker = $baseline.Marker
         Repositories = @($repos); Slices = @($slices)
         Verification = @($Verification); Accepted = @(); ActiveSlices = @(); BlockedSlices = @()
         RequiresJournalReconciliation = [bool]$Resume
     }
+    if ($PSBoundParameters.ContainsKey('BenchmarkModel')) {
+        $set | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $BenchmarkModel
+    }
+    return $set
 }
 
 function Assert-CiImplementationAdmission {
@@ -994,6 +1041,6 @@ function Update-CiReviewLayerRevision {
     }
 }
 
-Export-ModuleMember -Function New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
+Export-ModuleMember -Function Get-CiBenchmarkModel, Get-CiModelRequest, New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
     Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation,
     Get-CiDeliveryPlan, Get-CiReviewLayerRequest, Update-CiReviewLayerRevision

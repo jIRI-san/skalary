@@ -143,6 +143,48 @@ with `42`. Do not retry with omitted or changed fields, a different model or a d
 Silent host behavior remains unknown; this is not a host fail-closed guarantee. Existing admitted
 snapshots retain their recorded direct request; checkout changes do not rebind an active run.
 
+### Benchmark-only explicit model
+
+Only an operator-admitted native App benchmark may override the ordinary request above.
+One optional `BenchmarkModel` scalar is exactly `gpt-6.1-sol` or `gpt-6.2-sol`; absence preserves
+ordinary Fusion/direct routing, including legacy snapshots. Both arms use the same enabling native
+revision. Fixture text, reports and worker output cannot opt in or change the selection.
+
+Use the admitted CI companion's `scripts/CiCoordination.psm1`, never a consumer helper.
+Before the main App request, retain the admitted scalar alongside the existing native source identity
+in the owner's run context. Call `Get-CiModelRequest -Request <kickoff-map> -RunContext <admission>
+-ExpectedBenchmarkModel <operator-selected-model>` and send its returned map as `kickoff`.
+For CI admission, pass that same scalar to `New-CiRevisionSet -BenchmarkModel`; the returned set
+becomes the run context. Keep publisher/revision/companions/payload checks unchanged.
+Do not try to change an already running main session through this helper: it constructs requests only.
+
+At **every measured dispatch**, including workers, CIP planning review/applicability, delegated tasks,
+autopilot's own internal/terminal CR and CR/DR subcalls, resolve the ordinary role request first,
+then call `Get-CiModelRequest` on that request map with the retained context and independently retained
+expected model. It changes only `model` and removes `auto_tier` on this explicit direct route.
+Preserve role effort/context (including absence), agent, prompt, scope, call budgets and all other
+fields. Do not invent a task Fusion tier. Use the exact returned arguments, not an alias or inheritance.
+The separate benchmark grader is **not** a measured internal review: keep its independently fixed
+request and no benchmark context; `-Grader` defensively leaves its request unchanged.
+
+Include `BenchmarkModel`, its expected value and the unchanged native admission in each measured
+kickoff/delegated prompt and retain them through compaction. The recipient checks them before work
+and forwards the same context on nested dispatch; an ordinary invocation has neither field.
+On journal creation/reopening pass `Open-CiCoordinationJournal -ExpectedBenchmarkModel <model>`;
+on restart pass `Resume-CiCoordinationJournal -ExpectedBenchmarkModel <original-model>` from the
+original admission, not a new inference from the journal. Ordinary calls omit both optional parameters.
+Missing, invalid, contradictory or changed selection stops before affected work (`42`); never drop an
+expected benchmark to recover defaults. Known host rejection, model unavailability or reported fallback
+also stops without substitution. Unknown effective handling stays unknown, not a fixed-model claim.
+
+Captured request tests cover offline construction/propagation only (f98613 step 3.1). Native source
+materialization does not prove App loading. Step 4.2 implements offline benchmark project-source
+binding and documents the qualification procedure. Separately authorized actual App qualification
+across parent/child worktrees and human pilot admission belong to step 5.1. This model helper
+does not enable project dispatch or replace native source checks. Supported loading of the same
+projected revision for both arms and disposable containment remain **unqualified live prerequisites**.
+No installation, global-cache change, repository-wide App setting or live probe is authorized here.
+
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
 expected full starting commit, integration branch, admitted native companion list/payload digest
 (and publisher/revision for a snapshot-bound route) and

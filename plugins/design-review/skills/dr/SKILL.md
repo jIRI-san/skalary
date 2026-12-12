@@ -22,6 +22,16 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 Bind `<dr-root>` to this loaded skill's native base. Execute own helpers from
 `<dr-root>/scripts`, never the consumer checkout.
 
+An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
+(`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
+`assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
+`scripts/CiCoordination.psm1` `Get-CiModelRequest -ExpectedBenchmarkModel <original-model>` with the
+retained run context before every measured internal-review/delegated dispatch. Forward the context
+through nested calls/resume; preserve effort/context, scope, read-only rules and budgets. Missing or
+conflicting expected context and known model fallback stop, never recover defaults. Omission retains
+ordinary routing. A separate benchmark grader is excluded and keeps its fixed request; planning DR
+and applicability are measured. Captured requests do not prove native loading or effective execution.
+
 Resolve the explicit plan, session plan, or chat design and its full source commit when repository-backed.
 Load relevant contracts/notes and at most three selected historical Markdown artifacts through
 `<dr-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Use

@@ -62,6 +62,17 @@ that criteria correction and the existing confirmation baseline; resume only aft
 Do not silently pick an interpretation, redraft unrelated plan content, or reopen a settled choice
 without new evidence.
 
+For an explicitly admitted **native App benchmark only**, retain `BenchmarkModel` and the expected
+selection (`gpt-6.1-sol` or `gpt-6.2-sol`) from the CI owner's kickoff alongside unchanged native
+source identity. Follow the admitted CI companion's `assets/app-coordinator.md` benchmark section.
+Before work and after resume/compaction, reject missing/contradictory context with `42`. Resolve each
+ordinary role request, then use that companion's `scripts/CiCoordination.psm1` `Get-CiModelRequest`
+with `-ExpectedBenchmarkModel` for every measured delegation and the worker's own internal/terminal
+review. Forward the same context, preserving role effort/context, scope and budgets. This is not a
+new review call or a retained launcher override. Exclude the separate fixed benchmark grader.
+Omission preserves ordinary routing; known unavailability/fallback stops without substitution.
+Offline requests prove no App loading, containment or effective execution.
+
 Implementation uses repository contracts, helpers, tests, configuration, and pinned versions before
 generic technology advice. Treat explicit local rules, observed conventions, and legacy separately;
 confirmed choices beat generic preference, while demonstrated failures defeat precedent. Consult

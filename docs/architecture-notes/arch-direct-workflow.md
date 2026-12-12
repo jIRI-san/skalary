@@ -15,6 +15,16 @@ globs:
 
 ## Invariants
 
+- Only an explicitly admitted native App benchmark may override measured model requests with one
+  run-scoped `BenchmarkModel` (`gpt-6.1-sol` or `gpt-6.2-sol`). Main, workers and internal reviews share
+  that selection and native source admission across nested calls/resume; the separate fixed grader
+  is excluded. Preserve role effort/context and ordinary request shapes when omitted; remove App
+  `auto_tier` only for explicit direct-model requests. Invalid/lost/conflicting selection or known
+  fallback stops before affected work. Offline request construction is not App loading, containment
+  or effective-routing qualification; unsupported live prerequisites remain blocked. f98613 step
+  3.1 covers that offline construction only. Step 4.2 implements offline project-source binding and
+  documents the qualification procedure; step 5.1 owns separately authorized actual App qualification
+  and human pilot admission. The model helper grants neither permission.
 - Native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
   Missing resources/dependencies or mismatched loaded-launcher bytes stop; no dependency solver or

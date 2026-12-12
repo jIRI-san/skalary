@@ -22,6 +22,10 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 Bind `<cip-root>` to this loaded skill's native base; own helpers are `<cip-root>/scripts`.
 Templates, aliases and protocols are its `assets`, never consumer or authoring-checkout fallbacks.
 
+For admitted `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), follow the admitted CI companion's
+`assets/app-coordinator.md` benchmark section: `Get-CiModelRequest -ExpectedBenchmarkModel`,
+nested/resume guards and separate grader exclusion.
+
 An explicit `/ws` handoff is draft context. Before planning, verify the current branch, worktree
 path/session, and HEAD against the selected variant identity and prototype commit. If any identity
 differs, stop for the operator to open the selected worktree or confirm a deliberate new starting
@@ -107,24 +111,21 @@ decisions; the design sketch alone is not approval authority. Prefer deep module
 implementation choices delegated. For internal-only work, state "No caller-visible boundary change"
 with the reason; do not invent a contract, mandatory file or new schema.
 
-Confirm current intent first and draft directly with zero delegated calls. Resolve aliases through
-[`model-aliases.psd1`](./assets/model-aliases.psd1) before passing a host model. If a concrete unresolved
-choice spans design and acceptance criteria, use one combined `primary-model-mid`/high
-design-and-requirements call; `secondary-model-mid` is its replacement. Use `primary-model-high`/high only for
-cross-subsystem work still unresolved after evidence-backed standard work, and one
-`secondary-model-high`/high pass only for a named high-risk independent concern.
-No automatic Judge or unchanged-scope rerun exists: deterministic evidence is the normal judge. Every
-call, retry, and replacement counts toward a three-call ceiling; a fourth requires a new operator
-decision. Delegated prompts target 400 words and must be narrowed before 800. Use a direct risk-selected
-DR only for concrete unresolved design risk; no scheduler or fixed
-matrix. For observable background calls, two no-progress checks permit one same-agent redirect and at
-most one replacement. Elapsed agent time never cancels work; declared deterministic command timeouts
-remain.
+Confirm intent; draft directly with zero delegates. Resolve
+[`model-aliases.psd1`](./assets/model-aliases.psd1) before host requests.
+A concrete unresolved design/acceptance choice permits one combined `primary-model-mid`/high call
+(`secondary-model-mid` replacement). Use `primary-model-high`/high only for cross-subsystem work
+unresolved after evidence-backed standard work; one `secondary-model-high`/high pass only for a named
+high-risk independent concern.
+No automatic Judge or unchanged-scope rerun. Deterministic evidence judges. Calls/retries/replacements
+count toward the three-call ceiling; a fourth requires a new operator decision. Prompts target 400 words,
+narrow before 800. Direct risk-selected DR only for concrete unresolved design risk; no scheduler
+or fixed matrix. Two observable no-progress checks permit one same-agent redirect and at most one
+replacement. Elapsed agent time never cancels work; deterministic command timeouts remain.
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
-aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
+Resolve both aliases to exact host IDs; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 

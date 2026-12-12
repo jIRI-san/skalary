@@ -3,6 +3,86 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Describe 'Model and harness benchmark request construction (offline)' {
+    BeforeAll {
+        $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+        Import-Module (Join-Path $repoRoot 'scripts\skalary\CiCoordination.psm1') -Force
+    }
+
+    It 'test:ModelHarnessBenchmark.ModelRouting captures both arms across main, worker and nested internal reviews without changing role settings' {
+        $requests = @(
+            @{ Class = 'main'; Fields = [ordered]@{
+                    model = 'auto'; auto_tier = 'hydrafusion'; reasoning_effort = 'high'
+                    context_tier = 'default'; mode = 'interactive'; prompt = 'frozen main prompt'
+                } }
+            @{ Class = 'worker'; Fields = [ordered]@{
+                    model = 'auto'; auto_tier = 'hydrafusion'; reasoning_effort = 'high'
+                    context_tier = 'default'; agent = 'autopilot:autopilot'; mode = 'interactive'
+                    prompt = 'scoped worker prompt with native source admission'
+                } }
+            @{ Class = 'internal-review'; Fields = [ordered]@{
+                    model = 'gpt-6.1-sol'; reasoning_effort = 'high'; context_tier = 'default'
+                    agent_type = 'design-review:dr'; prompt = 'planning review'
+                } }
+            @{ Class = 'autopilot-internal-review'; Fields = [ordered]@{
+                    model = 'gpt-6.1-sol'; reasoning_effort = 'high'
+                    agent_type = 'code-review:cr'; prompt = 'terminal review'
+                } }
+            @{ Class = 'routine-delegate'; Fields = [ordered]@{
+                    model = 'gpt-6.1-sol'; reasoning_effort = 'medium'; context_tier = 'long_context'
+                    prompt = 'bounded delegated work'
+                } }
+        )
+        foreach ($model in @('gpt-6.1-sol', 'gpt-6.2-sol')) {
+            $context = [pscustomobject]@{ BenchmarkModel = $model; NativeRevision = 'a' * 40 }
+            foreach ($case in $requests) {
+                $before = ConvertTo-Json $case.Fields -Compress
+                $captured = Get-CiModelRequest -Request $case.Fields -RunContext $context -ExpectedBenchmarkModel $model
+                $captured.model | Should -BeExactly $model -Because $case.Class
+                $captured.Contains('auto_tier') | Should -BeFalse -Because $case.Class
+                foreach ($key in @($case.Fields.Keys | Where-Object { $_ -cnotin @('model', 'auto_tier') })) {
+                    $captured[$key] | Should -BeExactly $case.Fields[$key] -Because "$($case.Class) $key"
+                }
+                (ConvertTo-Json $case.Fields -Compress) | Should -BeExactly $before
+                # The child receives the same bounded context, not a policy inferred from its task.
+                $context = $context | ConvertTo-Json | ConvertFrom-Json
+                $context.NativeRevision | Should -BeExactly ('a' * 40)
+            }
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.ModelRouting retains ordinary Fusion/direct requests and excludes the separate fixed grader' {
+        foreach ($request in @(
+                [ordered]@{ model = 'auto'; auto_tier = 'hydrafusion'; reasoning_effort = 'high'; context_tier = 'default' }
+                [ordered]@{ model = 'gpt-6.1-sol'; reasoning_effort = 'medium' }
+            )) {
+            $before = ConvertTo-Json $request -Compress
+            $ordinary = Get-CiModelRequest -Request $request -RunContext $null -ExpectedBenchmarkModel ''
+            (ConvertTo-Json $ordinary -Compress) | Should -BeExactly $before
+            foreach ($model in @('gpt-6.1-sol', 'gpt-6.2-sol')) {
+                $grader = Get-CiModelRequest -Request $request -RunContext @{ BenchmarkModel = $model } `
+                    -ExpectedBenchmarkModel $model -Grader
+                (ConvertTo-Json $grader -Compress) | Should -BeExactly $before
+            }
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.ModelRouting refuses invalid, lost, unexpected and contradictory context before returning a request' {
+        foreach ($value in @('', $null, 'auto', 'gpt-6.2-sol ', 'GPT-6.2-SOL', 'unknown', @('gpt-6.2-sol'))) {
+            { Get-CiModelRequest -Request @{ model = 'auto' } -RunContext @{ BenchmarkModel = $value } `
+                    -ExpectedBenchmarkModel 'gpt-6.2-sol' } | Should -Throw '*BenchmarkModel must be exactly*'
+        }
+        foreach ($context in @($null, @{}, @{ BenchmarkModel = 'gpt-6.1-sol' })) {
+            { Get-CiModelRequest -Request @{ model = 'auto' } -RunContext $context `
+                    -ExpectedBenchmarkModel 'gpt-6.2-sol' } | Should -Throw '*context is missing or contradicts*'
+        }
+        { Get-CiModelRequest -Request @{ model = 'auto' } -RunContext @{ BenchmarkModel = 'gpt-6.2-sol' } `
+                -ExpectedBenchmarkModel '' } | Should -Throw '*context is missing or contradicts*'
+        { Get-CiModelRequest -Request @{ model = 'auto' } -RunContext 'lost-context' `
+                -ExpectedBenchmarkModel '' } | Should -Throw '*context must be an object or dictionary*'
+    }
+}
+
 Describe 'Model and harness benchmark admission (offline)' {
     BeforeAll {
         $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
@@ -14,7 +94,9 @@ Describe 'Model and harness benchmark admission (offline)' {
             param([hashtable]$Evidence)
 
             $required = @{
-                Skills = 'ArmScoped'
+                Models = 'ExplicitAllMeasuredRoles'
+                Skills = 'SameBenchmarkEnabledRevision'
+                ProjectLoading = 'QualifiedParentChildAndHelpers'
                 Approvals = 'RealOperator'
                 Writes = 'DisposableNoRealCredentials'
                 Monitoring = 'ManualBestEffort'
@@ -65,7 +147,9 @@ $initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
         ($guide -replace '\r\n', "`n").Contains(($promptExample -replace '\r\n', "`n")) | Should -BeTrue
         $initialPrompt = $feature, "`nComplete frozen scenario answer card:", $answerCard -join "`n"
         $evidence = @{
-            Skills = 'ArmScoped'
+            Models = 'ExplicitAllMeasuredRoles'
+            Skills = 'SameBenchmarkEnabledRevision'
+            ProjectLoading = 'QualifiedParentChildAndHelpers'
             Approvals = 'RealOperator'
             Writes = 'DisposableNoRealCredentials'
             Monitoring = 'ManualBestEffort'
@@ -76,7 +160,13 @@ $initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
         @(Get-SyntheticAdmissionBlocker $evidence) | Should -BeNullOrEmpty
 
         foreach ($case in @(
-                @{ Key = 'Skills'; Value = 'PromptOnly' }
+                @{ Key = 'Models'; Value = 'MainOnly' }
+                @{ Key = 'Models'; Value = 'FusionProxy' }
+                @{ Key = 'Models'; Value = 'OfflineRequestsOnly' }
+                @{ Key = 'Skills'; Value = 'PerArmInstructionEdits' }
+                @{ Key = 'ProjectLoading'; Value = 'SnapshotOnly' }
+                @{ Key = 'ProjectLoading'; Value = 'ProjectedBytesOnly' }
+                @{ Key = 'ProjectLoading'; Value = 'ParentOnly' }
                 @{ Key = 'Approvals'; Value = 'AnswersRealAppGate' }
                 @{ Key = 'Writes'; Value = 'WorktreeOnly' }
                 @{ Key = 'Monitoring'; Value = 'ProgressEstimate' }
@@ -89,7 +179,7 @@ $initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
             $inputEvidence.Remove($case.Key)
             @(Get-SyntheticAdmissionBlocker $inputEvidence) | Should -Be "$($case.Key): incomplete"
         }
-        foreach ($arm in @('skill-free', 'current-skills', 'adapted-skills')) {
+        foreach ($arm in @('sol-6.1', 'sol-6.2', 'authorized-regression-adaptation')) {
             $inputEvidence = $evidence.Clone()
             $inputEvidence.InitialPrompt = "$arm`n$initialPrompt"
             @(Get-SyntheticAdmissionBlocker $inputEvidence) | Should -BeNullOrEmpty
