@@ -152,3 +152,52 @@ revised criteria or advance the planning marker/checklist; final `/cip` confirma
 pending. No commit, implementation, setup probe, model request or paid trial is authorized.
 The completed advisory review and applicability findings were presented in the conversation; no
 review report was persisted. The selected-scope edits must remain distinct from that advisory record.
+
+## 2026-12-12 - Default installed identity for local `/ci` workers
+
+**Source:** direct operator follow-up in this f98613 conversation.
+
+> we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+
+> then update the baseline criteria
+
+**Question:** should the mismatch exception apply only to `/ci` implementation workers, or also to
+measured benchmark arms?
+
+**Answer:** "Allow mismatch for /ci workers only".
+
+**Proposed interpretation:** use the current publisher source's existing local-App identity path to
+record the default App's ordered installed companion set declared for the worker and payload digest,
+including manifests, even when it differs from publisher worktree bytes. The fingerprint does not
+prove which copy the App loaded. This applies to `/ci` implementation workers executing plan steps,
+not measured benchmark participants or canary contexts. Keep this identity separate from benchmark
+source evidence; preserve the measured arms' exact project-projection, origin/canary and
+helper-execution requirements. Do not update installed plugins or settings.
+
+**Disposition:** proposed criteria update to DEC-13, REQ-12 and RISK-17, pending scoped confirmation.
+The answer does not advance checklist progress, install/update plugins, authorize a live probe or
+authorize benchmark trials.
+
+## 2026-12-12 - Pre-confirmation review edit selection
+
+**Source:** direct operator selection in the owning `/cip` planning conversation.
+
+**Selected edits:** F1 - fix the canary-only bootstrap sequence; F2 - apply the fallback-only
+canary rule to adaptation retests; F3 - mark 5bcf79 ownership as historical/abandoned.
+
+**Disposition:** these selections authorize the corresponding current-plan draft edits only. They
+do not confirm the revised criteria, advance the planning marker/checklist, or authorize
+implementation, probes, model requests or trials. The original review findings and caveats remain
+in the conversation; no separate review report is persisted.
+
+## 2026-12-12 - Final scoped confirmation
+
+**Source:** direct operator response in the owning `/cip` planning conversation.
+
+**Exact answer:** "Confirm revised plan and commit".
+
+**Disposition:** DEC-12 and DEC-13, including the selected F1/F2/F3 corrections, are confirmed.
+The owner is authorized to write the planning-confirmed marker and commit the revised baseline,
+then resume eligible `/ci` plan-step implementation after recording worker runtime identity.
+This confirmation does not authorize live probes/canary requests, benchmark trials, installed
+plugin or settings changes, model-binding changes, publication or deployment.

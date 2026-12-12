@@ -2,13 +2,12 @@
 
 ## Outcome and proposed behavior
 
-Confirmed DEC-11 baseline; proposed DEC-12 remains pending. Compare the same CIP/CI skills on model v1
+Confirmed DEC-11, DEC-12 and DEC-13 baseline; plan-step implementation remains pending. Compare the same CIP/CI skills on model v1
 and v2 in native Copilot App. On passing equal-or-better samples, leave the skills unchanged; on
 regression, investigate and optionally adapt/retest on v2. Retain results in the repository so a
 later harness build can be compared with the earlier baseline. No skill-free arm is required.
 Deliver narrow opt-in role routing and retained-baseline support through existing owners, not a
-new evaluator platform or background orchestrator (REQ-1 through REQ-11; DEC-1 through DEC-12,
-with DEC-12 still proposed).
+new evaluator platform or background orchestrator (REQ-1 through REQ-12; DEC-1 through DEC-13).
 
 The original offline synthetic demonstration is already implemented. Preserve its five accepted
 steps. New preparation first makes explicit model requests available to every measured role, then
@@ -18,10 +17,19 @@ changes and rejected incompatible evidence. This proves reporting/routing constr
 execution or skill quality. Independently prepare the pinned project layout, then bind it to the
 benchmark dispatch context. Live demonstration remains dependent on host support and human admission.
 
-Those nine implementation steps are accepted history and step 4.3 is complete. Proposed DEC-12 adds
+Those nine implementation steps are accepted history and step 4.3 is complete. Confirmed DEC-12 adds
 offline canary instrumentation and a benchmark-only typed evidence path through existing
 source/request helpers; it does not change ordinary routing or claim an App origin. The live gate
-moves to Phase 6 only if this scoped revision is confirmed.
+moves to Phase 6 under the confirmed scope.
+
+Confirmed DEC-13 separates local `/ci` implementation-worker runtime identity from benchmark source
+identity. A plan-step worker may use the default App's installed companion set despite byte/version
+differences from the publisher worktree, provided the current publisher source's local-App identity
+path records the ordered installed set declared for the worker and full payload digest. The
+fingerprint does not prove which copy the App loaded or that benchmark resources came from the
+project projection. This does not apply to measured benchmark participants or canary contexts.
+Measured benchmark work retains DEC-10/DEC-12 source, origin, canary and helper requirements; no
+plugin installation or settings change is part of this confirmed scope.
 
 ## Host execution boundary (confirmed DEC-11)
 
@@ -48,8 +56,8 @@ observed leakage cannot qualify as controlled non-regression. Keep the frozen ta
 Existing comparison and admission examples carry this policy in their current explanatory fields;
 no new safety flag, permission engine or shared eval infrastructure is needed. Completed step 4.3
 updated active guidance (including the provisional direct-workflow contract) and focused examples
-so the old containment promise cannot silently reappear. Proposed canary evidence remains separate
-from origin data and is not yet implemented or effective.
+so the old containment promise cannot silently reappear. Confirmed canary evidence remains
+separate from origin data and is not yet implemented.
 
 ## Pilot and later comparisons
 
@@ -153,7 +161,7 @@ plugins. Missing DEC-11 host-risk acknowledgment also blocks live admission, but
 containment does not. Any model-based canary request remains behind the live human gate and explicit
 authorization; do not assume earlier probe authority covers additional requests.
 
-## Version-canary qualification boundary (proposed DEC-12)
+## Version-canary qualification boundary (DEC-12)
 
 **Caller and owner:** the benchmark coordinator supplies the pinned `BenchmarkSource`, required
 project resource and call-scoped `CanaryEvidence` to existing CI source/model-request helpers. The
@@ -163,19 +171,20 @@ closure, but are not benchmark entrypoints or canary-qualified roles. A flow req
 stops for scoped review.
 
 **Success path:** when genuine `ObservedOrigin` evidence exists, preserve that route and do not add
-a canary turn. Otherwise, the first canary-only turn runs inside the same fresh App context that
-will perform the benchmark work. It names the active resource/trigger but omits the expected marker.
-The instruction returns its marker and stops without file reads/tool calls, or reports unavailable.
-The coordinator retains the response-to-context/resource/projection association only for that
-active context, validates it against the exact pinned instruction revision, then continues the
-benchmark work in that same context. Existing ownership performs request construction and dispatch;
-an agent selector is chosen only after its required evidence validates.
-This is not a separate qualification worker, an extra role-call exemption, or permission to replay
-evidence after context change or resume.
+a canary turn. Otherwise, under the explicit live human gate, the coordinator may select/invoke the
+resource only for a canary-only bootstrap inside the same fresh App context that will perform the
+benchmark work. This invocation names the active resource/trigger but omits the expected marker,
+carries no task prompt and permits no file reads or other tool calls. The instruction returns its
+marker and stops, or reports unavailable. The coordinator retains the response-to-context/resource/
+projection association only for that active context and validates it against the exact pinned
+instruction revision before admitting task work in the same context. A project agent for task work
+is selected only after its required evidence validates. This is not a separate qualification worker,
+an extra role-call exemption, or permission to replay evidence after context change or resume.
 
 **Failure path and evidence:** missing, mismatched, stale/replayed, ambiguous, cross-context or
-known-fallback evidence blocks before affected work. If the host cannot bind the response to the
-active context or continue work in that context, live qualification remains blocked. Never convert
+known-fallback evidence blocks before affected work. If the host cannot isolate the bootstrap from
+task work, bind its response to the active context or continue work in that context, live
+qualification remains blocked. Never convert
 `CanaryEvidence` into `ObservedOrigin` or persist it as dispatch authority. Markers are distinct by
 resource and rotate whenever relevant instruction content changes; offline tests reject an old
 revision's marker against a new pinned instruction. This is a limited content-version signal, not
@@ -353,10 +362,10 @@ the exact publisher revision and relative-path digest; a second pinned revision 
 fixture and identity without changing the first. Failure: unsafe destination, missing resource,
 mixed/mismatched bytes or unrepresentable collision yields a diagnostic before any fixture is
 admitted, not a partial success or an install fallback. Verify deterministic two-revision staging
-and revalidation offline. Under proposed DEC-12, canary output is bound to this exact digest but
+and revalidation offline. Under DEC-12, canary output is bound to this exact digest but
 does not attest that these are the only instructions the App loaded.
 
-**App trial (REQ-1, REQ-2, REQ-5, REQ-6, REQ-10, REQ-11; DEC-11/DEC-12 proposed):** real
+**App trial (REQ-1, REQ-2, REQ-5, REQ-6, REQ-10, REQ-11; DEC-11/DEC-12 confirmed):** real
 operator -> qualified existing host App route -> disposable trial artifacts and available usage
 observations. Inputs: frozen task/answer card, permitted arm revision, pinned project-source
 identity, true-origin evidence when available or same-context canary evidence otherwise, selected
@@ -376,7 +385,7 @@ passing replacement. The existing App/CI owner handles dispatch/stop and the pri
 interprets evidence; no new safety owner. Unknown spend does not invalidate quality results but
 remains an explicit limitation; the operator decides whether to continue.
 
-**Routing and source exception (REQ-9, REQ-10, REQ-11; DEC-2, DEC-8, DEC-10/DEC-12 proposed):**
+**Routing and source exception (REQ-9, REQ-10, REQ-11; DEC-2, DEC-8, DEC-10/DEC-12):**
 admitted benchmark owner -> existing dispatch owner -> App/native request. Rough shape: optional
 run-scoped `BenchmarkModel` plus explicit project load mode, pinned publisher/fixture identity,
 portable projection digest and separate call-scoped `CanaryEvidence`; exact private placement is
@@ -424,7 +433,7 @@ operator monitors visible usage while accepting that campaign spend may remain u
 is permitted merely to discover missing request support. A newly specified model-based setup probe
 needs explicit authorization. Preserve repository-wide App settings; missing/mismatched canary,
 helper or role-request evidence and any known fallback remain blockers. Unknown source exclusivity
-is disclosed rather than inferred under proposed DEC-12. No VM or enforced-containment proof is
+is disclosed rather than inferred under DEC-12. No VM or enforced-containment proof is
 sought under DEC-11.
 
 ## Program flow
@@ -448,6 +457,28 @@ flowchart TD
 ```
 
 Independent offline work may continue after a live-route blocker. No call stack adds useful detail.
+
+## Local App implementation-worker identity (DEC-13)
+
+**Caller and owner:** the local in-context `/ci` coordinator for plan-step implementation workers
+uses the current publisher source's `scripts/skalary/CoordinationJournal.psm1` for identity capture,
+journal open and resume throughout. It does not mix that path with older installed journal helpers.
+The helper records the ordered installed companion names declared for the worker and a SHA-256 over
+installed package paths and bytes, including manifests. The local App identity uses an empty
+`NativeRevision`; it does not assert that installed packages match the current publisher worktree or
+prove which copy the App loaded.
+
+**Success path:** the implementation worker runs with the existing default App installation even
+when its installed skill, agent and helper versions differ from worktree sources. The journal binds
+that exact installed payload identity for the worker run and resume. This is operational identity
+only, not benchmark source evidence or an origin claim.
+
+**Failure path and boundary:** missing companions/resources, a changed payload on resume, or an
+unsupported identity route stops worker dispatch. Do not replace missing identity with a guessed
+publisher SHA, update installed plugins/settings, or use the worker fingerprint to satisfy REQ-10
+or REQ-11. The measured benchmark still requires its exact project projection and existing
+origin/canary/helper evidence. This reuses the existing local-App identity shape; no new
+caller-visible benchmark boundary, journal schema or authority is proposed.
 
 ## Planning estimates
 
@@ -483,13 +514,20 @@ admission examples and publisher generation; no runtime mechanism or schema chan
 additional source-routing defect. Excludes live qualification/model turns, authorization/waiting
 and trial duration. Planning estimate only, not a time limit or claim of measured work.
 
-**Proposed version-canary increment (Phase 5):** 2-4 working days; complexity 9/10. Assumes the
+**Planned version-canary increment (Phase 5):** 2-4 working days; complexity 9/10. Assumes the
 existing projection digest, dispatch owners, required-helper checks, trial/setup evidence and
 comparison report can support same-context continuation and a small coverage summary without a
 new runner, generalized schema or persistent authority store. Integration spans context binding,
 journal/resume, every operation-required helper and retained-report compatibility; unavailable App
 support blocks live qualification rather than authorizing a workaround. Excludes App/model turns,
 human authorization, waiting and trial duration. Planning estimate only, not a time limit.
+
+**Planned local worker identity adjustment (DEC-13):** 1-2 hours; complexity 6/10. Assumes the
+current publisher source's existing local-App identity implementation can fingerprint the default
+installed companion set without changing the installation. The installed CI helper may be older
+than that implementation; if the current source path cannot be used for coordinator bookkeeping,
+worker dispatch remains blocked rather than skipping the fingerprint. This is a planning estimate,
+not measured duration or permission to update the App installation.
 
 ## Tradeoffs and non-goals
 
@@ -500,7 +538,8 @@ content adaptations stay disposable until separately approved. Retain determinis
 sibling work can proceed independently on pinned sources.
 
 No publisher `.github` mirror, revival of the retired manager, or general consumer installation.
-Implement the narrow exception in the benchmark path only and update directly affected distribution
+The installed-versus-worktree mismatch exception applies only to local `/ci` worker runtime
+identity; benchmark source admission remains project-only. Update directly affected distribution
 and workflow notes with product code, not as permission to change native defaults. The old 3.1
 worker result is recoverable source only: reassess at the new baseline with current typed evidence
 and reviews; do not reuse the previous journal or infer an accepted slice.

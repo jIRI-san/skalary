@@ -9,8 +9,9 @@ Interview selections alone were not a baseline, and this confirmation grants no 
 
 **Current status:** the operator confirmed host-App amendments to DEC-8/DEC-10 and new DEC-11
 after planning review and selected edits. Earlier confirmations remain history; live authority
-still requires the separate human admission. Proposed DEC-12 below awaits scoped reconfirmation
-and is not yet effective.
+still requires the separate live human admission. DEC-12 and DEC-13 were confirmed after the
+mandatory pre-confirmation review and operator-selected edits; eligible plan-step implementation
+may proceed after the planning baseline commit.
 
 - **DEC-1 - Outcome and targets.** Initial coverage is CIP and CI. Measure plan quality and working
   implementation, valid-plan adherence and handling defects, not skill formatting or popularity.
@@ -121,7 +122,7 @@ and is not yet effective.
   explicit operator authorization. Nine accepted steps remain historical; add offline 4.3 to align
   current guidance/tests before HUMAN 5.1. Do not resume an old journal against revised criteria.
 
-- **DEC-12 - Version-canary evidence for the host App (proposed; pending final confirmation).**
+- **DEC-12 - Version-canary evidence for the host App (confirmed scoped amendment).**
   Add a distinct, non-secret, version-specific marker to the five selected benchmark skills (CI,
   CIP, autopilot, CR and DR) and three selected agent instructions (autopilot, CR and DR). CEP and
   review-pr may remain in the projected dependency closure but are not benchmark entrypoints or
@@ -132,11 +133,14 @@ and is not yet effective.
   against the new revision. This establishes only a limited content-version signal, not attestation.
 
   Use the existing true-origin path whenever genuine `ObservedOrigin` evidence exists; do not add a
-  canary turn in that case. When origin evidence is unavailable, obtain a canary-only response in
-  the same fresh App context that will perform the benchmark work. Bind the response to that active
-  context, selected resource and exact pinned projection; never reuse it across contexts or resume.
-  If the host cannot bind and continue in the same context, the live route remains blocked. Validate
-  through a distinct call-scoped `CanaryEvidence` path, never by populating `ObservedOrigin`.
+  canary turn in that case. When origin evidence is unavailable, the live human gate may authorize
+  a canary-only bootstrap selection/invocation inside the same fresh App context that will perform
+  benchmark work. That invocation returns only the marker: no task prompt, file reads or other tool
+  calls. Bind and validate the response to that active context, selected resource and exact pinned
+  projection before admitting task work; continue only in that context. Never reuse it across
+  contexts or resume. If the host cannot isolate the bootstrap or continue in the same context, the
+  live route remains blocked. Validate through a distinct call-scoped `CanaryEvidence` path, never
+  by populating `ObservedOrigin`.
 
   Verify actual projected-path/hash execution for every operation-required helper independently;
   neither the instruction canary nor the CI checker's own path proves execution of other required
@@ -158,10 +162,26 @@ and is not yet effective.
   cannot be ruled out. It does not weaken ordinary routing or claim an App origin.
 
   Add offline instrumentation, context/helper validation and retained-report handling before the
-  live gate, which moves from 5.1 to 6.1. Keep the existing five selected skills and fallback-only
-  canary policy as the operator's current draft choices. This proposal authorizes only the draft
-  edits; it does not authorize implementation, probes, model requests or trials until the complete
-  revised criteria are confirmed and the separate live gate is explicitly authorized.
+  live gate, which moves from 5.1 to 6.1. The five selected skills and fallback-only canary policy
+  are confirmed. Eligible plan-step implementation may proceed after the planning baseline commit;
+  model-based canary requests and benchmark trials still require the separate live human gate and
+  explicit authorization.
+
+- **DEC-13 - Default installed identity for local `/ci` workers (confirmed scoped amendment).**
+  For local in-context `/ci` implementation workers executing plan steps only, permit the default
+  App's installed native companion packages to differ from the current publisher worktree. This does
+  not apply to measured benchmark participants or canary contexts. Use the current publisher
+  source's `scripts/skalary/CoordinationJournal.psm1` throughout identity capture, journal open and
+  resume; do not mix it with older installed journal helpers. Record the ordered installed set
+  declared for the worker and full installed payload digest, including package manifests. Its
+  `NativeRevision` is empty; it does not assert equality with a worktree publisher revision or prove
+  which copy the App loaded. This identity describes worker tooling only and is not benchmark source,
+  origin, or canary evidence.
+  Keep measured benchmark tasks bound to DEC-10's exact pinned project projection and DEC-12's
+  origin/canary/helper checks. Do not update installed plugins, settings, or ordinary routing. Missing
+  identity or unsupported local-App coordination still blocks dispatch. This confirmation permits
+  eligible `/ci` plan-step implementation only; it authorizes no live probe, benchmark trial or
+  installation change.
 
 ## Coordination context
 

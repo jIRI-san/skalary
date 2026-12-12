@@ -8,9 +8,9 @@ The earlier scoped follow-up confirmation remains historical. The model-upgrade 
 was explicitly confirmed in this conversation; the script-owned marker binds the new agreement.
 Completed implementation and its acceptance history are preserved. Execution is not started here.
 
-**Current status:** DEC-11 is confirmed. The version-canary revision below has operator-selected
-drafting dispositions but still awaits final scoped confirmation; it does not change active criteria
-or grant execution authority.
+**Current status:** DEC-11, DEC-12 and DEC-13 are confirmed. Eligible plan-step `/ci` implementation
+may proceed after the planning baseline commit and worker identity capture. Live canary requests,
+benchmark trials and installation changes remain unauthorized without their separate gates.
 
 ## Goal
 
@@ -296,7 +296,7 @@ skill instructions redundant or counterproductive.
   commit and eligible offline `/ci` work, not setup probes, trials, installation, settings changes,
   publication or deployment. The live human admission remains pending.
 
-### Version-specific instruction canaries - proposed scoped revision
+### Version-specific instruction canaries - confirmed scoped revision
 
 - Source/date: direct operator follow-up in this f98613 conversation, 2026-12-12. Exact wording:
   "good, do that".
@@ -308,7 +308,7 @@ skill instructions redundant or counterproductive.
   - "Apply all recommended corrections"
   - "Five selected skills: CI, CIP, autopilot, CR, DR"
   - "Fallback-only when true origin evidence is unavailable"
-- Proposed interpretation, pending final confirmation: add distinct, version-specific canaries to
+- Confirmed interpretation: add distinct, version-specific canaries to
   the five selected benchmark skills (CI, CIP, autopilot, CR, DR) and three selected agent
   instructions (autopilot, CR, DR). CEP and review-pr may remain in the projected dependency
   closure, but are not benchmark entrypoints or canary-qualified roles under this scope; a flow
@@ -320,14 +320,14 @@ skill instructions redundant or counterproductive.
   canary evidence across contexts or resume. If the host cannot bind and continue in the same
   context, or cannot show actual projected-path/hash execution for every operation-required helper,
   live qualification remains blocked. Helpers are separately verified; canaries do not cover them.
-- Proposed evidence limit: a match supports that the expected instruction content was available to
+- Confirmed evidence limit: a match supports that the expected instruction content was available to
   the responding context. It is behavioral evidence, not cryptographic attestation or proof of
   exclusive project loading, absence of installed fallback/mixed instructions, effective model
   routing, or filesystem isolation. Keep these unknown unless independently observed. Never store a
   canary response in `ObservedOrigin`, treat it as dispatch authority, or describe it as a host-origin
   observation. Known mismatch, ambiguity, stale/replayed evidence, or known fallback blocks; unknown
   exclusivity remains disclosed rather than inferred.
-- Proposed criteria change: preserve every operation-required helper check; add a minimal retained
+- Confirmed criteria change: preserve every operation-required helper check; add a minimal retained
   coverage summary that the private comparison report validates, so missing, incompatible or legacy
   canary coverage cannot qualify a controlled non-regression claim. Keep this descriptive evidence
   separate from live dispatch authority. Record setup usage with existing role kinds and
@@ -339,8 +339,43 @@ skill instructions redundant or counterproductive.
 - The operator also selected the design-review recommendations to update the stale 5bcf79 ownership
   statement, document journal/resume propagation and the existing call/accounting limits, and retain
   the accepted host/evaluator-access tradeoffs without adding shared infrastructure.
-- These selections authorize only the proposed plan edits. They do not authorize final plan
-  confirmation, a commit, implementation, another probe, a model request or a benchmark trial.
+- At the time of those selections, only draft edits were authorized. The later final confirmation
+  below supersedes that pending disposition; the separate live human gate still controls canary
+  requests and benchmark trials.
+
+### Default installed identity for local `/ci` workers - confirmed scoped direction
+
+- Source/date: direct operator follow-up in this f98613 conversation, 2026-12-12. Exact wording:
+
+  > we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+
+  > then update the baseline criteria
+
+- The operator selected: "Allow mismatch for /ci workers only".
+- Confirmed interpretation: local in-context `/ci` implementation workers
+  executing plan steps may use the default App's installed companion packages even when their
+  versions and bytes differ from the current publisher worktree. This does not apply to measured
+  benchmark participants or canary contexts. Use the current source's full local-App bookkeeping path
+  for identity capture, journal open and resume; do not mix it with older installed journal helpers.
+  Record the ordered installed companion set declared for the worker and full payload digest,
+  including manifests. An empty `NativeRevision` is not a branch revision or an origin claim, and
+  the fingerprint does not prove which copy the App loaded.
+- Keep this allowance separate from measured benchmark source identity. Benchmark arms still require
+  the exact pinned project projection and all existing origin/canary/helper checks. Do not use the
+  worker fingerprint as benchmark evidence. Do not update installed plugins, settings or ordinary
+  routing; inability to capture identity or unsupported local-App coordination remains a stop.
+- Effective criteria: DEC-13, REQ-12 and RISK-17, linked to implementation step 5.1. The default
+  installed mismatch is limited to plan-step implementation workers. It does not authorize a plugin
+  update, live probe, canary request or benchmark trial.
+
+### 2026-12-12 - Final scoped confirmation
+
+- Source: direct operator response in the owning `/cip` planning conversation.
+- Exact answer: "Confirm revised plan and commit".
+- Disposition: DEC-12 and DEC-13, including the operator-selected F1/F2/F3 corrections, are confirmed.
+  The owner may update the planning marker and commit this baseline, then resume eligible `/ci`
+  plan-step implementation. Live probes/canary requests, benchmark trials, plugin installation,
+  model-binding changes, publication and deployment remain outside this confirmation.
 
 ## Success signals
 

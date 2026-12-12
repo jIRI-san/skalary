@@ -72,6 +72,12 @@
   paired-result classification does not inspect canary coverage. The proposed local fix is a small
   retained coverage summary with confined citations; no shared report/accounting owner or general
   schema is introduced.
+- Current local App worker identity implementation: `scripts/skalary/CoordinationJournal.psm1`
+  `Get-CiRuntimeIdentity -AppPluginRoot` fingerprints the ordered installed companions and permits
+  an empty `NativeRevision` only for in-context App runs. `tests/skalary/CiCoordination.Tests.ps1`
+  covers opening/resuming with installed identity and refusal after byte drift. The installed CI
+  package inspected on this host predates that App-install parameter set; this mismatch is admitted
+  only as local worker runtime identity, not as measured benchmark source evidence.
 - Current skill-size check, 2026-12-12: `Test-SkillSize.ps1` enforces a 12,000-byte limit; the
   installed CIP and CI instruction files have only 29 and 10 bytes of headroom respectively.
   Canary wording must reuse/compact existing prose rather than raise the limit or rely on file reads

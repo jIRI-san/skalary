@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:b21994d03a55a613b247f1ba6ce62616b143f9ffc11aacc0d2ee589d2950b754 -->
+<!-- planning-confirmed: sha256:fd2887a6b58f25298ae2ae49ccdb405e0c501865caa86c1517eee742c0fd9921 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -22,7 +22,10 @@ normal review and operator confirmation. Interview selections alone are not an e
 - [Decisions](assets/decisions.md)
 - [References](assets/references.md)
 
-This planning conversation authorizes no paid run, skill edit, model binding change or `/ci` execution.
+This plan authorizes no paid benchmark run, live probe, model binding change, installed-plugin
+update, publication or deployment. Confirmed planning permits eligible `/ci` plan-step
+implementation after the baseline commit and worker runtime identity capture. Live canary requests
+and benchmark trials still require the human gate and explicit authorization.
 First demonstration: an offline, explicitly synthetic comparison report. Real App qualification
 and pilot proof remain dependent outcomes, never inferred from offline replay.
 
@@ -31,7 +34,7 @@ the selected companion revision staged in disposable `.github` worktrees and ver
 parent and child sessions. Normal native distribution stays unchanged. Retain the five
 historically accepted steps; their original skill-free/Fusion wording is not pilot policy.
 At that confirmation, Phase 3 stayed offline, Phase 4 added projection/source binding, and the
-live steps moved to Phase 5. This history is superseded only by the pending proposal below. No
+live steps moved to Phase 5. This history is superseded by the confirmed scoped changes below. No
 prior journal is resumed against revised criteria. The offline 3.1 worker commit is recoverable
 source, not accepted evidence or checklist progress.
 
@@ -43,7 +46,7 @@ historically accepted; their earlier containment language is not the current liv
 At confirmation, offline step 4.3 preceded the human gate then numbered 5.1. No trials followed
 from that confirmation.
 
-**Proposed scoped change (DEC-12, pending final confirmation):** add version-specific canaries to
+**Confirmed scoped change (DEC-12):** add version-specific canaries to
 the five selected skills and three agent instructions, and use them only when true origin evidence
 is unavailable. The canary turn and subsequent work must use the same fresh App context; evidence
 cannot be replayed across contexts or resume. Rotate markers when relevant instruction content
@@ -53,8 +56,24 @@ A match remains limited content-availability evidence, not proof of exclusive lo
 installed fallback, effective model routing or isolation. Reject known mismatches/fallbacks and keep
 unknowns explicit. Add offline Phase 5 before the live gate; move human admission and pilot steps to
 Phase 6. Canary turns are not trial starts, but their usage counts toward the monitored target and
-does not exempt calls from existing role limits. This draft authorizes no implementation, probes or
-trials.
+does not exempt calls from existing role limits. Confirmed planning permits eligible plan-step
+implementation after the baseline commit. Canary requests and benchmark trials still require the
+live human gate and explicit authorization.
+
+**Confirmed scoped change (DEC-13):** local `/ci` implementation workers
+may use the default App's installed companion set even when its package versions and bytes differ
+from the publisher worktree. This applies to `/ci` implementation workers executing plan steps, not
+measured benchmark participants or canary contexts. Record the ordered installed set declared for
+the worker and its payload digest, including manifests, as local App runtime identity; this does not
+assert which copy the App loaded, equality with the worktree revision, or benchmark source loading.
+Use the current publisher source's `scripts/skalary/CoordinationJournal.psm1` for identity, journal
+open and resume throughout; do not mix it with older installed journal helpers. Worker tools still
+use the default App installation. Keep the measured
+benchmark bound to the exact pinned project projection and its existing origin/canary/helper checks.
+Do not update installed plugins or settings. If the installed payload identity or a compatible
+local-App coordination route cannot be established, stop worker dispatch. This exception is only
+for `/ci` plan-step implementation workers, not benchmark participants or canary contexts; it does
+not authorize probes or trials.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
@@ -64,7 +83,7 @@ trials.
   **Outcome:** name an evidenced existing App route for per-arm skill isolation and disposable write
   containment, or report the concrete unsupported prerequisite. Record available usage visibility
   for manual best-effort monitoring; exact attribution and hard-cap enforcement are not prerequisites
-  under the proposed scoped revision. This unblocks live admission only when the remaining required
+  under the confirmed scoped revision. This unblocks live admission only when the remaining required
   boundaries are supported, not offline work.
 
   **Likely touchpoints:** existing App/native plugin interfaces, current model/configuration owner,
@@ -338,7 +357,7 @@ trials.
 
 ## Phase 5: Add version-canary evidence for projected sources
 
-- [ ] 5.1 Add version canaries to selected projected instruction sources (REQ-11, RISK-12, RISK-15) `M`
+- [ ] 5.1 Add version canaries to selected projected instruction sources (REQ-11, REQ-12, RISK-12, RISK-15, RISK-17) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the five selected benchmark skills (CI, CIP, autopilot, CR and DR) and three selected
@@ -346,6 +365,17 @@ trials.
   explicit canary-only trigger; ordinary task behavior stays unchanged. CEP and review-pr may remain
   in the projected dependency closure, but are not benchmark entrypoints or canary-qualified roles
   under this scope; a flow requiring either stops for scoped review.
+
+  **Worker runtime identity:** a local `/ci` implementation worker may use the default App's installed
+  companion set even when it differs from the publisher worktree. This applies to `/ci`
+  implementation workers, not measured benchmark participants or canary contexts. Use the current
+  publisher source's `scripts/skalary/CoordinationJournal.psm1` throughout identity capture, journal
+  open and resume; do not mix it with the older installed journal helpers. Record the ordered
+  installed companion set declared for the worker and its full payload digest, including manifests.
+  This does not prove which copy the App loaded. The worker-only identity does
+  not relax the measured benchmark's pinned projection, origin/canary, or helper-execution
+  requirements. Do not update installed plugins or settings. If the identity or compatible local-App
+  coordination route is unavailable, stop before dispatch.
 
   **Likely touchpoints:** the five selected plugin `SKILL.md` sources, three agent instruction
   sources, focused benchmark tests, and regenerated pinned projection fixtures.
@@ -359,7 +389,9 @@ trials.
   **Verify:** `test:ModelHarnessBenchmark.Canary` checks resource/version distinction, marker
   rotation across two pinned instruction revisions, rejection of the old marker under the new
   revision, trigger behavior and that the expected value is not part of the prompt;
-  `test:ModelHarnessBenchmark.Projection` proves the updated source bytes are pinned and projected.
+  `test:ModelHarnessBenchmark.Projection` proves the updated source bytes are pinned and projected;
+  `test:ModelHarnessBenchmark.WorkerIdentity` covers the separate installed-App identity without
+  relaxing project-source admission.
 
   **Stop/escalate when:** the trigger would change normal skill/agent behavior or the marker cannot
   be bound to one exact projected source resource.
@@ -370,18 +402,22 @@ trials.
 
   **Outcome:** the benchmark-only admission path accepts a typed `CanaryEvidence` value separately
   from true `ObservedOrigin`. When true origin evidence exists, keep using it without an additional
-  canary. Otherwise, obtain a canary-only response inside the same fresh App context that performs
-  the benchmark work, bind that response to the active context, selected resource and pinned
-  projection, and continue work only in that context. Reject missing, mismatched, stale, replayed or
-  cross-context evidence. Select a project agent only after its required evidence validates.
-  Preserve existing true-origin checks and ordinary routing.
+  canary. Otherwise, under the explicit live human gate, allow a canary-only bootstrap selection and
+  invocation of the resource solely to return its marker inside the fresh App context that will
+  perform the benchmark work. This bootstrap carries no task prompt and permits no file reads or
+  other tool calls. Bind and validate its response against the active context, resource and pinned
+  projection before admitting benchmark work in that same context. Select a project agent for task
+  work only after its required evidence validates. Reject missing, mismatched, stale, replayed or
+  cross-context evidence. Preserve existing true-origin checks and ordinary routing.
 
   **Likely touchpoints:** `CiCoordination.psm1`, `CoordinationJournal.psm1` runtime identity,
   journal open/reopen and resume boundaries, the operation-selected helper closure, the private
   comparison report and its focused tests, and source qualification guidance.
 
   **Constraints:** call-scoped canary evidence is fresh per relevant App context and is not stored
-  as an origin claim or persistent dispatch authority. Never synthesize `ObservedOrigin`. Verify
+  as an origin claim or persistent dispatch authority. The bootstrap is only an explicitly
+  authorized canary turn, not benchmark task admission; no task work starts before evidence validates.
+  Never synthesize `ObservedOrigin`. Verify
   actual projected-path/hash execution for every operation-required helper separately; a canary or
   the CI checker's own path does not prove execution of other required helpers. Retained comparison
   consumes a minimal coverage summary with confined evidence citations bound to resources,
@@ -396,9 +432,9 @@ trials.
 
   **Verify:** `test:ModelHarnessBenchmark.Canary`, `test:ModelHarnessBenchmark.Admission`,
   `test:ModelHarnessBenchmark.ModelRouting` and `test:ModelHarnessBenchmark.Comparability` cover
-  valid/rejected context-bound evidence, all operation-required helpers, and retained coverage
-  behavior without model calls; invalid evidence cannot select an agent, and legacy or missing
-  coverage is incomplete, not a tie or improvement.
+  valid/rejected context-bound evidence, canary-only bootstrap before task-work selection, all
+  operation-required helpers, and retained coverage behavior without model calls; invalid evidence
+  cannot admit task work, and legacy or missing coverage is incomplete, not a tie or improvement.
   `test:ModelRouting.NativeDispatch` preserves ordinary behavior; `review:cr` checks the narrowed
   benchmark-only boundary.
 
@@ -418,8 +454,10 @@ trials.
      parent/child worktrees, actual execution of every operation-required helper from the projected
      path/hash, and revision switching without global plugin changes. For the five selected skills
      and three selected agent instructions, use true origin evidence when available; otherwise
-     explicitly authorize one canary-only turn inside each fresh relevant context that will perform
-     the work. The response must be bound to that same context and work must continue in it. A
+     explicitly authorize one canary-only bootstrap selection/invocation inside each fresh relevant
+     context before benchmark task work. That invocation may only return the marker, with no task
+     prompt, file reads or other tool calls. Bind and validate the response before admitting work;
+     continue only in that same context. A
      mismatch, ambiguity, stale/replayed response, unavailable marker, unsupported same-context
      continuation or unobservable required helper blocks the affected role. Do not invoke CEP or
      review-pr as benchmark entrypoints under this scope. Canary turns are setup usage, not benchmark
@@ -520,9 +558,10 @@ trials.
   **Likely touchpoints:** disposable candidate skills/fixture and repository campaign snapshot;
   no default model policy change.
 
-  **Constraints:** no fourth trial or unaccounted retry. Perform an explicitly authorized canary-only
-  turn for each fresh relevant candidate context before work; count its usage toward the same
-  monitored target. Preserve initial task/rubric, Sol 6.2
+  **Constraints:** no fourth trial or unaccounted retry. For each fresh relevant candidate context,
+  apply step 6.2's source-qualification rule: use genuine origin evidence without an added canary;
+  otherwise perform an explicitly authorized same-context canary-only bootstrap before work. Count
+  any canary usage toward the same monitored target. Preserve initial task/rubric, Sol 6.2
   execution model, grader and harness during adaptation; preserve
   current production skills. A future model/harness campaign needs its own explicit budget decision.
 

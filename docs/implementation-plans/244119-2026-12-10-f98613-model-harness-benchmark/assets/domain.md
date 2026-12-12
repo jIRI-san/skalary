@@ -40,8 +40,9 @@ The existing task/rubric, upfront-answer and manual-budget agreements are retain
 
 - f98613 owns the small task, outcome rubric, private comparison/retention procedure and the selected
   benchmark-only model override through existing native routing owners.
-- 5bcf79 owns eval-platform migration and shared runner/accounting integration; its reported scope is
-  planning context, not delivered capability. No speculative dependency on its completion.
+- Historically, 5bcf79 proposed eval-platform migration and shared runner/accounting integration; it
+  was archived as abandoned. No current owner or dependency is inferred. Shared changes remain out
+  of scope without an explicit current ownership agreement.
 - b9df62 capability findings are optional interpretation input, not a baseline prerequisite.
 - Existing model policy and native installation owners retain their authority. Defaults stay
   unchanged; the benchmark exception updates affected dispatch contracts without bypassing source
