@@ -66,8 +66,8 @@ and protocol checks, not effective routing, native loading, account availability
 This is step 3.1's offline outcome. Step 4.2 implements offline project-source binding and documents
 the qualification procedure. Step 5.1 owns separately authorized actual App qualification across
 parent/child worktrees and human pilot admission.
-Until that source route is implemented and qualified, the existing native-source checks remain
-unchanged and no projected-resource dispatch is admitted by this routing helper.
+The source route below adds explicit offline binding; the model scalar alone never admits project
+resources. Ordinary native-source checks remain unchanged. Actual App use still waits for HUMAN 5.1.
 
 ## Prepare and verify the offline companion projection
 
@@ -113,6 +113,47 @@ revision and companions; require the same digest and a clean committed task base
 The preparation output alone is deliberately uncommitted and is not an admitted App fixture.
 Source binding/resume is step 4.2; actual App discovery, agent selection, helper execution and
 containment qualification remain separately authorized at 5.1. Git worktrees are not containment.
+
+## Bind projected sources offline; qualify the App at HUMAN 5.1
+
+The [project-source protocol](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-projected-sources)
+extends the existing CI admission, request and journal owners, not a new runner. Its independently
+admitted `BenchmarkSource` contains `LoadMode = 'benchmark-project'`, publisher `Revision`,
+`FixtureCommit` (complete frozen task/projection input), `PayloadSha256` and the five ordered
+`Companions`. Preserve a separate original expected binding through every measured handoff/resume.
+An old report or a matching filename cannot select it. Native calls without this binding stay native.
+
+Use the verified project CI helper for this route. `Test-CiBenchmarkSource` and `Get-CiModelRequest`
+take `-ExpectedBenchmarkSource`, actual `-ProjectRoot`, exact `-ExpectedHead` and current
+`-ObservedOrigin` records (`Resource`, absolute `Path`, actual `Selector`). They check the pinned
+fixture ancestry, committed/staged source, complete projection digest/bytes, undeclared/linked files,
+their own executing CI helper origin and supplied loaded paths. They do not discover or authenticate
+App origins. Captured offline records are test data, never permission or host qualification.
+
+`New-CiRevisionSet -BenchmarkSource` binds one clean fixture repository. The project parameter set
+of `Get-CiRuntimeIdentity` checks the same binding alongside the real App/CLI executable identity.
+Its revision/payload fields describe the projection, not an installed plugin fingerprint; the
+journal's explicit load mode disambiguates them. Journal open/reopen/resume require the original
+`-ExpectedBenchmarkSource` and fresh `-ObservedOrigin`. Missing/mixed/changed source stops rather
+than reloading installed components. Every fresh child checks its own origins before mutation;
+a parent's paths or prompt assertions cannot stand in for the child's observation.
+
+HUMAN 5.1 must qualify these facts separately, on the actual intended App build:
+
+| Boundary | Required observation, not an assumption |
+|---|---|
+| Parent skills | Actual project selectors `cip`, `ci`, `autopilot`, `cr`, `dr` and their loaded `.github/skills/<name>/SKILL.md` origins; assets from that same projection. One prior `skalary-config` collision is not proof of these entries. |
+| Agents and nested roles | Actual App kickoff/task selectors `autopilot`, `cr`, `dr` and `.github/agents/<name>.agent.md` origins. The constructor translates the ordinary plugin-qualified identities only when those project selectors/origins are supplied. Unsupported selectors block; never retry installed names or drop the agent. |
+| Helpers | Actual execution from the relevant `.github/skills/<name>/scripts` and review `.github/agents/scripts` paths, with permitted tool execution. The source checker itself must execute from the project CI scripts. Autopilot's root resources remain under `.github`; no installed helper fills a missing path. |
+| Fresh child and resume | Exact starting HEAD descended from the same fixture base, unchanged projection digest, and fresh child-local skill/agent/helper evidence. Repeat checks after compaction/resume and before nested dispatch; record unknowns as blockers. |
+| Revision switching | A separately prepared fresh fixture/session at another full publisher revision selects that revision's whole closure, without cache edits, install changes or cleanup-based precedence. Retained bytes do not recreate an old harness. |
+| Requests | Both explicit Sol models supported for main, workers and internal reviews, with unchanged effort/context and the fixed separate grader. Captured request maps prove construction only, not effective runtime handling. |
+| Writes and approvals | Independently qualified fixture-only writable/credential boundary plus real host trust/permissions. A Git worktree, clean tree or source verifier is not a sandbox; do not change repository/global settings to pretend otherwise. |
+
+This table is the future qualification procedure, not a command to run a probe. New model-based setup
+turns need explicit human authority and do not count as benchmark proof. Unsupported origin evidence,
+helper execution, child creation, request handling or containment leaves HUMAN 5.1 and all trials
+blocked. Step 4.2 neither installs/registers anything nor runs an App trial.
 
 ## Run the offline demonstration
 

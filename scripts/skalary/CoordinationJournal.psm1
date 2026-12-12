@@ -58,10 +58,24 @@ function Get-CiRuntimeIdentity {
         [Parameter(Mandatory)][string[]]$NativeCompanions,
         [Parameter(ParameterSetName = 'Snapshot')][string]$MaterializedSourceRoot = '',
         [Parameter(ParameterSetName = 'Snapshot')][string]$DockerImageId = '',
-        [Parameter(Mandatory, ParameterSetName = 'AppInstall')][string]$AppPluginRoot
+        [Parameter(Mandatory, ParameterSetName = 'AppInstall')][string]$AppPluginRoot,
+        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][object]$RunContext,
+        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][object]$ExpectedBenchmarkSource,
+        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string]$ProjectRoot,
+        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string]$ExpectedHead,
+        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][object[]]$ObservedOrigin
     )
     $appInstall = $PSCmdlet.ParameterSetName -ceq 'AppInstall'
-    if ($appInstall) {
+    $project = $PSCmdlet.ParameterSetName -ceq 'BenchmarkProject'
+    if ($project) {
+        if ($Runtime -cne 'app') { throw 'Benchmark project identity is only supported for App runs.' }
+        $projection = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
+            -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -ObservedOrigin $ObservedOrigin
+        if ($null -eq $projection -or ($NativeCompanions -join ',') -cne ($projection.Companions -join ',')) {
+            throw 'Benchmark project identity requires the admitted companion set.'
+        }
+        $NativeRevision = $projection.Revision
+    } elseif ($appInstall) {
         if ($Runtime -cne 'app') { throw 'Installed plugin identity is only supported for in-context App runs.' }
         $NativeRevision = ''
         $payloadRoot = $AppPluginRoot
@@ -99,7 +113,7 @@ function Get-CiRuntimeIdentity {
         $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $LASTEXITCODE
         $cliHash = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     }
-    $payload = foreach ($companion in $NativeCompanions) {
+    $payload = foreach ($companion in $(if ($project) { @() } else { $NativeCompanions })) {
         if ($companion -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid native companion identity.' }
         $root = if ($appInstall) { Join-Path $payloadRoot $companion } else { Join-Path $payloadRoot "plugins\$companion" }
         $directories = @((Get-Item -LiteralPath $payloadRoot), (Get-Item -LiteralPath $root)) +
@@ -133,8 +147,8 @@ function Get-CiRuntimeIdentity {
         Runtime = $Runtime; HostVersion = $HostVersion; CliVersion = $version
         CliSha256 = $cliHash
         NativeRevision = $NativeRevision; NativeCompanions = @($NativeCompanions)
-        NativePayloadSha256 = [Convert]::ToHexString(
-            [Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($payload -join "`n"))).ToLowerInvariant()
+        NativePayloadSha256 = if ($project) { $projection.PayloadSha256 } else { [Convert]::ToHexString(
+            [Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($payload -join "`n"))).ToLowerInvariant() }
         DockerImageId = $DockerImageId
     }
 }
@@ -302,6 +316,7 @@ function Get-CiJournalRecords {
         throw 'Unknown coordination journal format.'
     }
     Get-CiBenchmarkModel -RunContext $records[0] | Out-Null
+    Get-CiBenchmarkSource -RunContext $records[0] | Out-Null
     if ($records[0].PSObject.Properties.Name -contains 'IssueAdmission') {
         Assert-CiIssueMetadata -Admission $records[0].IssueAdmission
     }
@@ -392,7 +407,9 @@ function Open-CiCoordinationJournal {
         [object]$Feedback,
         [object]$IssueAdmission,
         [switch]$Resume,
-        [AllowEmptyString()][string]$ExpectedBenchmarkModel = ''
+        [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
+        [object]$ExpectedBenchmarkSource,
+        [object[]]$ObservedOrigin = @()
     )
     $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
         'NativeCompanions', 'NativePayloadSha256', 'DockerImageId')
@@ -415,6 +432,21 @@ function Open-CiCoordinationJournal {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
+    $sourceArguments = @{ ObservedOrigin = $ObservedOrigin }
+    if ($null -ne (Get-CiBenchmarkSource $RevisionSet) -or $null -ne $ExpectedBenchmarkSource) {
+        $sourceArguments = @{
+            ProjectRoot = $owner.Root
+            ExpectedHead = (& git -C $owner.Root rev-parse HEAD)
+            ObservedOrigin = $ObservedOrigin
+        }
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark journal worktree HEAD.' }
+    }
+    $source = Test-CiBenchmarkSource -RunContext $RevisionSet -ExpectedBenchmarkSource $ExpectedBenchmarkSource @sourceArguments
+    if ($source -and ($Identity.Runtime -cne 'app' -or $Identity.NativeRevision -cne $source.Revision -or
+        $Identity.NativePayloadSha256 -cne $source.PayloadSha256 -or
+        ($Identity.NativeCompanions -join ',') -cne ($source.Companions -join ','))) {
+        throw 'Benchmark journal runtime identity does not match the projected source.'
+    }
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $RevisionSet.PlanId
     if ($baseline.BaselineCommit -cne $RevisionSet.CriteriaCommit -or $baseline.Marker -cne $RevisionSet.Marker) {
         throw 'Journal criteria authority changed.'
@@ -432,6 +464,7 @@ function Open-CiCoordinationJournal {
     if ($benchmarkModel) {
         $header | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $benchmarkModel
     }
+    if ($source) { $header | Add-Member -NotePropertyName BenchmarkSource -NotePropertyValue $source }
     if ($RevisionSet.PSObject.Properties.Name -contains 'FinalizationOnly' -and $RevisionSet.FinalizationOnly) {
         if ($RunId -cne $RevisionSet.RunId -or $RevisionSet.Repositories.Count -ne 1 -or
             $RevisionSet.Slices.Count -or $RevisionSet.Accepted.Count -or $null -ne $IssueAdmission) {
@@ -814,7 +847,9 @@ function Resume-CiCoordinationJournal {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [Parameter(Mandatory)][string]$WriterId, [Parameter(Mandatory)][object]$Identity,
         [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback,
-        [AllowEmptyString()][string]$ExpectedBenchmarkModel = '')
+        [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
+        [object]$ExpectedBenchmarkSource,
+        [object[]]$ObservedOrigin = @())
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
     $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
@@ -825,6 +860,16 @@ function Resume-CiCoordinationJournal {
     if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
+    $sourceArguments = @{ ObservedOrigin = $ObservedOrigin }
+    if ($null -ne (Get-CiBenchmarkSource $header) -or $null -ne $ExpectedBenchmarkSource) {
+        $sourceArguments = @{
+            ProjectRoot = $OwnerRoot
+            ExpectedHead = (& git -C $OwnerRoot rev-parse HEAD)
+            ObservedOrigin = $ObservedOrigin
+        }
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark resume worktree HEAD.' }
+    }
+    $source = Test-CiBenchmarkSource -RunContext $header -ExpectedBenchmarkSource $ExpectedBenchmarkSource @sourceArguments
     if ($header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $header.FinalizationOnly) {
         throw 'Finalization-only admission cannot resume from journal history or reconstruct live review authority.'
     }
@@ -842,10 +887,15 @@ function Resume-CiCoordinationJournal {
     })
     $modelArgument = @{}
     if ($benchmarkModel) { $modelArgument.BenchmarkModel = $benchmarkModel }
+    if ($source) {
+        $modelArgument.BenchmarkSource = $source
+        $modelArgument.ObservedOrigin = $ObservedOrigin
+    }
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume @modelArgument
     $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity `
-        -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel -Resume
+        -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel `
+        -ExpectedBenchmarkSource $ExpectedBenchmarkSource -ObservedOrigin $ObservedOrigin -Resume
     Restore-CiJournalAcceptance $journal | Out-Null
     return $journal
 }

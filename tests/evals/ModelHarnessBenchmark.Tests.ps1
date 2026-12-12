@@ -176,6 +176,199 @@ Describe 'Model and harness benchmark companion projection (offline)' {
     }
 }
 
+Describe 'Model and harness benchmark projected source binding (offline)' {
+    BeforeAll {
+        $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+        Import-Module (Join-Path $repoRoot 'tests\NativePluginFixture.psm1') -Force
+        $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+        $publisher = Join-Path $TestDrive 'binding-publisher'
+        $revision = New-NativePublisherFixture -RepoRoot $repoRoot -Publisher $publisher -Name $companions
+        $fixture = Join-Path $TestDrive 'binding-fixture'
+        $projection = & (Join-Path $repoRoot 'scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1') `
+            -Publisher $publisher -Revision $revision -Companions $companions -Destination $fixture
+        $planRelative = 'docs\implementation-plans\standalone-2026-01-01-abc123-fixture'
+        $planDir = Join-Path $fixture $planRelative
+        $null = New-Item -ItemType Directory (Join-Path $planDir 'assets') -Force
+        Set-Content (Join-Path $planDir 'plan.md') @'
+# abc123: Offline source fixture
+<!-- plan-id: abc123 -->
+<!-- cip-stage: drafted -->
+<!-- planning-confirmed: pending -->
+
+## Phase 1: Offline work
+
+- [ ] 1.1 Implement fixture `S`
+'@
+        foreach ($asset in @('intent', 'requirements', 'risks', 'decisions', 'design')) {
+            Set-Content (Join-Path $planDir "assets\$asset.md") "# $asset`n`nSynthetic source-binding test only."
+        }
+        Set-Content (Join-Path $planDir 'assets\requirements.md') @'
+# Requirements
+
+| ID | Requirement | Acceptance Criteria | Phases/Steps |
+|---|---|---|---|
+| REQ-1 | Bind sources | test:ModelHarnessBenchmark.ModelRouting | 1.1 |
+'@
+        Set-Content (Join-Path $planDir 'assets\risks.md') @'
+# Risks
+
+| ID | Risk | Likelihood | Impact | Mitigation | Steps |
+|---|---|---|---|---|---|
+| RISK-1 | Drift | Low | Low | Check sources | 1.1 |
+'@
+        Set-Content (Join-Path $planDir 'assets\decisions.md') "# Decisions`n`n- DEC-1: Capture source checks offline; no App trial."
+        Import-Module (Join-Path $fixture '.github\skills\ci\scripts\PlanState.psm1') -Force
+        $digest = Get-PlanningContextDigest -PlanDir $planDir
+        $planPath = Join-Path $planDir 'plan.md'
+        Set-Content $planPath (Get-Content $planPath -Raw).Replace('planning-confirmed: pending', "planning-confirmed: sha256:$digest") -NoNewline
+        git -C $fixture add -- .github .gitattributes benchmark-projection.json docs
+        git -C $fixture -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm source-fixture
+        if ($LASTEXITCODE) { throw 'Cannot commit source-binding fixture.' }
+        $base = git -C $fixture rev-parse HEAD
+        $binding = [pscustomobject]@{
+            LoadMode = 'benchmark-project'; Revision = $revision; FixtureCommit = $base
+            PayloadSha256 = $projection.PayloadSha256; Companions = $companions
+        }
+        $cli = Join-Path $TestDrive 'binding-cli.ps1'
+        Set-Content $cli "'GitHub Copilot CLI 1.0.99-2.'; exit 0"
+    }
+    BeforeEach {
+        $branch = 'binding-' + [guid]::NewGuid().ToString('N')
+        $root = Join-Path $TestDrive $branch
+        git -C $fixture worktree add --quiet -b $branch $root $base
+        if ($LASTEXITCODE) { throw 'Cannot create source-binding worktree.' }
+        Import-Module (Join-Path $root '.github\skills\ci\scripts\CiCoordination.psm1') -Force
+        Import-Module (Join-Path $root '.github\skills\ci\scripts\CoordinationJournal.psm1') -Force
+        # Captured-origin fixtures are data for checks, never claims of actual App discovery.
+        $origins = @(
+            [pscustomobject]@{ Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $root '.github\skills\ci\SKILL.md'; Selector = 'ci' }
+            foreach ($name in @('autopilot', 'cr', 'dr')) {
+                [pscustomobject]@{ Resource = ".github/agents/$name.agent.md"; Path = Join-Path $root ".github\agents\$name.agent.md"; Selector = $name }
+            }
+        )
+        $context = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $binding }
+        $check = @{
+            RunContext = $context; ExpectedBenchmarkSource = $binding
+            ProjectRoot = $root; ExpectedHead = $base; ObservedOrigin = $origins
+        }
+    }
+    AfterEach {
+        git -C $fixture worktree remove --force $root
+    }
+
+    It 'test:ModelHarnessBenchmark.ModelRouting constructs project selectors for measured roles in a fresh exact-source worktree' {
+        foreach ($model in @('gpt-6.1-sol', 'gpt-6.2-sol')) {
+            $context.BenchmarkModel = $model
+            foreach ($agent in @('autopilot:autopilot', 'code-review:cr', 'design-review:dr')) {
+                $request = [ordered]@{ model = 'auto'; auto_tier = 'hydrafusion'; agent = $agent; reasoning_effort = 'high'; context_tier = 'default' }
+                $result = Get-CiModelRequest -Request $request -ExpectedBenchmarkModel $model @check
+                $result.agent | Should -BeExactly $agent.Split(':')[1]
+                $result.model | Should -BeExactly $model
+                $result.reasoning_effort | Should -BeExactly 'high'
+                $result.context_tier | Should -BeExactly 'default'
+                $result.Contains('auto_tier') | Should -BeFalse
+                $request.agent | Should -BeExactly $agent
+            }
+        }
+        $result = Get-CiModelRequest -Request @{ model = 'auto'; agent_type = 'code-review:cr' } `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' @check
+        $result.agent_type | Should -BeExactly 'cr'
+        $grader = Get-CiModelRequest -Request @{ model = 'fixed-grader'; agent = 'independent-grader' } `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' -Grader @check
+        $grader.model | Should -BeExactly 'fixed-grader'
+        $grader.agent | Should -BeExactly 'independent-grader'
+    }
+
+    It 'test:ModelHarnessBenchmark.Admission refuses missing mixed installed and changed projected origins before requests' {
+        { Test-CiBenchmarkSource -RunContext $context } | Should -Throw '*source context is missing or contradicts*'
+        { Test-CiBenchmarkSource -RunContext @{ BenchmarkModel = 'gpt-6.2-sol' } -ExpectedBenchmarkSource $binding } |
+            Should -Throw '*source context is missing or contradicts*'
+        { Get-CiModelRequest -Request @{ model = 'auto' } -RunContext $null -ExpectedBenchmarkModel '' `
+                -ObservedOrigin $origins } | Should -Throw '*observations require explicit benchmark admission*'
+        $malformed = $binding | ConvertTo-Json | ConvertFrom-Json
+        $malformed.Revision = @($revision)
+        { Get-CiBenchmarkSource @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $malformed } } |
+            Should -Throw '*BenchmarkSource requires*'
+        foreach ($field in @('Revision', 'FixtureCommit', 'PayloadSha256', 'LoadMode')) {
+            $changed = $binding | ConvertTo-Json | ConvertFrom-Json
+            $changed.$field = switch ($field) { PayloadSha256 { 'f' * 64 } LoadMode { 'native-plugin' } default { 'f' * 40 } }
+            $bad = $check.Clone()
+            $bad.RunContext = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $changed }
+            { Test-CiBenchmarkSource @bad } | Should -Throw '*Benchmark*'
+        }
+        $bad = $check.Clone()
+        $bad.ObservedOrigin = @()
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*observable loaded skill origins*'
+        $bad.ObservedOrigin = @([pscustomobject]@{
+            Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $publisher 'plugins\continue-implementation\skills\ci\SKILL.md'
+        })
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*mixed or ambiguous*'
+        $origins[1].Selector = 'autopilot:autopilot'
+        { Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @check } |
+            Should -Throw '*selector requires its observed project origin*'
+        $origins[1].Selector = 'autopilot'
+        $bad = $check.Clone()
+        $bad.ExpectedHead = 'f' * 40
+        { Test-CiBenchmarkSource @bad } | Should -Throw '*exact no-remote fixture worktree and HEAD*'
+        $skill = Join-Path $root '.github\skills\ci\SKILL.md'
+        $bytes = [IO.File]::ReadAllBytes($skill)
+        Add-Content $skill 'drift'
+        { Test-CiBenchmarkSource @check } | Should -Throw '*drifted benchmark project resource*'
+        git -C $root add -- .github\skills\ci\SKILL.md
+        [IO.File]::WriteAllBytes($skill, $bytes)
+        { Test-CiBenchmarkSource @check } | Should -Throw '*committed or staged projection drifted*'
+        git -C $root restore --staged -- .github\skills\ci\SKILL.md
+        $record = Join-Path $root 'benchmark-projection.json'
+        $recordBytes = [IO.File]::ReadAllBytes($record)
+        Add-Content $record ' '
+        { Test-CiBenchmarkSource @check } | Should -Throw '*fixture input changed*'
+        [IO.File]::WriteAllBytes($record, $recordBytes)
+        $extra = Join-Path $root '.github\agents\ambient.agent.md'
+        Set-Content $extra 'ambient'
+        { Test-CiBenchmarkSource @check } | Should -Throw '*Undeclared benchmark project resource*'
+        Remove-Item -LiteralPath $extra
+        $link = Join-Path $root '.github\linked'
+        $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+        $null = New-Item -ItemType $linkType -Path $link -Target $publisher
+        try { { Test-CiBenchmarkSource @check } | Should -Throw '*cannot use linked paths*' }
+        finally { Remove-Item -LiteralPath $link -Force }
+        Import-Module (Join-Path $repoRoot 'scripts\skalary\CiCoordination.psm1') -Force
+        { Test-CiBenchmarkSource @check } | Should -Throw '*projected CI helper origin*'
+    }
+
+    It 'test:ModelHarnessBenchmark.ModelRouting binds project runtime journal admission and resume without inherited source authority' {
+        $identity = Get-CiRuntimeIdentity -Runtime app -HostVersion fixture -CliPath $cli -NativeCompanions $companions @check
+        $identity.NativeRevision | Should -BeExactly $revision
+        $identity.NativePayloadSha256 | Should -BeExactly $binding.PayloadSha256
+        $set = New-CiRevisionSet -Owner fixture -PlanReference abc123 `
+            -Repository @(@{ Id = 'fixture'; Root = $root; Branch = $branch; Base = $base }) `
+            -Slice @(@{ Id = 'work'; StepId = '1.1'; Repo = 'fixture'; Dependencies = @(); WritePath = @('task.txt'); InterfaceOwner = 'fixture' }) `
+            -Verification 'test:ModelHarnessBenchmark.ModelRouting' -BenchmarkModel 'gpt-6.2-sol' `
+            -BenchmarkSource $binding -ObservedOrigin $origins
+        $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId projected -WriterId fixture -Identity $identity `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' -ExpectedBenchmarkSource $binding -ObservedOrigin $origins
+        $journal.Header.BenchmarkSource.FixtureCommit | Should -BeExactly $base
+        git -C $root add -- docs
+        git -C $root -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm journal
+        $resume = @{
+            OwnerRoot = $root; PlanReference = 'abc123'; RunId = 'projected'; WriterId = 'fixture'
+            Identity = $identity; RepositoryRoot = @{ fixture = $root }
+            ExpectedBenchmarkModel = 'gpt-6.2-sol'; ObservedOrigin = $origins
+        }
+        { Resume-CiCoordinationJournal @resume } | Should -Throw '*source context is missing or contradicts*'
+        $wrong = $binding | ConvertTo-Json | ConvertFrom-Json
+        $wrong.FixtureCommit = git -C $root rev-parse HEAD
+        { Resume-CiCoordinationJournal @resume -ExpectedBenchmarkSource $wrong } |
+            Should -Throw '*source context is missing or contradicts*'
+        $resumed = Resume-CiCoordinationJournal @resume -ExpectedBenchmarkSource $binding
+        $resumed.RevisionSet.BenchmarkSource.PayloadSha256 | Should -BeExactly $binding.PayloadSha256
+        $check.RunContext = $resumed.RevisionSet
+        $check.ExpectedHead = git -C $root rev-parse HEAD
+        (Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @check).agent |
+            Should -BeExactly 'autopilot'
+    }
+}
+
 Describe 'Model and harness benchmark request construction (offline)' {
     BeforeAll {
         $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))

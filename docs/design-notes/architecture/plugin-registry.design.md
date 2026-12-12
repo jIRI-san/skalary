@@ -32,6 +32,11 @@ CIP/CEP shared paths; duplicate logical labels do not create aliases. It rejects
 collisions and archive-byte drift before publishing, with no overwrite or installed fallback.
 The [benchmark boundary](plugin-evals.design.md#modelharness-benchmark-boundary) owns portable
 verification and the remaining App qualification limits. This is not a distribution/manager route.
+The existing CI owner accepts that projection only through explicit `BenchmarkSource` admission
+and an independently retained expected binding. Its project checker must itself execute from the
+verified fixture CI helper; supplied loaded skill/agent/helper origins must belong to that payload.
+Project selectors never fall back to installed plugin-qualified names. Offline origin captures
+are not App discovery evidence; actual parent/child loading stays a separate human gate.
 
 New local in-context App CI runs pin the ordered enabled companions and installed payload digest.
 Snapshot-based runs pin an exact Git publisher revision and ordered companion set. Native materialization

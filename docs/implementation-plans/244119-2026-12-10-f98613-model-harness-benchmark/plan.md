@@ -258,7 +258,7 @@ commit is recoverable source, not accepted evidence or checklist progress.
   overrides, or the destination cannot be proven to be the dedicated fixture.
   </details>
 
-- [ ] 4.2 Bind parent and child App dispatch to the projected sources (REQ-1, REQ-3, REQ-7, REQ-9, REQ-10, RISK-2, RISK-6, RISK-11, RISK-12, RISK-13) [after: 3.1, 4.1] `L`
+- [x] 4.2 Bind parent and child App dispatch to the projected sources (REQ-1, REQ-3, REQ-7, REQ-9, REQ-10, RISK-2, RISK-6, RISK-11, RISK-12, RISK-13) [after: 3.1, 4.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the explicit benchmark context binds the projected Git source, payload identity and

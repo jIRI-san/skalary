@@ -69,7 +69,18 @@ Captured requests cover f98613 step 3.1's offline protocol, not actual App execu
 implements offline project-source binding and documents the qualification procedure. Step 5.1 owns
 separately authorized actual App qualification across parent/child worktrees and human pilot
 admission. Project loading and disposable write containment remain
-unqualified live gates. This model helper does not admit project sources or change native distribution.
+unqualified live gates. The model scalar alone does not admit project sources or change native distribution.
+
+The explicit `BenchmarkSource` exception now binds `benchmark-project`, publisher `Revision`,
+committed `FixtureCommit`, `PayloadSha256` and ordered `Companions` through revision-set admission,
+request construction, runtime identity and journal resume. `Test-CiBenchmarkSource` executes only
+from the projected CI helper and checks exact current HEAD/fixture ancestry, immutable projection
+inputs and complete bytes, plus fresh caller-supplied loaded origins. `Get-CiModelRequest` selects
+only observed `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
+Expectations are independently retained, not recovered from the journal or worker prose.
+Actual App origin evidence is external: captured fixtures exercise rejection, not source discovery.
+Child startup repeats the local check before mutation; the full qualification protocol remains
+HUMAN 5.1 in the benchmark operator guide, independently of write containment and tool approvals.
 
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
 Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`

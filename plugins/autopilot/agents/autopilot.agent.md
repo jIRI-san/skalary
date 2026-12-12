@@ -9,6 +9,13 @@ Resolve `<autopilot-scripts>` from this loaded native plugin's
 `skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
 publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.
 
+The sole project-source exception is an explicitly admitted `BenchmarkSource`. Read the verified
+project CI skill's `assets/app-coordinator.md` **Benchmark-only projected sources** protocol.
+Use its projected checker with the original expected binding and fresh worker-local observed
+skill/agent/helper origins before mutation or nested dispatch. No installed fallback or inferred
+inheritance. In this mode `.github` is the autopilot resource root; ordinary native routing stays
+unchanged. Missing supported App origin evidence stops; offline fixtures do not qualify it.
+
 Resolve the selected plan and run installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.

@@ -23,6 +23,11 @@ Bind `<cr-root>` to this loaded skill's native base and `<cr-plugin-root>` to it
 Own helpers are `<cr-root>/scripts`; the scope emitter is `<cr-plugin-root>/agents/scripts`.
 Use only admitted native roots, never consumer copies.
 
+Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
+`assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
+Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its observed CR
+skill directory. Retain the original expected binding and fresh origins; no installed fallback.
+
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
 `assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's

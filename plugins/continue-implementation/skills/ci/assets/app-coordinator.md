@@ -181,9 +181,59 @@ Captured request tests cover offline construction/propagation only (f98613 step 
 materialization does not prove App loading. Step 4.2 implements offline benchmark project-source
 binding and documents the qualification procedure. Separately authorized actual App qualification
 across parent/child worktrees and human pilot admission belong to step 5.1. This model helper
-does not enable project dispatch or replace native source checks. Supported loading of the same
+alone does not enable project dispatch or replace native source checks. Supported loading of the same
 projected revision for both arms and disposable containment remain **unqualified live prerequisites**.
 No installation, global-cache change, repository-wide App setting or live probe is authorized here.
+
+### Benchmark-only projected sources
+
+An independently admitted `BenchmarkSource` is the sole exception to native plugin-qualified lookup.
+Its exact fields are `LoadMode: benchmark-project`, `Revision` (full publisher Git commit),
+`FixtureCommit` (full committed synthetic task/projection base), `PayloadSha256` and ordered
+`Companions` (CI, autopilot, CIP, CR, DR publisher names). Select these from the explicit 4.1
+preparation/verification and committed fixture, never report data, a worker prompt or an ambient
+installed plugin. Retain a separate original `ExpectedBenchmarkSource`, like the expected model.
+The portable binding has no absolute paths. Ordinary calls omit it and keep all native checks.
+
+Import the verified fixture's CI `scripts/CiCoordination.psm1`, not the installed companion, on this
+route only. `Test-CiBenchmarkSource -RunContext <admission> -ExpectedBenchmarkSource <original>
+-ProjectRoot <actual-worktree> -ExpectedHead <exact-current-sha> -ObservedOrigin <host-observations>`
+checks fixture ancestry, committed/staged source, pinned projection record/attributes, full payload
+bytes/mapping, undeclared/linked discovery paths and its own executing helper origin.
+`ObservedOrigin` is an array of `{ Resource; Path; Selector }`: resource is a projected relative
+path, path is the actually observed absolute loaded origin, selector is the actual host selector
+for a skill/agent. Include the active skill and each selected agent/helper. A matching local file,
+copied prompt or self-reported worker claim is not an App observation. This checker validates supplied
+observations; it cannot obtain or authenticate host discovery evidence. Missing supported evidence
+blocks live dispatch at HUMAN 5.1; offline captured fixtures exercise only these checks.
+
+For this explicit route `<ci-root>`, `<cip-root>`, `<cr-root>` and `<dr-root>` are the observed
+project skill directories; `<autopilot-root>` is the verified fixture's `.github` directory.
+Relative helpers/assets keep their original layout. Never search installed roots to fill gaps.
+Before main or nested measured requests, pass the same source-check arguments to `Get-CiModelRequest`.
+It preserves role settings and converts only the declared agent fields (`agent` or `agent_type`)
+from ordinary `autopilot:autopilot`, `code-review:cr`, `design-review:dr` to observed project
+selectors `autopilot`, `cr`, `dr`. Absent/mixed origins, missing selectors, other roles or a
+plugin-qualified fallback refuse. Do not guess a selector from the filename: HUMAN 5.1 must
+observe these selectors on the actual App, or the route remains blocked.
+
+`New-CiRevisionSet -BenchmarkModel <model> -BenchmarkSource <binding> -ObservedOrigin <observations>`
+admits only one clean fixture repository. `Get-CiRuntimeIdentity` has a separate App project parameter
+set taking the source-check arguments plus the ordinary runtime/CLI/companion arguments (no native
+root/install root). In this mode its revision/payload identify the projection, disambiguated by
+`BenchmarkSource.LoadMode` in the journal. Runtime executable identity checks remain unchanged.
+Open/reopen the journal with `-ExpectedBenchmarkSource` and current `-ObservedOrigin`; resume supplies
+them again. Resume rejects a changed binding before reconstruction and rechecks current files/origins.
+No absolute observations are persisted as authority. Preserve the original binding through every
+handoff/compaction; never replace it with whatever the recipient happens to load.
+
+After creating a fresh child at the exact integration HEAD, obtain fresh child-local origins and
+repeat the check **before mutation**, then on nested dispatch/resume. A parent's observations do not
+prove child loading. The inherited fixture base and digest stay fixed; the expected current HEAD
+advances only through admitted implementation. Worktrees do not supply write containment. Human
+trust/permissions, model request support, actual parent/child/helper loading and revision switching,
+and independent containment still require the separate operator-guide HUMAN 5.1 qualification.
+Do not launch a qualification probe or measured trial as part of offline step 4.2.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
 expected full starting commit, integration branch, admitted native companion list/payload digest
