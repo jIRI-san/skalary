@@ -42,9 +42,18 @@ The initial pilot is at most three individual starts on one App setup, with a ma
 10,000-credit best-effort target, not a hard cap or guaranteed maximum. No next start at visible
 usage of 10,000; the operator stops active work through its supported owner when visible usage
 reaches it during a run, and may stop sooner. Delayed/unattributed charges may exceed the target.
-Exact attribution and hard enforcement are not admission prerequisites; skill isolation, disposable
-write containment, real operator authorization and active monitoring remain required. Isolation and
-containment remain unqualified; App/CLI parity and second-setup coverage are not claimed. A later setup needs
+Exact attribution and hard enforcement are not admission prerequisites. The confirmed pilot compares
+unchanged benchmark-enabled skills on Sol 6.1 and Sol 6.2; a skill-free arm is no longer required.
+Explicit requests for main/delegated/internal-review roles, the same projected revision in both arms,
+disposable write containment, real operator authorization and active monitoring remain required.
+`CiCoordination.psm1` constructs the run-scoped model exception; `CoordinationJournal.psm1` retains
+it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
+that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
+ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
+Step 3.1 proves offline construction only. Step 4.2 separately binds and qualifies benchmark project
+loading in parent/child worktrees; step 5.1 owns human live admission. Project loading and containment
+remain unqualified; this routing change neither projects resources nor admits their dispatch.
+App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally
 migration and shared runner ownership; this benchmark neither changes nor qualifies that route.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.

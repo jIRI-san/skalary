@@ -67,13 +67,17 @@ silently widen a run or edit personal settings. Use the [container coordinator](
 for one qualified-image `ci-plan` run. Missing image, credential/delegation qualification or live result
 stops with `42`; no host/per-phase fallback.
 
-An **App CI worker** or **App CI slice worker** runs only its assigned phase, step or finalization
-through autopilot. Never recursively coordinate. App coordinators follow the [app coordinator guide](./assets/app-coordinator.md),
-not the direct loop. Require native full sessions/worktrees, explicit kickoff, inspection and messaging;
-stop if unavailable. `create_session` alone does not identify the client; ask before mutation if ambiguous.
+An **App CI worker** or **App CI slice worker** runs only its assigned autopilot target; never
+recursively coordinate. Coordinators use the [app guide](./assets/app-coordinator.md), not the direct
+loop. Require native full sessions/worktrees, kickoff, inspection and messaging; stop if unavailable.
+`create_session` alone cannot identify the client; ask before mutation if ambiguous.
 
-Explicit legacy host/epic/factory and repair calls retain their launchers and configured effort/context;
-they are not public modes. Native VS Code phase coordination is deferred; the Sol alias policy still applies.
+Legacy host/epic/factory/repair calls retain launchers and configured effort/context, not public modes.
+Native VS Code phase coordination stays deferred; Sol alias policy applies.
+
+For admitted `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), follow
+[benchmark routing](./assets/app-coordinator.md#benchmark-only-explicit-model):
+`Get-CiModelRequest -ExpectedBenchmarkModel`; exclude the separate grader.
 
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 
@@ -92,22 +96,20 @@ outcome. On terminal success, refresh the child mirror and move the completed in
 `docs/implementation-plans/archived/epics/` using installed `Archive-Epic.ps1`; archived epics
 remain resolvable history and are never relaunched.
 
-Workers and the retained direct route use zero delegated calls. App phase/finalization
-dispatch is not a review/escalation call; the three-call ceiling still bounds roles.
-Resolve aliases through
-[`model-aliases.psd1`](./assets/model-aliases.psd1). Routine work uses `primary-model-low`/medium with
-`secondary-model-low` replacement. One unresolved design/acceptance choice permits a combined
+Workers/retained direct execution: zero delegates. App phase/finalization dispatch excludes role
+budgets. Resolve [`model-aliases.psd1`](./assets/model-aliases.psd1):
+routine `primary-model-low`/medium with
+`secondary-model-low` replacement. For one unresolved design/acceptance choice: a combined
 `primary-model-mid`/high Designer/Validator with `secondary-model-mid` replacement. Use `primary-model-high`/high
 after unresolved standard work, and one `secondary-model-high`/high pass only for a named high-risk
-concern. No automatic Judge exists: deterministic evidence is the normal judge. Every call, retry and
-replacement counts toward the three-call ceiling; a fourth requires a new operator decision. For observable
-background work, compare output, file/commit state, completed subtasks and blockers across two checks;
-redirect once, replace once within budget, then stop. Never kill an agent for elapsed time; deterministic
-build/test/command timeouts remain evidence. Delegated prompts attach at most three artifacts, target
-400 words and must be narrowed before 800.
+concern. No automatic Judge. Deterministic evidence judges. Calls/retries/replacements count toward the
+three-call ceiling; a fourth requires a new operator decision. Two observable checks without
+new output, file/commit changes, completed subtasks or blockers permit one redirect and one replacement
+within budget, then stop. Never kill an agent for elapsed time; deterministic build/test/command
+timeouts remain evidence. Delegated prompts: at most three artifacts, target 400 words, narrow before 800.
 
-Read [native task retention](./assets/model-aliases.psd1) before dispatch. Aliases retain Sol; role
-effort is unchanged. Resolve both to exact host identifiers before replacement; equal bindings are not availability fallbacks.
+Read [native task retention](./assets/model-aliases.psd1) before dispatch.
+Resolve both aliases before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 

@@ -23,6 +23,16 @@ Bind `<cr-root>` to this loaded skill's native base and `<cr-plugin-root>` to it
 Own helpers are `<cr-root>/scripts`; the scope emitter is `<cr-plugin-root>/agents/scripts`.
 Use only admitted native roots, never consumer copies.
 
+An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
+(`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
+`assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
+`scripts/CiCoordination.psm1` `Get-CiModelRequest -ExpectedBenchmarkModel <original-model>` with the
+retained run context before every measured internal-review/delegated dispatch. Forward the context
+through nested calls/resume; preserve effort/context, scope, read-only rules and budgets. Missing or
+conflicting expected context and known model fallback stop, never recover defaults. Omission retains
+ordinary routing. A separate benchmark grader is excluded and keeps its fixed request; an internal
+CR is measured, not that grader. Captured requests do not prove native loading or effective execution.
+
 Resolve the requested Git scope with `<cr-plugin-root>/agents/scripts/Get-ReviewScope.ps1` and one full source
 commit. Load touched architecture/design notes, optional bounded `docs/review-standards.md`, and at most
 three explicitly selected historical artifacts through

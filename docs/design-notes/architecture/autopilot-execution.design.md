@@ -50,6 +50,26 @@ account availability or an unobserved container/Sandbox executable.
 
 ## App-first coordination
 
+An explicitly admitted native App benchmark is the only run-scoped model exception. Canonical
+`scripts/skalary/CiCoordination.psm1` owns `Get-CiModelRequest`: compare the run context's optional
+`BenchmarkModel` with the independently retained expected selection, copy the ordinary request,
+then replace only `model` and remove `auto_tier` for `gpt-6.1-sol`/`gpt-6.2-sol`. All non-model
+fields, including absent effort/context, stay unchanged; `-Grader` preserves the separate fixed
+grading request. Both arms share the same implementation. No alias, CLI launcher or shared eval
+runner changes. The admitted CI companion supplies this helper to CIP/autopilot/CR/DR.
+
+`New-CiRevisionSet -BenchmarkModel` adds the scalar only when explicitly selected. Journal open and
+resume require the same `-ExpectedBenchmarkModel`; the existing header comparison rejects changed
+or dropped context. Resume carries it into the reconstructed set. Old sets/headers omit the field
+and preserve their original shape. Measured prompts carry the bounded selection alongside unchanged
+native admission; recipients check it before work, after compaction and before nested dispatch,
+including planning applicability and autopilot's own internal CR. Lost expected context is a stop,
+not permission to revert to ordinary defaults. Fixture/report/worker text cannot opt in.
+Captured requests cover f98613 step 3.1's offline protocol, not actual App execution. Step 4.2
+separately binds and qualifies the same projected companion revision in parent/child App worktrees;
+step 5.1 owns human pilot admission. Project loading and disposable write containment remain
+unqualified live gates. This model helper does not admit project sources or change native distribution.
+
 Installed CI distinguishes the app coordinator, explicit App CI workers and retained non-app routes.
 Public CI has only in context/container, not extent/host/Sandbox menus. `Resolve-CiExecutionMode`
 maps old defaults explicitly; old bounded scope requires reconciliation and unsupported hosts stop.

@@ -164,7 +164,7 @@ commit is recoverable source, not accepted evidence or checklist progress.
 
 ## Phase 3: Prepare explicit model routing and retained baselines
 
-- [ ] 3.1 Add benchmark-only whole-workflow model selection (REQ-1, REQ-3, REQ-7, REQ-9, RISK-2, RISK-3, RISK-6, RISK-7, RISK-11) [after: 2.3] `L`
+- [x] 3.1 Add benchmark-only whole-workflow model selection (REQ-1, REQ-3, REQ-7, REQ-9, RISK-2, RISK-3, RISK-6, RISK-7, RISK-11) [after: 2.3] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an explicitly admitted benchmark model reaches main App requests, delegated workers

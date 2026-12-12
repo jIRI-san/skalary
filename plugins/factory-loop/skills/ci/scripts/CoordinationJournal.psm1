@@ -301,6 +301,7 @@ function Get-CiJournalRecords {
     if (-not $records.Count -or $records[0].Schema -cne 'skalary/coordination-journal@1') {
         throw 'Unknown coordination journal format.'
     }
+    Get-CiBenchmarkModel -RunContext $records[0] | Out-Null
     if ($records[0].PSObject.Properties.Name -contains 'IssueAdmission') {
         Assert-CiIssueMetadata -Admission $records[0].IssueAdmission
     }
@@ -390,7 +391,8 @@ function Open-CiCoordinationJournal {
         [Parameter(Mandatory)][object]$Identity,
         [object]$Feedback,
         [object]$IssueAdmission,
-        [switch]$Resume
+        [switch]$Resume,
+        [AllowEmptyString()][string]$ExpectedBenchmarkModel = ''
     )
     $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
         'NativeCompanions', 'NativePayloadSha256', 'DockerImageId')
@@ -408,6 +410,10 @@ function Open-CiCoordinationJournal {
         ($Identity.Runtime -ne 'container' -and $Identity.DockerImageId)) {
         throw 'Journal runtime/CLI/plugin/image identity is missing or malformed.'
     }
+    $benchmarkModel = Get-CiBenchmarkModel -RunContext $RevisionSet
+    if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
+        throw 'Benchmark model context is missing or contradicts the admitted selection.'
+    }
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $RevisionSet.PlanId
     if ($baseline.BaselineCommit -cne $RevisionSet.CriteriaCommit -or $baseline.Marker -cne $RevisionSet.Marker) {
@@ -422,6 +428,9 @@ function Open-CiCoordinationJournal {
         Identity = $Identity; Owner = $RevisionSet.Owner
         Repositories = @($RevisionSet.Repositories | Select-Object Id, Branch, Base)
         Slices = @($RevisionSet.Slices); Verification = @($RevisionSet.Verification)
+    }
+    if ($benchmarkModel) {
+        $header | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $benchmarkModel
     }
     if ($RevisionSet.PSObject.Properties.Name -contains 'FinalizationOnly' -and $RevisionSet.FinalizationOnly) {
         if ($RunId -cne $RevisionSet.RunId -or $RevisionSet.Repositories.Count -ne 1 -or
@@ -804,13 +813,18 @@ function Resume-CiCoordinationJournal {
     param([Parameter(Mandatory)][string]$OwnerRoot, [Parameter(Mandatory)][string]$PlanReference,
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [Parameter(Mandatory)][string]$WriterId, [Parameter(Mandatory)][object]$Identity,
-        [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback)
+        [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback,
+        [AllowEmptyString()][string]$ExpectedBenchmarkModel = '')
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
     $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
     $stream = Open-ConfinedPlanFile -Context $context -Path $path
     try { $records = @(Get-CiJournalRecords $stream) } finally { $stream.Dispose() }
     $header = $records[0]
+    $benchmarkModel = Get-CiBenchmarkModel -RunContext $header
+    if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
+        throw 'Benchmark model context is missing or contradicts the admitted selection.'
+    }
     if ($header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $header.FinalizationOnly) {
         throw 'Finalization-only admission cannot resume from journal history or reconstruct live review authority.'
     }
@@ -826,10 +840,12 @@ function Resume-CiCoordinationJournal {
         @{ Id = $_.Id; StepId = $_.StepId; Repo = $_.Repo; Dependencies = @($_.Dependencies)
             WritePath = @($_.WritePath); InterfaceOwner = $_.InterfaceOwner; Verification = @($_.Verification) }
     })
+    $modelArgument = @{}
+    if ($benchmarkModel) { $modelArgument.BenchmarkModel = $benchmarkModel }
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
-        -Slice $slices -Verification $header.Verification -Resume
+        -Slice $slices -Verification $header.Verification -Resume @modelArgument
     $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity `
-        -Feedback $Feedback -Resume
+        -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel -Resume
     Restore-CiJournalAcceptance $journal | Out-Null
     return $journal
 }

@@ -8,17 +8,21 @@ Read-only inspection on 2026-12-11: Copilot App `1.7.0`, split runtime
 The [App coordinator's local kickoff](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#admission-and-kickoff)
 requests Fusion High (`auto` / `hydrafusion`, separate high reasoning and default context).
 This is a request, not observed effective routing or a fixed-model claim.
+That remains the ordinary default. The confirmed model pilot instead uses the explicit
+[benchmark-only request path](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-explicit-model)
+for Sol 6.1 and Sol 6.2 on unchanged skills. The separate benchmark grader is fixed independently.
 
 | Prerequisite | What the inspected App surface establishes | Qualification result |
 |---|---|---|
-| Per-arm skill isolation | `create_session` selects a registered agent and a worktree with a kickoff; its schema has no per-session native skill allow/deny or revision override. The pinned native catalog proves source identity, not which instructions an arm can load. | **Unverified.** No inspected route makes CIP/CI genuinely unavailable to the control and selects exact current/adapted skill sources per arm while holding other inputs fixed. Not invoking a skill, or asking the agent to ignore it, is not isolation. |
+| Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper now constructs both direct-model requests, omitting App `auto_tier` only on the explicit route. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection or Fusion is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
+| Same projected revision in both arms | Both model arms need the same benchmark-enabled CIP/CI/autopilot/CR/DR revision. The confirmed route stages its pinned companion closure in dedicated disposable fixture worktrees, not installed plugins. A snapshot or projected bytes alone do not prove App discovery, agent selection or helper execution in parent and child sessions. | **Unqualified live prerequisite.** Step 4.2 separately binds and qualifies project loading. Step 3.1 covers only offline model request construction; it neither enables nor qualifies the project route. Ordinary native distribution stays unchanged. No installation, global-cache surgery or repository-wide App setting change is authorized. The former skill-free isolation requirement is removed. |
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Disposable write containment | The worker actually starts in a separate Git worktree. `create_session` offers a local worktree and a separate cloud route, but the inspected local worktree provides Git isolation, not a filesystem or credential boundary; the current command sandbox is off. | **Unsupported by local worktree alone; alternate App boundary unverified.** No inspected route on this setup establishes writable fixture-only containment and exclusion of real provider/deploy credentials. A temp directory or clean-tree check is not containment. |
 | Available usage visibility | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Manual best-effort observation only.** Exact attribution is not a prerequisite. Account aggregates stay separate from attributed call charges; pending or missing spend stays unknown, not zero. |
 | Credit target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **No hard-cap claim.** The operator monitors a 10,000-credit best-effort target and accepts delayed/unattributed charges and possible overspend. Hard enforcement is not a prerequisite. |
 
-Keep live authorization pending: skill isolation and disposable-write containment remain unqualified.
-Admission needs these boundaries on the selected App route, the supported High request, upfront
+Keep live authorization pending: supported project loading and disposable-write containment remain unqualified.
+Admission needs these boundaries on the selected App route, explicit model requests for all measured roles, upfront
 answers, and separate real operator authorization with active manual monitoring. At most three
 individual starts count, including failures and interruptions; no automatic replacement or reset.
 The 10,000-credit target covers experimental work, including nested calls, grading, review and
@@ -31,6 +35,38 @@ No paid probe was used. The offline admission and budget examples test rejection
 they do not exercise or certify runtime controls. Independent fixture and synthetic report work
 can continue. Do not substitute CLI, SDK, Waza or Vally for App; changing the live promise
 requires scoped planning reconfirmation.
+
+## Offline model request construction
+
+The existing CI owner carries one optional `BenchmarkModel`, exactly `gpt-6.1-sol` or `gpt-6.2-sol`,
+alongside the existing native admission. Both arms use the same enabling source. No report, fixture or
+worker result can admit an override. The source-owned helper is `scripts\skalary\CiCoordination.psm1`;
+native consumers use its publisher-generated CI companion copy, not the authoring checkout.
+
+After constructing the ordinary App kickoff or native task arguments, call `Get-CiModelRequest`
+with that map, the admitted `-RunContext` and independently retained `-ExpectedBenchmarkModel`.
+It copies the request, changes only `model` and removes `auto_tier` for this explicit direct route.
+Root high/default and each role's own settings (including absent fields) stay unchanged. Omitted
+benchmark context plus an empty expected value returns the ordinary request unchanged. The main
+request must be selected before creating its session; this helper does not switch a running session.
+
+Pass the same scalar to `New-CiRevisionSet -BenchmarkModel` and every measured worker/reviewer
+handoff, including CIP planning DR/applicability and autopilot's internal/terminal CR. Keep native
+source identity, permissions and budgets intact. Before work, nested dispatch and after compaction,
+compare the retained context with the original expectation. Open/reopen the existing journal with
+`-ExpectedBenchmarkModel`; restart with `Resume-CiCoordinationJournal -ExpectedBenchmarkModel`
+using that original value. Missing, invalid, contradictory or changed context fails explicitly,
+not back to defaults. Known host rejection/unavailability/fallback stops without another model.
+
+The separate benchmark grader receives its own fixed policy and no measured context; `-Grader`
+also leaves a supplied grading request unchanged. No shared eval runner or global binding changes.
+The focused `ModelHarnessBenchmark.ModelRouting` checks capture both models, ordinary defaults,
+nested/internal reviews, fixed-grader exclusion and resume mismatch offline. These are construction
+and protocol checks, not effective routing, native loading, account availability or live acceptance.
+This is step 3.1's offline outcome. Step 4.2 separately binds the benchmark-only project sources
+and qualifies App loading across parent/child worktrees; step 5.1 owns human live-pilot admission.
+Until that source route is implemented and qualified, the existing native-source checks remain
+unchanged and no projected-resource dispatch is admitted by this routing helper.
 
 ## Run the offline demonstration
 
@@ -88,7 +124,7 @@ $initialPrompt = (Get-Content -LiteralPath "$inputRoot\FEATURE.md" -Raw) +
     (Get-Content -LiteralPath "$inputRoot\answer-card.json" -Raw)
 ```
 
-Retain this exact common text with each arm's prompt; add only its admitted skill/control instruction.
+Retain this exact common text with each arm's prompt; add only its admitted model/run context.
 This offline assembly starts no trial and grants no approval. It measures planning with scenario
 facts supplied, not interactive CIP interviewing or question routing.
 
@@ -119,35 +155,37 @@ remain human gates; neither the answer card nor matcher confers real authority.
 
 ## Native pilot procedure (blocked until qualified)
 
-This is the repeat procedure, not permission to run it. Step 3.1 remains pending until every live
-prerequisite above is supported on the selected App route and the real operator authorizes the
-bounded pilot. Do not use global plugin edits, installed-cache surgery, a CLI/SDK substitute or a
-paid probe to work around missing support.
+This is the repeat procedure, not permission to run it. Step 3.1 is offline request construction,
+not App qualification. Step 4.2 separately qualifies and binds benchmark project loading; step 5.1
+requires every live prerequisite above and real operator authorization for the bounded pilot.
+Do not use global plugin edits, installed-cache surgery, a CLI/SDK substitute or a paid probe to
+work around missing support.
 
 1. **Freeze and admit.** Retain exact task/rubric/instruction and skill/plugin/source identities,
    App build, runtime, tools, requested policy and available capability evidence. Keep the selected
-   Fusion High request (`auto` / `hydrafusion`, high reasoning/default context) unchanged throughout
-   this pilot. Record observed routing separately as `unknown` when unavailable. Preserve declared
-   native review/worker bindings and record delegation differences; do not rewrite bindings to
-   make every call look like Fusion. Obtain real run authority and agreement to active manual usage
+   explicit model across main, delegated and internal-review requests; hold root high/default and
+   role-specific non-model settings fixed across arms. Fix the separate grader's method/model/settings
+   outside that override. Record observed routing separately as `unknown` when unavailable.
+   Obtain real run authority and agreement to active manual usage
    monitoring, the visible-target stop rule and possible overspend; this guide grants none.
-2. **Skill-free control.** On a genuinely isolated native arm with CIP/CI instructions unavailable,
-   plan and implement with the complete frozen brief and answer card in its initial prompt. Retain
-   ordinary repository/safety instructions. Not invoking CIP/CI is not a skill-free control.
-3. **Current skills.** On the same setup and a fresh copy of the same starting input, use current
-   CIP followed by CI implementation of that arm's generated plan, with the same complete answer
-   card in the initial prompt. During and after each started trial, including failures/interruptions,
+2. **Sol 6.1 baseline.** On a qualified disposable App arm, use the admitted benchmark-enabled projected
+   skills with `BenchmarkModel: gpt-6.1-sol` for CIP and CI of its generated plan. Include the complete
+   frozen brief/card in its initial prompt and retain ordinary repository/safety instructions.
+3. **Sol 6.2 candidate.** On the same setup and a fresh copy of the same starting input, use unchanged
+   skills with `BenchmarkModel: gpt-6.2-sol` for CIP and CI of that arm's generated plan, with the same
+   complete answer card in the initial prompt. During and after each started trial, including failures/interruptions,
    observe available account usage. Retain outcomes, any attributed root/child/review/grader charges
    and separate account observations; report unavailable spend as unknown. Do not start again at
    visible usage of 10,000; stop active work if it reaches that amount. Reporting grants nothing.
-4. **Select an adaptation.** Review both arms' evidence and propose the smallest bounded skill
-   change, including removing redundant instructions when observed harness behavior supports it.
+4. **Select an adaptation only for a justified regression.** Review both arms' evidence and propose the
+   smallest bounded skill change, including removing redundant instructions when observed harness behavior supports it.
    The real operator must select its scope before edits to a disposable candidate revision.
    Preserve production skills and bindings. No justified or authorized change means an unused third
-   slot, not a manufactured adaptation or claimed retest.
+   slot, not a manufactured adaptation or claimed retest. A qualifying tie/improvement leaves skills unchanged.
 5. **Retest and hand back.** Only with an unused trial slot, active manual monitoring, no observed
    usage at or above 10,000, and separate required authority, run the selected candidate as the
-   third individual trial on the unchanged setup with the same complete initial-prompt answer card.
+   third individual trial on Sol 6.2 and the unchanged setup with the same complete initial-prompt
+   answer card.
    No numeric observation is required while monitoring remains active; inability to continue
    monitoring blocks the start.
    Compare it with both retained arms; report every dimension, task failure, regression, scope
@@ -157,16 +195,17 @@ paid probe to work around missing support.
 Failed or interrupted starts consume slots; nested work consumes credits, not additional slots.
 The operator may stop earlier than the 10,000-credit target. Stop on real gates, uncovered questions,
 setup drift, unavailable old versions, missing quality evidence, unsupported requested routing,
-lost isolation/containment, inability to continue monitoring or withdrawn authority. Unknown
+lost admitted project source identity/containment, inability to continue monitoring or withdrawn authority. Unknown
 attribution alone does not invalidate quality findings or require hard enforcement. Never estimate
 cost from progress or treat unrelated account totals as exact campaign charges. Missing required
 boundaries go back through scoped planning reconfirmation, never an undocumented weaker promise.
 
 ## Later model or harness comparison
 
-The initial three-trial pilot measures skill contribution on **one setup**, not a second model or
-harness. A later operator-selected setup requires compatible retained baseline evidence and its
-own explicit budget/run decision. A new directory or campaign ID cannot reset existing spend.
+The initial pilot compares **two models on one App harness**, with unchanged skills and a third
+start only for a justified, authorized adaptation. A later operator-selected harness requires
+compatible retained baseline evidence and its own explicit budget/run decision. A new directory
+or campaign ID cannot reset existing spend.
 
 Retain baseline A with exact versions and frozen inputs. Run candidate B with skills fixed and
 change only the model policy or only the harness where supported. Then, if observed evidence
@@ -177,7 +216,7 @@ Unavailable baseline versions or changed task/rubric/other instructions cannot s
 controlled baseline.
 
 App observations are App evidence only. A shared-harness assumption does not establish App/CLI or
-VS Code parity. Single samples, unknown Fusion routing, delegation differences, fallible grading
+VS Code parity. Single samples, unknown effective routing, delegation differences, fallible grading
 and adaptation to this same task limit causal claims; no statistical superiority, held-out result
 or universal ranking follows.
 
@@ -186,6 +225,8 @@ or universal ranking follows.
 The [synthetic records](../../tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/)
 are the small private input example, not a public schema, runner or approval receipt. Preserve
 redacted source evidence beside each new report under one explicit local campaign directory.
+The current report's record shape is unchanged by this routing work; structured per-role compatibility
+and historical-baseline inputs belong to the separate retained-baseline step, not a delivered live result.
 
 | Evidence | Required interpretation |
 |---|---|
