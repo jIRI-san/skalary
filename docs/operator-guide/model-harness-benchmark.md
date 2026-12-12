@@ -163,6 +163,17 @@ turns need explicit human authority and do not count as benchmark proof. Unsuppo
 helper execution, child creation, request handling or containment leaves HUMAN 5.1 and all trials
 blocked. Step 4.2 neither installs/registers anything nor runs an App trial.
 
+**Windows helper paths:** the synthetic child probe on PowerShell 7.7.1 failed with
+`AuthorizationManager check failed.` when invoked using the loader's extended local path
+(`\\?\C:\...`). Its [execution-policy zone check](https://github.com/PowerShell/PowerShell/blob/v7.7.1/src/System.Management.Automation/utils/ClrFacade.cs#L193-L201)
+passes that path to URI parsing, which rejects the hostname. The identical helper succeeded
+through the same App tool with an ordinary absolute path; bytes, HEAD and `RemoteSigned` policy
+stayed unchanged. For ordinary local drive paths within normal path limits, use the verified
+ordinary absolute or worktree-relative spelling. Retain the original loader path as evidence
+and verify file identity before invocation. Do not generalize this to arbitrary device/UNC
+paths, override policy, unblock files or retry unexplained denials. This narrow correction
+does not qualify the five companion workflows or clear HUMAN 5.1.
+
 ## Run the offline demonstration
 
 This command reads invented evidence, not a measured benchmark. From the repository root in
