@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:fd2887a6b58f25298ae2ae49ccdb405e0c501865caa86c1517eee742c0fd9921 -->
+<!-- planning-confirmed: sha256:2a0a593fb8a907acccb56d9043c8769b8cb3c04db1f6bebf3370312189ce35cd -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -177,20 +177,21 @@ not authorize probes or trials.
 
   **Outcome:** every arm's initial prompt includes the same complete scenario answer card; the
   comparison can report quality outcomes when exact usage attribution is unavailable, while marking
-  observed, unattributed and unknown spend explicitly. The 10,000-credit figure is a manually
-  monitored best-effort target, not a hard cap or guaranteed maximum. The operator does not authorize
-  another start once visible usage reaches 10,000 and stops active work if the visible total reaches
-  it during a run; earlier stopping is allowed. Optional account-usage observations appear separately
-  from attributed call charges and cannot become campaign totals or remaining-credit calculations.
+  observed, unattributed and unknown spend explicitly. The comparator's existing 10,000-credit
+  notices and synthetic Budget tests describe report behavior only; they do not set or govern the
+  pilot's proposed account-level soft target in REQ-5, which is checked manually outside campaign
+  records at HUMAN 6.1. Optional account-usage observations appear separately from attributed call
+  charges and cannot become campaign totals or remaining-credit calculations.
 
   **Likely touchpoints:** `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`,
   `tests/evals/ModelHarnessBenchmark.Tests.ps1`, fixture README and synthetic `campaign.json`,
   `docs/operator-guide/model-harness-benchmark.md` and the existing plugin-evals design note.
 
   **Constraints:** preserve the three-start maximum, real operator approvals, skill-isolation and
-  disposable-write gates, frozen rubric and all outcome checks. Never infer costs from progress,
-  estimates or unrelated aggregate usage; never claim the target cannot be exceeded. Keep the optional
-  observation field local and minimal; add no shared accounting service or general schema framework.
+  disposable-write gates, frozen rubric and all outcome checks. Never infer campaign-attributed costs
+  from progress, estimates or unrelated account aggregates; never claim a soft target cannot be
+  exceeded. Keep the optional observation field local and minimal; add no shared accounting service
+  or general schema framework.
 
   **Verify:** `test:ModelHarnessBenchmark.Admission`, `test:ModelHarnessBenchmark.Budget`,
   `test:ModelHarnessBenchmark.Comparability`, `test:ModelHarnessBenchmark.QualityReport`,
@@ -473,10 +474,17 @@ not authorize probes or trials.
      No skill-free isolation or repository-wide App sandbox change.
   2. Confirm frozen task/skill/grading revisions, role settings and unchanged App harness. Select
      one fixed separate benchmark grading method/model/settings, excluded from the override.
-     Confirm the initial-prompt answer card, the 10,000-credit
-     best-effort target, what account usage can be observed and the risk that charges may be missed
-     or exceed it. Confirm the visible-usage stop rule: no next start at 10,000; stop active work if
-     the visible total reaches 10,000 during a run.
+     For the proposed soft budget rule, use only the existing AI Credits Breakdown: the fixed
+     account-total target is 237,226.492 credits over the UTC range beginning 2026-12-01, based on
+     the observed 227,226.492-credit total at 2026-12-13T18:11:23.337Z plus 10,000. All later
+     account activity consumes headroom; it is not per-trial attribution. Do not start again or
+     continue active work once the visible total reaches the target. If the view is unavailable,
+     mark the observation unknown and ignore this soft target; add no skill change or workaround.
+     Delayed/unattributed charges may exceed it.
+     Before live admission, align the operator guide with this rule. The comparator's existing
+     10,000-credit notices and synthetic Budget-test expectations are separate report behavior;
+     they do not represent or govern this account-level soft target. Leave comparator code,
+     synthetic fixtures/tests and skills unchanged.
   3. Explicitly authorize up to three individual trials and active operator monitoring; the
      separate canary turns do not consume trial starts. No publication, installation or deployment.
 
@@ -501,9 +509,10 @@ not authorize probes or trials.
 
   **Outcome:** up to two real App planning-to-implementation results using unchanged benchmark-enabled
   skills/harness and the selected Sol models, each with plan/diff/outcome evidence and scores.
-  Retain sanitized portable snapshots in local Git. The operator observes available account usage and reports
-  it with attribution limitations; exact per-trial/cumulative spend may remain unknown. Failure
-  remains evidence, not a retry invitation.
+  Retain sanitized portable snapshots in local Git. The operator may observe the account soft target
+  separately in the existing credits canvas; do not copy personal account totals into campaign
+  records. Exact per-trial/cumulative spend may remain unknown. Failure remains evidence, not a retry
+  invitation.
 
   **Likely touchpoints:** disposable trial workspaces, private local usage evidence and
   `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
@@ -523,9 +532,11 @@ not authorize probes or trials.
   defect-handling coverage without inventing exact totals.
 
   **Stop/escalate when:** a real gate or uncovered question needs operator input, setup changes, the
-  operator cannot continue monitoring, visible usage reaches 10,000, or the operator withdraws
-  authority. Count failed/interrupted starts; no replacement. Spend may remain unknown or exceed the
-  best-effort target due to delayed/unattributed charges.
+  operator cannot continue active host-risk monitoring, the visible account total reaches
+  237,226.492 credits, or the operator withdraws authority. If the existing credits view is
+  unavailable, mark the soft-budget observation unknown and do not build a workaround or block
+  solely for that reason. Count failed/interrupted starts; no replacement. Delayed/unattributed
+  charges may exceed the soft target.
   </details>
 
 - [ ] 6.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 6.2] @human `S`
@@ -536,8 +547,9 @@ not authorize probes or trials.
      tie/improvement, leave skills unchanged. For regression/mixed evidence, review its cause and
      the smallest justified adaptation; do not manufacture a change for trial three.
   2. Select its exact bounded scope for a disposable candidate revision, or decline adaptation.
-  3. Review visible account usage and the remaining three-start allowance; do not start again at
-     10,000. Attribution may be incomplete and the best-effort target may still be exceeded.
+  3. Review the existing account-usage view and the remaining three-start allowance; do not start
+     again at 237,226.492 credits. If the view is unavailable, mark the observation unknown and
+     ignore the soft target. Attribution may be incomplete and delayed charges may exceed it.
 
   **Verify:** the selected change has observed rationale and explicit authority, or the handback
   states no justified/authorized adaptation and leaves the third slot unused without claiming retest.

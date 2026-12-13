@@ -1,7 +1,8 @@
 # Domain Model
 
 The model-upgrade, scoped-routing and repository-retention changes were confirmed together.
-The existing task/rubric, upfront-answer and manual-budget agreements are retained.
+The existing task/rubric and upfront-answer agreements remain confirmed. The proposed account-total
+soft target is a pending scoped replacement for DEC-6.
 
 ## Terms and meanings
 
@@ -52,10 +53,13 @@ The existing task/rubric, upfront-answer and manual-budget agreements are retain
 
 - Ordinary deterministic validation stays offline and incurs no model calls.
 - Retained pilot bound: no more than three started trials, including failures.
-  The 10,000-credit amount is a manual best-effort target, not a hard cap. Do not authorize another
-  start once visible usage reaches 10,000; stop active work through its supported owner if the visible
-  total reaches that amount during a run. Delayed or unattributed charges may still cause overspend.
-  No automatic retry or budget reset.
+  Proposed budget revision, pending scoped confirmation: use the existing AI Credits Breakdown to
+  observe a soft account-total threshold of 237,226.492 credits over the UTC range beginning
+  2026-12-01, based on the 227,226.492-credit snapshot at 2026-12-13T18:11:23.337Z plus 10,000.
+  If visible usage reaches that threshold, do not start again and stop active work. If the view is
+  unavailable, mark unknown and ignore this soft target; add no skill changes, tracking/control
+  machinery or budget-only blocker. Delayed/unattributed charges may exceed it. No automatic retry
+  or budget reset.
 - Frozen task truth is independent of generated plans. Valid plan choices are respected; a defective
   plan does not override the task or authorize silent scope changes.
 - Requested, observed and unknown routing are distinct. Comparison never invents usage or parity.

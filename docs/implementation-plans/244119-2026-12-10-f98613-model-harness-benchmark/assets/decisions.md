@@ -55,6 +55,17 @@ may proceed after the planning baseline commit.
   only and mark unknowns; no automatic retry or reset. The three-start limit and separate real
   authorization remain unchanged. This replacement was confirmed in the scoped plan revision
   committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`; it authorizes no paid run.
+**Proposed scoped update to DEC-6 (pending final confirmation):** observe only the account-wide
+total in the existing AI Credits Breakdown. The 2026-12-01 through 2026-12-13 UTC report showed
+227,226.492 credits at 2026-12-13T18:11:23.337Z, so the proposed fixed soft threshold over the
+period beginning 2026-12-01 UTC is 237,226.492 credits. All later account activity in that range,
+including unrelated sessions, consumes headroom; this is not campaign attribution or a hard cap.
+At the visible threshold, do not start again and stop active work. If the existing view is
+unavailable, mark unknown and ignore this soft target; add no skill changes, tracking/control
+machinery or budget-only blocker. Delayed or unattributed charges may exceed it. The three-start
+limit and separate live authorization remain unchanged. This proposal is not effective until the
+scoped confirmation and new committed baseline.
+
 - **DEC-7 - Adaptation and authority.** Only a regression signal justifies proposing an adaptation;
   investigate mixed/incomplete evidence before attributing it to skills. Equal-or-better samples
   need no skill change. Use observed evidence to propose one bounded adaptation.

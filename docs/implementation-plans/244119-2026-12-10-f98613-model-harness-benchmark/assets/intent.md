@@ -377,6 +377,27 @@ skill instructions redundant or counterproductive.
   plan-step implementation. Live probes/canary requests, benchmark trials, plugin installation,
   model-binding changes, publication and deployment remain outside this confirmation.
 
+### Account-usage soft target - proposed scoped revision
+
+- Source/date: operator in this f98613 planning follow-up, 2026-12-13. Exact wording:
+  "take current  token spend on my account. add 10k ai creadits, make that number limit you should
+  not overcome with the tests".
+- Selection: "Best-effort observed ceiling".
+- Clarification, same source/date: "the ai creadit spend limit is soft limit, we do not want to do
+  any crazyu complicated modifications to be able to follow it. if you can obser it withtout
+  changing the skills, do that, if not, just ignore it".
+- Observed basis: the existing AI Credits Breakdown reported 227,226.492 account-wide credits for
+  2026-12-01 through 2026-12-13 UTC at 2026-12-13T18:11:23.337Z. Adding 10,000 yields a proposed
+  fixed soft threshold of 237,226.492 credits for the account total over the period beginning
+  2026-12-01 UTC. All later account usage in that range, including unrelated sessions, consumes
+  headroom; the aggregate is not benchmark-attributed spend.
+- Proposed interpretation: observe the existing account aggregate manually through the current
+  canvas only. Do not change skills, add tracking/control machinery or require per-test
+  attribution. If the existing view is unavailable, mark the observation unavailable and ignore
+  this soft target; do not build a workaround or block otherwise-admitted work solely for it.
+  Delayed or unattributed charges may exceed the target. This changes REQ-5, DEC-6 and RISK-1 and
+  remains pending final scoped confirmation. It does not authorize a canary request or trial.
+
 ## Success signals
 
 - A baseline and candidate report identify exact skill revisions, selected model/harness,

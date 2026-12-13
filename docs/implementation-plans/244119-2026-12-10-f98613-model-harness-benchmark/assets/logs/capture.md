@@ -201,3 +201,153 @@ The owner is authorized to write the planning-confirmed marker and commit the re
 then resume eligible `/ci` plan-step implementation after recording worker runtime identity.
 This confirmation does not authorize live probes/canary requests, benchmark trials, installed
 plugin or settings changes, model-binding changes, publication or deployment.
+
+## 2026-12-13 - App qualification retry
+
+**Source:** direct operator follow-up in the owning f98613 conversation: "ok, make fixes, retry".
+
+**Observed:** App 1.7.0 / CLI 1.0.124-3 initialized the first CIP kickoff in Auto/Fusion High
+despite the explicit `gpt-6.1-sol` kickoff argument; Fusion selected `gpt-6.2-sol`. The App's
+local `skill.invoked` event reports project source and the pinned CIP skill path, and the fixture
+bytes match its projection manifest. The turn used the `skill` tool to load CIP. Its marker is
+not no-tool or same-context canary evidence, and this historical load event is not transferable
+to a fresh session. Both fixture worktrees remain clean at the same pin; the criteria baseline
+and installed runtime identity still match.
+
+**Disposition:** keep HUMAN 6.1 pending. Retry qualification with a directly selected App model
+and fresh genuine origin events where available, not another CIP canary. Require the current
+context's projected helper execution separately; keep the canary gate unchanged for any role
+without genuine origins. No second request or benchmark trial has started. This capture changes
+no protected criteria and is not dispatch authority.
+
+## 2026-12-13 - Child-arm qualification-only helper probe
+
+**Source:** direct operator follow-up: "ok, can we go now?"
+
+**Observed:** child session `742fe1d2-4e9d-4b20-aedc-934e031d01a2` used direct
+`gpt-6.2-sol` for this qualification turn. Its App tool event imported the projected
+`.github/skills/cip/scripts/PlanState.psm1` and called `PlanState\Get-PlanStageOrder` once;
+the helper SHA256 `d2947c78dbf2ee4878decc05065f5c05b72a1c9f4fd08524023dd6a33d5d52a0`
+matches the fixture manifest. The child worktree remains clean. No CIP `skill.invoked` event,
+review invocation, or file change occurred. The assistant response claimed "Succeeded:
+scaffolded, drafted, dr-round, done.", but those actions are not supported by the recorded
+events and are not accepted as evidence. The visible account total was 5747.309 credits across
+11 sessions, below the 10000-credit stop target; attribution to this plan is unavailable.
+
+**Disposition:** the child arm's direct model request and one projected helper execution are
+verified; CIP source loading, remaining role/helper evidence, and the required `review:dr` are
+not. Keep HUMAN 6.1 pending. This was qualification setup, not a benchmark trial, and does not
+advance a checklist or authorize benchmark task work.
+
+## 2026-12-13 - Extended Windows origin paths
+
+**Source:** direct operator instruction: "investigate and fix"
+
+**Observed:** App origin paths may use the Win32 extended prefix (`\\?\C:\...`) while the
+projected expected path uses drive syntax. Windows `.NET` preserves the prefix in
+`[IO.Path]::GetFullPath`, so direct string comparison rejected two paths to the same file.
+Extended UNC paths have the corresponding `\\?\UNC\` prefix.
+
+**Change:** canonicalize only those extended drive/UNC prefixes for the observed-origin path
+comparison. Resource selection, symlink rejection, selector checks and helper hash evidence
+remain unchanged. Added Windows regression coverage for drive-path origin admission and UNC
+prefix equivalence. Synced the canonical module into the native `continue-implementation` and
+`factory-loop` payloads; the bundle owner bumped both patch versions. The first test attempt ran
+before sync and exercised the stale native payload; it passed after sync.
+
+**Validation:** `test:ModelHarnessBenchmark.Admission` passes; plugin sync `-WhatIf` reports no
+drift; `Test-PlanCriteriaBaseline` remains ready at the existing baseline.
+
+## 2026-12-13 - Budget-report applicability disposition
+
+**Source:** direct operator selection in this `/cip` planning continuation.
+
+**Finding:** existing comparator/report notices and synthetic Budget-test expectations retain
+10,000-credit wording, while proposed REQ-5 uses a manually observed 237,226.492-credit
+account-total soft target.
+
+**Applicability recommendation:** simplify by clarifying that the existing 10,000-credit notices
+and test expectations are separate report behavior, aligning the operator guide before live
+admission, and leaving comparator code, synthetic tests and skills unchanged.
+
+**Operator selection:** "simplify".
+
+**Disposition:** applied only as plan clarification in the design, REQ-5 and steps 2.3/6.1;
+operator-guide alignment remains required before live admission. This selection does not confirm
+the revised criteria or authorize implementation, probes, canary requests or trials. DEC-6 remains
+effective until final scoped confirmation and a committed baseline.
+
+**Caveats:** the usage snapshot was not live-refreshed during the review. No tests, new App probes
+or trials were run for this plan clarification. Account totals include unrelated activity and may
+be delayed or incomplete; the proposed target is not an enforceable cap.
+
+**Disposition:** this fixes the local origin-comparison defect only. CIP source loading, the
+remaining role/helper evidence and `review:dr` are still missing. Keep HUMAN 6.1 pending; no
+trial started and no checklist advanced.
+
+## 2026-12-13 - Budget follow-up and fixture pin
+
+**Source/date:** operator, 2026-12-13; selected wording: "we will ignore token budget, i am still
+about in the middle of the monthly sped, we are good".
+
+**Proposed interpretation:** replace the confirmed 10,000-credit account-visible stop target with
+a monthly-spend rule. The exact observable monthly threshold and stop behavior are unspecified.
+This would change REQ-5 / DEC-6; the existing target remains effective pending scoped `/cip`
+reconfirmation.
+
+**Open question:** what exact measurable usage-stop rule should replace the 10,000-credit target?
+Owner: this plan's `/cip` budget decision. Affected: REQ-5, DEC-6, RISK-1 and HUMAN 6.1. No further
+model request or trial is admitted until the changed promise is confirmed and the baseline is
+committed.
+
+**Additional source check:** both parent and child fixture trees are clean, no-remote repositories
+at `d89a27372ff226a86a625477902d6ab6cdd329bd`; their projected CIP bytes match. Their projected
+CI checker does not contain the Windows path fix. Before collecting new App source evidence, the
+fix must be committed and both arms re-pinned to one updated full publisher revision and fixture
+identity.
+
+**Disposition:** pending; no protected criteria or checklist changed. HUMAN 6.1 remains blocked.
+
+**Operator response:** "take current  token spend on my account. add 10k ai creadits, make that
+number limit you should not overcome with the tests"
+
+**Proposed interpretation:** at the approved budget baseline, record the current account-visible
+AI-credit usage, then set the absolute stop threshold to that observed value plus 10,000 credits.
+The cap applies to all benchmark-related tests and setup/canary calls; do not start a call whose
+known or reasonably expected usage would cross it. This is a proposed change to REQ-5 / DEC-6,
+not yet effective; the owning `/cip` conversation must confirm the accounting snapshot, stop
+behavior, and revised baseline before any further calls.
+
+**Disposition:** operator supplied a concrete proposed rule. Await scoped `/cip` reconfirmation;
+the existing 10,000-credit target remains effective and HUMAN 6.1 remains blocked.
+
+**Budget measurement:** the AI Credits Breakdown reported 227,226.492 account-wide credits for
+2026-12-01 through 2026-12-13 UTC, generated at 2026-12-13T18:11:23.337Z. Adding 10,000 gives a
+provisional account-total threshold of 237,226.492 credits for that snapshot. The report is
+aggregate-only, without session IDs, per-test attribution or a spending-cap action; later or
+unattributed charges may arrive after a check.
+
+**Open decision:** does the requested “limit you should not overcome” mean (a) a best-effort
+observed ceiling using the current account total plus 10,000, accepting that delayed/unattributed
+charges can exceed it, or (b) a strict no-overrun cap that blocks paid tests until an enforceable
+budget control is proven? Owner: this plan's `/cip` budget gate. Affected: REQ-5, DEC-6 and RISK-1.
+Neither option authorizes a live test; HUMAN 6.1 and separate explicit run authorization remain.
+
+**Operator selection:** "Best-effort observed ceiling".
+
+**Proposed disposition:** use the measured account-wide MTD snapshot above as the fixed starting
+balance, with 10,000 additional credits as the pilot's maximum observed headroom. The resulting
+provisional MTD ceiling is 237,226.492 credits. Stop/no-next-start when the observed MTD total
+reaches the ceiling; allow that delayed or unattributed charges can still exceed it. This changes
+REQ-5, DEC-6 and RISK-1 and remains proposed until final scoped plan confirmation.
+
+**Operator clarification:** "the ai creadit spend limit is soft limit, we do not want to do any
+crazyu complicated modifications to be able to follow it. if you can obser it withtout changing
+the skills, do that, if not, just ignore it"
+
+**Proposed interpretation:** use only the existing AI Credits Breakdown account aggregate for
+best-effort manual observation; do not modify skills or add tracking/control machinery. If that
+existing view is unavailable, do not build a workaround or block otherwise-admitted work solely for
+this soft limit; report the observation as unavailable. In this case, the existing canvas exposes
+the aggregate without per-test attribution or a cap action. This clarification does not remove the
+separate HUMAN 6.1 gate or explicit live-run authorization.

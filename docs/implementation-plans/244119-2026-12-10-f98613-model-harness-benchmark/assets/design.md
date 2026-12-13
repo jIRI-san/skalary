@@ -342,11 +342,17 @@ checkpoint; `evidence` cites the local observation. Render these separately from
 Never add them to campaign/trial totals, interpret them as exact campaign spend, or infer remaining
 credits from them.
 
+For this pilot's personal soft limit, do not copy the account aggregate into campaign records or
+sanitized snapshots. The operator checks it separately in the existing AI Credits Breakdown canvas;
+the report field is not the budget control.
+
 Success: compatible quality evidence produces a report even when spend is unavailable; label it
 unknown rather than estimating. A valid report remains reportable if observed account usage exceeds
 10,000. For example, an `accountUsageObservations` entry after trial 2 with 10,050 credits is shown
-as an account aggregate, not trial/campaign spend, and is flagged against the target. It never
-authorizes another start or substitutes for the operator's active-work stop.
+as an account aggregate, not trial/campaign spend, and may trigger the comparator's existing
+10,000-credit report notice. That report behavior does not govern the pilot's separate
+237,226.492-credit account soft target; the pilot does not copy personal account totals into this
+report. It never authorizes another start or substitutes for the operator's active-work stop.
 
 Failure: malformed or conflicting quality/identity evidence and incompatible setup return explicit
 diagnostics and non-success exit. Invalid/conflicting account observations and conflicting charge
@@ -408,17 +414,20 @@ results. The procedure can use ordinary file/Git operations; do not introduce a 
 
 ## Budget monitoring and unresolved runtime facts
 
-Maximum three started trials. The 10,000-credit amount remains a manually monitored best-effort
-target, not an enforceable ceiling. The operator observes available account usage during the run and does not authorize another start
-once visible usage reaches 10,000; they may stop sooner. If the visible total reaches 10,000 during
-a run, the operator stops active work through its supported owner. Exact trial attribution,
-delayed/unattributed charges and unrelated account usage may prevent an exact campaign total, and
-the target may be exceeded. Report observed values and label unknowns; do not estimate or describe
-aggregate day totals as exact campaign charges.
+Maximum three started trials. The proposed soft account-total target is 237,226.492 credits over
+the UTC range beginning 2026-12-01, based on the observed 227,226.492-credit account total at
+2026-12-13T18:11:23.337Z plus 10,000 credits. All later account usage in that range, including
+unrelated sessions, consumes headroom; this is not campaign attribution. The operator uses only
+the existing AI Credits Breakdown canvas for manual observation, with no skill changes or new
+tracking/control machinery. If the view is available, do not start again and stop active work when
+the visible total reaches the target. If unavailable, mark the observation unknown and ignore this
+soft target; do not create a workaround or budget-only blocker. Delayed or unattributed charges may
+exceed it.
 
-Do not build parallel metering. The operator's manual observation is the chosen best-effort control,
-not proof that all charges are visible or that the target cannot be exceeded. A valid quality
-comparison may report spend as unavailable; cost uncertainty remains explicit and must not be hidden.
+Keep personal account aggregates outside campaign records and sanitized snapshots. The offline
+report remains separate from the account-level soft target; never treat its attributed charges as
+the account total or infer remaining credits. A valid quality comparison may report spend as
+unavailable; cost uncertainty remains explicit and must not be hidden.
 
 Current evidence establishes App direct-model fields, a synthetic project skill selection, native
 child creation and one actual corrected project CI helper invocation. The latter returned the
