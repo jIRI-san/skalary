@@ -97,3 +97,36 @@ This mutable execution log does not change protected criteria or approve human s
   and deployment. The host default App route remains selected; no VM or substitute
   harness. Fixed grading, host-risk acknowledgment, manual credit monitoring and
   explicit trial authorization remain pending. No HUMAN mark or dependent work advanced.
+
+## 2026-12-13 - HUMAN 6.1 live qualification and bounded pilot authorization
+
+- Criteria: HUMAN 6.1, REQ-1/2/3/5/9/10/11 and DEC-11/12; current baseline
+  `1c0480c29dfc4c39ec1d8d9489024283285e8601`,
+  marker `sha256:fd2887a6b58f25298ae2ae49ccdb405e0c501865caa86c1517eee742c0fd9921`.
+- Direct operator selections: `Qualification and up to three trials`;
+  host-risk acknowledgment `true`; active usage monitoring `true`;
+  fixed grader `model-based`, `gpt-6.2-sol`, with no additional request settings;
+  exact agent-directed fixture/trial write root
+  `C:\Users\jiri\AppData\Local\Temp\skalary-model-harness-benchmark-f98613`.
+- Scope authorized: attempt actual default-host-App projected source/context/helper/revision
+  qualification. Use true origins when available; only when unavailable, a single necessary
+  marker-only canary for that resource in the same fresh work context, with no task prompt,
+  file reads or other tool calls. Canary use consumes credits, not trial starts. After every
+  qualification check passes, up to three starts are authorized: Sol 6.1, Sol 6.2, and a
+  third only for a justified regression after the operator selects an adaptation. Failed or
+  interrupted starts count. This authorization does not waive normal host permission/trust gates.
+- Acknowledged limitation and precautions: worktrees are not a technical boundary; evaluator
+  files may remain host-accessible. Use synthetic no-remote input and declared fixture paths;
+  no agent-directed unrelated writes, credential reads/copies, provider/deploy actions or
+  evaluator inspection. Preserve normal host approvals. The operator will monitor the visible
+  account usage, start no trial at or above 10,000 credits and stop active work if the visible
+  total reaches that target. The target is best-effort; delayed/unattributed charges can exceed it.
+  Existing usage visibility is aggregate/incomplete; no account total was captured in this record.
+- Grader remains separate from the measured-model override and identical across arms. Its exact
+  request is `{ model: "gpt-6.2-sol" }`; grader revision and rubric are frozen before trials.
+- Open boundary: the App may create or require worktrees outside the declared root. Do not
+  proceed with any App-created agent write until its actual workspace path is confirmed inside
+  the authorized root or separately approved. Any App trust prompt remains a user-only decision.
+- Current status: authorization is recorded; no fixture was yet created, no App project registered,
+  no canary/model request or trial started, and HUMAN 6.1 remains unchecked pending live evidence
+  and its required design review.
