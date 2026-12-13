@@ -239,10 +239,11 @@ A successor must start from the verified integrated dependency base, not the pre
 ## Reconcile without rewriting history
 
 The existing plan CI owner alone resumes its original journal through
-`Resume-CiCoordinationJournal`, with current executable/native identity, original run/writer and exact
-repository mappings. Supported resume rechecks accepted commits/criteria and preserves outstanding
-dispatch. It is not a license to replay review or reconstruct lost authority from conversation.
-Missing/disputed acceptance, changed criteria/run identity, incompatible source or uncertain effects
+`Resume-CiCoordinationJournal`, with current environment observations, original run/writer and exact
+repository mappings. Version, byte and provenance drift warn after the recorded once-per-run
+awareness; do not ask again or demand a matching install. Supported resume rechecks accepted
+commits/criteria and preserves outstanding dispatch, not lost live review authority.
+Missing/disputed acceptance, changed run/writer/mode, changed criteria, incompatible source or uncertain effects
 stop affected actions and dependents with `42`, retaining exact results, original records and gates.
 Report the concrete mismatch to the owner; do not duplicate the separate journal-lifecycle repair.
 

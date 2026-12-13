@@ -21,7 +21,36 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Use `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` at the admitted publisher
 revision (`scripts` for launchers, `skills/autopilot/scripts` for helpers). Never use consumer copies.
-Enable every declared companion; missing roots or revision mismatch stop with `42`.
+Enable every declared companion; missing required roots/resources stop with `42`.
+Older installed versions, differing skill/agent bytes and unknown installed commit are advisory,
+not launch gates or demands to update/prove equality. Snapshot revisions still select resources;
+actual invalid roots, criteria/product-source drift and rejected capabilities still stop.
+
+## Run environment awareness
+
+Before execution, report known/unavailable environment observations and obtain explicit awareness
+once per run. Offer **Acknowledge and proceed (Recommended)**, **Stop**, and **I need more details**.
+Explain that acknowledgment accepts warning-only tracking, not compatibility, passing evidence or
+publication/effect permission. Details explain the same choice and re-offer it; absence, dismissal,
+ambiguity and mixed details/selection responses leave awareness admission pending, never demand
+a version match. Stop preserves work and cancels this admission.
+
+Reuse the existing owner record for the same run ID and owner: ordinary App uses its
+`assets/unattended-decissions.md` admission entry; issue/container owners use their existing journal.
+For those journal owners, after opening/resuming the declared journal call installed
+`Confirm-CiRuntimeAwareness -Journal <journal>`; if missing, pass only the actual unambiguous
+operator label via `-Response 'Acknowledge and proceed (Recommended)'`. Require `Status: ready`
+before dispatch/execution, not before read-only inspection or journal declaration. This helper
+appends one ordinary decision event, never rewrites the header. Do not copy App awareness into a
+second journal record. Retained routes without a journal use their existing run capture/handoff.
+The owner retains run ID, owner, actual answer and its advisory-only meaning, not a new ledger.
+
+Resume and later drift only warn when that run already has awareness. Legacy resumed runs obtain
+missing awareness once at admission; a new run needs new awareness. Unattended admission obtains
+it before execution; workers inherit the owner's same-run record and never prompt or self-acknowledge.
+Missing inherited awareness returns to the owner with `42`, not a plugin-equality check. Archived
+history remains read-only and never asks for execution admission. Actual missing resources,
+capability/model rejection, criteria/product-source and journal integrity checks remain enforced.
 
 For named-consumer run advice, read [terminal feedback](./assets/terminal-feedback.md);
 no execution, workers or notifications.

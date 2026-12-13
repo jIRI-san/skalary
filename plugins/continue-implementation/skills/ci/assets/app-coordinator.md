@@ -16,6 +16,16 @@ Legacy `host-autopilot` means in context; bounded old scope needs explicit opera
 In unattended mode exhaust admitted AI work, but never authorize human steps. Do not change VS Code's
 retained launcher settings or user config.
 
+Apply the root skill's **Run environment awareness** before dispatch. In the existing
+`assets/unattended-decissions.md` admission entry retain the exact run ID, owner, explicit
+**Acknowledge and proceed (Recommended)** answer and warning-only meaning. Reuse that same-run
+entry on resume/later drift; legacy runs obtain missing awareness once and new runs need their
+own answer. Absence, dismissal, details-only or mixed replies leave admission pending, never
+require a matching version, instruction bytes or known installed commit. Do not create another
+awareness record or treat it as effect permission. Selected-issue owners instead call
+`Confirm-CiRuntimeAwareness -Journal <run.Journal>` through their existing journal after
+`Open-CiIssueRun` or its resume, requiring `Status: ready` before execution.
+
 Inspect the current session, integration branch/full HEAD, worktree cleanliness and existing child
 activity. Record portable identities and assignments in the run journal described below; native
 conversation history is observation context, not recovery authority.
@@ -157,6 +167,12 @@ Known incompatibility, host rejection or reported tier fallback stops the affect
 with `42`. Do not retry with omitted or changed fields, a different model or a different runtime.
 Silent host behavior remains unknown; this is not a host fail-closed guarantee. Existing admitted
 snapshots retain their recorded direct request; checkout changes do not rebind an active run.
+
+Kickoff includes the run ID and existing owner awareness record: workers inherit it without a
+prompt, including unattended execution. Later drift only warns; older installed versions, different
+skill/agent bytes or unknown installed provenance never block launch. Missing inherited awareness
+returns to the owner, not a worker question or self-acknowledgment. Actual resource, capability,
+source/criteria and journal checks still apply.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
 expected full starting commit, integration branch, admitted native publisher/revision/companions and
@@ -454,15 +470,17 @@ Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. Collect **current
 -NativePublisher <publisher> -NativeRevision <full-sha> -NativeCompanions <declared-set>`.
 For Podman supply `-DockerImageId` as `sha256:` followed by the full 64-hex `.Id` observed with
 `podman image inspect`, never a mutable tag. The legacy journal field name is retained for readers;
-do not resume a retained container from another engine. Use the actual serving
-app build for app host identity, and the executable loaded by the execution owner, not a PATH guess
-or wrapper alone. On Windows, pass the actual `copilot-runtime.exe` host when the App uses the
-split SDK runtime: the getter checks process ancestry, reads its stamped product version, and
+if the observation is unavailable, leave it empty. Do not resume a retained container from another
+engine. Use the actual serving app build for app host identity, and the executable loaded by the
+execution owner, not a PATH guess or wrapper alone. On Windows, pass the actual
+`copilot-runtime.exe` host when the App uses the split SDK runtime: the getter checks process
+ancestry, reads its stamped product version, and
 fingerprints both the executable and the loaded sibling `runtime.node`. A nearby `copilot.exe`
 is not a substitute. The getter reads the CLI identity and read-only native payload digest, not
 personal installs. Bounded successful Copilot version output may include its normal update notice;
 only the single canonical version is stored. Failure, missing/ambiguous versions and unknown extra
-output stop. Fixtures with recorded output are development checks, not qualification.
+output warn and record an unavailable observation with a bounded reason. Missing executables or
+invalid native roots/required resources still stop. Fixtures are development checks, not qualification.
 
 Call `Open-CiCoordinationJournal -RevisionSet <declared-set> -RunId <stable-run-id>
 -WriterId <sole-coordinator-id> -Identity <current-identity>` before first dispatch.
@@ -496,14 +514,17 @@ On restart recollect executable identity first. Call `Resume-CiCoordinationJourn
 -RepositoryRoot <exact-repo-id-to-owned-root-map>`. It reconstructs declarations without session
 history, checks current criteria/branches/ancestry/scope and reuses accepted revisions. It requires
 fresh interface inspection, focused/combined evidence and live review before further acceptance.
-Changed CLI/native bytes/revisions/image or writer, missing evidence, malformed/interrupted tail,
-unknown roots or incompatible Git state stops before redispatch. Preserve the damaged tail for
-operator repair; no automatic truncation/reset or alternate image/host.
+Changed or unavailable host/CLI versions, executable/native bytes, installed revision or same-engine
+image selection warn and record observations without rewriting the original header. Reuse the same
+run's recorded awareness; only a missing acknowledgment returns to admission. Changed writer,
+mode or companion set, missing evidence, malformed/interrupted tail, unknown roots or incompatible
+Git state still stop before redispatch. Preserve the damaged tail for operator repair; no automatic
+truncation/reset or alternate image/host.
 
 After a committed archive, historical acceptance resolves dispatch/result plan files only in the
 canonical folder's active/archive locations. Missing, duplicate, changed-identity or moved-within-slice
-paths refuse; this does not admit arbitrary renames or restore live review. A newer fixed package
-still cannot resume a journal pinned to older native/runtime bytes or rewrite its header.
+paths refuse; this does not admit arbitrary renames or restore live review. An archived journal
+remains read-only even when current runtime observations differ.
 
 Outstanding dispatches remain active after interruption, excluding them from readiness. Reconcile
 their known native session/result with authoritative app/runtime observations before a `refused`
@@ -515,8 +536,8 @@ redelivery stops. The journal is metadata/history, not transferable execution or
 ### Explicit finalization-only admission
 
 Only after explicit operator re-admission, an already-complete, confirmed, unarchived plan may
-start a **new** current-toolchain finalization run. This is not old-run resume, implementation
-acceptance, repeated qualification or permission to clear a historical runtime guard.
+start a **new** finalization run. This is not old-run resume, implementation acceptance, repeated
+qualification or permission to clear a historical refusal.
 Bind the sole owner repository's exact clean current `Base` and branch:
 
 ```powershell

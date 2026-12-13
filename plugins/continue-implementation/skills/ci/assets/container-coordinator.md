@@ -15,8 +15,9 @@ the only publisher/reporter at its separate gate. Do not describe this rule as a
 Import installed `CiContainer.psm1`, `CiCoordination.psm1`, `CoordinationJournal.psm1` and
 `DirectWorkflow.psm1` from `<ci-root>/scripts`. Repeat the criteria baseline before mutations.
 Use the host-declared revision set with its mapped repository roots and original bases.
-Native preparation already checked the runtime, criteria and source. Do not rediscover the
-identity by inventorying process environments, package caches or host transport/control paths.
+Native preparation already checked the runtime, criteria and source and recorded current environment
+observations separately from the original declaration. Do not rediscover identity by inventorying
+process environments, package caches or host transport/control paths.
 Reconcile outstanding assignments before dispatch; do not reconstruct accepted results from
 conversation or duplicate a completed slice.
 An explicitly opted-in local `Invoke-CiIntentRunner.ps1 -Journal <owner-handle>` can retain its
@@ -59,11 +60,13 @@ $set = $decl.RevisionSet
 $feedback = if ($decl.PSObject.Properties['Feedback']) { $decl.Feedback }
 $run = Open-CiContainerRun -RevisionSet $set -RunId $decl.RunId -WriterId $decl.WriterId `
     -Identity $decl.Identity -RequestedScope $decl.Scope -JournalFinalization:$decl.JournalFinalization `
-    -HostApprovalCommit $inputRun.HostApprovalCommit -Feedback $feedback -Resume
+    -HostApprovalCommit $inputRun.HostApprovalCommit -Feedback $feedback -Resume -DeclarationOnly
 Restore-CiJournalAcceptance $run.Journal | Out-Null
 Get-CiReadySlice $set
 ```
 
+Reuse the host-admitted once-per-run environment awareness in the original journal. Missing
+awareness returns to the admission owner; do not prompt inside the worker or infer acceptance.
 Keep the original `JournalFinalization = true` and feedback grant unchanged. Read confirmed
 criteria and caller scenarios. `Get-CiReadySlice` selects disjoint
 dependency-ready work across phases. Use native CLI task delegation in distinct Git worktrees
@@ -88,7 +91,9 @@ available exact usage to the printed `RecoveryPath`. This packet is `Accepted = 
 or a clean result; dirty product work and transcripts remain in the container. An unavailable journal
 or blocker cannot authorize resume. A failed export returns `70` and names the original stop.
 Never auto-stage recovery or push. A qualified explicit response restarts this container/session;
-changed executable, native payload, image, base, scope or missing journal stops before redispatch.
+current executable/native fingerprint and same-engine image-selection drift only warn. Changing
+the original declaration, engine, session, container, source/base, scope or credential/capability
+binding, or losing the journal, still stops before redispatch. A lost container is not replaced.
 Read-only `/feed` may be copied to an out-of-tree cache; never mutate the mount or run consumer
 restore on the host. No phase relaunch or legacy completion handoff loop.
 
@@ -157,6 +162,17 @@ Select container through `Resolve-CiExecutionMode`. Prepare an exact declaration
 object and `ImageNativeSourceRoot` (the original native-source
 manifest root baked into the qualified image). The image is already built from the admitted native
 revision; the launcher never resolves latest CLI, rebuilds or changes it on resume.
+Report current versions, fingerprints and image selection as observations. Obtain or reuse the
+original run's explicit awareness through CI's existing admission owner before execution. A differing
+current image selection does not change the declared image on start or the retained container on resume.
+For fresh launch pass the actual answer with
+`-ContainerAwarenessResponse 'Acknowledge and proceed (Recommended)'`. The launcher requires that
+exact response before Podman startup and carries it separately in `run.json`; native preparation
+records it once with `Confirm-CiRuntimeAwareness` before model dispatch. It is not a capability grant.
+For a legacy retained journal without awareness, put the same exact answer in
+`ResumeDecision.AwarenessResponse`. A generic resume reason or human checklist approval is not
+awareness. Native resume checks this before consuming controls or applying human marks; an
+already-acknowledged run requires no response again. Keep the original declaration unchanged.
 
 Supply a separately authorized, **observed effective-capability qualification**:
 `Evidence = qualification:<id>`, exact `Identity`, SHA-256 of the injected credential,

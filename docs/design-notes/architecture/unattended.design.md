@@ -25,6 +25,7 @@ priority inference for old plans or live App qualification.
 |---|---|
 | Target and protected criteria | Installed CI discovery and Git baseline; planning confirmation is not effect authority. |
 | Once-per-run agreement | Existing coordinator conversation binds target/source/base/criteria, runtime/finish, cadence/end, delegation and separate effects. Reuse applicable explicit grants; withheld merge still permits local work. |
+| Environment awareness | CI's existing owner records explicit acknowledgment for the run before execution; not inferred from delegation/planning. Same-run resume/later drift only warn. Legacy missing awareness returns to admission once; new runs need their own answer. Workers inherit, never prompt/self-acknowledge. Absence/dismissal/details leave admission pending, not a version-match requirement. |
 | Plan session | Prefer the suitable current CI coordinator. Create only a required native worktree; inspect actual receipt/source/settings. New local owners retain auto/hydrafusion High, high effort/default context, not the implementor Standard request. Uncertain creation or conflicting ownership stops without retry/second writer. |
 | Routine question/continuation | Current native request ID and coordinated ownership gate existing answer/approval tools. The agreement answers settled choices; human/material/host/factory gates stay pending. |
 | Epic capacity | Count executing plans, not retained sessions/slices. Definitively non-running operator-blocked work yields a slot even while historical dispatch stays active, without losing owner/gate/history; unknown activity/effects reserve capacity until supported reconciliation. |
@@ -33,13 +34,15 @@ priority inference for old plans or live App qualification.
 | Completion and dependencies | Activity/messages, partial checklists, accepted slices and archive paths are not whole-plan finish. Existing CI establishes required tests/review/human gates/finalization; required actual integration must be in the successor's verified base. |
 | Integration | Existing sole owner checks scope/criteria, expected result and target heads, current evidence and separate effect permission. Record acceptance only after actual integration; stronger human/host/factory gates prevail. Movement/conflicts retain both heads and withhold dependents. |
 | Safe refresh | Only a clean idle owned worktree at its owner's explicit exact-source safe checkpoint under applicable permission. Busy/dirty/unknown work is untouched; recheck heads, ancestry and current criteria/evidence after refresh. No stash/reset/force or historical dispatch-base rewrite. |
-| Reconciliation | Original CI owner/run/journal resume preserves accepted commits and active dispatch. Missing/disputed acceptance, source/criteria/run drift or unknown effects stop affected work without fabricated refusal, erased history, replayed review or duplicate attempt. |
+| Reconciliation | Original CI owner/run/journal resume preserves accepted commits and active dispatch. Current environment drift warns after recorded awareness; missing/disputed acceptance, source/criteria or run/writer/mode changes, and unknown effects stop affected work without fabricated refusal, erased history, replayed review or duplicate attempt. |
 | Selected factory | No selection invokes nothing. Explicit consumer/owner/plan/criteria/accepted source/chain/operation refs go to the separately admitted native factory owner. Missing setup uses preview then separately approved apply; no session side effect or automatic companion adoption. |
 | Factory delivery | One active chain/project serializes two implementing plans. Only its existing owner runs finite deterministic zero-AI ticks and reconciles original operation/provider identity. Live pre-merge ends at ready-for-human-merge; run grants cannot waive human merge or artifact-specific production approval. |
 | Execution and records | CI owns slice sessions, journals, evidence, review and finalization. No copied scripts, new scheduler/store, slice quota, worker recursion or factory setup. |
 
 The source manifest declares CI; its transitive planning/autopilot/review companions and guide
-resources must belong to one admitted native tuple. No settings or native installation is a skill
+resources must be available from the declared roots/companion set. Installed revision/byte/provenance
+differences are advisory after awareness, not launch gates; actual resource/capability,
+criteria/product-source and journal integrity checks remain. No settings or native installation is a skill
 side effect. [The packaged guide](../../../plugins/unatended/skills/unattended/assets/plan-run.md)
 owns the session choreography and concrete delegated-runtime example.
 [Coordination visits](../../../plugins/unatended/skills/unattended/assets/coordination.md) owns

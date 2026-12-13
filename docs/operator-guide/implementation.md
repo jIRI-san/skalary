@@ -72,6 +72,14 @@ unauthorized to publish despite their token's actual writes across owned reposit
 publication and human gates remain separate. It does not fall back to another engine, host execution or a
 series of per-phase containers.
 
+CI reports environment versions and fingerprints, including unavailable values. It asks for explicit
+awareness once per run, not version equality. For example, older installed manifests, differing
+skill/agent bytes and an unknown installed commit do not require a plugin update before launch.
+Resume reuses the recorded answer and reports later drift. A different current image selection
+on the same Podman engine warns and restarts the original container/session, not a replacement.
+Missing resources, invalid criteria or source, changed run/writer/declaration and actual capability
+failures still stop. Acknowledgment does not pass a check or authorize effects.
+
 | Mode | Worker | Explicit settings |
 |---|---|---|
 | In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `auto` / `standard` (historically observed best effort), high effort, default context, interactive execution mode |

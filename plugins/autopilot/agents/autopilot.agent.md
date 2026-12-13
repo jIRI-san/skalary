@@ -7,7 +7,13 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 Resolve `<autopilot-scripts>` from this loaded native plugin's
 `skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
-publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.
+publisher/revision selection and explicitly enabled companion set; actual missing/invalid resources stop.
+Older installed versions, different skill/agent bytes and unknown installed commit are advisory,
+not launch gates or demands to update/prove equality. Inherit the run ID and once-per-run awareness
+from the existing admission owner record, including unattended workers; never prompt or
+self-acknowledge. Resume/later drift only warn. Missing awareness returns to that owner with `42`;
+legacy/new run awareness belongs there. Absence, dismissal or details-only replies are not acknowledgment.
+Awareness never waives actual capability/model, criteria/product-source or journal integrity checks.
 
 Resolve the selected plan and run installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or

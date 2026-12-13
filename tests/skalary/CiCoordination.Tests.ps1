@@ -460,9 +460,14 @@ exit 0
         { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId finalization-run `
             -WriterId current-owner -Identity $script:currentIdentity -RepositoryRoot @{ producer = $script:producer } } |
             Should -Throw '*cannot resume from journal history*'
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:oldJournal.Path)) |
+            Should -Be ([Convert]::ToBase64String($script:oldJournalBytes))
         { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId historical-run `
             -WriterId historical-owner -Identity $script:currentIdentity -RepositoryRoot @{ producer = $script:producer } } |
-            Should -Throw '*identity*'
+            Should -Throw '*Completed plan step has no accepted journal reference*'
+        $records = @(Read-CiCoordinationJournal $script:oldJournal)
+        $records[0].Identity.HostVersion | Should -Be 'historical-host'
+        $records[1].Outcome | Should -Be 'failure'
         [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:oldJournal.Path)) |
             Should -Be ([Convert]::ToBase64String($script:oldJournalBytes))
     }
@@ -492,22 +497,20 @@ exit 0
         $set = New-CiRevisionSet @script:finalArgs
         $journal = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $script:currentIdentity
         Commit $script:producer | Out-Null
-        foreach ($field in 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision', 'NativePayloadSha256', 'NativeCompanions') {
-            $changed = $script:currentIdentity | ConvertTo-Json | ConvertFrom-Json
-            $changed.$field = switch ($field) {
-                NativeRevision { 'f' * 40 }
-                CliSha256 { 'f' * 64 }
-                NativePayloadSha256 { 'f' * 64 }
-                NativeCompanions { @('other-plugin') }
-                default { 'changed' }
-            }
-            if ($field -eq 'NativeCompanions') { $changed.NativeCompanions = @('other-plugin') }
-            { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $changed -Resume } |
-                Should -Throw '*identity*'
-        }
+        $changed = $script:currentIdentity | ConvertTo-Json | ConvertFrom-Json
+        $changed.HostVersion = 'changed'
+        $changed.CliVersion = 'changed'
+        $changed.NativeRevision = 'f' * 40
+        $changed.CliSha256 = 'f' * 64
+        $changed.NativePayloadSha256 = 'f' * 64
+        $resumed = Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $changed -Resume
+        $resumed.Header.Identity.HostVersion | Should -Be 'fixture-host'
+        $changed.NativeCompanions = @('other-plugin')
+        { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId current-owner -Identity $changed -Resume } |
+            Should -Throw '*identity*'
         { Open-CiCoordinationJournal $set -RunId finalization-run -WriterId different-owner -Identity $script:currentIdentity -Resume } |
             Should -Throw '*writer*'
-        @(Read-CiCoordinationJournal $journal).Count | Should -Be 1
+        @(Read-CiCoordinationJournal $journal).Count | Should -Be 2
     }
     It 'test:CiCoordinator.FinalizationOnlyEvidence refuses failed, missing and stale evidence and source changes even when restored' {
         Initialize-FinalizationFixture
@@ -704,7 +707,7 @@ exit 0
         { Read-CiCoordinationJournal $journal } | Should -Throw '*interrupted tail*'
     }
     It 'test:CoordinationJournal.ArchivedResume recovers non-issue acceptance from the pre-archive plan path without writes' {
-        Import-Module (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\scripts\CoordinationJournal.psm1') -Force
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -Force
         $fixture = New-ArchivedJournalFixture
         $journalHash = (Get-FileHash $fixture.JournalPath).Hash
         $resumed = Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
@@ -722,10 +725,13 @@ exit 0
         Git $script:producer @('status', '--porcelain') | Should -BeNullOrEmpty
         $changedIdentity = $fixture.Identity | ConvertTo-Json | ConvertFrom-Json
         $changedIdentity.NativePayloadSha256 = '3' * 64
-        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
+        $changed = Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
             -RunId archive-run -WriterId coordinator -Identity $changedIdentity `
-            -RepositoryRoot @{ producer = $script:producer } } | Should -Throw '*identity*'
+            -RepositoryRoot @{ producer = $script:producer }
+        $changed.Header.Identity.NativePayloadSha256 | Should -Be $fixture.Identity.NativePayloadSha256
+        @(Read-CiCoordinationJournal $changed).Count | Should -Be 2
         (Get-FileHash $fixture.JournalPath).Hash | Should -Be $journalHash
+        Git $script:producer @('status', '--porcelain') | Should -BeNullOrEmpty
     }
     foreach ($case in @(
         @{ Fault = 'missing'; Error = '*Missing or ambiguous journal plan revision*' }
@@ -746,7 +752,79 @@ exit 0
             Git $script:producer @('status', '--porcelain') | Should -BeNullOrEmpty
         }
     }
-    It 'refuses changed qualified runtime identities and different writers before resume' {
+    It 'test:VersionAdvisory.Awareness records only explicit acknowledgment and requires it for each new run' {
+        Initialize-Fixture -JournalOnly
+        $set = New-FixtureRevisionSet
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = 'sha256:' + ('3' * 64)
+        }
+        $journal = Open-CiCoordinationJournal $set -RunId awareness-run -WriterId coordinator -Identity $identity
+        $original = [IO.File]::ReadAllText($journal.Path)
+        foreach ($response in @($null, '', 'I need more details', 'Dismissed', 'Stop',
+                'Acknowledge and proceed (Recommended); I need more details', 'yes')) {
+            (Confirm-CiRuntimeAwareness $journal -Response $response).Status | Should -Be 'needs-human'
+            [IO.File]::ReadAllText($journal.Path) | Should -BeExactly $original
+        }
+        $accepted = Confirm-CiRuntimeAwareness $journal -Response 'Acknowledge and proceed (Recommended)'
+        $accepted.Status | Should -Be 'ready'
+        $accepted.RunId | Should -Be 'awareness-run'
+        @(Read-CiCoordinationJournal $journal).Count | Should -Be 2
+        [IO.File]::ReadAllLines($journal.Path)[0] | Should -BeExactly $original.TrimEnd("`n")
+        $recorded = [IO.File]::ReadAllText($journal.Path)
+        (Confirm-CiRuntimeAwareness $journal).Status | Should -Be 'ready'
+        [IO.File]::ReadAllText($journal.Path) | Should -BeExactly $recorded
+        $fresh = Open-CiCoordinationJournal $set -RunId next-run -WriterId coordinator -Identity $identity
+        (Confirm-CiRuntimeAwareness $fresh).Status | Should -Be 'needs-human'
+        Add-CiJournalEvent $fresh -EventId runtime-awareness -Kind decision -Outcome needs-human `
+            -Reason 'Details requested, not acknowledged.' | Out-Null
+        { Confirm-CiRuntimeAwareness $fresh } | Should -Throw '*conflicting content*'
+    }
+    It 'test:VersionAdvisory.Awareness resumes legacy awareness once and inherits it unattended after later drift' {
+        Initialize-Fixture -JournalOnly
+        $set = New-FixtureRevisionSet
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = 'sha256:' + ('3' * 64)
+        }
+        $journal = Open-CiCoordinationJournal $set -RunId legacy-run -WriterId coordinator -Identity $identity
+        Commit $script:producer | Out-Null
+        $args = @{
+            OwnerRoot = $script:producer; PlanReference = 'abc123'; RunId = 'legacy-run'
+            WriterId = 'coordinator'; Identity = $identity; RepositoryRoot = @{ producer = $script:producer }
+        }
+        $resumed = Resume-CiCoordinationJournal @args
+        (Confirm-CiRuntimeAwareness $resumed).Status | Should -Be 'needs-human'
+        (Confirm-CiRuntimeAwareness $resumed -Response 'Acknowledge and proceed (Recommended)').Status | Should -Be 'ready'
+        Commit $script:producer | Out-Null
+        $args.Identity = $identity | ConvertTo-Json | ConvertFrom-Json
+        $args.Identity.CliVersion = 'changed'
+        $args.Identity.NativePayloadSha256 = '4' * 64
+        $args.Identity.NativeRevision = $null
+        $args.Identity | Add-Member UnavailableReasons ([pscustomobject]@{ NativeRevision = 'Installed commit unavailable.' })
+        $resumed = Resume-CiCoordinationJournal @args -WarningVariable drift
+        $drift | Should -Not -BeNullOrEmpty
+        # Unattended continuation reads the same owner record without supplying an operator answer.
+        (Confirm-CiRuntimeAwareness $resumed).Status | Should -Be 'ready'
+        $records = @(Read-CiCoordinationJournal $resumed)
+        @($records | Select-Object -Skip 1 | Where-Object EventId -EQ runtime-awareness).Count | Should -Be 1
+        $records[-1].RuntimeObservation.NativeRevision | Should -BeNullOrEmpty
+        $records[-1].Outcome | Should -Be 'started'
+        $records[0].Identity.NativeRevision | Should -Be $identity.NativeRevision
+        $again = Open-CiCoordinationJournal $resumed.RevisionSet -RunId legacy-run -WriterId coordinator `
+            -Identity $args.Identity -Resume
+        (Confirm-CiRuntimeAwareness $again).Status | Should -Be 'ready'
+        @(Read-CiCoordinationJournal $again).Count | Should -Be $records.Count
+        $args.WriterId = 'another-owner'
+        { Resume-CiCoordinationJournal @args } | Should -Throw '*writer*'
+        [IO.File]::AppendAllText($journal.Path, '{"interrupted":')
+        { Confirm-CiRuntimeAwareness $again } | Should -Throw '*interrupted tail*'
+    }
+    It 'test:VersionAdvisory.Resume test:VersionAdvisory.Boundaries warns on changed qualified runtime identities and refuses different writers before resume' {
         Initialize-Fixture -JournalOnly
         $script:set = New-FixtureRevisionSet
         $identity = [pscustomobject][ordered]@{
@@ -757,22 +835,51 @@ exit 0
         }
         $journal = Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId coordinator -Identity $identity
         Commit $script:producer | Out-Null
-        foreach ($field in @('CliVersion', 'CliSha256', 'NativeRevision', 'NativePayloadSha256', 'DockerImageId')) {
-            $changed = $identity | ConvertTo-Json | ConvertFrom-Json
+        $headerLine = [IO.File]::ReadAllLines($journal.Path)[0]
+        $changed = $identity | ConvertTo-Json | ConvertFrom-Json
+        foreach ($field in @('HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision', 'NativePayloadSha256', 'DockerImageId')) {
             $changed.$field = switch ($field) {
                 CliVersion { 'changed' }
+                HostVersion { 'changed' }
                 NativeRevision { 'f' * 40 }
                 DockerImageId { 'sha256:' + ('4' * 64) }
                 default { '4' * 64 }
             }
+        }
+        $resumed = Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId coordinator -Identity $changed -Resume `
+            -WarningVariable drift
+        $drift | Should -Not -BeNullOrEmpty
+        $records = @(Read-CiCoordinationJournal $resumed)
+        foreach ($field in @('HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision', 'NativePayloadSha256', 'DockerImageId')) {
+            $records[-1].RuntimeObservation.$field | Should -Be $changed.$field
+        }
+        $records[-1].Outcome | Should -Be 'started'
+        [IO.File]::ReadAllLines($journal.Path)[0] | Should -BeExactly $headerLine
+        $again = Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId coordinator -Identity $changed -Resume
+        @(Read-CiCoordinationJournal $again).Count | Should -Be $records.Count
+        $reverted = Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId coordinator -Identity $identity -Resume
+        @(Read-CiCoordinationJournal $reverted)[-1].RuntimeObservation.CliVersion | Should -Be $identity.CliVersion
+        { Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId coordinator -Identity $changed -Resume -DeclarationOnly } |
+            Should -Throw '*original identity declaration changed*'
+        { Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId other -Identity $identity -Resume } |
+            Should -Throw '*writer*'
+        foreach ($field in 'Runtime', 'NativeCompanions') {
+            $changed = $identity | ConvertTo-Json | ConvertFrom-Json
+            if ($field -eq 'Runtime') { $changed.Runtime = 'app'; $changed.DockerImageId = '' }
+            else { $changed.NativeCompanions = @('other') }
             { Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId coordinator -Identity $changed -Resume } |
                 Should -Throw '*identity*'
         }
-        { Open-CiCoordinationJournal $script:set -RunId identity-run -WriterId other -Identity $identity -Resume } |
-            Should -Throw '*writer*'
-        @(Read-CiCoordinationJournal $journal).Count | Should -Be 1
+        @(Read-CiCoordinationJournal $journal).Count | Should -Be 3
+        $changedSet = $script:set | ConvertTo-Json -Depth 30 | ConvertFrom-Json
+        $changedSet.Slices[0].WritePath = @('other.txt')
+        { Open-CiCoordinationJournal $changedSet -RunId identity-run -WriterId coordinator -Identity $identity -Resume } |
+            Should -Throw '*declared revision set*'
+        $journalText = [IO.File]::ReadAllText($journal.Path)
+        [IO.File]::WriteAllText($journal.Path, $journalText.TrimEnd("`n"))
+        { Read-CiCoordinationJournal $journal } | Should -Throw '*interrupted tail*'
     }
-    It 'detects changed native bytes and refuses to reset an empty interrupted header' {
+    It 'test:VersionAdvisory.Resume detects changed native bytes and refuses to reset an empty interrupted header' {
         Initialize-Fixture -JournalOnly
         $script:set = New-FixtureRevisionSet
         $native = Join-Path $script:scratch 'native'
@@ -796,15 +903,16 @@ exit 0
         Commit $script:producer | Out-Null
         $differentVersion = $identity | ConvertTo-Json | ConvertFrom-Json
         $differentVersion.CliVersion = '1.0.100-0'
-        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId native-run `
-            -WriterId coordinator -Identity $differentVersion -RepositoryRoot @{ producer = $script:producer } } |
-            Should -Throw '*identity*'
+        $resumed = Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId native-run `
+            -WriterId coordinator -Identity $differentVersion -RepositoryRoot @{ producer = $script:producer }
+        $resumed.Header.Identity.CliVersion | Should -Be $identity.CliVersion
         (Get-Item $payload).IsReadOnly = $false
         Set-Content $payload 'changed fixture helper'
         (Get-Item $payload).IsReadOnly = $true
         $changedNative = Get-CiRuntimeIdentity @identityArgs
-        { Open-CiCoordinationJournal $script:set -RunId native-run -WriterId coordinator `
-            -Identity $changedNative -Resume } | Should -Throw '*identity*'
+        $resumed = Open-CiCoordinationJournal $script:set -RunId native-run -WriterId coordinator `
+            -Identity $changedNative -Resume
+        @(Read-CiCoordinationJournal $resumed)[-1].RuntimeObservation.NativePayloadSha256 | Should -Be $changedNative.NativePayloadSha256
         [IO.File]::WriteAllText($journal.Path, '')
         { Open-CiCoordinationJournal $script:set -RunId native-run -WriterId coordinator `
             -Identity $identity } | Should -Throw '*Empty interrupted*'
@@ -1004,6 +1112,61 @@ exit 0
         } } | Should -Throw '*HEAD moved*'
     }
 
+    It 'test:VersionAdvisory.Collection test:VersionAdvisory.Boundaries records unavailable observations while retaining actual resource and criteria failures' {
+        Initialize-Fixture -JournalOnly
+        $set = New-FixtureRevisionSet
+        $native = Join-Path $script:scratch 'native'
+        $payload = Join-Path $native 'plugins\continue-implementation\helper.ps1'
+        New-Item -ItemType Directory (Split-Path $payload) -Force | Out-Null
+        Set-Content $payload 'fixture resource'
+        (Get-Item $payload).IsReadOnly = $true
+        $parameters = @{ Runtime = 'app'; HostVersion = ''; CliPath = $script:cli
+            NativeRoot = $native; NativePublisher = $script:producer; NativeRevision = ''
+            NativeCompanions = @('continue-implementation') }
+        foreach ($body in @("'1.0.99'; exit 3", 'exit 0', "'1.0.99'; '1.0.100'; exit 0",
+            "'unfamiliar output'; exit 0", "'x' * 1025; exit 0", "throw 'probe failure'")) {
+            Set-Content $script:cli $body
+            $identity = Get-CiRuntimeIdentity @parameters -WarningVariable unavailable
+            $unavailable | Should -Not -BeNullOrEmpty
+            foreach ($field in 'CliVersion', 'HostVersion', 'NativeRevision') {
+                $identity.$field | Should -BeNullOrEmpty
+                $identity.UnavailableReasons.$field.Length | Should -BeLessOrEqual 160
+            }
+        }
+        $journal = Open-CiCoordinationJournal $set -RunId unavailable-run -WriterId coordinator -Identity $identity
+        @(Read-CiCoordinationJournal $journal)[0].Identity.UnavailableReasons.NativeRevision |
+            Should -Be 'Native revision provenance is unavailable.'
+        $manifest = Join-Path $native 'native-source.json'
+        foreach ($metadata in '{}', '{broken', '{"Revision":"unknown"}') {
+            Set-Content $manifest $metadata
+            $observed = Get-CiRuntimeIdentity @parameters
+            $observed.NativeRevision | Should -BeNullOrEmpty
+            $observed.UnavailableReasons.NativeRevision | Should -Not -BeNullOrEmpty
+        }
+        @{ Root = 'wrong-root'; Companions = @('continue-implementation') } |
+            ConvertTo-Json | Set-Content $manifest
+        { Get-CiRuntimeIdentity @parameters } | Should -Throw '*source root*'
+        Remove-Item -LiteralPath $manifest
+        Mock Get-FileHash -ModuleName CoordinationJournal { throw 'unreadable fingerprint' }
+        $identity = Get-CiRuntimeIdentity @parameters
+        $identity.CliSha256 | Should -BeNullOrEmpty
+        $identity.NativePayloadSha256 | Should -BeNullOrEmpty
+        $identity.UnavailableReasons.CliSha256 | Should -Not -BeNullOrEmpty
+        $identity.UnavailableReasons.NativePayloadSha256 | Should -Not -BeNullOrEmpty
+        { Get-CiRuntimeIdentity @parameters -MaterializedSourceRoot invalid } | Should -Throw '*fixed container image root*'
+        $missing = $parameters.Clone()
+        $missing.CliPath = Join-Path $script:scratch 'missing.exe'
+        { Get-CiRuntimeIdentity @missing } | Should -Throw
+        $missing = $parameters.Clone()
+        $missing.NativeCompanions = @('missing')
+        { Get-CiRuntimeIdentity @missing } | Should -Throw
+        (Get-Item $payload).IsReadOnly = $false
+        { Get-CiRuntimeIdentity @parameters } | Should -Throw '*read-only resources*'
+        Add-Content (Join-Path (Split-Path $script:plan) 'assets\intent.md') 'changed protected promise'
+        { Open-CiCoordinationJournal $set -RunId unavailable-run -WriterId coordinator -Identity $identity -Resume } |
+            Should -Throw
+    }
+
     Describe 'Bounded Copilot CLI version response' {
         BeforeAll {
             Import-Module (Join-Path $PSScriptRoot '..\..\scripts\skalary\CoordinationJournal.psm1') -Force
@@ -1031,6 +1194,53 @@ exit 0
                 { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*loaded runtime.node*'
                 $child.Parent = $null
                 { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*ancestry*'
+            }
+        }
+        It 'test:VersionAdvisory.AppResourceBoundary keeps outer App collection resource failures blocking but hash failure advisory' -Skip:(-not $IsWindows) {
+            InModuleScope CoordinationJournal -Parameters @{TestRoot=$TestDrive} {
+                param($TestRoot)
+                $root = Join-Path $TestRoot 'app-collector'
+                $native = Join-Path $root 'native'
+                $payload = Join-Path $native 'plugins\continue-implementation\helper.ps1'
+                New-Item -ItemType Directory (Split-Path $payload) -Force | Out-Null
+                Set-Content $payload 'fixture resource'
+                (Get-Item $payload).IsReadOnly = $true
+                $cli = New-Item -Path (Join-Path $root 'copilot-runtime.exe') -Value 'host'
+                $engine = New-Item -Path (Join-Path $root 'runtime.node') -Value 'engine'
+                $loaded = [pscustomobject]@{ModuleName='runtime.node'; FileName=$engine.FullName}
+                $script:fixtureOwner = [pscustomobject]@{Path=$cli.FullName; Modules=@($loaded); Parent=$null}
+                Mock Get-Process { $script:fixtureOwner }
+                $parameters = @{ Runtime='app'; HostVersion='fixture'; CliPath=$cli.FullName
+                    NativeRoot=$native; NativePublisher='fixture'; NativeRevision=''
+                    NativeCompanions=@('continue-implementation') }
+                (Get-CiRuntimeIdentity @parameters).CliSha256 | Should -Match '^[0-9a-f]{64}$'
+                $script:fixtureOwner.Path = 'unrelated-host'
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*ancestry*'
+                $script:fixtureOwner.Path = $cli.FullName
+                $loaded.FileName = Join-Path $root 'other-runtime.node'
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*actual loaded runtime.node*'
+                $loaded.FileName = $engine.FullName
+                Remove-Item -LiteralPath $engine.FullName
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*does not exist*'
+                New-Item -ItemType Directory $engine.FullName | Out-Null
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*regular file*'
+                Remove-Item -LiteralPath $engine.FullName
+                Set-Content -LiteralPath $engine.FullName 'engine'
+                Mock Get-FileHash { throw 'fixture hash read failure' } -ParameterFilter {
+                    $LiteralPath -like '*copilot-runtime.exe'
+                }
+                $identity = Get-CiRuntimeIdentity @parameters -WarningVariable warning
+                $identity.CliSha256 | Should -BeNullOrEmpty
+                $identity.UnavailableReasons.CliSha256 | Should -BeExactly 'App runtime fingerprint could not be read.'
+                ($warning -join "`n") | Should -Match 'fingerprint could not be read'
+                $identity.NativePayloadSha256 | Should -Match '^[0-9a-f]{64}$'
+                $script:fixtureLinkedEngine = Get-Item -LiteralPath $engine.FullName
+                $script:fixtureLinkedEngine | Add-Member -MemberType NoteProperty -Name Attributes `
+                    -Value ([IO.FileAttributes]::ReparsePoint) -Force
+                Mock Get-Item { $script:fixtureLinkedEngine } -ParameterFilter {
+                    $LiteralPath -like '*runtime.node'
+                }
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*regular file*'
             }
         }
         It 'rejects failure, missing, ambiguous, extra and oversized version responses' {
