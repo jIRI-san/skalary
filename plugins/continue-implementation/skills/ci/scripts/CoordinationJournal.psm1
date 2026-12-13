@@ -118,11 +118,7 @@ function Get-CiRuntimeIdentity {
     }
     if ($Runtime -ceq 'app' -and $IsWindows -and $cli.Name -ieq 'copilot-runtime.exe') {
         # The SDK host loads its engine in-process and does not implement --version.
-        try { $cliHash = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID) }
-        catch {
-            $cliHash = $null
-            $unavailable.CliSha256 = 'App runtime fingerprint could not be read.'
-        }
+        $cliHash = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID)
         if ($null -eq $cliHash) { $unavailable.CliSha256 = 'App runtime fingerprint could not be read.' }
         $output = @($cli.VersionInfo.ProductVersion)
         $versionExit = 0

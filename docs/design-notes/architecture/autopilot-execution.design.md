@@ -126,7 +126,10 @@ actual CLI version/executable hash, observed host/runtime, native revision/compa
 and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
 Copilot banner/update notice and stores only its single canonical version; failed, absent,
 ambiguous or unknown output records a null observation with a bounded `UnavailableReasons` entry.
-Missing provenance is not a fabricated revision. Actual missing/linked executables or companion
+Missing provenance is not a fabricated revision. App collection requires the executing host's
+process ancestry and actual loaded, regular unlinked `runtime.node`; only fingerprint reads
+become unavailable observations, not failures of those resource checks.
+Actual missing/linked executables or companion
 resources, invalid roots and execution-mode changes still fail. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
 Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
@@ -412,7 +415,7 @@ fresh dispatch uses the declared image and resume inspects/restarts the retained
 requiring the currently selected image. Preparation records actual runtime drift separately.
 Recovery packets, live review bindings and returned results still carry the original identity;
 exact declaration, session, source, scope, credential and capability checks remain enforced.
-Declaration-only readers use `-DeclarationOnly`, which compares the original identity exactly
+Declaration-only readers, including the container owner's reopening example, use `-DeclarationOnly`, which compares the original identity exactly
 without treating it as a fresh observation. Host selections travel in existing input/control
 metadata and get separate observation events from the executing runtime; neither rewrites authority.
 Fresh host launch requires `ContainerAwarenessResponse`; `run.json` carries the exact operator

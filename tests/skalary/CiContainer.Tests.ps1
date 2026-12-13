@@ -27,8 +27,6 @@ Describe 'Whole-container CI development evidence' {
                 NativeRevision = 'a' * 40; NativeCompanions = @('autopilot', 'continue-implementation')
                 NativePayloadSha256 = '2' * 64; DockerImageId = 'sha256:' + ('3' * 64) }
         }
-    }
-    BeforeAll {
         function Invoke-CiContainerReturnLifecycle {
             param(
                 [string]$Segment,
@@ -156,10 +154,29 @@ flowchart TD
             }
             $changedIdentity = Copy-Object $identity
             $changedIdentity.DockerImageId = 'sha256:' + ('4' * 64)
+            $changedIdentity.CliVersion = '2.0.0'
             $resumed = Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $changedIdentity `
                 -RequestedScope version.txt -JournalFinalization -Resume
             $resumed.Identity.DockerImageId | Should -BeExactly $identity.DockerImageId
             $run = $resumed
+            if ($Segment -eq 'declaration-reopen') {
+                Commit $workerRoot | Out-Null
+                $before = (Get-FileHash $run.Journal.Path).Hash
+                $guide = Get-Content (Join-Path $RepoRoot 'plugins\continue-implementation\skills\ci\assets\container-coordinator.md') -Raw
+                $example = [regex]::Match($guide, '(?ms)^\$run = Open-CiContainerRun.*?(?=^Restore-CiJournalAcceptance)')
+                $example.Success | Should -BeTrue
+                $decl = [pscustomobject]@{ RevisionSet=$set; RunId='run-1'; WriterId='parent'
+                    Identity=$identity; Scope=@('version.txt'); JournalFinalization=$true }
+                $inputRun = [pscustomobject]@{HostApprovalCommit=''}
+                $feedback = $null
+                . ([scriptblock]::Create($example.Value))
+                (Get-FileHash $run.Journal.Path).Hash | Should -BeExactly $before
+                $records = @(Read-CiCoordinationJournal $run.Journal)
+                $records[0].Identity.CliVersion | Should -BeExactly $identity.CliVersion
+                $records[-1].RuntimeObservation.CliVersion | Should -BeExactly '2.0.0'
+                Invoke-FixtureGit $workerRoot @('status','--porcelain') | Should -BeNullOrEmpty
+                return
+            }
             if ($Segment -eq 'admission') {
                 { Open-CiContainerRun $set -RunId run-1 -WriterId parent -Identity $identity `
                         -RequestedScope other.txt -JournalFinalization -Resume } | Should -Throw '*identity reused*'
@@ -281,6 +298,11 @@ flowchart TD
             -RepoRoot (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path `
             -GitExecutable (Get-Command git -CommandType Application)[0].Source
     }
+    It 'test:VersionAdvisory.DeclarationReopen executes the packaged reopening example without recording stale observations' {
+        Invoke-CiContainerReturnLifecycle -Segment declaration-reopen -TestDrivePath $TestDrive `
+            -RepoRoot (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path `
+            -GitExecutable (Get-Command git -CommandType Application)[0].Source
+    }
     It 'test:VersionAdvisory.Boundaries test:FactoryFeedback.TerminalReplay test:CiContainer.SingleRunReview verifies journal-only archival acceptance' {
         Invoke-CiContainerReturnLifecycle -Segment acceptance -TestDrivePath $TestDrive `
             -RepoRoot (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path `
@@ -324,7 +346,8 @@ flowchart TD
         $denied.Publisher = $true
         $launch = Join-Path $script:repo 'plugins\autopilot\scripts\launch-ci-container.ps1'
         $refusal = & $launch -NativeSource ([pscustomobject]@{ Root = $script:repo }) `
-            -Declaration ([pscustomobject]@{ Identity = $identity }) -Capabilities $denied -Token $token 2>&1
+            -Declaration ([pscustomobject]@{ Identity = $identity }) -Capabilities $denied -Token $token `
+            -AwarenessResponse 'Acknowledge and proceed (Recommended)' 2>&1
         $LASTEXITCODE | Should -Be 42
         $refusal -join "`n" | Should -Match 'Whole-container capability admission failed:'
         $grant.Evidence = ''

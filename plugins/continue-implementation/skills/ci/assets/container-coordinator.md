@@ -60,7 +60,7 @@ $set = $decl.RevisionSet
 $feedback = if ($decl.PSObject.Properties['Feedback']) { $decl.Feedback }
 $run = Open-CiContainerRun -RevisionSet $set -RunId $decl.RunId -WriterId $decl.WriterId `
     -Identity $decl.Identity -RequestedScope $decl.Scope -JournalFinalization:$decl.JournalFinalization `
-    -HostApprovalCommit $inputRun.HostApprovalCommit -Feedback $feedback -Resume
+    -HostApprovalCommit $inputRun.HostApprovalCommit -Feedback $feedback -Resume -DeclarationOnly
 Restore-CiJournalAcceptance $run.Journal | Out-Null
 Get-CiReadySlice $set
 ```

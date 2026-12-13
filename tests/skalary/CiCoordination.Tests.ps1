@@ -1196,6 +1196,53 @@ exit 0
                 { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*ancestry*'
             }
         }
+        It 'test:VersionAdvisory.AppResourceBoundary keeps outer App collection resource failures blocking but hash failure advisory' -Skip:(-not $IsWindows) {
+            InModuleScope CoordinationJournal -Parameters @{TestRoot=$TestDrive} {
+                param($TestRoot)
+                $root = Join-Path $TestRoot 'app-collector'
+                $native = Join-Path $root 'native'
+                $payload = Join-Path $native 'plugins\continue-implementation\helper.ps1'
+                New-Item -ItemType Directory (Split-Path $payload) -Force | Out-Null
+                Set-Content $payload 'fixture resource'
+                (Get-Item $payload).IsReadOnly = $true
+                $cli = New-Item -Path (Join-Path $root 'copilot-runtime.exe') -Value 'host'
+                $engine = New-Item -Path (Join-Path $root 'runtime.node') -Value 'engine'
+                $loaded = [pscustomobject]@{ModuleName='runtime.node'; FileName=$engine.FullName}
+                $script:fixtureOwner = [pscustomobject]@{Path=$cli.FullName; Modules=@($loaded); Parent=$null}
+                Mock Get-Process { $script:fixtureOwner }
+                $parameters = @{ Runtime='app'; HostVersion='fixture'; CliPath=$cli.FullName
+                    NativeRoot=$native; NativePublisher='fixture'; NativeRevision=''
+                    NativeCompanions=@('continue-implementation') }
+                (Get-CiRuntimeIdentity @parameters).CliSha256 | Should -Match '^[0-9a-f]{64}$'
+                $script:fixtureOwner.Path = 'unrelated-host'
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*ancestry*'
+                $script:fixtureOwner.Path = $cli.FullName
+                $loaded.FileName = Join-Path $root 'other-runtime.node'
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*actual loaded runtime.node*'
+                $loaded.FileName = $engine.FullName
+                Remove-Item -LiteralPath $engine.FullName
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*does not exist*'
+                New-Item -ItemType Directory $engine.FullName | Out-Null
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*regular file*'
+                Remove-Item -LiteralPath $engine.FullName
+                Set-Content -LiteralPath $engine.FullName 'engine'
+                Mock Get-FileHash { throw 'fixture hash read failure' } -ParameterFilter {
+                    $LiteralPath -like '*copilot-runtime.exe'
+                }
+                $identity = Get-CiRuntimeIdentity @parameters -WarningVariable warning
+                $identity.CliSha256 | Should -BeNullOrEmpty
+                $identity.UnavailableReasons.CliSha256 | Should -BeExactly 'App runtime fingerprint could not be read.'
+                ($warning -join "`n") | Should -Match 'fingerprint could not be read'
+                $identity.NativePayloadSha256 | Should -Match '^[0-9a-f]{64}$'
+                $script:fixtureLinkedEngine = Get-Item -LiteralPath $engine.FullName
+                $script:fixtureLinkedEngine | Add-Member -MemberType NoteProperty -Name Attributes `
+                    -Value ([IO.FileAttributes]::ReparsePoint) -Force
+                Mock Get-Item { $script:fixtureLinkedEngine } -ParameterFilter {
+                    $LiteralPath -like '*runtime.node'
+                }
+                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*regular file*'
+            }
+        }
         It 'rejects failure, missing, ambiguous, extra and oversized version responses' {
             InModuleScope CoordinationJournal {
                 { ConvertFrom-CiCliVersion -ExitCode 3 -Output @('GitHub Copilot CLI 1.0.99-2.') } | Should -Throw
