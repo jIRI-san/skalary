@@ -4,6 +4,12 @@ param([int]$StopCode = 0, [switch]$Export)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $inputRun = Get-Content /input/run.json -Raw | ConvertFrom-Json
+if (-not $Export -and -not (Test-Path /tmp/ci-session-started) -and
+    ($inputRun.PSObject.Properties.Name -notcontains 'AwarenessResponse' -or
+        $inputRun.AwarenessResponse -isnot [string] -or
+        $inputRun.AwarenessResponse -cne 'Acknowledge and proceed (Recommended)')) {
+    throw 'Initial container environment awareness needs explicit host acknowledgment.'
+}
 $declaration = $inputRun.Declaration
 $feedback = if ($declaration.PSObject.Properties.Name -contains 'Feedback') { $declaration.Feedback } else { $null }
 $scripts = '/opt/skalary/plugins/continue-implementation/skills/ci/scripts'
@@ -46,6 +52,8 @@ if (-not $Export -and -not (Test-Path /tmp/ci-session-started)) {
     $run = Open-CiContainerRun -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
         -WriterId $declaration.WriterId -Identity $declaration.Identity -RequestedScope $declaration.Scope -DeclarationOnly `
         -Feedback $feedback -JournalFinalization:$declaration.JournalFinalization
+    $awareness = Confirm-CiRuntimeAwareness -Journal $run.Journal -Response $inputRun.AwarenessResponse
+    if ($awareness.Status -cne 'ready') { throw 'Container environment awareness remains pending.' }
     Add-CiRuntimeObservation -Journal $run.Journal -Identity $identity
     if ($inputRun.PSObject.Properties.Name -contains 'RuntimeObservation') {
         Add-CiRuntimeObservation -Journal $run.Journal -Identity $inputRun.RuntimeObservation -HostSelection

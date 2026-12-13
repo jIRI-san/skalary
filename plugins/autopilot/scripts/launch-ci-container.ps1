@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][object]$Capabilities,
     [Parameter(Mandatory)][string]$Token,
     [object]$CurrentIdentity,
+    [string]$AwarenessResponse,
     [object]$PilotGrant,
     [string]$FeedPath,
     [string]$ResumeContainer,
@@ -13,6 +14,10 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if (-not $ResumeContainer -and $AwarenessResponse -cne 'Acknowledge and proceed (Recommended)') {
+    Write-Error 'Whole-container environment awareness needs explicit acknowledgment; no version match or update is required.' -ErrorAction Continue
+    exit 42
+}
 $ciScripts = Join-Path $NativeSource.Root 'plugins/continue-implementation/skills/ci/scripts'
 Import-Module (Join-Path $ciScripts 'CiContainer.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $ciScripts 'CoordinationJournal.psm1') -Force -DisableNameChecking
@@ -173,6 +178,9 @@ try {
         $control = [pscustomobject]@{ RunId = $Declaration.RunId; AttemptId = $attempt
             EventId = $ResumeDecision.EventId; Reason = $ResumeDecision.Reason
             RecoverySha256 = $recovery.Sha256; ApprovalCommit = $approvalCommit; FeedDirectory = $feedDirectory }
+        if ($ResumeDecision.PSObject.Properties.Name -contains 'AwarenessResponse') {
+            $control | Add-Member -NotePropertyName AwarenessResponse -NotePropertyValue $ResumeDecision.AwarenessResponse
+        }
         if ($null -ne $CurrentIdentity) {
             $control | Add-Member -NotePropertyName RuntimeObservation -NotePropertyValue $CurrentIdentity
         }
@@ -192,7 +200,7 @@ try {
         }
         $input = [pscustomobject]@{ Declaration = $Declaration; AttemptId = $attempt
             NativePublisher = $NativeSource.Publisher; MaterializedSourceRoot = $Declaration.ImageNativeSourceRoot
-            Capabilities = $Capabilities }
+            Capabilities = $Capabilities; AwarenessResponse = $AwarenessResponse }
         if ($null -ne $CurrentIdentity) {
             $input | Add-Member -NotePropertyName RuntimeObservation -NotePropertyValue $CurrentIdentity
         }

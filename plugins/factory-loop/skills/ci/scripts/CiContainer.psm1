@@ -253,6 +253,14 @@ function Apply-CiContainerResume {
     $run = Open-CiContainerRun $set -RunId $Declaration.RunId -WriterId $Declaration.WriterId `
         -Identity $Declaration.Identity -RequestedScope $Declaration.Scope -Resume -DeclarationOnly `
         -HostApprovalCommit $Control.ApprovalCommit -Feedback $feedback -JournalFinalization:$journalFinalization
+    $awarenessResponse = if ($Control.PSObject.Properties.Name -contains 'AwarenessResponse') {
+        $Control.AwarenessResponse
+    } else { '' }
+    $awareness = Confirm-CiRuntimeAwareness -Journal $run.Journal
+    if ($awareness.Status -cne 'ready' -and ($awarenessResponse -isnot [string] -or
+        $awarenessResponse -cne 'Acknowledge and proceed (Recommended)')) {
+        throw 'Retained container environment awareness needs explicit host acknowledgment; resume approval alone is insufficient.'
+    }
     $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
     if ($Control.ApprovalCommit) {
         if (-not $ApprovalBundle) { throw 'Operator approval bundle is missing.' }
@@ -273,6 +281,10 @@ function Apply-CiContainerResume {
         if (Read-CiContainerGit $owner.Root @('status', '--porcelain', '--untracked-files=all')) {
             throw 'Resolve existing dirty parent work before applying a host human approval.'
         }
+    }
+    $awareness = Confirm-CiRuntimeAwareness -Journal $run.Journal -Response $awarenessResponse
+    if ($awareness.Status -cne 'ready') { throw 'Container environment awareness remains pending.' }
+    if ($updated -cne $text) {
         Set-Content -LiteralPath $planPath -Value $updated -NoNewline -Encoding utf8NoBOM
     }
     $refs = if ($approval.Commit) { @(@{ Kind = 'commit'; Repo = $set.Owner; Value = $approval.Commit }) } else { @() }

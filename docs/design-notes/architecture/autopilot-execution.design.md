@@ -415,6 +415,11 @@ exact declaration, session, source, scope, credential and capability checks rema
 Declaration-only readers use `-DeclarationOnly`, which compares the original identity exactly
 without treating it as a fresh observation. Host selections travel in existing input/control
 metadata and get separate observation events from the executing runtime; neither rewrites authority.
+Fresh host launch requires `ContainerAwarenessResponse`; `run.json` carries the exact operator
+answer outside the declaration. Native preparation records awareness before model dispatch.
+Legacy resume uses the separate `ResumeDecision.AwarenessResponse` in existing control metadata,
+validated before human checklist effects or control consumption. `Confirm-CiRuntimeAwareness`
+reuses the original journal's acknowledgment; generic resume approval never substitutes for it.
 
 An operator-qualified effective grant binds the credential hash and exact identity to observed
 Copilot access and denied Git/publisher/deploy reach. Unknown grants stop; names or successful

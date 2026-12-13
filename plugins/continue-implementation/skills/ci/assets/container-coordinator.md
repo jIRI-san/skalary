@@ -165,6 +165,14 @@ revision; the launcher never resolves latest CLI, rebuilds or changes it on resu
 Report current versions, fingerprints and image selection as observations. Obtain or reuse the
 original run's explicit awareness through CI's existing admission owner before execution. A differing
 current image selection does not change the declared image on start or the retained container on resume.
+For fresh launch pass the actual answer with
+`-ContainerAwarenessResponse 'Acknowledge and proceed (Recommended)'`. The launcher requires that
+exact response before Podman startup and carries it separately in `run.json`; native preparation
+records it once with `Confirm-CiRuntimeAwareness` before model dispatch. It is not a capability grant.
+For a legacy retained journal without awareness, put the same exact answer in
+`ResumeDecision.AwarenessResponse`. A generic resume reason or human checklist approval is not
+awareness. Native resume checks this before consuming controls or applying human marks; an
+already-acknowledged run requires no response again. Keep the original declaration unchanged.
 
 Supply a separately authorized, **observed effective-capability qualification**:
 `Evidence = qualification:<id>`, exact `Identity`, SHA-256 of the injected credential,
