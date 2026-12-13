@@ -32,3 +32,16 @@
   This is reported current-source proof, not a claim of live App or Podman qualification.
 - Next assignment: step 1.2, once-per-run awareness, on this accepted source. Preserve the original
   run acknowledgment above; no repeat prompt, independent writer or publication.
+
+## Step 1.2 accepted
+
+- Worker: b2806137-69e3-4298-9869-918839398e81.
+- Start: 4cfb19aafe86ac95e23ceee13629df2cd9efdb75.
+- Result and fast-forward integration: 6100f96db9215a3156ead7f81313560c331024d5.
+- Installed Test-CiSliceResult and Add-CiAcceptedSlice passed exact source/scope/progress checks.
+- Worker reported passing real-Git awareness, legacy resume, fresh run and retained-boundary cases;
+  App/unattended instruction checks passed but are not live UI/model qualification.
+- Focused validation reported 183.55 seconds total command time including one corrected fixture
+  failure. Existing resume cases passed on this result. No native synchronization performed yet.
+- Next assignment: step 2.1 native payload/documentation consistency. Sole whole-plan review and
+  final acceptance remain with the coordinator; no claim of full-plan completion.
