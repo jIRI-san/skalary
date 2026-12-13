@@ -249,6 +249,18 @@ function New-CiBenchmarkCanaryEvidence {
     }
 }
 
+function Get-CiComparablePath {
+    param([Parameter(Mandatory)][string]$Path)
+    $fullPath = [IO.Path]::GetFullPath($Path)
+    if ($fullPath.StartsWith('\\?\UNC\', [StringComparison]::OrdinalIgnoreCase)) {
+        return '\\' + $fullPath.Substring(8)
+    }
+    if ($fullPath -match '^\\\\\?\\[A-Za-z]:\\') {
+        return $fullPath.Substring(4)
+    }
+    return $fullPath
+}
+
 function Test-CiBenchmarkSource {
     [CmdletBinding()]
     param(
@@ -278,7 +290,7 @@ function Test-CiBenchmarkSource {
         $relative = [string]$origin.Resource
         if (-not $files.ContainsKey($relative) -or $seen.ContainsKey($relative) -or
             -not [IO.Path]::IsPathFullyQualified([string]$origin.Path) -or
-            [IO.Path]::GetFullPath($origin.Path) -ine (Join-Path $root $relative)) {
+            (Get-CiComparablePath $origin.Path) -ine (Get-CiComparablePath (Join-Path $root $relative))) {
             throw 'Missing, mixed or ambiguous observed benchmark origin.'
         }
         $selector = if ($relative -cmatch '^\.github/skills/([^/]+)/SKILL\.md$' -or

@@ -346,6 +346,34 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
             Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $publisher 'plugins\continue-implementation\skills\ci\SKILL.md'
         })
         { Test-CiBenchmarkSource @bad } | Should -Throw '*mixed or ambiguous*'
+        if ($IsWindows) {
+            $extendedOrigins = foreach ($origin in $origins) {
+                $fullPath = [IO.Path]::GetFullPath($origin.Path)
+                $extendedPath = if ($fullPath.StartsWith('\\', [StringComparison]::Ordinal)) {
+                    '\\?\UNC\' + $fullPath.Substring(2)
+                } else {
+                    '\\?\' + $fullPath
+                }
+                $properties = @{}
+                foreach ($property in $origin.PSObject.Properties) {
+                    $properties[$property.Name] = $property.Value
+                }
+                $properties.Path = $extendedPath
+                [pscustomobject]$properties
+            }
+            $extendedCheck = $check.Clone()
+            $extendedCheck.ObservedOrigin = @($extendedOrigins)
+            { Test-CiBenchmarkSource @extendedCheck } | Should -Not -Throw
+            $modulePath = Join-Path $root '.github\skills\ci\scripts\CiCoordination.psm1'
+            $module = Get-Module | Where-Object Path -EQ $modulePath | Select-Object -First 1
+            $uncPaths = & $module {
+                [pscustomobject]@{
+                    Normal = Get-CiComparablePath '\\server\share\repo\.github\skills\ci\SKILL.md'
+                    Extended = Get-CiComparablePath '\\?\UNC\server\share\repo\.github\skills\ci\SKILL.md'
+                }
+            }
+            $uncPaths.Extended | Should -BeExactly $uncPaths.Normal
+        }
         $origins[1].Selector = 'autopilot:autopilot'
         { Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @check } |
             Should -Throw '*selector requires its observed project origin*'
