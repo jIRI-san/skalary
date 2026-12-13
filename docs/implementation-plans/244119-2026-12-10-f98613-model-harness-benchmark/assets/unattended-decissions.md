@@ -71,3 +71,29 @@ This mutable execution log does not change protected criteria or approve human s
   Stop the VM search. The operator confirmed scoped DEC-11 and the affected criteria through
   `/cip`; `assets/logs/capture.md` links that disposition. A new committed baseline admits
   eligible offline work, not a resume of the old journal or authority for probes/trials.
+
+## 2026-12-13 - Step 5.2 accepted; live qualification awaits the operator
+
+- Criteria: step 5.2, REQ-10/11; next owning gate HUMAN 6.1.
+- Accepted result: `e92055884044f2b4550f134d0451bf2a78890b3c`, merged at
+  `0a58f4d010ccd34ec2db6cc53dc73175aea22e6e`. Combined source
+  `2bc902858b1698ab1320e1c5ec7bbb4c12e403b9` passed current evidence;
+  `6c62eb80cf58ced4261b1cedd0d72dfc2b778f37` records it and the resolved review.
+- Observed basis: the retained-comparison defect rejected genuine origins for unchanged
+  source bytes. The correction compares hashes separately from optional canary markers,
+  retaining hash/marker conflicts and missing-coverage rejection.
+- Validation: 19 focused cases passed on the worker and again on the combined source,
+  including Canary, Admission, ModelRouting, Comparability, NativeDispatch and
+  VSCodeInstructions. Eight bounded selector groups per round, skill sizes and generated
+  helper equality took 404 seconds including setup and integration. Individual groups
+  took 4-40 seconds; the 60-second deadline stayed unchanged. Current live direct CR
+  completed; persisted reports remain advisory. Combined evidence was rerun rather than
+  treating the worker result as authority for the merged revision.
+- Open action: HUMAN 6.1 must admit actual App source/context qualification and any
+  fallback marker-only canaries separately from trial authority. Same-context continuation,
+  fresh context association, every required helper's execution, revision switching and
+  explicit role requests remain live qualification obligations, not offline results.
+- Withheld: live probes/canaries/trials, installation or settings changes, publication
+  and deployment. The host default App route remains selected; no VM or substitute
+  harness. Fixed grading, host-risk acknowledgment, manual credit monitoring and
+  explicit trial authorization remain pending. No HUMAN mark or dependent work advanced.
