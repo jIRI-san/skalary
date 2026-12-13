@@ -57,14 +57,25 @@ it and refuses missing/changed expected context on resume. The separate grader s
 that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
 ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
 Step 3.1 proves offline construction only. Step 4.2 implements offline project-source binding and
-documents the qualification procedure. Step 5.1 owns separately authorized actual App qualification
+documents the qualification procedure. Step 6.1 owns separately authorized actual App qualification
 across parent/child worktrees and human pilot admission. Project loading, role requests, helper
 execution and revision switching remain unqualified; host isolation is not a prerequisite and is
 not claimed. This routing change neither projects resources nor admits their dispatch.
 App/CLI parity and second-setup coverage are not claimed. A later setup needs
-compatible baseline evidence and an explicit budget decision. Plan `5bcf79` retains Waza/Vally
-migration and shared runner ownership; this benchmark neither changes nor qualifies that route.
+compatible baseline evidence and an explicit budget decision. Plan `5bcf79` is abandoned historical
+Waza/Vally migration context; this benchmark still excludes shared runner migration.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.
+
+The five benchmark skills (CI, CIP, autopilot, CR, DR) and three agents (autopilot, CR, DR) have
+distinct instruction canaries. Exact standalone `benchmark-canary:skill-ci`-style requests return
+only the resource's marker or `unavailable`, then stop without tools or file reads. Rotate markers
+with relevant instruction changes; keep expected values out of prompts. This is content-availability
+evidence, never origin attestation, helper-execution proof or live authorization. Step 5.1 supplies
+the instruction contract; context-bound admission and retained coverage remain step 5.2 work.
+Focused Canary/WorkerIdentity tests use a reduced synthetic publisher with unchanged real
+entrypoints and CI import dependencies; Projection tests retain the full companion closure.
+Local implementation-worker identity fingerprints ordered installed companions and manifests with
+an empty `NativeRevision`; it cannot satisfy benchmark project-source journal admission.
 
 ## Dubious decisions
 
@@ -125,7 +136,7 @@ Only observed project agent selectors replace ordinary plugin-qualified names; m
 origins and resume drift refuse, never fall back to installed plugins. Observations stay live,
 not portable authority. The checker validates captured records, not their App provenance.
 The operator guide reserves actual parent/child skills, agents, helpers, revision switching and
-request support for HUMAN 5.1. Offline fixtures qualify none of those host behaviors. The live gate
+request support for HUMAN 6.1. Offline fixtures qualify none of those host behaviors. The live gate
 also records precautions and acknowledged host risk, not independent write containment; ordinary
 native distribution and the separate grader stay unchanged.
 
