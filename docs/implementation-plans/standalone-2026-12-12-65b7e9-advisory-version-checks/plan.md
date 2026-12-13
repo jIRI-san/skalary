@@ -73,7 +73,7 @@
 
 ## Phase 2: Native consistency and documentation
 
-- [ ] 2.1 Synchronize payloads and document warning-only tracking (REQ-5, RISK-5) [after: 1.2] `M`
+- [x] 2.1 Synchronize payloads and document warning-only tracking (REQ-5, RISK-5) [after: 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** native copies and operator/design/architecture guidance match implementation.
