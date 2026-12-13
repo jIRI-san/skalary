@@ -89,15 +89,20 @@ separate from attributed charges. Invalid/conflicting observations fail; they ne
 campaign spend or remaining-credit calculations. Retain all starts and available charges when
 selecting records; do not reset the ledger. A new paid campaign needs an explicit operator decision.
 
-The 10,000-credit figure is a manually monitored best-effort target, not a hard cap or guaranteed
-maximum. No next start is authorized once visible usage reaches 10,000; the operator stops active
-work through its supported owner if the visible total reaches it during a run. Earlier stopping is
-allowed; delayed or unattributed charges may still exceed the target. Keep the three-start maximum,
-pinned project-source requirements, real approvals and active manual monitoring. Explicitly
-acknowledge host-access risk; declare fixture write paths; use synthetic no-remote data; do not
-perform provider/deploy actions or read/copy host credentials. These are operator-managed
-precautions, not enforced filesystem or credential isolation. Unknown spend does not supply
-authority, and reports do not enforce monitoring or stop work.
+The comparator and synthetic Budget tests retain an existing 10,000-credit report notice; it is
+separate from the pilot's manual account-total target and does not control live starts. For the
+pilot, use only the existing AI Credits Breakdown to observe the confirmed 237,226.492-credit
+account-total target over the UTC range beginning 2026-12-01, based on the 227,226.492-credit
+snapshot at 2026-12-13T18:11:23.337Z plus 10,000. Later account activity, including unrelated
+activity, consumes headroom; this is not campaign attribution. At the visible target, do not start
+again and stop active work through its supported owner. If the view is unavailable, mark the
+soft-target observation unknown and ignore it; add no workaround or budget-only blocker. Delayed or
+unattributed charges may still exceed the soft target. Keep the three-start maximum, pinned
+project-source requirements, real approvals and active manual monitoring. Explicitly acknowledge
+host-access risk; declare fixture write paths; use synthetic no-remote data; do not perform
+provider/deploy actions or read/copy host credentials. These are operator-managed precautions, not
+enforced filesystem or credential isolation. Unknown spend does not supply authority, and reports
+do not enforce monitoring or stop work.
 
 Records identify task/other-instruction revisions, skills/plugins/source, requested model policy,
 App/runtime/tools, observed routing (literal `unknown` when unobserved), and delegation. Later

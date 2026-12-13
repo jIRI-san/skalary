@@ -23,19 +23,18 @@ Host precautions below are procedural and do not provide filesystem or credentia
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Host write and credential risk | A local worktree provides Git separation, not a filesystem or credential boundary. | **Accepted as procedural host risk, not qualified containment.** Use declared fixture write paths, synthetic no-remote data, normal trust/tool approvals and active monitoring. Do not perform provider/deploy actions or read/copy host credentials. These precautions do not make other host paths inaccessible. |
 | Available usage visibility | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Manual best-effort observation only.** Exact attribution is not a prerequisite. Account aggregates stay separate from attributed call charges; pending or missing spend stays unknown, not zero. |
-| Credit target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **No hard-cap claim.** The operator monitors a 10,000-credit best-effort target and accepts delayed/unattributed charges and possible overspend. Hard enforcement is not a prerequisite. |
+| Pilot account-total target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **Manual, account-wide best-effort observation only.** Use the confirmed 237,226.492-credit target over the UTC range beginning 2026-12-01, based on the 227,226.492-credit snapshot at 2026-12-13T18:11:23.337Z plus 10,000. Later account usage, including unrelated activity, consumes headroom; this is not campaign attribution. If the view is unavailable, mark unknown and ignore the soft target without a workaround or budget-only blocker. Delayed/unattributed charges may exceed it. |
 
 Keep live authorization pending: actual project loading, helper execution, role requests and revision
 switching remain unqualified. DEC-11 accepts the host route subject to explicit residual-risk
 acknowledgment and the precautions above; no isolation proof is required or claimed. Admission needs
 the qualified source/role evidence, explicit model requests for all measured roles, upfront answers,
-real operator authorization and active manual monitoring. At most three
-individual starts count, including failures and interruptions; no automatic replacement or reset.
-The 10,000-credit target covers experimental work, including nested calls, grading, review and
-adaptation, but exact campaign spend may remain unknown. Do not authorize another start once
-visible usage reaches 10,000. If the visible total reaches it during a run, the operator stops active
-work through its supported owner; earlier stopping is allowed. Delayed or unattributed charges may
-still exceed the target. Manual monitoring is not a hard cap or guaranteed maximum.
+real operator authorization and active manual monitoring. At most three individual starts count,
+including failures and interruptions; no automatic replacement or reset. Do not start again once the
+visible account total reaches 237,226.492 credits; stop active work through its supported owner if it
+reaches the target during a run. If the existing view is unavailable, mark the observation unknown
+and ignore this soft target. Unrelated activity consumes headroom, and delayed or unattributed
+charges may exceed it. The target is not a hard cap or campaign-attributed spend.
 
 No paid probe was used. The offline admission and budget examples test rejection rules only;
 they do not exercise or certify runtime controls. Independent fixture and synthetic report work
@@ -241,9 +240,10 @@ but implementation simplicity falls from 2 to 1. The paired observation is **mix
 and regression signals**, not a winner. Fictional attributed accounting shows 110 control credits,
 160 current credits, 20 non-trial credits and 290 cumulative; the repeated child charge is counted
 once. Separate invented account observations show 6,000 and 10,050 credits. They are unattributed
-account aggregates, not campaign spend or remaining-credit calculations. The second observation
-flags the no-next-start/stop-active-work rule without invalidating the quality report. These numbers
-are not actual implementation-session spend. Two invented starts leave one fictional slot, not
+account aggregates, not campaign spend or remaining-credit calculations. At 10,050, the comparator's
+unchanged 10,000-credit report notice fires; this is report-only behavior, not the pilot's
+237,226.492-credit soft target or an actual run stop. These numbers are not actual
+implementation-session spend. Two invented starts leave one fictional slot, not
 permission to use it; no adapted arm or real retest is demonstrated.
 
 The report owner reads plans, diffs, grades, outcomes and citations as data. It does not execute
@@ -416,17 +416,20 @@ work around missing support.
    frozen brief/card in its initial prompt and retain ordinary repository/safety instructions.
 3. **Sol 6.2 candidate.** On the same setup and a fresh copy of the same starting input, use unchanged
    skills with `BenchmarkModel: gpt-6.2-sol` for CIP and CI of that arm's generated plan, with the same
-   complete answer card in the initial prompt. During and after each started trial, including failures/interruptions,
-   observe available account usage. Retain outcomes, any attributed root/child/review/grader charges
-   and separate account observations; report unavailable spend as unknown. Do not start again at
-   visible usage of 10,000; stop active work if it reaches that amount. Reporting grants nothing.
+   complete answer card in the initial prompt. During and after each started trial, including
+   failures/interruptions, observe the existing AI Credits Breakdown for the account total over the
+   range beginning 2026-12-01 UTC. Retain outcomes, any attributed root/child/review/grader charges
+   and separate account observations; report unavailable spend as unknown. Do not start again once
+   visible usage reaches 237,226.492 credits; stop active work if it reaches that amount. If the view
+   is unavailable, mark the soft-target observation unknown and ignore it. Reporting grants nothing.
 4. **Select an adaptation only for a justified regression.** Review both arms' evidence and propose the
    smallest bounded skill change, including removing redundant instructions when observed harness behavior supports it.
    The real operator must select its scope before edits to a disposable candidate revision.
    Preserve production skills and bindings. No justified or authorized change means an unused third
    slot, not a manufactured adaptation or claimed retest. A qualifying tie/improvement leaves skills unchanged.
-5. **Retest and hand back.** Only with an unused trial slot, active manual monitoring, no observed
-   usage at or above 10,000, and separate required authority, run the selected candidate as the
+5. **Retest and hand back.** Only with an unused trial slot, active manual monitoring, visible usage
+   below 237,226.492 credits (or the soft-target observation marked unavailable and ignored), and
+   separate required authority, run the selected candidate as the
    third individual trial on Sol 6.2 and the unchanged setup with the same complete initial-prompt
    answer card.
    No numeric observation is required while monitoring remains active; inability to continue
@@ -436,13 +439,15 @@ work around missing support.
    charges between trials without inferring missing ones. There is no fourth trial or automatic reset.
 
 Failed or interrupted starts consume slots; nested work consumes credits, not additional slots.
-The operator may stop earlier than the 10,000-credit target. Stop on real gates, uncovered questions,
-setup drift, unavailable old versions, missing quality evidence, unsupported requested routing,
-lost admitted project source identity, observed prohibited host access/evaluator leakage, inability
-to continue monitoring or withdrawn authority. Unknown
-attribution alone does not invalidate quality findings or require hard enforcement. Never estimate
-cost from progress or treat unrelated account totals as exact campaign charges. Missing required
-boundaries go back through scoped planning reconfirmation, never an undocumented weaker promise.
+The operator may stop earlier than the 237,226.492-credit soft target. Stop on real gates, uncovered
+questions, setup drift, unavailable old versions, missing quality evidence, unsupported requested
+routing, lost admitted project source identity, observed prohibited host access/evaluator leakage,
+inability to continue active host-risk monitoring or withdrawn authority. Unavailability of the
+credits view alone marks the soft-target observation unknown and does not block otherwise-admitted
+work. Unknown attribution alone does not invalidate quality findings or require hard enforcement.
+Never estimate cost from progress or treat unrelated account totals as exact campaign charges.
+Missing required boundaries go back through scoped planning reconfirmation, never an undocumented
+weaker promise.
 
 ## Later model or harness comparison
 
@@ -484,9 +489,11 @@ implemented offline; neither supplies live source qualification or measured resu
 | Completeness | Both campaign and trial declarations are required. Missing/unsettled/null-credit entries or incomplete declarations leave exact trial/campaign totals unknown, not zero; individual observed settled charges remain visible. Quality remains reportable. Keep every available charge; never infer missing ones. |
 | Optional `accountUsageObservations` | Array of `{ afterTrial, credits, evidence }`, where `credits` is a finite nonnegative account-wide cumulative observation and `evidence` is a local citation array. Ordinals are 0 through the number of starts. One observation per checkpoint; identical repeats deduplicate, conflicts or decreasing cumulative observations fail. Omit the field or use `[]` when unavailable. Account observations stay separate from attributed charges and never produce trial/campaign totals or remaining-credit calculations. |
 
-An observation at or above 10,000 flags **no next start; operator stops active work**, not a failed
-quality report. Reports cannot enforce that rule, establish monitoring or authorize continuation.
-Even complete attributed totals do not guarantee that the best-effort target cannot be exceeded.
+The comparator's existing 10,000-credit notice flags **no next start; operator stops active work**
+in its report, not a failed quality report. This legacy report behavior does not represent or govern
+the pilot's separate 237,226.492-credit account-total soft target. Reports cannot enforce the manual
+target, establish monitoring or authorize continuation; even complete attributed totals do not
+guarantee that it cannot be exceeded.
 
 Caller `TrialPath`, `BaselineTrialPath` and `OutputPath` resolve from the current PowerShell filesystem
 location, including after `Set-Location`. Record/citation paths must be relative to their **own
