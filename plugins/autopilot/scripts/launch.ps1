@@ -41,6 +41,7 @@ param(
 
     [object]$ContainerDeclaration,
     [object]$ContainerCapabilities,
+    [object]$ContainerCurrentIdentity,
     [string]$ContainerToken,
     [object]$ContainerPilotGrant,
     [string]$ResumeContainer,
@@ -140,7 +141,7 @@ if ($Mode -ceq 'ci-plan') {
     }
     & (Join-Path $ScriptDir 'launch-ci-container.ps1') -NativeSource $NativeSource `
         -Declaration $ContainerDeclaration -Capabilities $ContainerCapabilities -Token $ContainerToken `
-        -PilotGrant $ContainerPilotGrant `
+        -PilotGrant $ContainerPilotGrant -CurrentIdentity $ContainerCurrentIdentity `
         -ResumeContainer $ResumeContainer -ResumeDecision $ResumeDecision
     exit $LASTEXITCODE
 }

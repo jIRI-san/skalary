@@ -20,7 +20,7 @@
 
 ## Phase 1: Advisory execution and awareness
 
-- [ ] 1.1 Make observation and journal resume advisory (REQ-1, REQ-2, REQ-4, RISK-1, RISK-2) `L`
+- [x] 1.1 Make observation and journal resume advisory (REQ-1, REQ-2, REQ-4, RISK-1, RISK-2) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** first usable demonstration in a disposable local real-Git fixture: open a run,

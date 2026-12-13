@@ -23,7 +23,7 @@ function ConvertFrom-CiCliVersion {
         }
         else { throw 'Journal CLI version output is not a bounded version response.' }
     }
-    if ($versions.Count -ne 1) { throw 'Journal CLI version is missing or ambiguous.' }
+    if ($versions.Count -ne 1 -or $versions[0].Length -gt 160) { throw 'Journal CLI version is missing or ambiguous.' }
     return $versions[0]
 }
 
@@ -40,8 +40,13 @@ function Get-CiAppRuntimeHash {
     if ($component -isnot [IO.FileInfo] -or ($component.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Journal App runtime component must be a regular file.'
     }
-    $hashes = foreach ($file in $Cli, $component) {
-        (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+    try {
+        $hashes = foreach ($file in $Cli, $component) {
+            (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+        }
+    } catch {
+        Write-Warning 'App runtime fingerprint could not be read.'
+        return $null
     }
     [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($hashes -join ':'))).ToLowerInvariant()
 }
@@ -50,32 +55,62 @@ function Get-CiRuntimeIdentity {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][ValidateSet('app', 'container', 'sandbox')][string]$Runtime,
-        [Parameter(Mandatory)][string]$HostVersion,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$HostVersion,
         [Parameter(Mandatory)][string]$CliPath,
         [Parameter(Mandatory)][string]$NativeRoot,
-        [Parameter(Mandatory)][string]$NativePublisher,
-        [Parameter(Mandatory)][string]$NativeRevision,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$NativePublisher,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$NativeRevision,
         [Parameter(Mandatory)][string[]]$NativeCompanions,
         [string]$MaterializedSourceRoot = '',
         [string]$DockerImageId = ''
     )
-    $source = Get-Content -LiteralPath (Join-Path $NativeRoot 'native-source.json') -Raw | ConvertFrom-Json
+    $unavailable = [ordered]@{}
     $expectedRoot = if ($MaterializedSourceRoot) {
         if ($Runtime -cne 'container' -or $NativeRoot -cne '/opt/skalary') {
             throw 'Native source path mapping is only allowed at the fixed container image root.'
         }
         $MaterializedSourceRoot
     } else { $NativeRoot }
-    if ($source.Publisher -cne $NativePublisher -or $source.Revision -cne $NativeRevision -or
-        $source.Root -cne $expectedRoot -or
-        ($source.Companions -join ',') -cne ($NativeCompanions -join ',')) {
-        throw 'Journal native source does not match the admitted publisher/revision/companions.'
+    $manifest = Join-Path $NativeRoot 'native-source.json'
+    $source = $null
+    if (Test-Path -LiteralPath $manifest) {
+        $metadata = Get-Item -LiteralPath $manifest
+        if ($metadata -isnot [IO.FileInfo] -or ($metadata.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Journal native source metadata must be a regular file.'
+        }
+        try { $source = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json }
+        catch { $unavailable.NativeRevision = 'Native provenance metadata could not be read.' }
     }
-    if ($NativeRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
-        [string]::IsNullOrWhiteSpace($HostVersion) -or
-        ($Runtime -eq 'container' -and $DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$') -or
-        ($Runtime -ne 'container' -and $DockerImageId)) {
-        throw 'Journal requires identifiable host, native revision and applicable exact Podman image ID.'
+    $sourceFields = if ($null -ne $source) { @($source.PSObject.Properties | ForEach-Object Name) } else { @() }
+    if ($null -ne $source) {
+        if (($sourceFields -contains 'Root' -and $source.Root -cne $expectedRoot) -or
+            ($sourceFields -contains 'Companions' -and
+                ($source.Companions -join ',') -cne ($NativeCompanions -join ','))) {
+            throw 'Journal native source root or declared companions changed.'
+        }
+        if ($sourceFields -contains 'Publisher' -and $source.Publisher -cne $NativePublisher) {
+            Write-Warning 'Native publisher provenance differs from the requested observation.'
+        }
+    }
+    $observedRevision = if ($sourceFields -contains 'Revision') {
+        [string]$source.Revision
+    } else { '' }
+    if ($observedRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+        $observedRevision = $null
+        $unavailable.NativeRevision = 'Native revision provenance is unavailable.'
+    } elseif ($observedRevision -cne $NativeRevision) {
+        Write-Warning 'Native revision differs from the requested observation; resource checks still apply.'
+    }
+    if ([string]::IsNullOrWhiteSpace($HostVersion) -or $HostVersion -cnotmatch '^[^\r\n`{}<>]{1,160}$') {
+        $HostVersion = $null
+        $unavailable.HostVersion = 'Host version is unavailable.'
+    }
+    if ($Runtime -ne 'container' -and $DockerImageId) {
+        throw 'Non-container runtime cannot declare a container image.'
+    }
+    if ($Runtime -eq 'container' -and $DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$') {
+        $DockerImageId = $null
+        $unavailable.DockerImageId = 'Container image observation is unavailable.'
     }
     $cli = Get-Item -LiteralPath $CliPath -ErrorAction Stop
     if ($cli -isnot [IO.FileInfo] -or ($cli.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -83,12 +118,32 @@ function Get-CiRuntimeIdentity {
     }
     if ($Runtime -ceq 'app' -and $IsWindows -and $cli.Name -ieq 'copilot-runtime.exe') {
         # The SDK host loads its engine in-process and does not implement --version.
-        $cliHash = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID)
-        $version = ConvertFrom-CiCliVersion -Output @($cli.VersionInfo.ProductVersion) -ExitCode 0
+        try { $cliHash = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID) }
+        catch {
+            $cliHash = $null
+            $unavailable.CliSha256 = 'App runtime fingerprint could not be read.'
+        }
+        if ($null -eq $cliHash) { $unavailable.CliSha256 = 'App runtime fingerprint could not be read.' }
+        $output = @($cli.VersionInfo.ProductVersion)
+        $versionExit = 0
     } else {
-        $output = @(& $cli.FullName --version 2>&1 | ForEach-Object { [string]$_ })
-        $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $LASTEXITCODE
-        $cliHash = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        try {
+            $output = @(& $cli.FullName --version 2>&1 | ForEach-Object { [string]$_ })
+            $versionExit = $LASTEXITCODE
+        } catch {
+            $output = @()
+            $versionExit = 1
+        }
+        try { $cliHash = (Get-FileHash -LiteralPath $cli.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+        catch {
+            $cliHash = $null
+            $unavailable.CliSha256 = 'CLI fingerprint could not be read.'
+        }
+    }
+    try { $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $versionExit }
+    catch {
+        $version = $null
+        $unavailable.CliVersion = 'CLI version response failed, was missing, ambiguous or unfamiliar.'
     }
     $payload = foreach ($companion in $NativeCompanions) {
         if ($companion -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid native companion identity.' }
@@ -105,23 +160,91 @@ function Get-CiRuntimeIdentity {
                 -not ($file.Attributes -band [IO.FileAttributes]::ReadOnly)) {
                 throw 'Journal native payload must be regular read-only resources.'
             }
-            [IO.Path]::GetRelativePath($NativeRoot, $file.FullName).Replace('\', '/') + ':' +
-                (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            try {
+                [IO.Path]::GetRelativePath($NativeRoot, $file.FullName).Replace('\', '/') + ':' +
+                    (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            } catch { $unavailable.NativePayloadSha256 = 'Native payload fingerprint could not be read.' }
         }
     }
-    [pscustomobject][ordered]@{
-        Runtime = $Runtime; HostVersion = $HostVersion; CliVersion = $version
+    $identity = [pscustomobject][ordered]@{
+        Runtime = $Runtime; HostVersion = $(if (-not $unavailable.Contains('HostVersion')) { $HostVersion }); CliVersion = $version
         CliSha256 = $cliHash
-        NativeRevision = $NativeRevision; NativeCompanions = @($NativeCompanions)
-        NativePayloadSha256 = [Convert]::ToHexString(
-            [Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($payload -join "`n"))).ToLowerInvariant()
-        DockerImageId = $DockerImageId
+        NativeRevision = $observedRevision; NativeCompanions = @($NativeCompanions)
+        NativePayloadSha256 = $(if (-not $unavailable.Contains('NativePayloadSha256')) { [Convert]::ToHexString(
+            [Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($payload -join "`n"))).ToLowerInvariant() })
+        DockerImageId = $(if (-not $unavailable.Contains('DockerImageId')) { $DockerImageId })
     }
+    if ($unavailable.Count) {
+        $identity | Add-Member -NotePropertyName UnavailableReasons -NotePropertyValue ([pscustomobject]$unavailable)
+        Write-Warning "Runtime observations unavailable: $($unavailable.Keys -join ', '). Functional checks still apply."
+    }
+    return $identity
 }
 
 function ConvertTo-CiJournalJson {
     param([object]$Value)
     ConvertTo-Json -InputObject $Value -Depth 40 -Compress
+}
+
+function Assert-CiRuntimeIdentity {
+    param([Parameter(Mandatory)][object]$Identity)
+    $fields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
+        'NativeCompanions', 'NativePayloadSha256', 'DockerImageId')
+    $observations = @('HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision', 'NativePayloadSha256', 'DockerImageId')
+    if (@($Identity.PSObject.Properties.Name | Where-Object { $_ -cnotin ($fields + 'UnavailableReasons') }).Count -or
+        @($fields | Where-Object { $_ -cnotin $Identity.PSObject.Properties.Name }).Count -or
+        $Identity.Runtime -cnotin @('app', 'container', 'sandbox') -or
+        -not $Identity.NativeCompanions.Count -or
+        @($Identity.NativeCompanions | Where-Object { $_ -cnotmatch '^[a-z0-9][a-z0-9-]*$' }).Count -or
+        @($Identity.NativeCompanions | Select-Object -Unique).Count -ne $Identity.NativeCompanions.Count) {
+        throw 'Journal runtime identity or declared companions are malformed.'
+    }
+    $reasons = if ($Identity.PSObject.Properties.Name -contains 'UnavailableReasons') { $Identity.UnavailableReasons } else { [pscustomobject]@{} }
+    if ($null -eq $reasons) { throw 'Invalid unavailable observation reasons.' }
+    $reasonFields = @($reasons.PSObject.Properties | ForEach-Object Name)
+    if (@($reasonFields | Where-Object { $_ -cnotin $observations }).Count) {
+        throw 'Invalid unavailable observation reasons.'
+    }
+    foreach ($field in $observations) {
+        $value = $Identity.$field
+        if ($field -ceq 'DockerImageId' -and $Identity.Runtime -cne 'container') {
+            if ($value -cne '' -or $reasonFields -contains $field) {
+                throw 'Non-container runtime cannot declare a container image.'
+            }
+            continue
+        }
+        if ($reasonFields -contains $field) {
+            $reason = $reasons.$field
+            if ($null -ne $value -or $reason -isnot [string] -or [string]::IsNullOrWhiteSpace($reason) -or
+                $reason.Length -gt 160 -or $reason -match '[\r\n`{}<>]' -or @(Find-HighConfidenceSecret $reason).Count) {
+                throw 'Unavailable observations require null values and bounded metadata reasons.'
+            }
+            continue
+        }
+        $pattern = switch ($field) {
+            NativeRevision { '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' }
+            DockerImageId { '^sha256:[0-9a-f]{64}$' }
+            { $_ -in @('CliSha256', 'NativePayloadSha256') } { '^[0-9a-f]{64}$' }
+            default { '^[^\r\n`{}<>]{1,160}$' }
+        }
+        if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value) -or $value -cnotmatch $pattern) {
+            throw "Journal observation '$field' requires a known value or explicit unavailable reason."
+        }
+    }
+}
+
+function Compare-CiRuntimeIdentity {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Original, [Parameter(Mandatory)][object]$Current)
+    Assert-CiRuntimeIdentity $Original
+    Assert-CiRuntimeIdentity $Current
+    if ($Original.Runtime -cne $Current.Runtime -or
+        ($Original.NativeCompanions -join ',') -cne ($Current.NativeCompanions -join ',')) {
+        throw 'Runtime identity mode or declared native companions changed.'
+    }
+    if ((ConvertTo-CiJournalJson $Original) -cne (ConvertTo-CiJournalJson $Current)) {
+        Write-Warning 'Runtime version/provenance/fingerprint observations changed; original run authority is retained.'
+    }
 }
 
 function Assert-CiIssueMetadata {
@@ -297,7 +420,8 @@ function Get-CiJournalRecords {
             throw 'Finalization-only journal cannot contain implementation events.'
         }
         $fields = @('RunId', 'WriterId', 'EventId', 'Kind', 'Outcome', 'SliceId', 'Reason',
-            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint', 'UnattendedDecision', 'RequirementDisposition')
+            'References', 'Withheld', 'Sequence', 'TimeUtc', 'IntentCheckpoint', 'UnattendedDecision', 'RequirementDisposition',
+            'RuntimeObservation')
         if (@($entry.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
             $entry.EventId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
             $entry.Kind -cnotin @('dispatch', 'wait', 'redirect', 'decision', 'integrate', 'review',
@@ -312,6 +436,16 @@ function Get-CiJournalRecords {
             throw 'Coordination journal ordering, event identity or writer changed.'
         }
         $seen += $entry.EventId
+        if ($entry.PSObject.Properties.Name -contains 'RuntimeObservation') {
+            if ($entry.Kind -cne 'verification' -or $entry.Outcome -cne 'started' -or $entry.SliceId) {
+                throw 'Runtime observations are metadata, not successful evidence or slice authority.'
+            }
+            Assert-CiRuntimeIdentity $entry.RuntimeObservation
+            if ($entry.RuntimeObservation.Runtime -cne $records[0].Identity.Runtime -or
+                ($entry.RuntimeObservation.NativeCompanions -join ',') -cne ($records[0].Identity.NativeCompanions -join ',')) {
+                throw 'Journal runtime observation changed execution mode or companions.'
+            }
+        }
         if ($entry.PSObject.Properties.Name -contains 'IntentCheckpoint') {
             if ($entry.Kind -cne 'checkpoint' -or $entry.SliceId -cnotin $records[0].Slices.Id) {
                 throw 'Intent checkpoint must name a declared slice.'
@@ -375,23 +509,10 @@ function Open-CiCoordinationJournal {
         [Parameter(Mandatory)][object]$Identity,
         [object]$Feedback,
         [object]$IssueAdmission,
-        [switch]$Resume
+        [switch]$Resume,
+        [switch]$DeclarationOnly
     )
-    $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
-        'NativeCompanions', 'NativePayloadSha256', 'DockerImageId')
-    if (@($Identity.PSObject.Properties.Name | Where-Object { $_ -cnotin $identityFields }).Count -or
-        @($identityFields | Where-Object { $_ -cnotin $Identity.PSObject.Properties.Name }).Count -or
-        $Identity.Runtime -cnotin @('app', 'container', 'sandbox') -or
-        $Identity.CliSha256 -cnotmatch '^[0-9a-f]{64}$' -or
-        $Identity.NativePayloadSha256 -cnotmatch '^[0-9a-f]{64}$' -or
-        $Identity.NativeRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
-        [string]::IsNullOrWhiteSpace($Identity.CliVersion) -or
-        [string]::IsNullOrWhiteSpace($Identity.HostVersion) -or
-        -not $Identity.NativeCompanions.Count -or
-        ($Identity.Runtime -eq 'container' -and $Identity.DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$') -or
-        ($Identity.Runtime -ne 'container' -and $Identity.DockerImageId)) {
-        throw 'Journal runtime/CLI/plugin/image identity is missing or malformed.'
-    }
+    Assert-CiRuntimeIdentity $Identity
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $RevisionSet.PlanId
     if ($baseline.BaselineCommit -cne $RevisionSet.CriteriaCommit -or $baseline.Marker -cne $RevisionSet.Marker) {
@@ -471,14 +592,43 @@ function Open-CiCoordinationJournal {
         }
         else {
             $records = @(Get-CiJournalRecords $stream)
-            if ((ConvertTo-CiJournalJson $records[0]) -cne $json) {
-                throw 'Journal runtime/CLI/plugin/image identity, writer or declared revision set changed; resume refused.'
+            if ($DeclarationOnly -and
+                (ConvertTo-CiJournalJson $records[0].Identity) -cne (ConvertTo-CiJournalJson $Identity)) {
+                throw 'Journal original identity declaration changed.'
             }
+            Compare-CiRuntimeIdentity -Original $records[0].Identity -Current $Identity
+            $header.Identity = $records[0].Identity
+            if ((ConvertTo-CiJournalJson $records[0]) -cne (ConvertTo-CiJournalJson $header)) {
+                throw 'Journal writer or declared revision set changed; resume refused.'
+            }
+            $journal.Header = $records[0]
         }
     }
     finally { $stream.Dispose() }
+    if (-not $DeclarationOnly) {
+        Add-CiRuntimeObservation -Journal $journal -Identity $Identity
+    }
     if ($Resume) { Get-CiRequirementDisposition -Journal $journal | Out-Null }
     return $journal
+}
+
+function Add-CiRuntimeObservation {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Journal, [Parameter(Mandatory)][object]$Identity, [switch]$HostSelection)
+    Compare-CiRuntimeIdentity -Original $Journal.Header.Identity -Current $Identity -WarningAction SilentlyContinue
+    $records = @(Read-CiCoordinationJournal $Journal)
+    $reason = if ($HostSelection) { 'Advisory host selection; retained container is unchanged, not compatibility or passing evidence.' } else {
+        'Advisory environment observation; not compatibility or passing evidence.'
+    }
+    $previous = @($records | Where-Object {
+        $_.PSObject.Properties.Name -contains 'RuntimeObservation' -and $_.Reason -ceq $reason
+    } |
+        Select-Object -Last 1)
+    $last = if ($previous.Count) { $previous[0].RuntimeObservation } else { $Journal.Header.Identity }
+    if ((ConvertTo-CiJournalJson $last) -ceq (ConvertTo-CiJournalJson $Identity)) { return }
+    Add-CiJournalEvent -Journal $Journal -EventId "runtime-observation-$($records.Count)" `
+        -Kind verification -Outcome started -Reason $reason `
+        -RuntimeObservation $Identity | Out-Null
 }
 
 function Read-CiCoordinationJournal {
@@ -517,6 +667,7 @@ function Add-CiJournalEvent {
         [object]$IntentCheckpoint,
         [object]$UnattendedDecision,
         [object]$RequirementDisposition,
+        [object]$RuntimeObservation,
         [switch]$IfNew
     )
     if ($Journal.Header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $Journal.Header.FinalizationOnly -and
@@ -563,6 +714,14 @@ function Add-CiJournalEvent {
         RunId = $Journal.Header.RunId; WriterId = $Journal.Header.WriterId; EventId = $EventId
         Kind = $Kind; Outcome = $Outcome; SliceId = $SliceId; Reason = $Reason
         References = @($refs); Withheld = @($withheld)
+    }
+    if ($null -ne $RuntimeObservation) {
+        if ($Kind -cne 'verification' -or $Outcome -cne 'started' -or $SliceId -or
+            $null -ne $IntentCheckpoint -or $null -ne $UnattendedDecision -or $null -ne $RequirementDisposition) {
+            throw 'Runtime observations require a separate non-evidence verification event.'
+        }
+        Compare-CiRuntimeIdentity -Original $Journal.Header.Identity -Current $RuntimeObservation -WarningAction SilentlyContinue
+        $body | Add-Member -NotePropertyName RuntimeObservation -NotePropertyValue $RuntimeObservation
     }
     if ($null -ne $IntentCheckpoint) {
         if ($Kind -cne 'checkpoint' -or -not $SliceId) { throw 'Checkpoint requires its slice and event kind.' }
@@ -906,12 +1065,16 @@ function Resume-CiCoordinationJournal {
     })
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume
-    $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity `
-        -Feedback $Feedback -Resume
+    Compare-CiRuntimeIdentity -Original $header.Identity -Current $Identity
+    $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $header.Identity `
+        -Feedback $Feedback -Resume -DeclarationOnly
     Restore-CiJournalAcceptance $journal | Out-Null
+    if (-not $plan.IsArchived) { Add-CiRuntimeObservation -Journal $journal -Identity $Identity }
+    else { Compare-CiRuntimeIdentity -Original $header.Identity -Current $Identity }
     return $journal
 }
 
 Export-ModuleMember -Function Get-CiRuntimeIdentity, Open-CiCoordinationJournal, Read-CiCoordinationJournal,
     Add-CiJournalEvent, Add-CiJournalIntegration, Restore-CiJournalAcceptance, Resume-CiCoordinationJournal,
-    Read-CiJournalTransport, Get-CiRequirementDisposition, Get-CiRequirementCompletion
+    Read-CiJournalTransport, Get-CiRequirementDisposition, Get-CiRequirementCompletion,
+    Compare-CiRuntimeIdentity, Add-CiRuntimeObservation

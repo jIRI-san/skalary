@@ -17,9 +17,7 @@ $identity = Get-CiRuntimeIdentity -Runtime container -HostVersion $declaration.I
     -MaterializedSourceRoot $inputRun.MaterializedSourceRoot -NativePublisher $inputRun.NativePublisher `
     -NativeRevision $declaration.Identity.NativeRevision -NativeCompanions $declaration.Identity.NativeCompanions `
     -DockerImageId $declaration.Identity.DockerImageId
-if ((ConvertTo-Json $identity -Compress) -cne (ConvertTo-Json $declaration.Identity -Compress)) {
-    throw 'Qualified container CLI/native/image identity changed; preserve work and stop.'
-}
+Compare-CiRuntimeIdentity -Original $declaration.Identity -Current $identity
 foreach ($repo in $declaration.RevisionSet.Repositories) {
     $root = if ($repo.Id -ceq $declaration.RevisionSet.Owner) { '/work' } else { "/tmp/ci-repos/$($repo.Id)" }
     if (-not (Test-Path (Join-Path $root '.git'))) {
@@ -46,8 +44,12 @@ if (-not $Export -and -not (Test-Path /tmp/ci-session-started)) {
         throw 'Initial journal requires the clean declared owner base.'
     }
     $run = Open-CiContainerRun -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
-        -WriterId $declaration.WriterId -Identity $identity -RequestedScope $declaration.Scope `
+        -WriterId $declaration.WriterId -Identity $declaration.Identity -RequestedScope $declaration.Scope -DeclarationOnly `
         -Feedback $feedback -JournalFinalization:$declaration.JournalFinalization
+    Add-CiRuntimeObservation -Journal $run.Journal -Identity $identity
+    if ($inputRun.PSObject.Properties.Name -contains 'RuntimeObservation') {
+        Add-CiRuntimeObservation -Journal $run.Journal -Identity $inputRun.RuntimeObservation -HostSelection
+    }
     $relative = [IO.Path]::GetRelativePath($owner.Root, $run.Journal.Path)
     & git -C $owner.Root add -- $relative
     if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the initial owner journal.' }
@@ -61,6 +63,19 @@ if (Test-Path /tmp/ci-state/ci-run.json) {
 if (-not $Export -and (Test-Path /tmp/ci-session-started)) {
     $approval = Receive-CiContainerResume -Declaration $declaration -AttemptId $inputRun.AttemptId
     $approvalCommit = $approval.Commit
+    $journal = Open-CiCoordinationJournal -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
+        -WriterId $declaration.WriterId -Identity $declaration.Identity -Feedback $feedback -Resume -DeclarationOnly
+    Add-CiRuntimeObservation -Journal $journal -Identity $identity
+    if ($approval.Control.PSObject.Properties.Name -contains 'RuntimeObservation') {
+        Add-CiRuntimeObservation -Journal $journal -Identity $approval.Control.RuntimeObservation -HostSelection
+    }
+    $relative = [IO.Path]::GetRelativePath($owner.Root, $journal.Path)
+    & git -C $owner.Root diff --quiet -- $relative
+    $diffExit = $LASTEXITCODE
+    if ($diffExit -eq 1) {
+        & git -C $owner.Root -c core.hooksPath=/dev/null commit --only -qm 'Record advisory runtime observation' -- $relative
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot commit resumed runtime observation.' }
+    } elseif ($diffExit -ne 0) { throw 'Cannot inspect resumed runtime observation.' }
     $inputRun | Add-Member -NotePropertyName OperatorResponse -NotePropertyValue $approval.Control
     foreach ($marker in @('/work/.autopilot-halt', '/work/.autopilot-rebundle-needed')) {
         if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
@@ -77,7 +92,8 @@ if ($StopCode -ne 0) {
     }
     else {
         $journal = Open-CiCoordinationJournal -RevisionSet $declaration.RevisionSet -RunId $declaration.RunId `
-            -WriterId $declaration.WriterId -Identity $identity -Feedback $feedback -Resume
+            -WriterId $declaration.WriterId -Identity $declaration.Identity -Feedback $feedback -Resume -DeclarationOnly
+        Add-CiRuntimeObservation -Journal $journal -Identity $identity
         $refs = foreach ($repo in $declaration.RevisionSet.Repositories) {
             $head = & git -C $repo.Root rev-parse HEAD
             if ($LASTEXITCODE -ne 0) { throw 'Stopped run has no recoverable source identity.' }

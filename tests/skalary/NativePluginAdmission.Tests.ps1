@@ -19,7 +19,7 @@ Describe 'native publisher revision admission' {
         if ($LASTEXITCODE) { throw 'Failed to restore isolated publisher revision.' }
     }
 
-    It 'test:NativePlugins.CleanConsumer.SourceRefusal rejects missing companions, invalid revisions and native payload gaps' {
+    It 'test:VersionAdvisory.Boundaries test:NativePlugins.CleanConsumer.SourceRefusal rejects missing companions, invalid revisions and native payload gaps' {
         $set = @($script:nativeNames | Where-Object { $_ -cne 'design-review' })
         { New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $set } |
             Should -Throw "*Missing native companion 'design-review'*"
@@ -31,8 +31,14 @@ Describe 'native publisher revision admission' {
         $refusal -join "`n" | Should -Match 'Native source admission failed:'
         $wrongLauncher = Join-Path $TestDrive 'wrong-launcher.ps1'
         Set-Content $wrongLauncher '# wrong installed revision'
-        { New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision -Companions $script:nativeNames -LauncherPath $wrongLauncher } |
-            Should -Throw '*Native launcher does not match the approved publisher revision*'
+        $source = New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision `
+            -Companions $script:nativeNames -LauncherPath $wrongLauncher -WarningVariable drift
+        try {
+            $drift | Should -Match 'Native launcher bytes differ'
+            $source.Revision | Should -BeExactly $script:nativeRevision
+        } finally { Remove-Item -LiteralPath $source.Root -Recurse -Force }
+        { New-NativePluginSource -Publisher $script:publisher -Revision $script:nativeRevision `
+            -Companions $script:nativeNames -LauncherPath (Join-Path $TestDrive 'missing.ps1') } | Should -Throw
         git -C $script:publisher rm --quiet -- plugins/code-review/agents/scripts/Get-ReviewScope.ps1
         git -C $script:publisher -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm missing-helper
         $badRevision = git -C $script:publisher rev-parse HEAD

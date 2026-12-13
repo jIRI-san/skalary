@@ -14,8 +14,9 @@ globs:
 
 The coordinator passes `NativePublisher` (explicit local Git materialization), `NativeRevision`
 (full approved commit) and `NativeCompanions` (comma-separated declared native set) to `launch.ps1`.
-`NativePluginSource.psm1` archives that revision, validates the loaded launcher and all declared
-resources/dependencies, and makes the disposable snapshot files read-only outside the consumer checkout. It never resolves
+`NativePluginSource.psm1` archives that revision, validates launcher availability and all declared
+resources/dependencies, and warns on different or unreadable launcher fingerprints. It makes the
+disposable snapshot files read-only outside the consumer checkout. It never resolves
 companions automatically or uses consumer/global cached copies. Configuration and criteria remain
 consumer-owned; schemas, aliases and factory repair helpers come from the admitted native roots.
 
@@ -121,7 +122,9 @@ The portable header carries criteria and ordered repo/base/branch/slice/interfac
 actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
 and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
 Copilot banner/update notice and stores only its single canonical version; failed, absent,
-ambiguous or unknown output is refused. The header omits local roots. One coordinator owns stable
+ambiguous or unknown output records a null observation with a bounded `UnavailableReasons` entry.
+Missing provenance is not a fabricated revision. Actual missing/linked executables or companion
+resources, invalid roots and execution-mode changes still fail. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
 Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
 withheld/missing refs explain dispatch, waits, redirects, decisions, reviews and terminal failures.
@@ -134,8 +137,13 @@ repo base. Restart uses only the journal plus an explicit root map and newly col
 identity: revalidate criteria, branches, ancestry, declared source/checklist scope and accepted
 commits, then require fresh interface/evidence/review checks. Outstanding dispatches stay active
 until authoritative session/result reconciliation records a refusal or integration; interruption
-does not permit duplicate work. Changed runtime/native/image/writer, incomplete evidence or a
-partial JSONL tail stops without resetting/truncating or switching runtimes.
+does not permit duplicate work. Version/provenance/fingerprint drift warns and appends a
+`RuntimeObservation` to existing verification events with outcome `started`, never passing evidence.
+The original header remains unchanged and remains the read handle's authority; repeated observations
+do not duplicate events. Changed writer, runtime mode, companion declaration, incomplete evidence or
+a partial JSONL tail stops without resetting/truncating or switching runtimes.
+Archived-plan recovery stays read-only: it reports drift but never appends to or dirties an archived
+source while restoring historical acceptance.
 
 Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
@@ -210,6 +218,10 @@ identity. File exclusivity is append serialization, not a multi-process ownershi
 it cannot prevent a trusted caller impersonating the same writer ID. Existing physical plan-file
 guards precede append opens; no new native interop or transactional remote log is introduced.
 Journal records remain advisory and never restore a live review verdict.
+
+Version equality is not a compatibility gate in this trusted local workflow. Unknown versions or
+newer payloads can fail during real execution instead; preserve functional checks and the original
+run declaration rather than adding a compatibility matrix or automatic repair.
 
 ## Opt-in local intent checkpoints
 
@@ -373,10 +385,21 @@ The retained bootstrap launchers are unchanged and remain available through cuto
 
 Admission carries the original revision set, run/writer, ordered scope, qualified runtime identity,
 and original `native-source.json` root baked into the image. `Get-CiRuntimeIdentity` accepts that
-explicit path mapping only at `/opt/skalary` in container mode; publisher/revision/companions and
-read-only payload/actual executable hashes remain checked. The npm CLI link resolves to its actual
+explicit path mapping only at `/opt/skalary` in container mode; root/companion declarations and
+actual regular read-only resources remain checked. Provenance and hashes are advisory observations.
+The npm CLI link resolves to its actual
 executable for identity. Resume restarts the same retained image/container/session, not another
 phase process, newly built image or host route.
+
+`ContainerCurrentIdentity` / `CurrentIdentity` carries current host image/version observations
+separately from the original `ContainerDeclaration` / `Declaration`. Image-selection drift warns;
+fresh dispatch uses the declared image and resume inspects/restarts the retained container without
+requiring the currently selected image. Preparation records actual runtime drift separately.
+Recovery packets, live review bindings and returned results still carry the original identity;
+exact declaration, session, source, scope, credential and capability checks remain enforced.
+Declaration-only readers use `-DeclarationOnly`, which compares the original identity exactly
+without treating it as a fresh observation. Host selections travel in existing input/control
+metadata and get separate observation events from the executing runtime; neither rewrites authority.
 
 An operator-qualified effective grant binds the credential hash and exact identity to observed
 Copilot access and denied Git/publisher/deploy reach. Unknown grants stop; names or successful

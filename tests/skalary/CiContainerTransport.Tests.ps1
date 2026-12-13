@@ -5,6 +5,15 @@ $ErrorActionPreference = 'Stop'
 Describe 'Disposable whole-container transport' {
     BeforeAll {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+        $script:nativeRoot = Join-Path $TestDrive 'native'
+        Copy-NativePluginFixture -RepoRoot $script:repo -Destination (Join-Path $script:nativeRoot 'plugins') `
+            -Name @('autopilot', 'continue-implementation')
+        # Exercise canonical changes before the later publisher synchronization step.
+        foreach ($module in 'CoordinationJournal.psm1', 'CiContainer.psm1') {
+            Copy-Item (Join-Path $script:repo "scripts\skalary\$module") `
+                (Join-Path $script:nativeRoot "plugins\continue-implementation\skills\ci\scripts\$module") -Force
+        }
         Import-Module (Join-Path $script:repo 'scripts\skalary\CiContainer.psm1') -DisableNameChecking
         Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -DisableNameChecking
         Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -DisableNameChecking
@@ -194,7 +203,7 @@ $grant=[pscustomobject]@{Evidence='qualification:fixture';Identity=$identity;Cop
         [Text.Encoding]::UTF8.GetBytes('fixture-not-a-credential'))).ToLowerInvariant()}
 $parameters=@{NativeSource=[pscustomobject]@{Root=$NativeRoot;Publisher='fixture-publisher';Revision=$identity.NativeRevision
     Companions=$identity.NativeCompanions};Declaration=$fixture.Declaration;Capabilities=$grant;Token='fixture-not-a-credential'}
-foreach ($field in @('Capabilities', 'Token', 'PilotGrant')) {
+foreach ($field in @('Capabilities', 'Token', 'PilotGrant', 'CurrentIdentity')) {
     if ($fixture.PSObject.Properties.Name -contains $field) { $parameters[$field]=$fixture.$field }
 }
 if ($Container) { $parameters.ResumeContainer=$Container }
@@ -321,7 +330,7 @@ exit $code
             $fixture
         }
         function Invoke-TransportFixture($Fixture, $Decision = $null, [string]$Container = '', [switch]$ApproveAndResume) {
-            $parameters=@{FixtureFile=$Fixture.StatePath;NativeRoot=$script:repo
+            $parameters=@{FixtureFile=$Fixture.StatePath;NativeRoot=$script:nativeRoot
                 Launcher=(Join-Path $script:repo 'plugins\autopilot\scripts\launch-ci-container.ps1')}
             if ($null -ne $Decision) {
                 $parameters.DecisionFile=Join-Path $Fixture.Root 'decision.json'
@@ -639,9 +648,14 @@ exit $code
         $refused.Output | Should -Match 'reconfirmation for material changes'
     }
 
-    It 'test:CiContainer.TransportFeed delivers a supplied feed to the retained run without rebuilding' {
-        $fixture=New-TransportFixture feed -StopCode 43
+    It 'test:VersionAdvisory.Resume test:CiContainer.TransportFeed delivers a supplied feed to the retained run without rebuilding' {
+        $fixture=New-TransportFixture feed -StopCode 43 -OwnerOnly
         (Invoke-TransportFixture $fixture).Code | Should -Be 43
+        $current = $fixture.Declaration.Identity | ConvertTo-Json | ConvertFrom-Json
+        $current.DockerImageId = 'sha256:' + ('b' * 64)
+        $current.CliVersion = '2.0.0'
+        $fixture | Add-Member -NotePropertyName CurrentIdentity -NotePropertyValue $current
+        $fixture | ConvertTo-Json -Depth 40 | Set-Content $fixture.StatePath
         $feed=Join-Path $fixture.Root 'operator-feed'
         New-Item -ItemType Directory $feed | Out-Null
         Set-Content (Join-Path $feed 'fixture.package') 'supplied package bytes'
@@ -649,12 +663,19 @@ exit $code
             FeedPath=$feed}
         $result=Invoke-TransportFixture $fixture $decision fake-container
         $result.Code | Should -Be 43 -Because $result.Output
+        $result.Output | Should -Match 'Current image selection differs'
         (Get-Content $fixture.Receipt -Raw | ConvertFrom-Json).FeedbackTerminal | Should -BeNullOrEmpty
         Get-Content (Join-Path $fixture.Feed 'fixture.package') -Raw | Should -Match 'supplied package bytes'
         $control=Get-Content $fixture.Control -Raw | ConvertFrom-Json
         $control.FeedDirectory | Should -BeExactly "/tmp/ci-resume-feed-$($control.RecoverySha256)"
+        $control.RuntimeObservation.DockerImageId | Should -BeExactly $current.DockerImageId
         $commands=@(Get-Content $fixture.Commands | ForEach-Object { $_ | ConvertFrom-Json })
         @($commands | Where-Object { $_.Arguments[0] -ceq 'create' }).Count | Should -Be 1
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'start' }).Count | Should -Be 2
+        @($commands | Where-Object { $_.Arguments[0] -ceq 'image' }).Count | Should -Be 1
+        $created = @($commands | Where-Object { $_.Arguments[0] -ceq 'create' })[0].Arguments
+        $created | Should -Contain $fixture.Declaration.Identity.DockerImageId
+        $created | Should -Not -Contain $current.DockerImageId
     }
 
     It 'test:CiContainer.TransportInterruption preserves committed recovery before returning 143' {
