@@ -8,16 +8,14 @@ context: fork
 
 # Create Implementation Plan
 
-**VS Code Fusion (best effort)**
+For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:5200791aab62d98f`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+**VS Code Fusion only (best effort):** Fusion Standard for Routine/low; Fusion High for Standard/mid,
+Deep/high and Independent/high (role aliases, not reasoning effort). Manual UI selection is a fallback;
+neither guidance nor UI proves tier, inheritance or provider fallback. Direct Sol aliases may win.
+Preserve agent `model`, `reasoning-effort` and `context`, including absence. No inferred per-step effort,
+unqualified machine binding or Fusion Max. CLI, App, Autopilot launcher and Waza routing are unchanged.
 
 Bind `<cip-root>` to this loaded skill: `scripts` for helpers, `assets` for templates/aliases.
 No consumer fallback except admitted `BenchmarkSource`; follow CI's `assets/app-coordinator.md`

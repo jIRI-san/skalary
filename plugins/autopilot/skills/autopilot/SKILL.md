@@ -6,6 +6,9 @@ user-invocable: false
 
 # Autopilot
 
+For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:298c22e6723d716d`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;

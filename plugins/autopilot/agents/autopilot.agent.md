@@ -5,6 +5,9 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
+For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:7047d241e9d7b879`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 Resolve `<autopilot-scripts>` from this loaded native plugin's
 `skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
 publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.
