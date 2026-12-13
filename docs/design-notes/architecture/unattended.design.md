@@ -25,6 +25,7 @@ priority inference for old plans or live App qualification.
 |---|---|
 | Target and protected criteria | Installed CI discovery and Git baseline; planning confirmation is not effect authority. |
 | Once-per-run agreement | Existing coordinator conversation binds target/source/base/criteria, runtime/finish, cadence/end, delegation and separate effects. Reuse applicable explicit grants; withheld merge still permits local work. |
+| Environment awareness | CI's existing owner records explicit acknowledgment for the run before execution; not inferred from delegation/planning. Same-run resume/later drift only warn. Legacy missing awareness returns to admission once; new runs need their own answer. Workers inherit, never prompt/self-acknowledge. Absence/dismissal/details leave admission pending, not a version-match requirement. |
 | Plan session | Prefer the suitable current CI coordinator. Create only a required native worktree; inspect actual receipt/source/settings. New local owners retain auto/hydrafusion High, high effort/default context, not the implementor Standard request. Uncertain creation or conflicting ownership stops without retry/second writer. |
 | Routine question/continuation | Current native request ID and coordinated ownership gate existing answer/approval tools. The agreement answers settled choices; human/material/host/factory gates stay pending. |
 | Epic capacity | Count executing plans, not retained sessions/slices. Definitively non-running operator-blocked work yields a slot even while historical dispatch stays active, without losing owner/gate/history; unknown activity/effects reserve capacity until supported reconciliation. |
@@ -39,7 +40,9 @@ priority inference for old plans or live App qualification.
 | Execution and records | CI owns slice sessions, journals, evidence, review and finalization. No copied scripts, new scheduler/store, slice quota, worker recursion or factory setup. |
 
 The source manifest declares CI; its transitive planning/autopilot/review companions and guide
-resources must belong to one admitted native tuple. No settings or native installation is a skill
+resources must be available from the declared roots/companion set. Installed revision/byte/provenance
+differences are advisory after awareness, not launch gates; actual resource/capability,
+criteria/product-source and journal integrity checks remain. No settings or native installation is a skill
 side effect. [The packaged guide](../../../plugins/unatended/skills/unattended/assets/plan-run.md)
 owns the session choreography and concrete delegated-runtime example.
 [Coordination visits](../../../plugins/unatended/skills/unattended/assets/coordination.md) owns

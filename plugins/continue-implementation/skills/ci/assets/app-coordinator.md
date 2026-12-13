@@ -16,6 +16,16 @@ Legacy `host-autopilot` means in context; bounded old scope needs explicit opera
 In unattended mode exhaust admitted AI work, but never authorize human steps. Do not change VS Code's
 retained launcher settings or user config.
 
+Apply the root skill's **Run environment awareness** before dispatch. In the existing
+`assets/unattended-decissions.md` admission entry retain the exact run ID, owner, explicit
+**Acknowledge and proceed (Recommended)** answer and warning-only meaning. Reuse that same-run
+entry on resume/later drift; legacy runs obtain missing awareness once and new runs need their
+own answer. Absence, dismissal, details-only or mixed replies leave admission pending, never
+require a matching version, instruction bytes or known installed commit. Do not create another
+awareness record or treat it as effect permission. Selected-issue owners instead call
+`Confirm-CiRuntimeAwareness -Journal <run.Journal>` through their existing journal after
+`Open-CiIssueRun` or its resume, requiring `Status: ready` before execution.
+
 Inspect the current session, integration branch/full HEAD, worktree cleanliness and existing child
 activity. Record portable identities and assignments in the run journal described below; native
 conversation history is observation context, not recovery authority.
@@ -157,6 +167,12 @@ Known incompatibility, host rejection or reported tier fallback stops the affect
 with `42`. Do not retry with omitted or changed fields, a different model or a different runtime.
 Silent host behavior remains unknown; this is not a host fail-closed guarantee. Existing admitted
 snapshots retain their recorded direct request; checkout changes do not rebind an active run.
+
+Kickoff includes the run ID and existing owner awareness record: workers inherit it without a
+prompt, including unattended execution. Later drift only warns; older installed versions, different
+skill/agent bytes or unknown installed provenance never block launch. Missing inherited awareness
+returns to the owner, not a worker question or self-acknowledgment. Actual resource, capability,
+source/criteria and journal checks still apply.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
 expected full starting commit, integration branch, admitted native publisher/revision/companions and

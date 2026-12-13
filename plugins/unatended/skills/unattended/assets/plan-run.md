@@ -6,6 +6,15 @@ and delegated continuation; [coordination visits](./coordination.md) owns epic s
 finite observation for both routes. Neither supplies an integration algorithm or factory setup.
 CI remains the execution owner.
 
+Before execution, CI's existing admission owner records explicit environment awareness for the
+run ID. Pass that record in the owner kickoff and let CI carry it to workers; do not duplicate it
+in another ledger or write CI's records here. Same-run takeover/resume and later drift only warn,
+never prompt again. A missing legacy acknowledgment goes back to the interactive admission owner
+once; a new run needs new awareness. Absence, dismissal or details-only input is not acknowledgment,
+and unattended delegation cannot manufacture it. Older plugins, different skill/agent bytes or
+unknown installed provenance do not impose an update/equality gate. Actual resource/capability,
+criteria/product-source and journal integrity failures remain blocking.
+
 ## Inspect before starting
 
 Require the App's native session discovery/status, `get_session`, `create_session`,

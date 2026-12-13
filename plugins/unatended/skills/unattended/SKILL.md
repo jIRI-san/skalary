@@ -19,7 +19,9 @@ demonstration is still required. Do not report whole-plan or host qualification 
 Read repository instructions and matching architecture/design notes. Bind the loaded native
 `<unattended-root>` and the explicitly enabled CI, autopilot and planning companion roots to the
 operator's admitted publisher, full revision and ordered companion set. Follow their native-source
-checks; missing resources, dependencies or mismatched origins stop with operator action `42`.
+checks; missing resources/dependencies or invalid roots stop with operator action `42`.
+Older installed versions, differing skill/agent bytes and unknown installed commit are advisory,
+not launch gates or requirements to update/prove equality.
 Never use consumer helpers, install a package, change profiles/settings or silently choose a model.
 The transitive CI dependencies supply planning and review; enable the complete declared set.
 
@@ -52,6 +54,7 @@ existing conversation and give the same bounded agreement to the plan's CI owner
 | Finish and runtime | Requested finish (`local-work` or an explicitly admitted other finish); CI's selected in-context/container route and qualification. Keep runtime/model policy owner-controlled. |
 | Observation | Cadence and finite end/stop condition for the selected run; notification/revisit owner. No implicit forever-monitoring. |
 | Delegation | Explicitly bounded routine decisions and continuation the coordinator may answer/approve, plus stronger child/human boundaries. |
+| Environment awareness | Explicit **Acknowledge and proceed (Recommended)** for this run ID before execution, retained by CI's existing owner record. Not inferred from unattended delegation, planning or another run. |
 | Effects | Whether/when local integration, remote merge, push, publication, deployment or issue closure is permitted. Missing permission remains withheld; local-work may start without merge permission. |
 | Epic capacity | Not applicable to a plan. Two eligible executing plans is the epic default, not a per-plan slice limit. Known non-running blocked plans yield slots without losing identity; unknown-active plans reserve capacity. |
 
@@ -65,6 +68,15 @@ Details requests explain tradeoffs and authorization limits, then re-offer uncha
 labels/order/default. Absence, dismissal, ambiguity or a mixed details/selection reply is not
 approval: keep the gate pending. Do not ask again for a runtime, finish or permission already bound
 to this run unless new facts conflict.
+
+Follow CI's **Run environment awareness**: reuse the same-run acknowledgment on resume and warn
+about later drift without asking again. A legacy resumed run obtains missing awareness once;
+a new run requires its own acknowledgment. Absence, dismissal and details-only replies leave only
+awareness admission pending, never demand matching versions or grant effects. Give the CI owner
+the run ID and existing record; workers inherit awareness and never prompt or self-acknowledge.
+An automatic visit without recorded awareness leaves admission pending with its owner rather than
+answering as the operator or starting execution. Keep actual resource/capability/model rejection,
+criteria/product-source and journal integrity checks.
 
 ## Owners and limits
 

@@ -145,6 +145,17 @@ a partial JSONL tail stops without resetting/truncating or switching runtimes.
 Archived-plan recovery stays read-only: it reports drift but never appends to or dirties an archived
 source while restoring historical acceptance.
 
+Admission requires explicit environment awareness once per run, not version equality.
+Ordinary App retains run ID, owner and answer in its existing `unattended-decissions.md` entry;
+issue/container owners call `Confirm-CiRuntimeAwareness` on their journal before execution.
+The helper reuses a fixed `runtime-awareness` decision event without new fields/header changes,
+returns `needs-human` without writing for absent/dismissed/details/mixed answers, and accepts only
+the exact acknowledgment label. It checks criteria before recording and preserves journal integrity.
+Resume/later drift reuses the event; legacy runs obtain missing awareness once, new runs separately.
+Workers inherit their owner's same-run record without prompting; acknowledgment is neither
+successful evidence nor effect permission. Opening/reading a journal alone is not admission.
+Instruction fixtures cover App/unattended handoff, not live UI or model obedience.
+
 Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
 same-phase and earlier-phase prerequisites remain visible to canonical admission.

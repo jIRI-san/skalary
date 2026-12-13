@@ -24,6 +24,14 @@ Bind `<autopilot-root>` to this native plugin's root, two directories above the 
 `<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
 including Podman; no consumer copy, authoring-root fallback or dependency solver is used.
+Installed versions, skill/agent byte differences and unknown installed provenance are advisory,
+not snapshot-equality or launch gates. Actual missing/invalid resources remain failures.
+Inherit CI's once-per-run environment awareness from the existing owner record and run ID before
+execution, including unattended workers. Resume/later drift warn without another prompt; never
+self-acknowledge. Missing awareness returns to the admission owner with `42`; that owner obtains
+it once for a legacy resumed run and separately for each new run. Absence, dismissal or details-only
+responses are not acknowledgment. Awareness grants no effects or successful evidence and cannot
+waive capability/model, criteria/product-source or journal integrity checks.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with

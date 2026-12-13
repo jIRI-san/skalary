@@ -752,6 +752,78 @@ exit 0
             Git $script:producer @('status', '--porcelain') | Should -BeNullOrEmpty
         }
     }
+    It 'test:VersionAdvisory.Awareness records only explicit acknowledgment and requires it for each new run' {
+        Initialize-Fixture -JournalOnly
+        $set = New-FixtureRevisionSet
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = 'sha256:' + ('3' * 64)
+        }
+        $journal = Open-CiCoordinationJournal $set -RunId awareness-run -WriterId coordinator -Identity $identity
+        $original = [IO.File]::ReadAllText($journal.Path)
+        foreach ($response in @($null, '', 'I need more details', 'Dismissed', 'Stop',
+                'Acknowledge and proceed (Recommended); I need more details', 'yes')) {
+            (Confirm-CiRuntimeAwareness $journal -Response $response).Status | Should -Be 'needs-human'
+            [IO.File]::ReadAllText($journal.Path) | Should -BeExactly $original
+        }
+        $accepted = Confirm-CiRuntimeAwareness $journal -Response 'Acknowledge and proceed (Recommended)'
+        $accepted.Status | Should -Be 'ready'
+        $accepted.RunId | Should -Be 'awareness-run'
+        @(Read-CiCoordinationJournal $journal).Count | Should -Be 2
+        [IO.File]::ReadAllLines($journal.Path)[0] | Should -BeExactly $original.TrimEnd("`n")
+        $recorded = [IO.File]::ReadAllText($journal.Path)
+        (Confirm-CiRuntimeAwareness $journal).Status | Should -Be 'ready'
+        [IO.File]::ReadAllText($journal.Path) | Should -BeExactly $recorded
+        $fresh = Open-CiCoordinationJournal $set -RunId next-run -WriterId coordinator -Identity $identity
+        (Confirm-CiRuntimeAwareness $fresh).Status | Should -Be 'needs-human'
+        Add-CiJournalEvent $fresh -EventId runtime-awareness -Kind decision -Outcome needs-human `
+            -Reason 'Details requested, not acknowledged.' | Out-Null
+        { Confirm-CiRuntimeAwareness $fresh } | Should -Throw '*conflicting content*'
+    }
+    It 'test:VersionAdvisory.Awareness resumes legacy awareness once and inherits it unattended after later drift' {
+        Initialize-Fixture -JournalOnly
+        $set = New-FixtureRevisionSet
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = 'sha256:' + ('3' * 64)
+        }
+        $journal = Open-CiCoordinationJournal $set -RunId legacy-run -WriterId coordinator -Identity $identity
+        Commit $script:producer | Out-Null
+        $args = @{
+            OwnerRoot = $script:producer; PlanReference = 'abc123'; RunId = 'legacy-run'
+            WriterId = 'coordinator'; Identity = $identity; RepositoryRoot = @{ producer = $script:producer }
+        }
+        $resumed = Resume-CiCoordinationJournal @args
+        (Confirm-CiRuntimeAwareness $resumed).Status | Should -Be 'needs-human'
+        (Confirm-CiRuntimeAwareness $resumed -Response 'Acknowledge and proceed (Recommended)').Status | Should -Be 'ready'
+        Commit $script:producer | Out-Null
+        $args.Identity = $identity | ConvertTo-Json | ConvertFrom-Json
+        $args.Identity.CliVersion = 'changed'
+        $args.Identity.NativePayloadSha256 = '4' * 64
+        $args.Identity.NativeRevision = $null
+        $args.Identity | Add-Member UnavailableReasons ([pscustomobject]@{ NativeRevision = 'Installed commit unavailable.' })
+        $resumed = Resume-CiCoordinationJournal @args -WarningVariable drift
+        $drift | Should -Not -BeNullOrEmpty
+        # Unattended continuation reads the same owner record without supplying an operator answer.
+        (Confirm-CiRuntimeAwareness $resumed).Status | Should -Be 'ready'
+        $records = @(Read-CiCoordinationJournal $resumed)
+        @($records | Select-Object -Skip 1 | Where-Object EventId -EQ runtime-awareness).Count | Should -Be 1
+        $records[-1].RuntimeObservation.NativeRevision | Should -BeNullOrEmpty
+        $records[-1].Outcome | Should -Be 'started'
+        $records[0].Identity.NativeRevision | Should -Be $identity.NativeRevision
+        $again = Open-CiCoordinationJournal $resumed.RevisionSet -RunId legacy-run -WriterId coordinator `
+            -Identity $args.Identity -Resume
+        (Confirm-CiRuntimeAwareness $again).Status | Should -Be 'ready'
+        @(Read-CiCoordinationJournal $again).Count | Should -Be $records.Count
+        $args.WriterId = 'another-owner'
+        { Resume-CiCoordinationJournal @args } | Should -Throw '*writer*'
+        [IO.File]::AppendAllText($journal.Path, '{"interrupted":')
+        { Confirm-CiRuntimeAwareness $again } | Should -Throw '*interrupted tail*'
+    }
     It 'test:VersionAdvisory.Resume test:VersionAdvisory.Boundaries warns on changed qualified runtime identities and refuses different writers before resume' {
         Initialize-Fixture -JournalOnly
         $script:set = New-FixtureRevisionSet

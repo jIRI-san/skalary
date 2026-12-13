@@ -106,7 +106,17 @@ flowchart LR
         Test-Path -LiteralPath $unconfirmed.PlanFile | Should -BeTrue
     }
 
-    It 'test:Unatended.Admission binds a run once without inferring effects or overriding runtime owners' {
+    It 'test:Unatended.Admission test:VersionAdvisory.Awareness binds a run once without inferring effects or overriding runtime owners' {
+        $script:skill | Should -Match 'Environment awareness'
+        $script:skill | Should -Match 'Not inferred from unattended delegation, planning or another run'
+        $script:skill | Should -Match 'before execution'
+        $script:skill | Should -Match 'new run requires its own acknowledgment'
+        $script:skill | Should -Match 'Absence, dismissal and details-only replies leave only\s+awareness admission pending'
+        $script:skill | Should -Match 'workers inherit awareness and never prompt or self-acknowledge'
+        $script:skill | Should -Match 'automatic visit without recorded awareness leaves admission pending'
+        $script:guide | Should -Match 'Same-run takeover/resume and later drift only warn'
+        $script:guide | Should -Match 'unattended delegation cannot manufacture it'
+        $script:guide | Should -Match 'do not duplicate it\s+in another ledger or write CI'
         foreach ($binding in @('repository/project', 'base branch and full source HEAD',
                 'criteria baseline commit', 'confirmation marker', 'local-work',
                 'in-context/container', 'Cadence and finite end/stop condition',

@@ -645,6 +645,43 @@ function Read-CiCoordinationJournal {
     finally { $stream.Dispose() }
 }
 
+function Confirm-CiRuntimeAwareness {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$Journal,
+        [AllowNull()][AllowEmptyString()][string]$Response
+    )
+    $records = @(Read-CiCoordinationJournal -Journal $Journal -ReadOnly)
+    $eventId = 'runtime-awareness'
+    $reason = 'Operator acknowledged advisory environment observations for this run; not compatibility, evidence or effect permission.'
+    $prior = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ $eventId)
+    if ($prior.Count -and ($prior[0].Kind -cne 'decision' -or $prior[0].Outcome -cne 'success' -or
+        $prior[0].SliceId -or $prior[0].Reason -cne $reason -or $prior[0].References.Count -or
+        $prior[0].Withheld.Count -or @($prior[0].PSObject.Properties.Name | Where-Object {
+            $_ -cnotin @('RunId', 'WriterId', 'EventId', 'Kind', 'Outcome', 'SliceId', 'Reason',
+                'References', 'Withheld', 'Sequence', 'TimeUtc')
+        }).Count)) {
+        throw 'Run awareness event has conflicting content; reconcile with the existing owner.'
+    }
+    Write-Warning 'Environment versions, fingerprints and unavailable provenance are advisory; actual resource, capability, criteria and source checks still apply.'
+    if (-not $prior.Count) {
+        if ($Response -cne 'Acknowledge and proceed (Recommended)') {
+            Write-Warning 'Run awareness admission is pending explicit acknowledgment; no version match or update is required.'
+            return [pscustomobject]@{ Status = 'needs-human'; RunId = $Journal.Header.RunId }
+        }
+        $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+        $baseline = Test-PlanCriteriaBaseline -RepoRoot $owner.Root -PlanReference $Journal.Header.PlanId
+        if ($baseline.BaselineCommit -cne $Journal.Header.CriteriaCommit -or $baseline.Marker -cne $Journal.Header.Marker) {
+            throw 'Run awareness criteria authority changed.'
+        }
+        $plan = Resolve-Plan -Reference $Journal.Header.PlanId -RepoRoot $owner.Root
+        if ($plan.IsArchived) { throw 'Archived runs are history, not awareness admission.' }
+        Add-CiJournalEvent -Journal $Journal -EventId $eventId -Kind decision -Outcome success `
+            -Reason $reason | Out-Null
+    }
+    return [pscustomobject]@{ Status = 'ready'; RunId = $Journal.Header.RunId }
+}
+
 function Read-CiJournalTransport {
     param([Parameter(Mandatory)][byte[]]$Content)
     if (-not $Content.Length -or $Content.Length -gt 8MB) { throw 'Journal transport must be bounded metadata.' }
@@ -1077,4 +1114,4 @@ function Resume-CiCoordinationJournal {
 Export-ModuleMember -Function Get-CiRuntimeIdentity, Open-CiCoordinationJournal, Read-CiCoordinationJournal,
     Add-CiJournalEvent, Add-CiJournalIntegration, Restore-CiJournalAcceptance, Resume-CiCoordinationJournal,
     Read-CiJournalTransport, Get-CiRequirementDisposition, Get-CiRequirementCompletion,
-    Compare-CiRuntimeIdentity, Add-CiRuntimeObservation
+    Compare-CiRuntimeIdentity, Add-CiRuntimeObservation, Confirm-CiRuntimeAwareness

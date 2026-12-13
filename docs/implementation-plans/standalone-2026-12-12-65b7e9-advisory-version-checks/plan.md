@@ -49,7 +49,7 @@
   or journal-authority failure without changing confirmed promises.
 
   </details>
-- [ ] 1.2 Reuse once-per-run awareness across admission routes (REQ-2, REQ-3, REQ-4, RISK-3, RISK-4) [after: 1.1] `M`
+- [x] 1.2 Reuse once-per-run awareness across admission routes (REQ-2, REQ-3, REQ-4, RISK-3, RISK-4) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** interactive admission records acknowledgment; resumed/unattended workers warn
