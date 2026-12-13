@@ -1,6 +1,6 @@
 ## Source
 
-127409e8eb742a74c452886884d7e874e39b37ac
+2bc902858b1698ab1320e1c5ec7bbb4c12e403b9
 
 ## Scope
 
@@ -45,13 +45,13 @@
 ## Completed tasks
 
 - [x] Trace context-bound admission, helper evidence and replay guards — complete
-- [x] Trace retained source compatibility and reproduce mixed evidence behavior — complete
+- [x] Verify mixed origin/canary source compatibility and retained coverage rejection guards — complete
 - [x] Inspect instruction boundaries, documentation, generated bundles and checklist scope — complete
 
 ## Findings
 
-- P2: scripts/skalary/Compare-ModelHarnessBenchmark.ps1 Read-SourceCoverage and coverageComplete conflate evidence kind with resource version by comparing (sha256, marker-or-null). Reproduced on the unchanged retained synthetic pair: changing only later-harness main skill coverage from canary to genuine origin and removing its marker changes sample tie to invalid/incomplete/incompatible, although projection/hash/requirements/citations are identical. Same-resource mixed observations within one trial also conflict. Genuine origins are preferred under DEC-12/REQ-11; compare hashes across all evidence and check marker conflicts only where markers exist, retaining all missing/mismatch/helper/citation guards.
+None.
 
 ## Verdict
 
-findings
+clean
