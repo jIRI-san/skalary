@@ -78,3 +78,16 @@
   reconstructed from its saved report or replayed to authorize archive. No source gate is waived.
   A separate explicit finalization admission is needed if archive is requested.
 - No publication, personal plugin install/update, remote merge or deployment performed.
+
+## Fresh finalization visit authorized
+
+- Operator answer, 2026-12-13: "Authorize fresh finalization".
+- Presented consequence: start a finalization worker, explicitly permit another review of the
+  unchanged implementation, then archive if successful; no publication or plugin installation.
+- This is the finalization visit for existing implementation run 65b7e9-local-1, after all three
+  steps closed, with its original environment-awareness record. It is not a new implementation
+  run, a journal replay, a source-check waiver or authority to relabel the earlier review.
+- A fresh native App finalization-only worker owns current evidence and the newly authorized
+  exact-source review. Use result-only output, preserve all tracked source/plan/report bytes,
+  and archive only on a clean live result. Return exact start, reviewed source and archive commit
+  for installed finalization acceptance. Findings or lost live authority remain blocking.
