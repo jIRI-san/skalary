@@ -8,7 +8,7 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:b2c4d7354d08fc9c`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:00c152b286930a71`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -23,7 +23,7 @@ do not infer per-step effort or add an unqualified machine binding. Do not recom
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Use admitted native layouts for `<ci-root>/scripts` and `<autopilot-root>`.
-Pin App payloads or retained publisher revisions; missing companions/origins stop with `42`.
+Pin App payloads or retained publisher revisions; missing companions/evidence stop with `42`.
 Only admitted `BenchmarkSource` permits project roots: use `assets/app-coordinator.md`
 **Benchmark-only projected sources** before work/dispatch/resume. No consumer/installed fallback
 or live authority from offline checks.

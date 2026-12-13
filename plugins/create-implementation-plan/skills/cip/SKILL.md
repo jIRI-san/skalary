@@ -8,7 +8,7 @@ context: fork
 
 # Create Implementation Plan
 
-For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:e10e4f4e03146a28`
+For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:02c152b286930a73`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -23,8 +23,9 @@ do not infer per-step effort or add an unqualified machine binding. Do not recom
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<cip-root>` to this loaded skill: `scripts` for helpers, `assets` for templates/aliases.
-No consumer fallback except admitted `BenchmarkSource`; follow CI's `assets/app-coordinator.md`
-project-source protocol before work/dispatch/resume, never installed fallback.
+Only admitted `BenchmarkSource` permits project resources. Follow CI's `assets/app-coordinator.md`
+before work/dispatch/resume: true origins or authorized same-context canaries, plus each helper's
+execution evidence. Canaries are not origins.
 For `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), use `Get-CiModelRequest -ExpectedBenchmarkModel`
 per that guide, retaining source/model expectations, role settings and separate grader exclusion.
 

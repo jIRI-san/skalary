@@ -28,12 +28,18 @@ globs:
 - The benchmark-only project source context binds explicit load mode, full publisher and fixture
   revisions, ordered companions and portable payload identity through admission/dispatch/resume.
   The checker runs from the verified projected CI helper; observed skill/agent/helper origins
-  must belong to that exact closure in each fresh parent/child worktree. No plugin-qualified
-  fallback or prompt-only provenance. A caller-selected per-operation required-origin set binds
+  must belong to that exact closure in each fresh parent/child worktree. Where true instruction
+  origins are unavailable, separately authorized canary-only bootstrap and subsequent task work
+  must share the same fresh context. Typed canary evidence is never `ObservedOrigin` or persistent
+  dispatch authority; reject stale/replayed, cross-context or known-fallback evidence. Each helper
+  still requires independent actual projected-path/hash execution evidence. A marker proves only
+  content availability, not exclusive loading, effective routing or isolation. Missing/incompatible
+  retained coverage cannot qualify non-regression. No plugin-qualified fallback or prompt-only
+  provenance. A caller-selected per-operation required-origin set binds
   the active skill, used helpers and applicable agents independently of available observations;
   missing rows or mismatched skill/agent selectors fail before affected work.
   Offline captured observations cannot qualify actual App
-  discovery, request support or revision switching; HUMAN 5.1 owns those facts and records the
+  discovery, request support or revision switching; HUMAN 6.1 owns those facts and records the
   operator-managed host precautions and residual-risk acknowledgment selected by DEC-11, not
   independent write containment. Ordinary native routing and all real permission/trust gates remain
   unchanged.

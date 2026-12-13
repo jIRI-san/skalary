@@ -36,7 +36,9 @@ The existing CI owner accepts that projection only through explicit `BenchmarkSo
 and an independently retained expected binding. Its project checker must itself execute from the
 verified fixture CI helper; supplied loaded skill/agent/helper origins must belong to that payload
 and cover the caller's independently selected active-role/helper requirements, with matching
-skill/agent selectors. The checker or an unrelated skill cannot substitute for a missing origin.
+skill/agent selectors. Only the benchmark's separately authorized same-context instruction canary
+path can replace unavailable true origins, never known mismatches. Every helper needs independent
+actual projected-path/hash execution evidence. The checker or an unrelated skill cannot substitute.
 Project selectors never fall back to installed plugin-qualified names. Offline origin captures
 are not App discovery evidence; actual parent/child loading stays a separate human gate.
 

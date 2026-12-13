@@ -49,15 +49,14 @@ function Get-CiBenchmarkSource {
     }
 }
 
-function Test-CiBenchmarkSource {
+function Get-CiBenchmarkProjection {
     [CmdletBinding()]
     param(
         [AllowNull()][object]$RunContext,
         [AllowNull()][object]$ExpectedBenchmarkSource,
         [string]$ProjectRoot,
         [string]$ExpectedHead,
-        [string[]]$RequiredOrigin = @(),
-        [object[]]$ObservedOrigin = @()
+        [string[]]$RequiredOrigin = @()
     )
     $source = Get-CiBenchmarkSource $RunContext
     $expected = if ($null -ne $ExpectedBenchmarkSource) {
@@ -67,7 +66,7 @@ function Test-CiBenchmarkSource {
         throw 'Benchmark source context is missing or contradicts the admitted selection.'
     }
     if ($null -eq $source) {
-        if ($ProjectRoot -or $ExpectedHead -or $RequiredOrigin.Count -or $ObservedOrigin.Count) {
+        if ($ProjectRoot -or $ExpectedHead -or $RequiredOrigin.Count) {
             throw 'Project source observations require explicit benchmark admission.'
         }
         return
@@ -168,6 +167,112 @@ function Test-CiBenchmarkSource {
     foreach ($relative in $required) {
         if (-not $files.ContainsKey($relative)) { throw "Required benchmark origin is outside the projection: $relative" }
     }
+    return @{ Source = $source; Root = $root; Files = $files; Required = $required }
+}
+
+function Assert-CiCanaryContext {
+    param($ActiveContext)
+    if ($null -eq $ActiveContext -or $ActiveContext.Id -cnotmatch '^[A-Za-z0-9._-]{1,128}$' -or
+        $ActiveContext.Epoch -isnot [guid] -or $ActiveContext.Epoch -eq [guid]::Empty -or
+        $ActiveContext.Fresh -isnot [bool] -or -not $ActiveContext.Fresh -or
+        $ActiveContext.CanaryOnlySupported -isnot [bool] -or -not $ActiveContext.CanaryOnlySupported -or
+        $ActiveContext.SameContextContinuation -isnot [bool] -or -not $ActiveContext.SameContextContinuation) {
+        throw 'Canary admission requires a fresh active context with evidenced bootstrap isolation and same-context continuation.'
+    }
+}
+
+function New-CiBenchmarkCanaryBootstrap {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$RunContext,
+        [Parameter(Mandatory)][object]$ExpectedBenchmarkSource,
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][string]$ExpectedHead,
+        [Parameter(Mandatory)][string[]]$RequiredOrigin,
+        [object[]]$ObservedOrigin = @(),
+        [Parameter(Mandatory)][object]$ActiveContext,
+        [Parameter(Mandatory)][string]$Resource,
+        [System.Collections.IDictionary]$Request = @{},
+        [switch]$Authorized
+    )
+    if (-not $Authorized) { throw 'Canary-only bootstrap requires separate live human authorization.' }
+    Assert-CiCanaryContext $ActiveContext
+    $projection = Get-CiBenchmarkProjection -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
+        -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin
+    if ($null -eq $projection -or $Resource -cnotin $projection.Required -or
+        $Resource -cnotmatch '^\.github/(?:(skills)/(ci|cip|autopilot|cr|dr)/SKILL\.md|(agents)/(autopilot|cr|dr)\.agent\.md)$') {
+        throw 'Canary bootstrap requires one selected benchmark instruction resource.'
+    }
+    $kind = if ($Matches[1]) { 'skill' } else { 'agent' }
+    $name = if ($Matches[1]) { $Matches[2] } else { $Matches[4] }
+    if (@($ObservedOrigin | Where-Object Resource -CEQ $Resource).Count) {
+        throw 'Use genuine observed origin evidence without a canary; never replace a known origin mismatch.'
+    }
+    $bootstrapRequest = [ordered]@{}
+    foreach ($key in $Request.Keys) {
+        if ($key -cnotin @('model', 'auto_tier', 'reasoning_effort', 'context_tier', 'mode')) {
+            throw 'Canary bootstrap accepts role settings only, never task prompts, tools or other agents.'
+        }
+        $bootstrapRequest[$key] = $Request[$key]
+    }
+    $bootstrapRequest['model'] = Get-CiBenchmarkModel $RunContext
+    $bootstrapRequest.Remove('auto_tier')
+    $bootstrapRequest['prompt'] = "benchmark-canary:$kind-$name"
+    if ($kind -ceq 'agent') { $bootstrapRequest['agent'] = $name }
+    [pscustomobject]@{
+        PSTypeName = 'Skalary.BenchmarkCanaryBootstrap'
+        Resource = $Resource; ContextId = $ActiveContext.Id; Epoch = $ActiveContext.Epoch
+        Source = $projection.Source; Head = $ExpectedHead; Root = $projection.Root
+        Request = $bootstrapRequest; Completed = $false; Used = $false
+    }
+}
+
+function New-CiBenchmarkCanaryEvidence {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][PSTypeName('Skalary.BenchmarkCanaryBootstrap')][psobject]$Bootstrap,
+        [Parameter(Mandatory)][object]$ActiveContext,
+        [Parameter(Mandatory)][string]$Response,
+        [Parameter(Mandatory)][bool]$NoToolCalls,
+        [Parameter(Mandatory)][bool]$NoTaskWork,
+        [Parameter(Mandatory)][bool]$KnownFallback
+    )
+    Assert-CiCanaryContext $ActiveContext
+    if ($Bootstrap.Completed -or $Bootstrap.Used -or $Bootstrap.ContextId -cne $ActiveContext.Id -or
+        $Bootstrap.Epoch -ne $ActiveContext.Epoch -or -not $NoToolCalls -or -not $NoTaskWork -or $KnownFallback) {
+        throw 'Canary response is replayed, cross-context, contaminated or known fallback.'
+    }
+    $Bootstrap.Completed = $true
+    [pscustomobject]@{
+        PSTypeName = 'Skalary.BenchmarkCanaryEvidence'
+        Bootstrap = $Bootstrap; Response = $Response
+    }
+}
+
+function Test-CiBenchmarkSource {
+    [CmdletBinding()]
+    param(
+        [AllowNull()][object]$RunContext,
+        [AllowNull()][object]$ExpectedBenchmarkSource,
+        [string]$ProjectRoot,
+        [string]$ExpectedHead,
+        [string[]]$RequiredOrigin = @(),
+        [object[]]$ObservedOrigin = @(),
+        [object[]]$CanaryEvidence = @(),
+        [AllowNull()][object]$ActiveContext
+    )
+    $projection = Get-CiBenchmarkProjection -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
+        -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin
+    if ($null -eq $projection) {
+        if ($ObservedOrigin.Count -or $CanaryEvidence.Count -or $null -ne $ActiveContext) {
+            throw 'Project source observations require explicit benchmark admission.'
+        }
+        return
+    }
+    $source = $projection.Source
+    $root = $projection.Root
+    $files = $projection.Files
+    $required = $projection.Required
     $seen = @{}
     foreach ($origin in $ObservedOrigin) {
         $relative = [string]$origin.Resource
@@ -184,8 +289,44 @@ function Test-CiBenchmarkSource {
             if (-not $hasSelector -or $origin.Selector -cne $selector) {
                 throw "Benchmark skill/agent selector requires its observed project origin: $relative"
             }
+        } else {
+            $properties = if ($origin -is [System.Collections.IDictionary]) { @($origin.Keys) }
+                else { @($origin.PSObject.Properties.Name) }
+            if ('Executed' -cnotin $properties -or 'Sha256' -cnotin $properties -or
+                $origin.Executed -isnot [bool] -or -not $origin.Executed -or
+                $origin.Sha256 -cne $files[$relative].Sha256) {
+                throw "Missing actual projected-path/hash helper execution evidence: $relative"
+            }
+            if ($null -ne $ActiveContext -and ('ContextId' -cnotin $properties -or 'Epoch' -cnotin $properties -or
+                $origin.ContextId -cne $ActiveContext.Id -or $origin.Epoch -ne $ActiveContext.Epoch)) {
+                throw "Helper execution belongs to another active context: $relative"
+            }
         }
         $seen[$relative] = $origin
+    }
+    if ($CanaryEvidence.Count) { Assert-CiCanaryContext $ActiveContext }
+    foreach ($evidence in $CanaryEvidence) {
+        if ($null -eq $evidence -or $evidence.PSObject.TypeNames -cnotcontains 'Skalary.BenchmarkCanaryEvidence') {
+            throw 'CanaryEvidence must be a live typed response, not retained or serialized coverage.'
+        }
+        $bootstrap = $evidence.Bootstrap
+        $relative = $bootstrap.Resource
+        if ($bootstrap.PSObject.TypeNames -cnotcontains 'Skalary.BenchmarkCanaryBootstrap' -or
+            -not $bootstrap.Completed -or $bootstrap.Used -or $seen.ContainsKey($relative) -or
+            $relative -cnotin $required -or $bootstrap.ContextId -cne $ActiveContext.Id -or
+            $bootstrap.Epoch -ne $ActiveContext.Epoch -or $bootstrap.Head -cne $ExpectedHead -or
+            $bootstrap.Root -ine $root -or
+            (ConvertTo-Json $bootstrap.Source -Compress) -cne (ConvertTo-Json $source -Compress)) {
+            throw 'Canary evidence is ambiguous, stale, replayed or bound to another context/projection.'
+        }
+        $instruction = Get-Content -LiteralPath (Join-Path $root $relative) -Raw
+        $markers = [regex]::Matches($instruction,
+            '(?m)^For the exact standalone request `(?<trigger>benchmark-canary:[a-z-]+)`, return only `(?<marker>skalary-canary:[0-9a-f]{16})`\r?$')
+        if ($markers.Count -ne 1 -or $bootstrap.Request.prompt -cne $markers[0].Groups['trigger'].Value -or
+            $evidence.Response -cne $markers[0].Groups['marker'].Value) {
+            throw "Missing, mismatched or ambiguous canary response: $relative"
+        }
+        $seen[$relative] = $evidence
     }
     foreach ($relative in $required) {
         if (-not @($seen.Keys | Where-Object { $_ -ceq $relative }).Count) {
@@ -206,6 +347,8 @@ function Get-CiModelRequest {
         [string]$ExpectedHead,
         [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
+        [object[]]$CanaryEvidence = @(),
+        [AllowNull()][object]$ActiveContext,
         [switch]$Grader
     )
     $model = Get-CiBenchmarkModel -RunContext $RunContext
@@ -213,7 +356,8 @@ function Get-CiModelRequest {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
     $source = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
-        -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin
+        -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
+        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext
     $result = [ordered]@{}
     foreach ($key in $Request.Keys) { $result[$key] = $Request[$key] }
     if ($model -and -not $Grader) {
@@ -235,11 +379,7 @@ function Get-CiModelRequest {
                     throw 'Benchmark request agent contradicts the independently required origin set.'
                 }
                 $requestedAgents += $resource
-                $origin = @($ObservedOrigin | Where-Object Resource -CEQ ".github/agents/$name.agent.md")
-                if ($origin.Count -ne 1 -or $origin[0].Selector -cne $name) {
-                    throw 'Benchmark project agent selector requires its observed project origin.'
-                }
-                $result[$field] = $origin[0].Selector
+                $result[$field] = $name
             }
             $activeSkill = @($RequiredOrigin | Where-Object { $_ -cmatch '^\.github/skills/[^/]+/SKILL\.md$' })[0]
             $activeAgent = ".github/agents/$($activeSkill.Split('/')[2]).agent.md"
@@ -250,6 +390,9 @@ function Get-CiModelRequest {
                 throw 'Benchmark request agent contradicts the independently required origin set.'
             }
         }
+    }
+    if (-not $Grader) {
+        foreach ($evidence in $CanaryEvidence) { $evidence.Bootstrap.Used = $true }
     }
     return $result
 }
@@ -313,7 +456,9 @@ function New-CiRevisionSet {
         [ValidateSet('gpt-6.1-sol', 'gpt-6.2-sol', IgnoreCase = $false)][string]$BenchmarkModel,
         [object]$BenchmarkSource,
         [string[]]$RequiredOrigin = @(),
-        [object[]]$ObservedOrigin = @()
+        [object[]]$ObservedOrigin = @(),
+        [object[]]$CanaryEvidence = @(),
+        [AllowNull()][object]$ActiveContext
     )
     if (-not $Repository.Count -or (-not $FinalizationOnly -and -not $Slice.Count) -or -not $Verification.Count -or
         @($Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
@@ -342,7 +487,8 @@ function New-CiRevisionSet {
         throw 'Coordination requires unique repository roots and one declared criteria owner.'
     }
     $ownerRepo = @($repos | Where-Object Id -CEQ $Owner)[0]
-    if (($RequiredOrigin.Count -or $ObservedOrigin.Count) -and -not $PSBoundParameters.ContainsKey('BenchmarkSource')) {
+    if (($RequiredOrigin.Count -or $ObservedOrigin.Count -or $CanaryEvidence.Count -or $null -ne $ActiveContext) -and
+        -not $PSBoundParameters.ContainsKey('BenchmarkSource')) {
         throw 'Project source observations require explicit benchmark admission.'
     }
     $source = if ($PSBoundParameters.ContainsKey('BenchmarkSource')) {
@@ -350,7 +496,7 @@ function New-CiRevisionSet {
         Test-CiBenchmarkSource -RunContext @{ BenchmarkModel = $BenchmarkModel; BenchmarkSource = $BenchmarkSource } `
             -ExpectedBenchmarkSource $BenchmarkSource -ProjectRoot $ownerRepo.Root `
             -ExpectedHead (Read-CiGit $ownerRepo.Root @('rev-parse', 'HEAD')) `
-            -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin
+            -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext
     }
     $baseline = Test-PlanCriteriaBaseline -RepoRoot $ownerRepo.Root -PlanReference $PlanReference
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $ownerRepo.Root
@@ -1268,6 +1414,7 @@ function Update-CiReviewLayerRevision {
     }
 }
 
-Export-ModuleMember -Function Get-CiBenchmarkModel, Get-CiBenchmarkSource, Test-CiBenchmarkSource, Get-CiModelRequest, New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
+Export-ModuleMember -Function Get-CiBenchmarkModel, Get-CiBenchmarkSource, Test-CiBenchmarkSource,
+    New-CiBenchmarkCanaryBootstrap, New-CiBenchmarkCanaryEvidence, Get-CiModelRequest, New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
     Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation,
     Get-CiDeliveryPlan, Get-CiReviewLayerRequest, Update-CiReviewLayerRevision

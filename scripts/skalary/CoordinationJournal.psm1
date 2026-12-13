@@ -64,14 +64,17 @@ function Get-CiRuntimeIdentity {
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string]$ProjectRoot,
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string]$ExpectedHead,
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string[]]$RequiredOrigin,
-        [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][object[]]$ObservedOrigin
+        [Parameter(ParameterSetName = 'BenchmarkProject')][object[]]$ObservedOrigin = @(),
+        [Parameter(ParameterSetName = 'BenchmarkProject')][object[]]$CanaryEvidence = @(),
+        [Parameter(ParameterSetName = 'BenchmarkProject')][object]$ActiveContext
     )
     $appInstall = $PSCmdlet.ParameterSetName -ceq 'AppInstall'
     $project = $PSCmdlet.ParameterSetName -ceq 'BenchmarkProject'
     if ($project) {
         if ($Runtime -cne 'app') { throw 'Benchmark project identity is only supported for App runs.' }
         $projection = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
-            -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin
+            -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
+            -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext
         if ($null -eq $projection -or ($NativeCompanions -join ',') -cne ($projection.Companions -join ',')) {
             throw 'Benchmark project identity requires the admitted companion set.'
         }
@@ -411,7 +414,9 @@ function Open-CiCoordinationJournal {
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
         [object]$ExpectedBenchmarkSource,
         [string[]]$RequiredOrigin = @(),
-        [object[]]$ObservedOrigin = @()
+        [object[]]$ObservedOrigin = @(),
+        [object[]]$CanaryEvidence = @(),
+        [object]$ActiveContext
     )
     $identityFields = @('Runtime', 'HostVersion', 'CliVersion', 'CliSha256', 'NativeRevision',
         'NativeCompanions', 'NativePayloadSha256', 'DockerImageId')
@@ -444,7 +449,8 @@ function Open-CiCoordinationJournal {
         }
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark journal worktree HEAD.' }
     }
-    $source = Test-CiBenchmarkSource -RunContext $RevisionSet -ExpectedBenchmarkSource $ExpectedBenchmarkSource @sourceArguments
+    $source = Test-CiBenchmarkSource -RunContext $RevisionSet -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
+        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext @sourceArguments
     if ($source -and ($Identity.Runtime -cne 'app' -or $Identity.NativeRevision -cne $source.Revision -or
         $Identity.NativePayloadSha256 -cne $source.PayloadSha256 -or
         ($Identity.NativeCompanions -join ',') -cne ($source.Companions -join ','))) {
@@ -853,7 +859,9 @@ function Resume-CiCoordinationJournal {
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
         [object]$ExpectedBenchmarkSource,
         [string[]]$RequiredOrigin = @(),
-        [object[]]$ObservedOrigin = @())
+        [object[]]$ObservedOrigin = @(),
+        [object[]]$CanaryEvidence = @(),
+        [object]$ActiveContext)
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
     $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
@@ -874,7 +882,8 @@ function Resume-CiCoordinationJournal {
         }
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark resume worktree HEAD.' }
     }
-    $source = Test-CiBenchmarkSource -RunContext $header -ExpectedBenchmarkSource $ExpectedBenchmarkSource @sourceArguments
+    $source = Test-CiBenchmarkSource -RunContext $header -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
+        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext @sourceArguments
     if ($header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $header.FinalizationOnly) {
         throw 'Finalization-only admission cannot resume from journal history or reconstruct live review authority.'
     }
@@ -896,12 +905,15 @@ function Resume-CiCoordinationJournal {
         $modelArgument.BenchmarkSource = $source
         $modelArgument.RequiredOrigin = $RequiredOrigin
         $modelArgument.ObservedOrigin = $ObservedOrigin
+        $modelArgument.CanaryEvidence = $CanaryEvidence
+        $modelArgument.ActiveContext = $ActiveContext
     }
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume @modelArgument
     $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $Identity `
         -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel `
-        -ExpectedBenchmarkSource $ExpectedBenchmarkSource -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin -Resume
+        -ExpectedBenchmarkSource $ExpectedBenchmarkSource -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
+        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext -Resume
     Restore-CiJournalAcceptance $journal | Out-Null
     return $journal
 }

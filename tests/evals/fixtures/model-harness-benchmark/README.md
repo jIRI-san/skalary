@@ -132,6 +132,12 @@ No report admits a next trial, proves enforcement, grants a real gate, edits ski
 `evaluator/synthetic/retained-baseline/` and `later-harness/` are separate self-contained campaigns.
 Both name their trial `current`; identity is the pair `(campaignId, trialId)`, not that short name.
 All scores, outcome passes, role observations, builds and projection hashes are invented.
+Each portable campaign includes `source-coverage.json`, referenced by `sourceCoveragePath`.
+It records the exact projection plus contexts (`id`, `role`, operation-selected `required`,
+`resources`); each resource records its path, `kind` (`origin`, `canary`, `helper`), SHA256 and
+confined citations, plus the observed `marker` for a canary. These invented rows test the reader,
+not App loading. Missing/legacy/incompatible coverage is incomplete, never a controlled tie or
+improvement. Coverage is descriptive and cannot be supplied as live `CanaryEvidence`.
 The [retained-baseline procedure](../../../../docs/operator-guide/model-harness-benchmark.md#replay-an-explicitly-retained-baseline)
 copies both directories to a fresh location and invokes:
 

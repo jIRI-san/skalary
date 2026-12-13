@@ -71,7 +71,19 @@ distinct instruction canaries. Exact standalone `benchmark-canary:skill-ci`-styl
 only the resource's marker or `unavailable`, then stop without tools or file reads. Rotate markers
 with relevant instruction changes; keep expected values out of prompts. This is content-availability
 evidence, never origin attestation, helper-execution proof or live authorization. Step 5.1 supplies
-the instruction contract; context-bound admission and retained coverage remain step 5.2 work.
+the instruction contract. Step 5.2 adds live typed, call-scoped `CanaryEvidence` separately from
+`ObservedOrigin`: an authorized bootstrap binds resource/projection/head to the host context ID
+and uninterrupted-context epoch, returns a marker-only request, and task selection consumes its
+validated response once. Genuine origins take precedence; helpers independently need actual
+projected-path/hash execution rows. Runtime/admission/journal checks forward live evidence but
+never retain it as dispatch authority. Resume changes the epoch and requires fresh evidence.
+Host context association, bootstrap isolation and continuation must be observed, not assumed.
+The retained private `sourceCoveragePath` file binds projection, context/role, operation-required
+resources and per-resource kind/hash/citations (plus marker for canaries). Missing/legacy coverage,
+missing exercised roles/helpers, conflicting versions or incompatible coverage cannot produce a
+controlled tie/improvement; malformed or unconfined evidence fails. The summary is descriptive only.
+Legacy quality regressions remain reportable. Setup uses existing call kinds with `trialId: null`,
+`afterTrial: 0`; unknown credits remain unknown and no extra role calls or trial starts are granted.
 Focused Canary/WorkerIdentity tests use a reduced synthetic publisher with unchanged real
 entrypoints and CI import dependencies; Projection tests retain the full companion closure.
 Local implementation-worker identity fingerprints ordered installed companions and manifests with
@@ -129,10 +141,11 @@ construction and journals: explicit project load mode, full publisher/fixture co
 payload digest and ordered companions. The projected CI helper checks its executing origin,
 fixture ancestry and immutable projection record/attributes/bytes plus supplied observed origins.
 An independent caller/operation-selected `RequiredOrigin` set requires the active skill, used
-non-checker helpers and applicable agent; selectors must match. Missing role/helper evidence or a
+non-checker helpers and applicable agent; true-origin selectors or separately authorized same-context
+instruction canaries must match. Missing role/helper evidence or a
 request-mismatched target refuses even when the entire projected payload is present. Parent and
 child use their own required role sets, never an all-role requirement or observation-derived set.
-Only observed project agent selectors replace ordinary plugin-qualified names; missing/mixed
+Only evidence-qualified project agent selectors replace ordinary plugin-qualified names; missing/mixed
 origins and resume drift refuse, never fall back to installed plugins. Observations stay live,
 not portable authority. The checker validates captured records, not their App provenance.
 The operator guide reserves actual parent/child skills, agents, helpers, revision switching and

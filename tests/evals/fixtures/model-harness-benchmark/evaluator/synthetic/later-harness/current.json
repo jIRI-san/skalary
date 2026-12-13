@@ -23,7 +23,8 @@
     "PayloadSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   },
   "observedRouting": "unknown",
-  "delegation": "synthetic worker and internal review; policies unchanged, exercise differs",
+  "delegation": "synthetic worker and internal review; no actual App execution",
+  "sourceCoveragePath": "source-coverage.json",
   "setupEvidence": ["evidence.md#L2"],
   "planPath": "plan.md",
   "diffPath": "implementation.diff",

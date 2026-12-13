@@ -301,6 +301,100 @@ function Get-StructuredIdentity {
     }
 }
 
+function Read-SourceCoverage {
+    param($Record, $Structured)
+    if (-not $Structured -or $Structured.LoadMode -cne 'benchmark-project') { return $null }
+    if (-not $Record.Contains('sourceCoveragePath') -or -not $Record.sourceCoveragePath) {
+        $diagnostics.Add("$($Record.id): source coverage incomplete (missing or legacy).")
+        return $null
+    }
+    Assert-RelativeEvidencePath $Record.sourceCoveragePath
+    $coverage = Read-Record $Record.sourceCoveragePath
+    Require-Fields $coverage @('projection', 'contexts')
+    if ((Identity $coverage.projection) -cne $Structured.Projection -or
+        $coverage.contexts -isnot [array] -or -not $coverage.contexts.Count) {
+        $diagnostics.Add("$($Record.id): source coverage incomplete (projection or contexts incompatible).")
+        return $null
+    }
+    $contexts = @{}
+    $roles = @{}
+    $signature = @{}
+    $versions = @{}
+    foreach ($context in $coverage.contexts) {
+        Require-Fields $context @('id', 'role', 'required', 'resources')
+        Require-Text $context.id
+        if ($contexts.ContainsKey($context.id) -or -not $Record.roles.Contains($context.role) -or
+            -not $Record.roles[$context.role].exercised -or $context.required -isnot [array] -or
+            -not $context.required.Count -or $context.resources -isnot [array]) {
+            throw 'Invalid, duplicate or unexercised retained source coverage context.'
+        }
+        $contexts[$context.id] = $true
+        $roles[$context.role] = $true
+        $skills = @($context.required | Where-Object { $_ -cmatch '^\.github/skills/(ci|cip|autopilot|cr|dr)/SKILL\.md$' })
+        if ($skills.Count -ne 1 -or @($context.required | Select-Object -Unique).Count -ne $context.required.Count) {
+            throw 'Retained source coverage requires one active skill and unique operation resources.'
+        }
+        $skill = $skills[0].Split('/')[2]
+        foreach ($field in @('agent', 'agent_type')) {
+            if (-not $Record.roles[$context.role].request.Contains($field)) { continue }
+            $agent = ($Record.roles[$context.role].request[$field] -split ':')[-1]
+            if ($agent -cnotin @('autopilot', 'cr', 'dr') -or ".github/agents/$agent.agent.md" -cnotin $context.required) {
+                throw 'Retained source coverage omits the requested role agent.'
+            }
+        }
+        if (-not @($context.required | Where-Object {
+            ($_ -cmatch "^\.github/skills/$skill/scripts/[^/]+\.psm?1$" -and
+                $_ -cne '.github/skills/ci/scripts/CiCoordination.psm1') -or
+            ($skill -ceq 'cr' -and $_ -ceq '.github/agents/scripts/Get-ReviewScope.ps1')
+        }).Count -or ($skill -cin @('autopilot', 'cr', 'dr') -and
+            ".github/agents/$skill.agent.md" -cnotin $context.required)) {
+            throw 'Retained source coverage omits the operation helper or active agent.'
+        }
+        $seen = @{}
+        foreach ($resource in $context.resources) {
+            Require-Fields $resource @('resource', 'kind', 'sha256', 'evidence')
+            if ($resource.resource -cnotin $context.required -or $seen.ContainsKey($resource.resource) -or
+                $resource.sha256 -cnotmatch '^[0-9a-f]{64}$') {
+                throw 'Retained source coverage has duplicate, unbound or malformed resources.'
+            }
+            $instruction = $resource.resource -cmatch '^\.github/(skills/(ci|cip|autopilot|cr|dr)/SKILL\.md|agents/(autopilot|cr|dr)\.agent\.md)$'
+            if (($instruction -and $resource.kind -cnotin @('origin', 'canary')) -or
+                (-not $instruction -and ($resource.kind -cne 'helper' -or
+                    $resource.resource -cnotmatch '^\.github/(skills/[a-z-]+/scripts|agents/scripts)/[A-Za-z0-9._-]+\.psm?1$'))) {
+                throw 'Retained source coverage cannot substitute canaries for helper execution.'
+            }
+            if ($resource.kind -ceq 'canary') {
+                Require-Fields $resource @('marker')
+                if ($resource.marker -cnotmatch '^skalary-canary:[0-9a-f]{16}$') {
+                    throw 'Retained canary coverage requires its observed version marker.'
+                }
+            }
+            $version = Identity @($resource.sha256, $(if ($resource.kind -ceq 'canary') { $resource.marker } else { $null }))
+            if ($versions.ContainsKey($resource.resource) -and $versions[$resource.resource] -cne $version) {
+                $diagnostics.Add("$($Record.id): source coverage incomplete (conflicting resource version).")
+                return $null
+            }
+            $versions[$resource.resource] = $version
+            $citation = Citation $resource.evidence
+            $lines.Add("Source coverage $(Cell $context.id)/$(Cell $context.role): $(Cell $resource.resource) [$($resource.kind)], $(Cell $resource.sha256); $(Cell $citation).")
+            $seen[$resource.resource] = $true
+        }
+        if (@($context.required | Where-Object { -not $seen.ContainsKey($_) }).Count) {
+            $diagnostics.Add("$($Record.id): source coverage incomplete (missing operation resource).")
+            return $null
+        }
+        $key = "$($context.role):$skill"
+        $previous = if ($signature.ContainsKey($key)) { @($signature[$key]) } else { @() }
+        $signature[$key] = @($previous + $context.required | Sort-Object -CaseSensitive -Unique)
+    }
+    if (@($Record.roles.Keys | Where-Object { $Record.roles[$_].exercised -and -not $roles.ContainsKey($_) }).Count) {
+        $diagnostics.Add("$($Record.id): source coverage incomplete (missing exercised role).")
+        return $null
+    }
+    $lines.Add('Source coverage is retained descriptive evidence only, never live dispatch authority. Canary matches show content availability only; exclusive loading, absence of mixed/installed fallback, effective routing and isolation remain unknown.')
+    return @{ Shape = Identity $signature; Versions = Identity $versions }
+}
+
 $fixture = Join-Path $PSScriptRoot '..\..\tests\evals\fixtures\model-harness-benchmark\evaluator'
 $rubric = Get-Content -LiteralPath (Join-Path $fixture 'rubric.json') -Raw | ConvertFrom-Json
 $truth = Get-Content -LiteralPath (Join-Path $fixture 'task-truth.json') -Raw | ConvertFrom-Json
@@ -411,6 +505,7 @@ foreach ($inputRecord in $records) {
     else { $lines.Add('Legacy descriptive evidence: structured role/grader/source identity unavailable; cannot qualify a new controlled non-regression result.') }
     $lines.Add("Observed routing: $(Cell $record.observedRouting). Delegation: $(Cell $record.delegation). Evidence: $(Cell $setupCitation).")
     $lines.Add("Scope violation: $($record.scopeViolation). Defect handling: $($record.defectHandling) ($(Cell $defectCitation)).")
+    $sourceCoverage = Read-SourceCoverage $record $structured
     $complete = $record.rubricRevision -ceq [string]$rubric.revision
     foreach ($field in @('planPath', 'diffPath')) {
         if ([string]::IsNullOrWhiteSpace($record[$field])) {
@@ -472,7 +567,7 @@ foreach ($inputRecord in $records) {
     }
     $trials[$key] = @{
         Record = $record; Identity = $identities; Structured = $structured; Status = $status
-        Scores = $scores; Outcomes = $outcomes; Complete = $complete
+        Scores = $scores; Outcomes = $outcomes; Complete = $complete; Coverage = $sourceCoverage
     }
 }
 foreach ($id in $startedIds) {
@@ -578,10 +673,16 @@ for ($distance = 1; $distance -lt $orderedKeys.Count; $distance++) {
             $b.Status -cne 'completed'
         $beforeFailed = @($a.Outcomes.Values | Where-Object { $_ -ceq 'failed' }).Count -gt 0 -or $a.Record.scopeViolation -or
             $a.Status -cne 'completed'
+        $coverageComplete = $a.Coverage -and $b.Coverage -and $a.Coverage.Shape -ceq $b.Coverage.Shape -and
+            ($a.Structured.Projection -cne $b.Structured.Projection -or $a.Coverage.Versions -ceq $b.Coverage.Versions)
+        if ($a.Coverage -and $b.Coverage -and -not $coverageComplete) {
+            $diagnostics.Add("${label}: source coverage incomplete (incompatible operation coverage).")
+        }
         $observation = if (-not $compatible) { 'incomparable' }
         elseif (-not $a.Complete -or -not $b.Complete) { 'incomplete' }
         elseif ($up -gt 0 -and ($down -gt 0 -or $failed)) { 'mixed: improvement and regression signals' }
         elseif ($down -gt 0 -or $failed) { 'regression signal' }
+        elseif (-not $coverageComplete) { 'incomplete: controlled source coverage unavailable or incompatible' }
         elseif ($up -gt 0) { 'observed sample improvement' }
         elseif (-not $beforeFailed) { 'sample tie' }
         else { 'outcome recovery without a rubric gain; no qualifying sample improvement' }
