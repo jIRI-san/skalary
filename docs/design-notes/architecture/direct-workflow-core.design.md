@@ -37,6 +37,11 @@ Reports at `assets/reviews/phase-<N>.md` or `final.md` are advisory. Native role
 progress-based recovery, one-terminal-review sequencing, and visible non-clean stops remain readable
 workflow instructions.
 
+Benchmark canaries are not direct-review or origin authority. The CI source owner validates live
+context-bound typed instruction responses and independent helper execution; retained comparison
+coverage remains descriptive. Neither journal history nor a saved coverage file recreates those
+live values. Existing review counts, role limits and `Invoke-DirectEvidence` authority are unchanged.
+
 CI and autopilot share one installed compaction protocol: model judgment preserves semantics while the
 helper owns deterministic trigger, active-index inventory, and batching. Native terminal feedback
 owns bounded read-only analysis of the admitted plan and journal.

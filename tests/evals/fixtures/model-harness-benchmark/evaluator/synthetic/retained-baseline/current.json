@@ -12,7 +12,7 @@
   "harness": { "name": "Copilot App", "appBuild": "synthetic-old-build", "runtimeVersion": "synthetic-runtime", "tools": "synthetic-local-files-and-node" },
   "roles": {
     "main": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default" }, "exercised": true, "observedRouting": "unknown" },
-    "worker": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default", "agent": "autopilot:autopilot" }, "exercised": false, "observedRouting": "unknown" },
+    "worker": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default", "agent": "autopilot:autopilot" }, "exercised": true, "observedRouting": "unknown" },
     "internal-review": { "request": { "model": "gpt-6.2-sol", "reasoning_effort": "high", "context_tier": "default", "agent_type": "code-review:cr" }, "exercised": true, "observedRouting": "unknown" }
   },
   "grader": { "method": "synthetic", "revision": "frozen-anchors-demo-1", "request": {} },
@@ -23,7 +23,8 @@
     "PayloadSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   },
   "observedRouting": "unknown",
-  "delegation": "synthetic internal review; worker policy declared but not exercised",
+  "delegation": "synthetic worker and internal review; no actual App execution",
+  "sourceCoveragePath": "source-coverage.json",
   "setupEvidence": ["evidence.md#L2"],
   "planPath": "plan.md",
   "diffPath": "implementation.diff",

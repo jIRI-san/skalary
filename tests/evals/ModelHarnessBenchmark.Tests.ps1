@@ -3,6 +3,39 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+BeforeAll {
+    function New-BenchmarkBindingPublisher {
+        param([string]$RepoRoot, [string]$Source, [string]$Publisher, [string[]]$Companions)
+        Import-Module (Join-Path $RepoRoot 'tests\NativePluginFixture.psm1') -Force
+        # Projection cases retain the full closure. Admission needs entrypoints and the CI import closure.
+        $selected = @{
+            'continue-implementation' = @('skills/ci/SKILL.md') + @(
+                'CiCoordination', 'CoordinationJournal', 'DirectWorkflow', 'PlanState', 'SecretGuard' |
+                    ForEach-Object { "skills/ci/scripts/$_.psm1" })
+            'autopilot' = @('skills/autopilot/SKILL.md', 'agents/autopilot.agent.md', 'skills/autopilot/scripts/DirectWorkflow.psm1')
+            'create-implementation-plan' = @('skills/cip/SKILL.md', 'skills/cep/SKILL.md', 'skills/cip/scripts/DirectWorkflow.psm1')
+            'code-review' = @('skills/cr/SKILL.md', 'agents/cr.agent.md', 'skills/cr/scripts/DirectWorkflow.psm1')
+            'design-review' = @('skills/dr/SKILL.md', 'agents/dr.agent.md', 'skills/dr/scripts/DirectWorkflow.psm1')
+        }
+        foreach ($name in $Companions) {
+            $plugin = Join-Path $Source "plugins\$name"
+            [void][IO.Directory]::CreateDirectory($plugin)
+            $manifest = Get-Content -LiteralPath (Join-Path $RepoRoot "plugins\$name\plugin.json") -Raw | ConvertFrom-Json
+            $manifest.files = @($manifest.files | Where-Object { $_.src -cin $selected[$name] })
+            $manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $plugin 'plugin.json')
+            foreach ($relative in $selected[$name]) {
+                $target = Join-Path $plugin $relative
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+                [IO.File]::Copy((Join-Path $RepoRoot "plugins\$name\$relative"), $target)
+            }
+        }
+        [void][IO.Directory]::CreateDirectory((Join-Path $Source '.github\plugin'))
+        [IO.File]::Copy((Join-Path $RepoRoot '.github\plugin\marketplace.json'),
+            (Join-Path $Source '.github\plugin\marketplace.json'))
+        New-NativePublisherFixture -RepoRoot $Source -Publisher $Publisher -Name $Companions
+    }
+}
+
 Describe 'Model and harness benchmark companion projection (offline)' {
     BeforeAll {
         $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
@@ -182,7 +215,8 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
         Import-Module (Join-Path $repoRoot 'tests\NativePluginFixture.psm1') -Force
         $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
         $publisher = Join-Path $TestDrive 'binding-publisher'
-        $revision = New-NativePublisherFixture -RepoRoot $repoRoot -Publisher $publisher -Name $companions
+        $revision = New-BenchmarkBindingPublisher -RepoRoot $repoRoot -Source (Join-Path $TestDrive 'binding-source') `
+            -Publisher $publisher -Companions $companions
         $fixture = Join-Path $TestDrive 'binding-fixture'
         $projection = & (Join-Path $repoRoot 'scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1') `
             -Publisher $publisher -Revision $revision -Companions $companions -Destination $fixture
@@ -246,7 +280,8 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
                 [pscustomobject]@{ Resource = ".github/agents/$name.agent.md"; Path = Join-Path $root ".github\agents\$name.agent.md"; Selector = $name }
             }
             foreach ($helper in @('DirectWorkflow.psm1', 'PlanState.psm1', 'CoordinationJournal.psm1')) {
-                [pscustomobject]@{ Resource = ".github/skills/ci/scripts/$helper"; Path = Join-Path $root ".github\skills\ci\scripts\$helper" }
+                [pscustomobject]@{ Resource = ".github/skills/ci/scripts/$helper"; Path = Join-Path $root ".github\skills\ci\scripts\$helper"
+                    Executed = $true; Sha256 = (Get-FileHash (Join-Path $root ".github\skills\ci\scripts\$helper")).Hash.ToLowerInvariant() }
             }
         )
         $required = @('.github/skills/ci/SKILL.md',
@@ -352,7 +387,8 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
             $operation.RequiredOrigin = @($skill, $helper)
             $operation.ObservedOrigin = @(
                 [pscustomobject]@{ Resource = $skill; Path = Join-Path $root $skill; Selector = $role }
-                [pscustomobject]@{ Resource = $helper; Path = Join-Path $root $helper }
+                [pscustomobject]@{ Resource = $helper; Path = Join-Path $root $helper
+                    Executed = $true; Sha256 = (Get-FileHash (Join-Path $root $helper)).Hash.ToLowerInvariant() }
                 if ($role -cin @('autopilot', 'cr', 'dr')) {
                     [pscustomobject]@{ Resource = ".github/agents/$role.agent.md"; Path = Join-Path $root ".github\agents\$role.agent.md"; Selector = $role }
                 }
@@ -434,34 +470,133 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
         $prepare = Join-Path $repoRoot 'scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1'
         Import-Module (Join-Path $repoRoot 'tests\NativePluginFixture.psm1') -Force
         $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
-        # Full publisher closure is covered by Projection; these cases need the real entrypoints and CI import closure only.
-        $selected = @{
-            'continue-implementation' = @('skills/ci/SKILL.md') + @(
-                'CiCoordination', 'CoordinationJournal', 'DirectWorkflow', 'PlanState', 'SecretGuard' |
-                    ForEach-Object { "skills/ci/scripts/$_.psm1" })
-            'autopilot' = @('skills/autopilot/SKILL.md', 'agents/autopilot.agent.md')
-            'create-implementation-plan' = @('skills/cip/SKILL.md', 'skills/cep/SKILL.md')
-            'code-review' = @('skills/cr/SKILL.md', 'agents/cr.agent.md')
-            'design-review' = @('skills/dr/SKILL.md', 'agents/dr.agent.md')
-        }
         $source = Join-Path $TestDrive 'canary-source'
-        foreach ($name in $companions) {
-            $plugin = Join-Path $source "plugins\$name"
-            [void][IO.Directory]::CreateDirectory($plugin)
-            $manifest = Get-Content -LiteralPath (Join-Path $repoRoot "plugins\$name\plugin.json") -Raw | ConvertFrom-Json
-            $manifest.files = @($manifest.files | Where-Object { $_.src -cin $selected[$name] })
-            $manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $plugin 'plugin.json')
-            foreach ($relative in $selected[$name]) {
-                $target = Join-Path $plugin $relative
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
-                [IO.File]::Copy((Join-Path $repoRoot "plugins\$name\$relative"), $target)
+        $publisher = Join-Path $TestDrive 'canary-publisher'
+        $revision = New-BenchmarkBindingPublisher -RepoRoot $repoRoot -Source $source -Publisher $publisher -Companions $companions
+        $canaryRoot = Join-Path $TestDrive 'canary-admission'
+        $canaryProjection = & $prepare -Publisher $publisher -Revision $revision -Companions $companions -Destination $canaryRoot
+        git -C $canaryRoot add -- .github .gitattributes benchmark-projection.json
+        git -C $canaryRoot -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm canary-admission
+        if ($LASTEXITCODE) { throw 'Cannot commit canary fixture.' }
+        $canaryHead = git -C $canaryRoot rev-parse HEAD
+        $canaryBinding = [pscustomobject]@{
+            LoadMode = 'benchmark-project'; Revision = $revision; FixtureCommit = $canaryHead
+            PayloadSha256 = $canaryProjection.PayloadSha256; Companions = $companions
+        }
+        function New-CanaryCheck {
+            Import-Module (Join-Path $canaryRoot '.github\skills\ci\scripts\CiCoordination.psm1') -Force
+            $active = [pscustomobject]@{
+                Id = 'synthetic-app-context'; Epoch = [guid]::NewGuid(); Fresh = $true
+                CanaryOnlySupported = $true; SameContextContinuation = $true
+            }
+            $observed = @(
+                foreach ($name in @('DirectWorkflow', 'PlanState', 'CoordinationJournal')) {
+                    $relative = ".github/skills/ci/scripts/$name.psm1"
+                    [pscustomobject]@{
+                        Resource = $relative; Path = Join-Path $canaryRoot $relative
+                        Sha256 = (Get-FileHash (Join-Path $canaryRoot $relative)).Hash.ToLowerInvariant()
+                        Executed = $true; ContextId = $active.Id; Epoch = $active.Epoch
+                    }
+                }
+            )
+            @{
+                RunContext = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $canaryBinding }
+                ExpectedBenchmarkSource = $canaryBinding; ProjectRoot = $canaryRoot; ExpectedHead = $canaryHead
+                RequiredOrigin = @('.github/skills/ci/SKILL.md', '.github/agents/autopilot.agent.md') + @($observed.Resource)
+                ObservedOrigin = $observed; ActiveContext = $active
             }
         }
-        [void][IO.Directory]::CreateDirectory((Join-Path $source '.github\plugin'))
-        [IO.File]::Copy((Join-Path $repoRoot '.github\plugin\marketplace.json'),
-            (Join-Path $source '.github\plugin\marketplace.json'))
-        $publisher = Join-Path $TestDrive 'canary-publisher'
-        $revision = New-NativePublisherFixture -RepoRoot $source -Publisher $publisher -Name $companions
+        function Get-CanaryResponse {
+            param([string]$Resource)
+            [regex]::Match((Get-Content (Join-Path $canaryRoot $Resource) -Raw), 'skalary-canary:[0-9a-f]{16}').Value
+        }
+        function Add-CanaryResponses {
+            param([hashtable]$Check)
+            $Check.CanaryEvidence = @(
+                foreach ($relative in @('.github/skills/ci/SKILL.md', '.github/agents/autopilot.agent.md')) {
+                    $ticket = New-CiBenchmarkCanaryBootstrap @Check -Resource $relative -Authorized `
+                        -Request @{ model = 'auto'; auto_tier = 'hydrafusion'; reasoning_effort = 'high'; context_tier = 'default' }
+                    $ticket.Request.prompt | Should -Not -Match 'skalary-canary:'
+                    $ticket.Request.Keys | Should -Not -Contain 'task'
+                    $ticket.Request.reasoning_effort | Should -BeExactly 'high'
+                    $ticket.Request.context_tier | Should -BeExactly 'default'
+                    $ticket.Request.Keys | Should -Not -Contain 'auto_tier'
+                    New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $Check.ActiveContext `
+                        -Response (Get-CanaryResponse $relative) -NoToolCalls $true -NoTaskWork $true -KnownFallback $false
+                }
+            )
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.Canary admits only fresh same-context bootstrap responses before task selection and consumes them once' {
+        $check = New-CanaryCheck
+        { Get-CiModelRequest @check -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+            Should -Throw '*Missing required benchmark origin*'
+        { New-CiBenchmarkCanaryBootstrap @check -Resource '.github/skills/ci/SKILL.md' } |
+            Should -Throw '*separate live human authorization*'
+        Add-CanaryResponses $check
+        (Test-CiBenchmarkSource @check).PayloadSha256 | Should -BeExactly $canaryBinding.PayloadSha256
+        $request = Get-CiModelRequest @check -Request @{ agent = 'autopilot:autopilot'; prompt = 'task'; reasoning_effort = 'high' } `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol'
+        $request.agent | Should -BeExactly 'autopilot'
+        $request.prompt | Should -BeExactly 'task'
+        $request.reasoning_effort | Should -BeExactly 'high'
+        { Get-CiModelRequest @check -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+            Should -Throw '*stale, replayed*'
+        { New-CiBenchmarkCanaryEvidence -Bootstrap $check.CanaryEvidence[0].Bootstrap -ActiveContext $check.ActiveContext `
+                -Response (Get-CanaryResponse '.github/skills/ci/SKILL.md') -NoToolCalls $true -NoTaskWork $true -KnownFallback $false } |
+            Should -Throw '*replayed*'
+    }
+
+    It 'test:ModelHarnessBenchmark.Canary rejects context resume epoch mismatch stale output ambiguity contamination and serialized evidence' {
+        foreach ($case in @('context', 'resume', 'head', 'projection', 'response', 'unavailable', 'duplicate', 'serialized', 'helper-context')) {
+            $check = New-CanaryCheck
+            Add-CanaryResponses $check
+            switch ($case) {
+                context { $check.ActiveContext.Id = 'another-context' }
+                resume { $check.ActiveContext.Epoch = [guid]::NewGuid() }
+                head { $check.CanaryEvidence[0].Bootstrap.Head = 'f' * 40 }
+                projection { $check.CanaryEvidence[0].Bootstrap.Source.PayloadSha256 = 'f' * 64 }
+                response { $check.CanaryEvidence[0].Response = 'skalary-canary:ffffffffffffffff' }
+                unavailable { $check.CanaryEvidence[0].Response = 'unavailable' }
+                duplicate { $check.CanaryEvidence += $check.CanaryEvidence[0] }
+                serialized { $check.CanaryEvidence = $check.CanaryEvidence | ConvertTo-Json -Depth 12 | ConvertFrom-Json }
+                helper-context { $check.ObservedOrigin[0].ContextId = 'another-context' }
+            }
+            { Test-CiBenchmarkSource @check } | Should -Throw -Because $case
+        }
+        foreach ($case in @('tools', 'task', 'fallback', 'continuation')) {
+            $check = New-CanaryCheck
+            $ticket = New-CiBenchmarkCanaryBootstrap @check -Resource '.github/skills/ci/SKILL.md' -Authorized
+            if ($case -ceq 'continuation') { $check.ActiveContext.SameContextContinuation = $false }
+            { New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
+                    -Response (Get-CanaryResponse '.github/skills/ci/SKILL.md') -NoToolCalls ($case -cne 'tools') `
+                    -NoTaskWork ($case -cne 'task') -KnownFallback ($case -ceq 'fallback') } | Should -Throw -Because $case
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.Admission prefers genuine origins and requires each helper actual execution instead of the checker path' {
+        $check = New-CanaryCheck
+        foreach ($relative in @('.github/skills/ci/SKILL.md', '.github/agents/autopilot.agent.md')) {
+            $check.ObservedOrigin += [pscustomobject]@{
+                Resource = $relative; Path = Join-Path $canaryRoot $relative
+                Selector = if ($relative.EndsWith('SKILL.md')) { 'ci' } else { 'autopilot' }
+            }
+        }
+        (Test-CiBenchmarkSource @check).Revision | Should -BeExactly $revision
+        { New-CiBenchmarkCanaryBootstrap @check -Resource '.github/skills/ci/SKILL.md' -Authorized } |
+            Should -Throw '*without a canary*'
+        foreach ($helper in @($check.ObservedOrigin | Where-Object Resource -Match '/scripts/')) {
+            $helper.Executed = $false
+            { Test-CiBenchmarkSource @check } | Should -Throw '*actual projected-path/hash helper execution*'
+            $helper.Executed = $true
+            $hash = $helper.Sha256
+            $helper.Sha256 = '0' * 64
+            { Test-CiBenchmarkSource @check } | Should -Throw '*actual projected-path/hash helper execution*'
+            $helper.Sha256 = $hash
+        }
+        $check.ObservedOrigin[-1].Path = Join-Path $publisher 'installed-fallback.md'
+        { Test-CiBenchmarkSource @check } | Should -Throw '*mixed or ambiguous*'
     }
 
     It 'test:ModelHarnessBenchmark.Canary pins distinct standalone no-tool responses and rejects the previous revision response' {
@@ -512,9 +647,29 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
         $newContract.Groups['trigger'].Value | Should -BeExactly 'benchmark-canary:skill-ci'
         $newContract.Groups['marker'].Value | Should -BeExactly $rotated
         $old | Should -Not -BeExactly $newContract.Groups['marker'].Value
+        git -C $after.Root add -- .github .gitattributes benchmark-projection.json
+        git -C $after.Root -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm rotated-fixture
+        if ($LASTEXITCODE) { throw 'Cannot commit rotated fixture.' }
+        $check = New-CanaryCheck
+        $check.ProjectRoot = $after.Root
+        $check.ExpectedHead = git -C $after.Root rev-parse HEAD
+        $check.ExpectedBenchmarkSource = [pscustomobject]@{
+            LoadMode = 'benchmark-project'; Revision = $newPin; FixtureCommit = $check.ExpectedHead
+            PayloadSha256 = $after.PayloadSha256; Companions = $companions
+        }
+        $check.RunContext.BenchmarkSource = $check.ExpectedBenchmarkSource
+        $check.RequiredOrigin = @('.github/skills/ci/SKILL.md') + @($check.ObservedOrigin.Resource)
+        foreach ($helper in $check.ObservedOrigin) { $helper.Path = Join-Path $after.Root $helper.Resource }
+        Import-Module (Join-Path $after.Root '.github\skills\ci\scripts\CiCoordination.psm1') -Force
+        $ticket = New-CiBenchmarkCanaryBootstrap @check -Resource '.github/skills/ci/SKILL.md' -Authorized
+        $check.CanaryEvidence = @(New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
+            -Response $old -NoToolCalls $true -NoTaskWork $true -KnownFallback $false)
+        { Test-CiBenchmarkSource @check } | Should -Throw '*mismatched or ambiguous canary*'
+        $check.CanaryEvidence[0].Response = $rotated
+        (Test-CiBenchmarkSource @check).Revision | Should -BeExactly $newPin
     }
 
-    It 'test:ModelHarnessBenchmark.WorkerIdentity fingerprints installed companions but cannot admit them as a benchmark projection' {
+    It 'test:ModelHarnessBenchmark.WorkerIdentity test:ModelHarnessBenchmark.ModelRouting separates installed identity and forwards fresh canaries through runtime and journal resume' {
         $root = Join-Path $TestDrive 'worker-projection'
         $projection = & $prepare -Publisher $publisher -Revision $revision -Companions $companions -Destination $root
         $planDir = Join-Path $root 'docs\implementation-plans\standalone-2026-01-01-abc123-fixture'
@@ -563,7 +718,8 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
         $origins = @(
             [pscustomobject]@{ Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $root '.github\skills\ci\SKILL.md'; Selector = 'ci' }
             foreach ($helper in @('DirectWorkflow.psm1', 'PlanState.psm1', 'CoordinationJournal.psm1')) {
-                [pscustomobject]@{ Resource = ".github/skills/ci/scripts/$helper"; Path = Join-Path $root ".github\skills\ci\scripts\$helper" }
+                [pscustomobject]@{ Resource = ".github/skills/ci/scripts/$helper"; Path = Join-Path $root ".github\skills\ci\scripts\$helper"
+                    Executed = $true; Sha256 = (Get-FileHash (Join-Path $root ".github\skills\ci\scripts\$helper")).Hash.ToLowerInvariant() }
             }
         )
         $required = @($origins.Resource)
@@ -607,6 +763,37 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
             Should -Throw '*runtime identity does not match the projected source*'
         $journal = Open-CiCoordinationJournal @admission -Identity $projectIdentity
         $journal.Header.BenchmarkSource.PayloadSha256 | Should -BeExactly $binding.PayloadSha256
+
+        git -C $root add -- docs
+        git -C $root -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm worker-journal
+        if ($LASTEXITCODE) { throw 'Cannot commit fixture journal.' }
+        $active = [pscustomobject]@{
+            Id = 'synthetic-journal-context'; Epoch = [guid]::NewGuid(); Fresh = $true
+            CanaryOnlySupported = $true; SameContextContinuation = $true
+        }
+        $check.ActiveContext = $active
+        $check.ExpectedHead = git -C $root rev-parse HEAD
+        $check.ObservedOrigin = @($origins | Where-Object Resource -Match '/scripts/')
+        foreach ($helper in $check.ObservedOrigin) {
+            $helper | Add-Member ContextId $active.Id
+            $helper | Add-Member Epoch $active.Epoch
+        }
+        $ticket = New-CiBenchmarkCanaryBootstrap @check -Resource '.github/skills/ci/SKILL.md' -Authorized
+        $response = [regex]::Match((Get-Content (Join-Path $root '.github\skills\ci\SKILL.md') -Raw), 'skalary-canary:[0-9a-f]{16}').Value
+        $check.CanaryEvidence = @(New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $active `
+            -Response $response -NoToolCalls $true -NoTaskWork $true -KnownFallback $false)
+        (Get-CiRuntimeIdentity @identityArgs @check).NativePayloadSha256 | Should -BeExactly $binding.PayloadSha256
+        $resume = @{
+            OwnerRoot = $root; PlanReference = 'abc123'; RunId = 'worker-identity'; WriterId = 'fixture'
+            Identity = $projectIdentity; RepositoryRoot = @{ fixture = $root }
+            ExpectedBenchmarkModel = 'gpt-6.2-sol'; ExpectedBenchmarkSource = $binding; RequiredOrigin = $required
+            ObservedOrigin = $check.ObservedOrigin; CanaryEvidence = $check.CanaryEvidence; ActiveContext = $active
+        }
+        $resumed = Resume-CiCoordinationJournal @resume
+        ($resumed.Header | ConvertTo-Json -Depth 20) | Should -Not -Match 'CanaryEvidence|ContextId|Epoch|skalary-canary'
+        (Get-CiModelRequest @check -Request @{ model = 'auto' } -ExpectedBenchmarkModel 'gpt-6.2-sol').model |
+            Should -BeExactly 'gpt-6.2-sol'
+        { Resume-CiCoordinationJournal @resume } | Should -Throw '*stale, replayed*'
     }
 }
 
@@ -1071,6 +1258,9 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                             main-mismatch { $r.modelPolicy.model = 'auto' }
                         }
                     }
+                    if ($case -ceq 'skill') {
+                        Edit-Record "$folder\later-harness" 'source-coverage.json' { param($r) $r.projection.PayloadSha256 = 'b' * 64 }
+                    }
                     switch ($case) {
                         { $_ -in @('model', 'skill') } {
                             Compare-RetainedPair $folder | Should -Match "Changed axes: $case; declared: $case"
@@ -1111,6 +1301,92 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 Read-Diagnostic "$folder\later-harness" | Should -Match 'incompatible fixed grader'
             }
 
+            It 'test:ModelHarnessBenchmark.Comparability keeps equal source bytes compatible across origin and canary evidence' {
+                foreach ($case in @('later-origin', 'earlier-origin', 'canary-then-origin', 'origin-then-canary')) {
+                    $folder = New-RetainedPair
+                    $arm = if ($case -ceq 'earlier-origin') { 'retained-baseline' } else { 'later-harness' }
+                    Edit-Record "$folder\$arm" 'source-coverage.json' { param($r)
+                        $origin = $r.contexts[0] | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+                        $origin.id = 'synthetic-origin-context'
+                        $origin.resources[0].kind = 'origin'
+                        $origin.resources[0].Remove('marker')
+                        switch ($case) {
+                            { $_ -in @('later-origin', 'earlier-origin') } { $r.contexts[0].resources[0] = $origin.resources[0] }
+                            canary-then-origin { $r.contexts += $origin }
+                            origin-then-canary { $r.contexts = @($origin) + $r.contexts }
+                        }
+                    }
+                    Compare-RetainedPair $folder | Should -Match 'Sample observation: \*\*sample tie' -Because $case
+                }
+            }
+
+            It 'test:ModelHarnessBenchmark.Comparability rejects missing legacy mismatched and unconfined retained coverage without granting live authority' {
+                foreach ($case in @('missing', 'projection', 'resource', 'role', 'context', 'helper', 'citation', 'incompatible', 'hash', 'marker', 'origin-hash', 'context-hash', 'context-marker')) {
+                    $folder = New-RetainedPair
+                    if ($case -ceq 'missing') {
+                        Edit-Record "$folder\later-harness" 'current.json' { param($r) $r.Remove('sourceCoveragePath') }
+                    } else {
+                        Edit-Record "$folder\later-harness" 'source-coverage.json' { param($r)
+                            switch ($case) {
+                                projection { $r.projection.PayloadSha256 = 'f' * 64 }
+                                resource { $r.contexts[0].resources = @($r.contexts[0].resources[0]) }
+                                role { $r.contexts = @($r.contexts[0]) }
+                                context { $r.contexts[1].id = $r.contexts[0].id }
+                                helper { $r.contexts[0].resources[1].kind = 'canary' }
+                                hash { $r.contexts[0].resources[0].sha256 = 'f' * 64 }
+                                marker { $r.contexts[0].resources[0].marker = 'skalary-canary:ffffffffffffffff' }
+                                origin-hash {
+                                    $r.contexts[0].resources[0].kind = 'origin'
+                                    $r.contexts[0].resources[0].Remove('marker')
+                                    $r.contexts[0].resources[0].sha256 = 'f' * 64
+                                }
+                                { $_ -in @('context-hash', 'context-marker') } {
+                                    $conflict = $r.contexts[0] | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+                                    $conflict.id = 'synthetic-conflicting-context'
+                                    $origin = $r.contexts[0] | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+                                    $origin.id = 'synthetic-origin-context'
+                                    $origin.resources[0].kind = 'origin'
+                                    $origin.resources[0].Remove('marker')
+                                    if ($case -ceq 'context-hash') { $conflict.resources[0].sha256 = 'f' * 64 }
+                                    else { $conflict.resources[0].marker = 'skalary-canary:ffffffffffffffff' }
+                                    $r.contexts += $origin, $conflict
+                                }
+                                citation { $r.contexts[0].resources[0].evidence = @('../retained-baseline/evidence.md#L2') }
+                                incompatible {
+                                    $r.contexts[0].required[1] = '.github/skills/ci/scripts/PlanState.psm1'
+                                    $r.contexts[0].resources[1].resource = '.github/skills/ci/scripts/PlanState.psm1'
+                                }
+                            }
+                        }
+                    }
+                    { Compare-RetainedPair $folder } | Should -Throw -Because $case
+                    if (Test-Path "$folder\later-harness\report.md") {
+                        $report = Read-Diagnostic "$folder\later-harness"
+                        $report | Should -Not -Match 'Sample observation: \*\*(sample tie|observed sample improvement)'
+                        $report | Should -Match 'incomplete'
+                    }
+                }
+                $legacy = New-Campaign
+                foreach ($name in @('control', 'current')) {
+                    Edit-Record $legacy "$name-grades.json" { param($r) foreach ($item in $r.items) { $item.value = 2 } }
+                    Edit-Record $legacy "$name-outcomes.json" { param($r) foreach ($item in $r.items) { $item.value = 'passed' } }
+                }
+                $report = Compare-Campaign $legacy
+                $report | Should -Match 'incomplete: controlled source coverage'
+                $report | Should -Not -Match 'Sample observation: \*\*(sample tie|observed sample improvement)'
+                $folder = New-RetainedPair
+                foreach ($name in @('retained-baseline', 'later-harness')) {
+                    Edit-Record "$folder\$name" 'source-coverage.json' { param($r)
+                        $r.contexts[2].required[2] = '.github/agents/scripts/Get-ReviewScope.ps1'
+                        $r.contexts[2].resources[2].resource = '.github/agents/scripts/Get-ReviewScope.ps1'
+                    }
+                }
+                $report = Compare-RetainedPair $folder
+                $report | Should -Match 'sample tie'
+                $report | Should -Match 'never live dispatch authority'
+                $report | Should -Match 'exclusive loading.*remain unknown'
+            }
+
             It 'test:ModelHarnessBenchmark.QualityReport cannot hide historical failures or missing grades behind a later harness' {
                 $folder = New-RetainedPair
                 Edit-Record "$folder\retained-baseline" 'campaign.json' { param($r) $r.startedTrials[0].status = 'interrupted' }
@@ -1137,6 +1413,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                     Edit-Record $folder 'current.json' { param($r)
                         $r[$field] = if ($field -eq 'taskRevision') { '1' * 40 } else { 'different' }
                     }
+
                     { Compare-Campaign $folder } | Should -Throw '*invalid/incomplete/incompatible*'
                     Read-Diagnostic $folder | Should -Match 'incompatible'
                 }
@@ -1218,7 +1495,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 $report | Should -Match 'Changed axes: skill, model; derived: confounded \(verified adjacent transitions\)'
                 $report | Should -Match '\| adapted \| 100 \| 20 \| 390 \|'
                 $adaptation = [regex]::Match($report, '(?s)### current -&gt; adapted\s+(.*?)(?=### )').Groups[1].Value
-                $adaptation | Should -Match 'observed sample improvement'
+                $adaptation | Should -Match 'incomplete: controlled source coverage'
                 $adaptation | Should -Not -Match 'CONFOUNDED'
 
                 Edit-Record $folder 'adapted.json' { param($r) $r.comparison = 'model' }
@@ -1251,7 +1528,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
 
                 $folder = New-Campaign
                 Edit-Record $folder 'current-grades.json' { param($r) $r.items[4].value = 2 }
-                Compare-Campaign $folder | Should -Match 'observed sample improvement'
+                Compare-Campaign $folder | Should -Match 'incomplete: controlled source coverage'
                 foreach ($failure in @('outcome', 'scope', 'interrupted')) {
                     $folder = New-Campaign
                     Edit-Record $folder 'current-grades.json' { param($r) $r.items[4].value = 2 }
@@ -1270,7 +1547,7 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 Edit-Record $folder 'control-outcomes.json' { param($r) $r.items[6].value = 'passed' }
                 Edit-Record $folder 'current.json' { param($r) $r.defectHandling = 'not-exercised' }
                 $report = Compare-Campaign $folder
-                $report | Should -Match 'sample tie'
+                $report | Should -Match 'incomplete: controlled source coverage'
                 $report | Should -Match 'Defect handling: not-exercised'
 
                 foreach ($file in @('current-grades.json', 'current-outcomes.json')) {
@@ -1316,6 +1593,15 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 $report | Should -Match 'not a hard cap or guaranteed maximum'
                 $report | Should -Match 'Delayed or unattributed charges may exceed it. Earlier stopping is allowed'
                 foreach ($kind in @('root', 'child', 'review', 'grader', 'adaptation')) { $report | Should -Match "\| $kind \|" }
+                $folder = New-Campaign
+                Edit-Record $folder 'campaign.json' { param($r)
+                    $r.usage += @{ id = 'canary-setup'; trialId = $null; kind = 'root'; afterTrial = 0
+                        credits = $null; settled = $false; evidence = @('evidence.md#L5') }
+                }
+                $report = Compare-Campaign $folder
+                $report | Should -Match 'Started trials: 2/3; unused slots: 1'
+                $report | Should -Match 'exact trial/campaign totals unknown \(unavailable\)'
+                $report | Should -Not -Match '\| current \| 160 \| 20 \| 290 \|'
                 foreach ($case in @('missing', 'empty', 'pending', 'unknown', 'campaign-incomplete', 'trial-incomplete')) {
                     $folder = New-Campaign
                     if ($case -eq 'trial-incomplete') {

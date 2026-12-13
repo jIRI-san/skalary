@@ -8,7 +8,7 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:57d29317d2a3683b`
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:04c152b286930a75`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -27,8 +27,9 @@ Bind `<dr-root>` to this loaded skill's native base. Execute own helpers from
 
 Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
 `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
-Bind `<dr-root>` to the observed project DR skill directory, retaining the original expected
-binding and fresh origins. Never fall back to an installed plugin or guess child inheritance.
+Bind `<dr-root>` to the verified project DR skill directory, retaining the original expected
+binding, true origins or separately authorized same-context canaries, and each helper's execution
+evidence. Canaries are not origins; never fall back to installed plugins or infer child loading.
 
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's

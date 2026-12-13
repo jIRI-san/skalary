@@ -8,7 +8,7 @@ context: fork
 
 # Code Review
 
-For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:593efbfdc509cf49`
+For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:03c152b286930a74`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -28,8 +28,9 @@ Use only admitted native roots, never consumer copies.
 
 Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
 `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
-Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its observed CR
-skill directory. Retain the original expected binding and fresh origins; no installed fallback.
+Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its verified CR
+skill directory. Retain the binding, true origins or separately authorized same-context canaries,
+and each helper's execution evidence. Canaries are not origins; no installed fallback.
 
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's

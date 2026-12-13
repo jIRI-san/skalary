@@ -70,10 +70,10 @@ The focused `ModelHarnessBenchmark.ModelRouting` checks capture both models, ord
 nested/internal reviews, fixed-grader exclusion and resume mismatch offline. These are construction
 and protocol checks, not effective routing, native loading, account availability or live acceptance.
 This is step 3.1's offline outcome. Step 4.2 implements offline project-source binding and documents
-the qualification procedure. Step 5.1 owns separately authorized actual App qualification across
+the qualification procedure. HUMAN 6.1 owns separately authorized actual App qualification across
 parent/child worktrees and human pilot admission.
 The source route below adds explicit offline binding; the model scalar alone never admits project
-resources. Ordinary native-source checks remain unchanged. Actual App use still waits for HUMAN 5.1.
+resources. Ordinary native-source checks remain unchanged. Actual App use still waits for HUMAN 6.1.
 
 ## Prepare and verify the offline companion projection
 
@@ -118,11 +118,46 @@ including Windows line endings. Verify again in each fresh worktree with the sam
 revision and companions; require the same digest and a clean committed task base.
 The preparation output alone is deliberately uncommitted and is not an admitted App fixture.
 Source binding/resume is step 4.2; actual App discovery, agent selection, helper execution, role
-request support and revision switching remain separately authorized qualification at 5.1. Host-risk
+request support and revision switching remain separately authorized qualification at 6.1. Host-risk
 acknowledgment and precautions are required there, not containment qualification. Git worktrees are
 not containment.
 
-## Bind projected sources offline; qualify the App at HUMAN 5.1
+## Bind projected sources offline; qualify the App at HUMAN 6.1
+
+DEC-12 adds the fallback-only canary path; the live gate is **6.1**.
+Genuine instruction origins remain preferred. When unavailable, only the live
+human gate can authorize a marker-only bootstrap in the same fresh App context that will perform
+task work. No task prompt, file reads or tool calls belong in that responding turn. Unsupported
+bootstrap isolation, context association or same-context continuation remains a live blocker.
+Offline construction does not establish any of these capabilities.
+
+Use `New-CiBenchmarkCanaryBootstrap -Authorized` with the original source binding, exact
+root/head/operation requirements, selected `Resource`, non-model role `Request` settings and
+host-backed `ActiveContext`. The context has actual `Id`, a fresh GUID `Epoch` and evidenced true
+`Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Do not infer these flags from a
+successful local check. Invoke only its returned standalone `Request`; the expected marker is
+absent. Capture the response via `New-CiBenchmarkCanaryEvidence`, with observed `NoToolCalls`,
+`NoTaskWork`, `KnownFallback`, then pass separate typed `CanaryEvidence` and current `ActiveContext`
+to the existing source/model/runtime/admission/journal owners. Do not populate `ObservedOrigin`
+with a marker. Task selection validates then consumes tickets once; failed or replayed evidence
+admits no task work. Resume requires a fresh epoch/bootstrap, not saved responses.
+
+Every required helper independently needs an actual execution `ObservedOrigin` row with its own
+projected `Path`, `Sha256`, `Executed: true`, and (on the canary path) matching `ContextId`/`Epoch`.
+Presence on disk or the CI checker's execution does not prove other helpers ran. The owner must
+capture these facts, not invent them. Known origin mismatches/fallback remain blocking; canaries
+cannot replace them. A match supports content availability only, not exclusive loading, absence of
+unknown installed/mixed instructions, effective routing or isolation. Existing role-call ceilings
+apply; setup uses existing call kinds, `trialId: null`, `afterTrial: 0`, and unknown amounts stay
+unknown. Setup consumes credits but not trial starts.
+
+Portable trials reference a private `sourceCoveragePath` JSON file: projection identity and
+contexts containing `id`, `role`, operation-selected `required` resources and `resources` rows.
+Rows retain `resource`, `kind` (`origin`, `canary`, `helper`), `sha256`, confined local `evidence`
+citations and a canary's `marker`. The reader checks exercised-role/resource coverage and compatible
+versions; missing/legacy/incompatible evidence cannot yield a controlled tie or improvement.
+This sanitized summary is descriptive, never live dispatch authority. Keep real host contexts
+separate; retained synthetic examples prove only offline validation.
 
 The [project-source protocol](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-projected-sources)
 extends the existing CI admission, request and journal owners, not a new runner. Its independently
@@ -134,7 +169,7 @@ An old report or a matching filename cannot select it. Native calls without this
 Use the verified project CI helper for this route. `Test-CiBenchmarkSource` and `Get-CiModelRequest`
 take `-ExpectedBenchmarkSource`, actual `-ProjectRoot`, exact `-ExpectedHead` and current
 `-RequiredOrigin` operation paths and `-ObservedOrigin` records (`Resource`, absolute `Path`, actual
-`Selector`). The trusted caller selects the active skill and required helpers before collecting
+`Selector`), or the separate context-bound canary evidence described above. The trusted caller selects the active skill and required helpers before collecting
 observations; the checker requires those exact rows, validates skill/agent selectors and also
 requires the active autopilot/CR/DR agent. The requested target agent must match the independent
 required set. A CI skill or the running checker alone cannot satisfy a child's skill/helper evidence.
@@ -147,19 +182,19 @@ App origins. Captured offline records are test data, never permission or host qu
 of `Get-CiRuntimeIdentity` checks the same binding alongside the real App/CLI executable identity.
 Its revision/payload fields describe the projection, not an installed plugin fingerprint; the
 journal's explicit load mode disambiguates them. Journal open/reopen/resume require the original
-`-ExpectedBenchmarkSource`, independently selected `-RequiredOrigin` and fresh `-ObservedOrigin`.
+`-ExpectedBenchmarkSource`, independently selected `-RequiredOrigin` and fresh origin/canary evidence.
 Carry both original model/source expectations and the recipient operation's required paths through
 handoff/compaction; never infer requirements from whichever observations are available.
 Missing/mixed/changed source stops rather
-than reloading installed components. Every fresh child checks its own origins before mutation;
+than reloading installed components. Every fresh child checks its own source evidence before mutation;
 a parent's paths or prompt assertions cannot stand in for the child's observation.
 
-HUMAN 5.1 must qualify these facts separately, on the actual intended App build:
+HUMAN 6.1 must qualify these facts separately, on the actual intended App build:
 
 | Boundary | Required observation, not an assumption |
 |---|---|
-| Parent skills | Actual project selectors `cip`, `ci`, `autopilot`, `cr`, `dr` and their loaded `.github/skills/<name>/SKILL.md` origins; assets from that same projection. One prior `skalary-config` collision is not proof of these entries. |
-| Agents and nested roles | Actual App kickoff/task selectors `autopilot`, `cr`, `dr` and `.github/agents/<name>.agent.md` origins. The constructor translates the ordinary plugin-qualified identities only when those project selectors/origins are supplied. Unsupported selectors block; never retry installed names or drop the agent. |
+| Parent skills | Actual project selectors `cip`, `ci`, `autopilot`, `cr`, `dr` and their loaded `.github/skills/<name>/SKILL.md` origins, or separately authorized same-context canaries when origins are unavailable; assets from that same projection. One prior `skalary-config` collision is not proof of these entries. |
+| Agents and nested roles | Actual App kickoff/task selectors `autopilot`, `cr`, `dr` and `.github/agents/<name>.agent.md` origin or fallback-only canary evidence. The constructor translates ordinary plugin-qualified identities only after that evidence passes. Unsupported selectors block; never retry installed names or drop the agent. |
 | Helpers | Actual execution from the relevant `.github/skills/<name>/scripts` and review `.github/agents/scripts` paths, with permitted tool execution. The source checker itself must execute from the project CI scripts. Autopilot's root resources remain under `.github`; no installed helper fills a missing path. |
 | Fresh child and resume | Exact starting HEAD descended from the same fixture base, unchanged projection digest, and fresh child-local skill/agent/helper evidence. Repeat checks after compaction/resume and before nested dispatch; record unknowns as blockers. |
 | Revision switching | A separately prepared fresh fixture/session at another full publisher revision selects that revision's whole closure, without cache edits, install changes or cleanup-based precedence. Retained bytes do not recreate an old harness. |
@@ -168,7 +203,7 @@ HUMAN 5.1 must qualify these facts separately, on the actual intended App build:
 
 This table is the future qualification procedure, not a command to run a probe. New model-based setup
 turns need explicit human authority and do not count as benchmark proof. Missing origin evidence,
-helper execution, child creation, request handling or revision switching leaves HUMAN 5.1 and all
+helper execution, child creation, request handling or revision switching leaves HUMAN 6.1 and all
 trials blocked. Host isolation is not a prerequisite; the operator must acknowledge the residual risk
 and precautions. Step 4.2 neither installs/registers anything nor runs an App trial.
 
@@ -181,7 +216,7 @@ stayed unchanged. For ordinary local drive paths within normal path limits, use 
 ordinary absolute or worktree-relative spelling. Retain the original loader path as evidence
 and verify file identity before invocation. Do not generalize this to arbitrary device/UNC
 paths, override policy, unblock files or retry unexplained denials. This narrow correction
-does not qualify the five companion workflows or clear HUMAN 5.1.
+does not qualify the five companion workflows or clear HUMAN 6.1.
 
 ## Run the offline demonstration
 

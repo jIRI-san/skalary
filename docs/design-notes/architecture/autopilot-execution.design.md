@@ -77,11 +77,18 @@ request construction, runtime identity and journal resume. `Test-CiBenchmarkSour
 from the projected CI helper and checks exact current HEAD/fixture ancestry, immutable projection
 inputs and complete bytes, plus fresh caller-supplied loaded origins. Independently selected
 `RequiredOrigin` paths bind the active skill and used non-checker helpers per operation; every path
-needs an observed row, skill/agent selectors are checked, and active autopilot/CR/DR agents are
+needs evidence, true-origin skill/agent selectors are checked, and active autopilot/CR/DR agents are
 mandatory. Admission/runtime/journal/resume thread the same requirements, not a set derived from
 observations. Nested dispatch adds the requested agent; child startup requires its own role's
 skill/helpers. `Get-CiModelRequest` selects
-only observed `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
+only evidence-qualified `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
+Where true instruction origins are unavailable, `New-CiBenchmarkCanaryBootstrap` constructs only
+an explicitly authorized marker request with the original role settings. Typed responses bind to
+the exact resource/projection/head and current host context ID/epoch. `Get-CiModelRequest` consumes
+them once after validation; runtime/admission/journal inspections do not. Resume requires a fresh
+epoch and evidence, never persisted tickets. Every helper row independently records actual
+projected-path/hash execution (and context/epoch on the canary path). Known fallback, mixed,
+serialized, stale/replayed or cross-context evidence refuses; unknown live host support stays gated.
 Expectations are independently retained, not recovered from the journal or worker prose.
 Actual App origin evidence is external: captured fixtures exercise rejection, not source discovery.
 Child startup repeats the local check before mutation; the full qualification protocol remains

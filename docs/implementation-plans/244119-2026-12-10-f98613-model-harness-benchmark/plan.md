@@ -397,7 +397,7 @@ not authorize probes or trials.
   be bound to one exact projected source resource.
   </details>
 
-- [ ] 5.2 Validate context-bound canary and helper evidence in benchmark admission and retained comparison (REQ-1, REQ-3, REQ-8, REQ-10, REQ-11, RISK-2, RISK-11, RISK-12, RISK-15, RISK-16) [after: 5.1] `L`
+- [x] 5.2 Validate context-bound canary and helper evidence in benchmark admission and retained comparison (REQ-1, REQ-3, REQ-8, REQ-10, REQ-11, RISK-2, RISK-11, RISK-12, RISK-15, RISK-16) [after: 5.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the benchmark-only admission path accepts a typed `CanaryEvidence` value separately

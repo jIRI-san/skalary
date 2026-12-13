@@ -32,5 +32,8 @@ globs:
   nor qualifies App discovery/child inheritance, helper execution, permissions or containment.
 - Only explicit benchmark project admission may resolve execution resources from that verified
   fixture. Bind its full source/fixture revisions, load mode and payload across requests/resume;
-  require actual observable origins without installed fallback. Captured offline origin records
-  validate the checks, not the host controls. Native distribution remains the ordinary authority.
+  prefer actual observable origins without installed fallback. Only the benchmark's separately
+  authorized same-fresh-context instruction canary may cover unavailable origins; never relabel it
+  as an origin or infer exclusive loading. Each operation-required helper still needs actual
+  projected-path/hash execution evidence. Captured offline records validate checks, not host
+  controls or live admission. Native distribution remains the ordinary authority.

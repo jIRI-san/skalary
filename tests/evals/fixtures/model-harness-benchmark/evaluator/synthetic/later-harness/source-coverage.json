@@ -1,0 +1,38 @@
+{
+  "projection": {
+    "Revision": "5d99a26ab00fa34be5a3c59140f581797d47bb8b",
+    "Companions": ["continue-implementation", "autopilot", "create-implementation-plan", "code-review", "design-review"],
+    "PayloadSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "contexts": [
+    {
+      "id": "synthetic-new-main",
+      "role": "main",
+      "required": [".github/skills/ci/SKILL.md", ".github/skills/ci/scripts/DirectWorkflow.psm1"],
+      "resources": [
+        { "resource": ".github/skills/ci/SKILL.md", "kind": "canary", "marker": "skalary-canary:1111111111111111", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "evidence": ["evidence.md#L2"] },
+        { "resource": ".github/skills/ci/scripts/DirectWorkflow.psm1", "kind": "helper", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "evidence": ["evidence.md#L2"] }
+      ]
+    },
+    {
+      "id": "synthetic-new-worker",
+      "role": "worker",
+      "required": [".github/skills/autopilot/SKILL.md", ".github/agents/autopilot.agent.md", ".github/skills/autopilot/scripts/DirectWorkflow.psm1"],
+      "resources": [
+        { "resource": ".github/skills/autopilot/SKILL.md", "kind": "origin", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "evidence": ["evidence.md#L2"] },
+        { "resource": ".github/agents/autopilot.agent.md", "kind": "canary", "marker": "skalary-canary:2222222222222222", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "evidence": ["evidence.md#L2"] },
+        { "resource": ".github/skills/autopilot/scripts/DirectWorkflow.psm1", "kind": "helper", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "evidence": ["evidence.md#L2"] }
+      ]
+    },
+    {
+      "id": "synthetic-new-review",
+      "role": "internal-review",
+      "required": [".github/skills/cr/SKILL.md", ".github/agents/cr.agent.md", ".github/skills/cr/scripts/DirectWorkflow.psm1"],
+      "resources": [
+        { "resource": ".github/skills/cr/SKILL.md", "kind": "canary", "marker": "skalary-canary:3333333333333333", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "evidence": ["evidence.md#L2"] },
+        { "resource": ".github/agents/cr.agent.md", "kind": "origin", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "evidence": ["evidence.md#L2"] },
+        { "resource": ".github/skills/cr/scripts/DirectWorkflow.psm1", "kind": "helper", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "evidence": ["evidence.md#L2"] }
+      ]
+    }
+  ]
+}

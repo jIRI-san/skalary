@@ -6,7 +6,7 @@ user-invocable: false
 
 # Autopilot
 
-For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:298c22e6723d716d`
+For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:01c152b286930a72`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -31,7 +31,8 @@ including Podman; no consumer copy, authoring-root fallback or dependency solver
 Only an admitted `BenchmarkSource` permits the verified fixture's project origins. Follow the CI
 companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
 or resume. On that route `<autopilot-root>` is the verified project `.github` root; retain the
-original expected binding and fresh observed origins. Never fall back to installed resources.
+original binding, true origins or separately authorized same-context canaries, and each helper's
+actual execution evidence. Never claim canaries as origins or fall back to installed resources.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with

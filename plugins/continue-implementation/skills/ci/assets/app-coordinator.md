@@ -213,18 +213,49 @@ checks fixture ancestry, committed/staged source, pinned projection record/attri
 bytes/mapping, undeclared/linked discovery paths and its own executing helper origin.
 `ObservedOrigin` is an array of `{ Resource; Path; Selector }`: resource is a projected relative
 path, path is the actually observed absolute loaded origin, selector is the actual host selector
-for a skill/agent. `RequiredOrigin` is a separate list of relative resources selected by the trusted
+for a skill/agent. Each helper row additionally needs `Executed: true` and its actual execution
+`Sha256`, matching that projected file, not the checker's hash. These are host execution observations,
+not values inferred from files being present. `RequiredOrigin` is a separate list selected by the trusted
 caller from the active role and intended operation, **before** collecting observations. Never
 derive it from available observation rows or shrink it to make a check pass. It contains exactly
 one active skill entry and all non-checker helpers needed by that operation; at least one helper
 must belong to that role (CR may use `agents/scripts/Get-ReviewScope.ps1`). Running the CI checker
 itself cannot satisfy helper evidence. Autopilot/CR/DR additionally require their own agent origin
 before mutation even if the caller omits that row from `RequiredOrigin`. Every required path must
-have a fresh observed row, and all supplied skill/agent selectors must match their project names.
+have fresh evidence, and all supplied skill/agent selectors must match their project names.
 A matching local file,
 copied prompt or self-reported worker claim is not an App observation. This checker validates supplied
 observations; it cannot obtain or authenticate host discovery evidence. Missing supported evidence
-blocks live dispatch at HUMAN 5.1; offline captured fixtures exercise only these checks.
+blocks live dispatch at HUMAN 6.1; offline captured fixtures exercise only these checks.
+
+When genuine instruction origins exist, use them without a canary. Only when unavailable, the
+separate human gate may authorize `New-CiBenchmarkCanaryBootstrap -Authorized`, with the same
+source/root/head/required/observed arguments plus `-Resource` and `-ActiveContext`. The context
+contains the actual host `Id`, a fresh GUID `Epoch` for this uninterrupted context, and explicitly
+evidenced booleans `Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Unknown is not true.
+Change the epoch on resume; never recover it or evidence from retained files. The owner must
+establish this host association; the helper cannot discover or authenticate it.
+
+Pass ordinary non-model role settings through `-Request`; no task prompt, agent override or tool
+arguments are accepted. Invoke only the returned `Request`: its exact standalone trigger contains
+no expected marker and admits no task work, file reads or tool calls. Agent bootstrap selection is
+canary-only, not task-agent admission. Continue only in that same context, never a separate probe
+worker. These turns retain existing role-call limits and usage kinds; setup usage has `trialId: null`,
+`afterTrial: 0`, with unknown amounts left unknown. It consumes credits, not a trial start.
+
+Capture the actual response using `New-CiBenchmarkCanaryEvidence -Bootstrap <live-ticket>
+-ActiveContext <current-context> -Response <actual-output> -NoToolCalls <observed-bool>
+-NoTaskWork <observed-bool> -KnownFallback <observed-bool>`. Pass its typed result as separate
+`-CanaryEvidence`, never `ObservedOrigin`, with `-ActiveContext` to source/model/runtime/admission/
+journal checks. Each helper still needs its own execution row, additionally bound to `ContextId`
+and GUID `Epoch`. The response must match the pinned instruction marker exactly. Duplicate,
+serialized, stale, cross-context, contaminated or known-fallback responses refuse. Known origins
+cannot be replaced by canaries. `Get-CiModelRequest` consumes the tickets once, only after all task
+selection checks pass; inspections before that do not consume them. Resume requires fresh
+context/epoch/bootstrap evidence, never previously used tickets. Journals store none of it.
+A match proves content availability only: exclusive loading, absence of unknown installed/mixed
+fallback, effective routing and isolation remain unknown. Missing helper execution, bootstrap
+isolation or same-context continuation blocks live work; do not add calls or fabricate host facts.
 
 Select the required set per operation, not all five roles on every call:
 
@@ -242,17 +273,17 @@ For example, a CI-to-autopilot request requires the active CI skill/helpers plus
 CI-only observations fail the child check. Helpers listed here are examples of the operation's
 used resources, not permission to omit another helper that it actually depends on.
 
-For this explicit route `<ci-root>`, `<cip-root>`, `<cr-root>` and `<dr-root>` are the observed
+For this explicit route `<ci-root>`, `<cip-root>`, `<cr-root>` and `<dr-root>` are the evidence-bound
 project skill directories; `<autopilot-root>` is the verified fixture's `.github` directory.
 Relative helpers/assets keep their original layout. Never search installed roots to fill gaps.
 Before main or nested measured requests, pass the same source-check arguments to `Get-CiModelRequest`.
 It preserves role settings and converts only the declared agent fields (`agent` or `agent_type`)
-from ordinary `autopilot:autopilot`, `code-review:cr`, `design-review:dr` to observed project
-selectors `autopilot`, `cr`, `dr`. Absent/mixed origins, missing selectors, other roles or a
+from ordinary `autopilot:autopilot`, `code-review:cr`, `design-review:dr` to validated project
+selectors `autopilot`, `cr`, `dr`. Absent/mixed evidence, missing selectors, other roles or a
 plugin-qualified fallback refuse. The requested agent must also match the independently selected
 `RequiredOrigin`; an extra/mismatched target or contradictory `agent`/`agent_type` fails.
-Do not guess a selector from the filename: HUMAN 5.1 must
-observe these selectors on the actual App, or the route remains blocked.
+HUMAN 6.1 must qualify these selectors through true origins or the authorized same-context
+bootstrap on the actual App; a filename alone does not qualify them.
 
 `New-CiRevisionSet -BenchmarkModel <model> -BenchmarkSource <binding>
 -RequiredOrigin <operation-paths> -ObservedOrigin <observations>`
@@ -261,7 +292,8 @@ set taking the source-check arguments plus the ordinary runtime/CLI/companion ar
 root/install root). In this mode its revision/payload identify the projection, disambiguated by
 `BenchmarkSource.LoadMode` in the journal. Runtime executable identity checks remain unchanged.
 Open/reopen the journal with `-ExpectedBenchmarkSource`, the independently selected `-RequiredOrigin`
-and current `-ObservedOrigin`; resume supplies them again. Resume rejects a changed binding before
+and current `-ObservedOrigin` or separate typed instruction `-CanaryEvidence`/`-ActiveContext`;
+resume supplies fresh evidence again. Resume rejects a changed binding before
 reconstruction and rechecks current files plus every required origin. Missing requirements refuse;
 neither journal history nor observed rows reconstruct the intended operation.
 No absolute observations are persisted as authority. Preserve the original binding through every
