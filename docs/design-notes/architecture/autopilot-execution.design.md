@@ -19,6 +19,9 @@ resources/dependencies, and warns on different or unreadable launcher fingerprin
 disposable snapshot files read-only outside the consumer checkout. It never resolves
 companions automatically or uses consumer/global cached copies. Configuration and criteria remain
 consumer-owned; schemas, aliases and factory repair helpers come from the admitted native roots.
+The selected publisher commit is a resource selector, not proof of the loaded installation's
+provenance. Older manifests, different skill/agent bytes and unknown installed commit do not
+bar worker launch after the owner records awareness; actual missing resources or rejected capability do.
 
 Host CLI loads those roots with `--plugin-dir`; Sandbox maps the archive read-only; Podman builds
 from it and copies the same native set into non-writable `/opt/skalary`. Phase helpers stay in
@@ -230,9 +233,10 @@ it cannot prevent a trusted caller impersonating the same writer ID. Existing ph
 guards precede append opens; no new native interop or transactional remote log is introduced.
 Journal records remain advisory and never restore a live review verdict.
 
-Version equality is not a compatibility gate in this trusted local workflow. Unknown versions or
-newer payloads can fail during real execution instead; preserve functional checks and the original
-run declaration rather than adding a compatibility matrix or automatic repair.
+Version equality is not a compatibility gate in this trusted local workflow. Older or newer
+payloads with unverifiable provenance can fail during real execution instead of preflight.
+Record that tradeoff through once-per-run awareness; keep functional checks and the original run
+declaration rather than adding a compatibility matrix or automatic repair.
 
 ## Opt-in local intent checkpoints
 

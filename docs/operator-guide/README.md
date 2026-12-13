@@ -95,8 +95,9 @@ does not authorize issue/PR writes, push, merge or deployment.
 **Host limits:** The documented qualified autonomous route is rootless Podman with its exact native
 image and admitted grant. Automatic desktop App worker kickoff remains unqualified; manual selection,
 fixture success or installed resources do not establish support. VS Code keeps its retained route;
-native phase-session replacement is deferred. Missing qualification or source/runtime drift stops
-without a host or per-phase fallback. See [implementation and live acceptance](implementation.md)
+native phase-session replacement is deferred. Missing qualification or changed accepted source,
+execution mode or engine stops without a host or per-phase fallback. Version and fingerprint
+observations warn after once-per-run awareness. See [implementation and live acceptance](implementation.md)
 and [rollout gates](app-ci-acceptance.md); this map adds no host qualification or future sibling behavior.
 
 ## Artifact catalog

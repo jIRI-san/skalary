@@ -31,12 +31,14 @@ Bundling the directory in `files[]` alone does not register it. The same package
 sidecar and confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
 Package and SDK callback fixtures do not qualify discovery, rendering or reconnect in the App.
 
-An admitted run pins an exact Git publisher revision and ordered companion set. Native materialization
-checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.
-Missing resources, shadowed origins or a changed identity stop the run; the consumer checkout and
-global cache are not fallback sources. Helpers, templates and scripts resolve from the loaded plugin
-or an explicitly admitted companion. Consumer-owned scaffolding happens only through its documented,
-separately invoked owner. Never scan or clean up historical consumer installations.
+An admitted run selects an exact Git publisher revision and ordered companion set for materialization.
+Publisher manifest/catalog consistency, valid roots, declared files/dependencies and launcher
+availability remain enforced. Older installed manifests, changed skill/agent/launcher bytes and
+unavailable installed provenance are observations, not reasons to update or prove equality before
+launch. After the owner's once-per-run awareness, actual resource and capability checks still decide
+whether the payload is usable. Helpers, templates and scripts resolve from the loaded plugin or an
+explicitly admitted companion, not a consumer or global-cache fallback. Consumer-owned scaffolding
+happens only through its separately invoked owner.
 
 **Maintainer sequence:** after editing canonical payloads run `Sync-PluginScripts.ps1`, then
 `Build-Marketplace.ps1`. Use their detect-only modes where supported.

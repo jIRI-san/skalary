@@ -108,7 +108,7 @@ function Write-CiContainerRecovery {
     $blocker = $null
     if ($journalAvailable) {
         $journal = Open-CiCoordinationJournal $set -RunId $Declaration.RunId `
-            -WriterId $Declaration.WriterId -Identity $Declaration.Identity `
+            -WriterId $Declaration.WriterId -Identity $Declaration.Identity -DeclarationOnly `
             -Feedback $(if ($Declaration.PSObject.Properties.Name -contains 'Feedback') { $Declaration.Feedback } else { $null }) -Resume
         $records = @(Read-CiCoordinationJournal $journal)
         $blocker = @($records | Select-Object -Skip 1 | Where-Object {
@@ -251,7 +251,7 @@ function Apply-CiContainerResume {
     $journalFinalization = $Declaration.PSObject.Properties.Name -contains 'JournalFinalization' -and
         $Declaration.JournalFinalization -is [bool] -and $Declaration.JournalFinalization
     $run = Open-CiContainerRun $set -RunId $Declaration.RunId -WriterId $Declaration.WriterId `
-        -Identity $Declaration.Identity -RequestedScope $Declaration.Scope -Resume `
+        -Identity $Declaration.Identity -RequestedScope $Declaration.Scope -Resume -DeclarationOnly `
         -HostApprovalCommit $Control.ApprovalCommit -Feedback $feedback -JournalFinalization:$journalFinalization
     $owner = @($set.Repositories | Where-Object Id -CEQ $set.Owner)[0]
     if ($Control.ApprovalCommit) {
@@ -314,11 +314,10 @@ function Assert-CiContainerCapabilities {
         @($Capabilities.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
         $Capabilities.Evidence -cnotmatch '^qualification:[A-Za-z0-9._-]+$' -or
         $Capabilities.Copilot -isnot [bool] -or -not $Capabilities.Copilot -or
-        $Capabilities.Tools -isnot [bool] -or -not $Capabilities.Tools -or
-        (ConvertTo-Json $Capabilities.Identity -Depth 20 -Compress) -cne
-        (ConvertTo-Json $Identity -Depth 20 -Compress)) {
+        $Capabilities.Tools -isnot [bool] -or -not $Capabilities.Tools) {
         throw 'Container requires observed Copilot-only qualification; publisher, deployment and Git credentials are forbidden.'
     }
+    Compare-CiRuntimeIdentity -Original $Capabilities.Identity -Current $Identity
     $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
         [Text.Encoding]::UTF8.GetBytes($Token))).ToLowerInvariant()
     if ($Capabilities.TokenSha256 -cne $hash -or $Token -match '[\r\n]' -or -not $Token) {
@@ -350,7 +349,7 @@ function Assert-CiContainerCapabilities {
         $set.Marker -cnotmatch '^sha256:[0-9a-f]{64}$' -or
         $set.Repositories[0].Base -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
         $Declaration.RunId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
-        $Identity.Runtime -cne 'container' -or $Identity.DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$' -or
+        $Capabilities.Identity.Runtime -cne 'container' -or $Capabilities.Identity.DockerImageId -cnotmatch '^sha256:[0-9a-f]{64}$' -or
         $Capabilities.Publisher -isnot [bool] -or -not $Capabilities.Publisher -or
         $Capabilities.GitCredentials -isnot [bool] -or -not $Capabilities.GitCredentials -or
         $Capabilities.Deploy -isnot [string] -or $Capabilities.Deploy -cne 'unqualified' -or
@@ -376,7 +375,7 @@ function Open-CiContainerRun {
         [Parameter(Mandatory)][string]$RunId, [Parameter(Mandatory)][string]$WriterId,
         [Parameter(Mandatory)][object]$Identity,
         [Parameter(Mandatory)][string[]]$RequestedScope, [switch]$Resume, [string]$HostApprovalCommit = '',
-        [object]$Feedback, [switch]$JournalFinalization)
+        [object]$Feedback, [switch]$JournalFinalization, [switch]$DeclarationOnly)
     if (-not $JournalFinalization) { throw 'Container run requires reviewed-source journal finalization.' }
     if ($Identity.Runtime -cne 'container' -or -not $RequestedScope.Count -or
         @($RequestedScope | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -or
@@ -384,7 +383,7 @@ function Open-CiContainerRun {
         throw 'Container run requires exact image identity and an ordered review scope.'
     }
     $journal = Open-CiCoordinationJournal -RevisionSet $RevisionSet -RunId $RunId `
-        -WriterId $WriterId -Identity $Identity -Feedback $Feedback -Resume:$Resume
+        -WriterId $WriterId -Identity $Identity -Feedback $Feedback -Resume:$Resume -DeclarationOnly:$DeclarationOnly
     $scopeHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
         [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json @($RequestedScope) -Compress)))).ToLowerInvariant()
     Add-CiJournalEvent $journal -EventId run-scope -Kind verification -Outcome started `
@@ -400,7 +399,7 @@ function Open-CiContainerRun {
             throw 'Container lost live terminal authority; do not reconstruct or repeat a review from journal history.'
         }
     }
-    [pscustomobject]@{ RevisionSet = $RevisionSet; Journal = $journal; Identity = $Identity
+    [pscustomobject]@{ RevisionSet = $RevisionSet; Journal = $journal; Identity = $journal.Header.Identity
         RunId = $RunId; WriterId = $WriterId; Scope = @($RequestedScope); HostApprovalCommit = $HostApprovalCommit
         JournalFinalization = [bool]$JournalFinalization }
 }
@@ -602,7 +601,7 @@ function Assert-CiContainerSource {
 function Assert-CiContainerTerminal {
     param([object]$Run, [object[]]$Sources)
     $journal = Open-CiCoordinationJournal -RevisionSet $Run.RevisionSet -RunId $Run.RunId `
-        -WriterId $Run.WriterId -Identity $Run.Identity `
+        -WriterId $Run.WriterId -Identity $Run.Identity -DeclarationOnly `
         -Feedback $(if ($Run.Journal.PSObject.Properties.Name -contains 'Header' -and
             $Run.Journal.Header.PSObject.Properties.Name -contains 'Feedback') { $Run.Journal.Header.Feedback } else { $null }) -Resume
     $terminal = @(Read-CiCoordinationJournal $journal | Select-Object -Skip 1 |

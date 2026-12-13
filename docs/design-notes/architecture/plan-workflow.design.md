@@ -191,8 +191,9 @@ path across the slice. Historical identity/confirmation, checklist and source-sc
 mandatory; issue handback retains its admitted path binding. No arbitrary rename search or lifecycle
 acceptance is added. Keep live owner acceptance across archive and reopen its relocated journal with
 the retained revision set; shell-local handles do not survive separate calls. Replay restores historical
-sources, not live review. Fixed future packages cannot change an old journal's pinned native/runtime
-identity; recovery/re-admission remains a separate operator action.
+sources, not live review. On active resume current runtime/version/fingerprint observations may
+differ; they never replace the original header or waive source, run/writer, criteria or capability
+checks. Archived recovery remains read-only.
 
 Each epic child owns one outcome, explicit non-goals and interface boundaries, plus dependency rationale.
 `/cip` disposes every discovered edge case into a requirement, risk, or non-goal. Nontrivial AI steps
@@ -245,6 +246,10 @@ live ready-for-human-merge and artifact-specific production approval stay human 
 
 CIP and CI share progress, follow-up and validation-budget guidance in CIP's packaged
 `assets/workflow-guidance.md`; CI reads it from the enabled companion at the admitted revision.
+The CI owner retains explicit environment awareness once per run in its existing admission record.
+Installed manifest, skill/agent byte and provenance observations warn rather than gate dispatch or
+resume; worker kickoff inherits awareness. Missing awareness returns to the owner, not an identity
+repair flow. Exact criteria, product source, journal authority and actual capability still gate work.
 
 ### Read-only ownership and plan references
 
