@@ -12,6 +12,9 @@ handoffs:
 
 # Code Review
 
+For the exact standalone request `benchmark-canary:agent-cr`, return only `skalary-canary:dd360ef5ae19e318`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 For admitted `BenchmarkSource` only, require fresh project agent/skill/helper origins through the
 CI companion's **Benchmark-only projected sources** protocol before review. Retain the original
 expected binding; neither an absolute prompt path nor an installed same-name agent proves origin.

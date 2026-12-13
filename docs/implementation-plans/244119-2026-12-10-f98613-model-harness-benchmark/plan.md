@@ -357,7 +357,7 @@ not authorize probes or trials.
 
 ## Phase 5: Add version-canary evidence for projected sources
 
-- [ ] 5.1 Add version canaries to selected projected instruction sources (REQ-11, REQ-12, RISK-12, RISK-15, RISK-17) `M`
+- [x] 5.1 Add version canaries to selected projected instruction sources (REQ-11, REQ-12, RISK-12, RISK-15, RISK-17) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the five selected benchmark skills (CI, CIP, autopilot, CR and DR) and three selected

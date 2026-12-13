@@ -8,6 +8,9 @@ context: fork
 
 # Create Implementation Plan
 
+For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:e10e4f4e03146a28`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
@@ -103,12 +106,11 @@ Plan publication is request-triggered only. An unrequested or declined plan PR d
 For an explicit request, follow
 [requested plan publication](./assets/decision-protocol.md#requested-plan-publication).
 
-For every new or changed module/integration boundary, show a caller success and failure scenario and
-rough call/data sketch in the design: caller, owner, shape, failure behavior, acceptance and the
-complexity hidden by the owner. Link binding promises to the existing protected requirements or
-decisions; the design sketch alone is not approval authority. Prefer deep modules and keep private
-implementation choices delegated. For internal-only work, state "No caller-visible boundary change"
-with the reason; do not invent a contract, mandatory file or new schema.
+For new or changed module/integration boundaries, sketch calls/data and caller success/failure in the
+design: caller, owner, shape, failure, acceptance and hidden complexity. Link binding promises to
+protected requirements or decisions; the sketch grants no approval. Prefer deep modules; delegate
+private choices. For internal-only work state "No caller-visible boundary change" and why; invent no
+contract, mandatory file or schema.
 
 Confirm intent; draft directly with zero delegates. Resolve
 [`model-aliases.psd1`](./assets/model-aliases.psd1) before host requests.
@@ -132,11 +134,10 @@ Independent review means a fresh context, not model diversity.
 
 Read [workflow guidance](./assets/workflow-guidance.md) for observable progress and validation budgets.
 
-Draft MVP-first vertical steps: lead with the smallest usable behavior a caller can exercise end to end.
-In the plan, name that behavior, the permitted environment, and what the caller will observe if it works.
-Use the existing Outcome and Verify details, or the step text for a small change. If a prerequisite
-must come first, say what prevents the demonstration and how the prerequisite unblocks it. Later
-slices still cover the full approved outcome; the first demonstration is not a new approval gate.
+Draft MVP-first vertical steps. In Outcome and Verify (or step text for small changes), name the
+smallest usable end-to-end behavior, permitted environment and observable success. If a prerequisite
+comes first, explain what blocks the demo and how it unblocks it. Later slices meet the full approved
+outcome; the first demo adds no approval gate.
 
 After the complete draft and before final confirmation, run the mandatory planning-owned protocol in
 [`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). Always run one

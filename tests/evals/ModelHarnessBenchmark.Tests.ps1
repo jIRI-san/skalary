@@ -425,6 +425,189 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
         (Get-CiModelRequest -Request @{ agent = 'autopilot:autopilot' } -ExpectedBenchmarkModel 'gpt-6.2-sol' @check).agent |
             Should -BeExactly 'autopilot'
     }
+
+}
+
+Describe 'Model and harness benchmark canary and worker identity (offline)' {
+    BeforeAll {
+        $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+        $prepare = Join-Path $repoRoot 'scripts\skalary\Prepare-ModelHarnessBenchmarkFixture.ps1'
+        Import-Module (Join-Path $repoRoot 'tests\NativePluginFixture.psm1') -Force
+        $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+        # Full publisher closure is covered by Projection; these cases need the real entrypoints and CI import closure only.
+        $selected = @{
+            'continue-implementation' = @('skills/ci/SKILL.md') + @(
+                'CiCoordination', 'CoordinationJournal', 'DirectWorkflow', 'PlanState', 'SecretGuard' |
+                    ForEach-Object { "skills/ci/scripts/$_.psm1" })
+            'autopilot' = @('skills/autopilot/SKILL.md', 'agents/autopilot.agent.md')
+            'create-implementation-plan' = @('skills/cip/SKILL.md', 'skills/cep/SKILL.md')
+            'code-review' = @('skills/cr/SKILL.md', 'agents/cr.agent.md')
+            'design-review' = @('skills/dr/SKILL.md', 'agents/dr.agent.md')
+        }
+        $source = Join-Path $TestDrive 'canary-source'
+        foreach ($name in $companions) {
+            $plugin = Join-Path $source "plugins\$name"
+            [void][IO.Directory]::CreateDirectory($plugin)
+            $manifest = Get-Content -LiteralPath (Join-Path $repoRoot "plugins\$name\plugin.json") -Raw | ConvertFrom-Json
+            $manifest.files = @($manifest.files | Where-Object { $_.src -cin $selected[$name] })
+            $manifest | ConvertTo-Json -Depth 8 | Set-Content (Join-Path $plugin 'plugin.json')
+            foreach ($relative in $selected[$name]) {
+                $target = Join-Path $plugin $relative
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+                [IO.File]::Copy((Join-Path $repoRoot "plugins\$name\$relative"), $target)
+            }
+        }
+        [void][IO.Directory]::CreateDirectory((Join-Path $source '.github\plugin'))
+        [IO.File]::Copy((Join-Path $repoRoot '.github\plugin\marketplace.json'),
+            (Join-Path $source '.github\plugin\marketplace.json'))
+        $publisher = Join-Path $TestDrive 'canary-publisher'
+        $revision = New-NativePublisherFixture -RepoRoot $source -Publisher $publisher -Name $companions
+    }
+
+    It 'test:ModelHarnessBenchmark.Canary pins distinct standalone no-tool responses and rejects the previous revision response' {
+        $before = & $prepare -Publisher $publisher -Revision $revision -Companions $companions `
+            -Destination (Join-Path $TestDrive 'canary-before')
+        $contract = [regex]('(?m)^For the exact standalone request `(?<trigger>benchmark-canary:[a-z-]+)`, return only ' +
+            '`(?<marker>skalary-canary:[0-9a-f]{16})`\r?\n\(or `unavailable` if you cannot\), then stop without reading files ' +
+            'or calling tools\. Rotate the marker when relevant instructions change\.\r?$')
+        $resources = @(
+            foreach ($skill in @('ci', 'cip', 'autopilot', 'cr', 'dr')) {
+                @{ Name = "skill-$skill"; Destination = ".github/skills/$skill/SKILL.md" }
+            }
+            foreach ($agent in @('autopilot', 'cr', 'dr')) {
+                @{ Name = "agent-$agent"; Destination = ".github/agents/$agent.agent.md" }
+            }
+        )
+        $markers = @{}
+        foreach ($resource in $resources) {
+            $instruction = Get-Content -LiteralPath (Join-Path $before.Root $resource.Destination) -Raw
+            $canaryMatches = $contract.Matches($instruction)
+            $canaryMatches.Count | Should -Be 1 -Because $resource.Destination
+            $prompt = "benchmark-canary:$($resource.Name)"
+            $marker = $canaryMatches[0].Groups['marker'].Value
+            $canaryMatches[0].Groups['trigger'].Value | Should -BeExactly $prompt
+            $prompt.Contains($marker, [StringComparison]::Ordinal) | Should -BeFalse
+            $markers[$resource.Name] = $marker
+        }
+        @($markers.Values | Sort-Object -Unique).Count | Should -Be $resources.Count
+
+        $ci = $before.Files | Where-Object Destination -CEQ '.github/skills/ci/SKILL.md'
+        $path = Join-Path $publisher $ci.Source
+        $old = $markers['skill-ci']
+        $rotated = 'skalary-canary:ffffffffffffffff'
+        $changed = (Get-Content -LiteralPath $path -Raw).Replace($old, $rotated) +
+            "`nSynthetic revision-only instruction: retain raw command output.`n"
+        Set-Content -LiteralPath $path -Value $changed -NoNewline
+        git -C $publisher add -- $ci.Source
+        git -C $publisher -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm canary-rotation
+        if ($LASTEXITCODE) { throw 'Canary fixture commit failed.' }
+        $newPin = git -C $publisher rev-parse HEAD
+        $after = & $prepare -Publisher $publisher -Revision $newPin -Companions $companions `
+            -Destination (Join-Path $TestDrive 'canary-after')
+        $after.PayloadSha256 | Should -Not -BeExactly $before.PayloadSha256
+        $updated = Get-Content -LiteralPath (Join-Path $after.Root $ci.Destination) -Raw
+        $updated | Should -Match 'Synthetic revision-only instruction'
+        $updated | Should -Not -Match ([regex]::Escape($old))
+        $newContract = $contract.Match($updated)
+        $newContract.Groups['trigger'].Value | Should -BeExactly 'benchmark-canary:skill-ci'
+        $newContract.Groups['marker'].Value | Should -BeExactly $rotated
+        $old | Should -Not -BeExactly $newContract.Groups['marker'].Value
+    }
+
+    It 'test:ModelHarnessBenchmark.WorkerIdentity fingerprints installed companions but cannot admit them as a benchmark projection' {
+        $root = Join-Path $TestDrive 'worker-projection'
+        $projection = & $prepare -Publisher $publisher -Revision $revision -Companions $companions -Destination $root
+        $planDir = Join-Path $root 'docs\implementation-plans\standalone-2026-01-01-abc123-fixture'
+        [void][IO.Directory]::CreateDirectory((Join-Path $planDir 'assets'))
+        $planPath = Join-Path $planDir 'plan.md'
+        Set-Content $planPath @'
+# abc123: Offline worker identity fixture
+<!-- plan-id: abc123 -->
+<!-- cip-stage: drafted -->
+<!-- planning-confirmed: pending -->
+
+## Phase 1: Offline work
+
+- [ ] 1.1 Implement fixture `S`
+'@
+        foreach ($asset in @('intent', 'requirements', 'risks', 'decisions', 'design')) {
+            Set-Content (Join-Path $planDir "assets\$asset.md") "# $asset`n`nSynthetic worker identity test only."
+        }
+        Set-Content (Join-Path $planDir 'assets\requirements.md') @'
+# Requirements
+
+| ID | Requirement | Acceptance Criteria | Phases/Steps |
+|---|---|---|---|
+| REQ-1 | Separate identities | test:ModelHarnessBenchmark.WorkerIdentity | 1.1 |
+'@
+        Set-Content (Join-Path $planDir 'assets\risks.md') @'
+# Risks
+
+| ID | Risk | Likelihood | Impact | Mitigation | Steps |
+|---|---|---|---|---|---|
+| RISK-1 | Mixed identities | Low | Low | Reject installed identity for projected work | 1.1 |
+'@
+        Set-Content (Join-Path $planDir 'assets\decisions.md') "# Decisions`n`n- DEC-1: Capture separate identities offline; no App trial."
+        Import-Module (Join-Path $root '.github\skills\ci\scripts\PlanState.psm1') -Force
+        $digest = Get-PlanningContextDigest -PlanDir $planDir
+        Set-Content $planPath (Get-Content $planPath -Raw).Replace('planning-confirmed: pending', "planning-confirmed: sha256:$digest") -NoNewline
+        git -C $root add -- .github .gitattributes benchmark-projection.json docs
+        git -C $root -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm worker-fixture
+        if ($LASTEXITCODE) { throw 'Cannot commit worker identity fixture.' }
+        $base = git -C $root rev-parse HEAD
+        $branch = git -C $root branch --show-current
+        $binding = [pscustomobject]@{
+            LoadMode = 'benchmark-project'; Revision = $revision; FixtureCommit = $base
+            PayloadSha256 = $projection.PayloadSha256; Companions = $companions
+        }
+        $origins = @(
+            [pscustomobject]@{ Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $root '.github\skills\ci\SKILL.md'; Selector = 'ci' }
+            foreach ($helper in @('DirectWorkflow.psm1', 'PlanState.psm1', 'CoordinationJournal.psm1')) {
+                [pscustomobject]@{ Resource = ".github/skills/ci/scripts/$helper"; Path = Join-Path $root ".github\skills\ci\scripts\$helper" }
+            }
+        )
+        $required = @($origins.Resource)
+        $check = @{
+            RunContext = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $binding }
+            ExpectedBenchmarkSource = $binding; ProjectRoot = $root; ExpectedHead = $base
+            RequiredOrigin = $required; ObservedOrigin = $origins
+        }
+        $cli = Join-Path $TestDrive 'worker-cli.ps1'
+        Set-Content $cli "'GitHub Copilot CLI 1.0.99-2.'; exit 0"
+        $installed = Join-Path $TestDrive 'worker-installed'
+        Copy-NativePluginFixture -RepoRoot $source -Destination $installed -Name $companions
+        $identityArgs = @{ Runtime = 'app'; HostVersion = 'fixture'; CliPath = $cli; NativeCompanions = $companions }
+        $workerIdentity, $changedIdentity = & {
+            Import-Module (Join-Path $repoRoot 'scripts\skalary\CoordinationJournal.psm1') -Force -DisableNameChecking
+            Get-CiRuntimeIdentity @identityArgs -AppPluginRoot $installed
+            Add-Content -LiteralPath (Join-Path $installed 'continue-implementation\plugin.json') ' '
+            Get-CiRuntimeIdentity @identityArgs -AppPluginRoot $installed
+        }
+        $workerIdentity.NativeRevision | Should -BeExactly ''
+        ($workerIdentity.NativeCompanions -join ',') | Should -BeExactly ($companions -join ',')
+        $changedIdentity.NativePayloadSha256 | Should -Not -BeExactly $workerIdentity.NativePayloadSha256
+
+        Import-Module (Join-Path $root '.github\skills\ci\scripts\CiCoordination.psm1') -Force
+        Import-Module (Join-Path $root '.github\skills\ci\scripts\CoordinationJournal.psm1') -Force
+        $projectIdentity = Get-CiRuntimeIdentity @identityArgs @check
+        $projectIdentity.CliSha256 | Should -BeExactly $workerIdentity.CliSha256
+        $projectIdentity.NativeRevision | Should -BeExactly $revision
+        $projectIdentity.NativePayloadSha256 | Should -BeExactly $binding.PayloadSha256
+        $projectIdentity.NativePayloadSha256 | Should -Not -BeExactly $workerIdentity.NativePayloadSha256
+        $set = New-CiRevisionSet -Owner fixture -PlanReference abc123 `
+            -Repository @(@{ Id = 'fixture'; Root = $root; Branch = $branch; Base = $base }) `
+            -Slice @(@{ Id = 'work'; StepId = '1.1'; Repo = 'fixture'; Dependencies = @(); WritePath = @('task.txt'); InterfaceOwner = 'fixture' }) `
+            -Verification 'test:ModelHarnessBenchmark.WorkerIdentity' -BenchmarkModel 'gpt-6.2-sol' `
+            -BenchmarkSource $binding -RequiredOrigin $required -ObservedOrigin $origins
+        $admission = @{
+            RevisionSet = $set; RunId = 'worker-identity'; WriterId = 'fixture'; ExpectedBenchmarkModel = 'gpt-6.2-sol'
+            ExpectedBenchmarkSource = $binding; RequiredOrigin = $required; ObservedOrigin = $origins
+        }
+        { Open-CiCoordinationJournal @admission -Identity $workerIdentity } |
+            Should -Throw '*runtime identity does not match the projected source*'
+        $journal = Open-CiCoordinationJournal @admission -Identity $projectIdentity
+        $journal.Header.BenchmarkSource.PayloadSha256 | Should -BeExactly $binding.PayloadSha256
+    }
 }
 
 Describe 'Model and harness benchmark request construction (offline)' {
