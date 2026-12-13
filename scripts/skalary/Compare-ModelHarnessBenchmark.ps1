@@ -320,6 +320,7 @@ function Read-SourceCoverage {
     $roles = @{}
     $signature = @{}
     $versions = @{}
+    $canaryMarkers = @{}
     foreach ($context in $coverage.contexts) {
         Require-Fields $context @('id', 'role', 'required', 'resources')
         Require-Text $context.id
@@ -369,12 +370,14 @@ function Read-SourceCoverage {
                     throw 'Retained canary coverage requires its observed version marker.'
                 }
             }
-            $version = Identity @($resource.sha256, $(if ($resource.kind -ceq 'canary') { $resource.marker } else { $null }))
-            if ($versions.ContainsKey($resource.resource) -and $versions[$resource.resource] -cne $version) {
+            if (($versions.ContainsKey($resource.resource) -and $versions[$resource.resource] -cne $resource.sha256) -or
+                ($resource.kind -ceq 'canary' -and $canaryMarkers.ContainsKey($resource.resource) -and
+                    $canaryMarkers[$resource.resource] -cne $resource.marker)) {
                 $diagnostics.Add("$($Record.id): source coverage incomplete (conflicting resource version).")
                 return $null
             }
-            $versions[$resource.resource] = $version
+            $versions[$resource.resource] = $resource.sha256
+            if ($resource.kind -ceq 'canary') { $canaryMarkers[$resource.resource] = $resource.marker }
             $citation = Citation $resource.evidence
             $lines.Add("Source coverage $(Cell $context.id)/$(Cell $context.role): $(Cell $resource.resource) [$($resource.kind)], $(Cell $resource.sha256); $(Cell $citation).")
             $seen[$resource.resource] = $true
@@ -392,7 +395,7 @@ function Read-SourceCoverage {
         return $null
     }
     $lines.Add('Source coverage is retained descriptive evidence only, never live dispatch authority. Canary matches show content availability only; exclusive loading, absence of mixed/installed fallback, effective routing and isolation remain unknown.')
-    return @{ Shape = Identity $signature; Versions = Identity $versions }
+    return @{ Shape = Identity $signature; Versions = Identity $versions; CanaryMarkers = $canaryMarkers }
 }
 
 $fixture = Join-Path $PSScriptRoot '..\..\tests\evals\fixtures\model-harness-benchmark\evaluator'
@@ -673,8 +676,15 @@ for ($distance = 1; $distance -lt $orderedKeys.Count; $distance++) {
             $b.Status -cne 'completed'
         $beforeFailed = @($a.Outcomes.Values | Where-Object { $_ -ceq 'failed' }).Count -gt 0 -or $a.Record.scopeViolation -or
             $a.Status -cne 'completed'
-        $coverageComplete = $a.Coverage -and $b.Coverage -and $a.Coverage.Shape -ceq $b.Coverage.Shape -and
-            ($a.Structured.Projection -cne $b.Structured.Projection -or $a.Coverage.Versions -ceq $b.Coverage.Versions)
+        $coverageComplete = $a.Coverage -and $b.Coverage -and $a.Coverage.Shape -ceq $b.Coverage.Shape
+        if ($coverageComplete -and $a.Structured.Projection -ceq $b.Structured.Projection) {
+            $coverageComplete = $a.Coverage.Versions -ceq $b.Coverage.Versions -and -not @(
+                $a.Coverage.CanaryMarkers.Keys | Where-Object {
+                    $b.Coverage.CanaryMarkers.ContainsKey($_) -and
+                    $a.Coverage.CanaryMarkers[$_] -cne $b.Coverage.CanaryMarkers[$_]
+                }
+            ).Count
+        }
         if ($a.Coverage -and $b.Coverage -and -not $coverageComplete) {
             $diagnostics.Add("${label}: source coverage incomplete (incompatible operation coverage).")
         }

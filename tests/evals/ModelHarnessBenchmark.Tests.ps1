@@ -1301,8 +1301,27 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 Read-Diagnostic "$folder\later-harness" | Should -Match 'incompatible fixed grader'
             }
 
+            It 'test:ModelHarnessBenchmark.Comparability keeps equal source bytes compatible across origin and canary evidence' {
+                foreach ($case in @('later-origin', 'earlier-origin', 'canary-then-origin', 'origin-then-canary')) {
+                    $folder = New-RetainedPair
+                    $arm = if ($case -ceq 'earlier-origin') { 'retained-baseline' } else { 'later-harness' }
+                    Edit-Record "$folder\$arm" 'source-coverage.json' { param($r)
+                        $origin = $r.contexts[0] | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+                        $origin.id = 'synthetic-origin-context'
+                        $origin.resources[0].kind = 'origin'
+                        $origin.resources[0].Remove('marker')
+                        switch ($case) {
+                            { $_ -in @('later-origin', 'earlier-origin') } { $r.contexts[0].resources[0] = $origin.resources[0] }
+                            canary-then-origin { $r.contexts += $origin }
+                            origin-then-canary { $r.contexts = @($origin) + $r.contexts }
+                        }
+                    }
+                    Compare-RetainedPair $folder | Should -Match 'Sample observation: \*\*sample tie' -Because $case
+                }
+            }
+
             It 'test:ModelHarnessBenchmark.Comparability rejects missing legacy mismatched and unconfined retained coverage without granting live authority' {
-                foreach ($case in @('missing', 'projection', 'resource', 'role', 'context', 'helper', 'citation', 'incompatible', 'hash', 'marker')) {
+                foreach ($case in @('missing', 'projection', 'resource', 'role', 'context', 'helper', 'citation', 'incompatible', 'hash', 'marker', 'origin-hash', 'context-hash', 'context-marker')) {
                     $folder = New-RetainedPair
                     if ($case -ceq 'missing') {
                         Edit-Record "$folder\later-harness" 'current.json' { param($r) $r.Remove('sourceCoveragePath') }
@@ -1316,6 +1335,22 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                                 helper { $r.contexts[0].resources[1].kind = 'canary' }
                                 hash { $r.contexts[0].resources[0].sha256 = 'f' * 64 }
                                 marker { $r.contexts[0].resources[0].marker = 'skalary-canary:ffffffffffffffff' }
+                                origin-hash {
+                                    $r.contexts[0].resources[0].kind = 'origin'
+                                    $r.contexts[0].resources[0].Remove('marker')
+                                    $r.contexts[0].resources[0].sha256 = 'f' * 64
+                                }
+                                { $_ -in @('context-hash', 'context-marker') } {
+                                    $conflict = $r.contexts[0] | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+                                    $conflict.id = 'synthetic-conflicting-context'
+                                    $origin = $r.contexts[0] | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+                                    $origin.id = 'synthetic-origin-context'
+                                    $origin.resources[0].kind = 'origin'
+                                    $origin.resources[0].Remove('marker')
+                                    if ($case -ceq 'context-hash') { $conflict.resources[0].sha256 = 'f' * 64 }
+                                    else { $conflict.resources[0].marker = 'skalary-canary:ffffffffffffffff' }
+                                    $r.contexts += $origin, $conflict
+                                }
                                 citation { $r.contexts[0].resources[0].evidence = @('../retained-baseline/evidence.md#L2') }
                                 incompatible {
                                     $r.contexts[0].required[1] = '.github/skills/ci/scripts/PlanState.psm1'
