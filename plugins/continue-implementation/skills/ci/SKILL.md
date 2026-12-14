@@ -36,12 +36,14 @@ not launch gates or demands to update/prove equality. Snapshot revisions still s
 actual invalid roots, criteria/product-source drift and rejected capabilities still stop.
 
 For local development, follow **Local development sources** in `assets/app-coordinator.md`.
-Only admitted `BenchmarkSource` permits benchmark project roots: use `assets/app-coordinator.md`
-**Benchmark-only projected sources** before work/dispatch/resume. Its exact source pins,
-origin/helper evidence and model expectations remain mandatory; ordinary version advisories
-do not relax measured benchmark identity. No consumer/installed fallback or live authority
-from offline checks. The host may allocate a canary recipient after request construction;
-bind the actual response and workspace before same-context task work.
+For DEC-16 descriptive projects, follow `assets/app-coordinator.md` **Descriptive project sources**.
+Carry `BenchmarkCandidate` and independent `ExpectedBenchmarkCandidate` through main, worker,
+review and resume; declared project paths/selectors are inputs, not loading evidence. Keep installed
+identity separate and unknown runtime behavior explicit; strict-route proof requirements do not apply.
+
+`BenchmarkSource` remains the separate strict route: follow **Benchmark-only projected sources**
+in that asset and retain its exact pins and origin/helper evidence. Offline checks give no live
+authority; bind any host-allocated canary to its actual response and workspace.
 
 ## Run environment awareness
 

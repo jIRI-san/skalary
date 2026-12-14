@@ -21,6 +21,13 @@ instruction canaries and each helper's execution evidence through the CI compani
 **Benchmark-only projected sources** protocol before review. Canaries are not origins. Retain the original
 expected binding; neither an absolute prompt path nor an installed same-name agent proves origin.
 
+For an explicitly admitted DEC-16 descriptive project run, follow
+`assets/app-coordinator.md` **Descriptive project sources** instead. Retain the original
+`BenchmarkCandidate` and expected binding, use the declared candidate CR paths and plain project agent
+selector, and keep installed runtime observations separate. Candidate paths do not prove loading;
+do not add hash, origin, canary or helper-execution requirements. Report unknown loading, routing and
+isolation and do not claim controlled equivalence.
+
 Read [the CR skill](../skills/cr/SKILL.md) and follow it end to end. This link is relative to
 the installed agent file, not the checkout or shell working directory. When the caller supplies
 the admitted absolute skill path, read that file directly; do not search parent directories.

@@ -556,6 +556,7 @@ function Open-CiCoordinationJournal {
         [switch]$Resume,
         [switch]$DeclarationOnly,
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
+        [AllowNull()][object]$ExpectedBenchmarkCandidate,
         [object]$ExpectedBenchmarkSource,
         [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
@@ -569,6 +570,8 @@ function Open-CiCoordinationJournal {
     if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
+    $candidate = Test-CiBenchmarkCandidate -RunContext $RevisionSet `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate
     $revisionMode = $RevisionSet.PSObject.Properties.Name -contains 'ObservationalPilot' -and
         $RevisionSet.ObservationalPilot -is [bool] -and $RevisionSet.ObservationalPilot
     if ($PSBoundParameters.ContainsKey('ExpectedObservationalPilot')) {
@@ -616,6 +619,7 @@ function Open-CiCoordinationJournal {
     if ($benchmarkModel) {
         $header | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $benchmarkModel
     }
+    if ($candidate) { $header | Add-Member -NotePropertyName BenchmarkCandidate -NotePropertyValue $candidate }
     if ($source) { $header | Add-Member -NotePropertyName BenchmarkSource -NotePropertyValue $source }
     if ($RevisionSet.PSObject.Properties.Name -contains 'ObservationalPilot' -and $RevisionSet.ObservationalPilot) {
         $header | Add-Member -NotePropertyName ObservationalPilot -NotePropertyValue $true
@@ -1172,6 +1176,7 @@ function Resume-CiCoordinationJournal {
         [Parameter(Mandatory)][string]$WriterId, [Parameter(Mandatory)][object]$Identity,
         [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback,
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
+        [AllowNull()][object]$ExpectedBenchmarkCandidate,
         [object]$ExpectedBenchmarkSource,
         [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
@@ -1201,6 +1206,8 @@ function Resume-CiCoordinationJournal {
     if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
+    $candidate = Test-CiBenchmarkCandidate -RunContext $header `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate
     $sourceArguments = @{ RequiredOrigin = $RequiredOrigin; ObservedOrigin = $ObservedOrigin }
     if ($null -ne (Get-CiBenchmarkSource $header) -or $null -ne $ExpectedBenchmarkSource) {
         $sourceArguments = @{
@@ -1230,6 +1237,7 @@ function Resume-CiCoordinationJournal {
     })
     $modelArgument = @{}
     if ($benchmarkModel) { $modelArgument.BenchmarkModel = $benchmarkModel }
+    if ($candidate) { $modelArgument.BenchmarkCandidate = $candidate }
     if ($source) {
         $modelArgument.BenchmarkSource = $source
         $modelArgument.RequiredOrigin = $RequiredOrigin
@@ -1250,6 +1258,7 @@ function Resume-CiCoordinationJournal {
     }
     $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $header.Identity `
         -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate `
         -ExpectedBenchmarkSource $ExpectedBenchmarkSource -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
         -CanaryEvidence $CanaryEvidence -ObservationalEvidence $ObservationalEvidence `
         -ExpectedObservationalPilot $(if ($headerMode) { $true } elseif ($PSBoundParameters.ContainsKey('ExpectedObservationalPilot')) { [bool]$ExpectedObservationalPilot } else { $false }) `

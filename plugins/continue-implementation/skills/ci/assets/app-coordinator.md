@@ -212,13 +212,39 @@ also stops without substitution. Unknown effective handling stays unknown, not a
 
 Captured request tests cover offline construction/propagation only (f98613 step 3.1). Native source
 materialization does not prove App loading. Step 4.2 implements offline benchmark project-source
-binding and documents the qualification procedure. Separately authorized actual App qualification
-across parent/child worktrees and human pilot admission belong to step 5.1. This model helper
-alone does not enable project dispatch or replace native source checks. Supported loading of the same
-projected revision for both arms, helper execution, role requests and revision switching remain
-**unqualified live prerequisites**. DEC-11 selects operator-managed host precautions and explicit
-residual-risk acknowledgment instead of enforced containment; worktrees do not provide isolation.
-No installation, global-cache change, repository-wide App setting or live probe is authorized here.
+binding and documents the qualification procedure. The strict projected-source route still requires
+separately authorized actual App qualification across parent/child worktrees and human pilot
+admission; supported loading, helper execution, role requests and revision switching remain
+**unqualified live prerequisites** for that route. DEC-11 selects operator-managed host precautions
+and explicit residual-risk acknowledgment instead of enforced containment; worktrees do not provide
+isolation. No installation, global-cache change or repository-wide App setting is authorized here.
+
+### Descriptive project sources (DEC-16)
+
+This route is available only in the separately admitted descriptive run. The owner carries
+`BenchmarkCandidate` and an independently retained `ExpectedBenchmarkCandidate` through main,
+worker, measured internal-review and resume calls. The binding is exactly `{ Revision, Companions,
+ProjectPaths }`: the full candidate Git revision, the ordered five-companion set, and the declared
+candidate resource paths under `.github/skills/` or `.github/agents/`. Preserve it in the existing
+revision set and journal separately from `Identity`; the candidate revision is not installed
+`NativeRevision` or runtime payload identity. Use the existing `Get-CiRuntimeIdentity -AppPluginRoot`
+route for the installed App/runtime observation.
+
+Use the declared candidate `.github/skills/<role>` and helper paths, and pass the project agent
+selector (`autopilot`, `cr` or `dr`) for the selected candidate agent. `Get-CiModelRequest` carries
+the selected model and unchanged role settings, and maps only a declared plugin-qualified measured
+agent to its project selector after confirming that agent path is in the candidate binding. This is
+selection metadata only: do not require or imply path existence, hashes, host origins, helper
+execution, canaries, exclusive loading or isolation. Carry the original expected candidate through
+resume and every measured dispatch; changed or missing candidate/model context stops rather than
+recovering defaults.
+
+Record candidate paths as intended inputs, installed runtime as a separate observation, and actual
+host-supplied observations independently. Unknown loading, effective routing and isolation remain
+unknown. Known unsupported selection or reported fallback stops; do not retry with an installed
+agent. The strict comparator and strict `BenchmarkSource` route below remain unchanged and
+mutually exclusive with this descriptive route. Descriptive observations cannot claim controlled
+equivalence or satisfy strict source coverage.
 
 ### Local development sources
 

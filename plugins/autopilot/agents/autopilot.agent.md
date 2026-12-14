@@ -33,6 +33,14 @@ or nested dispatch. Canaries are not origins. No installed fallback or inferred
 inheritance. In this mode `.github` is the autopilot resource root; ordinary native routing stays
 unchanged. Missing supported App evidence stops; offline fixtures do not qualify it.
 
+For an explicitly admitted DEC-16 descriptive project run, use
+`assets/app-coordinator.md` **Descriptive project sources** instead of strict project qualification.
+Carry `BenchmarkCandidate` and the independent expected binding through this worker, internal
+reviews and resume; use its candidate project skill/helper paths and the plain project agent
+selector. This is declared candidate input only, not host origin, loading or execution evidence.
+Do not require hashes, origins, canaries or helper execution evidence. Keep installed runtime
+identity separate from candidate observations; unknown loading, routing and isolation stay unknown.
+
 Resolve the selected plan and run admitted sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.

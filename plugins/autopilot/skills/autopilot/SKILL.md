@@ -45,6 +45,11 @@ or resume. On that route `<autopilot-root>` is the verified project `.github` ro
 original binding, true origins or separately authorized same-context canaries, and each helper's
 actual execution evidence. Never claim canaries as origins or fall back to installed resources.
 
+For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descriptive project sources**.
+Carry `BenchmarkCandidate` and its independent expected binding through worker, review and resume;
+use declared project paths/selectors as inputs, not loading evidence. Keep installed identity separate,
+leave unknown runtime behavior unknown, and do not apply strict-route proof requirements.
+
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
 execution and the sole terminal review inside one CLI parent. Missing qualification stops with `42`. Do not present another

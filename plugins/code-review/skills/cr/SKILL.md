@@ -34,6 +34,11 @@ Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` i
 skill directory. Retain the binding, true origins or separately authorized same-context canaries,
 and each helper's execution evidence. Canaries are not origins; no installed fallback.
 
+For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descriptive project sources**.
+Carry `BenchmarkCandidate` and its independent expected binding through measured review, nested
+dispatch and resume. Candidate paths/selectors are inputs, not loading evidence; keep installed
+identity separate, leave unknown runtime behavior unknown, and do not apply strict-route proof gates.
+
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
 `assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
