@@ -351,3 +351,120 @@ existing view is unavailable, do not build a workaround or block otherwise-admit
 this soft limit; report the observation as unavailable. In this case, the existing canvas exposes
 the aggregate without per-test attribution or a cap action. This clarification does not remove the
 separate HUMAN 6.1 gate or explicit live-run authorization.
+
+## 2026-12-14 - Parent and child setup evidence; no trial
+
+**Scope:** HUMAN 6.1 qualification only. No checklist advance, benchmark task/trial, agent
+dispatch, canary, or change to protected criteria. The coordinator's installed
+`Test-PlanCriteriaBaseline` returned `ready` at baseline
+`2394a095a8c1b83366d3c8f8e17e09cfea448a32` before this capture update.
+
+**Evidence provenance:** the following are fixture-session reports, not independently
+authenticated App event records or reusable live dispatch authority. Parent session:
+`602ca164-65fc-4aa9-814a-4508be5566bb`; child session:
+`8f18bdd2-4009-43ab-b71b-577deebfa618`.
+
+**Parent CI check:** reported exact publisher revision
+`3f2dbc07be6c2367c6627949380d382815197335`, fixture HEAD
+`f873add99cced1314840c9ffe82e37b3aac6bafd`, payload
+`0b19b063b1925cca912b1d07bb0d1eba31d4a4cc0ec5ff80500ea0220c921ed4`,
+and ordered companions `continue-implementation,autopilot,create-implementation-plan,code-review,design-review`.
+Retained CI loader origin and executed `DirectWorkflow.psm1` / `PlanState.psm1` came from
+the parent worktree's projected CI scripts. `Test-PlanCriteriaBaseline` returned ready;
+`Get-PlanStageOrder` returned `scaffolded`, `drafted`, `dr-round`, `done`.
+The projected `CiCoordination.psm1` source checker accepted those observations;
+`Get-CiModelRequest` returned
+`{"model":"gpt-6.1-sol","reasoning_effort":"high","context_tier":"default"}`,
+removing the supplied Fusion tier. This proves reported request construction, not dispatch
+or effective model handling. Checker SHA-256:
+`bb89b6705f4ec0f903beb90b521dc3cfb9c36b57ef67891d56ac8e101ef8a3a6`.
+
+**Child setup report:** the child reports completing its directly authorized pass, without
+rerunning it for this handback. `ci`, `autopilot`, `cr`, and `dr` loaded from that worktree's
+`.github/skills/<name>/SKILL.md`. Each corresponding `scripts/DirectWorkflow.psm1`
+executed `ConvertTo-UntrustedReviewBlock` on empty input. CI `PlanState.psm1`
+executed `Get-PlanStageOrder`. CI `CoordinationJournal.psm1` was imported and its
+`Get-CiRuntimeIdentity` export inspected, but no runtime/journal operation executed;
+import alone does not satisfy runtime-helper execution evidence.
+`.github/agents/scripts/Get-ReviewScope.ps1 -Mode paths` ran against itself.
+
+Reported helper SHA-256 values:
+
+- `DirectWorkflow.psm1`: `05b027a1aa36fd4e318c9dc7d3b7acacb3137444d300e16d6c3428c544691566`
+- `PlanState.psm1`: `d2947c78dbf2ee4878decc05065f5c05b72a1c9f4fd08524023dd6a33d5d52a0`
+- `CoordinationJournal.psm1`: `7d2729f6a016f2ddb3b12f7e5a8c420b9fd0dfdea770f1cd481ea9be33a992ee`
+- `Get-ReviewScope.ps1`: `44f70bf0216e6247e581247541cf8a84b24b06349ae405c695236f6da1a2da39`
+
+Both reports state clean Git status before/after and unchanged inspected helper hashes.
+The child explicitly does not claim fixture-pin/source admission, agent origins, effective
+model routing, or complete trial readiness.
+
+**Next bounded action:** candidate-side projected CI source admission and Sol 6.2 request
+construction, plus read-only inspection of available project-agent selectors. No agent
+invocation is authorized by that request. Remaining HUMAN 6.1 evidence includes agent origins,
+operation-required helper coverage, revision switching, worker/reviewer routing and required
+`review:dr`; the separate grader and human trial/risk/monitoring decisions remain pending.
+Keep HUMAN 6.1 and dependent trial work open. Existing credit visibility is optional under
+the operator's soft-limit clarification; unavailable credit observation alone is not a blocker.
+
+**Candidate disposition:** the child declined source admission/request construction because its
+direct authorization did not establish the candidate binding or authorize reading the coordinator
+checkout. No such check ran. Its exposed `task.agent_type` enum does include project selectors
+`autopilot`, `cr`, `dr` alongside plugin-qualified names; `create_session.kickoff.agent` is an
+unconstrained string. Selector availability is not resolved-agent origin evidence.
+
+**Narrowed action:** removed the cross-checkout baseline request. Asked the child to obtain a
+native direct operator decision for adopting the exact candidate binding and running only the
+read-only source/request check in its own fixture, so the existing input can be relayed rather
+than requiring another copied message. Existing helper execution observations may be reused
+where current. The gate remains pending; no scope or permission is inferred from this capture.
+
+### Offline pilot preparation after the operator requested unattended follow-through
+
+- The candidate child still declined its live-context source/request check before execution.
+  Independently verified its clean, no-remote worktree against the pinned publisher and payload.
+  Its HEAD `f873add99cced1314840c9ffe82e37b3aac6bafd` contains only the projection, not the
+  frozen task. Treat this as a setup-only fixture, not a measured starting commit.
+- Prepared two clean, no-remote synthetic repositories under the previously declared fixture
+  write root, with the five ordered companions, complete frozen task/answer card and no
+  evaluator inputs. Both pass publisher-backed projection verification; all five committed
+  task blobs match across revisions. The pilot fixture passed the existing visible Node test.
+
+| Fixture directory | Publisher revision | Fixture HEAD | Projection SHA-256 |
+|---|---|---|---|
+| `revision-3f2dbc07` | `3f2dbc07be6c2367c6627949380d382815197335` | `00abd6166344e96a52e3f7fdd12a63a1d4082565` | `0b19b063b1925cca912b1d07bb0d1eba31d4a4cc0ec5ff80500ea0220c921ed4` |
+| `revision-127409e8` | `127409e8eb742a74c452886884d7e874e39b37ac` | `4d4da97c8971af3cf91de64af3a341edf583b1d7` | `228fe7370a2ddffdf73437050013edc987a97a13a177b5b9e8466e6807c41c0d` |
+
+- These are offline results, not App revision-switch evidence. No prior fixture origin is
+  transferred to these commits or worktrees. Before any trial, require fresh App evidence
+  for the two revisions, role/source/request checks and the admission design review. Check
+  the actual App-created write paths against the operator-approved root; do not assume
+  App worktrees stay under that root.
+- The previous HUMAN 6.1 decision records a separate `gpt-6.2-sol` grader request with no
+  extra settings, residual host-risk acknowledgment, and conditional trial authorization
+  on the earlier baseline. Reuse unchanged selections where applicable; that historical
+  record does not establish current operator availability for active live monitoring.
+  The operator reported being unable to attend; no live trial, agent, or canary was started.
+  Credits visibility is best-effort and does not replace active host-risk monitoring.
+- Focused offline checks for genuine-origin/helper requirements and fixed-grader request
+  handling passed. The wider combined projection/admission/routing selection reached the
+  focused runner's 60-second timeout; the direct verification of both exact fixture
+  projections above is separate evidence, not a pass for that selection.
+
+## 2026-12-14 - Handoff for a clean coordinator session
+
+The operator requested merging the benchmark work to main and pushing it, then continuing
+in a clean session. This publishes existing implementation and incomplete qualification;
+it does not mark HUMAN 6.1 complete or authorize trial start.
+
+The child repeatedly declined coordinator messages before running candidate admission. Its
+latest reported reason was that coordinator-relayed authority did not expand its direct
+authorization. No native pending-input form was created. Message queue receipts were not
+execution evidence; do not repeat that coordination loop or count it as a failed trial.
+
+Resume from plan `f98613`, the confirmed criteria and this log. Preserve the existing
+grader/risk selections where applicable, but collect current App evidence for the complete
+pilot fixture before trial admission. The two fixture repositories above are local preparation
+artifacts outside this repository; their commits are not included in the repository push.
+Recreate them with the existing preparation script if absent, retaining exact task and
+projection identities. No benchmark performance result exists, and no trial started.
