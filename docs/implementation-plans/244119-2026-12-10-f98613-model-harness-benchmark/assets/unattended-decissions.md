@@ -130,3 +130,41 @@ This mutable execution log does not change protected criteria or approve human s
 - Current status: authorization is recorded; no fixture was yet created, no App project registered,
   no canary/model request or trial started, and HUMAN 6.1 remains unchecked pending live evidence
   and its required design review.
+
+## 2026-12-14 - Fresh coordinator qualification admission
+
+- Run: `f98613-app-qualification-20261214`; owner:
+  `2a5bd7eb-9217-4732-97fb-ecb64b05eb72` (Benchmark trial run).
+  Publisher HEAD at admission: `03dbac0690506387ddc1747eba9e2a35455008f7`.
+  Installed baseline check returned ready at
+  `2394a095a8c1b83366d3c8f8e17e09cfea448a32`,
+  marker `sha256:2a0a593fb8a907acccb56d9043c8769b8cb3c04db1f6bebf3370312189ce35cd`.
+- Direct operator selection: `Authorize benchmark-only contexts (Recommended)`.
+  Register the prepared synthetic fixtures; permit the two measured-arm contexts,
+  alternate-revision qualification context and workflow-required workers/reviewers within
+  existing role limits. This admits setup qualification, not benchmark task execution,
+  unrelated workstreams, installation, publication or deployment.
+- Runtime awareness: operator selected `Acknowledge and proceed (Recommended)` for this run.
+  Serving desktop App reports `1.7.0`; exact retained projections verify. Live agent origins,
+  operation-required helpers, revision switching and effective routing remain unqualified.
+  Installed CI origin is known; installed publisher revision is not established here.
+  Acknowledgment accepts warning-only tracking, not compatibility, passing evidence or
+  permission for effects. Reuse this same-run owner record rather than a second journal entry.
+- Direct operator selection: `Monitor qualification now (Recommended)`. The operator remains
+  available for real trust/permission decisions and stopping out-of-scope host access.
+  Host execution is not sandboxed. The declared fixture root remains
+  `C:\Users\jiri\AppData\Local\Temp\skalary-model-harness-benchmark-f98613`;
+  any App-created workspace outside it needs separate approval before agent-directed writes.
+  No credential access, evaluator inspection, provider/deploy action or unrelated write.
+- AI Credits Breakdown is unavailable in this session's exposed tools/canvases. Observation
+  and attributed setup spend are unknown, not zero. No new credit baseline or remaining
+  budget is inferred. Preserve the existing soft-target policy and three-start limit.
+- Both complete retained fixtures remain clean and no-remote, and publisher-backed projection
+  verification passes at the exact revisions/commits recorded in `logs/capture.md`.
+  Reuse `3f2dbc07be6c2367c6627949380d382815197335` for both model arms and
+  `127409e8eb742a74c452886884d7e874e39b37ac` for separate revision qualification.
+  These pins do not represent the merged publisher's changed instruction bytes.
+- Previous fixture session IDs return not found. Their reports are history, not fresh
+  dispatch authority. Historical capture records zero trial starts; this admission starts
+  none. Preserve the selected separate grader and risk decisions; HUMAN 6.1 remains open
+  pending live source/helper/role/revision evidence, admission DR and current trial authority.
