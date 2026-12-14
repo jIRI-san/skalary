@@ -105,6 +105,18 @@
   startup marker file. Preserve the previous run and its passed candidate-matched trial; do not
   repeat the trial. Source and checklist acceptance remain separate from that trial observation.
 
+## Step 1.2 corrected integration
+
+- Corrected run `c69dbb8f-b565-423d-9c5f-65452014ddf0` accepted worker result
+  `e4b35ebcacdf7695e303ca8bfb68ed1d347a852b`, integrating it at
+  `6f55f3db34b86483f30b0731eeea6cc94f4cfa24`. The result retains trial candidate
+  `79e80440821a6bb4b85ed0f055d056ebcc29d03e` as an ancestor and its eight source blobs unchanged.
+- The focused checkpoint test and combined-source verification passed; the step 1.2 checkbox is
+  marked complete. The trial was not repeated.
+- `Get-CiRequirementCompletion` reports REQ-2 unresolved with `BlockedBy: 1.1` when supplied
+  current checkpoint test evidence alone. Current prerequisite evidence must be reconciled before
+  presenting the requirement or its dependents as complete.
+
 ## Runtime awareness
 
 - Run ID: `d12434b7-9f4c-467f-8480-0da49cb2b7c1`
