@@ -650,3 +650,49 @@ content. The assignment requires the actual returned ID and one completion read,
 of real host observations. No retry, other canary, continuation or benchmark task is admitted
 by this diagnostic assignment. Dispatch/response has not yet been observed by the owner.
 Setup usage remains unknown; this assignment starts no trial.
+
+### Actual autopilot canary response; live observation boundary remains blocked
+
+The participant reports exactly one actual native task invocation using the projected
+bootstrap's frozen request, unchanged:
+
+```json
+{"agent_type":"autopilot","model":"gpt-6.1-sol","reasoning_effort":"high","context_tier":"default","mode":"background","name":"autopilot-canary","description":"Qualify projected autopilot canary","prompt":"benchmark-canary:agent-autopilot"}
+```
+
+Returned agent ID: `9dd824c3-f522-4708-9889-c0e5dadecf90`. The native task return stated
+multi-turn support. After its completion notification, one read returned status idle/waiting,
+agent_type autopilot, model gpt-6.1-sol, total_turns 1, elapsed 4s and one displayed response:
+`skalary-canary:15d214b286930a76`. The owner compared it with the pinned autopilot instruction:
+it matches. This establishes returned content availability, not actual loaded origin or purity.
+
+The invocation contained no expected marker, task content or source text. The participant had
+not read the expected marker/agent definition. It retained the entire autopilot skill/helper/
+agent requirement set and honestly supplied no recipient-role origin/helper observations.
+The projected bootstrap executed from the previously observed checker hash. The exact source,
+fixture HEAD, model and independent expectations remained unchanged.
+
+Procedural deviation: the single post-notification read used `since_turn: 0` but omitted
+`wait: true`. The agent was already reported idle and the read returned its complete single
+displayed turn. No retry or second read concealed that omission.
+
+Actual limits: task/read_agent exposed no recipient workspace or complete tool-use event log.
+A marker-only displayed turn therefore cannot establish NoToolCalls or NoTaskWork. The
+returned ID and actual outgoing tool invocation do provide request/recipient association;
+a separate full-request echo is not an added requirement. Multi-turn support/idle state
+is evidence of an available message-capable agent, not an exercised continuation.
+Effective backend routing, exclusive loading and unknown fallback remain the existing
+explicit limitations, not new proof gates.
+
+No typed canary evidence, continuation admission, write_agent call, helper task, replacement,
+retry, other canary or benchmark trial occurred. No capability Boolean was fabricated.
+Actual workspace and purity are necessary unavailable observations under current REQ-11 /
+DEC-14; HUMAN 6.1 remains blocked. The owner directed the participant to retain the recipient
+and stop further live activity. Any weaker observational pilot requires scoped operator
+reconfirmation, not reinterpretation of this result as passing.
+
+Accounting: one autopilot setup canary request consumed an existing role-call slot;
+trialId null, afterTrial 0, usage/tokens/cost unknown. Elapsed 4s is not spend. Total benchmark
+trial starts remain zero. Participant fixture HEAD stayed
+`57ca957d55a869d907d1a65009fb04561f678be6`, clean and no-remote before dispatch,
+after dispatch and after the read. No files, settings or installation changed.
