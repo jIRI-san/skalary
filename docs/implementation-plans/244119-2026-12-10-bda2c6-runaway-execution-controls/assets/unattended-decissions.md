@@ -91,6 +91,9 @@
   arrived through the candidate's merge of main and is already present in the integration branch.
   Reconcile the original dispatch base and declared scope before accepting the candidate; step 1.2
   remains open.
+- Operator clarification: "the merged changes are in scope, deal with it". The main merge was
+  already integrated at `dabaa1fa1950b2615ee5d9d2c0d1edcf1166e90a`; preserve the original
+  dispatch and successful trial records while reconciling acceptance.
 
 ## Runtime awareness
 
