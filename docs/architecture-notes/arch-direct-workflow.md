@@ -43,7 +43,12 @@ globs:
   operator-managed host precautions and residual-risk acknowledgment selected by DEC-11, not
   independent write containment. Ordinary native routing and all real permission/trust gates remain
   unchanged.
-- Native execution resources are bound to the coordinator's explicit publisher materialization,
+- Explicit operator approval permits temporary project-local resources for a named local App
+  In-context development run. Bind the candidate commit and selected files separately from the
+  installed runtime observation; verify copies before use and resume. Host selection may remain
+  unknown and markers are not attestation. This route does not weaken benchmark source qualification,
+  criteria, evidence, acceptance or publication gates.
+- Ordinary native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
   Missing or invalid resources/dependencies stop; no dependency solver or consumer/global-cache
   substitution is authority. Podman carries those same native entries. The selected publisher

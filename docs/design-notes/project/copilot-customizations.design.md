@@ -77,8 +77,9 @@ Distribution completion order, catalogs, native bundles, versioning, and drift a
 [plugin-registry.design.md](../architecture/plugin-registry.design.md).
 Load enabled native plugins by default. For faster plugin development, the operator may explicitly
 approve temporary, untracked worktree copies of skills, agents or prompts. Never commit them or
-substitute them for a workflow's required native source; keep `.github/copilot-instructions.md` and
-the marketplace, not a second distribution surface.
+substitute them for a workflow's required native source without the explicit local-development
+admission in the CI App coordinator. Keep `.github/copilot-instructions.md` and the marketplace,
+not a second distribution surface.
 
 - Skills own shared instructions and slash dispatch. No package ships prompt-file entry points or
   `/can`, `/uan`, `/cdn`, `/udn` aliases. CR/DR retain their native skills, agents, defaults and

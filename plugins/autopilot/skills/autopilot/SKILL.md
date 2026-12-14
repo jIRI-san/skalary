@@ -6,7 +6,7 @@ user-invocable: false
 
 # Autopilot
 
-For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:11d214b286930a72`
+For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:31d214b286930a72`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -22,7 +22,8 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
-Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill.
+Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill, except
+for explicitly admitted local development or benchmark project sources below.
 `<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
 `<autopilot-root>/scripts`. For retained launchers the coordinator supplies `-NativePublisher`, `-NativeRevision` and
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
@@ -36,7 +37,9 @@ it once for a legacy resumed run and separately for each new run. Absence, dismi
 responses are not acknowledgment. Awareness grants no effects or successful evidence and cannot
 waive capability/model, criteria/product-source or journal integrity checks.
 
-Only an admitted `BenchmarkSource` permits the verified fixture's project origins. Follow the CI
+For explicitly approved local development, follow the CI companion's **Local development sources**
+protocol before work, dispatch or resume. An admitted `BenchmarkSource` permits its fixture's
+project origins. Follow the CI
 companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
 or resume. On that route `<autopilot-root>` is the verified project `.github` root; retain the
 original binding, true origins or separately authorized same-context canaries, and each helper's
@@ -48,7 +51,7 @@ execution and the sole terminal review inside one CLI parent. Missing qualificat
 menu or invoke a host/per-phase fallback. Explicit legacy worker/epic/factory calls retain their
 launcher, auth, offline-package, branch and exit-code contracts; they are not public `/ci` choices.
 Before a retained launch, require `/ci` to have passed
-`Test-PlanCriteriaBaseline`; every launched agent repeats the same installed sibling
+`Test-PlanCriteriaBaseline`; every launched agent repeats the same admitted sibling
 `DirectWorkflow.psm1` baseline check before mutation.
 
 The launcher remains blocking and reports `0` completed, `42` operator action, `43` offline rebundle,

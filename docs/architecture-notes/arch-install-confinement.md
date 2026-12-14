@@ -20,8 +20,8 @@ globs:
   Copilot CLI; it does not migrate consumer files or create repository-local customizations.
 - Skalary ships no developer mirror under `.github/{skills,agents,prompts}`. The operator may
   explicitly approve temporary, untracked worktree copies for plugin development; never commit them.
-  This does not change native resource admission or permit install-time hooks that write consumer
-  docs/config. Keep repository instructions and the marketplace.
+  The local App development route requires separate run admission and does not permit install-time
+  hooks that write consumer docs/config. Keep repository instructions and the marketplace.
 - Consumer-directed setup, for example an approved factory project adapter, remains a separate
   explicit operation. It is not a side effect of enabling a plugin.
 - A benchmark-only preparation command may project the explicit CIP/CI/autopilot/CR/DR companion

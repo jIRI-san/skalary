@@ -42,6 +42,12 @@ actual projected-path/hash execution evidence. The checker or an unrelated skill
 Project selectors never fall back to installed plugin-qualified names. Offline origin captures
 are not App discovery evidence; actual parent/child loading stays a separate human gate.
 
+Separately, an operator may approve temporary local App In-context development copies for a named
+run. The CI owner binds the candidate Git commit and selected manifest `src` files, verifies their
+untracked project copies, and preserves that binding alongside—not as—the installed runtime identity.
+No publisher or install command creates those copies. A startup marker is diagnostic and the host's
+actual selected origin may remain unavailable. This route does not qualify benchmark projections.
+
 The [planning and execution canvas](planning-execution-canvas.design.md) declares the extension
 directory as `"extensions": "./com.github.copilot/extensions"` in its legacy native manifest.
 Bundling the directory in `files[]` alone does not register it. The same package owns the activation
