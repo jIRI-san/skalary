@@ -168,3 +168,14 @@ This mutable execution log does not change protected criteria or approve human s
   dispatch authority. Historical capture records zero trial starts; this admission starts
   none. Preserve the selected separate grader and risk decisions; HUMAN 6.1 remains open
   pending live source/helper/role/revision evidence, admission DR and current trial authority.
+- First fresh setup context: `3f2fbcc8-f0e4-49c2-acee-3f3ccc305a5b`, explicitly requested
+  `gpt-6.1-sol`, high reasoning, default context, interactive mode, no agent override.
+  The actual App-created workspace is
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-3f2dbc07\jiri-san-shiny-goggles`.
+  This is a qualification request, not a measured trial or effective-routing claim.
+- After seeing that location, the operator selected
+  `Approve benchmark worktree roots (Recommended)`. Additional permitted benchmark-only
+  write roots are `C:\Users\jiri\root\dev\copilot-worktrees\revision-3f2dbc07\` and
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-127409e8\`. Other paths remain excluded.
+  The setup assignment remains read-only. This decision does not answer the separate App
+  repository-trust card, waive host permissions or authorize trial task work.
