@@ -360,3 +360,8 @@ This mutable execution log does not change protected criteria or approve human s
 - This selection does not expand trial permissions or authorize credential access,
   installation, publication or deployment. Actual host permission and trust prompts remain
   user-owned. No benchmark trial was started by this decision.
+- Run `f98613-dec16-impl-20261214`, owner `2a5bd7eb-9217-4732-97fb-ecb64b05eb72`:
+  the operator selected `Acknowledge and proceed (Recommended)` for warning-only runtime
+  awareness. Serving App reports `1.7.0`; its CLI runtime is `1.0.124-3`. Effective model
+  routing and isolation are unknown. This is not compatibility, passing evidence or a
+  new trial or publication permission. Workers inherit this same-run acknowledgment.
