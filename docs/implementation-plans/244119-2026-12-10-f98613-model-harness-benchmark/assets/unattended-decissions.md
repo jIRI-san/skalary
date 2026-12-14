@@ -298,3 +298,32 @@ This mutable execution log does not change protected criteria or approve human s
   plugin agents, not admitted project selectors. Synthetic task shape tests are not live
   selector acceptance. Fresh source/helper/loading/purity/association/continuation checks
   and HUMAN 6.1 authorization still precede any canary or benchmark task.
+
+### HUMAN 6.1 repaired-source qualification setup
+
+- Step 5.3 was accepted through the declared slice owner and exact combined verification at
+  `9c5422cb3f9d6a86759b423b51d62e7cc956c85f`; acceptance metadata is committed at
+  `13d30b174f80823158ee01805187c78a919fa4fe`. Progress is 13/17; HUMAN 6.1 remains open.
+- Direct operator selection: `Authorize fresh qualification and canaries (Recommended)`.
+  This authorizes repaired fixture preparation/registration and fresh setup contexts, plus
+  one marker-only canary per required fresh context when genuine origins are unavailable.
+  Preserve existing role limits; no automatic retry, plugin fallback or benchmark trial.
+  Unknown project selection, observed purity or same-context continuation stops the path.
+- In addition to existing approved fixture roots, the operator approved App worktrees under
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-13d30b17\`.
+  The operator was reminded of active trust/permission monitoring, unsandboxed execution,
+  setup credit cost and unknown spend. This neither answers App trust cards nor grants
+  credential access, evaluator inspection, installation, provider/deploy action or publication.
+- Continue the original `f98613-app-qualification-20261214` setup run and its explicit
+  warning-only awareness record; retain the separate repair admission history unchanged.
+  No trial starts or accounting baseline are reset.
+- Freeze identical initial-arm publisher revision
+  `13d30b174f80823158ee01805187c78a919fa4fe`, ordered companions
+  `continue-implementation,autopilot,create-implementation-plan,code-review,design-review`,
+  payload `2857e40d7ccc02532fac75996c76ca8eba8c7dc268f3932635b7c0621c38b4a9`.
+  Fresh fixture under the approved temporary root: `revision-13d30b17`;
+  committed snapshot `57ca957d55a869d907d1a65009fb04561f678be6`, clean and no-remote.
+  App project `e116f951-c751-4883-b41c-fcc55cf89819`. Existing fixtures remain intact.
+- Start with one Sol 6.1 source/helper and exposed-capability qualification context.
+  Add the Sol 6.2 and revision-switch contexts only after the basic repaired path is usable.
+  Source/helper observations are fresh setup evidence, not trial outcomes or live admission.
