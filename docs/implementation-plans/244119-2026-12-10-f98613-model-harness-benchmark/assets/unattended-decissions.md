@@ -179,3 +179,23 @@ This mutable execution log does not change protected criteria or approve human s
   `C:\Users\jiri\root\dev\copilot-worktrees\revision-127409e8\`. Other paths remain excluded.
   The setup assignment remains read-only. This decision does not answer the separate App
   repository-trust card, waive host permissions or authorize trial task work.
+
+### Same-run continuation after scoped DEC-14 confirmation
+
+- Operator selected `Confirm repair with REQ-11 as Must (Recommended)`. Confirmed criteria
+  commit: `c432db53fe22b9430645f775d3bcf6af653111ea`; marker
+  `sha256:4929cc2aebaaace83f12ddc41c882be614836b5f8628ea3376517cbf52d6a3f4`.
+  Implement only new offline step 5.3 before resuming HUMAN 6.1.
+- Keep run `f98613-app-qualification-20261214`, owner and existing explicit warning-only
+  awareness answer above. No prior journal is resumed against changed criteria: the new
+  journal declares this confirmed baseline and sole slice `f98613-step53`.
+- Current source-owned `Get-CiRuntimeIdentity` observed App `1.7.0`, CLI `1.0.124-3`,
+  CLI hash `360d2a3fd96724fa72270b4ad1c95a1064f6751def51ef0db0c9354c1c62ef1a`,
+  ordered five installed companions and payload
+  `ca2a412417c9d87f5ee043badbb88002e087cc1c8c05b2dbdd739f5e7a7de260`.
+  Native revision is empty, not an asserted publisher match. This identifies ordinary
+  implementation tooling under DEC-13, not measured benchmark origins.
+- `Get-CiReadySlice` returned step 5.3. The coordinator owns integration and journal writes;
+  one ordinary App CI slice worker may implement the declared repair, focused checks and
+  directly related generated payloads/docs. Preserve source/criteria checks, no recursive
+  coordination or whole-plan completion, and no new canary/trial or publication authority.
