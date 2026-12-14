@@ -468,3 +468,10 @@ pilot fixture before trial admission. The two fixture repositories above are loc
 artifacts outside this repository; their commits are not included in the repository push.
 Recreate them with the existing preparation script if absent, retaining exact task and
 projection identities. No benchmark performance result exists, and no trial started.
+
+The merge with main preserves its ordinary runtime-advisory collection/resume behavior and
+the benchmark's exact projected-source admission. Changed installed bytes are advisory on
+ordinary App runs; a changed benchmark projection identity still rejects resume. Focused
+tests cover both routes. Merged instruction content has fresh canary markers, and generated
+native payloads/catalog were synchronized. Earlier pinned fixture revisions remain historical
+fixtures, not evidence for the merged publisher.

@@ -1,6 +1,6 @@
 {
   "name": "architecture-notes",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "description": "Architecture notes toolkit — native creation, update and review of interface contracts, plus explicit finalized-plan ADR harvest into human-reviewed quarantine.",
   "author": "jIRI-san",
   "license": "MIT",

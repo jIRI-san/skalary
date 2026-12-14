@@ -25,6 +25,10 @@ Read the argument that follows `/design-notes` and run exactly one workflow:
 `create` and `update` both depend on the scaffold existing; each runs **Init** first when
 [docs/design-notes/.design-notes.md](../../../docs/design-notes/.design-notes.md) is missing.
 
+For code-backed notes, use definition/reference lookup when the host exposes it for the language and
+permits it. Otherwise inspect scoped source and diff reads; describe only the behavior those sources
+establish and leave unverified callers or behavior explicit.
+
 ## Init — scaffold the design-notes structure
 
 Run the bundled owner through an argument array:

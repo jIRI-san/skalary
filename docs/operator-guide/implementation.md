@@ -72,10 +72,23 @@ unauthorized to publish despite their token's actual writes across owned reposit
 publication and human gates remain separate. It does not fall back to another engine, host execution or a
 series of per-phase containers.
 
+CI reports environment versions and fingerprints, including unavailable values. It asks for explicit
+awareness once per run, not version equality. For example, older installed manifests, differing
+skill/agent bytes and an unknown installed commit do not require a plugin update before launch.
+Resume reuses the recorded answer and reports later drift. A different current image selection
+on the same Podman engine warns and restarts the original container/session, not a replacement.
+Missing resources, invalid criteria or source, changed run/writer/declaration and actual capability
+failures still stop. Acknowledgment does not pass a check or authorize effects.
+
 | Mode | Worker | Explicit settings |
 |---|---|---|
-| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `gpt-6.1-sol`, high effort, default context, interactive execution mode |
+| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `auto` / `standard` (historically observed best effort), high effort, default context, interactive execution mode |
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
+
+Standard applies only to App implementors to reduce cost. Coordinators/planners keep their existing
+settings; local CI owners and finalization workers retain `auto` / `hydrafusion` (High).
+Historical App observations did not distinguish explicit Standard selection from default fallback.
+Effective routing remains unknown; this does not change installed plugins or existing admitted runs.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
@@ -188,10 +201,12 @@ preservation remain required rollout gates; deterministic tests are not live sup
 
 ## Unattended plan or epic
 
-`/unatended <plan-or-epic-reference>` preserves that command spelling. It is a thin native skill
-over ordinary CI/autopilot, not a new runtime. One plan stays within that plan, reusing its suitable
-coordinator; an epic keeps up to two eligible plans moving through their own CI owners. It never
-creates a synthetic epic, starts an unrelated plan to fill a slot or imposes a new slice-worker quota.
+`/unattended <plan-or-epic-reference>` is a thin native skill over ordinary CI/autopilot, not a new
+runtime. Update the existing `unatended` plugin to get the corrected command.
+
+One plan stays within that plan, reusing its suitable coordinator; an epic keeps up to two eligible
+plans moving through their own CI owners. It never creates a synthetic epic, starts an unrelated plan
+to fill a slot or imposes a new slice-worker quota.
 
 At run admission, bind target/repository/base/source/criteria, finish, CI runtime, cadence/end,
 delegated choices and separate effect permissions. Reuse applicable explicit grants; missing merge
@@ -221,8 +236,8 @@ real-Git checks are not evidence of model obedience, App scheduling or live prov
 The separately admitted human 4.1 demonstrations must cover both single-plan and epic behavior;
 until observed, no whole-plan completion or App support claim follows from these fixtures.
 No installation, settings change or real automation is a package-generation side effect.
-See [the skill](../../plugins/unatended/skills/unatended/SKILL.md) and
-[factory handoff](../../plugins/unatended/skills/unatended/assets/factory-handoff.md).
+See [the skill](../../plugins/unatended/skills/unattended/SKILL.md) and
+[factory handoff](../../plugins/unatended/skills/unattended/assets/factory-handoff.md).
 
 ## Opt-in reviewable layers
 
@@ -346,6 +361,21 @@ choice is not covered, `/ci` or autopilot preserves progress and stops for opera
 autonomous mode) with the two plausible readings and affected criterion. `/cip` corrects only those
 criteria through the existing reconfirmation/confirmation-commit flow; resume only after the baseline
 passes. Bounded implementation detail proceeds without another approval checkpoint.
+
+Use the confirmed priority when an outcome cannot fit the plan or project limits. **Must** stays with
+the operator; **Should** goes to the existing orchestrator, who can choose a confirmed alternative,
+omit with a reason and notification, or escalate; **Could** stays with the implementor within the
+confirmed agreement. Confirmed alternatives and routine in-bounds work do not need another prompt.
+If the operator is unavailable, the affected work and its dependents wait, not independent work.
+Omitting optional work does not change a limit or clear a human gate.
+
+For explicitly branched requirements, record the chosen branch, requirement and step, deciding
+role, reason and consequence in the existing decision record: `assets/unattended-decissions.md` in
+ordinary App runs, or the owner journal for selected-issue and container runs. The handback separates
+delivered outcomes, proved alternatives and authorized omissions. An omission does not pass its
+functionality checks or satisfy a dependency that needs that behavior. Shared steps still need each
+mapped outcome resolved, and resume checks current evidence again. Unclassified plans keep their
+existing rules.
 
 Resolve behavior from local contracts, helpers, tests, configuration, and pinned versions before generic
 technology advice. Distinguish explicit rules, observed conventions, and legacy; confirmed local choices

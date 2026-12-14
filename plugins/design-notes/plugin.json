@@ -1,6 +1,6 @@
 {
   "name": "design-notes",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
   "author": "jIRI-san",
   "license": "MIT",

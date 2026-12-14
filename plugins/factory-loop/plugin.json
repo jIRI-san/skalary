@@ -1,6 +1,6 @@
 {
   "name": "factory-loop",
-  "version": "0.1.60",
+  "version": "0.1.62",
   "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -39,6 +39,38 @@
     {
       "src": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1",
       "dest": "skills/factory-loop/scripts/FactoryLoop.Runtime.psm1"
+    },
+    {
+      "src": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1",
+      "dest": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/podman/factory-loop.json",
+      "dest": "skills/factory-loop/templates/podman/factory-loop.json"
+    },
+    {
+      "src": "skills/factory-loop/templates/podman/FactoryLoop.Podman.ps1",
+      "dest": "skills/factory-loop/templates/podman/FactoryLoop.Podman.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/podman/PodmanAcceptance.ps1",
+      "dest": "skills/factory-loop/templates/podman/PodmanAcceptance.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/factory-loop.json",
+      "dest": "skills/factory-loop/templates/kubernetes/factory-loop.json"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/FactoryLoop.Kubernetes.ps1",
+      "dest": "skills/factory-loop/templates/kubernetes/FactoryLoop.Kubernetes.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/KubernetesBuild.ps1",
+      "dest": "skills/factory-loop/templates/kubernetes/KubernetesBuild.ps1"
+    },
+    {
+      "src": "skills/factory-loop/templates/kubernetes/KubernetesAcceptance.ps1",
+      "dest": "skills/factory-loop/templates/kubernetes/KubernetesAcceptance.ps1"
     },
     {
       "src": "skills/factory-loop/scripts/Start-FactoryLoopChain.ps1",

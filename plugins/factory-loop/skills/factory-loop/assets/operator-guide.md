@@ -16,13 +16,21 @@ Factory-loop uses its native CI baseline closure; setup never copies that closur
 or changes other plugins' path rules. Initial work uses ordinary `/ci`.
 
 Preview then apply setup using the digest returned by preview. Setup creates only missing paths below
-`.factory-loop/` and `scripts/factory-loop/`, and bootstraps the existing plan-baseline scripts under
-the native factory-loop baseline closure; no CI skills are copied to the consumer. It preserves consumer edits on rerun and stores no credentials. It does not claim live readiness until project-owned commands are configured and their access checks
-pass.
+`.factory-loop/` and `scripts/factory-loop/`; plan-baseline scripts remain in the native closure,
+never copied to the consumer. It preserves consumer edits on rerun and stores no credentials.
+It does not claim live readiness until project-owned commands are configured and qualified.
 
-### Unatended coordination handback
+Select `-Runtime podman` (four files) or `-Runtime kubernetes` (five, including the builder).
+Repeat the same explicit root/runtime and returned `-ExpectedDigest` for apply. Changed preview
+inputs require a new preview and approval. Reruns preserve configuration and every existing
+command, even when selecting another runtime; selection is not migration. Reconcile owner edits
+before a new chain, never change an active chain's pinned commands/configuration. Incomplete
+targets, signal policy, PR integration, acceptance or builder remain visible stops.
+See the test routes below and [acceptance recipes](acceptance-authoring.md).
 
-`/unatended` may observe or hand back an explicitly selected consumer/chain to this existing native
+### Unattended coordination handback
+
+`/unattended` may observe or hand back an explicitly selected consumer/chain to this existing native
 owner. It does not invoke factory setup during session creation or add another provider, runtime or
 polling schedule. No factory selection means no factory action. Missing setup uses this owner's
 explicit preview and separately approved digest-bound apply; starting a chain is another admitted
@@ -82,8 +90,9 @@ identity. A failed pull-request check must also provide a stable `data.checks.bu
 survives successor heads and PRs; without it, bounded repair is blocked. Never put credential
 values in configuration or adapter output.
 
-The bundled loopback adapter is local-only. Live mode is **pre-merge only**, with one explicitly
-selected project-owned PowerShell command. The core supplies no live connector or credentials.
+The bundled loopback adapter is local-only. Default live mode is **pre-merge only**, with one explicitly
+selected project-owned PowerShell command. The opt-in Podman test route below extends only an
+originally admitted test chain. The core supplies no PR connector or credentials.
 The project owner separately qualifies provider access, permissions and pipeline-trigger exclusions.
 Configuring a path does not grant CLI, SSH, publication or deployment access.
 
@@ -115,7 +124,7 @@ Every new checkpoint requires the actual local feature branch to point at the re
 An identical-originals restart returns its existing progress without rebinding to a later head.
 Live tick also refuses a checkpoint copied to a different consumer root before any project command.
 
-Use the normal `Start-FactoryLoopChain.ps1` and `Invoke-FactoryLoopTick.ps1` entrypoints. Live tick
+Use the normal `Start-FactoryLoopChain.ps1` and `Invoke-FactoryLoopTick.ps1` entrypoints. Default live tick
 does not use injected runners or dispatch any deployment, repair, merge or closure domain.
 It first calls `pull-request/reconcile` using the original `chain:pull-request:open:1` operation ID.
 Payload includes provider, repositoryId, itemId, branch, sourceSha, requiredCheck, criteriaBaselineCommit,
@@ -157,6 +166,79 @@ When composing a GitHub or Azure Repos PR description, explain why the change is
 high-level technical approach. Add a known limitation only if it matters. Keep that prose short:
 do not render the reconciliation payload, commit SHAs, validation tables, or run logs as the body.
 Preserve required project template fields and non-closing work-item links.
+
+### Opt-in consumer-owned Podman test route
+
+Use `Setup-FactoryLoop.ps1 -Runtime podman -Action preview -RepoRoot <consumer>`, inspect its
+four selected files, then apply with the same runtime/root and returned `-ExpectedDigest`.
+Existing files are preserved, not converted. Configure the resulting `testDelivery` and `preMerge`
+fields explicitly. The PR stub and acceptance stub deliberately refuse until authored.
+This starter does not provision a connection, machine, network, base image or credentials.
+
+Select `target.mode: local` with null connection/URI/machine, or `connection` with a named connection
+and exact SSH/unix URI. Specify the actual host, graphRoot, socketPath and boolean rootless identity;
+specify the machine when applicable. Machine-backed SSH connections must match the inspected
+running machine, SSH port/user and rootful preference. No ambient connection or Docker fallback.
+Select workload/network and memoryMiB/cpus/pidsLimit explicitly. Keep secrets in external stores.
+
+Start with `-TestDelivery` only when this consumer test scope is authorized. It is immutable for that
+chain. Ready checks retain the active reservation; after a human merge, invoke
+`Invoke-FactoryLoopTick.ps1 -RepoRoot <consumer> -ContinueTestDelivery` once. The PR command must
+implement authoritative `pull-request/read`, returning the same PR/source/operation/provider with
+`status: merged`, `mergedByHuman: true` and `mergeCommit`. The local Git object must be a two-parent
+merge with the exact reviewed source as second parent; unsupported squash/rebase proof blocks.
+No merge command is dispatched.
+
+Subsequent ordinary ticks build the merge-derived application snapshot's `Containerfile` with
+`podman build --pull=never --iidfile`, inspect the immutable image, reconcile/run only the selected
+container, and verify its actual image. Ensure required base images already exist. A lost create
+response is reconciled by the same operation ID; do not reset the checkpoint to retry. Unknown
+build/acceptance outcomes stop for investigation.
+
+Author the consumer acceptance command to return one JSON object with `deploymentId`, `imageId`,
+`scenario`, `expected`, and `actual`. Target the payload's exact deployment/runtime; report a completed
+functional result, not an accepted request or HTTP status alone. Different expected/actual results fail.
+Configure known application log signals in `signals` as `ok`, `failed`, `error` or `critical`.
+The starter accepts timestamped single-token signals only. Unrotated `k8s-file` logs must bracket
+the entire observation window for the same continuously running instance, with fewer than 257 lines.
+Empty, unknown, truncated, rotated, inaccessible or incomplete history blocks. Raw logs remain
+ephemeral local input; only bounded identity/window/counts enter the checkpoint.
+
+The route ends at `test-accepted`, `test-failed` or an actionable blocked reason. It has no production,
+repair, issue closure or evidence publication action, regardless of any production approval.
+Default pre-merge and simulated loopback behavior remain unchanged. Current tests are offline
+command/Git proofs, not real Podman, Kubernetes or QZ qualification. Real runtime resources and
+cleanup need separate explicit authorization; never start a machine or prune shared state implicitly.
+
+### Opt-in consumer-owned Kubernetes test route
+
+Use the same preview/apply with `-Runtime kubernetes`. Explicitly configure context, API server,
+existing namespace, Deployment, one application container, 1-16 replicas and immutable image
+repository. No current-context fallback, provisioning, Helm or production route is supplied.
+Implement the consumer-owned `KubernetesBuild.ps1` and `KubernetesAcceptance.ps1`: both starters
+refuse until authored. The builder receives the immutable merge snapshot `artifactPath` and returns
+`artifactDigest`, `mergeCommit`, `imageRepository`, and the actual registry `sha256:` image ID.
+Use a separately qualified builder/registry; a copied tag/label/digest is not build proof, and setup
+does not authorize registry publication.
+
+The same explicit test start, human merge/continuation, checkpoint and finite ticks apply.
+Create/adopt one operation-bound Deployment, wait for rollout, then verify every actual pod image.
+Acceptance returns `deploymentId`, `imageId` and scenario/expected/actual; the adapter separately
+checks the supplied `instances` and includes them in its outer envelope.
+All selected pod/container instances must remain unchanged, running and unrestarted through
+observation. Timestamped mapped signals from every replica must bracket the full window.
+Replacement/young pods, unavailable previous-container history, missing/extra instances, unknown
+image-ID shapes and incomplete logs block. No log collector or previous-history recovery is inferred.
+
+For either runtime, preserve original operation/checkpoint state on uncertainty; ordinary ticks
+reconcile a lost create, never blindly recreate. Unknown build/acceptance outcomes and changed
+configuration require investigation, not checkpoint deletion. Separate consumers have separate
+commands/configuration/checkpoints; installation owns none of their operational state.
+
+Kubernetes remains offline-tested only; no live cluster, registry or builder is qualified.
+Real Podman proof also remains incomplete after uncertain demo dispatch. The rejected Podman
+`--log-opt=max-size=-1` flag needs a separate correction and fresh real proof; offline success
+does not resolve it. QZ status/completed-job examples are recipes, not QZ deployment acceptance.
 
 ### Opt-in review layers
 

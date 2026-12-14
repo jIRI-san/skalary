@@ -8,7 +8,7 @@ context: fork
 
 # Code Review
 
-For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:03c152b286930a74`
+For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:13d214b286930a74`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -108,6 +108,11 @@ static trace is evidence when execution is unavailable or unnecessary. Check pla
 evidence such as guards, callers, configuration, and tests, and state what it rules in or out. Reject a
 candidate that a real guard or contract makes unreachable; group findings with one root cause. Keep
 technical defects, plan-intent alignment questions, and optional advice distinct.
+
+For changed caller paths, prefer available, permitted definition/reference lookup and inspect the
+source. If lookup is unsupported or fails, use scoped search and reads where already permitted.
+Report denials without bypassing them. Text hits may miss dynamic or generated callers; when the
+fallback cannot cover requested scope, report the gap as `incomplete`, not `clean`.
 
 When a named risk selects an independent reviewer, provide the exact scope and applicable contracts
 before any earlier findings, analysis, or verdict. Ask for an independent evidence trace and

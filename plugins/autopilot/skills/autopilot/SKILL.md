@@ -6,7 +6,7 @@ user-invocable: false
 
 # Autopilot
 
-For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:01c152b286930a72`
+For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:11d214b286930a72`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -27,6 +27,14 @@ Bind `<autopilot-root>` to this native plugin's root, two directories above the 
 `<autopilot-root>/scripts`. For retained launchers the coordinator supplies `-NativePublisher`, `-NativeRevision` and
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
 including Podman; no consumer copy, authoring-root fallback or dependency solver is used.
+Installed versions, skill/agent byte differences and unknown installed provenance are advisory,
+not snapshot-equality or launch gates. Actual missing/invalid resources remain failures.
+Inherit CI's once-per-run environment awareness from the existing owner record and run ID before
+execution, including unattended workers. Resume/later drift warn without another prompt; never
+self-acknowledge. Missing awareness returns to the admission owner with `42`; that owner obtains
+it once for a legacy resumed run and separately for each new run. Absence, dismissal or details-only
+responses are not acknowledgment. Awareness grants no effects or successful evidence and cannot
+waive capability/model, criteria/product-source or journal integrity checks.
 
 Only an admitted `BenchmarkSource` permits the verified fixture's project origins. Follow the CI
 companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
@@ -81,6 +89,16 @@ review. Forward the same context, preserving role effort/context, scope and budg
 new review call or a retained launcher override. Exclude the separate fixed benchmark grader.
 Omission preserves ordinary routing; known unavailability/fallback stops without substitution.
 Offline requests prove no App loading, containment or effective execution.
+
+Apply the autopilot agent's confirmed-agreement decisions before escalating implementation tradeoffs:
+Must stays operator-owned; Should goes to the existing orchestrator for a confirmed alternative,
+omission with reason and operator notification, or escalation; Could stays implementor-owned within
+the agreement. Routine in-bounds work and confirmed alternatives need no repeat prompt.
+Optional omission cannot cross an explicit limit, bypass a human-only gate or invalidate a Must.
+Changing a limit retains its existing owner's authorization. An unavailable operator blocks affected
+work and dependents only; independent admitted work may continue, including unattended/factory runs.
+Unclassified plans gain no inferred priority or omission authority. Retain existing records and
+acceptance gates; an omission decision alone is not evidence or completion.
 
 Implementation uses repository contracts, helpers, tests, configuration, and pinned versions before
 generic technology advice. Treat explicit local rules, observed conventions, and legacy separately;

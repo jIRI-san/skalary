@@ -19,8 +19,8 @@
   backpressure, compare model-and-harness combinations, establish evidence-led tool setup, and make
   repository-owned factory integrations practical. Extend existing owners rather than add frameworks.
 - Cut confirmation: operator selected "Confirm five-child cut (Recommended)" on 2026-12-10.
-  This authorizes this index and preliminary child scaffolds, not implementation, paid runs, tool
-  installations, provider writes, or deployment. Child `/cip` confirmation remains pending.
+  The five child `/cip` plans were separately confirmed on 2026-12-11. The linked plans own the
+  current criteria; this index does not grant execution, paid runs, installations, or deployments.
 
 ## Child plans
 
@@ -46,26 +46,23 @@ child plan.
 
 | Child | Owned outcome | Interface boundary | Non-goals | Dependency rationale |
 |---|---|---|---|---|
-| [7f4904 - planning-agreement](../../244119-2026-12-10-7f4904-planning-agreement/plan.md) | One final planning agreement covering every requirement's validation and operator-assigned priority, plus explicit change limits | Existing CIP confirmation and protected criteria -> implementor; scoped reconfirmation for changed promises | Per-edit permissions, autonomous Must/Should downgrades, new approval framework | Independent; combining priorities and constraints avoids two competing planning gates |
-| [bda2c6 - runaway-execution-controls](../../244119-2026-12-10-bda2c6-runaway-execution-controls/plan.md) | Incident-led assessment of actual safeguard coverage and targeted fixes for demonstrated gaps | Existing CI/autopilot owner and controlled runner -> observed proof, recovery, operator stop; consume planning agreement | Universal protection claims, unlimited Must retries, invented time/token caps | Depends on 7f4904 for its final execution agreement; preliminary read-only diagnosis does not claim implementation progress |
-| [f98613 - model-harness-benchmark](../../244119-2026-12-10-f98613-model-harness-benchmark/plan.md) | Manual baseline/candidate comparison, targeted adaptation, and repeat measurement | Existing eval owners -> comparable evidence for an operator-selected model/harness and skill revision | Automatic release monitoring, silent model promotion, paid evals in ordinary tests | Independent; pin compared revisions rather than freeze other children |
-| [b9df62 - agent-tool-adequacy](../../244119-2026-12-10-b9df62-agent-tool-adequacy/plan.md) | Declared versus observed tool coverage, useful capability demonstrations, and repo-owned setup | Agent/skill needs -> App, CLI, VS Code and relevant worker capabilities -> existing configuration owners | New permission engine, install-everything setup, configured-equals-working claims | Independent; findings inform benchmark interpretation without becoming a baseline prerequisite |
-| [04acc4 - repository-factory-integrations](../../244119-2026-12-10-04acc4-repository-factory-integrations/plan.md) | Explicit consumer-owned deployment, telemetry and acceptance integration | Shared factory lifecycle -> existing project-owned adapter commands and results | Plugin per query, new orchestrator, bundled provider catalogue | Independent; preserves existing lifecycle and human merge/promotion gates |
+| [7f4904 - planning-agreement](../../244119-2026-12-10-7f4904-planning-agreement/plan.md) | One final planning agreement covering each requirement's proof, priority, acceptable alternatives and change limits | Existing CIP confirmation and protected criteria -> implementor; explicit omission authority by priority | Per-edit permissions, autonomous Must downgrades, new approval framework | Independent; combining priorities and constraints avoids two competing planning gates |
+| [bda2c6 - runaway-execution-controls](../../244119-2026-12-10-bda2c6-runaway-execution-controls/plan.md) | Assess safeguard coverage and tighten demonstrated gaps in Copilot App `/ci` | Existing execution owner consumes the planning agreement to assess progress, redirect or pause affected work | Universal protection claims, unlimited Must retries, invented time/token caps | Execution depends on the delivered 7f4904 interface, not just its planning confirmation |
+| [f98613 - model-harness-benchmark](../../244119-2026-12-10-f98613-model-harness-benchmark/plan.md) | Manual CIP/CI benchmark comparing skill-free, current and adapted behavior | Existing eval owners -> comparable evidence for an operator-selected model/harness and skill revision | Automatic release monitoring, silent model promotion, paid evals in ordinary tests | Independent; pin compared revisions rather than freeze other children |
+| [b9df62 - agent-tool-adequacy](../../244119-2026-12-10-b9df62-agent-tool-adequacy/plan.md) | Assess tool needs across published Skalary skills and document useful tools and fallbacks | Skill guidance and declarations -> existing setup owners; Skalary, Klikety and QZ inform the assessment | New permission engine, consumer writes, exhaustive host/worker qualification | Independent; findings inform benchmark interpretation without becoming a baseline prerequisite |
+| [04acc4 - repository-factory-integrations](../../244119-2026-12-10-04acc4-repository-factory-integrations/plan.md) | Consumer-owned Podman and Kubernetes adapters for a test-only factory lifecycle | Shared factory lifecycle -> project-owned deployment, telemetry and acceptance; disposable Podman demo at a human gate | Plugin per query, production promotion, live Kubernetes or QZ qualification | Independent; reuses existing lifecycle and human gates |
 
-### Delegated discretion and unresolved choices
+### Planning and execution boundaries
 
-- Each child's `/cip` owns current intent, requirements, priorities, risks, design and confirmation.
-  These scaffolds are not executable agreements. The child intent assets preserve relevant operator
-  wording separately from interpretation and link this epic as provenance.
+- Each confirmed child owns current intent, requirements, priorities, risks and design. Child
+  intent assets preserve relevant operator wording separately from interpretation and link this
+  epic as provenance. Planning confirmation alone doesn't satisfy execution prerequisites.
 - Routine implementation inside a confirmed agreement should proceed without repeated questions.
   Examples such as new tables, dependencies, authentication changes or API versions are categories
   to expose for constraint selection, not preapproved blanket bans.
-- Planning agreement owns observable Could difficulty/conflict criteria, project/plan precedence and
-  priority-disposition representation. Backpressure owns recovery bounds and evidence for the actual
-  host, including missing cost telemetry and opaque work. No numeric cap is selected here.
-- Benchmark owns cases, measures, repetition and comparison thresholds; tool adequacy owns supported
-  capability probes/configuration routes; factory integration owns the first consumer/provider demo.
-  Their operators resolve consequential choices in `/cip` before affected implementation.
+- The planning agreement governs priority disposition and change bounds; the backpressure plan
+  governs observable recovery and the limits of each App execution mode. The benchmark's paid
+  trials and the factory's disposable runtime demonstration retain their child-plan gates.
 - Missing incident evidence remains a gap. The operator reported a 19-hour Klikety taskbar attempt
   consuming one third of a token budget; no original transcript or measured usage was recovered in
   this planning session. A synthetic replay must be labeled synthetic, not an incident reconstruction.

@@ -272,13 +272,14 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $withEvidence.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
         $admitted.Requests = @(@{
             Task = 'Standard'; Runtime = 'app-created-worker'; Mode = 'app-worker'
-            SourceRevision = $revision; Model = 'auto'; AutoTier = 'hydrafusion'
+            SourceRevision = $revision; Model = 'auto'; AutoTier = 'standard'
             ReasoningEffort = 'high'; Context = 'default'; Qualification = 'request-evidenced'
         })
         $appEvidence = & $reader -Action show -Category models-reviews -RepoRoot $consumer `
             -AdmittedSource $admitted | ConvertFrom-Json
         $appEvidence.ModelSettings.DesiredCheckout.Source | Should -Be 'unknown'
-        $appEvidence.ModelSettings.AdmittedRequests.Requests[0].AutoTier | Should -Be 'hydrafusion'
+        $appEvidence.ModelSettings.AdmittedRequests.Requests[0].AutoTier | Should -Be 'standard'
+        $appEvidence.ModelSettings.AdmittedRequests.Requests[0].FusionTier | Should -Be 'standard'
         $appEvidence.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
         $appEvidence.ModelSettings.AdmittedRequests.EffectiveReasoningEffort | Should -Be 'unknown'
         $appEvidence.ModelSettings.AdmittedRequests.EffectiveContext | Should -Be 'unknown'
@@ -337,10 +338,11 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                     -AutopilotRoot $script:autopilotRoot -AdmittedSource $admitted | ConvertFrom-Json
             }
             function New-AppWorkerRequest {
+                param([string]$AutoTier = 'standard')
                 @{
                     Task = 'Standard'; Runtime = 'app-created-worker'; Mode = 'app-worker'
                     SourceRevision = $script:checkoutRevision
-                    Model = 'auto'; AutoTier = 'hydrafusion'
+                    Model = 'auto'; AutoTier = $AutoTier
                     ReasoningEffort = 'high'; Context = 'default'
                     FallbackModel = 'none'; Qualification = 'request-evidenced'
                 }
@@ -486,23 +488,29 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $result.ModelSettings.Limitations -join ' ' | Should -Match 'old admitted App worker direct requests remain direct'
         }
 
-        It 'test:ModelRouting.EffectiveSettings shows only matching local App High request evidence without claiming effective settings' {
+        It 'test:ModelRouting.EffectiveSettings shows matching App Standard and retained High requests without claiming effective settings' {
             foreach ($category in @('models-reviews', 'autopilot')) {
-                $result = Read-ModelSettings -Category $category -Requests @((New-AppWorkerRequest)) `
+                $result = Read-ModelSettings -Category $category -Requests @(
+                    (New-AppWorkerRequest), (New-AppWorkerRequest -AutoTier hydrafusion)
+                ) `
                     -Revision $script:checkoutRevision
                 $admitted = $result.ModelSettings.AdmittedRequests
                 $admitted.Revision | Should -Be $script:checkoutRevision
-                $admitted.Requests | Should -HaveCount 1
+                $admitted.Requests | Should -HaveCount 2
                 $row = $admitted.Requests[0]
                 $row.SourceRevision | Should -Be $script:checkoutRevision
                 $row.Qualification | Should -Be 'request-evidenced'
                 $row.Selection | Should -Be 'fusion'
                 $row.Model | Should -Be 'auto'
-                $row.AutoTier | Should -Be 'hydrafusion'
-                $row.FusionTier | Should -Be 'high'
+                $row.AutoTier | Should -Be 'standard'
+                $row.FusionTier | Should -Be 'standard'
                 $row.ReasoningEffort | Should -Be 'high'
                 $row.Context | Should -Be 'default'
                 $row.AvailabilityFallback | Should -BeFalse
+                $admitted.Requests[1].AutoTier | Should -Be 'hydrafusion'
+                $admitted.Requests[1].FusionTier | Should -Be 'high'
+                $admitted.Requests[1].ReasoningEffort | Should -Be 'high'
+                $admitted.Requests[1].Context | Should -Be 'default'
                 foreach ($field in @('EffectiveModel', 'EffectiveTier', 'EffectiveReasoningEffort', 'EffectiveContext', 'ProviderFallback')) {
                     $admitted.$field | Should -Be 'unknown'
                 }
@@ -513,7 +521,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $unknownFallback.ModelSettings.AdmittedRequests.Requests[0].AvailabilityFallback | Should -Be 'unknown'
         }
 
-        It 'test:ModelRouting.EffectiveSettings leaves App High unknown for absent or mismatched admission and mode evidence' {
+        It 'test:ModelRouting.EffectiveSettings leaves App Standard unknown for absent or mismatched admission and mode evidence' {
             $absent = Read-ModelSettings -Requests @() -Revision $script:checkoutRevision
             $absent.ModelSettings.AdmittedRequests.Requests | Should -BeNullOrEmpty
             $noMode = New-AppWorkerRequest
@@ -533,10 +541,11 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             }
         }
 
-        It 'test:ModelRouting.EffectiveSettings rejects incomplete, contradictory and other-host App High evidence' {
+        It 'test:ModelRouting.EffectiveSettings rejects incomplete, contradictory and other-host App Standard evidence' {
             $invalid = @(
-                @{ AutoTier = 'standard' }, @{ AutoTier = 'balance' }, @{ AutoTier = 'hydrafusion-max' },
-                @{ Model = 'hydrafusion' }, @{ Model = 'gpt-6.1-sol' }, @{ FusionTier = 'standard' },
+                @{ AutoTier = 'high' }, @{ AutoTier = 'balance' }, @{ AutoTier = 'hydrafusion-max' },
+                @{ Model = 'hydrafusion' }, @{ Model = 'gpt-6.1-sol' }, @{ FusionTier = 'high' },
+                @{ AutoTier = 'hydrafusion'; FusionTier = 'standard' },
                 @{ ReasoningEffort = 'medium' }, @{ Context = 'long_context' },
                 @{ Runtime = 'host' }, @{ Runtime = 'native-task' }, @{ Runtime = 'cloud' },
                 @{ Mode = 'ordinary' }, @{ FallbackModel = 'gpt-6.1-sol' }

@@ -42,17 +42,35 @@ actual projected-path/hash execution evidence. The checker or an unrelated skill
 Project selectors never fall back to installed plugin-qualified names. Offline origin captures
 are not App discovery evidence; actual parent/child loading stays a separate human gate.
 
-New local in-context App CI runs pin the ordered enabled companions and installed payload digest.
-Snapshot-based runs pin an exact Git publisher revision and ordered companion set. Native materialization
-checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.
-Missing resources, shadowed origins or a changed identity stop the run; the consumer checkout and
-global cache are not fallback sources. Helpers, templates and scripts resolve from the loaded plugin
-or an explicitly admitted companion. Consumer-owned scaffolding happens only through its documented,
-separately invoked owner. Never scan or clean up historical consumer installations.
+The [planning and execution canvas](planning-execution-canvas.design.md) declares the extension
+directory as `"extensions": "./com.github.copilot/extensions"` in its legacy native manifest.
+Bundling the directory in `files[]` alone does not register it. The same package owns the activation
+sidecar and confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
+Package and SDK callback fixtures do not qualify discovery, rendering or reconnect in the App.
+
+An admitted run selects an exact Git publisher revision and ordered companion set for materialization.
+Publisher manifest/catalog consistency, valid roots, declared files/dependencies and launcher
+availability remain enforced. Older installed manifests, changed skill/agent/launcher bytes and
+unavailable installed provenance are observations, not reasons to update or prove equality before
+launch. After the owner's once-per-run awareness, actual resource and capability checks still decide
+whether the payload is usable. Helpers, templates and scripts resolve from the loaded plugin or an
+explicitly admitted companion, not a consumer or global-cache fallback. Consumer-owned scaffolding
+happens only through its separately invoked owner.
+
+Local App identity also supports the enabled installation parent without publisher metadata.
+Its ordered companion declaration and resource closure remain required; payload fingerprints
+are observations. The benchmark projection is the deliberate exception: exact admitted revision,
+payload and origin/helper evidence remain mandatory for controlled comparisons.
 
 **Maintainer sequence:** after editing canonical payloads run `Sync-PluginScripts.ps1`, then
 `Build-Marketplace.ps1`. Use their detect-only modes where supported.
 Validate in a clean consumer without a `.github/` mirror, and exercise the native helper there;
 matching names or generated files alone do not establish operability.
+Planning consumer tests invoke the packaged `cep/scripts/New-Plan.ps1` and CI reader closure with
+the packaged CIP template/protocol. Canonical-script substitution would mask stale native payloads.
+New bundles remain test subjects; synchronizing a publisher does not rebind an admitted execution snapshot.
+Register new transitive scripts in the owning manifest as well as generating them. Autopilot's
+branch-aware archive helper now requires the CI coordination/container closure; focused parity and
+closure checks cover that package, factory's CI bundle and repository maintenance as shared consumers.
 `Test-SkillSize.ps1` enforces `-MaxBytes 12000` for each source `SKILL.md`;
 keep details in bundled assets loaded on demand.

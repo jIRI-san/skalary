@@ -55,3 +55,7 @@ interface boundaries, and dependency rationale. Route each discovered edge case 
 as a requirement candidate, risk, or explicit non-goal rather than leaving it implicit. Child decisions
 and references remain explicit; do not duplicate detailed implementation instructions at epic level.
 The later `/cip` confirmation owns each child's current intent, requirements, risks, and decisions.
+
+For code-backed cuts, use available, permitted definition/implementation lookup to locate owners;
+otherwise inspect scoped entrypoints and callers. Record unverified dependencies instead of inferring
+independence from missing text hits. Source evidence informs the cut; it does not approve it.

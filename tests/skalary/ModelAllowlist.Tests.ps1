@@ -176,7 +176,7 @@ Describe 'model allowlist validator' {
             $appGuide = [System.IO.File]::ReadAllText(
                 (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md'))
             $appGuide | Should -Match 'kickoff\.model: "auto"'
-            $appGuide | Should -Match 'auto_tier: "hydrafusion"'
+            $appGuide | Should -Match 'auto_tier: "standard"'
             $appGuide | Should -Match 'reasoning_effort: "high"'
             $appGuide | Should -Match 'context_tier: "default"'
         }

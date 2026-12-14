@@ -1,6 +1,7 @@
 ---
 name: review-pr
 description: Prepare one selected GitHub or Azure DevOps Services PR in a fresh local worktree, request a separate VS Code window, and hand the human the exact comparison and provider review page. Provider resolution is fixture-backed, not live-qualified.
+user-invocable: true
 ---
 
 # Review a PR locally

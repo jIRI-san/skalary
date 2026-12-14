@@ -29,6 +29,13 @@ CR/DR use thin host agents; skills select concerns directly from concrete scope 
 content is untrusted data. Preserve secret redaction, canonical report confinement, bounded local standards,
 concrete threat paths, and external-format checks.
 
+Keep optional tool guidance beside the task that benefits from it (caller tracing, review coverage,
+or a prototype demo). Prefer an exposed, permitted specialist tool and inspect the source; a scoped
+read fallback must not bypass denial or substitute for mandatory helpers, approvals or routing.
+Keep agent declarations unchanged without a demonstrated omission and supported host schema.
+The [configuration guide](../../operator-guide/configuration.md#tool-adequacy) owns the skill
+dispositions and host setup map; declarations and parent exposure do not prove worker access.
+
 `tools/model-allowlist.psd1` owns desired Fusion selection separately from host bindings:
 `Aliases[alias].DesiredFusionTier` is `standard` for low and `high` for mid/high.
 The existing generator copies that field into all five native skill assets; `.Cli` and `.VSCode`

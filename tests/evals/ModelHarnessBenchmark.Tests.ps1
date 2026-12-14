@@ -481,6 +481,11 @@ Describe 'Model and harness benchmark projected source binding (offline)' {
         $missing.RequiredOrigin = @()
         { Resume-CiCoordinationJournal @missing -ExpectedBenchmarkSource $binding } |
             Should -Throw '*independently selected active skill*'
+        $changed = $resume.Clone()
+        $changed.Identity = $identity | ConvertTo-Json | ConvertFrom-Json
+        $changed.Identity.NativePayloadSha256 = 'f' * 64
+        { Resume-CiCoordinationJournal @changed -ExpectedBenchmarkSource $binding } |
+            Should -Throw '*runtime identity does not match the projected source*'
         $resumed = Resume-CiCoordinationJournal @resume -ExpectedBenchmarkSource $binding
         $resumed.RevisionSet.BenchmarkSource.PayloadSha256 | Should -BeExactly $binding.PayloadSha256
         $check.RunContext = $resumed.RevisionSet

@@ -8,7 +8,7 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:04c152b286930a75`
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:14d214b286930a75`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -106,6 +106,11 @@ disconfirming evidence in local contracts, callers, guards, and tests; state wha
 Reject candidates invalidated by an applicable guard, and group findings with one root cause. Keep
 technical defects, plan-intent alignment questions, and optional advice distinct. Static traces are
 valid evidence when a runnable reproduction is unavailable or unnecessary.
+
+Trace proposed boundaries with available, permitted definition/reference lookup, then inspect the
+source. If unavailable or unsuccessful, use permitted scoped search and reads without bypassing
+denials. State missing caller coverage or runtime evidence; a static trace proves neither complete
+semantic reference coverage nor unexercised runtime behavior.
 
 For a new or changed module/integration boundary, challenge the caller success/failure scenarios,
 caller and owner, rough call/data shape, failure behavior and acceptance. Trace binding promises to

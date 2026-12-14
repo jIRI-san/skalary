@@ -12,10 +12,13 @@ Describe 'Plugin script bundling' {
         $script:moduleRegex = [regex]'\$PSScriptRoot\s+''(?<mod>[A-Za-z0-9_][A-Za-z0-9._-]*\.psm?1)'''
 
         $script:bundlePlugins = @(
+            [pscustomobject]@{ Plugin = 'autopilot'; Skill = 'autopilot' },
             [pscustomobject]@{ Plugin = 'continue-implementation'; Skill = 'ci' },
             [pscustomobject]@{ Plugin = 'create-implementation-plan'; Skill = 'cip' },
             [pscustomobject]@{ Plugin = 'code-review'; Skill = 'cr' },
             [pscustomobject]@{ Plugin = 'design-review'; Skill = 'dr' },
+            [pscustomobject]@{ Plugin = 'factory-loop'; Skill = 'ci' },
+            [pscustomobject]@{ Plugin = 'repository-maintenance'; Skill = 'rcs' },
             [pscustomobject]@{ Plugin = 'work-hierarchy-sync'; Skill = 'work-hierarchy-sync' }
         )
 
@@ -76,7 +79,8 @@ Describe 'Plugin script bundling' {
     It 'test:bundle-closure bundles the module closure of each bundled script' {
         foreach ($p in $bundlePlugins) {
             $bundleDir = Join-Path $repoRoot "plugins/$($p.Plugin)/skills/$($p.Skill)/scripts"
-            foreach ($file in (Get-ChildItem -LiteralPath $bundleDir -File -Filter '*.ps1')) {
+            foreach ($file in (Get-ChildItem -LiteralPath $bundleDir -File |
+                        Where-Object Extension -In @('.ps1', '.psm1'))) {
                 $content = Get-Content -LiteralPath $file.FullName -Raw
                 foreach ($m in $moduleRegex.Matches($content)) {
                     $mod = $m.Groups['mod'].Value

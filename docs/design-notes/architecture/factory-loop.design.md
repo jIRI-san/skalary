@@ -15,18 +15,39 @@ operator supplies personal scheduling and project-owned live provider commands. 
 Skalary workflows, services, databases, agent swarms, or cross-plugin path frameworks.
 
 Loopback adapters and demo providers are simulated and cannot represent live deployments. Live ADO
-or GitHub integrations are deliberately not bundled. A project-owned adapter is an explicit command
+or GitHub integrations are deliberately not bundled. Explicit setup can create consumer-owned Podman
+and Kubernetes test starters; their offline fixtures do not qualify a live host. A project-owned adapter is an explicit command
 configured by the consumer and must honor the shared JSON contract in the operator guide.
 The adapter keeps operational evidence separate from the PR description: the reviewer needs the
 intent, the broad technical approach, and any relevant limitation, not the checkpoint contents.
 
 ## Runtime flow
 
+Implementation/repair tradeoffs retain the [planning agreement](plan-workflow.design.md) owners:
+Must -> operator, Should -> existing implementation orchestrator, Could -> implementor within
+confirmed branches. A deterministic tick never becomes a decision owner. Reasoned/notified optional
+omission avoids conflicting work, not a limit, human merge/production gate or required dependency.
+Unavailable operator input leaves only affected work/dependents blocked; confirmed alternatives
+and routine in-bounds work need no repeat prompt. Existing owner capture/handback records suffice.
+This guidance changes neither repair success/evidence nor checkpoint/completion readers; structural
+contracts do not establish live factory compliance.
+
 Setup writes only missing project-owned configuration, adapter and acceptance files. The criteria
 and secret-guard closure stays in native `skills/ci/scripts` (or the retained manager payload's
 plugin-owned `dependencies/ci/scripts`), never copied into the consumer. Runtime, repair admission
 and evidence publication import that same closure. Repair declares autopilot as a native companion
 and the launcher binds both plugins to the coordinator's exact publisher revision.
+
+Selected setup is create-missing/preserve-existing, not a runtime migration or automatic update.
+The installed operator/acceptance guides cover both starters and QZ recipes; the repository entry
+point is [repository integrations](../../factory-loop/repository-integrations.md). Native fixture
+proof copies manifest `files[].src` and executes public setup/start/tick for independent Podman and
+Kubernetes Git consumers with distinct acceptance results. After real start admission, that focused
+case seeds an offline acceptance-stage checkpoint; separate lifecycle cases cover merge/build/deploy
+and observation. It checks consumer state isolation and unchanged installed payload, without copying
+baseline helpers into either consumer. These remain
+offline command fixtures. Real Podman qualification requires the separately authorized demo,
+not setup or offline lifecycle proof.
 
 `Start-FactoryLoopChain.ps1` validates one confirmed plan through `Test-PlanCriteriaBaseline`, binds
 the full source SHA and stable chain ID, and initializes a confined consumer checkpoint. A finite
@@ -41,7 +62,7 @@ criteria commit/marker. Later progress does not replace those fields; old checkp
 Fresh admission verifies the actual local branch/head before any checkpoint write. Identical originals
 retain later progress; live tick rejects a copied checkpoint's changed consumer root before dispatch.
 
-Live mode requires explicit `preMerge` configuration and a confined project-owned PowerShell command.
+Default live mode requires explicit `preMerge` configuration and a confined project-owned PowerShell command.
 Only PR reconcile/open/checks are reachable; the full simulated loopback path remains the default.
 Reconciliation requires authoritative coverage and exactly one original operation/branch/head identity,
 or an authoritative absence before the first dispatch. Durable intent precedes that first open.
@@ -50,6 +71,99 @@ even if no PR was created. No blind retry or reset. Required checks bind PR prov
 current open head and configured check name. Green requires both the passed check and an `ok` envelope;
 waiting-envelope green is a contradiction, not success. Green completes as `ready-for-human-merge`; failures
 terminate without repair, merge, deployment, closing links or work-item closure.
+
+### Opt-in Podman test delivery
+
+`Setup-FactoryLoop.ps1 -Runtime podman` previews only the missing selected config, PR adapter stub,
+Podman entry command and acceptance stub. The digest includes the selected runtime/root and current
+file hashes; apply uses create-new writes and preserves edits. Empty target/access/behavior inputs
+remain unusable. Native workflow helpers stay in the plugin, never in the consumer.
+
+Start's `-TestDelivery` pins the entire config plus entry/PR/acceptance command hashes and explicit
+target in `originalRequest`. It cannot upgrade a default chain or combine with review layers.
+Pre-merge readiness keeps the chain active at `awaiting-test-merge`. Tick's explicit
+`-ContinueTestDelivery` verifies authoritative human merge metadata and a real two-parent Git merge
+whose second parent is the reviewed source. Unsupported squash/rebase mappings block rather than
+substitute ancestry assertions. The same lock/checkpoint then owns snapshot, build, container
+reconcile/read, functional acceptance and bounded observations. Criteria/config are rechecked;
+the criteria leaf loop reuses its already-resolved confinement context instead of rescanning inventory.
+
+`FactoryLoop.TestDelivery.ps1` is an internal part of the existing runtime, not another owner.
+The shipped consumer command uses real `podman --remote=false` or
+`podman --remote=true --connection <name>`. Connection-list URI and optional machine
+name/state/SSH identity are verified alongside `info` host, graph root, socket and rootless identity.
+No machine start/create, image pull, default connection, Docker alias or fallback exists.
+`build --iidfile --pull=never` consumes only the immutable snapshot's `Containerfile`; image and
+container inspect normalize native unprefixed 64-hex IDs to `sha256:` image IDs, separately from
+the application digest. Container names have no Docker-style leading slash. Run uses a selected
+network and explicit CPU/memory/PID ceilings. Stable operation labels locate candidates, but actual
+image, name, network and instance checks decide adoption. Uncertain create reconciles exactly one
+container; missing/conflicting state stops. Uncertain build/acceptance stops without repeating effects.
+
+Consumer acceptance returns bounded scenario/expected/actual fields and exact image/container
+identity. Only the verdict is retained, not functional payloads. Observation requires one continuously
+running, unrestarted instance and effective unlimited `k8s-file` logging (`inspect` size `-1B`).
+Do not pass `--log-opt=max-size=-1`: Podman 6.2.0 rejects negative size input. Omit the option and
+inspect the effective fallback limit; a finite limit still blocks, without changing host configuration.
+The offline fixture rejects the invalid flag and retains finite-limit coverage.
+At most 256 timestamped, mapped application signals must bracket the full window; empty, capped,
+malformed, unordered, rotated or missing history blocks. Query captures no raw log files and persists
+only window/instance/image/count metadata. Error/failed status or critical severity fails independently
+of acceptance. This limited signal grammar is consumer-owned, not universal application health.
+The once-only pre-merge feedback keeps its original readiness outcome throughout test delivery.
+`test-accepted`, `test-failed` or `blocked` never enters production, repair, evidence publication or
+issue closure.
+
+Native field mapping is checked against Podman 5.7 reference/source, not a qualified version range:
+[inspect](https://docs.podman.io/en/v5.7.0/markdown/podman-container-inspect.1.html),
+[machine](https://docs.podman.io/en/v5.7.0/markdown/podman-machine-inspect.1.html),
+[info](https://docs.podman.io/en/v5.7.0/markdown/podman-info.1.html) and
+[log-size serialization](https://github.com/containers/podman/blob/v5.7.0/libpod/container_inspect.go).
+The opt-in `tests/factory-loop/Invoke-RealPodmanDemo.ps1` copies the current native manifest payload
+and runs public setup/start/tick with real Podman/local Git; PR-provider events remain simulated.
+Each separately selected scenario explicitly requests DEC-9's 120-second allowance from the existing
+supervisor. Ordinary offline checks remain capped at 60 seconds. A failed case stops the visit.
+The outer helper retains phase timings and failed-attempt identities, then removes only owned
+containers, new labeled images and its new temporary root. The 2026-12-11 DEC-9 visit passed all
+three scenarios on client 6.2.0/server 6.2.1 in 211.62 seconds including cleanup. Success covered a
+one-second window; wrong results failed and empty logs blocked. Every scenario finished below
+60 seconds, so earlier timing failures do not establish host overhead or the longer limit as cause.
+Qualification is limited to this disposable sample; remote providers, QZ and live Kubernetes remain
+separate work.
+
+### Opt-in Kubernetes test mapping (offline-tested only)
+
+`Setup-FactoryLoop.ps1 -Runtime kubernetes` selects a consumer-owned command using the same
+test-delivery checkpoint. Configuration pins context, API server, existing namespace, Deployment,
+one application container, 1-16 replicas and immutable image repository. Every kubectl call names
+context/namespace and a bounded request timeout; context resolution must still match the selected
+server. No ambient target, apply/update, provisioning, Helm or production action exists.
+
+Kubernetes cannot build images. The confined, hash-pinned `buildCommand` receives the verified
+merge snapshot and must build it with the consumer's qualified builder/registry, returning the
+actual registry digest plus artifact/merge/repository binding. Its starter throws until implemented;
+resolving a tag, copying a label or returning a preselected digest is not a build. Offline fixtures
+simulate this command, not registry publication or source-to-image qualification. The owner still
+checks snapshot integrity afterward and stops on uncertain build, without replaying it.
+
+Create records the existing durable operation before `kubectl create -f`. Name and operation-label
+queries must agree on exactly one Deployment; annotations are compared with the full operation and
+artifact. Reconciliation adopts its UID without another create. The owner's read stage waits for
+observed generation and all replica counters; failed rollout conditions block. Generation changes,
+conflicting ownership and image changes block. Ready pods must belong to its sole ReplicaSet and
+report the exact immutable registry image in native `imageID`, not only pod spec/labels. Unknown
+CRI image-ID shapes and manifest-list/platform-digest mismatches remain unsupported and block.
+
+Read binds sorted pod UID/container-ID pairs for functional acceptance and observation. Every
+replica must remain running, unrestarted and unchanged before/after collection; replacement pods,
+previous-container history, missing/extra pods and young instances block. Timestamped mapped signals
+from each current log file must bracket the full window. Empty, capped, rotated-away, unordered,
+unmapped or inaccessible history is inconclusive; no previous-log recovery or collector is invented.
+At most 256 normalized events across replicas are retained; only instance/window/count metadata
+persists. Failure events from any replica retain existing failed/error/critical semantics.
+
+All Kubernetes tests are offline command fixtures. Live cluster/version, registry/builder and
+application acceptance qualification are explicitly absent.
 
 Human merge is required before artifact creation. The artifact is a digest-pinned snapshot derived
 from the actual merge commit; deployment, acceptance, telemetry, approval, and evidence all refer
@@ -158,6 +272,22 @@ close operation have separate replay checkpoints.
 
 ## Tests
 
+`RepositoryIntegrations.Tests.ps1` uses a short private temporary root, tiny committed criteria and
+an offline `podman` command fixture. `FactoryIntegration.TestLifecycle` runs actual public
+setup/start/tick and a real Git merge-to-artifact build path; it does not mock criteria validation.
+Negative command cases avoid Git admission; owner failure/recovery cases restore named stages of
+one freshly admitted fixture, without claiming another end-to-end proof. Run each typed ID or named
+case through `Run-UnitTests.ps1 -TestPath tests\factory-loop\RepositoryIntegrations.Tests.ps1
+-TestName '*test:FactoryIntegration.<ID> <scenario>*'`. Keep the full lifecycle and each human-gate
+case in separate invocations under the unchanged 60-second supervisor.
+
+Kubernetes mapping shares these fixtures, intercepting `kubectl` only inside a bounded test scope.
+Run `KubernetesLifecycle public*`, `KubernetesLifecycle adopts*` and `KubernetesLifecycle refuses*`
+as separate `-TestName '*test:FactoryIntegration.<selector>'` invocations. The public case owns the
+real Git merge-to-acceptance flow; restored-stage cases prove recovery without duplicating setup.
+Do not combine them through `-EvidenceTestId`: it selects the whole marker group. The direct
+Kubernetes/Podman observation cases and owner failure case together prove `FactoryIntegration.Observations`.
+
 `tests/factory-loop/FactoryLoop.Tests.ps1` exercises the real local Git demo and code-level
 acceptance with injected clocks and simulated provider boundaries. Pre-merge cases copy
 `fixtures/PreMergeProvider.ps1` into a disposable consumer and use public setup/start/tick, not an
@@ -183,3 +313,7 @@ live adapter.
 Pre-merge command execution shares the trusted operator's process and credentials, not an isolation
 boundary. The project owner must qualify the command's actual privileges and downstream trigger
 exclusions before any live use; the runtime's narrow dispatch is not a sandbox or permission grant.
+Podman observation disables runtime log rotation for the selected disposable container and bounds the
+read instead. The operator owns cleanup/storage; quiet or high-volume applications may remain
+inconclusive. External log deletion or runtime compromise is outside this trusted-local proof.
+Revisit only with a separately confirmed stronger collector requirement, not an invented coverage flag.

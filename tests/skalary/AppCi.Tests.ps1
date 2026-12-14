@@ -186,11 +186,31 @@ flowchart TD
             -RunId 'run-1' -Finalization } | Should -Throw '*Journal finalization source is not a completed active plan*'
     }
 
-    It 'test:AppCi.WorkerKickoff binds exact full-session identity and all settings' {
+    It 'test:AppCi.WorkerKickoff test:VersionAdvisory.Awareness binds exact full-session identity and all settings' {
+        $rootSkill | Should -Match 'Confirm-CiRuntimeAwareness -Journal'
+        $rootSkill | Should -Match 'Require `Status: ready`\s+before dispatch/execution'
+        $rootSkill | Should -Match 'Absence|absence'
+        $rootSkill | Should -Match 'dismissal'
+        $rootSkill | Should -Match 'mixed details/selection responses leave awareness admission pending'
+        $guide | Should -Match 'unattended-decissions\.md'
+        $guide | Should -Match 'exact run ID, owner, explicit'
+        $guide | Should -Match 'Reuse that same-run\s+entry on resume/later drift'
+        $guide | Should -Match 'legacy runs obtain missing awareness once and new runs need their'
+        $guide | Should -Match 'workers inherit it without a\s+prompt'
+        $guide | Should -Match 'unknown installed provenance never block launch'
+        $guide | Should -Match 'Do not create another\s+awareness record or treat it as effect permission'
+        $agent = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
+        $agent | Should -Match 'once-per-run awareness'
+        $agent | Should -Match 'never prompt or\s+self-acknowledge'
+        $agent | Should -Match 'Resume/later drift only warn'
+        $agent | Should -Match 'capability/model, criteria/product-source or journal integrity'
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
         $guide | Should -Match 'kickoff.model: "auto"'
-        $guide | Should -Match 'auto_tier: "hydrafusion"'
+        $guide | Should -Match 'auto_tier: "standard"'
+        $guide | Should -Match 'Coordinators and planners keep their existing'
+        $guide | Should -Match 'finalization worker retains `auto_tier: "hydrafusion"`'
+        $guide | Should -Match 'did not distinguish an explicit selector from default fallback'
         $guide | Should -Match 'reasoning_effort: "high"'
         $guide | Should -Match 'context_tier: "default"'
         $guide | Should -Match 'mode: "interactive"'
@@ -215,7 +235,7 @@ flowchart TD
         $request.base_branch | Should -Be '<integration-branch>'
         $request.coordinate_with_creator | Should -BeTrue
         $request.kickoff.model | Should -Be 'auto'
-        $request.kickoff.auto_tier | Should -Be 'hydrafusion'
+        $request.kickoff.auto_tier | Should -Be 'standard'
         $request.kickoff.reasoning_effort | Should -Be 'high'
         $request.kickoff.context_tier | Should -Be 'default'
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'

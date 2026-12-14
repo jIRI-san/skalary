@@ -71,6 +71,10 @@
       "enum": ["stable", "partial"],
       "description": "Optional plugin readiness status."
     },
+    "extensions": {
+      "const": "./com.github.copilot/extensions",
+      "description": "The fixed native extension discovery directory for Skalary's legacy Copilot manifests."
+    },
     "scaffolds": {
       "type": "array",
       "uniqueItems": true,

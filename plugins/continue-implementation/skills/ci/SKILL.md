@@ -8,7 +8,7 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:00c152b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:10d214b286930a71`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -22,11 +22,44 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
-Use admitted native layouts for `<ci-root>/scripts` and `<autopilot-root>`.
-Pin App payloads or retained publisher revisions; missing companions/evidence stop with `42`.
+Use `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` at the admitted publisher
+revision (`scripts` for launchers, `skills/autopilot/scripts` for helpers). Never use consumer copies.
+Enable every declared companion; missing required roots/resources stop with `42`.
+Older installed versions, differing skill/agent bytes and unknown installed commit are advisory,
+not launch gates or demands to update/prove equality. Snapshot revisions still select resources;
+actual invalid roots, criteria/product-source drift and rejected capabilities still stop.
+
 Only admitted `BenchmarkSource` permits project roots: use `assets/app-coordinator.md`
-**Benchmark-only projected sources** before work/dispatch/resume. No consumer/installed fallback
-or live authority from offline checks.
+**Benchmark-only projected sources** before work/dispatch/resume. Its exact source pins,
+origin/helper evidence and model expectations remain mandatory; ordinary version advisories
+do not relax measured benchmark identity. No consumer/installed fallback or live authority
+from offline checks.
+
+## Run environment awareness
+
+Before execution, report known/unavailable environment observations and obtain explicit awareness
+once per run. Offer **Acknowledge and proceed (Recommended)**, **Stop**, and **I need more details**.
+Explain that acknowledgment accepts warning-only tracking, not compatibility, passing evidence or
+publication/effect permission. Details explain the same choice and re-offer it; absence, dismissal,
+ambiguity and mixed details/selection responses leave awareness admission pending, never demand
+a version match. Stop preserves work and cancels this admission.
+
+Reuse the existing owner record for the same run ID and owner: ordinary App uses its
+`assets/unattended-decissions.md` admission entry; issue/container owners use their existing journal.
+For those journal owners, after opening/resuming the declared journal call installed
+`Confirm-CiRuntimeAwareness -Journal <journal>`; if missing, pass only the actual unambiguous
+operator label via `-Response 'Acknowledge and proceed (Recommended)'`. Require `Status: ready`
+before dispatch/execution, not before read-only inspection or journal declaration. This helper
+appends one ordinary decision event, never rewrites the header. Do not copy App awareness into a
+second journal record. Retained routes without a journal use their existing run capture/handoff.
+The owner retains run ID, owner, actual answer and its advisory-only meaning, not a new ledger.
+
+Resume and later drift only warn when that run already has awareness. Legacy resumed runs obtain
+missing awareness once at admission; a new run needs new awareness. Unattended admission obtains
+it before execution; workers inherit the owner's same-run record and never prompt or self-acknowledge.
+Missing inherited awareness returns to the owner with `42`, not a plugin-equality check. Archived
+history remains read-only and never asks for execution admission. Actual missing resources,
+capability/model rejection, criteria/product-source and journal integrity checks remain enforced.
 
 Named-consumer advice: see [terminal feedback](./assets/terminal-feedback.md); no execution, workers or notifications.
 
@@ -58,6 +91,53 @@ section of `assets/decision-protocol.md` in the enabled `create-implementation-p
 skill from the admitted native source. Workers never publish.
 
 Before work, read `assets/workflow-guidance.md` from that admitted `cip` skill.
+
+## Confirmed agreement decisions
+
+Use operator-assigned priorities and authorized alternatives/omission branches from the protected
+agreement, not historical proposals. Existing unclassified plans retain their behavior: do not infer
+priorities or omission authority. Routine in-bounds work and confirmed alternatives need no repeat
+prompt, including a confirmed simpler result for a Must.
+
+When an outcome cannot reasonably fit the confirmed project/plan limits, route the tradeoff:
+
+| Priority | Decision owner and action |
+|---|---|
+| Must | Operator. Seek an in-bounds solution; present the blocker, alternatives and rough effort. Never autonomously omit or downgrade it. A changed minimum uses scoped `/cip` reconfirmation. |
+| Should | Existing orchestrator. Evaluate value, effort and constraints; choose a confirmed alternative, omit with reason and operator notification, or escalate when operator judgment is needed. An implementor returns this choice to that owner, not a new reviewer. |
+| Could | Implementor. Within the confirmed agreement, choose a confirmed alternative or omit with reason and operator notification. |
+
+Optional omission avoids the conflicting work; it does not authorize crossing an explicit limit.
+Actually changing a limit requires its existing owner's authorized change/reconfirmation process.
+Never silently add a conflicting library or build a large bespoke substitute to avoid the decision.
+Omission cannot bypass a human-only gate or invalidate a Must: if a required dependent needs the
+absent behavior and no confirmed alternative preserves it, keep that path blocked and escalate.
+An unavailable operator leaves affected work and dependents blocked; independent admitted work may
+continue. Unattended/factory discretion does not override this boundary or any separate effect grant.
+
+Retain requirement/step, deciding role, choice, reason and consequence in the route's existing
+decision/capture and handback record; workers report to the owner and never write its journal.
+Notification is not an approval request. A recorded omission is not passing functional evidence,
+delivered functionality or checklist/completion authority; retain the existing acceptance gates.
+
+For explicit classified branches, the requirement reader recognizes `Delivered: ...`,
+`Alternative: ...`, `Omitted: ...` acceptance segments separated by `<br>`. Use the exact confirmed
+segment, not an inferred branch or a new interpretation. Ordinary App retains
+`assets/unattended-decissions.md` with bounded `requirement-disposition` JSON fences; selected-issue
+and container owners use `Add-CiJournalEvent -RequirementDisposition` in their existing journal.
+Fields are `RequirementId`, `StepId`, `Outcome` (`delivered`, `alternative`, `omitted`), `Role`,
+`Branch`, `Reason`, `Consequence`. Never duplicate an App decision into the journal.
+Read through `Get-CiRequirementDisposition`; report delivered, alternative and omitted separately.
+
+Before closing shared work, verify every mapped requirement with `Get-CiRequirementCompletion`
+and current test/file/live-review inputs. Its `Evidence` retains every failed/missing marker;
+`Requirements[].RequiredEvidence` names the selected branch's obligations, not a waiver.
+Never pass the raw all-markers verdict off as branch completion or skip a selected branch's proof.
+Pass the same owner `-Journal` and current evidence inputs to `Get-CiReadySlice` and
+`Archive-Plan.ps1` for branched plans. Omitted prerequisites do not release functional dependents;
+only a proved confirmed functional alternative can do so. Existing exact-source slice acceptance,
+whole-plan review and human gates remain mandatory. Resume rereads decisions and reruns current
+proof; history alone cannot complete work. Unclassified/unlabelled plans keep their strict behavior.
 
 ## Client and worker routing
 

@@ -249,6 +249,7 @@ function Get-CiIssueHandback {
         RunId = $header.RunId; Admission = $header.IssueAdmission
         SourceCommit = Read-CiIssueGit $OwnerRoot @('rev-parse', 'HEAD')
         Decisions = @($records | Where-Object { $_.PSObject.Properties.Name -contains 'UnattendedDecision' })
+        RequirementDispositions = @(Get-CiRequirementDisposition -Journal $journal)
         Demonstrated = @($records | Where-Object { $_.Kind -cin @('verification', 'integrate') })
         Blockers = @($records | Where-Object {
             $_.Outcome -ceq 'needs-human' -or

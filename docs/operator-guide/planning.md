@@ -57,10 +57,24 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 | Design | Boundaries, data/control flow, alternatives, tradeoffs | `assets/design.md` and decisions |
 | Criteria | Requirements, risks, decisions, and typed acceptance evidence | Implementation-ready draft |
 | Pre-confirmation review | Findings and recommendations, if any | One selected-edit choice for findings; none for an explicit no-findings result |
-| Final | Current intent, requirements, risks, and decisions together after selected edits | `planning-confirmed` marker |
+| Final | Current intent, every requirement with its validation and operator-assigned priority, risks, and decisions after selected edits | `planning-confirmed` marker |
 
 If a correction changes confirmed criteria, reopen the affected confirmation in `/cip`; do not weaken
 an acceptance test during implementation.
+
+Set the minimum outcome before choosing a stricter design. For example, status on refresh may meet
+the need without realtime updates. In the final review, confirm each requirement's outcome, acceptable
+alternatives and validation, and assign **Must**, **Should**, or **Could**. A planner-added improvement
+is a proposal, not a requirement you already approved. Missing priorities, unresolved tolerance and
+`I need more details` leave confirmation pending; revisions return to the same review.
+
+Record applicable project limits with their source and owner, and selected plan limits, in protected
+decisions. If a library conflicts with a dependency limit, review the alternatives and rough effort
+before choosing; confirming the plan does not override the limit. To authorize an optional omission,
+confirm it explicitly in the acceptance criteria. Separate branches with `<br>` and label each
+`Delivered:`, `Alternative:` or `Omitted:`. Delivered and alternative branches need typed evidence;
+omitting realtime does not count as passing its test. A priority label alone does not authorize
+omission. Existing confirmed plans are not reclassified automatically.
 
 Look for the first demonstration in the checklist: what can a caller do, where, and what result
 will they see? For example, "import one sample in the local test database and read the row back"

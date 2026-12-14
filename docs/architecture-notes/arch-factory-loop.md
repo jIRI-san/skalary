@@ -12,6 +12,11 @@ applies_to:
 
 - The selected consumer repository is explicit on every command; plugin installation roots are
   never inferred as consumer state.
+- Explicit runtime setup creates only missing consumer-owned files under digest-bound approval.
+  Reruns preserve existing configuration/commands, not migrate them. Native baseline/coordinator
+  internals stay installed; independent consumers own separate runtime/acceptance policy and state.
+  Unfinished/unsupported configuration remains a visible stop. Offline installed-consumer proof
+  and QZ recipe guidance grant no live qualification.
 - One local plugin and checkpoint/lock own one active chain per project. A finite poll is
   deterministic and zero-AI; the operator owns scheduling.
 - Project-owned scripts are the live provider boundary. Loopback is clearly simulated; no bundled
@@ -41,6 +46,23 @@ applies_to:
   retargeting, native membership and live provider-specific policies are not inferred.
 - Confirmed plan criteria are immutable. Initial admission follows ordinary `/ci`; preauthorized
   repair is bounded, uses a distinct successor PR, and cannot edit criteria or confirmation state.
+- An original-request `TestDelivery` opt-in extends a single live chain only to test acceptance.
+  Keep its reservation at human-merge readiness; explicit continuation verifies authoritative human
+  merge metadata and the actual two-parent merge's reviewed source before snapshot/build/deploy.
+  Consumer-owned Podman commands bind an explicit local runtime or connection/URI, optional machine,
+  host/storage/socket and rootless/rootful identity. No ambient target or Docker fallback.
+  Build from the immutable merge snapshot, inspect the resulting image and actual running container;
+  labels alone are not source-to-image proof. Reconcile uncertain create once, never blindly retry.
+  Functional results and bounded instance/window observations are separate. Missing coverage blocks;
+  failed/error/critical events fail. Test completion cannot enter production, repair, publication,
+  merge or issue closure and does not create another terminal feedback event.
+- Kubernetes test delivery uses that same owner and consumer-command boundary, with explicit
+  context/server/namespace and Deployment identity. A pinned consumer builder must bind the actual
+  immutable registry image to the merge snapshot; the unconfigured starter refuses. Rollout
+  readiness and actual pod images are checked separately from create/adoption. Acceptance and
+  observation bind every selected pod/container instance; missing history, replacements or uncertain
+  coverage block. Offline fixtures do not qualify a live cluster, builder or registry. No second
+  orchestrator, collector, provisioning, implicit image publication or production route is added.
 - Human PR merge and fresh artifact-specific production approval remain mandatory. Production
   validation and evidence must identify the same immutable merge-derived artifact.
 - Opted-in pre-merge runs own their terminal advisory handoff: readiness for human merge or terminal
@@ -56,6 +78,12 @@ applies_to:
   published before issue closure. Unverified access or branch exclusion blocks progress.
 - Deterministic tests use actual local Git/code acceptance, injected clocks, and simulated providers;
   Waza evaluations are opt-in and never run as a deterministic gate.
+- The separately authorized real Podman demo uses installed public setup/start/tick, actual local
+  merges/build/container/application effects and explicitly simulated PR-provider events. Its
+  success/wrong-result/missing-coverage cases retain exact identity, window and cleanup evidence.
+  DEC-9 permits only each exact selected demo case to request 120 seconds through the existing
+  supervisor; ordinary offline tests remain capped at 60. Failure stops the attempt; outer cleanup
+  preserves unrelated resources. This does not qualify QZ, Kubernetes or production.
 
 ## Change control
 

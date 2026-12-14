@@ -19,9 +19,86 @@ unknowns do not clear another runtime's criteria or advance a dependent shared-p
 The shared policy also carries `DesiredFusionTier` (low `standard`, mid/high `high`).
 CEP/CIP/CI native delegation explicitly retains `.Cli` direct Sol where the task API lacks an exact
 tier pair, with role effort/context unchanged. Desired policy, native retention, and effective routing
-are separate; local App-created workers use their separate best-effort fixed High contract below.
+are separate; local App-created workers use their separate role-scoped best-effort requests below.
 
 ## Planning
+
+The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
+owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
+accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains
+run ownership. A refresh or reconnect cannot revive an earlier activity transfer or approval.
+
+CIP's decision protocol owns the planning agreement: needed outcome and acceptable simpler alternatives
+precede stricter design; optional quality improvements and planner-added precision stay distinct from
+operator intent. Final review shows every REQ ID, outcome/alternatives, validation and operator-assigned
+Must/Should/Could priority. Missing/ambiguous assignments and details-only answers remain pending;
+revisions reuse protected assets and the same final confirmation.
+
+`New-Plan.ps1` appends `Operator priority` after the existing four requirement columns, initially `TBD`.
+Alternatives and optional omission branches are acceptance prose, not implied by a label. Relevant
+change impacts, sourced project limits and selected plan bounds go into protected decisions, not a
+permission engine or blanket ban. A library conflict exposes alternatives and rough effort before
+implementation; a plan never silently overrides the limit's owner. Existing confirmed unclassified
+plans keep their behavior, without inferred priorities, omission grants or forced migration.
+The planning replay is synthetic; instruction checks and real-Git criteria fixtures do not establish
+live model compliance. The shipped protocol/template use the reader's exact branch labels; packaged
+planning regressions invoke the native planner, never substitute the canonical authoring script.
+
+CI's `Confirmed agreement decisions` section owns execution routing for enrolled agreements:
+blocked Must -> operator, Should -> existing orchestrator (confirmed alternative, reasoned/notified
+omission or escalation), Could -> implementor within the agreement. Confirmed alternatives and
+routine in-bounds work add no prompt. An omission avoids conflicting work, not a sourced limit or
+human gate; required dependent behavior remains protected. Unavailable operator input blocks only
+affected work/dependents. Autopilot carries the worker contract; unattended/factory retain these
+owners rather than gaining override authority. Use existing capture/handback records, not a ledger.
+Instruction routing does not itself grant checklist closure or change disposition/evidence readers;
+focused `agreement-priority-routing`/`agreement-boundaries` checks prove text contracts only.
+
+### Explicit branch resolution
+
+The requirement reader retains the first four columns and exposes the optional fifth priority
+without defaulting an unclassified row. A classified row may label each acceptance branch
+`Delivered: ...`, `Alternative: ...` or `Omitted: ...`, separated by `<br>`. These are exact
+operator-confirmed acceptance prose, not generated permissions. Every delivered/alternative branch
+needs typed current evidence; an omission branch can have no functional marker. Unlabelled acceptance
+continues its existing strict evidence behavior and grants no omission authority.
+
+`Test-PlanRequirementDisposition` checks exact requirement/step mapping, branch text/outcome, priority
+owner, nonempty reason/consequence and no human gate. Must omission always requires reconfirmation.
+Should omission belongs to the orchestrator; Could omission to the implementor. Confirmed functional
+alternatives remain available without another operator decision.
+
+`Get-CiRequirementDisposition` reads the route's existing record only: ordinary App uses bounded
+`requirement-disposition` JSON fences in `assets/unattended-decissions.md`; selected-issue/container
+runs use `Add-CiJournalEvent -RequirementDisposition`. Each object has `RequirementId`, `StepId`,
+`Outcome` (`delivered`, `alternative`, `omitted`), `Role`, exact `Branch`, `Reason`, `Consequence`.
+The newest valid record for a pair supersedes its earlier choice; every historical choice is
+revalidated against the unchanged Git criteria on read. Ordinary App journal dispositions are
+rejected rather than creating a second authority. Owner labels are trusted owner-record claims,
+not authenticated role identities or permission grants. Workers only report choices to that owner.
+
+`Get-CiRequirementCompletion` combines that record with fresh `Invoke-DirectEvidence` results through
+`Get-DirectPlanCompletion`. It returns separate delivered/alternative/omitted requirement results,
+per-step resolution and all evidence statuses, including failed/missing evidence for unselected
+branches. A branch resolves only its own markers; a missing decision is never an omission.
+Shared steps require every mapped requirement; checkbox progress still is not functional evidence.
+An omitted or unresolved prerequisite blocks functional dependents transitively. `[after:]` is
+conservatively a functional edge: choosing a proved confirmed functional alternative for the
+prerequisite can release it, but a sequencing-only exception is not inferred.
+
+For branched plans, `Get-CiReadySlice` requires the current owner journal and current proof inputs.
+`Archive-Plan.ps1` also requires the same route-bound journal and fresh completion proof; it does not
+replace whole-plan review or existing source acceptance. Resume revalidates choices, never replays
+past test success. Archived records remain readable after resolving the moved plan/context.
+Unclassified plans retain existing dispatch/archive semantics. Synthetic real-Git regressions cover
+these readers. Native synchronization carries the same readers into each declared package closure;
+this packaging proof is not live model or other-host qualification.
+
+`tests/skalary/fixtures/Invoke-PlanningAgreementDemo.ps1` uses a disposable real-Git plan and only
+packaged planner/CI helpers. Its synthetic answers select refresh over a new-library push transport;
+a local file stands in for status. Fresh refresh proof resolves delivered/alternative branches while
+the optional indicator is explicitly omitted in the ordinary App owner record. Missing push/indicator
+evidence stays failed. The demo observes helpers, not a live model's priority judgment or real endpoint.
 
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
 `New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden
@@ -114,8 +191,9 @@ path across the slice. Historical identity/confirmation, checklist and source-sc
 mandatory; issue handback retains its admitted path binding. No arbitrary rename search or lifecycle
 acceptance is added. Keep live owner acceptance across archive and reopen its relocated journal with
 the retained revision set; shell-local handles do not survive separate calls. Replay restores historical
-sources, not live review. Fixed future packages cannot change an old journal's pinned native/runtime
-identity; recovery/re-admission remains a separate operator action.
+sources, not live review. On active resume current runtime/version/fingerprint observations may
+differ; they never replace the original header or waive source, run/writer, criteria or capability
+checks. Archived recovery remains read-only.
 
 Each epic child owns one outcome, explicit non-goals and interface boundaries, plus dependency rationale.
 `/cip` disposes every discovered edge case into a requirement, risk, or non-goal. Nontrivial AI steps
@@ -156,18 +234,22 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 ## Execution
 
-`/unatended <plan-or-epic-reference>` is an instruction-only outer owner, distinct from retained
+`/unattended <plan-or-epic-reference>` is an instruction-only outer owner, distinct from retained
 serial epic CI. A single plan uses ordinary CI; an epic admits up to two eligible plan owners,
 each retaining CI's slice/evidence/journal/finalization boundary. Its finite native visits and
 delegated routine decisions do not approve human work. Selected factory handback supplies explicit
 consumer/criteria/accepted source/chain/operation refs to the existing native owner, with preview
 and separately approved apply for missing setup. One active chain/project serializes delivery;
 two implementing plans are not two chains. No session setup/provider side effect or new runtime.
-See [unatended.design.md](unatended.design.md) for choreography and remaining App qualification;
+See [unattended.design.md](unattended.design.md) for choreography and remaining App qualification;
 live ready-for-human-merge and artifact-specific production approval stay human gates.
 
 CIP and CI share progress, follow-up and validation-budget guidance in CIP's packaged
 `assets/workflow-guidance.md`; CI reads it from the enabled companion at the admitted revision.
+The CI owner retains explicit environment awareness once per run in its existing admission record.
+Installed manifest, skill/agent byte and provenance observations warn rather than gate dispatch or
+resume; worker kickoff inherits awareness. Missing awareness returns to the owner, not an identity
+repair flow. Exact criteria, product source, journal authority and actual capability still gate work.
 
 ### Read-only ownership and plan references
 
@@ -289,11 +371,13 @@ route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather
 Hosts without exact app session capabilities and separately authorized factory repair calls receive
 actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-Local App CI uses scoped fresh worktrees with the fixed `auto`/`hydrafusion` High request, separate
+Local App CI implementors use scoped fresh worktrees with the historical `auto`/`standard` request, separate
 high/default fields, `autopilot:autopilot`, interactive mode, exact source/native binding and one parent
 integration writer. Effective tier/effort/context remain unknown; known incompatibility, rejection or
-reported tier fallback stops dispatch without changed fields/model/runtime. No live probe or generic
-Auto/Standard mapping follows, and old admitted direct snapshots remain unchanged.
+reported tier fallback stops dispatch without changed fields/model/runtime. Standard is an operator-selected
+best-effort cost reduction, not proof of explicit selection versus default fallback.
+Coordinators/planners retain existing settings; local CI owners and finalization keep `auto`/`hydrafusion`
+High. No live probe or generic Auto mapping follows, and old admitted snapshots remain unchanged.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.

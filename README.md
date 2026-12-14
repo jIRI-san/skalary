@@ -36,6 +36,7 @@ Existing files in other consumer repositories and personal installations are not
 ## Run a workflow
 
 - Plan with `/cip`, implement with `/ci`, and review with `/cr` or `/dr`. The qualified autonomous route is **Container** on rootless Podman. Bind the native publisher revision, companion set and image before starting. [Implementation and handoff](docs/operator-guide/implementation.md) · [Container toolchain](docs/design-notes/architecture/autopilot-container-toolchain.design.md).
+- The optional [planning and execution canvas](docs/planning-execution-canvas.md) shows read-only snapshots and supports manual refresh. The exact native package still needs local App qualification; `/cip` and `/ci` do not require it.
 - Automatic plugin-worker startup in the desktop App is **not qualified**. If the host cannot start the requested worker, stop; do not silently substitute a project skill or switch runtimes.
 - Factory feedback is opt-in, read-only and bound to the finished source. For retrospective advice, ask **“check recent runs in _project_”** in an authorized Skalary session. Neither action edits a consumer or grants publication rights.
 - See [configuration](docs/operator-guide/configuration.md) for subsystem-specific commands. Review helpers require PowerShell 7.6+. `process-pr-comments` needs an authenticated GitHub CLI. Confirm Podman is using the intended connection before running a container.

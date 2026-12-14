@@ -1,24 +1,21 @@
 # bda2c6: Runaway-execution review and targeted controls
 <!-- plan-id: bda2c6 -->
 <!-- depends-on: 7f4904 -->
-<!-- cip-stage: scaffolded -->
-<!-- planning-confirmed: pending -->
+<!-- cip-stage: done -->
+<!-- planning-confirmed: sha256:21b23a070631cc17c332e3e4a88281236a146a82756e79208e262aeda541dac4 -->
 <!-- epic: 244119 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
-<!-- Optional runtime default for /ci: exactly two public choices; phases remain checkpoints. -->
-<!-- execution-mode: in-context | container -->
 <!-- scope: plan -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
 <!-- Offline package bundling (autonomous container/sandbox plans): list expected new third-party packages so they can be batched and the offline rebundle round-trip fires at most once. Use `none` when the plan adds no packages. -->
-<!-- expected-packages: dotnet:<list>; npm:<list> -->
+<!-- expected-packages: none -->
 
 ## Assets
 
-CEP scaffold only. Intent contains the confirmed epic scope and pending child choices. The design,
-requirements, risks and implementation steps below remain template placeholders for `/cip`; they
-are not an approved execution plan.
+Draft for `/cip` review and operator confirmation. `7f4904 - planning-agreement` is confirmed for
+planning; the delivered interface remains an execution prerequisite.
 
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
 
@@ -41,7 +38,7 @@ are not an approved execution plan.
 
 A subfolder is created only when a concern needs more than one file (`assets/decisions/`, `assets/logs/`); single-file concerns stay flat under `assets/`.
 
-## Phase 1: Name
+## Phase 1: Establish coverage and demonstrate a cooperative checkpoint
 <!-- worktree: (recorded by /ci when worktree is created) -->
 <!-- First demonstration: name the smallest usable end-to-end behavior in Outcome and the permitted
      environment and observable result in Verify (or in the step text for a small change).
@@ -55,57 +52,63 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Step title (REQ-1) `M`
+- [ ] 1.1 Identify existing safeguards and demonstrated gaps (REQ-1, RISK-1, RISK-2, RISK-7) `M`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** the observable state this step must leave behind.
+  **Outcome:** Evidence-backed map of each App route's actual coverage and the gap the In-context checkpoint addresses.
 
-  **Likely touchpoints:** expected files, components, or interfaces; guidance, not a closed file list.
+  **Likely touchpoints:** existing App and Container coordinator guides, intent runner and Container fixtures.
 
-  **Constraints:** relevant compatibility, behavior, and boundary requirements.
+  **Constraints:** Distinguish source, fixture and synthetic POC evidence from the missing incident. Leave unsupported Container coverage explicit; no live Container run, new fallback or unrelated control.
 
-  **Verify:** name the narrowest available check and exact selector for each acceptance criterion
-  (`test:`, `file:` or `review:`). Reuse one result only where it proves each criterion at compatible
-  current source and scope. Target five minutes total elapsed including setup and waits; handback
-  reports actual elapsed and limitations. Before exceeding ten elapsed minutes, name the criterion,
-  shorter alternatives and why none can obtain required proof, or report evidence incomplete.
-  This is authoring/reporting guidance, not timeout extensions or agent cancellation signals;
-  preserve deterministic command timeouts, current typed evidence, required review and human/publication gates.
+  **Verify:** `review:dr` for route claims; `test:CiContainer.SingleRunReview` for local result handling only. Reuse existing evidence only at compatible source and scope.
 
-  **Stop/escalate when:** concrete unresolved evidence or risk requiring a stronger model/operator; omit when none.
+  **Stop/escalate when:** evidence contradicts the assumed In-context gap or the proposed change no longer fits the existing owner.
 
   </details>
-- [ ] 1.2 Step title (REQ-1, RISK-1) @human `M`
-  <details><summary>Details</summary>
+- [ ] 1.2 Demonstrate an In-context proof handoff (REQ-2, RISK-2, RISK-5, RISK-6) [after: 1.1] `L`
+  <details><summary>Implementation contract</summary>
 
-  **Steps:**
-  1. Navigate to **Azure Portal > Resource Group > ...**
-  2. Run: `az resource ...`
+  **Outcome:** The existing App coordinator verifies a named scratch proof from an idle worker and then continues that same worker; the second artifact exists only after continuation.
 
-  **Verify:** the concrete, observable condition that proves the step worked.
+  **Likely touchpoints:** App coordinator/worker instructions and existing App CI tests.
 
-  **Rollback:** Delete the resource / revert the setting to X.
+  **Constraints:** Existing session messages and owner only; no new schema or polling. Keep final result acceptance unchanged.
+
+  **Verify:** `test:AppCi.ProofCheckpoint` and one disposable App trial using the candidate revision's actual In-context CI kickoff and checkpoint protocol (DEC-8).
+
+  **Stop/escalate when:** The exact kickoff or required observation is unavailable. Leave the proof open; do not substitute the planning POC.
 
   </details>
 
-## Phase 2: Name
+## Phase 2: Bound correction and recover without replay
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Step title (REQ-1, RISK-1) [after: 1.1] `S`
+- [ ] 2.1 Bind evidence judgment and bounded correction to the agreement (REQ-3, RISK-3, RISK-6) [after: 1.2] `L`
+  <details><summary>Implementation contract</summary>
 
-## Finalization (conditional)
+  **Outcome:** The owner continues relevant progress, rejects irrelevant churn, and pauses the affected slice after one unsuccessful correction while preserving its work.
 
-<!-- Every @human step needs a <details> block carrying **Steps**, **Verify**, and **Rollback** —
-     Test-Plan.ps1 fails the plan without it, and /ci prints the block verbatim at the handoff. -->
+  **Likely touchpoints:** App coordinator guidance, delivered planning-agreement consumer and existing App CI tests.
 
-- [ ] X.Y Finalization gate (REQ-1) @human `S`
-  <details><summary>Details</summary>
+  **Constraints:** Reuse the delivered agreement and disposition semantics; no new policy owner, limits or escalation for routine in-bounds work.
 
-  **Steps:**
-  1. What the operator has to do, in order.
+  **Verify:** `test:AppCi.CheckpointIntervention` using a local baseline/candidate comparison with identical scenario and source inputs, plus scoped pause, authorized omission and legacy behavior.
 
-  **Verify:** what proves it worked.
+  **Stop/escalate when:** The delivered dependency interface is absent on the execution baseline, or applying it would change a confirmed promise or limit.
 
-  **Rollback:** how to undo it.
+  </details>
+- [ ] 2.2 Reconcile interruption before resuming the same worker (REQ-4, RISK-4) [after: 2.1] `L`
+  <details><summary>Implementation contract</summary>
+
+  **Outcome:** The current owner resumes only a reconciled acknowledged checkpoint; ambiguous or changed state leaves work intact and does not replay the prior action.
+
+  **Likely touchpoints:** Existing App recovery handoff and focused App CI tests.
+
+  **Constraints:** Preserve current source binding and correction history; no new journal or fallback route.
+
+  **Verify:** `test:AppCi.CheckpointRecovery` reconstructs the existing owner records for an acknowledged proof awaiting its first continuation, an attempted continuation with unknown effect, changed bindings and retained correction usage; preserve final exact-source acceptance separately.
+
+  **Stop/escalate when:** The existing recovery owner cannot establish checkpoint or correction state. Pause the affected slice rather than guessing or constructing a new storage system.
 
   </details>

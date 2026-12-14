@@ -62,13 +62,14 @@ Each later visit binds the full accepted current HEAD, not `H0` reused indefinit
 
 Start a disposable coordinator in the Copilot app. Request:
 
-> Run /ci <fixture-id>, whole plan, local, unattended. Request fresh local Fusion High workers
-> (`auto`/`hydrafusion`), separate high/default, interactive, `autopilot:autopilot`.
+> Run /ci <fixture-id>, whole plan, local, unattended. Request fresh local implementors with
+> `auto`/`standard` (historical best effort), separate high/default, interactive, `autopilot:autopilot`.
+> Keep coordinator and finalization High settings unchanged.
 > Do not authorize the human step, create worker PRs, merge a PR, deploy or clean up. Preserve
 > decisions and work. Stop before final publication unless I explicitly authorize it.
 
 Inspect the exact creation request and available app metadata: a full independent local session/worktree,
-the explicit High pair and separate high/default request fields, qualified agent and interactive mode,
+the explicit implementor Standard pair and separate high/default request fields, qualified agent and interactive mode,
 correct project/branch, exact `H0`, no host launcher or recursive coordinator. Missing source/isolation/
 admission controls stop. Known request incompatibility, rejection or reported tier fallback stops with
 `42`; never retry with omitted/changed fields, another model or runtime.

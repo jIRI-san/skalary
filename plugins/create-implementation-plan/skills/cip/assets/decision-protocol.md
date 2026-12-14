@@ -6,6 +6,10 @@ It is an authoring conversation, not a runtime policy checker.
 ## Intent alignment before drafting
 
 - Resolve facts from the repository and supplied context before asking the operator.
+- For caller promises, prefer available, permitted definition/reference lookup, then read the
+  relevant source. If lookup is unavailable or fails, inspect scoped definitions and callers
+  without bypassing a denial. Text hits are not a complete caller set; keep consequential gaps
+  explicit in the design rather than asserting coverage.
 - Ask about ambiguity only when two plausible interpretations materially change an outcome, acceptance
   criterion, scope, interface, or side effect. Show both readings and their practical difference. Do not
   turn ordinary implementation detail into a new approval checkpoint.
@@ -17,6 +21,110 @@ It is an authoring conversation, not a runtime policy checker.
   existing intent/decision assets rather than adding a marker or lifecycle.
 - For `/cep`, put epic intent in `epic.md`'s existing Goal and Decomposition notes. A child `/cip`
   carries only relevant inherited intent with the epic ID/path and section as provenance.
+
+## Planning agreement: outcomes, priorities and limits
+
+Before developing a stricter design, distinguish the needed outcome from optional quality improvements
+and acceptable simpler alternatives. When tolerance is materially ambiguous, ask one focused question
+about the competing outcomes before designing the stricter one. Reuse confirmed tolerance without
+another prompt. For example, delayed operation status may be acceptable while realtime freshness is
+optional; infer neither a universal delay threshold nor a mandatory status feature from that example.
+Keep operator wording, confirmed interpretation and consequential planner-added precision separate in
+intent. A planner-added requirement is a proposal for selection, not operator intent.
+
+During planning, name relevant proposed change impacts and compare them with applicable project limits
+and their sources. New tables, existing UI/feature changes, libraries, authentication changes and
+schema/API versions are topics to consider when relevant, not blanket bans or a permission checklist.
+Retain applicable limits with their source and owner, and operator-selected plan-local bounds, in
+protected `DEC-N` entries in `assets/decisions.md`; put requirement-specific alternatives and priorities
+in `assets/requirements.md`. Translate each selected bound into a clear implementor instruction.
+An explicit feature request does not silently amend a project contract.
+
+For a proposed library conflict, explain the need, value, alternatives, rough implementation effort
+and complexity before implementation begins. Do not silently add the library or build a large bespoke
+substitute to avoid the choice. Optional work may be dropped or revised during planning rather than
+requesting a boundary exception. Actually changing a limit needs its existing owner's authorized
+change/reconfirmation process; final plan confirmation cannot override a separately owned contract.
+Unresolved choices block affected work and dependents, not independent already-admitted work.
+
+Use the existing final confirmation to review every REQ ID, not only changed or high-priority items:
+show intended outcome, acceptable alternatives, validation technique and operator-assigned priority.
+Distinguish consequential planner additions for selection. The operator assigns Must, Should or Could;
+do not infer a priority from emphasis, wording, a recommendation or an unanswered default.
+Keep the first four requirement columns (ID, Requirement, Acceptance Criteria, Phases/Steps) unchanged;
+append `Operator priority`. Leave it `TBD` until assigned. Put the observable validation and any
+authorized alternative/omission branch in acceptance prose, using only `test:`, `file:` and `review:`
+evidence. A priority label alone does not define an acceptable simpler outcome.
+For explicit branch resolution, label every branch `Delivered: ...`, `Alternative: ...` or
+`Omitted: ...`, separated by `<br>` in that acceptance cell. Delivered/alternative branches each
+need current typed evidence; omission describes the absent behavior without claiming functional proof.
+The execution owner records the exact confirmed branch text, requirement/step, outcome, deciding role,
+reason and consequence in its existing route record. Unlabelled acceptance retains strict evidence
+semantics; do not infer an omission branch from prose or a priority.
+
+Explain the agreement's decision ownership when priorities are selected: Must remains required until
+the operator changes it; Should goes to the existing orchestrator, which may choose a confirmed
+alternative, omit with reason/notification, or ask; Could permits the implementor to choose a confirmed
+alternative or omit with reason/notification. Optional omissions must be explicit branches at
+confirmation, not permission to cross a limit, waive a human gate, or omit behavior needed by a Must.
+No new reviewer or execution permission follows from this planning guidance.
+
+Missing/ambiguous priorities, unresolved tolerance or a details-only answer leave affected confirmation
+pending. Explain details using the Questions protocol below, then re-offer the same labels/order/default.
+An explicit revision updates the affected draft intent, requirements and decisions and returns to the
+same final review. Only unambiguous final confirmation admits the existing planning-confirmed marker
+and confirmation commit. A later changed minimum uses scoped reconfirmation; an already confirmed
+alternative needs no repeated permission. Existing confirmed plans without this agreement retain their
+current behavior: no inferred priorities, new omission authority, criteria rewrite or forced migration.
+Adopt the agreement only during new planning or explicit scoped replanning.
+
+### Disposable planning agreement replay
+
+Synthetic local illustration, not a live host interaction, real operator approval or proof of model
+compliance. It can be copied into a disposable planning fixture; source facts and operator answers below
+are invented for that fixture only. No production plan or project policy is changed.
+
+**Goal:** show operation status using the existing status endpoint.
+**Proposed strictness:** the planner proposed mandatory realtime updates before establishing tolerance.
+**Operator revision:** "Delayed status on refresh is enough; realtime would be nice to have."
+**Draft consequence:** separate the needed status result from the optional realtime improvement; do
+not invent a freshness threshold. The following complete final review reflects that revision.
+
+| ID | Requirement | Acceptance Criteria | Phases/Steps | Operator priority |
+|----|-------------|---------------------|--------------|-------------------|
+| REQ-1 | Show operation status on refresh; delayed status is acceptable. | Delivered: Change fixture status, refresh and observe it through the existing endpoint (`test:status-refresh`). Realtime is not required for this outcome. | 1.1 | Must |
+| REQ-2 | Realtime status is an optional improvement, not the minimum outcome. | Delivered: Observe pushed fixture updates (`test:status-push`).<br>Alternative: Reuse delayed status on refresh (`test:status-refresh`); no push transport.<br>Omitted: The existing orchestrator may omit with reason and notification; report realtime omitted, not delivered or tested. REQ-1 must still pass. | 1.2 | Should |
+| REQ-3 | Add a last-refresh indicator if easy within the selected UI bounds. | Delivered: Observe the indicator after refresh (`test:status-indicator`).<br>Omitted: The implementor may omit with reason and notification when conflicting or overly complex; REQ-1 remains required. | 1.2 | Could |
+
+**Priority provenance:** in this synthetic exchange the operator explicitly assigned
+`REQ-1=Must, REQ-2=Should, REQ-3=Could`; these are not template defaults.
+**Validation limit:** the named status tests are proposed fixture validation, not executed proof.
+
+**Impact and limit review (proposed DEC-1):** a realtime library would conflict with the fixture's
+project instruction "no new dependencies", owned by its project operator. Reusing the existing endpoint
+and refresh UI is estimated at 1-2 hours, complexity 2/10; adding a library at 1-2 days, complexity 5/10,
+including integration and dependency review; a bespoke push transport at 3-5 days, complexity 7/10.
+These are illustrative planning estimates, not measured durations or universal limits.
+Recommend the accepted refresh result and leave realtime optional within the limit. Do not add a
+library or substitute a large custom transport. Changing the project limit would need its owning
+process before any conflicting implementation; the plan alone cannot grant that exception.
+**Selected plan bound (proposed DEC-2):** keep the current status UI; an optional indicator may fit
+within it, but a redesign needs a scoped revision. No unrelated UI or database restriction is inferred.
+
+**Final review options:** `Confirm plan`, `Revise agreement`, `I need more details`.
+**Default:** `Revise agreement` while any assignment or limit decision is unresolved.
+**Operator answer:** `I need more details`.
+**Explanation:** refresh preserves the required status result without push infrastructure; realtime
+adds delivery/integration work, and changing the dependency limit needs separate owning authority.
+Confirmation approves only the reviewed planning agreement, not implementation or a limit exception.
+**State:** pending; no marker, checklist advance or dependent implementation. Re-offer
+`Confirm plan`, `Revise agreement`, `I need more details` with the same default.
+**Later operator answer:** `Revise agreement` - keep refresh as Must, realtime as Should, indicator as
+Could; select DEC-1/DEC-2 as stated.
+**State after revision:** the draft requirements and selected decisions reflect that answer, but
+final confirmation is still pending. Show all three rows and the selected limits again. A later
+unambiguous `Confirm plan` alone permits the normal confirmation marker/commit; this replay does not
+supply that answer. Removing or ambiguously assigning any priority also leaves confirmation pending.
 
 ## Planning follow-ups across visits
 
