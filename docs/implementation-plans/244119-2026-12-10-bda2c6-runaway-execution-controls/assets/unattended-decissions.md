@@ -95,6 +95,16 @@
   already integrated at `dabaa1fa1950b2615ee5d9d2c0d1edcf1166e90a`; preserve the original
   dispatch and successful trial records while reconciling acceptance.
 
+## Corrected integration run awareness
+
+- Run ID: `c69dbb8f-b565-423d-9c5f-65452014ddf0`; owner session:
+  `675738a3-bbd4-46f8-822b-faee419f764a`; runtime: In context.
+- Operator response: "Acknowledge and proceed (Recommended)". This accepts warning-only environment
+  tracking, not compatibility, passing evidence or publication permission.
+- Purpose: integrate the existing candidate with a correctly declared scope, including the CI
+  startup marker file. Preserve the previous run and its passed candidate-matched trial; do not
+  repeat the trial. Source and checklist acceptance remain separate from that trial observation.
+
 ## Runtime awareness
 
 - Run ID: `d12434b7-9f4c-467f-8480-0da49cb2b7c1`
