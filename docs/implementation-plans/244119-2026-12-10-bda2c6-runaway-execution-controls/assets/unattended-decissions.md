@@ -86,7 +86,11 @@
   This satisfies the bounded local trial observation, not final step acceptance or host attestation.
 - The candidate also changes `plugins/continue-implementation/skills/ci/SKILL.md` to rotate
   its startup and canary markers. That file was omitted from the run's declared slice write paths.
-  Reconcile the admission scope before accepting the candidate; step 1.2 remains open.
+- The exact-source worker acceptance check failed: `Worker changed
+  'docs/architecture-notes/arch-direct-workflow.md' outside its declared write scope.` That file
+  arrived through the candidate's merge of main and is already present in the integration branch.
+  Reconcile the original dispatch base and declared scope before accepting the candidate; step 1.2
+  remains open.
 
 ## Runtime awareness
 
