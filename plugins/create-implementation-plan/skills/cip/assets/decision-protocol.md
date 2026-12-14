@@ -47,7 +47,7 @@ requesting a boundary exception. Actually changing a limit needs its existing ow
 change/reconfirmation process; final plan confirmation cannot override a separately owned contract.
 Unresolved choices block affected work and dependents, not independent already-admitted work.
 
-Use the existing final confirmation to review every REQ ID, not only changed or high-priority items:
+For initial planning, use the existing final confirmation to review every REQ ID, not only changed or high-priority items:
 show intended outcome, acceptable alternatives, validation technique and operator-assigned priority.
 Distinguish consequential planner additions for selection. The operator assigns Must, Should or Could;
 do not infer a priority from emphasis, wording, a recommendation or an unanswered default.
@@ -76,7 +76,10 @@ same final review. Only unambiguous final confirmation admits the existing plann
 and confirmation commit. A later changed minimum uses scoped reconfirmation; an already confirmed
 alternative needs no repeated permission. Existing confirmed plans without this agreement retain their
 current behavior: no inferred priorities, new omission authority, criteria rewrite or forced migration.
-Adopt the agreement only during new planning or explicit scoped replanning.
+Adopt the agreement only during new planning or explicit scoped replanning. For scoped reconfirmation,
+review only affected criteria and their consequences; preserve unrelated confirmed priorities and
+decisions without re-interviewing the operator. Refresh the existing confirmation marker with the
+stage helper after the operator confirms the change, then commit the revised baseline.
 
 ### Disposable planning agreement replay
 
