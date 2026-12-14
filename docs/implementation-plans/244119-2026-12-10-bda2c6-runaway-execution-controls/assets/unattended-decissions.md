@@ -1,5 +1,21 @@
 # CI run decisions
 
+## Runtime awareness for the reconfirmed checkpoint run
+
+- Run ID: `c195b9b6-3b06-404c-a431-047359efd80b`
+- Owner session: `675738a3-bbd4-46f8-822b-faee419f764a`
+- Runtime: In context
+- Operator response: "Acknowledge and proceed (Recommended)"
+- Meaning: warning-only environment tracking; not a compatibility, passing-evidence or publication grant.
+- Observed environment: Windows; Git 2.56.1; branch `jiri-san-runaway-execution-controls`
+  at `71e8e5e37cdac610a4ab95e2f4ca27ad02ca3fea`; bda2c6 criteria baseline ready at
+  `c04f49f863940576dd4f48d4492d5cd7187712b7`. Installed CI, autopilot, CIP, CR and DR
+  plugin versions match the local-development publication on main. Effective worker model settings
+  remain unverified. No live Container work is selected.
+- REQ-2 / DEC-8: the operator approved one candidate-matched local dogfood trial and temporary
+  local copies. The candidate must first be reconciled with the updated workflow. The trial remains
+  unconsumed; the earlier manually directed attempt remains partial evidence only.
+
 ## Runtime awareness
 
 - Run ID: `d12434b7-9f4c-467f-8480-0da49cb2b7c1`
