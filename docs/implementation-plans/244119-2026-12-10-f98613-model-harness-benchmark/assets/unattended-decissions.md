@@ -229,3 +229,22 @@ This mutable execution log does not change protected criteria or approve human s
   Checklist completion and exact-source acceptance follow required review through the
   existing owner. HUMAN 6.1 and live benchmark work remain blocked; this administrative
   repair admission starts no trial and resets no cumulative trial or spend accounting.
+
+### Step 5.3 publishing correction within the admitted scope
+
+- Worker preview stopped before mutation on 11 extra generated files in autopilot and
+  planning-execution-canvas `skills/ci/scripts`. The owner independently reproduced those
+  same paths on clean baseline `ac3d5281` using `Sync-PluginScripts.ps1 -WhatIf`:
+  `Plugin payload drift detected: 11 bundled file(s) differ, 0 stale bundled file(s), 0 selected payload owner(s) need a version bump.`
+- Observed cause: the generator scans raw logical script-path literals. The canonical
+  `Get-CiBenchmarkProjection` checker-origin comparison is metadata, but its full CI helper
+  path is interpreted as a runtime dependency in every importing plugin. `ChangedPath`
+  selects version-bump owners, not the bundle closure; it cannot confine these outputs.
+- Owner decision under REQ-11 / DEC-14: use an equivalent role-and-filename exclusion
+  after the existing role-path grammar, inside the already-admitted canonical module.
+  Preserve exact-case comparison and helper requirements. Do not expand generated scope,
+  alter generator rules, manually copy bundles or suppress output validation.
+- The worker must preview again, require all outputs to fit the declaration, retain focused
+  checker/helper rejection evidence, then use normal generation. Existing uncommitted
+  implementation remains recoverable only. No accepted result, checklist completion,
+  HUMAN 6.1 release, canary or trial follows from this correction alone.
