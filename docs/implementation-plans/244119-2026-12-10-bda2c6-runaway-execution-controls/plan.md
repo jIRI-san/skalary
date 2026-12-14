@@ -52,7 +52,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Identify existing safeguards and demonstrated gaps (REQ-1, RISK-1, RISK-2, RISK-7) `M`
+- [x] 1.1 Identify existing safeguards and demonstrated gaps (REQ-1, RISK-1, RISK-2, RISK-7) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Evidence-backed map of each App route's actual coverage and the gap the In-context checkpoint addresses.
