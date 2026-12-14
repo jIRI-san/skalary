@@ -2,7 +2,7 @@
 <!-- plan-id: bda2c6 -->
 <!-- depends-on: 7f4904 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:21b23a070631cc17c332e3e4a88281236a146a82756e79208e262aeda541dac4 -->
+<!-- planning-confirmed: sha256:a4bf082909ccbee840e11dd14df525d157ca8d0aabe7bd69d83d1752604e899e -->
 <!-- epic: 244119 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
@@ -75,9 +75,9 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   **Constraints:** Existing session messages and owner only; no new schema or polling. Keep final result acceptance unchanged.
 
-  **Verify:** `test:AppCi.ProofCheckpoint` and one disposable App trial using the candidate revision's actual In-context CI kickoff and checkpoint protocol (DEC-8).
+  **Verify:** `test:AppCi.ProofCheckpoint` and the candidate-matched local-dogfood App trial and checkpoint protocol in reconfirmed DEC-8.
 
-  **Stop/escalate when:** The exact kickoff or required observation is unavailable. Leave the proof open; do not substitute the planning POC.
+  **Stop/escalate when:** Workflow admission or a required dogfood observation is unavailable. Leave the proof open; do not substitute the planning POC.
 
   </details>
 

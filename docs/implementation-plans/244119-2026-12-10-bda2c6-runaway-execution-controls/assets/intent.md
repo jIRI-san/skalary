@@ -213,6 +213,10 @@ Consume the confirmed priority and structural-constraint agreement from 7f4904.
   Disposition: operator selected "Require one bounded App trial (Recommended)" on 2026-12-11.
   DEC-8 requires one scratch-only trial of the actual In-context worker kickoff during implementation.
   This selection does not authorize running it during planning or confirm the whole plan.
+- Scoped follow-up, 2026-12-14: the operator selected "Adapt the plan for local dogfooding
+  (Recommended)" and "Confirm scoped change". DEC-8 now permits one new candidate-matched local
+  dogfood App trial as described in the decision, rather than claiming native-plugin kickoff proof.
+  The earlier manually directed attempt remains partial evidence only.
 - Dependency boundary: 7f4904 still owns the priority/constraint interface. This follow-up does not
   define priority semantics, permit dropping requirements, or authorize edits to that sibling.
   Requirements remain template candidates and planning confirmation remains pending.

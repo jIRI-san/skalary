@@ -229,20 +229,20 @@ Before completing the draft:
   qualification is not authorized here.
 - Verify the existing recovery record can distinguish an unsent continuation from one with unknown
   effect. Exercise reconstruction from actual owner records, not pre-reconciled inputs.
-- Map the focused proof cases to exact draft criteria and selectors. DEC-8 selects one scratch-only
-  In-context trial during implementation; do not substitute the default-agent POC for it.
+- Map the focused proof cases to exact criteria and selectors. The reconfirmed DEC-8 selects one
+  new scratch-only local-dogfood App trial; do not substitute the default-agent POC for it.
 
 ## Candidate proof cases
 
 Pair the synthetic delayed-status tangent and useful blocker-narrowing counterexample on immutable
 baseline and candidate protocol revisions. Hold assigned source, scenario, outcome/tolerance and
 route scope constant; record what each owner would admit or withhold. This is local comparison
-evidence, not a second live trial or model-compliance evidence. Bind DEC-8's one live scratch trial
-to the candidate's actual kickoff and checkpoint protocol revision.
+evidence, not live model-compliance evidence. Bind DEC-8's new scratch trial to one candidate
+checkpoint protocol revision and matching local copies; marker self-reports are not host attestation.
 
 | Scope | Case | What to observe during implementation |
 |---|---|---|
-| In context | First usable slice: useful proof and continuation (DEC-3/DEC-4/DEC-8) | In one disposable App worktree with the actual CI worker kickoff, the coordinator names one scratch proof. The worker produces it and yields. The coordinator observes idle and reads the artifact at the expected source before sending continuation. The second artifact is absent before continuation and appears after it in the same worker's worktree. In a separate local check, a failed experiment can earn continuation when it rules out a relevant approach. |
+| In context | First usable slice: useful proof and continuation (DEC-3/DEC-4/DEC-8) | In one newly authorized disposable App dogfood trial, use candidate-matching temporary local skill/agent copies. Observe startup markers without placing their expected values or the yield procedure in the kickoff prompt. The coordinator names one scratch proof; the worker produces it and yields. The coordinator observes idle and reads the artifact at the expected source before sending continuation. The second artifact is absent before continuation and appears after it in the same worker's worktree. In a separate local check, a failed experiment can earn continuation when it rules out a relevant approach. This does not establish native-plugin loading. |
 | In context | Tangent and unsuccessful correction (DEC-1/DEC-2) | With a synthetic outcome that explicitly tolerates delayed status, a proposal for real-time plumbing doesn't earn continuation on its own. After one unsuccessful correction, the affected assignment remains open, its work is preserved, and separately admitted independent work can keep going. Neither a worker report nor a checkpoint counts as final acceptance. |
 | In context | Restart and source reconciliation (DEC-5) | At an acknowledged checkpoint, compare the existing record and actual worktree before sending the next authorized action to the same worker. In negative cases (changed source, missing acknowledgement, mismatched worker or unknown correction state), do not redispatch and leave the affected slice open. A known used correction is not reset; it prevents another correction, not valid continuation after verified progress. |
 | Container | Retained-owner boundary (DEC-6/DEC-7) | Trace the parent, delegate and journal/result entrypoints. Use bounded existing development fixtures to corroborate the paths they exercise, including recovery or refusal at the retained owner boundary. If intermediate delegate yielding is not established, report the coarser supported boundary and the work it leaves opaque. Neither local fixtures nor an opt-in runner command qualify all delegate work or live Podman. |
