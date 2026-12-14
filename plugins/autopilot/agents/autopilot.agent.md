@@ -5,6 +5,11 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
+For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v1` in your
+first response, before work. Include the loaded agent path if supplied by the host; otherwise
+say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
+This instruction-version report is diagnostic, not native admission or host attestation.
+
 Resolve `<autopilot-scripts>` from this loaded native plugin's
 `skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
 publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.

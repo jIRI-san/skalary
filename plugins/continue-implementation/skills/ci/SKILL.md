@@ -8,6 +8,11 @@ context: fork
 
 # Continue Implementation
 
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v1` once when this
+skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
+say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
+This instruction-version report is diagnostic, not native admission or host attestation.
+
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;

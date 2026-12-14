@@ -12,6 +12,11 @@ globs:
 
 ## Native resource handoff
 
+Approved dogfood runs report separate CI skill and Autopilot agent instruction-version markers
+on activation/startup, before work. Keep expected markers out of kickoff prompts; report a
+host-supplied loaded path or `origin unavailable`, never infer loading from reading a file.
+These self-reports diagnose instruction loading; they do not waive admission or prove host routing.
+
 The coordinator passes `NativePublisher` (explicit local Git materialization), `NativeRevision`
 (full approved commit) and `NativeCompanions` (comma-separated declared native set) to `launch.ps1`.
 `NativePluginSource.psm1` archives that revision, validates the loaded launcher and all declared
