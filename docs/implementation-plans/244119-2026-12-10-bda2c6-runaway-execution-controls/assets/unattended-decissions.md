@@ -16,6 +16,58 @@
   local copies. The candidate must first be reconciled with the updated workflow. The trial remains
   unconsumed; the earlier manually directed attempt remains partial evidence only.
 
+## Step 1.2 local trial binding
+
+- Run: `c195b9b6-3b06-404c-a431-047359efd80b`; owner: `675738a3-bbd4-46f8-822b-faee419f764a`.
+- Candidate: `79e80440821a6bb4b85ed0f055d056ebcc29d03e`. The operator approved temporary
+  local copies and one candidate-matched trial. The candidate remains unaccepted.
+- Selected project paths and Git blob IDs, mapped from the candidate manifests:
+
+```text
+.github/agents/autopilot.agent.md f5bc83d2b421124b62207f227182b98ba5f8c985
+.github/skills/autopilot/SKILL.md 9fc5f52d7b9ca9db076775dd9d46731a57984f1f
+.github/skills/autopilot/assets/design-note-compaction.md 4d5921e9b53fe05cae6652f6c8ed362f4a542862
+.github/skills/autopilot/assets/model-aliases.psd1 89cac9f953262153b00b8f03634a4dc386c67717
+.github/skills/autopilot/scripts/AtomicStore.psm1 6a49d1580afc4f9ea3ec2f3a61e84086110eb171
+.github/skills/autopilot/scripts/Archive-Epic.ps1 b932dad8419b9c8fa6caa82843246156924c02e6
+.github/skills/autopilot/scripts/Archive-Plan.ps1 b2214b5d9bb4fbc8829580fc25d0d1165a0df437
+.github/skills/autopilot/scripts/New-Epic.ps1 97f4fca68e0e29191a5ebca7e4fc55fb229c581c
+.github/skills/autopilot/scripts/EpicAutopilot.psm1 df5e51bd725cbafefe439881434786ba0956fa3a
+.github/skills/autopilot/scripts/Get-PlanState.ps1 b49d57833c45b95f55b395527caaef6cf7753f2d
+.github/skills/autopilot/scripts/Invoke-EpicAutopilot.ps1 7b4f02eb3a502ebfceeed4fcb8b0fac8a4d32f08
+.github/skills/autopilot/scripts/Add-WorkflowNote.ps1 dbd5347539772d01e4c4a26b29e4ce83727ed883
+.github/skills/autopilot/scripts/SecretGuard.psm1 6e90142e5404f7fda12604bf82a4a089307dac53
+.github/skills/autopilot/scripts/PlanState.psm1 83835c14e30ae176b4f0fe400b9efd4b64ab86df
+.github/skills/autopilot/scripts/Get-PhaseExecutionState.ps1 14ba4809586029d3ffdf739143996e37d19392dc
+.github/skills/autopilot/scripts/Get-DesignNoteCompactionContext.ps1 d72258f9daefafe4ae893a5c66d5e861c74add89
+.github/skills/autopilot/scripts/DirectWorkflow.psm1 d54de234f915a95204637a0dbac41de247d9a07c
+.github/skills/autopilot/scripts/CiContainer.psm1 3241dc022cbb22312dae7f6db1e695666760e3f6
+.github/skills/autopilot/scripts/CiCoordination.psm1 02d27b2895f2172e7b8ef571960315a3de272e66
+.github/skills/autopilot/scripts/CoordinationJournal.psm1 8608f22a5ddb787a256232024c6907537790096e
+.github/skills/autopilot/scripts/Test-AppCiWorkerResult.ps1 50c091da3117483e0039731141ca2e069c87a3cc
+.github/skills/autopilot/scripts/Test-Plan.ps1 cd117e848d8923e782ca858fda2f354f814d1020
+.github/skills/ci/SKILL.md 7ec51e443e0a37ed6178d31fec794699928787b5
+.github/skills/ci/assets/model-aliases.psd1 89cac9f953262153b00b8f03634a4dc386c67717
+.github/skills/ci/assets/app-coordinator.md fba333bcd4ad306b7368d668a7a77b2b0a848f9c
+.github/skills/ci/assets/container-coordinator.md c64ad1513a95bf5d7b4d40e2733996fd3af26973
+.github/skills/ci/assets/terminal-feedback.md b3d5b425a86b51b41b64a0a962e8dcffae61d0b3
+.github/skills/ci/scripts/Get-DesignNoteCompactionContext.ps1 d72258f9daefafe4ae893a5c66d5e861c74add89
+.github/skills/ci/scripts/Archive-Plan.ps1 b2214b5d9bb4fbc8829580fc25d0d1165a0df437
+.github/skills/ci/scripts/Get-PlanState.ps1 b49d57833c45b95f55b395527caaef6cf7753f2d
+.github/skills/ci/scripts/Test-Plan.ps1 cd117e848d8923e782ca858fda2f354f814d1020
+.github/skills/ci/scripts/Test-AppCiWorkerResult.ps1 50c091da3117483e0039731141ca2e069c87a3cc
+.github/skills/ci/scripts/CiCoordination.psm1 02d27b2895f2172e7b8ef571960315a3de272e66
+.github/skills/ci/scripts/Invoke-CiIntentRunner.ps1 033d9b767f93acb7bf328b30e8b46ace88b2d2a5
+.github/skills/ci/scripts/CoordinationJournal.psm1 8608f22a5ddb787a256232024c6907537790096e
+.github/skills/ci/scripts/CiIssue.psm1 9272f430635a9f56fe1afd1ed6099b2e710b6e18
+.github/skills/ci/scripts/TerminalFeedback.psm1 b5215084d92b6ff44eb2945bc40bce13dd873096
+.github/skills/ci/scripts/Get-RecentRunAdvice.ps1 abb18aa94b1662856589516701c9b99e197589f1
+.github/skills/ci/scripts/CiContainer.psm1 3241dc022cbb22312dae7f6db1e695666760e3f6
+.github/skills/ci/scripts/DirectWorkflow.psm1 d54de234f915a95204637a0dbac41de247d9a07c
+.github/skills/ci/scripts/PlanState.psm1 83835c14e30ae176b4f0fe400b9efd4b64ab86df
+.github/skills/ci/scripts/SecretGuard.psm1 6e90142e5404f7fda12604bf82a4a089307dac53
+```
+
 ## Runtime awareness
 
 - Run ID: `d12434b7-9f4c-467f-8480-0da49cb2b7c1`
