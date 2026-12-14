@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.230"
+      "version": "1.0.231"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.141"
+      "version": "1.0.142"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -96,7 +96,7 @@
         "design-review",
         "skill"
       ],
-      "version": "1.0.106"
+      "version": "1.0.107"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",

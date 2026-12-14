@@ -8,10 +8,10 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:30d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:41d214b286930a72`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v2` once when this
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v4` once when this
 skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
@@ -84,6 +84,14 @@ Do not redraft unrelated work or reopen settled choices without new evidence. Be
 a boundary, check caller success/failure, ownership, rough shape and acceptance against protected promises.
 Material deviation stops even with unchanged criteria bytes; never edit the sketch or weaken evidence
 to claim agreement. Internal-only choices need no new gate or pin.
+Treat a planner's proposed technique, extra qualification or exhaustive coverage as implementation
+detail when the confirmed criteria do not require it: use a simpler in-bounds route and report its
+limits. Do not infer a new promise from a plan's explanation or an agent's caution. When a confirmed
+criterion itself is over-specified, preserve progress and offer one focused choice: keep it, accept
+a specific runnable minimum with deferred work and consequences, or request more details. Operator selection is not itself a
+baseline update: use scoped `/cip` reconfirmation and commit the affected criteria before counting the
+revised slice complete. No whole-plan re-interview, mandatory review, or fresh qualification follows
+solely from that change. Independent admitted work may continue; never call missing proof passed.
 Use local contracts, helpers, tests, configuration and pinned versions first. Distinguish explicit rules,
 conventions and legacy: confirmed local choices beat generic preference; demonstrated failures defeat precedent.
 Consult official version-specific docs only for a named consequential uncertainty unresolved locally.

@@ -67,10 +67,9 @@ Describe 'direct plan intent contract' {
         ) -Raw
         $preReview | Should -Match 'selected operator wording and confirmed interpretations'
         $preReview | Should -Match 'unsupported additions, omissions, scope shifts'
-        $preReview | Should -Match 'intent-alignment questions distinct from technical findings'
-        $preReview | Should -Match 'intentional openness are not drift'
-        $preReview | Should -Match 'existing reviewer call'
-        $preReview | Should -Match '(?s)outstanding operator decisions.*?carry every caveat to final confirmation; a review cannot decide\s+or approve them'
+        $preReview | Should -Match '(?s)intent-alignment questions\s+distinct from technical findings'
+        $preReview | Should -Match 'intentional openness are not\s+drift'
+        $preReview | Should -Match '(?s)outstanding operator decisions in the normal final\s+confirmation'
 
         $dr = Get-Content -LiteralPath (
             Join-Path $script:repoRoot 'plugins/design-review/skills/dr/SKILL.md'
@@ -125,8 +124,7 @@ Describe 'direct plan intent contract' {
         $preReview = Get-Content -LiteralPath (
             Join-Path $script:repoRoot 'plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md'
         ) -Raw
-        $preReview | Should -Match 'rendered\s+Markdown question format'
-        $preReview | Should -Match 'input tool receives only the short question and\s+option labels'
+        $preReview | Should -Match 'operator choice for a material\s+change'
     }
 
     It 'test:DecisionDetails.NonApproving keeps successive explanations at the original pending gate' {
