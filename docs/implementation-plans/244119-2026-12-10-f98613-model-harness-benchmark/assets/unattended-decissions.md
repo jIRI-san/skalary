@@ -199,3 +199,33 @@ This mutable execution log does not change protected criteria or approve human s
   one ordinary App CI slice worker may implement the declared repair, focused checks and
   directly related generated payloads/docs. Preserve source/criteria checks, no recursive
   coordination or whole-plan completion, and no new canary/trial or publication authority.
+
+### Corrected step 5.3 admission: f98613-step53-repair-20261214
+
+- Owner: `2a5bd7eb-9217-4732-97fb-ecb64b05eb72`; writer:
+  `benchmark-trial-run-2a5bd7eb`. The original run's immutable journal remains intact,
+  including its dispatch and refusal. Worker
+  `00386484-1f89-43d8-94ec-ba0f38b5ae08` reported no edits or commits.
+- Observed blocker: the owner's declared write paths omitted manifest-owned generated
+  helper copies in autopilot and planning-execution-canvas, and the canvas plugin manifest.
+  Add only those two plugins' `CiCoordination.psm1` / `CoordinationJournal.psm1` generated
+  paths and `plugins/planning-execution-canvas/plugin.json`. This completes the existing
+  canonical-helper publishing closure required by step 5.3; it changes no REQ-11 / DEC-14
+  promise. No product implementation is accepted or recoverable from the refused attempt.
+- Direct operator selection: `Acknowledge and proceed (Recommended)` for this corrected
+  admission after disclosure that a new run is necessary to preserve the original journal.
+  This is warning-only runtime awareness, not compatibility, passing evidence, publication
+  permission or live benchmark authorization. Keep this sole ordinary App awareness record.
+- Fresh runtime identity matches the preceding observation: App `1.7.0`, CLI `1.0.124-3`,
+  CLI hash `360d2a3fd96724fa72270b4ad1c95a1064f6751def51ef0db0c9354c1c62ef1a`,
+  ordered five installed companions, payload
+  `ca2a412417c9d87f5ee043badbb88002e087cc1c8c05b2dbdd739f5e7a7de260`.
+  Installed publisher revision, effective routing and spend remain unknown; host execution
+  remains unsandboxed. Criteria baseline and confirmation marker remain unchanged.
+- Reuse the same isolated worker after a fast-forward to the corrected owner metadata.
+  The new journal declares the complete scope before redispatch. Implementation with
+  focused proof but no current CR is recoverable only: leave 5.3 unchecked, return exact
+  source for owner review, and do not call slice acceptance as if that partial result passed.
+  Checklist completion and exact-source acceptance follow required review through the
+  existing owner. HUMAN 6.1 and live benchmark work remain blocked; this administrative
+  repair admission starts no trial and resets no cumulative trial or spend accounting.
