@@ -56,12 +56,14 @@ recommendation into runtime evidence. Native task and old admitted App-created-w
 separate from CLI selection. `Qualification` accepts `request-evidenced`, `direct-retained`,
 `unqualified` or `unsupported`. Missing individual fields stay unknown.
 
-For the fixed local App worker, supply matching source/revision evidence with
-`Runtime = 'app-created-worker'; Mode = 'app-worker'; Model = 'auto'; AutoTier = 'hydrafusion';
-ReasoningEffort = 'high'; Context = 'default'`. Omit `FusionTier` or supply `'high'`; the literal
-App selector is displayed separately from the requested High tier. Incomplete/contradictory High
-requests, another host/mode or a model substitution fail visibly; no generic Auto/Standard mapping
-is inferred. `FallbackModel` may be `'none'` or absent (unknown), not a direct-model retry.
+For a local App implementor, supply matching source/revision evidence with
+`Runtime = 'app-created-worker'; Mode = 'app-worker'; Model = 'auto'; AutoTier = 'standard';
+ReasoningEffort = 'high'; Context = 'default'`. Omit `FusionTier` or supply `'standard'`.
+Retained High requests use `AutoTier = 'hydrafusion'` and optional `FusionTier = 'high'`.
+The literal selector is displayed separately from the requested tier. Standard is historically
+observed best effort, not proof of explicit selection versus default fallback.
+Incomplete/contradictory requests, another host/mode or a model substitution fail visibly.
+`FallbackModel` may be `'none'` or absent (unknown), not a direct-model retry.
 
 Missing admission, missing mode evidence or a request revision that differs from the admitted
 revision makes request settings unknown. The reader does not authenticate admission, discover
@@ -154,8 +156,9 @@ Ordinary host/container/Sandbox launches retain the configured alias, effort and
 explicit `long_context`. Whole-container `ci-plan` and retained CLI App phase/finalization select High
 with their existing high/default overrides. A legacy admitted policy without a tier retains its
 direct binding with a warning; a rejected Fusion call stops without direct-model retry.
-Local App-created workers request `auto`/`hydrafusion`, separate high/default, plugin-qualified
+Local App implementors request `auto`/`standard`, separate high/default, plugin-qualified
 `autopilot:autopilot` and interactive mode with unchanged worktree/source/admission controls.
+Coordinators/planners keep existing settings; local CI owners and finalization retain `auto`/`hydrafusion` High.
 These are best-effort request fields, not verified effective tier/effort/context. Known incompatibility,
 rejection or reported tier fallback stops without changed fields/model/runtime; silent host behavior
 stays unknown. The selector experiment omitted agent/effort/context and is not full-worker proof.
@@ -256,7 +259,7 @@ fallback limits above; S/K/Q are the bounded source observations below.
 | [rcs](../../plugins/repository-maintenance/skills/rcs/SKILL.md) | Navigation + Owners: investigate a concrete drift/dead-code candidate using caller evidence like S/K/Q. | Repository-owned scan scope, scoped reads and current Git history; name unexamined/dynamic paths. | Landed semantic-reference limits: missing text hits are not proof of dead code. Installed-payload exclusions and the fixed record writer stay in place. |
 | [review-pr](../../plugins/code-review/skills/review-pr/SKILL.md) | Provider + Owners: prepare an exact source/target comparison and human editor/provider handoff. | Its documented exact Git diff and selected provider web page when editor integration is unavailable. | Metadata only: declare `user-invocable: true` for the documented `/review-pr` command. The existing helper, explicit PR selection and human handoff stay unchanged; missing provider access still stops. |
 | [skalary-config](../../plugins/skalary-config/skills/skalary-config/SKILL.md) | Owners: explain desired/requested settings separately from actual runtime access using the installed catalog/read command. | Existing direct subsystem owners above; unsupported surfaces remain unavailable. | No change: source-qualified values and validator-availability limits already prevent configured-equals-working claims. No generic capability writer is needed. |
-| [unatended](../../plugins/unatended/skills/unatended/SKILL.md) | Owners: inspect real session identity, current owner evidence and pending gates before continuation. | Installed state readers explain local plan state; unavailable native session/observation support is a blocker, not a shell polling fallback. | No change: explicit ownership and unknown-state handling already cover the need; adding another scheduler or tool-discovery layer would weaken it. |
+| [unattended](../../plugins/unatended/skills/unattended/SKILL.md) | Owners: inspect real session identity, current owner evidence and pending gates before continuation. | Installed state readers explain local plan state; unavailable native session/observation support is a blocker, not a shell polling fallback. | No change: explicit ownership and unknown-state handling already cover the need; adding another scheduler or tool-discovery layer would weaken it. |
 | [work-hierarchy-sync](../../plugins/work-hierarchy-sync/skills/work-hierarchy-sync/SKILL.md) | Owners + Provider: compare the local epic projection with managed issue state through the existing adapter and dry run. | Existing projection/mapping reads and rendered dry run; absent authenticated provider support stops apply. | No change: exact digest confirmation and provider ownership already bound the task. Generic MCP writes would bypass the required apply path. |
 | [ws](../../plugins/workshop/skills/ws/SKILL.md) | Navigation + Demo: trace real insertion points (K/Q), then inspect the approved runnable variant with a suitable web/desktop surface. | Scoped reads and existing focused checks; disclose missing runtime/preview rather than claiming success. | Landed conditional navigation/preview guidance. A browser may suit Q's web surface, never replace K's native desktop verification or variant approval. |
 

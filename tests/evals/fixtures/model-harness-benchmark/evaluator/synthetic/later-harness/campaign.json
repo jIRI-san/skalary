@@ -1,0 +1,9 @@
+{
+  "id": "later-demo",
+  "origin": "synthetic",
+  "startedTrials": [{ "id": "current", "status": "completed" }],
+  "usageComplete": true,
+  "usage": [
+    { "id": "current-root", "trialId": "current", "kind": "root", "afterTrial": 1, "credits": 30, "settled": true, "evidence": ["evidence.md#L5"] }
+  ]
+}

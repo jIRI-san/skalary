@@ -41,9 +41,20 @@ function New-NativePluginSource {
             Companions = @($Companions)
             Root = $materializedRoot
         }
-        if ($LauncherPath -and (Get-FileHash -LiteralPath $LauncherPath).Hash -cne
-            (Get-FileHash -LiteralPath (Join-Path $source.Root 'plugins/autopilot/scripts/launch.ps1')).Hash) {
-            throw 'Native launcher does not match the approved publisher revision.'
+        if ($LauncherPath) {
+            $launchers = @($LauncherPath, (Join-Path $source.Root 'plugins/autopilot/scripts/launch.ps1'))
+            foreach ($path in $launchers) {
+                $file = Get-Item -LiteralPath $path -ErrorAction Stop
+                if ($file -isnot [IO.FileInfo] -or $file.LinkType) { throw 'Native launcher must be a regular file.' }
+            }
+            try { $hashes = @($launchers | ForEach-Object { (Get-FileHash -LiteralPath $_ -ErrorAction Stop).Hash }) }
+            catch {
+                $hashes = @()
+                Write-Warning 'Native launcher fingerprint unavailable; source resources remain validated.'
+            }
+            if ($hashes.Count -eq 2 -and $hashes[0] -cne $hashes[1]) {
+                Write-Warning 'Native launcher bytes differ from the selected publisher revision; source resources remain validated.'
+            }
         }
         $catalog = Get-Content (Join-Path $materializedRoot '.github/plugin/marketplace.json') -Raw | ConvertFrom-Json
         foreach ($name in $Companions) {

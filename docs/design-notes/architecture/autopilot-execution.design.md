@@ -19,10 +19,14 @@ These self-reports diagnose instruction loading; they do not waive admission or 
 
 The coordinator passes `NativePublisher` (explicit local Git materialization), `NativeRevision`
 (full approved commit) and `NativeCompanions` (comma-separated declared native set) to `launch.ps1`.
-`NativePluginSource.psm1` archives that revision, validates the loaded launcher and all declared
-resources/dependencies, and makes the disposable snapshot files read-only outside the consumer checkout. It never resolves
+`NativePluginSource.psm1` archives that revision, validates launcher availability and all declared
+resources/dependencies, and warns on different or unreadable launcher fingerprints. It makes the
+disposable snapshot files read-only outside the consumer checkout. It never resolves
 companions automatically or uses consumer/global cached copies. Configuration and criteria remain
 consumer-owned; schemas, aliases and factory repair helpers come from the admitted native roots.
+The selected publisher commit is a resource selector, not proof of the loaded installation's
+provenance. Older manifests, different skill/agent bytes and unknown installed commit do not
+bar worker launch after the owner records awareness; actual missing resources or rejected capability do.
 
 Host CLI loads those roots with `--plugin-dir`; Sandbox maps the archive read-only; Podman builds
 from it and copies the same native set into non-writable `/opt/skalary`. Phase helpers stay in
@@ -49,11 +53,55 @@ configuration or a host environment override, and keeps high/default. Missing ti
 admitted policy retains direct Sol with a warning; invalid tiers and rejected calls stop without
 direct-model retry. Exact-image/source/runtime admission is unchanged. An old admitted image is
 not rewritten from checkout policy. Native tasks retain direct Sol; local App session creation uses
-its separate fixed High request below, not CLI Fusion syntax.
+its separate role-scoped requests below, not CLI Fusion syntax.
 Deterministic request captures prove construction only, not effective tier, provider fallback,
 account availability or an unobserved container/Sandbox executable.
 
 ## App-first coordination
+
+An explicitly admitted native App benchmark is the only run-scoped model exception. Canonical
+`scripts/skalary/CiCoordination.psm1` owns `Get-CiModelRequest`: compare the run context's optional
+`BenchmarkModel` with the independently retained expected selection, copy the ordinary request,
+then replace only `model` and remove `auto_tier` for `gpt-6.1-sol`/`gpt-6.2-sol`. All non-model
+fields, including absent effort/context, stay unchanged; `-Grader` preserves the separate fixed
+grading request. Both arms share the same implementation. No alias, CLI launcher or shared eval
+runner changes. The admitted CI companion supplies this helper to CIP/autopilot/CR/DR.
+
+`New-CiRevisionSet -BenchmarkModel` adds the scalar only when explicitly selected. Journal open and
+resume require the same `-ExpectedBenchmarkModel`; the existing header comparison rejects changed
+or dropped context. Resume carries it into the reconstructed set. Old sets/headers omit the field
+and preserve their original shape. Measured prompts carry the bounded selection alongside unchanged
+native admission; recipients check it before work, after compaction and before nested dispatch,
+including planning applicability and autopilot's own internal CR. Lost expected context is a stop,
+not permission to revert to ordinary defaults. Fixture/report/worker text cannot opt in.
+Captured requests cover f98613 step 3.1's offline protocol, not actual App execution. Step 4.2
+implements offline project-source binding and documents the qualification procedure. Step 5.1 owns
+separately authorized actual App qualification across parent/child worktrees and human pilot
+admission. Project loading and disposable write containment remain
+unqualified live gates. The model scalar alone does not admit project sources or change native distribution.
+
+The explicit `BenchmarkSource` exception now binds `benchmark-project`, publisher `Revision`,
+committed `FixtureCommit`, `PayloadSha256` and ordered `Companions` through revision-set admission,
+request construction, runtime identity and journal resume. `Test-CiBenchmarkSource` executes only
+from the projected CI helper and checks exact current HEAD/fixture ancestry, immutable projection
+inputs and complete bytes, plus fresh caller-supplied loaded origins. Independently selected
+`RequiredOrigin` paths bind the active skill and used non-checker helpers per operation; every path
+needs evidence, true-origin skill/agent selectors are checked, and active autopilot/CR/DR agents are
+mandatory. Admission/runtime/journal/resume thread the same requirements, not a set derived from
+observations. Nested dispatch adds the requested agent; child startup requires its own role's
+skill/helpers. `Get-CiModelRequest` selects
+only evidence-qualified `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
+Where true instruction origins are unavailable, `New-CiBenchmarkCanaryBootstrap` constructs only
+an explicitly authorized marker request with the original role settings. Typed responses bind to
+the exact resource/projection/head and current host context ID/epoch. `Get-CiModelRequest` consumes
+them once after validation; runtime/admission/journal inspections do not. Resume requires a fresh
+epoch and evidence, never persisted tickets. Every helper row independently records actual
+projected-path/hash execution (and context/epoch on the canary path). Known fallback, mixed,
+serialized, stale/replayed or cross-context evidence refuses; unknown live host support stays gated.
+Expectations are independently retained, not recovered from the journal or worker prose.
+Actual App origin evidence is external: captured fixtures exercise rejection, not source discovery.
+Child startup repeats the local check before mutation; the full qualification protocol remains
+HUMAN 5.1 in the benchmark operator guide, independently of write containment and tool approvals.
 
 Priority tradeoffs use the confirmed agreement, not blanket escalation: Must remains operator-owned,
 Should returns to the existing App/container orchestrator, and Could stays with the implementor
@@ -71,13 +119,18 @@ Whole-container ownership uses the qualified-image `ci-plan` route; missing imag
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
 App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
-`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "hydrafusion"` High request,
+`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "standard"` implementor request,
 separate high/default fields, interactive mode, local placement and
 integration-branch/full-HEAD/native-tuple binding. Tier, effort and context are requested, not proven
-effective; the narrower local selector experiment omitted agent/effort/context. Unknown host handling
+effective. The operator selected historical Standard behavior as best effort to reduce implementor
+cost. December 9 experiments opened `standard`, `high`, `low` and `medium` as Standard, while
+`hydrafusion` opened as High; Standard selection versus default fallback remains unverified.
+The experiments omitted agent/effort/context. Coordinators and planners keep their existing settings;
+new local CI owners and finalization workers retain `auto`/`hydrafusion` High with high/default.
+Unknown host handling
 is accepted, not known incompatibility, rejection or reported tier fallback: these stop with `42`
-without retrying changed fields/model/runtime. No Standard mapping, live probe or saved-setting change
-is implied. Old admitted direct requests remain bound to their original snapshot.
+without retrying changed fields/model/runtime. No generic Auto mapping, live probe or saved-setting change
+is implied. Old admitted requests remain bound to their original snapshot.
 The App displays `autopilot`, but its unqualified
 name does not resolve at session creation. One parent declares ready
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
@@ -117,15 +170,25 @@ and coordinator inspection, not an extra checksum/approval framework. Repo integ
 and separate from remote publication. Two-repo tests are development evidence, not live qualification.
 
 `CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
+New local in-context App runs hash the enabled companion directories from the loaded installation
+parent, not a publisher materialization. The coordinator and workers establish loaded roots; the
+helper validates manifests, dependencies and declared source files, then fingerprints package
+paths and bytes. An empty App `NativeRevision` identifies this route. Snapshot-bound App journals
+and retained launchers continue to use full publisher revisions; no in-place journal migration.
 The portable header carries criteria and ordered repo/base/branch/slice/interface/check declarations,
 actual CLI version/executable hash, observed host/runtime, native revision/companions/payload digest,
 and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
 Copilot banner/update notice and stores only its single canonical version; failed, absent,
-ambiguous or unknown output is refused. The header omits local roots. One coordinator owns stable
+ambiguous or unknown output records a null observation with a bounded `UnavailableReasons` entry.
+Missing provenance is not a fabricated revision. App collection requires the executing host's
+process ancestry and actual loaded, regular unlinked `runtime.node`; only fingerprint reads
+become unavailable observations, not failures of those resource checks.
+Actual missing/linked executables or companion
+resources, invalid roots and execution-mode changes still fail. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.
 Short metadata reasons, ordered artifact/commit/evidence/session/usage pointers and explicit
 withheld/missing refs explain dispatch, waits, redirects, decisions, reviews and terminal failures.
-No source, prompts, transcripts, credentials, guessed cost or duplicate approval authority.
+no source, prompts, transcripts, credentials, guessed cost or duplicate approval authority.
 
 The journal integration wrapper calls the real acceptance helper before recording exact
 dispatch/result/integration refs. Journal-only progress is committed between worker intervals so
@@ -134,8 +197,26 @@ repo base. Restart uses only the journal plus an explicit root map and newly col
 identity: revalidate criteria, branches, ancestry, declared source/checklist scope and accepted
 commits, then require fresh interface/evidence/review checks. Outstanding dispatches stay active
 until authoritative session/result reconciliation records a refusal or integration; interruption
-does not permit duplicate work. Changed runtime/native/image/writer, incomplete evidence or a
-partial JSONL tail stops without resetting/truncating or switching runtimes.
+does not permit duplicate work. Version/provenance/fingerprint drift warns and appends a
+`RuntimeObservation` to existing verification events with outcome `started`, never passing evidence.
+The original header remains unchanged and remains the read handle's authority; repeated observations
+do not duplicate events. Changed writer, runtime mode, companion declaration, incomplete evidence or
+a partial JSONL tail stops without resetting/truncating or switching runtimes.
+Archived-plan recovery stays read-only: it reports drift but never appends to or dirties an archived
+source while restoring historical acceptance.
+The benchmark project's exact revision/payload and source observations remain mandatory on open
+and resume. Ordinary advisory runtime drift does not relax measured-source comparability.
+
+Admission requires explicit environment awareness once per run, not version equality.
+Ordinary App retains run ID, owner and answer in its existing `unattended-decissions.md` entry;
+issue/container owners call `Confirm-CiRuntimeAwareness` on their journal before execution.
+The helper reuses a fixed `runtime-awareness` decision event without new fields/header changes,
+returns `needs-human` without writing for absent/dismissed/details/mixed answers, and accepts only
+the exact acknowledgment label. It checks criteria before recording and preserves journal integrity.
+Resume/later drift reuses the event; legacy runs obtain missing awareness once, new runs separately.
+Workers inherit their owner's same-run record without prompting; acknowledgment is neither
+successful evidence nor effect permission. Opening/reading a journal alone is not admission.
+Instruction fixtures cover App/unattended handoff, not live UI or model obedience.
 
 Retained bootstrap readiness retains all completed human/AI steps as dependency context when selecting ready
 AI siblings in the first unfinished phase. Only ready siblings are execution candidates; completed
@@ -210,6 +291,11 @@ identity. File exclusivity is append serialization, not a multi-process ownershi
 it cannot prevent a trusted caller impersonating the same writer ID. Existing physical plan-file
 guards precede append opens; no new native interop or transactional remote log is introduced.
 Journal records remain advisory and never restore a live review verdict.
+
+Version equality is not a compatibility gate in this trusted local workflow. Older or newer
+payloads with unverifiable provenance can fail during real execution instead of preflight.
+Record that tradeoff through once-per-run awareness; keep functional checks and the original run
+declaration rather than adding a compatibility matrix or automatic repair.
 
 ## Opt-in local intent checkpoints
 
@@ -373,10 +459,26 @@ The retained bootstrap launchers are unchanged and remain available through cuto
 
 Admission carries the original revision set, run/writer, ordered scope, qualified runtime identity,
 and original `native-source.json` root baked into the image. `Get-CiRuntimeIdentity` accepts that
-explicit path mapping only at `/opt/skalary` in container mode; publisher/revision/companions and
-read-only payload/actual executable hashes remain checked. The npm CLI link resolves to its actual
+explicit path mapping only at `/opt/skalary` in container mode; root/companion declarations and
+actual regular read-only resources remain checked. Provenance and hashes are advisory observations.
+The npm CLI link resolves to its actual
 executable for identity. Resume restarts the same retained image/container/session, not another
 phase process, newly built image or host route.
+
+`ContainerCurrentIdentity` / `CurrentIdentity` carries current host image/version observations
+separately from the original `ContainerDeclaration` / `Declaration`. Image-selection drift warns;
+fresh dispatch uses the declared image and resume inspects/restarts the retained container without
+requiring the currently selected image. Preparation records actual runtime drift separately.
+Recovery packets, live review bindings and returned results still carry the original identity;
+exact declaration, session, source, scope, credential and capability checks remain enforced.
+Declaration-only readers, including the container owner's reopening example, use `-DeclarationOnly`, which compares the original identity exactly
+without treating it as a fresh observation. Host selections travel in existing input/control
+metadata and get separate observation events from the executing runtime; neither rewrites authority.
+Fresh host launch requires `ContainerAwarenessResponse`; `run.json` carries the exact operator
+answer outside the declaration. Native preparation records awareness before model dispatch.
+Legacy resume uses the separate `ResumeDecision.AwarenessResponse` in existing control metadata,
+validated before human checklist effects or control consumption. `Confirm-CiRuntimeAwareness`
+reuses the original journal's acknowledgment; generic resume approval never substitutes for it.
 
 An operator-qualified effective grant binds the credential hash and exact identity to observed
 Copilot access and denied Git/publisher/deploy reach. Unknown grants stop; names or successful
@@ -494,6 +596,11 @@ Fixtures exercise journal-based finalization and refusal of unrelated changes af
 They do not qualify live app, Podman, QZ or paid analysis.
 
 ### Dubious decisions
+
+App implementors use the historically observed `auto`/`standard` request even though the same UI
+result occurred for other tier strings. The operator accepted this best-effort cost reduction;
+current effective routing and whether Standard was explicit or a default fallback remain unknown.
+No live probe or silent substitute is added.
 
 Effective capability qualification is a trusted operator observation, not a general credential
 scanner. The host trusts the mutually trusted container parent's live result transport; a sibling

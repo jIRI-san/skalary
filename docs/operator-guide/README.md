@@ -14,7 +14,7 @@ sources of truth; links below point to them.
 | Split a large goal into independently executable plans | `/cep` | [Planning](planning.md) |
 | Create or repair one confirmed plan | `/cip` | [Planning](planning.md) |
 | Continue a plan interactively or choose autonomous execution | `/ci` | [Implementation](implementation.md) |
-| Run one plan unattended or coordinate two eligible epic plans | `/unatended` | [Unatended coordination](implementation.md#unattended-plan-or-epic) |
+| Run one plan unattended or coordinate two eligible epic plans | `/unattended` | [Unattended coordination](implementation.md#unattended-plan-or-epic) |
 | Verify app workers and retained client/runtime behavior before rollout | `/ci` disposable fixtures | [Live acceptance](app-ci-acceptance.md) |
 | Review code or a design | `/cr` or `/dr` | [Reviews](reviews.md) |
 | Survey repository quality and preserve scoped maintenance decisions | `/rcs` | [Reviews](reviews.md#repository-maintenance) |
@@ -95,8 +95,9 @@ does not authorize issue/PR writes, push, merge or deployment.
 **Host limits:** The documented qualified autonomous route is rootless Podman with its exact native
 image and admitted grant. Automatic desktop App worker kickoff remains unqualified; manual selection,
 fixture success or installed resources do not establish support. VS Code keeps its retained route;
-native phase-session replacement is deferred. Missing qualification or source/runtime drift stops
-without a host or per-phase fallback. See [implementation and live acceptance](implementation.md)
+native phase-session replacement is deferred. Missing qualification or changed accepted source,
+execution mode or engine stops without a host or per-phase fallback. Version and fingerprint
+observations warn after once-per-run awareness. See [implementation and live acceptance](implementation.md)
 and [rollout gates](app-ci-acceptance.md); this map adds no host qualification or future sibling behavior.
 
 ## Artifact catalog
@@ -162,7 +163,7 @@ The plan layout and marker grammar are defined by
 | Workshop concepts | At most 3 distinct concepts over one workshop, including rejected/replacement directions | [`/ws` skill](../../plugins/workshop/skills/ws/SKILL.md) |
 | Delegated prompt | 400-word target; 800-word hard cap | [CI](../../plugins/continue-implementation/skills/ci/SKILL.md) and [CIP](../../plugins/create-implementation-plan/skills/cip/SKILL.md) |
 | Model ladder | `primary-model-low` routine; `primary-model-mid` standard; `primary-model-high` deep; `secondary-model-high` independent; committed context is `default` | [CI](../../plugins/continue-implementation/skills/ci/SKILL.md) and [CIP](../../plugins/create-implementation-plan/skills/cip/SKILL.md) |
-| Local App worker request | Fresh full ready-step/finalization session; `auto`/`hydrafusion` High, separate high/default, interactive, `autopilot:autopilot`; effective tier/effort/context unknown; no substitution on reported failure | [App coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md) |
+| Local App worker request | Fresh full sessions; implementors `auto`/`standard` (historical best effort), finalization `auto`/`hydrafusion` High; separate high/default, interactive, `autopilot:autopilot`; effective tier/effort/context unknown; no substitution on reported failure | [App coordinator](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md) |
 | Observable stuck recovery | 2 no-progress checks, 1 redirect, at most 1 replacement | [`/ci` skill](../../plugins/continue-implementation/skills/ci/SKILL.md) |
 | Non-terminal review | Only on concrete risk; 1 event plus at most 1 changed-scope replacement | [Review design](../design-notes/architecture/review-reporting.design.md) |
 | Terminal review | Exactly 1 whole-plan review event | [Direct workflow contract](../architecture-notes/arch-direct-workflow.md) |

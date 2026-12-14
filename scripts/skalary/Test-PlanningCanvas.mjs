@@ -1,0 +1,795 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { readFile, rename, writeFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
+
+const [mode, packageRoot, consumerRoot, sdkRoot, canvasSdkRoot] = process.argv.slice(2);
+const manifest = JSON.parse(await readFile(join(packageRoot, "plugin.json"), "utf8"));
+assert.equal(typeof manifest.extensions, "string", "The installed manifest must declare its extension directory");
+const extensionRoot = join(packageRoot, manifest.extensions, manifest.name);
+const { refreshScript, renderPlan, planLabel, renderMarkdown, renderActivity } = await import(pathToFileURL(join(extensionRoot, "renderer.mjs")));
+
+function assertReadOnlyHtml(html) {
+    assert.deepEqual([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].map(match => match[0]),
+        [`<script>${refreshScript}</script>`]);
+    for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
+        assert.match(button, /^<button (?:id="canvas-(?:refresh|reader-close)" type="button"|type="button" data-plan-id="[0-9a-f]{6}"|type="button" data-artifact-id="(?:artifact-[a-z]+|canvas-execution)" aria-controls="(?:artifact-[a-z]+|canvas-execution)" aria-pressed="false" class="artifact-tile")>$/);
+    }
+    for (const [anchor] of html.matchAll(/<a\b[^>]*>/gi)) {
+        assert.match(anchor, /^<a href="#artifact-(?:plan|intent|domain|decisions|requirements|risks|design|references|capture)-heading-\d+"(?: class="nested-heading")?>$/);
+    }
+    assert.doesNotMatch(html, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
+}
+
+function mountRefresh(html, url) {
+    assertReadOnlyHtml(html);
+    let onClick;
+    let onSelect;
+    let onFilter;
+    let onSearch;
+    let rows = [];
+    let title;
+    let filter;
+    let search;
+    let empty;
+    let focused = false;
+    let scrolled = false;
+    let panels = [];
+    let tiles = [];
+    let reader;
+    let documentFocus;
+    let tileFocus;
+    let onAuto;
+    let onInterval;
+    let interval;
+    let details = [];
+    const heading = { focus: () => { focused = true; }, scrollIntoView: () => { scrolled = true; } };
+    const button = {
+        addEventListener(type, handler) {
+            assert.equal(type, "click");
+            onClick = handler;
+        },
+    };
+    const snapshot = {
+        get innerHTML() { return this.html; },
+        set innerHTML(value) {
+            this.html = value;
+            rows = [...value.matchAll(/<li data-plan-state="(active|archived)"( hidden)?><button[^>]+>([^<]+)<\/button>/g)]
+                .map(match => ({ dataset: { planState: match[1] }, hidden: Boolean(match[2]), textContent: match[3] }));
+            filter = value.includes('id="canvas-plan-filter"') ? { value: "active" } : null;
+            search = filter ? { value: "" } : null;
+            empty = filter ? { hidden: false } : null;
+            const label = value.match(/<h2 id="canvas-plan-title" tabindex="-1">([^<]+)<\/h2>/)?.[1];
+            title = label ? { textContent: label, focus: () => { focused = true; },
+                scrollIntoView: () => { scrolled = true; } } : null;
+            panels = [...value.matchAll(/<section id="([^"]+)" class="artifact" data-artifact-panel hidden>/g)]
+                .map(match => ({ id: match[1], hidden: true, querySelector: () => ({
+                    focus: () => { documentFocus = match[1]; },
+                }) }));
+            tiles = panels.map(panel => ({ dataset: { artifactId: panel.id },
+                setAttribute(name, value) { this[name] = value; },
+                focus: () => { tileFocus = panel.id; } }));
+            reader = panels.length ? { hidden: true, scrollIntoView() {} } : null;
+            details = [...value.matchAll(/<details[^>]*><summary>([^<]+)<\/summary>/g)].map(match => ({
+                open: false, querySelector: () => ({ textContent: match[1] }),
+            }));
+        },
+        addEventListener(type, handler) {
+            if (type === "change") { onFilter = handler; return; }
+            if (type === "input") { onSearch = handler; return; }
+            assert.equal(type, "click");
+            onSelect = handler;
+        },
+    };
+    snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1];
+    const status = {};
+    const execution = {};
+    const requests = [];
+    const elements = {
+        "canvas-refresh": button, "canvas-refresh-status": status,
+        "canvas-snapshot": snapshot, "canvas-execution": execution,
+        "canvas-auto-refresh": { checked: /id="canvas-auto-refresh"[^>]* checked/.test(html),
+            addEventListener: (_type, handler) => { onAuto = handler; } },
+        "canvas-refresh-interval": { value: html.match(/id="canvas-refresh-interval"[^>]*><option value="(\d+)" selected/)?.[1],
+            addEventListener: (_type, handler) => { onInterval = handler; } },
+    };
+    const document = {
+            hidden: false,
+            getElementById: id => id === "canvas-plan-filter" ? filter :
+                id === "canvas-plan-search" ? search :
+                id === "canvas-filter-empty" ? empty : id === "canvas-plan-title" ? title :
+                id === "canvas-reader" ? reader : elements[id],
+            querySelector: selector => selector === "h1" ? heading :
+                tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
+            querySelectorAll: selector => selector === "[data-plan-state]" ? rows :
+                selector === "[data-artifact-panel]" ? panels : selector === "details" ? details : tiles,
+    };
+    runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
+        document,
+        setInterval: (handler, delay) => { interval = { handler, delay }; return 1; },
+        clearInterval: () => { interval = null; },
+        fetch: (path, options) => {
+            assert.match(path, /^\.\/(?:refresh|select\/[0-9a-f]{6}|run\/[A-Za-z0-9._-]*)$/);
+            assert.equal(options.method, "POST");
+            assert.equal(options.body, undefined);
+            assert.equal(options.credentials, "omit");
+            requests.push(path);
+            return fetch(new URL(path, url), options);
+        },
+    });
+    return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }),
+        choose: id => onSelect({ target: { closest: selector => selector === "button[data-plan-id]" ? { dataset: { planId: id } } : null } }),
+        openDocument: id => onSelect({ target: { closest: selector => selector === "button[data-artifact-id]" ? { dataset: { artifactId: id } } : null } }),
+        closeDocument: () => onSelect({ target: { closest: selector => selector === "#canvas-reader-close" ? {} : null } }),
+        document: () => ({ selected: panels.filter(panel => !panel.hidden).map(panel => panel.id),
+            hidden: reader?.hidden, documentFocus, tileFocus }),
+        filter: value => onFilter({ target: { id: "canvas-plan-filter", value } }),
+        run: value => onFilter({ target: { id: "canvas-run", value } }),
+        auto: checked => { elements["canvas-auto-refresh"].checked = checked; return onAuto(); },
+        interval: minutes => { elements["canvas-refresh-interval"].value = String(minutes); return onInterval(); },
+        tick: () => interval?.handler(), cadence: () => interval?.delay,
+        hidden: value => { document.hidden = value; },
+        reading: () => ({ reader, details }),
+        busy: value => { button.disabled = value; },
+        search: value => onSearch({ target: { id: "canvas-plan-search", value } }),
+        visible: () => rows.filter(row => !row.hidden).map(row => row.dataset.planState),
+        empty: () => empty.hidden === false,
+        focused: () => focused && scrolled,
+        heading };
+}
+
+if (mode === "activity") {
+    const { createObserver, reportedCredits } = await import(pathToFileURL(join(extensionRoot, "observations.mjs")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    const step = { Id: "1.1", Body: "Build it", Phase: "Phase 1", Status: " " };
+    const plan = { PlanId: "abc123", Slug: "activity", Root: consumerRoot, Steps: [step],
+        Progress: { Completed: 0, Total: 1 }, Runs: [{ RunId: "run-1" }],
+        Planning: { Plan: { Text: "# Plan\n\n## Phase one" } },
+        Run: { RunId: "run-1", WriterId: "owner", Runtime: "app", CriteriaMatches: true,
+            EventCount: 1, Events: [{ Kind: "dispatch", Outcome: "started", Reason: "Assigned", TimeUtc: "2026-12-12T00:00:00Z" }],
+            Assignments: [{ StepId: "1.1", SliceId: "first", SessionId: "worker" }] } };
+    test("credit completeness is retained; unavailable is not zero or a premium multiplier", () => {
+        assert.deepEqual(reportedCredits({ totalNanoAiu: 0 }), { Status: "unavailable" });
+        assert.deepEqual(reportedCredits({ totalPremiumRequestCost: 80 }), { Status: "unavailable" });
+        assert.deepEqual(reportedCredits({ totalNanoAiu: 0, aiCreditsStatus: "complete" }), { Status: "complete", Value: 0 });
+        assert.deepEqual(reportedCredits({ totalNanoAiu: 12e9, aiCreditsStatus: "partial" }), { Status: "partial", Value: 12 });
+        assert.deepEqual(reportedCredits({ totalNanoAiu: -1, aiCreditsStatus: "complete" }), { Status: "unavailable" });
+    });
+    test("read-only App inspection separates worker marks, parent marks, current tasks and credits", async () => {
+        const calls = [];
+        const rpc = {
+            usage: { getMetrics: async () => ({ aiCreditsStatus: "complete", totalNanoAiu: 2e9,
+                agentMetrics: { reviewer: { totalNanoAiu: 1e9, invocationCount: 2,
+                    modelMetrics: { first: { aiCreditsStatus: "complete" }, second: { aiCreditsStatus: "unavailable" } } } } }) },
+            metadata: { activity: async () => ({ hasActiveWork: true }) },
+            tasks: { list: async () => ({ tasks: [{ type: "agent", id: "task", status: "idle",
+                activeTimeMs: 60000, result: "<img src=x>", description: "Review" }] }),
+                getProgress: async () => ({ progress: { latestIntent: "Inspect <script> markup" } }) },
+            tools: { getCurrentMetadata: async () => ({ tools: [{ name: "get_session" }] }),
+                execute: async args => { calls.push(args); return JSON.stringify({ id: "worker",
+                    name: "Child", session_type: "worktree", path: consumerRoot,
+                    awaiting_user_input: true, activity: { status: "idle" } }); } },
+        };
+        const observe = createObserver({ sessionId: "viewer", rpc }, async selection => {
+            assert.equal(selection.workerOwnerRoot, consumerRoot);
+            return { PlanId: "abc123", Steps: [{ ...step, Status: "x" }] };
+        });
+        const observation = await observe(plan);
+        assert.deepEqual(calls, [{ name: "get_session", arguments: { project_session_id: "worker" } }]);
+        assert.equal(observation.Workers[0].Steps[0].Status, "x");
+        assert.equal(observation.Workers[0].Credits.Status, "unavailable");
+        assert.equal(plan.Steps[0].Status, " ");
+        const html = renderActivity({ ...plan, Observation: observation });
+        assert.match(html, /Done - not reflected in parent/);
+        assert.match(html, /Parent checklist<\/dt><dd>Pending/);
+        assert.match(html, /Needs input/);
+        assert.match(html, /2 AI credits/);
+        assert.match(html, /1 AI credits \(reported subtotal\) across 2 invocations/);
+        assert.match(html, /Session AI credits<\/dt><dd>Unavailable/);
+        assert.match(html, /&lt;img src=x&gt;/);
+        assert.doesNotMatch(html, /<script>|<img/);
+        rpc.tools.execute = async () => JSON.stringify({ id: "different", path: consumerRoot });
+        assert.match((await observe(plan)).Workers[0].Error, /different identity/);
+        rpc.tools.getCurrentMetadata = async () => ({ tools: [{ name: "host_get_session" }] });
+        assert.match((await observe(plan)).Workers[0].Error, /not offered/);
+        const unavailable = await createObserver({ sessionId: "offline" }, async () => assert.fail())(plan);
+        assert.equal(unavailable.Credits.Status, "unavailable");
+        assert.equal(unavailable.Status, "unknown");
+        assert.ok(unavailable.Workers[0].Error);
+    });
+    test("default-on configurable refresh preserves run and reader state without overlap or hidden reads", async () => {
+        const reads = [];
+        let readError;
+        const context = { instanceId: "activity", workingDirectory: consumerRoot,
+            session: { sessionId: "viewer" }, input: { root: consumerRoot, planId: "abc123" } };
+        const canvas = createPlanCanvas(o => o, async selection => {
+            reads.push(selection.runId);
+            if (readError) throw new Error(readError);
+            return { ...plan, Run: selection.runId ? plan.Run : null };
+        }, () => async () => ({ Status: "idle", Workers: [], Tasks: [], Credits: { Status: "unavailable" } }));
+        const opened = await canvas.open(context);
+        try {
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.deepEqual(reads, [undefined]);
+            assert.equal(page.cadence(), 60000);
+            for (const minutes of [2, 5, 10, 1]) {
+                page.interval(minutes);
+                assert.equal(page.cadence(), minutes * 60000);
+            }
+            await page.openDocument("artifact-plan");
+            page.reading().reader.scrollTop = 123;
+            page.reading().details[0].open = true;
+            page.auto(true);
+            assert.equal(page.cadence(), 60000);
+            page.hidden(true);
+            await page.tick();
+            page.hidden(false);
+            page.busy(true);
+            await page.tick();
+            assert.equal(reads.length, 1);
+            page.busy(false);
+            await page.tick();
+            assert.equal(page.reading().reader.scrollTop, 123);
+            assert.equal(page.reading().details[0].open, true);
+            assert.deepEqual(page.document().selected, ["artifact-plan"]);
+            await page.run("run-1");
+            assert.equal(reads.at(-1), "run-1");
+            assert.match(page.snapshot.innerHTML, /recorded assignments/);
+            await page.tick();
+            assert.equal(reads.at(-1), "run-1");
+            assert.match(page.snapshot.innerHTML, /value="run-1" selected/);
+            assert.equal((await fetch(new URL("run/unknown", opened.url), {
+                method: "POST", headers: { "X-Skalary-Canvas-Run": "1" },
+            })).status, 404);
+            await page.run("");
+            assert.equal(reads.at(-1), undefined);
+            page.auto(false);
+            assert.equal(page.cadence(), undefined);
+            page.interval(5);
+            assert.equal(page.cadence(), undefined);
+            page.auto(true);
+            assert.equal(page.cadence(), 300000);
+            await page.click();
+            assert.equal(page.cadence(), 300000);
+            page.auto(false);
+            assert.match(page.status.textContent, /Last checked/);
+            readError = "Plan reader exceeded the 30-second limit.";
+            await page.click();
+            assert.match(page.snapshot.innerHTML, /Plan reader exceeded the 30-second limit/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /recorded assignments/);
+        } finally { await canvas.onClose(context); }
+    });
+} else if (mode === "references") {
+    test("Markdown renders structure without active content; every contents link resolves", () => {
+        const text = `# Overview
+
+**Strong** and *emphasis* with \`inline <code>\`.
+
+1. First
+2. Second
+
+- [x] Complete
+- [ ] Pending
+
+> Quoted context
+
+| Criterion | Result |
+| --- | --- |
+| REQ-1 | Ready |
+
+\`\`\`js
+const value = "<script>";
+\`\`\`
+
+[run](javascript:alert(1)) [remote](https://example.invalid)
+![remote image](https://example.invalid/image.png)
+
+<img src=x onerror=alert(1)>
+<iframe src="https://example.invalid"></iframe>
+<script>alert(1)</script>`;
+        const rendered = renderMarkdown(text);
+        for (const element of ["h3", "strong", "em", "code", "ol", "ul", "blockquote", "table", "th", "td", "pre"]) {
+            assert.match(rendered, new RegExp(`<${element}(?:>| )`));
+        }
+        assert.match(rendered, /<input checked="" disabled="" type="checkbox">/);
+        assert.match(rendered, /<input disabled="" type="checkbox">/);
+        assert.match(rendered, /&lt;script&gt;/);
+        assert.doesNotMatch(rendered, /<a\b|<img\b|<iframe\b|<script\b|<[^>]+\son\w+=/i);
+        const contract = renderMarkdown('<!-- metadata -->\n\n<details><summary>Contract & intent</summary>\n\n**Read me**\n\n</details>');
+        assert.match(contract, /<details class="markdown-details"><summary>Contract &amp; intent<\/summary>/);
+        assert.match(contract, /<strong>Read me<\/strong>/);
+        assert.doesNotMatch(contract, /metadata/);
+        assert.doesNotMatch(renderMarkdown('<details open ontoggle="alert(1)">'), /<details/);
+        const html = renderPlan({ PlanId: "abc123", Slug: "readable", Progress: { Completed: 0, Total: 1 }, Intent: text });
+        assertReadOnlyHtml(html);
+        const targets = [...html.matchAll(/<a href="#([^"]+)"/g)].map(match => match[1]);
+        assert.equal(targets.length, 1);
+        for (const id of targets) {
+            assert.equal([...html.matchAll(new RegExp(`id="${id}"`, "g"))].length, 1);
+        }
+    });
+    test("canonical identity is paired with the readable slug, and plan content remains inert", () => {
+        const plan = {
+            PlanId: "abc123", Slug: "intent", Root: consumerRoot,
+            FolderName: "standalone-2026-12-03-abc123-intent",
+            Baseline: null, BaselineError: "Uncommitted criteria",
+            Progress: { Completed: 0, Total: 3 },
+            Intent: '<script>globalThis.compromised=true</script>\n[run](javascript:alert(1))\n```mermaid\nclick X "https://example.invalid"\n```',
+        };
+        assert.equal(planLabel(plan), "abc123 \u2014 intent");
+        const html = renderPlan(plan);
+        assert.match(html, /<title>abc123 \u2014 intent<\/title>/);
+        assert.match(html, /<h1 tabindex="-1">abc123 \u2014 intent<\/h1>/);
+        assert.match(html, /Draft \/ unverified criteria/);
+        assert.match(html, /&lt;script&gt;/);
+        assertReadOnlyHtml(html);
+        assert.match(html, /Freshness is unverified/);
+        assert.match(html, /not accepted work/);
+    });
+} else if (mode === "planning") {
+    test("owner records preserve pending and disposed wording, with contextual inert RFC/capture", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const html = renderPlan(plan);
+        assert.match(html, /Selected wording: &quot;Show one result&quot;; interpretation:/);
+        assert.match(html, /Open question: Should the proof include a second result\?/);
+        assert.match(html, /Earlier question: Should the host publish\? Disposition: resolved by DEC-1/);
+        assert.match(html, /DEC-1: Trust the local worker; only host publishes/);
+        assert.match(html, /Verified criteria baseline/);
+        assert.match(html, /<strong>1 \/ 3<\/strong> phases complete/);
+        assert.match(html, /<strong>2 \/ 4<\/strong> steps done/);
+        assert.match(html, /class="phase-count">1 \/ 3 done/);
+        assert.match(html, /class="phase-count">0 \/ 0 done/);
+        assert.match(html, /not execution acceptance or current RFC\/capture prose/);
+        assert.match(html, /not baseline-protected promises/);
+        assert.match(html, /Caller --&gt; Owner/);
+        assert.match(html, /&lt;script&gt;/);
+        assertReadOnlyHtml(html);
+        for (const id of ["DEC-1", "REQ-1", "REQ-2"]) {
+            assert.match(html, new RegExp(`Revisit: assets/(decisions|requirements)\\.md ${id}`));
+        }
+        const unverified = renderPlan({ ...plan, Baseline: null, BaselineError: "Changed criteria" });
+        assert.match(unverified, /Draft \/ unverified decisions/);
+        assert.doesNotMatch(unverified, /Protected criteria at the verified baseline/);
+        assert.match(unverified, /Open question: Should the proof include a second result\?/);
+    });
+} else if (mode === "return") {
+    test("missing live owner uses selectable references, not answers, links or invented questions", () => {
+        const plan = {
+            PlanId: "abc123", Slug: "intent", Progress: { Completed: 0, Total: 3 },
+            Baseline: null, BaselineError: "Draft",
+            Intent: 'Selected wording: "Show one result". Confirmed interpretation: a local proof.',
+            Planning: {
+                Capture: { Text: null },
+                Decisions: { Source: "assets/decisions.md", Text: "- DEC-1: A settled choice." },
+            },
+            ReturnReferences: [{ Id: "DEC-1", Source: "assets/decisions.md" }],
+        };
+        const before = JSON.stringify(plan);
+        const html = renderPlan(plan);
+        assert.equal(JSON.stringify(plan), before);
+        assert.match(html, /No capture record is present\. Pending questions are unknown/);
+        assert.match(html, /No original live owner picker was supplied/);
+        assert.match(html, /Nothing is submitted or answered here/);
+        assert.match(html, /scoped <code>\/cip<\/code> reconfirmation/);
+        assert.match(html, /<textarea readonly[^>]*>\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1<\/textarea>/);
+        assertReadOnlyHtml(html);
+        assert.doesNotMatch(html, /requestId|questionId|token|timestamp/);
+        const missing = renderPlan({ ...plan, ReturnReferences: [] });
+        assert.doesNotMatch(missing, /Revisit:/);
+        assert.match(missing, /No decision or criterion identifier is recorded/);
+        const hostile = renderPlan({
+            ...plan,
+            Slug: '</textarea><script>alert(1)</script>',
+            Planning: { Capture: { Error: "Capture withheld: sensitive content detected." } },
+        });
+        assertReadOnlyHtml(hostile);
+        assert.match(hostile, /Capture withheld/);
+    });
+} else if (mode === "app-decision-history") {
+    test("ordinary App history is inert and separate from selected-run events and current status", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const before = JSON.stringify(plan);
+        const html = renderPlan(plan);
+        const history = html.match(/<details id="canvas-app-decision-history">([\s\S]*?)<\/details>/)?.[1];
+        assert.ok(history);
+        assert.match(history, /Ordinary App decision history/);
+        assert.match(history, /assets\/unattended-decissions\.md/);
+        assert.match(history, /no exact run identity binding/);
+        assert.match(history, /Not attributed to the selected run; not acceptance, current status or a live question/);
+        assert.match(history, /LOG-ONLY DECISION/);
+        assert.match(history, /Use the existing confined reader/);
+        assert.doesNotMatch(history, /REQ-1 needs operator clarification/);
+        assert.match(html, /REQ-1 needs operator clarification/);
+        assert.doesNotMatch(html.match(/<ol class="journal-timeline">([\s\S]*?)<\/ol>/)?.[1] ?? "", /LOG-ONLY DECISION/);
+        assertReadOnlyHtml(html);
+        assert.equal(JSON.stringify(plan), before);
+        const noRun = renderActivity({ ...plan, Run: null, Execution: null });
+        assert.match(noRun, /LOG-ONLY DECISION/);
+        assert.match(noRun, /Choose a recorded run/);
+        for (const error of ["Missing history", "Read denied", "Malformed history"]) {
+            const failed = renderPlan({ ...plan, AppDecisionHistory: { ...plan.AppDecisionHistory, Text: null, Error: error } });
+            assert.match(failed, new RegExp(error));
+            assert.doesNotMatch(failed, /LOG-ONLY DECISION/);
+            assert.match(failed, /REQ-1 needs operator clarification/);
+        }
+    });
+} else if (mode === "execution-decision") {
+    test("real issue decision metadata survives rendering as inert history alongside ordinary reasons", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const before = JSON.stringify(plan);
+        const html = renderPlan(plan);
+        assert.match(html, /History, not a live question or new approval/);
+        assert.match(html, /gate: REQ-1 needs operator clarification \(needs-human\)/);
+        assert.match(html, /Criterion: REQ-1/);
+        assert.match(html, /Choice: Use &quot;local&quot; &amp; bounded proof/);
+        assert.match(html, /Assumption: The authorized local fixture is available/);
+        assert.match(html, /Rationale: Keep the original evidence boundary/);
+        assert.match(html, /Consequence: Leave the affected proof open for the operator/);
+        assert.match(html, /Disposition: needs-human/);
+        assertReadOnlyHtml(html);
+        assert.equal(JSON.stringify(plan), before);
+    });
+} else if (mode === "podman-refresh") {
+    const { readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("refresh invalidates a supplied Podman observation without probing its connection", async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const refreshed = await readPlan({ root: consumerRoot, planId: "abc123" }, consumerRoot, execution, "refresh");
+        assert.equal(refreshed.Execution.Podman.Status, "stale");
+        assert.equal(refreshed.Execution.Podman.State, null);
+        assert.doesNotMatch(renderPlan(refreshed), /observed state:|fixture-connection/);
+    });
+} else if (mode === "podman" || mode === "podman-switch") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test(`scoped Podman transfer and ${mode === "podman" ? "rehydrate" : "source-switch"} invalidation`, async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const canvas = createPlanCanvas(options => options);
+        const ctx = {
+            instanceId: "podman-fixture", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
+        };
+        try {
+            const opened = await canvas.open(ctx);
+            const action = canvas.actions.find(item => item.name === "show_execution");
+            const result = await action.handler({ ...ctx, input: execution });
+            assert.equal(result.Podman.Status, "live");
+            assert.equal(result.Podman.State, "running");
+            assert.equal(result.Acceptance.length, 0);
+            const html = await (await fetch(opened.url)).text();
+            assert.match(html, /connection: <code>fixture-connection<\/code>/);
+            assert.match(html, /observed state: <strong>running<\/strong>/);
+            assert.match(html, /snapshot freshness unverified, not accepted progress/);
+            const hostile = renderPlan({
+                PlanId: "abc123", Slug: "intent", Progress: { Completed: 0, Total: 3 },
+                Execution: { Podman: { ...result.Podman, Connection: '<script>hostile()</script>' } },
+            });
+            assert.match(hostile, /&lt;script&gt;/);
+            assertReadOnlyHtml(hostile);
+            if (mode === "podman") {
+                const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
+                assert.doesNotMatch(await (await fetch(rehydrated.url)).text(), /observed state:|fixture-connection/);
+            } else {
+                const changed = structuredClone(execution);
+                changed.source.runId = "different-run";
+                const rejected = await action.handler({ ...ctx, input: changed });
+                assert.equal(rejected.Podman.Status, "unavailable");
+                assert.doesNotMatch(await (await fetch(opened.url)).text(), /observed state:|fixture-connection/);
+            }
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
+} else if (mode === "execution-refresh") {
+    const { readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("refresh re-reads disk without reviving supplied host activity", async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const refresh = await readPlan({ root: consumerRoot, planId: "abc123" }, consumerRoot, execution, "refresh");
+        assert.equal(refresh.Execution.Assignments[0].Status, "stale");
+        assert.equal(refresh.Execution.Assignments[0].Activity, null);
+        assert.equal(refresh.Execution.Assignments[0].PendingInput, null);
+    });
+} else if (mode === "execution") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("owner transfer renders checked progress, then loses transient liveness on refresh and rehydrate", async () => {
+        const execution = JSON.parse(await readFile(sdkRoot, "utf8"));
+        const selection = { root: consumerRoot, planId: "abc123" };
+        const canvas = createPlanCanvas(options => options);
+        const ctx = {
+            instanceId: "execution-fixture", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: selection,
+        };
+        try {
+            const opened = await canvas.open(ctx);
+            assert.match(await (await fetch(opened.url)).text(), /the plan selects no run/);
+            const action = canvas.actions.find(item => item.name === "show_execution");
+            const result = await action.handler({ ...ctx, input: execution });
+            assert.equal(result.Acceptance.length, 0);
+            const html = await (await fetch(opened.url)).text();
+            assert.match(html, /Structural phase \/ step \/ checklist/);
+            assert.match(html, /1\.3 \[ \]/);
+            assert.match(html, /gate: child-gate; observation live; activity busy; pending input yes/);
+            assert.match(html, /unavailable affected scope/);
+            assert.match(html, /not a current gate/);
+            assertReadOnlyHtml(html);
+            assert.doesNotMatch(html, /PRIVATE QUESTION ANSWER/);
+            const reopened = await canvas.open({ ...ctx, reason: "rehydrate" });
+            const rehydrated = await (await fetch(reopened.url)).text();
+            assert.match(rehydrated, /the plan selects no run/);
+            assert.doesNotMatch(rehydrated, /observation live|child-gate|exact-source owner-checked integration/);
+            await assert.rejects(fetch(opened.url));
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
+} else if (mode === "provider") {
+    const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("packaged provider opens the selected fixture through the real SDK canvas callback", async () => {
+        const canvas = createPlanCanvas(createCanvas);
+        assert.equal(canvas.declaration.id, "planning-execution-canvas");
+        assert.deepEqual(canvas.declaration.inputSchema.dependencies, { root: ["planId"], planId: ["root"] });
+        const ctx = {
+            instanceId: "fixture-plan", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
+        };
+        try {
+            const opened = await canvas.open(ctx);
+            assert.equal(opened.title, "abc123 \u2014 intent");
+            assert.equal(new URL(opened.url).hostname, "127.0.0.1");
+            const response = await fetch(opened.url);
+            assert.equal(response.status, 200);
+            const html = await response.text();
+            const script = html.match(/<script>([\s\S]+)<\/script>/)[1];
+            const hash = createHash("sha256").update(script).digest("base64");
+            assert.ok(response.headers.get("content-security-policy").includes(`script-src 'sha256-${hash}'; connect-src 'self'`));
+            assert.match(response.headers.get("content-security-policy"), /default-src 'none';.*form-action 'none'/);
+            assertReadOnlyHtml(html);
+            assert.match(html, /abc123 \u2014 intent/);
+            assert.match(html, /Show one authorized local result/);
+            assert.match(html, /Recorded wording: \u201ccaf\u00e9\u201d/);
+            assert.match(html, /Verified criteria baseline/);
+            assert.match(html, /\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1/);
+            assert.match(html, /No capture record is present/);
+            assert.equal((await fetch(new URL("/", opened.url))).status, 404);
+            assert.equal((await fetch(opened.url, { method: "POST" })).status, 404);
+            const refreshUrl = new URL("refresh", opened.url);
+            assert.equal((await fetch(refreshUrl, { method: "POST" })).status, 404);
+            assert.equal((await fetch(refreshUrl, { method: "POST", headers: { "X-Skalary-Canvas-Refresh": "1" },
+                body: '{"planId":"ffffff"}' })).status, 404);
+            await assert.rejects(canvas.open({ ...ctx, input: { root: consumerRoot, planId: "ffffff" } }));
+            await assert.rejects(fetch(opened.url));
+            await assert.rejects(canvas.open({ ...ctx, input: { root: ".", planId: "abc123" } }),
+                /authorized absolute repository root/);
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
+} else if (["selector-omitted", "selector-empty", "selector-null"].includes(mode)) {
+    const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("bare opens require choice, reject stale selection, clear runs and reset on rehydrate", async () => {
+        const canvas = createPlanCanvas(createCanvas);
+        const ctx = { instanceId: "selector", session: { sessionId: "fixture" }, workingDirectory: consumerRoot };
+        const choose = (url, id = "abc123") => fetch(new URL(`select/${id}`, url), {
+            method: "POST", headers: { "X-Skalary-Canvas-Select": "1" },
+        });
+        const page = async url => (await fetch(url)).text();
+        try {
+            for (const input of [mode === "selector-empty" ? {} : mode === "selector-null" ? null : undefined]) {
+                const opened = await canvas.open({ ...ctx, input });
+                const initial = await page(opened.url);
+                assert.match(initial, /data-plan-id="abc123">abc123 \u2014 intent/);
+                assert.doesNotMatch(initial, /Show one authorized local result|Execution snapshot/);
+                if (mode !== "selector-omitted") continue;
+                const selected = await choose(opened.url);
+                assert.equal(selected.status, 200);
+                assert.match(await selected.text(), /Show one authorized local result/);
+                assert.match(await page(opened.url), /the plan selects no run/);
+                const file = join(sdkRoot, "plan.md");
+                const original = await readFile(file, "utf8");
+                await writeFile(file, original + "\nChanged after discovery.\n");
+                try {
+                    const stale = await choose(opened.url);
+                    assert.equal(stale.status, 503);
+                    assert.match(await stale.text(), /Stale selection/);
+                    assert.doesNotMatch(await page(opened.url), /Show one authorized local result|Execution snapshot/);
+                } finally { await writeFile(file, original); }
+            }
+            for (const input of [{ root: consumerRoot }, { planId: "abc123" }, { root: "", planId: "abc123" }]) {
+                await assert.rejects(canvas.open({ ...ctx, input }), /authorized absolute repository root/);
+            }
+            await assert.rejects(canvas.open({ ...ctx, workingDirectory: undefined }), /working directory/);
+            if (mode === "selector-empty") {
+                const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
+                assert.doesNotMatch(await page(rehydrated.url), /Show one authorized local result|Execution snapshot/);
+            }
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "selector-errors") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("missing workspace and empty or unsafe inventory are visible, never a selected plan", async () => {
+        let inventory = { Status: "empty", Detail: "No plans were found.", Plans: [] };
+        const canvas = createPlanCanvas(options => options, async () => inventory);
+        const ctx = { instanceId: "errors", session: { sessionId: "fixture" }, workingDirectory: consumerRoot };
+        try {
+            for (const Status of ["empty", "missing", "inaccessible", "unsafe"]) {
+                inventory = { ...inventory, Status };
+                const opened = await canvas.open(ctx);
+                const html = await (await fetch(opened.url)).text();
+                assert.match(html, new RegExp(`<strong>${Status}</strong>`));
+                assert.doesNotMatch(html, /Execution snapshot|<button[^>]+data-plan-id=/);
+            }
+            const opened = await canvas.open({ ...ctx, workingDirectory: packageRoot });
+            assert.match(await (await fetch(opened.url)).text(), /no-workspace/);
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "selector-switch") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("selection transport sends only identity and clears transferred execution, including failed switches", async () => {
+        const plans = ["abc123", "def456"].map((PlanId, index) => ({
+            PlanId, Slug: "intent", Identity: PlanId, IsArchived: index === 1,
+        }));
+        const canvas = createPlanCanvas(options => options, async (selection, dir, execution) => {
+            if (!selection.planId) return { Root: consumerRoot, Status: "ready", Plans: plans };
+            return { Root: consumerRoot, PlanId: selection.planId, Slug: "intent", Progress: { Completed: 0, Total: 3 },
+                Execution: execution ? { RunId: "previous-owner-run", Status: "snapshot" } : null };
+        });
+        const ctx = { instanceId: "switch", session: { sessionId: "fixture" }, workingDirectory: consumerRoot };
+        try {
+            const opened = await canvas.open(ctx);
+            await assert.rejects(canvas.actions[0].handler({ ...ctx, input: {} }), /selected plan/);
+            const choose = id => fetch(new URL(`select/${id}`, opened.url), {
+                method: "POST", headers: { "X-Skalary-Canvas-Select": "1" },
+            });
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.deepEqual(page.visible(), ["active"]);
+            page.filter("archived");
+            assert.deepEqual(page.visible(), ["archived"]);
+            page.filter("all");
+            assert.deepEqual(page.visible(), ["active", "archived"]);
+            page.search(" DEF456 ");
+            assert.deepEqual(page.visible(), ["archived"]);
+            page.search("INTENT");
+            assert.deepEqual(page.visible(), ["active", "archived"]);
+            page.search("not-a-plan");
+            assert.equal(page.empty(), true);
+            page.search("");
+            page.filter("active");
+            await page.choose("abc123");
+            assert.deepEqual(page.requests, ["./select/abc123"]);
+            assert.match(page.status.textContent, /Plan selected. No run inferred/);
+            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /<details[^>]* open/);
+            assert.equal(page.focused(), true, "Selection must bring the loaded plan into view");
+            assert.equal(page.heading.textContent, "abc123 \u2014 intent");
+            await page.openDocument("artifact-plan");
+            assert.deepEqual(page.document().selected, ["artifact-plan"]);
+            assert.equal(page.document().documentFocus, "artifact-plan");
+            assert.equal(page.requests.length, 1, "Document selection is local, never a read or mutation request");
+            page.filter("archived");
+            page.search("def456");
+            await page.click();
+            assert.deepEqual(page.document().selected, ["artifact-plan"], "Refresh retains the open document");
+            await page.openDocument("artifact-requirements");
+            assert.deepEqual(page.document().selected, ["artifact-requirements"]);
+            await page.closeDocument();
+            assert.equal(page.document().hidden, true);
+            assert.equal(page.document().tileFocus, "artifact-requirements");
+            await page.openDocument("canvas-execution");
+            assert.deepEqual(page.visible(), ["archived"], "Refresh retains the filter");
+            page.filter("all");
+            assert.deepEqual(page.visible(), ["archived"], "Refresh retains the search");
+            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
+            await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
+            assert.match(await (await fetch(opened.url)).text(), /previous-owner-run/);
+            await page.choose("def456");
+            assert.equal(page.document().hidden, true, "A plan switch clears the document selection");
+            assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run/);
+            await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
+            assert.equal((await choose("ffffff")).status, 503);
+            assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run|Execution snapshot/);
+            const archivedOnly = mountRefresh(renderPlan(null, "initial", {
+                Status: "ready", Plans: plans.filter(plan => plan.IsArchived),
+            }), opened.url);
+            assert.deepEqual(archivedOnly.visible(), []);
+            assert.equal(archivedOnly.empty(), true);
+            archivedOnly.filter("archived");
+            assert.equal(archivedOnly.empty(), false);
+            assert.deepEqual(archivedOnly.visible(), ["archived"]);
+            await canvas.open({ ...ctx, reason: "rehydrate" });
+            await assert.rejects(canvas.actions[0].handler({ ...ctx, input: {} }), /selected plan/);
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "boundary-plan") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    const canvas = createPlanCanvas(options => options);
+    const ctx = {
+        instanceId: "boundary-fixture", session: { sessionId: "disposable-fixture" },
+        workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
+    };
+    test("connected plan refresh is manual and read-only", async () => {
+        try {
+            const opened = await canvas.open(ctx);
+            const planPath = join(sdkRoot, "plan.md");
+            const decisionsPath = join(sdkRoot, "assets", "decisions.md");
+            const planBefore = await readFile(planPath);
+            const decisionsBefore = await readFile(decisionsPath, "utf8");
+            const readPage = async () => (await fetch(opened.url)).text();
+            const page = mountRefresh(await readPage(), opened.url);
+            assert.match(page.snapshot.innerHTML, /Verified criteria baseline/);
+            const changed = `${decisionsBefore}\n- DEC-17: Owner-edited <svg onload=alert(1)>.\n`;
+            await writeFile(decisionsPath, changed, "utf8");
+            assert.equal(page.requests.length, 0);
+            assert.doesNotMatch(await readPage(), /DEC-17/);
+            await page.click();
+            assert.equal(page.requests.length, 1);
+            assert.match(page.snapshot.innerHTML, /Selected sources were re-read/);
+            assert.match(page.snapshot.innerHTML, /Draft \/ unverified criteria/);
+            assert.match(page.snapshot.innerHTML, /DEC-17: Owner-edited &lt;svg onload=alert\(1\)&gt;/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /<svg\b|<script\b|<form\b/);
+            assert.equal(await readFile(decisionsPath, "utf8"), changed);
+            assert.deepEqual(await readFile(planPath), planBefore);
+            const moved = `${planPath}.hidden`;
+            await rename(planPath, moved);
+            try {
+                await page.click();
+                assert.equal(page.status.textContent, "Refresh failed.");
+                assert.match(page.snapshot.innerHTML, /Stale \/ unverified snapshot/);
+                assert.match(page.snapshot.innerHTML, /DEC-17: Owner-edited/);
+                assert.doesNotMatch(page.snapshot.innerHTML, /Verified criteria baseline|observation live|observed state:/);
+                assert.deepEqual(await readFile(moved), planBefore);
+            } finally {
+                await rename(moved, planPath);
+            }
+            await canvas.onClose(ctx);
+            await page.click();
+            assert.match(page.status.textContent, /provider unavailable.*stale \/ unverified/i);
+            assert.equal(page.execution.hidden, true);
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
+} else if (mode === "boundary-lifecycle") {
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("refresh keeps only the selected run and reconnect drops transfers", async () => {
+        const calls = [];
+        const selection = { root: consumerRoot, planId: "abc123" };
+        const ctx = { instanceId: "run-fixture", session: { sessionId: "disposable-fixture" },
+            workingDirectory: consumerRoot, input: selection };
+        const input = { source: { kind: "issue", runId: "owner-run" } };
+        const other = { source: { kind: "ordinary", runId: "other-run" } };
+        // The real plan transport and owner readers are covered separately.
+        const canvas = createPlanCanvas(options => options, async (plan, dir, transfer, reason = "supply") => {
+            calls.push([plan, dir, transfer, reason]);
+            const Execution = transfer ? { Status: "snapshot", RunId: transfer.source.runId, Assignments: [{
+                SessionId: "owner-child", Status: reason === "refresh" ? "stale" : "live",
+            }] } : null;
+            return { PlanId: "abc123", Slug: "intent", Root: consumerRoot, Progress: { Completed: 0, Total: 3 }, Execution };
+        });
+        try {
+            const opened = await canvas.open(ctx);
+            const action = canvas.actions.find(item => item.name === "show_execution");
+            await action.handler({ ...ctx, input });
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.match(page.snapshot.innerHTML, /owner-child; observation live/);
+            await page.click();
+            assert.deepEqual(calls.at(-1), [selection, consumerRoot, input, "refresh"]);
+            assert.match(page.snapshot.innerHTML, /owner-child; observation stale/);
+            await action.handler({ ...ctx, input: other });
+            await page.click();
+            assert.deepEqual(calls.at(-1), [selection, consumerRoot, other, "refresh"]);
+            assert.match(page.snapshot.innerHTML, /other-run/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /owner-run/);
+            const rehydrated = await canvas.open({ ...ctx, reason: "rehydrate" });
+            assert.equal(calls.at(-1)[2], undefined);
+            assert.doesNotMatch(await (await fetch(rehydrated.url)).text(), /owner-child|other-run/);
+            await assert.rejects(fetch(opened.url));
+        } finally {
+            await canvas.onClose(ctx);
+        }
+    });
+} else {
+    throw new Error(`Unknown canvas fixture mode: ${mode}`);
+}

@@ -32,22 +32,27 @@ function Invoke-DirectGit {
     }
 }
 
-function Get-GitBlobId {
+function Get-GitCriteriaBlobs {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][string]$Revision,
-        [Parameter(Mandatory)][string]$RelativePath
+        [Parameter(Mandatory)][string[]]$RelativePath,
+        [string]$Revision
     )
 
-    $blob = Invoke-DirectGit -RepoRoot $RepoRoot -Argument @(
-        'rev-parse', '--verify', "$Revision`:$RelativePath"
-    ) -AllowFailure
-    if ($blob.ExitCode -ne 0 -or $blob.Output.Count -ne 1 -or
-        $blob.Output[0] -cnotmatch '^[0-9a-f]{40,64}$') {
-        throw "Confirmed criteria file '$RelativePath' is missing from baseline commit '$Revision'."
+    $arguments = if ($Revision) { @('ls-tree', '-r', '-z', $Revision, '--') } else {
+        @('ls-files', '--stage', '-z', '--')
     }
-
-    return $blob.Output[0]
+    $result = Invoke-DirectGit -RepoRoot $RepoRoot -Argument ($arguments + $RelativePath)
+    $blobs = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $pattern = if ($Revision) { '^[0-9]{6} blob (?<hash>[0-9a-f]{40}|[0-9a-f]{64})\t(?<path>.+)$' } else {
+        '^[0-9]{6} (?<hash>[0-9a-f]{40}|[0-9a-f]{64}) 0\t(?<path>.+)$'
+    }
+    foreach ($entry in ($result.Output -join "`n").Split("`0")) {
+        if (-not $entry) { continue }
+        if ($entry -cnotmatch "(?s)$pattern") { throw 'Confirmed criteria has an invalid or unmerged Git blob entry.' }
+        $blobs.Add($Matches.path, $Matches.hash)
+    }
+    return ,$blobs
 }
 
 function Get-ConfinedPlanText {
@@ -99,12 +104,13 @@ function Test-PlanCriteriaBaseline {
     )
 
     $resolved = Resolve-DirectPlan -RepoRoot $RepoRoot -PlanReference $PlanReference
+    $planLabel = "$($resolved.Plan.Id) — $($resolved.Plan.Slug)"
     $planPath = Join-Path $resolved.Plan.Path 'plan.md'
     $planContent = Get-ConfinedPlanText -Context $resolved.Context -Path $planPath
     $marker = (Get-PlanHeaderMarkers -Content $planContent).PlanningConfirmed
     if ([string]::IsNullOrWhiteSpace($marker) -or
         $marker -cnotmatch '^sha256:[0-9a-f]{64}$') {
-        throw "Plan '$($resolved.Plan.Id)' has no valid planning-confirmed marker."
+        throw "Plan '$planLabel' has no valid planning-confirmed marker."
     }
 
     $relativePlanPath = [System.IO.Path]::GetRelativePath(
@@ -115,21 +121,21 @@ function Test-PlanCriteriaBaseline {
         'show', "HEAD`:$relativePlanPath"
     ) -AllowFailure
     if ($headPlan.ExitCode -ne 0) {
-        throw "Plan '$($resolved.Plan.Id)' is not committed at HEAD."
+        throw "Plan '$planLabel' is not committed at HEAD."
     }
     $headMarker = (Get-PlanHeaderMarkers -Content ($headPlan.Output -join "`n")).PlanningConfirmed
     if ($headMarker -cne $marker) {
-        throw "Plan '$($resolved.Plan.Id)' has an uncommitted planning-confirmed marker."
+        throw "Plan '$planLabel' has an uncommitted planning-confirmed marker."
     }
     $indexPlan = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
         'show', ":$relativePlanPath"
     ) -AllowFailure
     if ($indexPlan.ExitCode -ne 0) {
-        throw "Plan '$($resolved.Plan.Id)' is missing from the Git index."
+        throw "Plan '$planLabel' is missing from the Git index."
     }
     $indexMarker = (Get-PlanHeaderMarkers -Content ($indexPlan.Output -join "`n")).PlanningConfirmed
     if ($indexMarker -cne $marker) {
-        throw "Plan '$($resolved.Plan.Id)' has a staged planning-confirmed marker change."
+        throw "Plan '$planLabel' has a staged planning-confirmed marker change."
     }
 
     $needle = "<!-- planning-confirmed: $marker -->"
@@ -166,17 +172,14 @@ function Test-PlanCriteriaBaseline {
     $currentPlanDirectory = Split-Path -Path $planPath -Parent
     $baselinePlanDirectory = Split-Path -Path $baselinePlanPath -Parent
 
+    # Resolve-DirectPlan already checked inventory and confinement; validate each leaf below.
     $criteria = [ordered]@{
-        Intent = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Intent `
-            -RepoRoot $resolved.RepoRoot
-        Requirements = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Requirements `
-            -RepoRoot $resolved.RepoRoot
-        Risks = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Risks `
-            -RepoRoot $resolved.RepoRoot
-        Decisions = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Decisions `
-            -RepoRoot $resolved.RepoRoot
+        Intent = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Intent
+        Requirements = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Requirements
+        Risks = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Risks
+        Decisions = Resolve-PlanAssetPath -PlanDir $resolved.Plan.Path -Kind Decisions
     }
-    foreach ($entry in $criteria.GetEnumerator()) {
+    $files = foreach ($entry in $criteria.GetEnumerator()) {
         $confined = Resolve-ConfinedPlanPath -Context $resolved.Context -Path $entry.Value -PathType Leaf
         $relativePath = [System.IO.Path]::GetRelativePath(
             $resolved.RepoRoot,
@@ -187,23 +190,28 @@ function Test-PlanCriteriaBaseline {
             $confined.Item.FullName
         ).Replace('\', '/')
         $baselineRelativePath = "$baselinePlanDirectory/$planRelativePath".Replace('\', '/')
-        $baselineBlob = Get-GitBlobId -RepoRoot $resolved.RepoRoot `
-            -Revision $baselineCommit -RelativePath $baselineRelativePath
-        $indexBlob = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
-            'rev-parse', '--verify', ":$relativePath"
-        ) -AllowFailure
-        $worktreeBlob = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
-            'hash-object', "--path=$relativePath", '--', $confined.Item.FullName
-        ) -AllowFailure
-        if ($indexBlob.ExitCode -ne 0 -or $indexBlob.Output.Count -ne 1 -or
-            $worktreeBlob.ExitCode -ne 0 -or $worktreeBlob.Output.Count -ne 1) {
-            throw "Unable to compare confirmed $($entry.Key.ToLowerInvariant()) with baseline commit '$baselineCommit'."
+        [pscustomobject]@{ Kind = $entry.Key.ToLowerInvariant(); Path = $relativePath; BaselinePath = $baselineRelativePath }
+    }
+    $baselineBlobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot `
+        -Revision $baselineCommit -RelativePath $files.BaselinePath
+    $indexBlobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot -RelativePath $files.Path
+    $worktreeBlobs = Invoke-DirectGit -RepoRoot $resolved.RepoRoot `
+        -Argument (@('hash-object', '--') + $files.Path)
+    if ($worktreeBlobs.Output.Count -ne $files.Count -or
+        @($worktreeBlobs.Output | Where-Object { $_ -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' }).Count) {
+        throw "Unable to compare confirmed criteria with baseline commit '$baselineCommit'."
+    }
+    for ($i = 0; $i -lt $files.Count; $i++) {
+        $file = $files[$i]
+        if (-not $baselineBlobs.ContainsKey($file.BaselinePath)) {
+            throw "Confirmed criteria file '$($file.BaselinePath)' is missing from baseline commit '$baselineCommit'."
         }
-        if ($indexBlob.Output[0] -cne $baselineBlob) {
-            throw "Confirmed $($entry.Key.ToLowerInvariant()) differs from staged Git-filtered baseline commit '$baselineCommit'. Return to /cip."
+        $baselineBlob = $baselineBlobs[$file.BaselinePath]
+        if (-not $indexBlobs.ContainsKey($file.Path) -or $indexBlobs[$file.Path] -cne $baselineBlob) {
+            throw "Confirmed $($file.Kind) differs from staged Git-filtered baseline commit '$baselineCommit'. Return to /cip."
         }
-        if ($worktreeBlob.Output[0] -cne $baselineBlob) {
-            throw "Confirmed $($entry.Key.ToLowerInvariant()) differs from Git-filtered baseline commit '$baselineCommit'. Return to /cip."
+        if ($worktreeBlobs.Output[$i] -cne $baselineBlob) {
+            throw "Confirmed $($file.Kind) differs from Git-filtered baseline commit '$baselineCommit'. Return to /cip."
         }
     }
 
@@ -687,6 +695,143 @@ function Test-DirectFileEvidence {
     return $regex.IsMatch((Get-Content -LiteralPath $path -Raw -Force))
 }
 
+function Test-PlanRequirementDisposition {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][object]$Metadata,
+        [Parameter(Mandatory)][object]$Disposition
+    )
+    $fields = @('RequirementId', 'StepId', 'Outcome', 'Role', 'Branch', 'Reason', 'Consequence')
+    if (@($Disposition.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
+        @($fields | Where-Object { $_ -cnotin $Disposition.PSObject.Properties.Name }).Count) {
+        throw 'Requirement disposition must identify requirement/step, outcome, role, confirmed branch, reason and consequence.'
+    }
+    foreach ($field in $fields) {
+        $value = $Disposition.$field
+        if ($value -isnot [string] -or [string]::IsNullOrWhiteSpace($value) -or
+            $value.Length -gt 2048 -or $value -match '[\r\n]') {
+            throw 'Requirement disposition must contain bounded nonempty metadata.'
+        }
+    }
+    if (@(Find-HighConfidenceSecret ($Disposition | ConvertTo-Json -Compress)).Count) {
+        throw 'Requirement disposition contains sensitive metadata.'
+    }
+    $requirement = $Metadata.Requirements[$Disposition.RequirementId]
+    $steps = @($Metadata.Steps | Where-Object Id -CEQ $Disposition.StepId)
+    if ($null -eq $requirement -or $steps.Count -ne 1 -or
+        $Disposition.StepId -cnotin @($requirement.Steps -split '[,\s]+' | Where-Object { $_ }) -or
+        $Disposition.RequirementId -cnotin $steps[0].Refs) {
+        throw 'Requirement disposition must match an exact mapped requirement and step.'
+    }
+    if ($steps[0].Role -ceq 'human') { throw 'Requirement dispositions cannot close a human gate.' }
+    if (-not $requirement.Priority -or -not $requirement.Branches.Count) {
+        throw 'Requirement has no explicit confirmed branches; no disposition authority is inferred.'
+    }
+    $branch = @($requirement.Branches | Where-Object {
+        $_.Text -ceq $Disposition.Branch -and $_.Outcome -ceq $Disposition.Outcome
+    })
+    if ($branch.Count -ne 1) { throw 'Disposition does not select one exact confirmed branch.' }
+    $owner = switch ($requirement.Priority) { Must { 'operator' }; Should { 'orchestrator' }; Could { 'implementor' } }
+    if ($Disposition.Outcome -ceq 'omitted') {
+        if ($requirement.Priority -ceq 'Must') { throw 'Must omission requires scoped reconfirmation, not a disposition.' }
+        if ($Disposition.Role -cne $owner) { throw "Optional omission belongs to the confirmed $owner owner." }
+    }
+    elseif ($Disposition.Role -cnotin @('implementor', 'orchestrator', 'operator')) {
+        throw 'Unknown requirement decision role.'
+    }
+    if ($Disposition.Outcome -cne 'omitted' -and -not $branch[0].Evidence.Count) {
+        throw 'Delivered and alternative branches require current typed evidence.'
+    }
+    return $branch[0]
+}
+
+function Get-DirectPlanCompletion {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][string]$PlanReference,
+        [object[]]$Disposition = @(),
+        [hashtable]$TestResult = @{},
+        [AllowNull()][object]$ActiveReviewResult,
+        [string]$CurrentSource,
+        [string[]]$RequestedScope = @()
+    )
+    Test-PlanCriteriaBaseline -RepoRoot $RepoRoot -PlanReference $PlanReference | Out-Null
+    $resolved = Resolve-DirectPlan -RepoRoot $RepoRoot -PlanReference $PlanReference
+    $metadata = Get-PlanMetadata -Path (Join-Path $resolved.Plan.Path 'plan.md') -RepoRoot $RepoRoot
+    $selected = @{}
+    foreach ($item in $Disposition) {
+        $key = "$($item.RequirementId)/$($item.StepId)"
+        if ($selected.ContainsKey($key)) { throw "Ambiguous disposition for '$key'." }
+        $branch = Test-PlanRequirementDisposition -Metadata $metadata -Disposition $item
+        $selected[$key] = [pscustomobject]@{ Decision = $item; Branch = $branch }
+    }
+    $markers = @($metadata.Requirements.Values | ForEach-Object {
+        foreach ($marker in (Get-TypedEvidenceMarkers -AcceptanceCriteria $_.AcceptanceCriteria)) { $marker }
+    } | Select-Object -Unique)
+    $evidence = @(if ($markers.Count) {
+        Invoke-DirectEvidence -RepoRoot $RepoRoot -Marker $markers -TestResult $TestResult `
+            -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
+    })
+    $outcomes = @(foreach ($requirement in @($metadata.Requirements.Values | Sort-Object Number)) {
+        $mapped = @($metadata.Steps | Where-Object {
+            $_.Id -cin @($requirement.Steps -split '[,\s]+' | Where-Object { $_ }) -or
+            $requirement.Id -cin $_.Refs
+        })
+        if ($requirement.Branches.Count -and -not $mapped.Count) { throw 'Branched requirement has no mapped step.' }
+        foreach ($step in $mapped) {
+            $key = "$($requirement.Id)/$($step.Id)"
+            $choice = $selected[$key]
+            $required = if ($null -ne $choice) { $choice.Branch.Evidence }
+                else { Get-TypedEvidenceMarkers -AcceptanceCriteria $requirement.AcceptanceCriteria }
+            $required = @($required)
+            $proved = -not @($evidence | Where-Object { $_.Marker -cin $required -and -not $_.Success }).Count
+            $resolvedBranch = if ($requirement.Branches.Count) { $null -ne $choice -and $proved } else { $proved }
+            [pscustomobject]@{
+                RequirementId = $requirement.Id; StepId = $step.Id
+                Outcome = if ($null -ne $choice) { $choice.Decision.Outcome } elseif ($requirement.Branches.Count) { 'unresolved' } else { 'delivered' }
+                Resolved = [bool]$resolvedBranch; RequiredEvidence = $required
+                Decision = if ($null -ne $choice) { $choice.Decision } else { $null }
+                BlockedBy = @()
+            }
+        }
+    })
+    # A resolved omission is not a functional prerequisite, including through intermediate steps.
+    $blocked = @($outcomes | Where-Object { $_.Outcome -ceq 'omitted' -or -not $_.Resolved } | ForEach-Object StepId)
+    do {
+        $count = $blocked.Count
+        foreach ($step in $metadata.Steps) {
+            $missing = @($step.After | Where-Object { $_ -cin $blocked })
+            if (-not $missing.Count) { continue }
+            foreach ($outcome in @($outcomes | Where-Object { $_.StepId -ceq $step.Id -and $_.Outcome -cne 'omitted' })) {
+                $outcome.Resolved = $false
+                $outcome.BlockedBy = $missing
+            }
+            $blocked = @($blocked + $step.Id | Select-Object -Unique)
+        }
+    } while ($count -ne $blocked.Count)
+    $steps = @(foreach ($step in $metadata.Steps) {
+        $mapped = @($outcomes | Where-Object StepId -CEQ $step.Id)
+        [pscustomobject]@{
+            StepId = $step.Id
+            Resolved = -not @($mapped | Where-Object { -not $_.Resolved }).Count -and
+                ($step.Role -cne 'human' -or $step.Status -ceq 'x') -and
+                (-not @($step.After | Where-Object { $_ -cin $blocked }).Count -or
+                    ($mapped.Count -gt 0 -and -not @($mapped | Where-Object Outcome -CNE omitted).Count))
+            Checked = $step.Status -ceq 'x'
+        }
+    })
+    [pscustomobject]@{
+        IsComplete = $steps.Count -gt 0 -and -not @($steps | Where-Object { -not $_.Resolved -or -not $_.Checked }).Count
+        Steps = $steps; Requirements = $outcomes
+        Delivered = @($outcomes | Where-Object { $_.Outcome -ceq 'delivered' -and $_.Resolved })
+        Alternative = @($outcomes | Where-Object { $_.Outcome -ceq 'alternative' -and $_.Resolved })
+        Omitted = @($outcomes | Where-Object Outcome -CEQ omitted)
+        Unresolved = @($outcomes | Where-Object { -not $_.Resolved })
+        Evidence = $evidence
+    }
+}
+
 function Invoke-DirectEvidence {
     [CmdletBinding()]
     param(
@@ -738,6 +883,8 @@ function Invoke-DirectEvidence {
 }
 
 Export-ModuleMember -Function @(
+    'Get-DirectPlanCompletion'
+    'Test-PlanRequirementDisposition'
     'ConvertTo-UntrustedReviewBlock'
     'Invoke-DirectEvidence'
     'Resolve-DirectReviewReportPath'

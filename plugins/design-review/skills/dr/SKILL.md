@@ -8,6 +8,9 @@ context: fork
 
 # Design Review
 
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:14d214b286930a75`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
@@ -21,6 +24,22 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<dr-root>` to this loaded skill's native base. Execute own helpers from
 `<dr-root>/scripts`, never the consumer checkout.
+
+Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
+`assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
+Bind `<dr-root>` to the verified project DR skill directory, retaining the original expected
+binding, true origins or separately authorized same-context canaries, and each helper's execution
+evidence. Canaries are not origins; never fall back to installed plugins or infer child loading.
+
+An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
+(`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
+`assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
+`scripts/CiCoordination.psm1` `Get-CiModelRequest -ExpectedBenchmarkModel <original-model>` with the
+retained run context before every measured internal-review/delegated dispatch. Forward the context
+through nested calls/resume; preserve effort/context, scope, read-only rules and budgets. Missing or
+conflicting expected context and known model fallback stop, never recover defaults. Omission retains
+ordinary routing. A separate benchmark grader is excluded and keeps its fixed request; planning DR
+and applicability are measured. Captured requests do not prove native loading or effective execution.
 
 Resolve the explicit plan, session plan, or chat design and its full source commit when repository-backed.
 Load relevant contracts/notes and at most three selected historical Markdown artifacts through

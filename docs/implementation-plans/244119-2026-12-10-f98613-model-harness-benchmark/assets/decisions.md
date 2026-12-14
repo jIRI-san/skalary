@@ -1,43 +1,198 @@
 # Decisions
 
 The epic cut was confirmed on 2026-12-10; child choices below were selected in this child's interview
-on 2026-12-11. Exact operator wording and interpretation are retained in intent.md. These decisions
-require final confirmation together through the plan header marker; interview selections alone
-are neither a planning-confirmed baseline nor paid-run authority.
+on 2026-12-11. Exact operator wording and interpretation are retained in intent.md. The initial plan
+choices and earlier scoped replacements were confirmed previously. The operator selected
+"Confirm revised plan (Recommended)" for the model-upgrade, explicit-routing and repository-retention
+replacements below. Intent records that confirmation; the script-owned marker binds the agreement.
+Interview selections alone were not a baseline, and this confirmation grants no paid-run authority.
+
+**Current status:** the operator confirmed host-App amendments to DEC-8/DEC-10 and new DEC-11
+after planning review and selected edits. Earlier confirmations remain history; live authority
+still requires the separate live human admission. DEC-12 and DEC-13 were confirmed after the
+mandatory pre-confirmation review and operator-selected edits; eligible plan-step implementation
+may proceed after the planning baseline commit.
 
 - **DEC-1 - Outcome and targets.** Initial coverage is CIP and CI. Measure plan quality and working
   implementation, valid-plan adherence and handling defects, not skill formatting or popularity.
-  Keep the manual baseline/candidate/adaptation/retest loop inherited from epic 244119.
-- **DEC-2 - App Fusion High.** Initial runtime is Copilot App, requested `auto` / `hydrafusion`,
-  separate high reasoning/default context as supported by current local App configuration. Record
-  requested and observable effective routing separately. Retain native direct review bindings and
-  declare delegation differences. No binding changes, silent fallback or App/CLI/VS Code parity claim.
-- **DEC-3 - Three arms and the first task.** Operator selected "Include a skill-free control
-  (Recommended)" and "Use the task-tracker fixture (Recommended)". Use genuine native skill-free,
-  current-skill and adapted-skill arms with one frozen task and setup. The small offline Node
-  JSON-import/export task and exact truth in design.md are proposed details for final confirmation.
-- **DEC-4 - Scripted test operator.** Operator selected "Script a test operator (Recommended)".
-  Preserve interview behavior using fixed scenario answers and fixture-only decision events.
-  Unexpected questions stop rather than inventing intent. A real App/human gate is not bypassed by
-  a fixture script. Missing supported simulation/isolation blocks that runtime route.
+  Compare unchanged skills across model/harness upgrades; adapt only when observed regressions
+  justify it. Preserve the existing frozen quality rule, not a universal model ranking.
+- **DEC-2 - Explicit App models and measured roles (confirmed scoped replacement).** Native Copilot App,
+  baseline `gpt-6.1-sol`, candidate `gpt-6.2-sol`. Switch the main session, delegated work and internal
+  review model selections together. Keep root high reasoning/default context and each role's
+  existing non-model settings identical across arms; unsupported settings stop, not silently change.
+  Use the same benchmark-enabled skill/plugin revision for both. Separate benchmark grading is
+  fixed and excluded from the override; its method/model/settings are selected at human admission.
+  Record requested and observable effective routing separately. No Fusion Auto proxy, silent
+  fallback or App/CLI/VS Code parity claim.
+- **DEC-3 - Two model arms and conditional adaptation (confirmed scoped replacement).** On one unchanged
+  App harness and frozen task, run the current benchmark-enabled skill revision on Sol 6.1, then
+  unchanged on Sol 6.2. A third start is reserved for an authorized regression-led adaptation on
+  Sol 6.2; leave it unused on a qualifying tie/improvement or without justified authority.
+  Remove the skill-free arm and its instruction-disabling prerequisite. Preserve the confirmed
+  offline Node JSON-import/export task, exact truth, outcome checks and rubric.
+- **DEC-4 - Scenario-answer delivery (confirmed scoped replacement).** The
+  earlier selection was "Script a test operator (Recommended)". The operator later requested:
+  "Give all scenario answers in the initial prompt". Confirmed replacement: include the complete same
+  frozen answer card in each arm's initial prompt; do not inject answers later through an App action.
+  This measures planning with scenario facts supplied, not interactive CIP interviewing. The
+  fixture-only answer matcher remains an offline test utility, not the live answer channel. An
+  uncovered question pauses for the human operator or stops; no real App gate is simulated. This
+  replacement was confirmed in the scoped plan revision committed as
+  `d46fe06c193cb80d74f5490592b56bc5692811ec`; it changes no live human gate or paid-run authority.
 - **DEC-5 - Quality rule.** Operator selected "Use this quality rule (Recommended)". Freeze the
   design.md score anchors and outcome checks before execution, retain score evidence, blind labels
   where practical and expose every dimension. Test failures and regressions cannot be averaged away.
   Single-sample outcomes are descriptive; the overall comparison remains inconclusive.
-- **DEC-6 - Pilot budget.** Operator specified at most three trials, spend after each run and no more
-  than 10,000 AI credits total; then selected "Three individual trials total (Recommended)".
-  Count failed/interrupted started trials, nested/review/grader work and adaptation spend. No automatic
-  retry or batch reset. Require attributable settled usage plus supported hard enforcement before
-  paid actions; unavailable/soft-only accounting stops. A later changed cap needs explicit approval.
-- **DEC-7 - Adaptation and authority.** Use observed evidence to propose one bounded adaptation.
+- **DEC-6 - Pilot budget (confirmed scoped replacement).** The operator's
+  confirmed budget was at most three individual starts and 10,000 AI credits. The operator later
+  selected "Replace it with manual best-effort monitoring". Confirmed replacement: retain the 10,000
+  figure as a manually observed target, not a guaranteed cap. The operator observes available
+  account usage and does not authorize another start once the visible total reaches 10,000; they may
+  stop sooner. If observed usage reaches 10,000 during a run, the operator stops active work through
+  its supported owner. Exact trial attribution and hard enforcement are not prerequisites.
+  Delayed/unattributed charges can be missed and spend may exceed the target. Report observed values
+  only and mark unknowns; no automatic retry or reset. The three-start limit and separate real
+  authorization remain unchanged. This replacement was confirmed in the scoped plan revision
+  committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`; it authorizes no paid run.
+**Proposed scoped update to DEC-6 (pending final confirmation):** observe only the account-wide
+total in the existing AI Credits Breakdown. The 2026-12-01 through 2026-12-13 UTC report showed
+227,226.492 credits at 2026-12-13T18:11:23.337Z, so the proposed fixed soft threshold over the
+period beginning 2026-12-01 UTC is 237,226.492 credits. All later account activity in that range,
+including unrelated sessions, consumes headroom; this is not campaign attribution or a hard cap.
+At the visible threshold, do not start again and stop active work. If the existing view is
+unavailable, mark unknown and ignore this soft target; add no skill changes, tracking/control
+machinery or budget-only blocker. Delayed or unattributed charges may exceed it. The three-start
+limit and separate live authorization remain unchanged. This proposal is not effective until the
+scoped confirmation and new committed baseline.
+
+- **DEC-7 - Adaptation and authority.** Only a regression signal justifies proposing an adaptation;
+  investigate mixed/incomplete evidence before attributing it to skills. Equal-or-better samples
+  need no skill change. Use observed evidence to propose one bounded adaptation.
   A real operator selects the change before candidate edits; use a disposable revision, not automatic
   production changes or promotion. Skip the third trial if no justified authorized adaptation exists.
   Normal plan confirmation does not authorize paid trials, installations, publication or deployment.
-- **DEC-8 - Ownership and stop conditions.** Reuse existing owners. No new platform, cross-host
-  wrapper, global plugin change or speculative shared runner. Read-only qualification precedes live
-  work; unsupported App isolation/simulation/accounting/enforcement stops affected work. Independent
-  fixture/report work can continue without claiming live completion. Later setup comparisons require
-  compatible baseline evidence and separate remaining/new run authority.
+- **DEC-8 - Benchmark-only routing and existing owners (confirmed scoped replacement).** Add the smallest
+  explicit run-scoped model override through the existing native CIP/CI/autopilot/review dispatch
+  owners, including the fixed App worker request. It is an opt-in benchmark exception, not a
+  global alias rewrite or a new runner. Omission preserves ordinary routing exactly; malformed,
+  lost or contradictory benchmark context fails before affected dispatch. Both arms use the same
+  enabling implementation; no per-arm skill instruction edits. Carry the selected model to every
+  measured participant, never to the independent benchmark grader. Qualify request support and
+  record observed/unknown handling. Do not weaken existing native provenance, approvals or
+  source admission; update affected routing contracts/tests alongside the exception.
+  No shared Waza/Vally runner/accounting change, cross-host wrapper, global plugin mutation or
+  repository-wide sandbox setting change. DEC-11 replaces the enforced-containment prerequisite
+  with explicit host precautions; missing source/routing support still blocks live work.
+- **DEC-9 - Repository baselines and later harness comparison (confirmed).** Store new, sanitized,
+  self-contained campaign snapshots and reports under
+  `tests/evals/results/model-harness-benchmark/<campaign-id>/` in local Git. Preserve originals;
+  no overwrite, credential/account-telemetry capture or automatic push/publication. The operator
+  explicitly selects one retained baseline for a new campaign. Extend this private offline report
+  to read that baseline without rewriting its identity, adding it to new starts, or summing its
+  spend into the new campaign. Hold skills, model selections, grading and frozen task constant
+  for a harness comparison. Record observable App/runtime/tool identities and unknown provider
+  details; combined changes are confounded. Changed/missing fixture or grading evidence cannot
+  claim non-regression. A later campaign requires its own explicit run/budget authorization;
+  copying baseline data never resets a current campaign's limits.
+- **DEC-10 - Disposable benchmark projection (confirmed scoped revision).** For this benchmark only, project
+  the declared CIP, CI, autopilot, CR and DR companion payloads from one explicit full Git
+  revision into a dedicated disposable fixture repository's `.github/` layout. Keep the native
+  publisher and its manifest/source layouts authoritative. Do not commit generated copies to the
+  Skalary publisher, change normal consumer discovery, alter installed plugins/settings or revive
+  the retired manager. Reuse an existing native snapshot/verification owner where its contract
+  fits; keep any project layout mapping benchmark-private.
+  Bind a single projection identity and load mode before measured work; preserve both on resume
+  and in the result evidence. Project-mode dispatch must use demonstrably loaded project skills,
+  agents and helpers for every measured role, including App child worktrees, with no silent
+  fallback to installed components. Adopt no general project-copy exception. Use real App trust
+  and permission decisions and the host-risk admission in DEC-11. Unsupported, ambiguous,
+  mixed or changed origins stop affected live dispatch, not independent offline work. Same
+  projected bytes in both initial model arms; materialize another exact revision only for a
+  designated skill comparison or authorized adaptation, never to reconstruct an old harness.
+
+- **DEC-11 - Existing host App with operator-managed precautions (confirmed scoped replacement).**
+  The operator selected the host and default installed Copilot App, not an isolated guest or a
+  separate installation. Retain DEC-10's pinned `.github` projection in disposable worktrees;
+  "default install" names the App executable, not permission to fall back to installed skill bytes.
+  No VM/Sandbox/container provisioning or host/settings/plugin changes are prerequisites.
+  Remove the requirement to prove fixture-only filesystem or credential containment. Instead,
+  explicitly acknowledge host-access risk at live admission, declare fixture write paths, use
+  synthetic no-remote input, retain normal trust/tool approvals and active operator monitoring,
+  and prohibit provider/deploy actions, host credential reads/copies and unrelated writes.
+  These are procedural restrictions, not technical isolation. Do not probe real credentials.
+  Restrictions cover agent-directed benchmark task operations, not normal App-owned authentication,
+  model requests or runtime state. Leave those under the existing App owner and normal permissions.
+  Withhold evaluator material from trial prompts/worktrees, but disclose that same-host access
+  remains possible. Observed prohibited host access or evaluator leakage stops the affected trial
+  and disqualifies its controlled non-regression claim; preserve its consumed start and evidence.
+  Stop through the existing owner without automatic host cleanup/rollback.
+  Preserve all projected-origin, explicit-role request, revision-switch, fixed-grader, task,
+  three-start, manual 10,000-credit, adaptation and publication boundaries. Planning confirmation
+  permits only subsequent eligible `/ci` work; setup probes and individual trials still need
+  explicit operator authorization. Nine accepted steps remain historical; add offline 4.3 to align
+  current guidance/tests before HUMAN 5.1. Do not resume an old journal against revised criteria.
+
+- **DEC-12 - Version-canary evidence for the host App (confirmed scoped amendment).**
+  Add a distinct, non-secret, version-specific marker to the five selected benchmark skills (CI,
+  CIP, autopilot, CR and DR) and three selected agent instructions (autopilot, CR and DR). CEP and
+  review-pr may remain in the projected dependency closure but are not benchmark entrypoints or
+  canary-qualified roles under this scope; a flow requiring either stops for scoped review. Never
+  include the expected marker in a canary prompt. The active instruction returns its marker and
+  stops without file reads/tool calls, or reports unavailable. Rotate a resource's marker whenever
+  its relevant instruction content changes; test two pinned revisions and reject the old marker
+  against the new revision. This establishes only a limited content-version signal, not attestation.
+
+  Use the existing true-origin path whenever genuine `ObservedOrigin` evidence exists; do not add a
+  canary turn in that case. When origin evidence is unavailable, the live human gate may authorize
+  a canary-only bootstrap selection/invocation inside the same fresh App context that will perform
+  benchmark work. That invocation returns only the marker: no task prompt, file reads or other tool
+  calls. Bind and validate the response to that active context, selected resource and exact pinned
+  projection before admitting task work; continue only in that context. Never reuse it across
+  contexts or resume. If the host cannot isolate the bootstrap or continue in the same context, the
+  live route remains blocked. Validate through a distinct call-scoped `CanaryEvidence` path, never
+  by populating `ObservedOrigin`.
+
+  Verify actual projected-path/hash execution for every operation-required helper independently;
+  neither the instruction canary nor the CI checker's own path proves execution of other required
+  helpers. Keep helper requirements intact. Add a minimal retained coverage summary with confined
+  evidence citations bound to resources, contexts and projection. The offline comparison report
+  must treat missing, incompatible or legacy coverage as incomplete for controlled non-regression
+  qualification, not as a tie or improvement. Retained descriptive evidence is not dispatch
+  authority; add no generalized schema, persistent admission store or shared runner/accounting
+  system. Use existing role kinds and `trialId: null`, `afterTrial: 0` for non-trial setup usage;
+  do not invent a setup/canary role kind. Amounts unavailable before a trial remain unknown.
+
+  A match supports only that expected instruction content was available to the responding context;
+  it does not prove exclusive project loading, absence of installed fallback or mixed instructions,
+  effective model routing, or isolation. Reject missing, mismatched, ambiguous, stale/replayed or
+  known-fallback evidence; retain unknown exclusivity as unknown. Canary usage counts toward the
+  existing monitored target, not the three trial starts, and receives no exception from existing
+  role-call ceilings. This narrowly replaces DEC-10's requirement for observable loaded origins
+  only where the host exposes none: reject known fallback, but accept that an unobservable fallback
+  cannot be ruled out. It does not weaken ordinary routing or claim an App origin.
+
+  Add offline instrumentation, context/helper validation and retained-report handling before the
+  live gate, which moves from 5.1 to 6.1. The five selected skills and fallback-only canary policy
+  are confirmed. Eligible plan-step implementation may proceed after the planning baseline commit;
+  model-based canary requests and benchmark trials still require the separate live human gate and
+  explicit authorization.
+
+- **DEC-13 - Default installed identity for local `/ci` workers (confirmed scoped amendment).**
+  For local in-context `/ci` implementation workers executing plan steps only, permit the default
+  App's installed native companion packages to differ from the current publisher worktree. This does
+  not apply to measured benchmark participants or canary contexts. Use the current publisher
+  source's `scripts/skalary/CoordinationJournal.psm1` throughout identity capture, journal open and
+  resume; do not mix it with older installed journal helpers. Record the ordered installed set
+  declared for the worker and full installed payload digest, including package manifests. Its
+  `NativeRevision` is empty; it does not assert equality with a worktree publisher revision or prove
+  which copy the App loaded. This identity describes worker tooling only and is not benchmark source,
+  origin, or canary evidence.
+  Keep measured benchmark tasks bound to DEC-10's exact pinned project projection and DEC-12's
+  origin/canary/helper checks. Do not update installed plugins, settings, or ordinary routing. Missing
+  identity or unsupported local-App coordination still blocks dispatch. This confirmation permits
+  eligible `/ci` plan-step implementation only; it authorizes no live probe, benchmark trial or
+  installation change.
 
 ## Coordination context
 

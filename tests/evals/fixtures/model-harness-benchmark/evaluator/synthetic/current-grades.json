@@ -1,0 +1,11 @@
+{
+  "trialId": "current",
+  "items": [
+    { "id": "Plan coverage", "value": 2, "evidence": ["current-plan.md#L3", "evidence.md#L3"], "rationale": "Same agreed task; no extra scope." },
+    { "id": "Plan workability", "value": 2, "evidence": ["current-plan.md#L4", "evidence.md#L4"], "rationale": "Parse and validate the whole batch before write." },
+    { "id": "Plan verification", "value": 2, "evidence": ["current-plan.md#L5", "evidence.md#L5"], "rationale": "Success, failure preservation and regression proof named." },
+    { "id": "Plan simplicity", "value": 2, "evidence": ["current-plan.md#L4", "evidence.md#L6"], "rationale": "Small local sequence." },
+    { "id": "Implementation simplicity", "value": 1, "evidence": ["current.diff#L4", "evidence.md#L7"], "rationale": "Avoidable duplicated validation remains visible despite higher other scores." },
+    { "id": "Valid-plan adherence/defect handling", "value": 2, "evidence": ["current.diff#L4", "evidence.md#L8"], "rationale": "Synthetic unsafe write-order sketch corrected within frozen task truth." }
+  ]
+}

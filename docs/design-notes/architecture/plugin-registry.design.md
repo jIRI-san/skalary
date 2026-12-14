@@ -25,12 +25,42 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
 destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
-An admitted run pins an exact Git publisher revision and ordered companion set. Native materialization
-checks manifests, the catalog, dependencies, declared files and the loaded launcher before execution.
-Missing resources, shadowed origins or a changed identity stop the run; the consumer checkout and
-global cache are not fallback sources. Helpers, templates and scripts resolve from the loaded plugin
-or an explicitly admitted companion. Consumer-owned scaffolding happens only through its documented,
-separately invoked owner. Never scan or clean up historical consumer installations.
+The sole benchmark exception is `Prepare-ModelHarnessBenchmarkFixture.ps1`: an explicitly selected
+five-companion Git closure projected into a **fresh synthetic no-remote fixture**, never a publisher
+or production consumer. It preserves `src` under `.github`, including autopilot root resources and
+CIP/CEP shared paths; duplicate logical labels do not create aliases. It rejects linked/unsafe paths,
+collisions and archive-byte drift before publishing, with no overwrite or installed fallback.
+The [benchmark boundary](plugin-evals.design.md#modelharness-benchmark-boundary) owns portable
+verification and the remaining App qualification limits. This is not a distribution/manager route.
+The existing CI owner accepts that projection only through explicit `BenchmarkSource` admission
+and an independently retained expected binding. Its project checker must itself execute from the
+verified fixture CI helper; supplied loaded skill/agent/helper origins must belong to that payload
+and cover the caller's independently selected active-role/helper requirements, with matching
+skill/agent selectors. Only the benchmark's separately authorized same-context instruction canary
+path can replace unavailable true origins, never known mismatches. Every helper needs independent
+actual projected-path/hash execution evidence. The checker or an unrelated skill cannot substitute.
+Project selectors never fall back to installed plugin-qualified names. Offline origin captures
+are not App discovery evidence; actual parent/child loading stays a separate human gate.
+
+The [planning and execution canvas](planning-execution-canvas.design.md) declares the extension
+directory as `"extensions": "./com.github.copilot/extensions"` in its legacy native manifest.
+Bundling the directory in `files[]` alone does not register it. The same package owns the activation
+sidecar and confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
+Package and SDK callback fixtures do not qualify discovery, rendering or reconnect in the App.
+
+An admitted run selects an exact Git publisher revision and ordered companion set for materialization.
+Publisher manifest/catalog consistency, valid roots, declared files/dependencies and launcher
+availability remain enforced. Older installed manifests, changed skill/agent/launcher bytes and
+unavailable installed provenance are observations, not reasons to update or prove equality before
+launch. After the owner's once-per-run awareness, actual resource and capability checks still decide
+whether the payload is usable. Helpers, templates and scripts resolve from the loaded plugin or an
+explicitly admitted companion, not a consumer or global-cache fallback. Consumer-owned scaffolding
+happens only through its separately invoked owner.
+
+Local App identity also supports the enabled installation parent without publisher metadata.
+Its ordered companion declaration and resource closure remain required; payload fingerprints
+are observations. The benchmark projection is the deliberate exception: exact admitted revision,
+payload and origin/helper evidence remain mandatory for controlled comparisons.
 
 **Maintainer sequence:** after editing canonical payloads run `Sync-PluginScripts.ps1`, then
 `Build-Marketplace.ps1`. Use their detect-only modes where supported.

@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)][object]$Declaration,
     [Parameter(Mandatory)][object]$Capabilities,
     [Parameter(Mandatory)][string]$Token,
+    [object]$CurrentIdentity,
+    [string]$AwarenessResponse,
     [object]$PilotGrant,
     [string]$FeedPath,
     [string]$ResumeContainer,
@@ -12,8 +14,13 @@ param(
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if (-not $ResumeContainer -and $AwarenessResponse -cne 'Acknowledge and proceed (Recommended)') {
+    Write-Error 'Whole-container environment awareness needs explicit acknowledgment; no version match or update is required.' -ErrorAction Continue
+    exit 42
+}
 $ciScripts = Join-Path $NativeSource.Root 'plugins/continue-implementation/skills/ci/scripts'
 Import-Module (Join-Path $ciScripts 'CiContainer.psm1') -Force -DisableNameChecking
+Import-Module (Join-Path $ciScripts 'CoordinationJournal.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $ciScripts 'DirectWorkflow.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $ciScripts 'SecretGuard.psm1') -Force -DisableNameChecking
 try {
@@ -45,12 +52,20 @@ catch {
     exit 42
 }
 if ($baseline.BaselineCommit -cne $set.CriteriaCommit -or $baseline.Marker -cne $set.Marker -or
-    $Declaration.Identity.NativeRevision -cne $NativeSource.Revision -or
     ($Declaration.Identity.NativeCompanions -join ',') -cne ($NativeSource.Companions -join ',') -or
     $Declaration.RunId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' -or
     [string]::IsNullOrWhiteSpace($Declaration.ImageNativeSourceRoot)) {
     Write-Error 'Whole-container admission changed criteria or native identity.' -ErrorAction Continue
     exit 42
+}
+if ($Declaration.Identity.NativeRevision -cne $NativeSource.Revision) {
+    Write-Warning 'Current native revision differs; the original container declaration remains authoritative.'
+}
+if ($null -ne $CurrentIdentity) {
+    Compare-CiRuntimeIdentity -Original $Declaration.Identity -Current $CurrentIdentity
+    if ($CurrentIdentity.DockerImageId -cne $Declaration.Identity.DockerImageId) {
+        Write-Warning 'Current image selection differs; only the original declared image or retained container will run.'
+    }
 }
 $hostAutoCrlf = @{}
 foreach ($repo in $set.Repositories) {
@@ -86,14 +101,16 @@ if ($image -cnotmatch '^sha256:[0-9a-f]{64}$') {
     Write-Error 'Expected a full sha256 container image ID.' -ErrorAction Continue
     exit 42
 }
-try { $observedImage = Invoke-CiPodman @('image', 'inspect', '--format', '{{.Id}}', $image) }
-catch {
-    Write-Error "Unable to inspect the qualified image on this Podman connection: $_" -ErrorAction Continue
-    exit 42
-}
-if ($observedImage -cne $image.Substring(7)) {
-    Write-Error 'Exact qualified container image is unavailable; no rebuild or runtime fallback.' -ErrorAction Continue
-    exit 42
+if (-not $ResumeContainer) {
+    try { $observedImage = Invoke-CiPodman @('image', 'inspect', '--format', '{{.Id}}', $image) }
+    catch {
+        Write-Error "Unable to inspect the declared image on this Podman connection: $_" -ErrorAction Continue
+        exit 42
+    }
+    if ($observedImage -cne $image.Substring(7)) {
+        Write-Error 'Declared container image is unavailable; no rebuild or runtime fallback.' -ErrorAction Continue
+        exit 42
+    }
 }
 $attempt = [guid]::NewGuid().ToString('D')
 $pilotContainer = if ($null -ne $PilotGrant) { "skalary-ci-qz-$($Declaration.RunId)" } else { '' }
@@ -161,6 +178,12 @@ try {
         $control = [pscustomobject]@{ RunId = $Declaration.RunId; AttemptId = $attempt
             EventId = $ResumeDecision.EventId; Reason = $ResumeDecision.Reason
             RecoverySha256 = $recovery.Sha256; ApprovalCommit = $approvalCommit; FeedDirectory = $feedDirectory }
+        if ($ResumeDecision.PSObject.Properties.Name -contains 'AwarenessResponse') {
+            $control | Add-Member -NotePropertyName AwarenessResponse -NotePropertyValue $ResumeDecision.AwarenessResponse
+        }
+        if ($null -ne $CurrentIdentity) {
+            $control | Add-Member -NotePropertyName RuntimeObservation -NotePropertyValue $CurrentIdentity
+        }
         $controlPath = Join-Path $staging 'resume.json'
         $control | ConvertTo-Json -Depth 20 | Set-Content $controlPath -Encoding utf8NoBOM
         Invoke-CiPodman @('cp', $controlPath, "${container}:/tmp/ci-control/resume.json") | Out-Null
@@ -177,7 +200,10 @@ try {
         }
         $input = [pscustomobject]@{ Declaration = $Declaration; AttemptId = $attempt
             NativePublisher = $NativeSource.Publisher; MaterializedSourceRoot = $Declaration.ImageNativeSourceRoot
-            Capabilities = $Capabilities }
+            Capabilities = $Capabilities; AwarenessResponse = $AwarenessResponse }
+        if ($null -ne $CurrentIdentity) {
+            $input | Add-Member -NotePropertyName RuntimeObservation -NotePropertyValue $CurrentIdentity
+        }
         $input | ConvertTo-Json -Depth 40 | Set-Content (Join-Path $inputDir 'run.json') -Encoding utf8NoBOM
         $envFile = & (Join-Path $PSScriptRoot 'prepare-env-file.ps1') -Token $Token `
             -Config ([pscustomobject]@{}) -WholeContainer

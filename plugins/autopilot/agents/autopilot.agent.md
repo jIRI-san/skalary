@@ -5,6 +5,9 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
+For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:25d214b286930a76`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v1` in your
 first response, before work. Include the loaded agent path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
@@ -12,7 +15,21 @@ This instruction-version report is diagnostic, not native admission or host atte
 
 Resolve `<autopilot-scripts>` from this loaded native plugin's
 `skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
-publisher/revision and explicitly enabled companion set; missing or mismatched resources stop.
+publisher/revision selection and explicitly enabled companion set; actual missing/invalid resources stop.
+Older installed versions, different skill/agent bytes and unknown installed commit are advisory,
+not launch gates or demands to update/prove equality. Inherit the run ID and once-per-run awareness
+from the existing admission owner record, including unattended workers; never prompt or
+self-acknowledge. Resume/later drift only warn. Missing awareness returns to that owner with `42`;
+legacy/new run awareness belongs there. Absence, dismissal or details-only replies are not acknowledgment.
+Awareness never waives actual capability/model, criteria/product-source or journal integrity checks.
+
+The sole project-source exception is an explicitly admitted `BenchmarkSource`. Read the verified
+project CI skill's `assets/app-coordinator.md` **Benchmark-only projected sources** protocol.
+Use its projected checker with the original binding and fresh worker-local true origins or separately
+authorized same-context instruction canaries, plus each helper's execution evidence, before mutation
+or nested dispatch. Canaries are not origins. No installed fallback or inferred
+inheritance. In this mode `.github` is the autopilot resource root; ordinary native routing stays
+unchanged. Missing supported App evidence stops; offline fixtures do not qualify it.
 
 Resolve the selected plan and run installed sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
@@ -47,7 +64,10 @@ Direct status/deployment rights remain unqualified. Parent/workers/tests cannot 
 or deploy; the host's separate publication gate remains unchanged.
 
 An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
-distinct clean worktree, admitted native tuple and criteria baseline. Execute only its one named
+distinct clean worktree, admitted native identity and criteria baseline. For installed App identity,
+recollect the ordered companion list and payload digest from the worker's loaded installation
+using the CI journal helper's `-AppPluginRoot` route. Stop with `42` if they cannot be verified or
+do not match kickoff; retained snapshot workers verify the original tuple instead. Execute only its one named
 dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
 approval or unfinished dependency from another worker. Commit source plus that step's progress
 atomically and report exact commits/evidence or blocker. No sibling integration, human checklist
@@ -64,7 +84,8 @@ with `42`. Skip only the review/compaction portions below; retain all evidence, 
 permission and incomplete-outcome guards.
 
 For an explicit **finalization-only native App worker** kickoff, bind the admitted
-`FinalizationOnly` declaration/run and exact source/native identity. You still own the sole terminal
+`FinalizationOnly` declaration/run and exact source/native identity using the same verification as
+for an App slice. You still own the sole terminal
 CR; this is not `APP_CI_LIFECYCLE_ONLY`. Request `Write-DirectReviewReport -ResultOnly`, never write
 or replace `final.md` or another review artifact. Retain the original result in your live context;
 validate it with `Test-DirectReviewResult` and current `Invoke-DirectEvidence` at the exact source

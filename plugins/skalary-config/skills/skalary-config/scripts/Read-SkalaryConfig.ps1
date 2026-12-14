@@ -333,19 +333,24 @@ function Get-AdmittedModelSettings {
                 throw 'Invalid admitted model, fallback, effort or context.'
             }
             if ($row.Model -ceq 'auto') {
+                $appTier = switch -CaseSensitive ($request['AutoTier']) {
+                    'standard' { 'standard' }
+                    'hydrafusion' { 'high' }
+                    default { $null }
+                }
                 if ($row.Runtime -cne 'app-created-worker' -or $row.Mode -cne 'app-worker' -or
-                    $request['AutoTier'] -cne 'hydrafusion' -or
+                    -not $appTier -or
                     $row.ReasoningEffort -cne 'high' -or $row.Context -cne 'default' -or
-                    ($request['FusionTier'] -and $request['FusionTier'] -cne 'high') -or
+                    ($request['FusionTier'] -and $request['FusionTier'] -cne $appTier) -or
                     $row.FallbackModel -cnotin @('unknown', 'none')) {
-                    throw 'Local App worker evidence requires auto/hydrafusion with high/default and no model substitution; other Auto tiers are not inferred.'
+                    throw 'Local App worker evidence requires auto with standard or hydrafusion, matching requested tier, high/default and no model substitution; other Auto tiers are not inferred.'
                 }
                 $row.Selection = 'fusion'
-                $row.AutoTier = 'hydrafusion'
-                $row.FusionTier = 'high'
+                $row.AutoTier = $request['AutoTier']
+                $row.FusionTier = $appTier
             }
             elseif ($request['AutoTier']) {
-                throw 'AutoTier is supported only for the explicit local App worker auto/hydrafusion request.'
+                throw 'AutoTier is supported only for explicit local App worker auto/standard or auto/hydrafusion requests.'
             }
             if ($row.Model -cin @('none', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence') -or
                 $row.FallbackModel -cin @('auto', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence')) {
@@ -455,7 +460,7 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
         Limitations = @(
             'Caller-supplied requests must already include mode overrides; no admission, source or runtime discovery is performed.'
             'CLI requests can select Fusion; ordinary launches own configured effort/context, ci-plan and retained CLI App modes own high/default.'
-            'Local App-created workers request auto/hydrafusion with separate high/default fields only from matching supplied evidence; no generic Auto/Standard mapping.'
+            'Local App implementors request auto/standard as historically observed best effort; auto/hydrafusion remains valid for retained High requests. Matching supplied evidence reports requested tiers only, with separate high/default fields; default fallback versus explicit Standard selection remains unverified.'
             'Native tasks retain direct alias bindings; old admitted App worker direct requests remain direct, not rewritten from checkout policy or CLI Fusion selection.'
             'Known App incompatibility, rejection or reported tier fallback stops dispatch without changed fields, model or runtime; silent host behavior remains unknown.'
             'VS Code recommendations and sourced UI observations do not establish agent routing, effective tier or per-step effort.'

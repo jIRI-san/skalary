@@ -24,3 +24,17 @@ globs:
   docs/config. Keep repository instructions and the marketplace.
 - Consumer-directed setup, for example an approved factory project adapter, remains a separate
   explicit operation. It is not a side effect of enabling a plugin.
+- A benchmark-only preparation command may project the explicit CIP/CI/autopilot/CR/DR companion
+  closure from one full local revision into a fresh dedicated synthetic no-remote fixture's
+  `.github` layout. Preserve source-relative paths and bytes, reject unsafe/linked/colliding paths
+  and drift, and never overwrite an existing destination. No publisher/production mirror,
+  installation, global settings, instruction rewrite or installed-resource fallback is allowed.
+  Portable projection verification is offline evidence only: it neither admits project dispatch
+  nor qualifies App discovery/child inheritance, helper execution, permissions or containment.
+- Only explicit benchmark project admission may resolve execution resources from that verified
+  fixture. Bind its full source/fixture revisions, load mode and payload across requests/resume;
+  prefer actual observable origins without installed fallback. Only the benchmark's separately
+  authorized same-fresh-context instruction canary may cover unavailable origins; never relabel it
+  as an origin or infer exclusive loading. Each operation-required helper still needs actual
+  projected-path/hash execution evidence. Captured offline records validate checks, not host
+  controls or live admission. Native distribution remains the ordinary authority.

@@ -6,11 +6,152 @@ globs:
   - scripts/skalary/Invoke-WazaEvals.ps1
   - scripts/skalary/Ensure-EvalTools.ps1
   - scripts/skalary/Resolve-EvalToken.ps1
+  - scripts/skalary/Compare-ModelHarnessBenchmark.ps1
+  - scripts/skalary/Prepare-ModelHarnessBenchmarkFixture.ps1
   - tools/eval-tools.psd1
   - tests/evals/**
 ---
 
 # Plugin Evals
+
+## Model/harness benchmark boundary
+
+`Compare-ModelHarnessBenchmark.ps1` is an offline evidence reader, not another eval runner.
+The [operator procedure](../../operator-guide/model-harness-benchmark.md) owns preparation,
+native baseline/candidate/adaptation/retest, sanitized local Git retention and separately authorized
+App admission. The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md)
+owns executable offline examples. Only frozen `agent-input/` is supplied to a trial; evaluator truth,
+rubric, references and withheld tests stay out of prompts and trial worktrees by procedure, not physical
+isolation. On the selected host they may remain accessible in principle, so observed leakage
+contaminates the trial. Every arm's initial prompt contains the same complete
+frozen brief/answer card; the matcher remains an offline fixture utility, never live answer injection.
+Uncovered questions pause for the operator or stop. Generated plans cannot change task truth, and
+scenario facts confer no real authority.
+
+The private campaign keeps every started trial and all available deduplicated attributed charges,
+including non-trial adaptation/review. Missing/unsettled usage leaves exact totals unknown without
+invalidating otherwise valid quality reporting; malformed/conflicting evidence still fails.
+Optional `accountUsageObservations: [{ afterTrial, credits, evidence }]` are separately displayed
+account-wide cumulative observations, never attributed charges, campaign totals or remaining-credit
+calculations. Duplicate checkpoints must agree; cumulative observations cannot decrease.
+Post-baseline declarations compare immediate predecessors; non-adjacent
+pairs derive descriptive axes after adjacent transitions verify. Caller paths resolve from the
+PowerShell location; record/citation paths remain relative to their own confined campaign root.
+Missing/failed evidence, separate scores/outcomes and unknown routing remain visible. Synthetic
+records prove reporting only; neither a live label nor a successful report proves provenance,
+hard-cap enforcement, a next paid action or promotion.
+
+The initial pilot is at most three individual starts on one App setup, with a manually monitored
+10,000-credit best-effort target, not a hard cap or guaranteed maximum. No next start at visible
+usage of 10,000; the operator stops active work through its supported owner when visible usage
+reaches it during a run, and may stop sooner. Delayed/unattributed charges may exceed the target.
+Exact attribution and hard enforcement are not admission prerequisites. The confirmed pilot compares
+unchanged benchmark-enabled skills on Sol 6.1 and Sol 6.2; a skill-free arm is no longer required.
+Explicit requests for main/delegated/internal-review roles, the same projected revision in both arms,
+real operator authorization, active monitoring and explicit acknowledgment of residual host risk
+remain required. Use declared fixture write paths, synthetic no-remote data and normal approvals;
+prohibit provider/deploy actions and credential reads/copies. These are operator-managed precautions,
+not filesystem or credential isolation.
+`CiCoordination.psm1` constructs the run-scoped model exception; `CoordinationJournal.psm1` retains
+it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
+that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
+ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
+Step 3.1 proves offline construction only. Step 4.2 implements offline project-source binding and
+documents the qualification procedure. Step 6.1 owns separately authorized actual App qualification
+across parent/child worktrees and human pilot admission. Project loading, role requests, helper
+execution and revision switching remain unqualified; host isolation is not a prerequisite and is
+not claimed. This routing change neither projects resources nor admits their dispatch.
+App/CLI parity and second-setup coverage are not claimed. A later setup needs
+compatible baseline evidence and an explicit budget decision. Plan `5bcf79` is abandoned historical
+Waza/Vally migration context; this benchmark still excludes shared runner migration.
+Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.
+
+The five benchmark skills (CI, CIP, autopilot, CR, DR) and three agents (autopilot, CR, DR) have
+distinct instruction canaries. Exact standalone `benchmark-canary:skill-ci`-style requests return
+only the resource's marker or `unavailable`, then stop without tools or file reads. Rotate markers
+with relevant instruction changes; keep expected values out of prompts. This is content-availability
+evidence, never origin attestation, helper-execution proof or live authorization. Step 5.1 supplies
+the instruction contract. Step 5.2 adds live typed, call-scoped `CanaryEvidence` separately from
+`ObservedOrigin`: an authorized bootstrap binds resource/projection/head to the host context ID
+and uninterrupted-context epoch, returns a marker-only request, and task selection consumes its
+validated response once. Genuine origins take precedence; helpers independently need actual
+projected-path/hash execution rows. Runtime/admission/journal checks forward live evidence but
+never retain it as dispatch authority. Resume changes the epoch and requires fresh evidence.
+Host context association, bootstrap isolation and continuation must be observed, not assumed.
+The retained private `sourceCoveragePath` file binds projection, context/role, operation-required
+resources and per-resource kind/hash/citations (plus marker for canaries). Missing/legacy coverage,
+missing exercised roles/helpers, conflicting versions or incompatible coverage cannot produce a
+controlled tie/improvement; malformed or unconfined evidence fails. The summary is descriptive only.
+Legacy quality regressions remain reportable. Setup uses existing call kinds with `trialId: null`,
+`afterTrial: 0`; unknown credits remain unknown and no extra role calls or trial starts are granted.
+Focused Canary/WorkerIdentity tests use a reduced synthetic publisher with unchanged real
+entrypoints and CI import dependencies; Projection tests retain the full companion closure.
+Local implementation-worker identity fingerprints ordered installed companions and manifests with
+an empty `NativeRevision`; it cannot satisfy benchmark project-source journal admission.
+
+## Dubious decisions
+
+The selected host App does not enforce fixture-only filesystem or credential access. This plan
+chooses procedural precautions and explicit risk disclosure over a VM, Sandbox or separate App
+installation; evaluator material may remain host-accessible, and observed leakage contaminates a
+trial. Revisit this tradeoff if the repository accepts untrusted contributors, becomes a shared
+service, handles third-party credentials or exposes command execution across a trust boundary.
+
+Optional `-BaselineTrialPath` reads one original historical trial/campaign under a disjoint root.
+Composite campaign/trial keys allow repeated short trial names. The baseline precedes current
+starts for comparison only; current accounting and the fourth-start rejection never import history.
+Historical attributed usage is independently validated but not totalled; account telemetry is refused.
+Output stays new/current-root-only, with report-relative citations into each separately confined
+snapshot. Computed rooted citations fail before output; Windows campaign roots on different
+volumes cannot produce portable relative paths. No search/fetch/checkout/run, old-harness dependency,
+registry or automatic retention.
+`ModelHarnessBenchmark.RetainedBaseline` exercises relocation, unchanged history and negative evidence.
+
+Controlled identity adds `roles` (request/exercised/observedRouting), fixed `grader`,
+`loadMode` and portable projection `{ Revision, Companions, PayloadSha256 }`. Canonical property
+ordering preserves array order and omitted role settings. Models vary on the model axis; skills
+and projection vary on the skill axis; builds/runtime/tools vary on the harness axis. Non-model
+role or load-mode drift is confounded; task/grader drift is incompatible. Declared policies,
+not call counts, define compatibility; unexercised roles cannot claim observed routing.
+Legacy single-campaign reports remain descriptive, never new controlled non-regression evidence;
+historical comparisons require structured identity. Report identities do not qualify App loading.
+
+New self-contained snapshots use `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
+Sanitize copies without rewriting originals: omit personal/account usage, credentials, unrelated
+transcripts and private paths; retain quality/source evidence and relative citations. Campaign
+`usageOmitted: "private usage omitted"` requires empty usage, no account observations and incomplete
+campaign/trial usage. Regenerate the sanitized report; never invent zero or copy raw account tables.
+Secret screening is a backstop over read files, not sanitization of every staged file. Local Git
+retention grants no new live campaign or publication. The two retained fixtures are synthetic only.
+
+`Prepare-ModelHarnessBenchmarkFixture.ps1` owns only offline preparation/verification (4.1).
+It reuses the native snapshot owner with an explicit local revision and the fixed five companions,
+then maps each distinct manifest source to `.github/<src>` in a fresh no-remote synthetic repo.
+Full closure includes CEP/review-pr, autopilot root resources and CIP's shared assets; `dest` is
+not a runtime remap. Nothing executes or rewrites the projected instructions. The portable digest
+is SHA256 of ordinal-sorted `source>destination:sha256` rows joined by LF without a final LF.
+The record retains revision/load mode separately; local paths never affect identity. `-Verify`
+rebuilds the expected mapping/bytes from Git and rejects drift or undeclared discovery files.
+Generated fixture-only `.gitattributes` prevents line-ending conversion across worktrees. Output
+remains uncommitted until the operator adds frozen task input and commits the complete fixture base.
+This is no App admission, installation, registered project or containment boundary.
+
+Step 4.2 binds a separately admitted `BenchmarkSource` in existing CI revision sets, request
+construction and journals: explicit project load mode, full publisher/fixture commits, portable
+payload digest and ordered companions. The projected CI helper checks its executing origin,
+fixture ancestry and immutable projection record/attributes/bytes plus supplied observed origins.
+An independent caller/operation-selected `RequiredOrigin` set requires the active skill, used
+non-checker helpers and applicable agent; true-origin selectors or separately authorized same-context
+instruction canaries must match. Missing role/helper evidence or a
+request-mismatched target refuses even when the entire projected payload is present. Parent and
+child use their own required role sets, never an all-role requirement or observation-derived set.
+Only evidence-qualified project agent selectors replace ordinary plugin-qualified names; missing/mixed
+origins and resume drift refuse, never fall back to installed plugins. Observations stay live,
+not portable authority. The checker validates captured records, not their App provenance.
+The operator guide reserves actual parent/child skills, agents, helpers, revision switching and
+request support for HUMAN 6.1. Offline fixtures qualify none of those host behaviors. The live gate
+also records precautions and acknowledged host risk, not independent write containment; ordinary
+native distribution and the separate grader stay unchanged.
 
 ## Architecture
 

@@ -39,11 +39,12 @@ or `unsupported`). Missing individual settings stay unknown; mismatched request 
 missing modes make the request settings unknown. This reader neither authenticates admission nor
 recomputes launcher overrides. Live effective model/tier, effort/context and provider fallback remain unknown.
 
-The fixed local App worker exception uses `Runtime = 'app-created-worker'`, `Mode = 'app-worker'`,
-`Model = 'auto'`, `AutoTier = 'hydrafusion'`, `ReasoningEffort = 'high'` and `Context = 'default'`.
-Only matching supplied source/revision evidence displays this High request; no generic Auto/Standard
-mapping is inferred. Missing required request fields or contradictory tiers/substitution fail visibly.
-Old admitted direct App requests remain direct. Known incompatibility, rejection or reported tier
+The local App worker exception uses `Runtime = 'app-created-worker'`, `Mode = 'app-worker'`,
+`Model = 'auto'`, `AutoTier = 'standard'` for implementors or `'hydrafusion'` for retained High requests,
+`ReasoningEffort = 'high'` and `Context = 'default'`. Only matching supplied source/revision evidence
+displays the requested tier. Standard is historically observed best effort; explicit selection versus
+default fallback remains unverified. Missing fields or contradictory tiers/substitution fail visibly.
+Old admitted direct and High App requests retain their settings. Known incompatibility, rejection or reported tier
 fallback stops dispatch without changed fields, model or runtime. Unknown host handling stays unknown;
 do not launch a probe or infer these fields from checkout policy.
 

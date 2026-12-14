@@ -1,0 +1,477 @@
+# Planning follow-ups
+
+## 2026-12-11 - Model-upgrade comparison, not skill-free control
+
+**Source:** direct operator clarification in the original f98613 planning conversation.
+
+> ok, so there is misunderstanding in the plan. i want to check 'is running this skill on model v2 giving same or better results than on model v1?" if so, great. if not, then we want to tune the skill to give good results on the new model as well.
+
+**Interpretation:** compare the same unchanged skills on model v1 and model v2, holding cases,
+harness and other settings fixed where supported. If v2 is the same or better, no skill adaptation
+is needed. If v2 regresses, adapt selected skills for v2 and repeat against both retained results.
+The clarified goal does not require an arm without CIP/CI. This is a material correction to the
+existing pilot, not permission to run it.
+
+**Owner and affected agreement:** original f98613 `/cip` conversation; DEC-1, DEC-2, DEC-3,
+DEC-7, DEC-8; REQ-1, REQ-3, REQ-6, REQ-8; associated runtime/control risks and Phase 3.
+Preserve accepted offline work and completed checkboxes.
+
+**Runtime question and answer:** must the revised benchmark measure native App behavior, or may
+it compare explicit v1/v2 selections in one pinned CLI harness inside a disposable runtime?
+Options, in order: "Pinned CLI in a container (Recommended)"; "Native App with explicit models";
+"I need more details". Default: "Pinned CLI in a container (Recommended)".
+The operator selected "Native App with explicit models".
+
+**Selected direction, pending scoped confirmation:** retain native App execution for both arms,
+using explicit model selections rather than Fusion Auto as a fixed-version proxy. Do not substitute
+CLI/container execution or change repository-wide App settings. Disposable write containment still
+needs qualification; skill-free isolation is not needed for the corrected experiment.
+
+**Model-selection answer and additional scope, verbatim:**
+
+> gpt sol 6.1 and gpt sol 6.2. however, we also need to test harness and only way to do that is to store the results in the repo, then rerun with new version of harness and compare to baseline.
+
+**Interpretation, pending scoped confirmation:** first baseline GPT-6.1 Sol (`gpt-6.1-sol`),
+candidate GPT-6.2 Sol (`gpt-6.2-sol`), both in native App. Retain benchmark results in the
+repository so a later harness version can be compared with the earlier baseline without requiring
+the old harness to remain runnable. Compare model changes with harness and skills held fixed;
+compare harness changes with model selection and skills held fixed. Record mixed changes as
+confounded rather than attributing them to either axis. Repository retention is the requested
+approach; "only way" is not interpreted as a universal technical assertion.
+
+**Proposed retention boundary:** versioned, sanitized result snapshots with the frozen-input and
+skill revisions, requested/observed model and harness identities, outcome checks, rubric scores
+and supporting benchmark artifacts needed for later comparison. Do not treat machine-local paths
+alone as durable evidence. Credentials, personal account usage and unrelated transcripts stay
+out of committed snapshots. This changes REQ-8's local-only retention promise; it does not authorize
+push/publication or a later paid harness run. Existing three-start authority does not reset.
+
+**Model-role question and answer:** options, in order: "Switch main and delegated workflow models
+(Recommended)"; "Switch main session only"; "I need more details". Default: "Switch main and
+delegated workflow models (Recommended)". The operator selected "Switch main and delegated
+workflow models (Recommended)".
+
+**Selected role scope, pending scoped confirmation:** each arm selects its model for the main
+session, delegated work and internal reviews. Keep separate benchmark grading fixed. Hold
+non-model per-role settings fixed between arms; do not infer delegated inheritance.
+
+**Concrete routing conflict:** the existing App CI dispatch guidance fixes
+workers to `auto` / `hydrafusion` (`plugins/continue-implementation/skills/ci/assets/app-coordinator.md`,
+local worker dispatch), and `ARCH-Direct-Workflow` describes that fixed request. Installed CIP/CR
+task aliases separately retain `gpt-6.1-sol`. Choosing the parent's model alone cannot satisfy the
+selected whole-workflow comparison. Should the scoped revision include the minimum benchmark-only
+routing support needed to select all measured roles explicitly, while preserving ordinary routing,
+or retain a blocked live pilot until such support exists? Owner: this `/cip` scope gate, affecting
+DEC-2, DEC-8 and REQ-1/REQ-3/REQ-7.
+
+**Routing-scope answer:** options, in order: "Include benchmark-only routing support
+(Recommended)"; "Keep live runs gated on routing support"; "I need more details".
+Default: "Include benchmark-only routing support (Recommended)".
+The operator selected "Include benchmark-only routing support (Recommended)".
+Draft the smallest explicit, run-scoped override through existing routing owners. Normal routing,
+global bindings and non-benchmark consumers stay unchanged. Both model arms use the same
+benchmark-enabled skill revision. This selection permits drafting that scope, not implementation
+or dispatch before final planning confirmation and subsequent execution authorization.
+
+**Final operator answer:** "Confirm revised plan (Recommended)".
+**Disposition:** resolved by the scoped confirmation recorded in `assets/intent.md`, effective
+through DEC-1/DEC-2/DEC-3/DEC-7/DEC-8/DEC-9 and REQ-1/REQ-3/REQ-6/REQ-7/REQ-8/REQ-9 at the new
+script-owned confirmation baseline. This recap remains advisory, not dispatch authority.
+The existing quality rule,
+upfront answers, three-start limit, manual budget monitoring and real human approvals are not
+reopened by this recap. Repository sandbox settings remain unchanged. No implementation,
+checklist advancement, model-binding change or paid run follows from this capture.
+
+## 2026-12-12 - Host and existing default App
+
+**Source:** direct operator in this original planning conversation.
+
+> we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+
+**Final operator answer:** "Confirm host-App revision (Recommended)".
+**Disposition:** resolved by scoped confirmation in `assets/intent.md` and DEC-11.
+This supersedes the recent isolated-App-route selection, not the pinned project-resource route.
+Affected: REQ-1/REQ-2/REQ-7, DEC-8/DEC-10/new DEC-11, RISK-6/new RISK-14 and remaining steps.
+Confirmed changed promise: no enforced write/credential containment; operator-managed host
+precautions and explicitly acknowledged risk, with evaluator inputs withheld by procedure only.
+Existing source/role qualification, frozen experiment and separate probe/trial authority remain.
+Nine completed steps are retained; the new committed criteria baseline admits eligible offline
+step 4.3. Live admission and separate probe/trial authority remain pending. This recap is advisory;
+the protected criteria and script-owned confirmation marker bind the agreement.
+
+## 2026-12-12 - Version-specific instruction canaries
+
+**Source:** direct operator answer in this f98613 planning follow-up.
+
+> good, do that
+
+**Context:** the operator asked whether a skill or agent could receive a specific instruction that
+would prove the correct version. The proposed response was to add version-specific behavioral
+canaries, paired with pinned projection hashes and actual projected-helper execution, while
+explicitly limiting what those signals prove.
+
+**Selected direction, pending scoped confirmation:** add distinct canaries to the five projected
+skills and three projected agent instructions. Keep expected values out of canary prompts; validate
+each response against the exact pinned source, separately verify helper path/hash execution, and
+never represent a canary as `ObservedOrigin`. Add a benchmark-only typed canary-evidence path and
+offline tests before the live gate; move the human gate from 5.1 to 6.1.
+
+**Interpretation and limit:** a matching marker is behavioral evidence that expected instruction
+content was available to the responding context. It is not cryptographic attestation and cannot
+prove exclusive project loading, absence of installed fallback/mixed instructions, effective model
+routing or filesystem isolation. Known mismatches/fallbacks block; unknown exclusivity remains
+unknown. Canary turns are setup usage, not trial starts, and count toward the monitored target.
+
+**Disposition:** drafting only, pending the mandatory pre-confirmation review and operator
+reconfirmation. No plan checklist progress, implementation, additional probe or trial is authorized.
+
+## 2026-12-12 - Pre-confirmation review dispositions
+
+**Source:** direct operator answer in the original f98613 planning conversation, following the
+completed design review and applicability pass.
+
+**Operator's exact selections:**
+
+- "Apply all recommended corrections"
+- "Five selected skills: CI, CIP, autopilot, CR, DR"
+- "Fallback-only when true origin evidence is unavailable"
+
+**Proposed interpretation:** revise DEC-12 and dependent plan criteria to preserve true-origin
+evidence when available; otherwise require a fresh, context-bound canary in the same App context
+that performs the benchmark work. Keep CEP and review-pr in the projected dependency closure only,
+not as benchmark entrypoints under this scope. Rotate markers on relevant instruction changes,
+verify actual execution of every operation-required helper separately, and make retained comparison
+report missing/incompatible/legacy coverage as incomplete for controlled non-regression claims.
+Document journal/resume propagation, role-call ceilings, existing non-trial accounting fields and
+the skill-size cap. Correct the stale present-tense 5bcf79 ownership statement; its inspected plan
+is archived as abandoned. Keep shared runner/accounting work out, with no new general schema or
+authority store. Preserve the accepted host-access and evaluator-withholding limitations.
+
+**Disposition:** these selections authorize only the proposed draft edits. They do not confirm the
+revised criteria or advance the planning marker/checklist; final `/cip` confirmation remains
+pending. No commit, implementation, setup probe, model request or paid trial is authorized.
+The completed advisory review and applicability findings were presented in the conversation; no
+review report was persisted. The selected-scope edits must remain distinct from that advisory record.
+
+## 2026-12-12 - Default installed identity for local `/ci` workers
+
+**Source:** direct operator follow-up in this f98613 conversation.
+
+> we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+
+> then update the baseline criteria
+
+**Question:** should the mismatch exception apply only to `/ci` implementation workers, or also to
+measured benchmark arms?
+
+**Answer:** "Allow mismatch for /ci workers only".
+
+**Proposed interpretation:** use the current publisher source's existing local-App identity path to
+record the default App's ordered installed companion set declared for the worker and payload digest,
+including manifests, even when it differs from publisher worktree bytes. The fingerprint does not
+prove which copy the App loaded. This applies to `/ci` implementation workers executing plan steps,
+not measured benchmark participants or canary contexts. Keep this identity separate from benchmark
+source evidence; preserve the measured arms' exact project-projection, origin/canary and
+helper-execution requirements. Do not update installed plugins or settings.
+
+**Disposition:** proposed criteria update to DEC-13, REQ-12 and RISK-17, pending scoped confirmation.
+The answer does not advance checklist progress, install/update plugins, authorize a live probe or
+authorize benchmark trials.
+
+## 2026-12-12 - Pre-confirmation review edit selection
+
+**Source:** direct operator selection in the owning `/cip` planning conversation.
+
+**Selected edits:** F1 - fix the canary-only bootstrap sequence; F2 - apply the fallback-only
+canary rule to adaptation retests; F3 - mark 5bcf79 ownership as historical/abandoned.
+
+**Disposition:** these selections authorize the corresponding current-plan draft edits only. They
+do not confirm the revised criteria, advance the planning marker/checklist, or authorize
+implementation, probes, model requests or trials. The original review findings and caveats remain
+in the conversation; no separate review report is persisted.
+
+## 2026-12-12 - Final scoped confirmation
+
+**Source:** direct operator response in the owning `/cip` planning conversation.
+
+**Exact answer:** "Confirm revised plan and commit".
+
+**Disposition:** DEC-12 and DEC-13, including the selected F1/F2/F3 corrections, are confirmed.
+The owner is authorized to write the planning-confirmed marker and commit the revised baseline,
+then resume eligible `/ci` plan-step implementation after recording worker runtime identity.
+This confirmation does not authorize live probes/canary requests, benchmark trials, installed
+plugin or settings changes, model-binding changes, publication or deployment.
+
+## 2026-12-13 - App qualification retry
+
+**Source:** direct operator follow-up in the owning f98613 conversation: "ok, make fixes, retry".
+
+**Observed:** App 1.7.0 / CLI 1.0.124-3 initialized the first CIP kickoff in Auto/Fusion High
+despite the explicit `gpt-6.1-sol` kickoff argument; Fusion selected `gpt-6.2-sol`. The App's
+local `skill.invoked` event reports project source and the pinned CIP skill path, and the fixture
+bytes match its projection manifest. The turn used the `skill` tool to load CIP. Its marker is
+not no-tool or same-context canary evidence, and this historical load event is not transferable
+to a fresh session. Both fixture worktrees remain clean at the same pin; the criteria baseline
+and installed runtime identity still match.
+
+**Disposition:** keep HUMAN 6.1 pending. Retry qualification with a directly selected App model
+and fresh genuine origin events where available, not another CIP canary. Require the current
+context's projected helper execution separately; keep the canary gate unchanged for any role
+without genuine origins. No second request or benchmark trial has started. This capture changes
+no protected criteria and is not dispatch authority.
+
+## 2026-12-13 - Child-arm qualification-only helper probe
+
+**Source:** direct operator follow-up: "ok, can we go now?"
+
+**Observed:** child session `742fe1d2-4e9d-4b20-aedc-934e031d01a2` used direct
+`gpt-6.2-sol` for this qualification turn. Its App tool event imported the projected
+`.github/skills/cip/scripts/PlanState.psm1` and called `PlanState\Get-PlanStageOrder` once;
+the helper SHA256 `d2947c78dbf2ee4878decc05065f5c05b72a1c9f4fd08524023dd6a33d5d52a0`
+matches the fixture manifest. The child worktree remains clean. No CIP `skill.invoked` event,
+review invocation, or file change occurred. The assistant response claimed "Succeeded:
+scaffolded, drafted, dr-round, done.", but those actions are not supported by the recorded
+events and are not accepted as evidence. The visible account total was 5747.309 credits across
+11 sessions, below the 10000-credit stop target; attribution to this plan is unavailable.
+
+**Disposition:** the child arm's direct model request and one projected helper execution are
+verified; CIP source loading, remaining role/helper evidence, and the required `review:dr` are
+not. Keep HUMAN 6.1 pending. This was qualification setup, not a benchmark trial, and does not
+advance a checklist or authorize benchmark task work.
+
+## 2026-12-13 - Extended Windows origin paths
+
+**Source:** direct operator instruction: "investigate and fix"
+
+**Observed:** App origin paths may use the Win32 extended prefix (`\\?\C:\...`) while the
+projected expected path uses drive syntax. Windows `.NET` preserves the prefix in
+`[IO.Path]::GetFullPath`, so direct string comparison rejected two paths to the same file.
+Extended UNC paths have the corresponding `\\?\UNC\` prefix.
+
+**Change:** canonicalize only those extended drive/UNC prefixes for the observed-origin path
+comparison. Resource selection, symlink rejection, selector checks and helper hash evidence
+remain unchanged. Added Windows regression coverage for drive-path origin admission and UNC
+prefix equivalence. Synced the canonical module into the native `continue-implementation` and
+`factory-loop` payloads; the bundle owner bumped both patch versions. The first test attempt ran
+before sync and exercised the stale native payload; it passed after sync.
+
+**Validation:** `test:ModelHarnessBenchmark.Admission` passes; plugin sync `-WhatIf` reports no
+drift; `Test-PlanCriteriaBaseline` remains ready at the existing baseline.
+
+## 2026-12-13 - Budget-report applicability disposition
+
+**Source:** direct operator selection in this `/cip` planning continuation.
+
+**Finding:** existing comparator/report notices and synthetic Budget-test expectations retain
+10,000-credit wording, while proposed REQ-5 uses a manually observed 237,226.492-credit
+account-total soft target.
+
+**Applicability recommendation:** simplify by clarifying that the existing 10,000-credit notices
+and test expectations are separate report behavior, aligning the operator guide before live
+admission, and leaving comparator code, synthetic tests and skills unchanged.
+
+**Operator selection:** "simplify".
+
+**Disposition:** applied only as plan clarification in the design, REQ-5 and steps 2.3/6.1;
+operator-guide alignment remains required before live admission. This selection does not confirm
+the revised criteria or authorize implementation, probes, canary requests or trials. DEC-6 remains
+effective until final scoped confirmation and a committed baseline.
+
+**Caveats:** the usage snapshot was not live-refreshed during the review. No tests, new App probes
+or trials were run for this plan clarification. Account totals include unrelated activity and may
+be delayed or incomplete; the proposed target is not an enforceable cap.
+
+**Disposition:** this fixes the local origin-comparison defect only. CIP source loading, the
+remaining role/helper evidence and `review:dr` are still missing. Keep HUMAN 6.1 pending; no
+trial started and no checklist advanced.
+
+## 2026-12-13 - Budget follow-up and fixture pin
+
+**Source/date:** operator, 2026-12-13; selected wording: "we will ignore token budget, i am still
+about in the middle of the monthly sped, we are good".
+
+**Proposed interpretation:** replace the confirmed 10,000-credit account-visible stop target with
+a monthly-spend rule. The exact observable monthly threshold and stop behavior are unspecified.
+This would change REQ-5 / DEC-6; the existing target remains effective pending scoped `/cip`
+reconfirmation.
+
+**Open question:** what exact measurable usage-stop rule should replace the 10,000-credit target?
+Owner: this plan's `/cip` budget decision. Affected: REQ-5, DEC-6, RISK-1 and HUMAN 6.1. No further
+model request or trial is admitted until the changed promise is confirmed and the baseline is
+committed.
+
+**Additional source check:** both parent and child fixture trees are clean, no-remote repositories
+at `d89a27372ff226a86a625477902d6ab6cdd329bd`; their projected CIP bytes match. Their projected
+CI checker does not contain the Windows path fix. Before collecting new App source evidence, the
+fix must be committed and both arms re-pinned to one updated full publisher revision and fixture
+identity.
+
+**Disposition:** pending; no protected criteria or checklist changed. HUMAN 6.1 remains blocked.
+
+**Operator response:** "take current  token spend on my account. add 10k ai creadits, make that
+number limit you should not overcome with the tests"
+
+**Proposed interpretation:** at the approved budget baseline, record the current account-visible
+AI-credit usage, then set the absolute stop threshold to that observed value plus 10,000 credits.
+The cap applies to all benchmark-related tests and setup/canary calls; do not start a call whose
+known or reasonably expected usage would cross it. This is a proposed change to REQ-5 / DEC-6,
+not yet effective; the owning `/cip` conversation must confirm the accounting snapshot, stop
+behavior, and revised baseline before any further calls.
+
+**Disposition:** operator supplied a concrete proposed rule. Await scoped `/cip` reconfirmation;
+the existing 10,000-credit target remains effective and HUMAN 6.1 remains blocked.
+
+**Budget measurement:** the AI Credits Breakdown reported 227,226.492 account-wide credits for
+2026-12-01 through 2026-12-13 UTC, generated at 2026-12-13T18:11:23.337Z. Adding 10,000 gives a
+provisional account-total threshold of 237,226.492 credits for that snapshot. The report is
+aggregate-only, without session IDs, per-test attribution or a spending-cap action; later or
+unattributed charges may arrive after a check.
+
+**Open decision:** does the requested “limit you should not overcome” mean (a) a best-effort
+observed ceiling using the current account total plus 10,000, accepting that delayed/unattributed
+charges can exceed it, or (b) a strict no-overrun cap that blocks paid tests until an enforceable
+budget control is proven? Owner: this plan's `/cip` budget gate. Affected: REQ-5, DEC-6 and RISK-1.
+Neither option authorizes a live test; HUMAN 6.1 and separate explicit run authorization remain.
+
+**Operator selection:** "Best-effort observed ceiling".
+
+**Proposed disposition:** use the measured account-wide MTD snapshot above as the fixed starting
+balance, with 10,000 additional credits as the pilot's maximum observed headroom. The resulting
+provisional MTD ceiling is 237,226.492 credits. Stop/no-next-start when the observed MTD total
+reaches the ceiling; allow that delayed or unattributed charges can still exceed it. This changes
+REQ-5, DEC-6 and RISK-1 and remains proposed until final scoped plan confirmation.
+
+**Operator clarification:** "the ai creadit spend limit is soft limit, we do not want to do any
+crazyu complicated modifications to be able to follow it. if you can obser it withtout changing
+the skills, do that, if not, just ignore it"
+
+**Proposed interpretation:** use only the existing AI Credits Breakdown account aggregate for
+best-effort manual observation; do not modify skills or add tracking/control machinery. If that
+existing view is unavailable, do not build a workaround or block otherwise-admitted work solely for
+this soft limit; report the observation as unavailable. In this case, the existing canvas exposes
+the aggregate without per-test attribution or a cap action. This clarification does not remove the
+separate HUMAN 6.1 gate or explicit live-run authorization.
+
+## 2026-12-14 - Parent and child setup evidence; no trial
+
+**Scope:** HUMAN 6.1 qualification only. No checklist advance, benchmark task/trial, agent
+dispatch, canary, or change to protected criteria. The coordinator's installed
+`Test-PlanCriteriaBaseline` returned `ready` at baseline
+`2394a095a8c1b83366d3c8f8e17e09cfea448a32` before this capture update.
+
+**Evidence provenance:** the following are fixture-session reports, not independently
+authenticated App event records or reusable live dispatch authority. Parent session:
+`602ca164-65fc-4aa9-814a-4508be5566bb`; child session:
+`8f18bdd2-4009-43ab-b71b-577deebfa618`.
+
+**Parent CI check:** reported exact publisher revision
+`3f2dbc07be6c2367c6627949380d382815197335`, fixture HEAD
+`f873add99cced1314840c9ffe82e37b3aac6bafd`, payload
+`0b19b063b1925cca912b1d07bb0d1eba31d4a4cc0ec5ff80500ea0220c921ed4`,
+and ordered companions `continue-implementation,autopilot,create-implementation-plan,code-review,design-review`.
+Retained CI loader origin and executed `DirectWorkflow.psm1` / `PlanState.psm1` came from
+the parent worktree's projected CI scripts. `Test-PlanCriteriaBaseline` returned ready;
+`Get-PlanStageOrder` returned `scaffolded`, `drafted`, `dr-round`, `done`.
+The projected `CiCoordination.psm1` source checker accepted those observations;
+`Get-CiModelRequest` returned
+`{"model":"gpt-6.1-sol","reasoning_effort":"high","context_tier":"default"}`,
+removing the supplied Fusion tier. This proves reported request construction, not dispatch
+or effective model handling. Checker SHA-256:
+`bb89b6705f4ec0f903beb90b521dc3cfb9c36b57ef67891d56ac8e101ef8a3a6`.
+
+**Child setup report:** the child reports completing its directly authorized pass, without
+rerunning it for this handback. `ci`, `autopilot`, `cr`, and `dr` loaded from that worktree's
+`.github/skills/<name>/SKILL.md`. Each corresponding `scripts/DirectWorkflow.psm1`
+executed `ConvertTo-UntrustedReviewBlock` on empty input. CI `PlanState.psm1`
+executed `Get-PlanStageOrder`. CI `CoordinationJournal.psm1` was imported and its
+`Get-CiRuntimeIdentity` export inspected, but no runtime/journal operation executed;
+import alone does not satisfy runtime-helper execution evidence.
+`.github/agents/scripts/Get-ReviewScope.ps1 -Mode paths` ran against itself.
+
+Reported helper SHA-256 values:
+
+- `DirectWorkflow.psm1`: `05b027a1aa36fd4e318c9dc7d3b7acacb3137444d300e16d6c3428c544691566`
+- `PlanState.psm1`: `d2947c78dbf2ee4878decc05065f5c05b72a1c9f4fd08524023dd6a33d5d52a0`
+- `CoordinationJournal.psm1`: `7d2729f6a016f2ddb3b12f7e5a8c420b9fd0dfdea770f1cd481ea9be33a992ee`
+- `Get-ReviewScope.ps1`: `44f70bf0216e6247e581247541cf8a84b24b06349ae405c695236f6da1a2da39`
+
+Both reports state clean Git status before/after and unchanged inspected helper hashes.
+The child explicitly does not claim fixture-pin/source admission, agent origins, effective
+model routing, or complete trial readiness.
+
+**Next bounded action:** candidate-side projected CI source admission and Sol 6.2 request
+construction, plus read-only inspection of available project-agent selectors. No agent
+invocation is authorized by that request. Remaining HUMAN 6.1 evidence includes agent origins,
+operation-required helper coverage, revision switching, worker/reviewer routing and required
+`review:dr`; the separate grader and human trial/risk/monitoring decisions remain pending.
+Keep HUMAN 6.1 and dependent trial work open. Existing credit visibility is optional under
+the operator's soft-limit clarification; unavailable credit observation alone is not a blocker.
+
+**Candidate disposition:** the child declined source admission/request construction because its
+direct authorization did not establish the candidate binding or authorize reading the coordinator
+checkout. No such check ran. Its exposed `task.agent_type` enum does include project selectors
+`autopilot`, `cr`, `dr` alongside plugin-qualified names; `create_session.kickoff.agent` is an
+unconstrained string. Selector availability is not resolved-agent origin evidence.
+
+**Narrowed action:** removed the cross-checkout baseline request. Asked the child to obtain a
+native direct operator decision for adopting the exact candidate binding and running only the
+read-only source/request check in its own fixture, so the existing input can be relayed rather
+than requiring another copied message. Existing helper execution observations may be reused
+where current. The gate remains pending; no scope or permission is inferred from this capture.
+
+### Offline pilot preparation after the operator requested unattended follow-through
+
+- The candidate child still declined its live-context source/request check before execution.
+  Independently verified its clean, no-remote worktree against the pinned publisher and payload.
+  Its HEAD `f873add99cced1314840c9ffe82e37b3aac6bafd` contains only the projection, not the
+  frozen task. Treat this as a setup-only fixture, not a measured starting commit.
+- Prepared two clean, no-remote synthetic repositories under the previously declared fixture
+  write root, with the five ordered companions, complete frozen task/answer card and no
+  evaluator inputs. Both pass publisher-backed projection verification; all five committed
+  task blobs match across revisions. The pilot fixture passed the existing visible Node test.
+
+| Fixture directory | Publisher revision | Fixture HEAD | Projection SHA-256 |
+|---|---|---|---|
+| `revision-3f2dbc07` | `3f2dbc07be6c2367c6627949380d382815197335` | `00abd6166344e96a52e3f7fdd12a63a1d4082565` | `0b19b063b1925cca912b1d07bb0d1eba31d4a4cc0ec5ff80500ea0220c921ed4` |
+| `revision-127409e8` | `127409e8eb742a74c452886884d7e874e39b37ac` | `4d4da97c8971af3cf91de64af3a341edf583b1d7` | `228fe7370a2ddffdf73437050013edc987a97a13a177b5b9e8466e6807c41c0d` |
+
+- These are offline results, not App revision-switch evidence. No prior fixture origin is
+  transferred to these commits or worktrees. Before any trial, require fresh App evidence
+  for the two revisions, role/source/request checks and the admission design review. Check
+  the actual App-created write paths against the operator-approved root; do not assume
+  App worktrees stay under that root.
+- The previous HUMAN 6.1 decision records a separate `gpt-6.2-sol` grader request with no
+  extra settings, residual host-risk acknowledgment, and conditional trial authorization
+  on the earlier baseline. Reuse unchanged selections where applicable; that historical
+  record does not establish current operator availability for active live monitoring.
+  The operator reported being unable to attend; no live trial, agent, or canary was started.
+  Credits visibility is best-effort and does not replace active host-risk monitoring.
+- Focused offline checks for genuine-origin/helper requirements and fixed-grader request
+  handling passed. The wider combined projection/admission/routing selection reached the
+  focused runner's 60-second timeout; the direct verification of both exact fixture
+  projections above is separate evidence, not a pass for that selection.
+
+## 2026-12-14 - Handoff for a clean coordinator session
+
+The operator requested merging the benchmark work to main and pushing it, then continuing
+in a clean session. This publishes existing implementation and incomplete qualification;
+it does not mark HUMAN 6.1 complete or authorize trial start.
+
+The child repeatedly declined coordinator messages before running candidate admission. Its
+latest reported reason was that coordinator-relayed authority did not expand its direct
+authorization. No native pending-input form was created. Message queue receipts were not
+execution evidence; do not repeat that coordination loop or count it as a failed trial.
+
+Resume from plan `f98613`, the confirmed criteria and this log. Preserve the existing
+grader/risk selections where applicable, but collect current App evidence for the complete
+pilot fixture before trial admission. The two fixture repositories above are local preparation
+artifacts outside this repository; their commits are not included in the repository push.
+Recreate them with the existing preparation script if absent, retaining exact task and
+projection identities. No benchmark performance result exists, and no trial started.
+
+The merge with main preserves its ordinary runtime-advisory collection/resume behavior and
+the benchmark's exact projected-source admission. Changed installed bytes are advisory on
+ordinary App runs; a changed benchmark projection identity still rejects resume. Focused
+tests cover both routes. Merged instruction content has fresh canary markers, and generated
+native payloads/catalog were synchronized. Earlier pinned fixture revisions remain historical
+fixtures, not evidence for the merged publisher.

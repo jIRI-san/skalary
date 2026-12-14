@@ -15,10 +15,43 @@ globs:
 
 ## Invariants
 
+- Only an explicitly admitted native App benchmark may override measured model requests with one
+  run-scoped `BenchmarkModel` (`gpt-6.1-sol` or `gpt-6.2-sol`). Main, workers and internal reviews share
+  that selection and native source admission across nested calls/resume; the separate fixed grader
+  is excluded. Preserve role effort/context and ordinary request shapes when omitted; remove App
+  `auto_tier` only for explicit direct-model requests. Invalid/lost/conflicting selection or known
+  fallback stops before affected work. Offline request construction is not App loading, host isolation
+  or effective-routing qualification; unsupported live prerequisites remain blocked. f98613 step
+  3.1 covers that offline construction only. Step 4.2 implements offline project-source binding and
+  documents the qualification procedure; step 5.1 owns separately authorized actual App qualification
+  and human pilot admission. The model helper grants neither permission.
+- The benchmark-only project source context binds explicit load mode, full publisher and fixture
+  revisions, ordered companions and portable payload identity through admission/dispatch/resume.
+  The checker runs from the verified projected CI helper; observed skill/agent/helper origins
+  must belong to that exact closure in each fresh parent/child worktree. Where true instruction
+  origins are unavailable, separately authorized canary-only bootstrap and subsequent task work
+  must share the same fresh context. Typed canary evidence is never `ObservedOrigin` or persistent
+  dispatch authority; reject stale/replayed, cross-context or known-fallback evidence. Each helper
+  still requires independent actual projected-path/hash execution evidence. A marker proves only
+  content availability, not exclusive loading, effective routing or isolation. Missing/incompatible
+  retained coverage cannot qualify non-regression. No plugin-qualified fallback or prompt-only
+  provenance. A caller-selected per-operation required-origin set binds
+  the active skill, used helpers and applicable agents independently of available observations;
+  missing rows or mismatched skill/agent selectors fail before affected work.
+  Offline captured observations cannot qualify actual App
+  discovery, request support or revision switching; HUMAN 6.1 owns those facts and records the
+  operator-managed host precautions and residual-risk acknowledgment selected by DEC-11, not
+  independent write containment. Ordinary native routing and all real permission/trust gates remain
+  unchanged.
 - Native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
-  Missing resources/dependencies or mismatched loaded-launcher bytes stop; no dependency solver or
-  consumer/global-cache substitution is authority. Podman carries those same native entries.
+  Missing or invalid resources/dependencies stop; no dependency solver or consumer/global-cache
+  substitution is authority. Podman carries those same native entries. The selected publisher
+  snapshot is not an equality gate for installed versions, instruction/launcher bytes or provenance.
+- Environment versions and fingerprints are advisory observations, not compatibility or evidence.
+  The owner records explicit awareness once per run; workers inherit it. Later drift or unavailable
+  observations do not rewrite or replace the original journal/run binding. Actual capability and
+  resource failures, criteria/product-source drift and journal integrity failures remain blocking.
 - Plan execution compares confirmed intent, requirements, risks, and decisions in both the Git index
   and worktree with the unique commit that introduced the current confirmation marker through Git clean
   filters before mutation. Archive moves preserve that baseline by plan identity and relative asset path.
@@ -107,9 +140,10 @@ globs:
   local work only; only the separately gated host may publish/report. Direct status/deployment rights
   remain unqualified. Podman atomically reserves one pilot/run container name on the admitted connection;
   duplicate fresh starts preserve that owner, and only explicit verified same-container resume restarts it.
-  Unknown qualification,
-  moved base, dirty return, lost/stale review or changed runtime/image stops with recoverable work
-  and no host/per-phase fallback. New whole-container finalization uses the same source-integrity
+  Unknown qualification, moved base, dirty return, lost/stale review or changed execution mode,
+  engine or original declaration stops with recoverable work and no host/per-phase fallback.
+  A changed current image selection on the same engine only warns; resume retains the original
+  container/session and never replaces it. New whole-container finalization uses the same source-integrity
   journal/archive lifecycle without a learning commit. Podman is the qualified retirement route;
   automatic desktop App kickoff is unqualified. Unsupported hosts/legacy bounded scope stop without fallback.
   Retained bootstrap/repair/epic launcher calls are explicit, not extra public modes.
@@ -121,11 +155,14 @@ globs:
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
 - In-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
-  The fixed local worker requests `auto`/`hydrafusion` with separate high/default fields; these are
-  best-effort requests, not verified effective tier/effort/context. Known incompatibility, rejection
+  Local implementors request `auto`/`standard` as historically observed best effort to reduce cost;
+  coordinators, planners and final review retain their existing settings, including High.
+  Separate high/default worker fields remain unchanged. These are requests, not verified effective
+  tier/effort/context; explicit Standard selection versus default fallback remains unknown.
+  Known incompatibility, rejection
   or reported tier fallback stops without changed fields/model/runtime. Silent host handling stays
-  unknown; no live probe, generic Auto/Standard mapping or other-host change follows. Reporting uses
-  matching supplied admission evidence, not checkout inference; old admitted direct requests remain direct.
+  unknown; no live probe, generic Auto mapping or other-host change follows. Reporting uses
+  matching supplied admission evidence, not checkout inference; old admitted requests retain their settings.
   Phase numbers are checkpoints; human gates block explicit dependents, not independent later
   work. Active assignments prevent duplicates,
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
@@ -143,6 +180,8 @@ globs:
   review/escalation budgets.
 - A run has one portable consumer-local coordination journal writer. Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
+  New local in-context App runs bind the enabled installed companions and payload digest directly;
+  retained launchers and existing snapshot-bound runs keep their publisher snapshot identity.
   Restart verifies current executable/native/image identity, criteria and Git scope/ancestry before
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
@@ -154,7 +193,7 @@ globs:
   supported archive lifecycle may follow admission. Fresh typed evidence, one live exact-source
   whole-plan review and normal archive acceptance precede new terminal success. Historical resume
   guards remain unchanged; this mode cannot restore accepted slices or reconstruct lost live review.
-- `/unatended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
+- `/unattended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
   capacity defaults to two eligible executing plan CI owners; known non-running blocked plans yield
   slots without losing identity, while unknown-active work reserves capacity. Single-plan runs stay
   within the selected plan and CI owns slice concurrency, journals, evidence and finalization.

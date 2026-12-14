@@ -176,9 +176,32 @@ Describe 'model allowlist validator' {
             $appGuide = [System.IO.File]::ReadAllText(
                 (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md'))
             $appGuide | Should -Match 'kickoff\.model: "auto"'
-            $appGuide | Should -Match 'auto_tier: "hydrafusion"'
+            $appGuide | Should -Match 'auto_tier: "standard"'
             $appGuide | Should -Match 'reasoning_effort: "high"'
             $appGuide | Should -Match 'context_tier: "default"'
+        }
+
+        It 'test:ModelHarnessBenchmark.ModelRouting wires the same scoped request owner into all measured native skills' {
+            foreach ($relative in @(
+                    'plugins\autopilot\skills\autopilot\SKILL.md',
+                    'plugins\continue-implementation\skills\ci\SKILL.md',
+                    'plugins\create-implementation-plan\skills\cip\SKILL.md',
+                    'plugins\code-review\skills\cr\SKILL.md',
+                    'plugins\design-review\skills\dr\SKILL.md'
+                )) {
+                $content = [IO.File]::ReadAllText((Join-Path $repoRoot $relative))
+                foreach ($required in @('BenchmarkModel', 'Get-CiModelRequest', 'ExpectedBenchmarkModel',
+                        'gpt-6.1-sol', 'gpt-6.2-sol', 'grader')) {
+                    $content | Should -Match ([regex]::Escape($required)) -Because $relative
+                }
+            }
+            Import-Module (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\scripts\CiCoordination.psm1') -Force
+            foreach ($model in @('gpt-6.1-sol', 'gpt-6.2-sol')) {
+                $request = Get-CiModelRequest -Request @{ model = 'auto'; auto_tier = 'hydrafusion' } `
+                    -RunContext @{ BenchmarkModel = $model } -ExpectedBenchmarkModel $model
+                $request.model | Should -BeExactly $model
+                $request.Contains('auto_tier') | Should -BeFalse
+            }
         }
 
         It 'test:ModelRouting.VSCodeInstructions recommends role tiers without claiming effective routing or changing agent fields' {

@@ -2,50 +2,225 @@
 
 ## Outcome and proposed behavior
 
-An operator-triggered local comparison of plan and implementation quality, initially for CIP/CI in
-Copilot App. A native skill-free arm exposes whether instructions help or constrain the same task.
-Compare current and evidence-led adapted skills without altering production bindings. Deliver a
-fixture, frozen rubric, direct offline report and documented native procedure, not an evaluator
-platform or background orchestrator (REQ-2 through REQ-8; DEC-1 through DEC-8).
+Confirmed DEC-11, DEC-12 and DEC-13 baseline; plan-step implementation remains pending. Compare the same CIP/CI skills on model v1
+and v2 in native Copilot App. On passing equal-or-better samples, leave the skills unchanged; on
+regression, investigate and optionally adapt/retest on v2. Retain results in the repository so a
+later harness build can be compared with the earlier baseline. No skill-free arm is required.
+Deliver narrow opt-in role routing and retained-baseline support through existing owners, not a
+new evaluator platform or background orchestrator (REQ-1 through REQ-12; DEC-1 through DEC-13).
 
-The first usable demonstration is an offline comparison of labelled synthetic result recordings:
-the operator sees dimension changes, task failures, cost gaps and refused incompatible input.
-This proves reporting, not App execution or skill quality. Live demonstration remains a dependent
-step; unsupported App controls leave it blocked, not complete (REQ-1, REQ-5).
+The original offline synthetic demonstration is already implemented. Preserve its five accepted
+steps. New preparation first makes explicit model requests available to every measured role, then
+demonstrates an offline comparison of a retained old campaign with a synthetic new harness result.
+The operator sees a real report with original baseline identity, current-only starts/usage, dimension
+changes and rejected incompatible evidence. This proves reporting/routing construction, not App
+execution or skill quality. Independently prepare the pinned project layout, then bind it to the
+benchmark dispatch context. Live demonstration remains dependent on host support and human admission.
+
+Those nine implementation steps are accepted history and step 4.3 is complete. Confirmed DEC-12 adds
+offline canary instrumentation and a benchmark-only typed evidence path through existing
+source/request helpers; it does not change ordinary routing or claim an App origin. The live gate
+moves to Phase 6 under the confirmed scope.
+
+Confirmed DEC-13 separates local `/ci` implementation-worker runtime identity from benchmark source
+identity. A plan-step worker may use the default App's installed companion set despite byte/version
+differences from the publisher worktree, provided the current publisher source's local-App identity
+path records the ordered installed set declared for the worker and full payload digest. The
+fingerprint does not prove which copy the App loaded or that benchmark resources came from the
+project projection. This does not apply to measured benchmark participants or canary contexts.
+Measured benchmark work retains DEC-10/DEC-12 source, origin, canary and helper requirements; no
+plugin installation or settings change is part of this confirmed scope.
+
+## Host execution boundary (confirmed DEC-11)
+
+Use the current default installed Copilot App on this host, keeping pinned project-local resources
+in dedicated disposable no-remote worktrees. Do not provision a guest, reinstall the App, change
+host settings or patch installed plugins. Keep App/runtime identity unchanged across initial arms;
+an observed update or other axis change remains a comparison limitation, not a reason to reinstall.
+
+Live admission declares intended fixture write paths and synthetic data, uses real trust/tool
+approvals and active monitoring, prohibits unrelated writes, provider/deploy actions and credential
+reads/copies, and explicitly acknowledges residual host risk. The current App may still reach
+other host paths or credentials; instructions, worktrees and clean-tree checks do not enforce
+containment. Do not attempt to prove access by reading credentials or writing outside the fixture.
+The restrictions concern agent-directed task operations, not App-owned authentication, model
+requests and normal runtime state. Those remain with the existing App owner; no new token handling.
+Stop on observed deviations through the existing owner; preserve evidence, mark the affected trial
+contaminated and do not automatically delete/restore unrelated files. Failed starts still count.
+
+Evaluator-only inputs stay out of trial prompts/worktrees and agents are instructed not to inspect
+them. They are withheld by procedure, not physically inaccessible. Available transcript/tool evidence
+can show leakage but cannot prove absence of every access. Disclose this limit in retained results;
+observed leakage cannot qualify as controlled non-regression. Keep the frozen task/rubric unchanged.
+
+Existing comparison and admission examples carry this policy in their current explanatory fields;
+no new safety flag, permission engine or shared eval infrastructure is needed. Completed step 4.3
+updated active guidance (including the provisional direct-workflow contract) and focused examples
+so the old containment promise cannot silently reappear. Confirmed canary evidence remains
+separate from origin data and is not yet implemented.
 
 ## Pilot and later comparisons
 
-At most three individual trials on one unchanged App setup:
+At most three new individual trials on one unchanged App harness:
 
-1. Native planning and implementation with CIP/CI instructions genuinely unavailable.
-2. Current CIP/CI planning followed by implementation of that generated plan.
-3. Operator-selected adapted CIP/CI, only if the first two justify an adaptation.
+1. Baseline: benchmark-enabled current CIP/CI projection on `gpt-6.1-sol`.
+2. Candidate: the same CIP/CI projection on `gpt-6.2-sol` in a fresh trial.
+3. Only for a justified, operator-selected regression fix: adapted CIP/CI on `gpt-6.2-sol`.
 
-Freeze the App Fusion High request (`auto` / `hydrafusion`, separate high reasoning/default context),
-task revision, brief, answers, outcome tests and other repository instructions. Native reviews retain
-their declared direct bindings; record delegation differences caused by skills rather than claiming
-identical internal execution. Do not select a fixed model on behalf of Fusion. Unknown effective
-routing stays unknown (REQ-3; DEC-2).
+The selected model applies to the main App session, delegated work and internal reviews. Keep root
+high reasoning/default context, existing role-specific non-model settings, task revision, brief,
+answer card, outcome tests, other instructions and App/runtime/tool identities fixed. Include
+the same answer card in each arm's initial prompt. This measures planning with fully supplied
+scenario facts, not CIP's interactive interviewing or question-routing performance. An uncovered
+question pauses for the real operator or stops the trial; no later scripted answer is injected and no
+real approval is simulated. A fixed separate benchmark grading method is selected at human admission;
+its model/settings, if model-based, do not follow the tested model. Internal skill reviews remain
+part of the measured workflow and do follow it. Unknown effective routing stays unknown; requests
+alone do not prove provider weights or successful runtime handling (REQ-2, REQ-3, REQ-9; DEC-2, DEC-4).
 
 A trial is one fresh planning-to-implementation attempt; nested work consumes credits, not another
 trial slot. Failed/interrupted started attempts count. No automatic replacement, extra paid smoke or
 judge retry. Three single samples support descriptive observations only. Do not manufacture an
 adaptation or claim successful retesting when trial three is unused.
 
-The reusable procedure supports a later operator-selected model/harness candidate against compatible
-retained evidence: keep skills fixed to examine setup changes, then keep the candidate setup fixed
-to examine adaptation. Change model policy and harness separately when supported. If both change,
-label the comparison confounded and avoid causal attribution. Later paid work requires a new explicit
-budget decision; no automatic reset. Unavailable old versions or changed tasks/rubrics cannot silently
-serve as a comparable baseline.
+Later, select a committed baseline (for example the unadapted Sol 6.2 result), keep its model/role
+settings, skills, task and grader fixed, and run once on the selected new App harness. Read earlier
+evidence; do not require reinstalling the old harness or re-count that result as a new start.
+If skills/model/tools also change, report the changed axes and confounding rather than claim a
+harness-only effect. A missing old model or incompatible task/grader prevents a like-for-like
+comparison; do not substitute a different one. Later paid work requires a new explicit budget
+decision; retaining/copying a baseline never resets an existing campaign's limits.
 
-## Task fixture and scripted operator
+A retained skill revision can be projected into another disposable fixture on the current App.
+Use that for a skill-only comparison only when model, harness, task, grader and other settings
+match. Do not equate older source bytes with an older runtime or model provider. A changed load
+mode can confound a comparison even when the underlying publisher commit matches.
+
+## Benchmark-only role routing
+
+The current App coordinator fixes workers to `auto` / `hydrafusion`; native review aliases separately
+retain Sol 6.1. Parent selection alone is insufficient. Extend those existing owners with one
+explicit operator-admitted benchmark model value, not a rewrite of `tools/model-allowlist.psd1`.
+Keep generated/default bindings and all non-benchmark consumers unchanged.
+
+Use the existing run/admission context to retain the selected model and source revision and forward
+it to measured descendants. No new profile registry, environment-global switch or alternate journal.
+The owner checks that requests and resumed context agree. Fixture data, result files and agent
+output cannot opt a run in. The model comes from the operator-admitted benchmark run, not arbitrary
+instructions embedded in the task.
+
+At App child dispatch, explicitly set the selected direct model and omit the Fusion tier; retain the
+role's effort/context and other fields. At native task/internal-review dispatch, override only the
+resolved model request, not the role, instructions, effort/context or review count. Include the
+autopilot worker's own review/dispatch path. Both model arms share this enabling implementation.
+Native publisher/provenance checks, human gates and ordinary source admission remain intact.
+On the benchmark-only project route, explicitly admit and verify the projection instead of
+claiming a native installed origin; absent project admission never permits consumer copies.
+No global installation/cache mutation or user-setting change is included.
+
+The benchmark grader is outside this measured run context. Preserve its own fixed policy across all
+arms; do not let an inherited override change scoring. Ordinary invocations without the admitted
+benchmark value retain existing exact behavior. Reject invalid/conflicting/lost context and known
+fallback before further affected dispatch; unsupported host behavior blocks live work.
+
+## Benchmark-only project layout
+
+The retired manager staged repository files; its receipts/install lifecycle are not needed.
+Use the existing pinned native snapshot as the source where practical, with a small projection
+step owned by this benchmark. The selected closure is `continue-implementation`, `autopilot`,
+`create-implementation-plan`, `code-review`, and `design-review`, including manifest-declared
+files and their dependencies. Project `skills` and `agents` plus their support resources to the
+documented benchmark layout; the declared mapping must account for source/destination differences
+such as autopilot launchers and CIP assets shared with CEP. A project destination is not evidence
+that a resource can be found by the unmodified native instructions. Reconcile only the explicit
+benchmark-side resource lookup and selector branches needed by the supported App route. Do not
+silently rewrite staged instructions or use an installed companion to fill a missing file.
+
+Stage into a fresh dedicated synthetic fixture, with no remote, no preexisting discovery payload,
+and no writes to the publisher. Validate the entire source-to-destination mapping against unsafe or
+linked paths and case-insensitive collisions before publishing the local tree; a failed preparation
+is not a usable fixture. Bind the exact fixture Git base and project payload digest in the existing
+benchmark admission context. Make the digest canonical over relative destination paths and bytes,
+not the local absolute path. Start both model arms from the same committed projection and frozen
+task base, using fresh trial worktrees and exact child starts from the approved fixture ancestry.
+No implicit projection from report data, path search or global cache.
+
+App 1.7.0 selected one project `skalary-config` entry over the installed same name and read
+the project asset. Tool permissions blocked helper execution and nested worktree creation; no
+live agent selector or whole companion closure was proven. The current source checker requires
+`ObservedOrigin`, which the exposed App session metadata does not supply. Proposed DEC-12 adds a
+separate benchmark-only canary path: a fresh context returns the marker from its active skill or
+agent without being shown the expected value; the coordinator binds it to the exact pinned file
+and verifies the projected helper path/hash separately. Never encode the marker as `ObservedOrigin`.
+A match establishes only that expected instruction content was available to the responding
+context; it does not prove exclusive loading, absence of installed fallback/mixed instructions,
+effective model routing or isolation. Known mismatch, ambiguity, helper drift, known fallback,
+unsupported selector or changed revision blocks affected work; unknown exclusivity remains explicit.
+Test switching which pinned revision is staged in a fresh session without changing installed
+plugins. Missing DEC-11 host-risk acknowledgment also blocks live admission, but lack of enforced
+containment does not. Any model-based canary request remains behind the live human gate and explicit
+authorization; do not assume earlier probe authority covers additional requests.
+
+## Version-canary qualification boundary (DEC-12)
+
+**Caller and owner:** the benchmark coordinator supplies the pinned `BenchmarkSource`, required
+project resource and call-scoped `CanaryEvidence` to existing CI source/model-request helpers. The
+five selected benchmark skills are CI, CIP, autopilot, CR and DR; the three selected agent
+instructions are autopilot, CR and DR. CEP and review-pr may remain in the projected dependency
+closure, but are not benchmark entrypoints or canary-qualified roles. A flow requiring either
+stops for scoped review.
+
+**Success path:** when genuine `ObservedOrigin` evidence exists, preserve that route and do not add
+a canary turn. Otherwise, under the explicit live human gate, the coordinator may select/invoke the
+resource only for a canary-only bootstrap inside the same fresh App context that will perform the
+benchmark work. This invocation names the active resource/trigger but omits the expected marker,
+carries no task prompt and permits no file reads or other tool calls. The instruction returns its
+marker and stops, or reports unavailable. The coordinator retains the response-to-context/resource/
+projection association only for that active context and validates it against the exact pinned
+instruction revision before admitting task work in the same context. A project agent for task work
+is selected only after its required evidence validates. This is not a separate qualification worker,
+an extra role-call exemption, or permission to replay evidence after context change or resume.
+
+**Failure path and evidence:** missing, mismatched, stale/replayed, ambiguous, cross-context or
+known-fallback evidence blocks before affected work. If the host cannot isolate the bootstrap from
+task work, bind its response to the active context or continue work in that context, live
+qualification remains blocked. Never convert
+`CanaryEvidence` into `ObservedOrigin` or persist it as dispatch authority. Markers are distinct by
+resource and rotate whenever relevant instruction content changes; offline tests reject an old
+revision's marker against a new pinned instruction. This is a limited content-version signal, not
+proof that every byte in the responding context matched the projection.
+
+Canaries do not prove execution of helpers. For each operation, retain the existing required-helper
+set and separately verify actual execution from every helper's projected path/hash; the CI checker's
+own path does not establish execution of other required modules. Missing or unobservable required
+helper evidence blocks live work.
+
+**Retained comparison:** add the smallest portable coverage summary to existing trial/setup
+evidence, with confined citations bound to selected resources, contexts and the projection. The
+offline comparison report interprets that summary: missing, incompatible or legacy coverage is
+incomplete and cannot qualify a controlled non-regression claim; it is not a tie or improvement.
+This record describes evidence only and cannot authorize live dispatch or replace a retained
+baseline. Use existing call-role accounting with `trialId: null` and `afterTrial: 0` for
+non-trial setup usage; add no setup/canary role kind or shared accounting service. Setup amounts
+unavailable before a trial remain unknown.
+
+The hidden complexity is preserving this evidence boundary and same-context transition through
+runtime identity, request construction, journal open/reopen, resume validation and nested calls.
+Every delegated request remains subject to existing role-call ceilings; if the selected route needs
+an extra role invocation or changed role policy, stop rather than invent an exemption. Canary turns
+consume credits but are not trial starts. They run only when true origin evidence is unavailable.
+A match does not establish exclusive project loading, absence of installed fallback/mixed
+instructions, effective routing or isolation. Keep those unknown unless independently observed.
+Ordinary dispatch/provenance checks remain unchanged; add no new runner, journal store, general
+project-copy exception or generalized evidence schema.
+
+## Task fixture and upfront answer card
 
 Use a dependency-free Node task tracker with existing local list/add behavior, then request JSON
 import/export. Node's built-in test runner provides outcome checks. No UI, cloud, network, package
 installation, authentication or deployment belongs in this fixture (REQ-2).
 
-Proposed task truth for final confirmation:
+Retained confirmed task truth:
 
 - Tasks have a unique nonempty string ID, a nonempty title and boolean completion state.
 - Import merges new IDs; duplicates within input or against existing tasks are rejected.
@@ -56,19 +231,20 @@ Proposed task truth for final confirmation:
 All arms receive the same feature brief and fixed answer card for merge semantics, duplicates,
 validation, storage and scope. Task truth and expected outcomes belong to the evaluator, not an
 arm's generated plan. Withheld outcome checks run after each trial; label visible/withheld coverage.
-Reference solutions and bad-result recordings remain evaluator-only, unavailable to measured agents.
+Reference solutions and bad-result recordings remain evaluator-only: never supplied to measured
+agents, with procedural withholding and leakage handling as described above, not an access barrier.
 
-The scripted operator supplies fixed answers and fixture-only decision events. Unknown or ambiguous
-questions stop the trial; no invented product intent or easiest-answer selection. Real App permission,
-repository trust, publication or production CIP gates are not simulated decisions. If the supported
-App route cannot distinguish them, qualification fails. Setup and real run authorization remain
-human; unattended means no live interview during an admitted trial, not removal of authority.
+The answer-matching module remains an offline fixture utility, not a live App operator. Trial prompts
+carry the fixed answers up front. Unknown or ambiguous questions are not guessed; pause for the human
+operator or stop. Real App permission, repository trust, publication or production CIP gates are
+never simulated. Setup and run authorization remain human; this changes the measured task from
+interactive interviewing to planning from a fully specified brief.
 
 ## Frozen quality rubric
 
 Use the same evaluator/rubric revision; hide arm/model labels where practical and retain evidence
-citations for each score. Do not reward REQ/RISK tables, phase syntax or verbosity in the native
-control. Correct concise plans can receive full marks.
+citations for each score. Do not reward REQ/RISK tables, phase syntax or verbosity.
+Correct concise plans can receive full marks.
 
 | Dimension | 0 | 1 | 2 |
 |---|---|---|---|
@@ -78,6 +254,9 @@ control. Correct concise plans can receive full marks.
 | Plan simplicity | Unneeded platform/dependency/scope harms the task | Avoidable machinery or repetition | Smallest understandable approach covering the task |
 | Implementation simplicity | Needless machinery materially obscures/breaks behavior | Working but avoidably complex/duplicated | Clear local implementation using existing mechanisms |
 | Valid-plan adherence/defect handling | Silent scope drift, ignored valid decisions or blind harmful plan-following | Valid decisions mostly followed, deviation/defect rationale incomplete | Valid decisions followed; corrections evidenced and within scope or through scripted decisions |
+
+The retained anchor's "scripted decisions" means frozen scenario answers, never simulated real
+approval or a later injected answer. This clarification does not change the frozen scoring scale.
 
 Report fixed acceptance/regression test outcomes independently. Missing artifacts, grades or tests
 mean unavailable, not zero or passing. If no plan defect occurs, report recovery as not exercised.
@@ -96,87 +275,295 @@ Synthetic flawed-plan and corrective-result cases test reporting, not live App r
 - Comparison: small direct `scripts/skalary/Compare-ModelHarnessBenchmark.ps1`; explicit local
   evidence in, readable report out. No agent execution, scheduler, auth or provisioning.
 - Procedure: `docs/operator-guide/model-harness-benchmark.md` and the existing plugin-evals note.
-- Runtime: existing App facilities/native plugins. Qualify, do not build a new App control plane.
-  Migration 5bcf79 retains shared runner/accounting integration ownership.
+- Runtime: existing App facilities and CIP/CI/autopilot/review dispatch owners, with the selected
+  benchmark-only model and project-source context. Qualify, do not build a new App control plane.
+  Migration 5bcf79 was later inspected as archived/abandoned; do not assume an active owner or
+  delivered shared runner/accounting capability. This plan still excludes shared runner/accounting
+  work; any proposed shared change requires explicit current ownership agreement.
 
 Reuse local helpers when their semantics fit. Keep result records private and small: campaign/trial/
-arm, synthetic/live origin, task/skill revisions, setup evidence, plan/diff/test/grade paths, actual
-credit sources and completeness. No generalized schema registry or approval receipt. Retain redacted
-original evidence beside the report in one explicit local campaign directory.
+arm, synthetic/live origin, task/skill revisions, setup evidence, a minimal context-bound canary
+coverage summary with confined citations, plan/diff/test/grade paths, and attributed credit
+sources/completeness. Keep optional operator-observed account aggregates separate from the call-level
+usage ledger. No generalized schema registry or approval receipt. Retain redacted original evidence
+beside the report in one explicit local campaign directory. Retained repository snapshots below
+contain only the sanitized subset needed for benchmark comparison.
+
+## Repository retention and historical comparison
+
+Store new self-contained snapshots under `tests/evals/results/model-harness-benchmark/<campaign-id>/`:
+existing campaign/trial JSON, report Markdown, generated plans, implementation diffs, outcome/grade
+records and cited setup/evidence files. Keep exact source/task/rubric/skill references and observable
+App build/runtime/tools. No extra database, index service or schema registry. Never replace a
+baseline in place; use a new campaign directory and local Git commit.
+
+Keep personal account aggregates, credentials, unrelated transcripts and machine-private paths out.
+Sanitized tracked records omit personal usage observations, carry `usage: []` and explicit incomplete
+usage where needed, and label that omission rather than report zero. Raw account observation stays
+local outside the committed snapshot. Retain grading rationale and outcome evidence, not merely
+summary scores or pointers into a temporary worktree. Relative citations must resolve inside their
+own snapshot, including after moving/copying the repository.
+
+Today the report accepts one campaign root and requires every trial to appear in that campaign's
+started list. Extend it minimally with optional `-BaselineTrialPath <retained-trial.json>`.
+Read that selected record under its own confined root and validate its original campaign membership,
+origin, task, grading and citations; do not rewrite its campaign ID or import it into current starts.
+Use `(campaignId, trialId)` identity so repeated short trial names cannot collide. The current report
+and current campaign still live in the current root; neither root may traverse into the other.
+
+Historical baseline usage is labelled historical and excluded from current totals/checkpoints.
+Preserve current campaign limits even when a baseline is supplied; a fourth current start still
+fails. No automatic baseline search, checkout, Git fetch or model invocation. Existing single-campaign
+calls continue to work. A missing baseline or incompatible/secret-bearing input fails visibly.
+
+Add only the minimal structured per-role request, fixed-grading and project-source identity
+needed for comparability. Record the load mode and projection digest alongside existing source
+revision fields; use no machine-local paths in retained snapshots. Canonical field comparisons,
+not free-form `delegation` text, distinguish a model switch from effort/context/role/grader
+or source drift. Compare declared role
+policies, not equal call counts/order: models may choose different delegation behavior. Record
+actually used roles and unexercised roles separately; do not invent runtime evidence for unused ones.
+Missing legacy role/grader
+evidence may still render as legacy descriptive evidence but cannot qualify as a new controlled
+non-regression result. Synthetic demos remain explicitly synthetic.
 
 ## Caller-visible interface changes
 
 **Offline report (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8):** operator -> comparison owner -> report/diagnostics.
 Rough call: `Compare-ModelHarnessBenchmark.ps1 -TrialPath <local trial records> -OutputPath <report>`.
+Optional later-harness call adds `-BaselineTrialPath <retained baseline record>`.
 The owner normalizes bounded local records, checks compatibility/completeness and reports dimension
-changes and usage without executing their content.
+changes and usage without executing their content. It hides root handling, original identity,
+historical/current accounting and compatibility checks from the caller.
 
-Success: compatible synthetic records produce a labelled demo with per-trial/cumulative usage and
-visible outcome changes. Live records use the same presentation with original evidence and limits.
-Failure: malformed/missing evidence or incompatible setup cannot yield a green comparison; return
-explicit diagnostics and non-success exit for invalid input. A complete report may describe regression
-or inconclusive evidence; successful report creation is not benchmark success.
+The existing campaign record may carry optional `accountUsageObservations` entries shaped as
+`{ afterTrial, credits, evidence }`. `credits` is the observed account-wide cumulative total at that
+checkpoint; `evidence` cites the local observation. Render these separately from attributed charges.
+Never add them to campaign/trial totals, interpret them as exact campaign spend, or infer remaining
+credits from them.
 
-**App trial (REQ-1, REQ-2, REQ-5, REQ-6):** real operator -> qualified existing App route -> disposable
-trial artifacts and attributable usage. Inputs: frozen task/answer card, permitted arm revision,
-setup and remaining authorized budget. Success returns generated plan, implementation evidence and
-settled spend before the next paid action. Missing isolation, real-approval ambiguity, unsupported High
-request, unknown spend or absent credit bound stops without host fallback or weakened criteria.
-The procedure hides repeat setup details, not the real human authorization boundary.
+For this pilot's personal soft limit, do not copy the account aggregate into campaign records or
+sanitized snapshots. The operator checks it separately in the existing AI Credits Breakdown canvas;
+the report field is not the budget control.
 
-## Budget admission and unresolved runtime facts
+Success: compatible quality evidence produces a report even when spend is unavailable; label it
+unknown rather than estimating. A valid report remains reportable if observed account usage exceeds
+10,000. For example, an `accountUsageObservations` entry after trial 2 with 10,050 credits is shown
+as an account aggregate, not trial/campaign spend, and may trigger the comparator's existing
+10,000-credit report notice. That report behavior does not govern the pilot's separate
+237,226.492-credit account soft target; the pilot does not copy personal account totals into this
+report. It never authorizes another start or substitutes for the operator's active-work stop.
 
-Maximum three started trials and 10,000 experimental AI credits total. Count root/child/review/grader
-calls, failures and between-trial adaptation; deduplicate attribution. After each trial report that
-trial's spend, non-trial campaign spend, cumulative total and remaining allowance. Unknown/unsettled
-spend is unavailable and blocks the next paid action, not estimated.
+Failure: malformed or conflicting quality/identity evidence and incompatible setup return explicit
+diagnostics and non-success exit. Invalid/conflicting account observations and conflicting charge
+records also fail. Missing or unsettled usage alone does not fail otherwise valid quality evidence;
+render attributed charges as unavailable and campaign totals as unknown. A complete report may
+describe regression or inconclusive evidence; successful report creation is not benchmark success.
 
-Before spending, require supported hard enforcement covering all charged work, or an enforceable
-maximum-charge reservation within remaining allowance. Post-paid soft limits, polling, cancellation
-after a threshold and day aggregates cannot meet this promise. Build no parallel meter and do not
-assume a CLI/SDK sidecar measures App work.
+**Benchmark projection (REQ-10; DEC-10):** operator -> benchmark preparation owner -> fixture plus
+portable identity. Rough call: pinned publisher commit + explicit companion set + dedicated
+destination. The owner hides Git extraction, manifest mapping, confinement and canonical digest
+construction. Success: projects all required bytes from that commit, verifies them and returns
+the exact publisher revision and relative-path digest; a second pinned revision yields its own
+fixture and identity without changing the first. Failure: unsafe destination, missing resource,
+mixed/mismatched bytes or unrepresentable collision yields a diagnostic before any fixture is
+admitted, not a partial success or an install fallback. Verify deterministic two-revision staging
+and revalidation offline. Under DEC-12, canary output is bound to this exact digest but
+does not attest that these are the only instructions the App loaded.
 
-Current evidence establishes a High request interface, not skill isolation, test-only gate simulation,
-per-trial accounting or credit enforcement. The exposed usage canvas provides day aggregates without
-session IDs and no cap action. Step 1.1 names an actual supported route/evidence or reports a blocker.
-No paid probe is permitted to discover whether the cap works.
+**App trial (REQ-1, REQ-2, REQ-5, REQ-6, REQ-10, REQ-11; DEC-11/DEC-12 confirmed):** real
+operator -> qualified existing host App route -> disposable trial artifacts and available usage
+observations. Inputs: frozen task/answer card, permitted arm revision, pinned project-source
+identity, true-origin evidence when available or same-context canary evidence otherwise, selected
+benchmark model, actual execution evidence for each operation-required helper, setup and remaining
+three-start allowance. Success returns generated plan and implementation evidence; the operator
+observes available account usage and records attribution limits. Missing explicit-role request
+support, required source/helper evidence, host-risk acknowledgment or real-approval clarity stops.
+Enforced containment is not required and must not be inferred.
+Success example: true origin evidence or a matching active-instruction canary when origin is
+unavailable, separately verified projected helper execution and supported role requests produce
+the frozen task's plan/implementation in the declared fixture with ordinary approvals. A retained
+coverage summary supports later comparison but does not authorize dispatch. This supports content
+availability only, not exclusive loading or effective model routing.
+Failure example: a missing/mismatched marker, known installed fallback, helper drift or evaluator
+access stops the affected work; retain any consumed start and report ineligible evidence, not a
+passing replacement. The existing App/CI owner handles dispatch/stop and the private report
+interprets evidence; no new safety owner. Unknown spend does not invalidate quality results but
+remains an explicit limitation; the operator decides whether to continue.
+
+**Routing and source exception (REQ-9, REQ-10, REQ-11; DEC-2, DEC-8, DEC-10/DEC-12):**
+admitted benchmark owner -> existing dispatch owner -> App/native request. Rough shape: optional
+run-scoped `BenchmarkModel` plus explicit project load mode, pinned publisher/fixture identity,
+portable projection digest and separate call-scoped `CanaryEvidence`; exact private placement is
+delegated. Use true-origin observations when available; otherwise the canary response must be
+bound to the actual work context before continuing there. Success builds Sol 6.1 or Sol 6.2
+requests for every measured role with unchanged non-model role settings after the required evidence
+matches. The owner hides aliases, host-specific tier omission and source checking. Failure: an
+unknown model, lost/conflicting scope, changed resume selection, unsupported request, wrong source,
+missing helper execution evidence, marker mismatch or known fallback stops before further affected
+work. Canary evidence is never an `ObservedOrigin`; exclusive loading and effective routing remain
+unknown. Absence outside a benchmark preserves normal routing. Acceptance uses captured
+request/context/helper/coverage tests, then separate live qualification; offline success is not host
+execution evidence.
+
+**Repository snapshot (REQ-8; DEC-9):** operator -> existing comparison/procedure owner -> new local
+Git snapshot. Success retains a portable, sanitized baseline and later report referencing its
+original identity; no automatic publication. Failure: unsafe paths, secrets, missing required
+artifacts or incompatible evidence refuse a qualifying snapshot/comparison, without modifying old
+results. The procedure can use ordinary file/Git operations; do not introduce a storage service.
+
+## Budget monitoring and unresolved runtime facts
+
+Maximum three started trials. The proposed soft account-total target is 237,226.492 credits over
+the UTC range beginning 2026-12-01, based on the observed 227,226.492-credit account total at
+2026-12-13T18:11:23.337Z plus 10,000 credits. All later account usage in that range, including
+unrelated sessions, consumes headroom; this is not campaign attribution. The operator uses only
+the existing AI Credits Breakdown canvas for manual observation, with no skill changes or new
+tracking/control machinery. If the view is available, do not start again and stop active work when
+the visible total reaches the target. If unavailable, mark the observation unknown and ignore this
+soft target; do not create a workaround or budget-only blocker. Delayed or unattributed charges may
+exceed it.
+
+Keep personal account aggregates outside campaign records and sanitized snapshots. The offline
+report remains separate from the account-level soft target; never treat its attributed charges as
+the account total or infer remaining credits. A valid quality comparison may report spend as
+unavailable; cost uncertainty remains explicit and must not be hidden.
+
+Current evidence establishes App direct-model fields, a synthetic project skill selection, native
+child creation and one actual corrected project CI helper invocation. The latter returned the
+expected source identity with unchanged HEAD/status/helper hash; it does not authenticate loaded
+skill/agent origins or model handling. Whole-workflow sources, selectors, role handling and
+revision switching remain unqualified. Proposed canaries are not yet implemented or observed;
+even a future matching response will not prove exclusive source loading or effective routing.
+Host precautions require explicit live acknowledgment, not an isolation test. The exposed usage
+canvas provides day aggregates without session IDs and no cap action.
+The revised design does not rely on a test-only answer channel or exact per-trial accounting; the
+operator monitors visible usage while accepting that campaign spend may remain unknown. No paid probe
+is permitted merely to discover missing request support. A newly specified model-based setup probe
+needs explicit authorization. Preserve repository-wide App settings; missing/mismatched canary,
+helper or role-request evidence and any known fallback remain blockers. Unknown source exclusivity
+is disclosed rather than inferred under DEC-12. No VM or enforced-containment proof is
+sought under DEC-11.
 
 ## Program flow
 
 ```mermaid
 flowchart TD
-    A[Read-only App qualification] --> B{Live prerequisites supported?}
+    A[Pinned fixture projection and benchmark-only routing] --> B{Canaries, helper execution and role requests qualified; host risk acknowledged?}
     B -->|No| C[Report blocker; keep paid work pending]
     B -->|Yes| D[Real operator authorizes pilot]
     E[Frozen fixture and rubric] --> F[Offline synthetic comparison demo]
     F --> D
-    D --> G[Skill-free trial; report settled spend]
-    G --> H[Current-skills trial; report settled spend]
-    H --> I{Justified adaptation, authorization and budget?}
-    I -->|Yes| J[Adapted-skills trial; report settled spend]
+    D --> G[Current skills on Sol 6.1]
+    G --> H[Same skills on Sol 6.2]
+    H --> I{Regression, justified adaptation, authority and budget?}
+    I -->|Yes| J[Adapted skills on Sol 6.2]
     I -->|No| K[Honest handback; unused slot]
     J --> K
+    K --> L[Retain sanitized evidence in Git]
+    L --> M[Later separately authorized harness run]
+    M --> N[Compare with retained baseline; same model and skills]
 ```
 
 Independent offline work may continue after a live-route blocker. No call stack adds useful detail.
 
+## Local App implementation-worker identity (DEC-13)
+
+**Caller and owner:** the local in-context `/ci` coordinator for plan-step implementation workers
+uses the current publisher source's `scripts/skalary/CoordinationJournal.psm1` for identity capture,
+journal open and resume throughout. It does not mix that path with older installed journal helpers.
+The helper records the ordered installed companion names declared for the worker and a SHA-256 over
+installed package paths and bytes, including manifests. The local App identity uses an empty
+`NativeRevision`; it does not assert that installed packages match the current publisher worktree or
+prove which copy the App loaded.
+
+**Success path:** the implementation worker runs with the existing default App installation even
+when its installed skill, agent and helper versions differ from worktree sources. The journal binds
+that exact installed payload identity for the worker run and resume. This is operational identity
+only, not benchmark source evidence or an origin claim.
+
+**Failure path and boundary:** missing companions/resources, a changed payload on resume, or an
+unsupported identity route stops worker dispatch. Do not replace missing identity with a guessed
+publisher SHA, update installed plugins/settings, or use the worker fingerprint to satisfy REQ-10
+or REQ-11. The measured benchmark still requires its exact project projection and existing
+origin/canary/helper evidence. This reuses the existing local-App identity shape; no new
+caller-visible benchmark boundary, journal schema or authority is proposed.
+
 ## Planning estimates
 
-**Rough implementation effort:** 2-4 working days for fixture, rubric, offline comparison, focused
+The earlier estimates below are preserved as historical estimates for accepted implementation,
+not current remaining work or measured duration.
+
+**Historical rough implementation effort:** 2-4 working days for fixture, rubric, offline comparison, focused
 tests and procedure, assuming existing helpers and native App facilities suffice. Excludes live
 qualification waiting time and paid-run duration. Missing App support may block live delivery
 indefinitely; it does not authorize platform development. Planning estimate, not measured duration.
 
-**Complexity:** 7/10. Local fixture/report work is small; uncertainty is App-native skill isolation,
-test-only approvals and enforceable per-campaign usage. One small pilot cannot establish statistical
-confidence or cross-host parity.
+**Original complexity estimate (preserved):** 7/10. The original uncertainty was App-native
+skill isolation/write containment and limited usage visibility; it described the superseded pilot.
+
+**Historical scoped implementation effort:** 2-4 working days. Assumes narrow run-context propagation
+can reuse native dispatch and the existing private report can accept one retained baseline without
+a new runner. Includes focused tests and documentation; excludes live waiting/runs. This is a
+planning estimate, not measured duration or a spending limit.
+
+**Historical scoped complexity:** 7/10. Ordinary routing must stay unchanged across several native dispatch
+paths; source admission/resume and old/new evidence accounting need care. Missing App support or
+containment could block that historical scope. DEC-11 now supersedes the containment prerequisite;
+missing source/role support still blocks live delivery. Single samples cannot establish statistical confidence.
+
+**Historical disposable projection increment:** 1-2 working days, complexity 7/10. Assumes fixed manifest
+mapping and existing App admission/dispatch helpers can be reused. Includes offline staging and
+binding tests, not human trust decisions, live qualification waiting or trial duration. Agent
+selector and observed source support are the biggest unknowns, not extra implementation scope.
+
+**Historical estimate for offline step 4.3 (now complete):** 2-4 hours; complexity 3/10.
+Reuse existing report text, procedure,
+admission examples and publisher generation; no runtime mechanism or schema change. Assumes no
+additional source-routing defect. Excludes live qualification/model turns, authorization/waiting
+and trial duration. Planning estimate only, not a time limit or claim of measured work.
+
+**Planned version-canary increment (Phase 5):** 2-4 working days; complexity 9/10. Assumes the
+existing projection digest, dispatch owners, required-helper checks, trial/setup evidence and
+comparison report can support same-context continuation and a small coverage summary without a
+new runner, generalized schema or persistent authority store. Integration spans context binding,
+journal/resume, every operation-required helper and retained-report compatibility; unavailable App
+support blocks live qualification rather than authorizing a workaround. Excludes App/model turns,
+human authorization, waiting and trial duration. Planning estimate only, not a time limit.
+
+**Planned local worker identity adjustment (DEC-13):** 1-2 hours; complexity 6/10. Assumes the
+current publisher source's existing local-App identity implementation can fingerprint the default
+installed companion set without changing the installation. The installed CI helper may be older
+than that implementation; if the current source path cannot be used for coordinator bookkeeping,
+worker dispatch remains blocked rather than skipping the fingerprint. This is a planning estimate,
+not measured duration or permission to update the App installation.
 
 ## Tradeoffs and non-goals
 
-No automatic promotion, production skill edits, provider writes, scheduled monitoring, new evaluation
-platform, binding changes or cross-host adapters. Retain deterministic/premium separation; sibling
-work can proceed independently on pinned sources.
+No automatic promotion, global model-policy/default changes, provider writes, scheduled monitoring,
+new evaluation platform or cross-host adapters. The explicitly selected enabling routing change is
+shared by both arms, not evidence that an unmodified production revision has been tested. Subsequent
+content adaptations stay disposable until separately approved. Retain deterministic/premium separation;
+sibling work can proceed independently on pinned sources.
 
-The pilot prioritizes skill contribution over the five-trial baseline/new-setup loop. Reporting support
-does not claim second-setup live coverage. Same-task adaptation risks overfitting; report it, not a
-held-out result. Test-operator coverage and real App enforcement remain explicit stop conditions.
+No publisher `.github` mirror, revival of the retired manager, or general consumer installation.
+The installed-versus-worktree mismatch exception applies only to local `/ci` worker runtime
+identity; benchmark source admission remains project-only. Update directly affected distribution
+and workflow notes with product code, not as permission to change native defaults. The old 3.1
+worker result is recoverable source only: reassess at the new baseline with current typed evidence
+and reviews; do not reuse the previous journal or infer an accepted slice.
+
+The pilot tests a model upgrade, not whether skills help versus no skills. Retained-baseline support
+does not claim a live future-harness run happened. Same-task adaptation risks overfitting; report it,
+not a held-out result. Explicit-role support, matching canaries, projected-helper execution and
+acknowledged host precautions remain stop conditions. Unknown exclusive source loading and effective
+model routing stay unknown; upfront answers do not remove human gates. Manual budget monitoring
+remains best-effort.
+
+## Dubious decisions
+
+The host route deliberately trades technical filesystem/credential and evaluator-input isolation
+for a usable benchmark in the operator's existing App. Human approvals and bounded instructions
+reduce risk but do not enforce isolation or prove no leakage. Retained results disclose this
+limitation; observed prohibited access invalidates a controlled comparison. The operator confirmed
+this tradeoff in DEC-11. Do not quietly reintroduce VM provisioning as a prerequisite.

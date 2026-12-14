@@ -3,6 +3,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'FactoryLoop.psm1') -DisableNameChecking
+. (Join-Path $PSScriptRoot 'FactoryLoop.TestDelivery.ps1')
 
 function Write-FactoryLoopCheckpoint {
     [CmdletBinding()]
@@ -130,7 +131,8 @@ function Test-FactoryLoopCriteriaBaselineUnchanged {
 
     $relativeAssets = [System.Collections.Generic.List[string]]::new()
     foreach ($kind in @('Intent', 'Requirements', 'Risks', 'Decisions')) {
-        $currentAsset = Resolve-PlanAssetPath -PlanDir $plan.Path -Kind $kind -RepoRoot $root
+        # Reuse the already resolved inventory; each leaf is confined by the shared context below.
+        $currentAsset = Resolve-PlanAssetPath -PlanDir $plan.Path -Kind $kind
         $confinedAsset = Resolve-ConfinedPlanPath -Context $context -Path $currentAsset -PathType Leaf
         $relativeAssets.Add(
             [System.IO.Path]::GetRelativePath($root, $confinedAsset.Item.FullName).Replace('\', '/')
@@ -198,6 +200,7 @@ function Initialize-FactoryLoopChainCore {
         [Parameter(Mandatory)][string]$Branch,
         [Parameter(Mandatory)][string]$SourceSha,
         [string]$PublicationOwner,
+        [switch]$TestDelivery,
         [scriptblock]$Clock = { [datetime]::UtcNow }
     )
 
@@ -234,6 +237,12 @@ function Initialize-FactoryLoopChainCore {
     }
     if ($delivery.Mode -ceq 'layers') {
         $request.delivery = @{ cut = $delivery.Cut; publicationOwner = $PublicationOwner }
+    }
+    if ($TestDelivery) {
+        if ($config.mode -cne 'live' -or $delivery.Mode -ceq 'layers' -or $PublicationOwner) {
+            throw 'Test delivery requires one live PR chain without review layers or a layer publication owner.'
+        }
+        $request.testDelivery = Get-FactoryLoopTestDelivery -RepoRoot $root -Configuration $config -Provider $provider
     }
 
     $path = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/checkpoint.json'
@@ -328,6 +337,7 @@ function Initialize-FactoryLoopChain {
         [Parameter(Mandatory)][string]$Branch,
         [Parameter(Mandatory)][string]$SourceSha,
         [string]$PublicationOwner,
+        [switch]$TestDelivery,
         [scriptblock]$Clock = { [datetime]::UtcNow }
     )
     $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath '.factory-loop/loop.lock'
@@ -368,18 +378,28 @@ function Get-FactoryLoopPreMergeProvider {
 }
 
 function Invoke-FactoryLoopProjectCommand {
-    param([string]$RepoRoot, [object]$Provider, [string]$Action, [string]$OperationId, [hashtable]$Payload)
-    if ($Action -cnotin @('reconcile', 'open', 'checks')) { throw 'Live dispatch is pre-merge pull-request only.' }
+    param([string]$RepoRoot, [object]$Provider, [string]$Action, [string]$OperationId, [hashtable]$Payload,
+        [string]$Domain = 'pull-request', [switch]$TestDelivery)
+    if ($TestDelivery) {
+        if ("$Domain/$Action" -cnotin @('pull-request/read', 'deployment/trigger', 'deployment/reconcile',
+                'deployment/read', 'acceptance/run', 'telemetry/query') -or
+            [string]$Payload.environment -cne 'test') {
+            throw 'Operation is outside the live test-delivery boundary.'
+        }
+    }
+    elseif ($Domain -cne 'pull-request' -or $Action -cnotin @('reconcile', 'open', 'checks')) {
+        throw 'Live dispatch is pre-merge pull-request only.'
+    }
     $command = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath $Provider.command
     $arguments = @{
-        Domain = 'pull-request'; Action = $Action; OperationId = $OperationId
+        Domain = $Domain; Action = $Action; OperationId = $OperationId
         PayloadJson = ConvertTo-Json $Payload -Depth 20 -Compress
     }
     $output = @(& $command @arguments)
     if ($output.Count -ne 1 -or $output[0] -isnot [string]) {
         throw 'Project-owned adapter must emit exactly one JSON string.'
     }
-    ConvertFrom-FactoryLoopAdapterResult -Result $output[0] -Domain pull-request `
+    ConvertFrom-FactoryLoopAdapterResult -Result $output[0] -Domain $Domain `
         -Action $Action -OperationId $OperationId
 }
 
@@ -532,8 +552,14 @@ function Invoke-FactoryLoopPreMergeTick {
                     if ($result.status -cne 'ok') {
                         throw 'Required check readiness conflicts with the waiting provider state.'
                     }
-                    $Checkpoint.status = 'completed'
-                    $Checkpoint.stage = 'ready-for-human-merge'
+                    if ($Checkpoint.originalRequest.Contains('testDelivery')) {
+                        $Checkpoint.stage = 'awaiting-test-merge'
+                        $Checkpoint.testPreMergeReady = $true
+                    }
+                    else {
+                        $Checkpoint.status = 'completed'
+                        $Checkpoint.stage = 'ready-for-human-merge'
+                    }
                     $Checkpoint.outcome = 'ready-for-human-merge'
                     $Checkpoint.reason = $null
                 }
@@ -892,7 +918,13 @@ function Invoke-FactoryLoopTerminalFeedback {
         $Checkpoint.feedbackBinding = $binding
         Write-FactoryLoopCheckpoint -RepoRoot $RepoRoot -Checkpoint $Checkpoint
     }
-    if ($Checkpoint.outcome -cnotin @('ready-for-human-merge', 'terminal-failure')) { return $null }
+    $terminal = [string]$Checkpoint.outcome
+    $reason = [string]$Checkpoint.reason
+    if ($Checkpoint.Contains('testPreMergeReady') -and $Checkpoint.testPreMergeReady -eq $true) {
+        $terminal = 'ready-for-human-merge'
+        $reason = ''
+    }
+    if ($terminal -cnotin @('ready-for-human-merge', 'terminal-failure')) { return $null }
     $refs = @($Feedback.TerminalRevision.Keys | Sort-Object | ForEach-Object {
         @{ Kind = 'commit'; Repo = $_; Value = $Feedback.TerminalRevision[$_] }
     })
@@ -910,10 +942,10 @@ function Invoke-FactoryLoopTerminalFeedback {
             -Reason "Check $($check.name): $($check.status); provider state: $($check.envelope)." -Reference $refs | Out-Null
     }
     Add-CiJournalEvent $journal -EventId "factory-$eventKey" -Kind terminal `
-        -Outcome $(if ($Checkpoint.outcome -ceq 'terminal-failure') { 'failure' } else { 'success' }) `
-        -Reason "Factory provider terminal: $($Checkpoint.outcome). $($Checkpoint.reason)" -Reference $refs | Out-Null
+        -Outcome $(if ($terminal -ceq 'terminal-failure') { 'failure' } else { 'success' }) `
+        -Reason "Factory provider terminal: $terminal. $reason" -Reference $refs | Out-Null
     $arguments = $Feedback.Clone()
-    $arguments.Terminal = [string]$Checkpoint.outcome
+    $arguments.Terminal = $terminal
     $arguments.CallerStage = 'factory'
     Invoke-CiTerminalFeedback @arguments
 }
@@ -1231,7 +1263,8 @@ function Invoke-FactoryLoopTick {
         [scriptblock]$AdapterRunner,
         [scriptblock]$BeforeDispatch,
         [scriptblock]$AfterDispatch,
-        [hashtable]$Feedback
+        [hashtable]$Feedback,
+        [switch]$ContinueTestDelivery
     )
 
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
@@ -1258,6 +1291,12 @@ function Invoke-FactoryLoopTick {
         $lockStream.Flush($true)
 
         $checkpoint = Read-FactoryLoopCheckpoint -RepoRoot $root
+        $request = Get-FactoryLoopObjectItem $checkpoint 'originalRequest'
+        $testDelivery = $checkpoint.provider -ceq 'live' -and
+            $null -ne (Get-FactoryLoopObjectItem $request 'testDelivery')
+        if ($ContinueTestDelivery -and (-not $testDelivery -or $checkpoint.stage -cne 'awaiting-test-merge')) {
+            throw 'Explicit test continuation requires an originally opted-in chain awaiting human merge.'
+        }
         if ($checkpoint.Contains('reviewLayers')) {
             if (-not $checkpoint.Contains('wholePlanReadiness')) {
                 if ($Feedback) { throw 'Layer checks are not whole-plan terminal review or feedback authority.' }
@@ -1275,9 +1314,19 @@ function Invoke-FactoryLoopTick {
             if ($AdapterRunner -or $BeforeDispatch -or $AfterDispatch) {
                 throw 'Live start/tick must use the project-owned command, not an injected provider runner.'
             }
-            if ([string]$checkpoint.status -cnotin @('completed', 'blocked')) {
+            if ([string]$checkpoint.status -cnotin @('completed', 'blocked') -and
+                (-not $testDelivery -or $checkpoint.status -cne 'failed')) {
                 $checkpoint.pollCount = [int]$checkpoint.pollCount + 1
-                Invoke-FactoryLoopPreMergeTick -RepoRoot $root -Checkpoint $checkpoint -Clock $Clock
+                if ($testDelivery -and $checkpoint.stage -cnotin @('create-pr', 'awaiting-checks')) {
+                    Invoke-FactoryLoopTestDeliveryTick $root $checkpoint $Clock -ContinueTestDelivery:$ContinueTestDelivery
+                }
+                elseif ($testDelivery) {
+                    Invoke-FactoryLoopPreMergeTick -RepoRoot $root -Checkpoint $checkpoint -Clock $Clock `
+                        -ValidateSource { [void](Assert-FactoryLoopTestDeliveryCurrent $root $checkpoint -ConfigurationOnly) }
+                }
+                else {
+                    Invoke-FactoryLoopPreMergeTick -RepoRoot $root -Checkpoint $checkpoint -Clock $Clock
+                }
             }
             $advice = $null
             try { $advice = Invoke-FactoryLoopTerminalFeedback $root $checkpoint $Feedback }
@@ -1285,12 +1334,18 @@ function Invoke-FactoryLoopTick {
                 Write-Warning "Factory delivery is unchanged; feedback remains pending. $($_.Exception.Message)"
                 $advice = [pscustomobject]@{ Status = 'pending'; Reason = $_.Exception.Message }
             }
-            return [pscustomobject]@{
+            $liveResult = [ordered]@{
                 outcome = [string]$checkpoint.outcome; status = [string]$checkpoint.status
                 stage = [string]$checkpoint.stage; reason = [string]$checkpoint.reason
                 pullRequestId = [string]$checkpoint.pullRequestId; simulated = $false
                 feedback = $advice; aiCalls = 0
             }
+            if ($testDelivery) {
+                foreach ($name in @('mergeCommit', 'artifactDigest', 'imageId', 'testDeploymentId', 'testObservation')) {
+                    $liveResult[$name] = Get-FactoryLoopObjectItem $checkpoint $name
+                }
+            }
+            return [pscustomobject]$liveResult
         }
         if ([string]$checkpoint.status -ceq 'completed') {
             return [pscustomobject]@{ outcome = 'completed'; status = 'completed'; stage = [string]$checkpoint.stage; aiCalls = 0 }

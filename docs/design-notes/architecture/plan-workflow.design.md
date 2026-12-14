@@ -19,9 +19,14 @@ unknowns do not clear another runtime's criteria or advance a dependent shared-p
 The shared policy also carries `DesiredFusionTier` (low `standard`, mid/high `high`).
 CEP/CIP/CI native delegation explicitly retains `.Cli` direct Sol where the task API lacks an exact
 tier pair, with role effort/context unchanged. Desired policy, native retention, and effective routing
-are separate; local App-created workers use their separate best-effort fixed High contract below.
+are separate; local App-created workers use their separate role-scoped best-effort requests below.
 
 ## Planning
+
+The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
+owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
+accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains
+run ownership. A refresh or reconnect cannot revive an earlier activity transfer or approval.
 
 CIP's decision protocol owns the planning agreement: needed outcome and acceptable simpler alternatives
 precede stricter design; optional quality improvements and planner-added precision stay distinct from
@@ -186,8 +191,9 @@ path across the slice. Historical identity/confirmation, checklist and source-sc
 mandatory; issue handback retains its admitted path binding. No arbitrary rename search or lifecycle
 acceptance is added. Keep live owner acceptance across archive and reopen its relocated journal with
 the retained revision set; shell-local handles do not survive separate calls. Replay restores historical
-sources, not live review. Fixed future packages cannot change an old journal's pinned native/runtime
-identity; recovery/re-admission remains a separate operator action.
+sources, not live review. On active resume current runtime/version/fingerprint observations may
+differ; they never replace the original header or waive source, run/writer, criteria or capability
+checks. Archived recovery remains read-only.
 
 Each epic child owns one outcome, explicit non-goals and interface boundaries, plus dependency rationale.
 `/cip` disposes every discovered edge case into a requirement, risk, or non-goal. Nontrivial AI steps
@@ -228,18 +234,22 @@ the child-plan ledgers rather than duplicating an epic ledger.
 
 ## Execution
 
-`/unatended <plan-or-epic-reference>` is an instruction-only outer owner, distinct from retained
+`/unattended <plan-or-epic-reference>` is an instruction-only outer owner, distinct from retained
 serial epic CI. A single plan uses ordinary CI; an epic admits up to two eligible plan owners,
 each retaining CI's slice/evidence/journal/finalization boundary. Its finite native visits and
 delegated routine decisions do not approve human work. Selected factory handback supplies explicit
 consumer/criteria/accepted source/chain/operation refs to the existing native owner, with preview
 and separately approved apply for missing setup. One active chain/project serializes delivery;
 two implementing plans are not two chains. No session setup/provider side effect or new runtime.
-See [unatended.design.md](unatended.design.md) for choreography and remaining App qualification;
+See [unattended.design.md](unattended.design.md) for choreography and remaining App qualification;
 live ready-for-human-merge and artifact-specific production approval stay human gates.
 
 CIP and CI share progress, follow-up and validation-budget guidance in CIP's packaged
 `assets/workflow-guidance.md`; CI reads it from the enabled companion at the admitted revision.
+The CI owner retains explicit environment awareness once per run in its existing admission record.
+Installed manifest, skill/agent byte and provenance observations warn rather than gate dispatch or
+resume; worker kickoff inherits awareness. Missing awareness returns to the owner, not an identity
+repair flow. Exact criteria, product source, journal authority and actual capability still gate work.
 
 ### Read-only ownership and plan references
 
@@ -361,11 +371,13 @@ route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather
 Hosts without exact app session capabilities and separately authorized factory repair calls receive
 actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-Local App CI uses scoped fresh worktrees with the fixed `auto`/`hydrafusion` High request, separate
+Local App CI implementors use scoped fresh worktrees with the historical `auto`/`standard` request, separate
 high/default fields, `autopilot:autopilot`, interactive mode, exact source/native binding and one parent
 integration writer. Effective tier/effort/context remain unknown; known incompatibility, rejection or
-reported tier fallback stops dispatch without changed fields/model/runtime. No live probe or generic
-Auto/Standard mapping follows, and old admitted direct snapshots remain unchanged.
+reported tier fallback stops dispatch without changed fields/model/runtime. Standard is an operator-selected
+best-effort cost reduction, not proof of explicit selection versus default fallback.
+Coordinators/planners retain existing settings; local CI owners and finalization keep `auto`/`hydrafusion`
+High. No live probe or generic Auto mapping follows, and old admitted snapshots remain unchanged.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.

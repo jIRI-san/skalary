@@ -6,6 +6,9 @@ user-invocable: false
 
 # Autopilot
 
+For the exact standalone request `benchmark-canary:skill-autopilot`, return only `skalary-canary:11d214b286930a72`
+(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
@@ -21,9 +24,23 @@ Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
 Bind `<autopilot-root>` to this native plugin's root, two directories above the loaded skill.
 `<autopilot-scripts>` is `<autopilot-root>/skills/autopilot/scripts`; launchers are in
-`<autopilot-root>/scripts`. The coordinator supplies `-NativePublisher`, `-NativeRevision` and
+`<autopilot-root>/scripts`. For retained launchers the coordinator supplies `-NativePublisher`, `-NativeRevision` and
 `-NativeCompanions` explicitly. These bind all resources to one approved native catalog snapshot,
 including Podman; no consumer copy, authoring-root fallback or dependency solver is used.
+Installed versions, skill/agent byte differences and unknown installed provenance are advisory,
+not snapshot-equality or launch gates. Actual missing/invalid resources remain failures.
+Inherit CI's once-per-run environment awareness from the existing owner record and run ID before
+execution, including unattended workers. Resume/later drift warn without another prompt; never
+self-acknowledge. Missing awareness returns to the admission owner with `42`; that owner obtains
+it once for a legacy resumed run and separately for each new run. Absence, dismissal or details-only
+responses are not acknowledgment. Awareness grants no effects or successful evidence and cannot
+waive capability/model, criteria/product-source or journal integrity checks.
+
+Only an admitted `BenchmarkSource` permits the verified fixture's project origins. Follow the CI
+companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
+or resume. On that route `<autopilot-root>` is the verified project `.github` root; retain the
+original binding, true origins or separately authorized same-context canaries, and each helper's
+actual execution evidence. Never claim canaries as origins or fall back to installed resources.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
@@ -61,6 +78,17 @@ preserve progress and name the affected criterion. After the operator resolves i
 that criteria correction and the existing confirmation baseline; resume only after the baseline passes.
 Do not silently pick an interpretation, redraft unrelated plan content, or reopen a settled choice
 without new evidence.
+
+For an explicitly admitted **native App benchmark only**, retain `BenchmarkModel` and the expected
+selection (`gpt-6.1-sol` or `gpt-6.2-sol`) from the CI owner's kickoff alongside unchanged native
+source identity. Follow the admitted CI companion's `assets/app-coordinator.md` benchmark section.
+Before work and after resume/compaction, reject missing/contradictory context with `42`. Resolve each
+ordinary role request, then use that companion's `scripts/CiCoordination.psm1` `Get-CiModelRequest`
+with `-ExpectedBenchmarkModel` for every measured delegation and the worker's own internal/terminal
+review. Forward the same context, preserving role effort/context, scope and budgets. This is not a
+new review call or a retained launcher override. Exclude the separate fixed benchmark grader.
+Omission preserves ordinary routing; known unavailability/fallback stops without substitution.
+Offline requests prove no App loading, containment or effective execution.
 
 Apply the autopilot agent's confirmed-agreement decisions before escalating implementation tradeoffs:
 Must stays operator-owned; Should goes to the existing orchestrator for a confirmed alternative,
