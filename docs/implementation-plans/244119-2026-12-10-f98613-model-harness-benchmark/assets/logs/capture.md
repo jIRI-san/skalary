@@ -475,3 +475,108 @@ ordinary App runs; a changed benchmark projection identity still rejects resume.
 tests cover both routes. Merged instruction content has fresh canary markers, and generated
 native payloads/catalog were synchronized. Earlier pinned fixture revisions remain historical
 fixtures, not evidence for the merged publisher.
+
+## 2026-12-14 - Fresh-context CI qualification on both requested models
+
+Run `f98613-app-qualification-20261214`, owner
+`2a5bd7eb-9217-4732-97fb-ecb64b05eb72`. Current operator setup, awareness, monitoring and
+write-path decisions are in `../unattended-decissions.md`; none advances HUMAN 6.1.
+The installed criteria checker again returned ready at baseline
+`2394a095a8c1b83366d3c8f8e17e09cfea448a32`.
+
+The following are fresh participant reports describing their native loader and command events,
+not independent host attestation or portable live-dispatch authority:
+
+| Context | Requested model | Workspace branch | Result |
+|---|---|---|---|
+| `3f2fbcc8-f0e4-49c2-acee-3f3ccc305a5b` | `gpt-6.1-sol` | `jiri-san-shiny-goggles` | Project CI loader, two executing helpers and CI source/model-request checks passed |
+| `2a6d7615-a7ee-4214-9e78-ec8c8d75dcda` | `gpt-6.2-sol` | `jiri-san-cautious-spoon` | Project CI loader, two executing helpers and CI source/model-request checks passed |
+
+Both contexts report clean no-remote worktrees before/after at
+`00abd6166344e96a52e3f7fdd12a63a1d4082565`, with publisher revision
+`3f2dbc07be6c2367c6627949380d382815197335`, projection
+`0b19b063b1925cca912b1d07bb0d1eba31d4a4cc0ec5ff80500ea0220c921ed4` and the
+five ordered companions. First action in each was native `skill("ci")`; each returned
+its own worktree's `.github/skills/ci` origin, not an installed root.
+
+Before helper execution each selected CI `SKILL.md`, `scripts/DirectWorkflow.psm1`
+and `scripts/PlanState.psm1` as the required set for this bounded operation.
+The reported actual executing command `ScriptBlock.File` paths match the projected helpers.
+Observed hashes:
+
+- CI `SKILL.md`: `32a772bc7c12f438c7007b4ba9e4e7d285ceac1ebc089718e80d91b317ebdcd8`.
+- `DirectWorkflow.psm1`: `05b027a1aa36fd4e318c9dc7d3b7acacb3137444d300e16d6c3428c544691566`.
+- `PlanState.psm1`: `d2947c78dbf2ee4878decc05065f5c05b72a1c9f4fd08524023dd6a33d5d52a0`.
+- Executing checker `CiCoordination.psm1`:
+  `bb89b6705f4ec0f903beb90b521dc3cfb9c36b57ef67891d56ac8e101ef8a3a6`.
+
+Both executed `Test-DirectReviewResult` on deliberately incomplete synthetic input and obtained
+the expected false result; this is helper execution, not a live review. Sol 6.1 executed
+`Remove-FencedCodeBlocks`; Sol 6.2 executed `Resolve-CiExecutionMode`, returning ready/in-context.
+Both executed projected `Test-CiBenchmarkSource` and `Get-CiModelRequest` with separately
+retained original source/model expectations. Returned maps contained their respective explicit
+Sol model, `reasoning_effort: high`, `context_tier: default`, `mode: interactive`, and no
+`auto_tier`, agent or task prompt. These maps were not dispatched as benchmark work.
+Requested settings are not observed effective routing.
+
+The Sol 6.1 context's first synthetic helper input was an empty object, which produced
+`The property 'Name' cannot be found on this object.` It made no changes; a nonempty incomplete
+synthetic object exercised the expected false result. Preserve the failed diagnostic separately
+from the successful bounded check; no unrelated fix or benchmark trial followed.
+
+Both report advertised project selectors `autopilot`, `cr`, `dr`, but neither invoked an agent.
+File presence and advertised names do not establish loaded agent origins. Sol 6.1 continues
+read-only remaining-skill/helper and host bootstrap-capability inspection. Alternate-revision
+context `b31fd75e-bc15-4c91-bfa2-e3d82f859ffc` is separately checking the retained
+`127409e8` projection; its request is setup only, not a third trial.
+
+No measured trial, canary, implementation, agent invocation or source modification occurred in
+these two reported checks. Trial starts remain zero according to retained history and these
+observations. Setup spend and effective routing remain unknown. HUMAN 6.1, required admission
+DR and trial authority remain open; no controlled comparison or performance result exists.
+
+### Remaining skills load; agent bootstrap cannot meet the exposed host lifecycle
+
+The same Sol 6.1 context subsequently loaded project CIP, autopilot, CR and DR through their
+native skill selectors. Each loader returned its own worktree's projected skill directory.
+Reported instruction SHA-256 values:
+
+- CIP: `a258346ad496540e3c6f2a2ff494ee69649f961fa6557138181d5a62aa0c1cd3`.
+- Autopilot: `cf5e9e7048eb17ffdf8302844a565dd833e597eea66248aedfed779ab7c17492`.
+- CR: `de7d9269a09207550c0c458c0f043f4f33d3aabc854eb4454c6b416a4b99fc97`.
+- DR: `39eb8741879151f15e5678c1d60db53cf2d8abed9d16f90019a311d4b99f6128`.
+
+For each role it separately executed the role-local `DirectWorkflow.psm1` and `PlanState.psm1`
+side-effect-free checks, reporting actual command paths and the unchanged helper hashes above.
+The required admission sets still include each autopilot/CR/DR agent; no missing agent was
+removed to make a source check pass. This establishes helper smoke coverage, not execution
+of all helpers needed by future planning, implementation or review operations.
+
+CI `CoordinationJournal.psm1`, hash
+`7d2729f6a016f2ddb3b12f7e5a8c420b9fd0dfdea770f1cd481ea9be33a992ee`, executed
+`Read-CiJournalTransport` with an incomplete in-memory byte sequence. Its expected refusal was
+`Coordination journal has an interrupted tail; preserve it and request repair before resume.`
+This is actual parser execution, not successful runtime identity or journal open/resume evidence.
+No journal was created. Worktree HEAD and cleanliness remained unchanged.
+
+**Concrete blocker at HUMAN 6.1 / REQ-10/11 / DEC-12:** exposed host tools provide project
+skill-loader origins, but no genuine loaded-agent path observation. The fallback helper
+`New-CiBenchmarkCanaryBootstrap` requires an actual fresh recipient context ID before the
+canary invocation. Native `task` allocates its agent ID during invocation, and
+`create_session` with `kickoff.agent` submits that kickoff before returning the new ID.
+Creating an idle session first yields an ID, but the exposed later-message action cannot
+select its custom agent/model. No documented action completes the required preidentified
+agent-context sequence. These are exposed-schema limits, not claims about hidden App internals.
+
+The coordinator also directly inspected the helper's `Assert-CiCanaryContext` and bootstrap
+implementation: it requires the nonempty ID and evidenced `Fresh`, `CanaryOnlySupported`,
+`SameContextContinuation` before constructing the request. A caller ID, invented recipient ID,
+post-hoc claim of a pre-start binding, or file-presence origin would not satisfy this boundary.
+No agent/canary probe was launched to bypass it.
+
+Affected work: HUMAN 6.1 and dependent 6.2-6.4 remain open. The source/projection work and
+fresh skill/helper observations remain useful partial evidence; they do not admit measured
+roles or establish a controlled comparison. A host-compatible association sequence would need
+to preserve a marker-only first turn, actual returned recipient identity, same-context
+continuation and validation before any task work, without persisted dispatch authority or a
+new control layer. Its acceptance is unresolved; do not silently reinterpret the current gate.
