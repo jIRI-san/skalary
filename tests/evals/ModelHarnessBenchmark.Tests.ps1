@@ -671,6 +671,126 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
         }
     }
 
+    It 'test:ModelHarnessBenchmark.ObservationalPilot binds participant qualification without claiming strict purity or origin' {
+        $check = New-CanaryCheck
+        $check.RunContext.ObservationalPilot = $true
+        $check.RequiredOrigin = @('.github/skills/ci/SKILL.md') + @($check.ObservedOrigin.Resource)
+        $construction = $check.Clone()
+        $construction.Remove('ActiveContext')
+        $construction.RunContext = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $canaryBinding; ObservationalPilot = $true }
+        $settings = @{ reasoning_effort = 'high'; context_tier = 'default' }
+        $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource '.github/skills/ci/SKILL.md' `
+            -Request $settings -Authorized
+        $submitted = [ordered]@{}
+        foreach ($key in $ticket.Request.Keys) { $submitted[$key] = $ticket.Request[$key] }
+        $helpers = @(
+            foreach ($origin in $check.ObservedOrigin) {
+                if ($origin.Resource -cne '.github/skills/ci/scripts/CiCoordination.psm1') {
+                    [pscustomobject]@{
+                        Resource = $origin.Resource
+                        Path = $origin.Path
+                        Sha256 = $origin.Sha256
+                        Executed = $true
+                        ContextId = $check.ActiveContext.Id
+                        Epoch = $check.ActiveContext.Epoch
+                    }
+                }
+            }
+        )
+        $requiredHelpers = @($helpers.Resource)
+        $arguments = @{
+            Bootstrap = $ticket
+            RunContext = $construction.RunContext
+            ActiveContext = $check.ActiveContext
+            Response = Get-CanaryResponse '.github/skills/ci/SKILL.md'
+            ObservedRequest = $submitted
+            RequestAssociated = $true
+            ResponseContextId = $check.ActiveContext.Id
+            Workspace = $canaryRoot
+            KnownFallback = $false
+            QualificationResponse = 'participant-observed-workspace-and-helper-execution'
+            QualificationContextId = $check.ActiveContext.Id
+            ContinuationObserved = $true
+            HelperExecutions = $helpers
+            RequiredHelper = $requiredHelpers
+        }
+        $evidence = New-CiObservationalPilotEvidence @arguments
+        $evidence.FirstTurnNoToolCalls | Should -BeExactly 'unknown'
+        $evidence.FirstTurnNoTaskWork | Should -BeExactly 'unknown'
+        $evidence.ExclusiveLoading | Should -BeExactly 'unknown'
+        $evidence.EffectiveRouting | Should -BeExactly 'unknown'
+        $evidence.Isolation | Should -BeExactly 'unknown'
+        $check.ObservationalEvidence = @($evidence)
+        $check.ObservedOrigin = @()
+        (Test-CiBenchmarkSource @check).PayloadSha256 | Should -BeExactly $canaryBinding.PayloadSha256
+        { Get-CiModelRequest @check -Request @{ prompt = 'benchmark task' } `
+                -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+            Should -Throw '*recipient-bound continuation*'
+        $continuation = Get-CiModelRequest @check -Request @{
+            agent_id = $check.ActiveContext.Id
+            message = 'qualification passed'
+        } -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation
+        $continuation.agent_id | Should -BeExactly $check.ActiveContext.Id
+        $continuation.message | Should -BeExactly 'qualification passed'
+        $emptyHelpers = @{}
+        foreach ($key in $arguments.Keys) { $emptyHelpers[$key] = $arguments[$key] }
+        $emptyHelpers.RequiredHelper = @()
+        $emptyHelpers.HelperExecutions = @()
+        { New-CiObservationalPilotEvidence @emptyHelpers } |
+            Should -Throw '*independently selected and observed helper execution coverage*'
+
+        foreach ($case in @('mode', 'continuation', 'workspace', 'association', 'fallback', 'helper', 'request', 'replay')) {
+            $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource '.github/skills/ci/SKILL.md' `
+                -Request $settings -Authorized
+            $wrongArguments = @{}
+            foreach ($key in $arguments.Keys) { $wrongArguments[$key] = $arguments[$key] }
+            $wrongArguments.Bootstrap = $ticket
+            $wrongArguments.ObservedRequest = [ordered]@{}
+            foreach ($key in $submitted.Keys) { $wrongArguments.ObservedRequest[$key] = $submitted[$key] }
+            switch ($case) {
+                mode { $wrongArguments.RunContext = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $canaryBinding } }
+                continuation { $wrongArguments.ContinuationObserved = $false }
+                workspace { $wrongArguments.Workspace = $publisher }
+                association { $wrongArguments.RequestAssociated = $false }
+                fallback { $wrongArguments.KnownFallback = $true }
+                helper { $wrongArguments.HelperExecutions = @($helpers | Select-Object -Skip 1) }
+                request { $wrongArguments.ObservedRequest.reasoning_effort = 'low' }
+                replay { $wrongArguments.ContinuationObserved = $true }
+            }
+            if ($case -eq 'replay') {
+                $first = New-CiObservationalPilotEvidence @wrongArguments
+                { New-CiObservationalPilotEvidence @wrongArguments } | Should -Throw '*live bootstrap*' -Because $case
+            } else {
+                { New-CiObservationalPilotEvidence @wrongArguments } | Should -Throw -Because $case
+            }
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.ObservationalPilot keeps strict canary evidence separate and rejects mixed evidence' {
+        $check = New-CanaryCheck
+        $check.RunContext.ObservationalPilot = $true
+        $check.RequiredOrigin = @('.github/skills/ci/SKILL.md') + @($check.ObservedOrigin.Resource)
+        $construction = $check.Clone()
+        $construction.Remove('ActiveContext')
+        $construction.RunContext = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkSource = $canaryBinding; ObservationalPilot = $true }
+        $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource '.github/skills/ci/SKILL.md' `
+            -Request @{ reasoning_effort = 'high'; context_tier = 'default' } -Authorized
+        $submitted = [ordered]@{}
+        foreach ($key in $ticket.Request.Keys) { $submitted[$key] = $ticket.Request[$key] }
+        $strict = New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
+            -Response (Get-CanaryResponse '.github/skills/ci/SKILL.md') -NoToolCalls $true -NoTaskWork $true `
+            -KnownFallback $false -ObservedRequest $submitted -RequestAssociated $true `
+            -ResponseContextId $check.ActiveContext.Id -Workspace $canaryRoot
+        $check.ObservationalEvidence = @()
+        $check.CanaryEvidence = @($strict)
+        { Test-CiBenchmarkSource @check } | Should -Throw -Because 'observational mode may not mix strict canary evidence'
+        $check.RunContext.Remove('ObservationalPilot')
+        $check.RequiredOrigin = @('.github/skills/ci/SKILL.md') + @($check.ObservedOrigin.Resource)
+        $check.ObservationalEvidence = @()
+        $check.ObservationalEvidence = @([pscustomobject]@{ PSTypeName = 'Skalary.BenchmarkObservationalEvidence' })
+        { Test-CiBenchmarkSource @check } | Should -Throw '*explicit ObservationalPilot=true*'
+    }
+
     It 'test:ModelHarnessBenchmark.Canary requires an actual non-checker helper' {
         $check = New-CanaryCheck
         $check.RequiredOrigin = @('.github/skills/ci/SKILL.md', '.github/skills/ci/scripts/CiCoordination.psm1')

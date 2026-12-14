@@ -333,3 +333,21 @@ This mutable execution log does not change protected criteria or approve human s
   no agent override. Its initial assignment is read-only CI source/helper and exposed-schema
   qualification, with no agents/canaries yet. Actual effective routing remains unknown.
   The App presented its separate repository-trust card; only the operator can resolve it.
+
+### 2026-12-14 - Confirmed DEC-15 / step 5.4 implementation admission
+
+- New planning baseline: `cbcd565be5ac8d0a2c6d4597bbb15b4689a94802`; planning marker
+  `sha256:970cfe37fa1662a7a7268a6176dd87443e69821fad56e7ff2b34b9ef6dff7339`.
+- Direct operator selection: `Acknowledge and proceed (Recommended)` for implementation
+  warning-only runtime awareness. This is reuse of the existing
+  `f98613-app-qualification-20261214` run owner/awareness record, not compatibility,
+  live qualification or trial authority.
+- Direct operator selection: `go` admits implementation of the confirmed step 5.4 only.
+  Implement the explicit call-scoped participant-observation branch, focused tests and
+  directly affected guidance/contracts. No live canary, continuation or benchmark task.
+- Preserve strict/default canary behavior, existing source/model/budget/grader/trial rules,
+  no persistent authority store and no shared eval runner/accounting change. Missing host
+  verification/purity stays unknown, never an asserted pass. Observational evidence remains
+  incomplete for controlled non-regression; private report coverage remains strict.
+- After implementation: run disjoint focused tests and changed-scope review; commit or
+  preserve exact source only through existing slice acceptance. HUMAN 6.1 remains open.

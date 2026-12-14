@@ -301,6 +301,25 @@ A match proves content availability only: exclusive loading, absence of unknown 
 fallback, effective routing and isolation remain unknown. Missing helper execution, bootstrap
 isolation or same-context continuation blocks live work; do not add calls or fabricate host facts.
 
+When DEC-15 / REQ-11 is explicitly admitted for an observational pilot, set
+`ObservationalPilot=true` in the call-scoped run context. Omission or `false` retains the strict
+route. Never add the field from fixture/report/agent data or infer it from an observed marker.
+
+After the host-associated marker response, the DEC-15 sequence may send only a read-only
+qualification continuation to that same recipient. The recipient reports its actual workspace,
+HEAD/projection and each independently required projected helper's actual command path, SHA-256,
+and successful execution. The owner supplies those rows plus the actual request/recipient response
+and known-fallback observation to `New-CiObservationalPilotEvidence`. Imports, copied expected
+hashes, self-asserted completion or missing rows do not qualify. The function keeps first-turn
+purity, exclusive loading, effective routing and isolation explicitly unknown.
+
+Use the returned typed `ObservationalEvidence` only for the current admission. Its marker proves
+content availability, not origin or isolation. `Test-CiBenchmarkSource` accepts this evidence
+only in explicit observational mode and refuses strict canary evidence in the same call. The
+private retained comparator must not receive this partial coverage as strict `sourceCoveragePath`;
+its existing incomplete-source diagnostics remain descriptive. The strict route, ordinary routing
+and all mixed-evidence rejection rules remain unchanged.
+
 Select the required set per operation, not all five roles on every call:
 
 | Operation | Required origins |

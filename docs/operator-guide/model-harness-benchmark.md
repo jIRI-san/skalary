@@ -41,6 +41,26 @@ they do not exercise or certify runtime controls. Independent fixture and synthe
 can continue. Do not substitute CLI, SDK, Waza or Vally for App; changing the live promise
 requires scoped planning reconfirmation.
 
+## Confirmed observational-pilot boundary
+
+DEC-15 / REQ-11 provides an explicit alternative to strict host-purity qualification. It is
+used only when the operator retains a current live admission for
+`ObservationalPilot=true`; omission keeps the strict route. It does not weaken ordinary
+default routing or the private retained comparator.
+
+The separately authorized sequence is marker-only native creation, followed only by a read-only
+same-recipient qualification request. The participant reports its actual workspace/HEAD,
+projected source and actual projected helper command origins/hashes/execution. Independent host
+workspace verification and a complete first-turn tool-use trace may remain unavailable; record
+that as unknown, never as passed. Missing/mismatched participant data, wrong recipient, drift,
+known fallback or unsupported continuation blocks task work.
+
+A successful observational pilot is a real CIP/CI task attempt with retained outcomes/grades.
+It is not controlled non-regression evidence. Do not supply observational partial coverage as
+strict retained `sourceCoveragePath`; keep the existing incomplete-source diagnostic and nonzero
+report behavior. Observational references are reusable descriptions, not retroactively qualified
+controlled baselines.
+
 ## Offline model request construction
 
 The existing CI owner carries one optional `BenchmarkModel`, exactly `gpt-6.1-sol` or `gpt-6.2-sol`,

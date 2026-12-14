@@ -46,6 +46,14 @@ globs:
   operator-managed host precautions and residual-risk acknowledgment selected by DEC-11, not
   independent write containment. Ordinary native routing and all real permission/trust gates remain
   unchanged.
+- When DEC-15 / REQ-11 is explicitly selected, strict canary evidence may be replaced only in
+  the call-scoped observational branch. The same recipient must return participant-reported
+  workspace/HEAD and actual projected-helper path/hash/execution observations before task
+  admission. First-turn purity, exclusive loading, effective routing and isolation remain
+  unknown; they must not become true booleans or origin attestation. Observational evidence stays
+  live and call-scoped, not persisted or supplied to strict retained source coverage. Missing
+  recipient/workspace/helper/continuation evidence blocks; the private comparator keeps its
+  incomplete-source diagnostic and nonzero behavior.
 - Native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
   Missing or invalid resources/dependencies stop; no dependency solver or consumer/global-cache
