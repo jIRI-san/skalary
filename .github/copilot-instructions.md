@@ -10,8 +10,10 @@ the affected design note. See `docs/design-notes/project/simplicity-first.design
 ## Native plugins only
 
 Load Skalary skills and agents from enabled Copilot App/CLI plugins. `plugins/` is the publishing
-source; do not create `.github/skills`, `.github/agents` or `.github/prompts` copies. Keep repository
-instructions and `.github/plugin/marketplace.json`.
+source. Do not create `.github/skills`, `.github/agents` or `.github/prompts` copies unless the
+operator explicitly approves temporary installation of local copies in the worktree to speed up
+plugin development. Do not commit local copies. The exception does not waive workflow admission or
+evidence requirements. Keep repository instructions and `.github/plugin/marketplace.json`.
 
 ## "Update Docs" Command
 

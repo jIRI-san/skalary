@@ -5,11 +5,16 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
-For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:15d214b286930a76`
+For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:35d214b286930a76`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-Resolve `<autopilot-scripts>` from this loaded native plugin's
-`skills/autopilot/scripts`, never the consumer repository. Require the coordinator's admitted
+For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v2` in your
+first response, before work. Include the loaded agent path if supplied by the host; otherwise
+say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
+Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
+
+Resolve `<autopilot-scripts>` from this loaded native plugin's `skills/autopilot/scripts`, or
+from the explicitly admitted local development source below. Require the coordinator's admitted
 publisher/revision selection and explicitly enabled companion set; actual missing/invalid resources stop.
 Older installed versions, different skill/agent bytes and unknown installed commit are advisory,
 not launch gates or demands to update/prove equality. Inherit the run ID and once-per-run awareness
@@ -18,7 +23,9 @@ self-acknowledge. Resume/later drift only warn. Missing awareness returns to tha
 legacy/new run awareness belongs there. Absence, dismissal or details-only replies are not acknowledgment.
 Awareness never waives actual capability/model, criteria/product-source or journal integrity checks.
 
-The sole project-source exception is an explicitly admitted `BenchmarkSource`. Read the verified
+For explicitly approved local development, follow the CI companion's **Local development sources**
+protocol before work and resume, using the original owner binding and only selected local resources.
+For an explicitly admitted `BenchmarkSource`, read the verified
 project CI skill's `assets/app-coordinator.md` **Benchmark-only projected sources** protocol.
 Use its projected checker with the original binding and fresh worker-local true origins or separately
 authorized same-context instruction canaries, plus each helper's execution evidence, before mutation
@@ -26,7 +33,7 @@ or nested dispatch. Canaries are not origins. No installed fallback or inferred
 inheritance. In this mode `.github` is the autopilot resource root; ordinary native routing stays
 unchanged. Missing supported App evidence stops; offline fixtures do not qualify it.
 
-Resolve the selected plan and run installed sibling `DirectWorkflow.psm1`
+Resolve the selected plan and run admitted sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.
 
@@ -59,10 +66,11 @@ Direct status/deployment rights remain unqualified. Parent/workers/tests cannot 
 or deploy; the host's separate publication gate remains unchanged.
 
 An explicit **App CI slice worker** is also a worker, never a coordinator. Verify its exact start,
-distinct clean worktree, admitted native identity and criteria baseline. For installed App identity,
+distinct clean worktree, admitted source identity and criteria baseline. For installed App identity,
 recollect the ordered companion list and payload digest from the worker's loaded installation
 using the CI journal helper's `-AppPluginRoot` route. Stop with `42` if they cannot be verified or
-do not match kickoff; retained snapshot workers verify the original tuple instead. Execute only its one named
+do not match kickoff; retained snapshot workers verify the original tuple instead. Local development
+workers also repeat the admitted local source checks without claiming host origin. Execute only its one named
 dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
 approval or unfinished dependency from another worker. Commit source plus that step's progress
 atomically and report exact commits/evidence or blocker. No sibling integration, human checklist

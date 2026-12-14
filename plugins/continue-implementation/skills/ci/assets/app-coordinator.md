@@ -11,7 +11,7 @@ choices or evidence for whole-container support. Do not use new coordination to 
 
 Resolve `<ci-root>/scripts/Get-PlanState.ps1 -Reference <id> -RepoRoot <root>`.
 Check the Git criteria baseline before every mutation. Use `Resolve-CiExecutionMode -App` from the
-installed module; resolve a missing runtime choice once, never phase/whole-plan or another mode menu.
+admitted module; resolve a missing runtime choice once, never phase/whole-plan or another mode menu.
 Legacy `host-autopilot` means in context; bounded old scope needs explicit operator reconciliation.
 In unattended mode exhaust admitted AI work, but never authorize human steps. Do not change VS Code's
 retained launcher settings or user config.
@@ -127,7 +127,7 @@ For local implementation slices call app `create_session` with the current proje
 Bind `kickoff.model: "auto"`, `auto_tier: "standard"`, `reasoning_effort: "high"`, `context_tier: "default"`,
 `mode: "interactive"` (never default plan mode), and `agent: "autopilot:autopilot"`.
 Use the plugin-qualified agent identity in ordinary native mode, not its unqualified display name.
-Only the explicit benchmark project-source exception below selects observed project agents.
+The explicitly admitted project routes below select project agents separately.
 The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
 tier, reasoning or long context. Never silently substitute a model or another client/runtime.
 
@@ -220,9 +220,51 @@ projected revision for both arms, helper execution, role requests and revision s
 residual-risk acknowledgment instead of enforced containment; worktrees do not provide isolation.
 No installation, global-cache change, repository-wide App setting or live probe is authorized here.
 
+### Local development sources
+
+This is an opt-in **local App In-context development** route, not a benchmark, Container route or
+default source. The operator must explicitly approve temporary project copies for the named run.
+Record that approval, run/owner, full candidate Git commit, selected plugin resources and their
+project paths in the existing owner decision record before dispatch. A planning confirmation,
+environment acknowledgment or approval for another run is not this approval. Do not mix this route
+with `BenchmarkSource`; the benchmark's stronger origin and fixture protocol remains unchanged.
+
+Use only files declared by the selected candidate manifests. Map each `plugins/<plugin>/<src>` to
+`.github/<src>`; `files[].dest` is an inventory label, not a source path. Before use, dispatch,
+resume and result acceptance, verify that each selected project file is untracked and its `git hash-object
+--no-filters` matches `git rev-parse <candidate>:plugins/<plugin>/<src>`. Check the full candidate
+commit and selected resource set, not just an entrypoint. Reject missing, conflicting, changed,
+tracked or undeclared selected files; never overwrite existing project files or fall back to another
+copy. Retain the selected paths and Git blob IDs in the existing owner record. Local helpers execute
+from their selected project paths; native-only companions remain explicitly native.
+
+Keep temporary discovery copies out of commits and ordinary clean-worktree checks. In a dedicated
+development worktree, an untracked `.gitignore` containing `*` inside each approved temporary
+`.github/skills`, `.github/agents` or `.github/prompts` directory can ignore that directory's
+contents, including the ignore file itself. Verify with `git check-ignore` and `git ls-files`; do
+not modify a pre-existing directory or ignore file without permission. Inspect selected copies
+directly because ignored files are absent from ordinary Git status. Clean up only copies created for
+this run after they are no longer needed.
+
+In the seeded worktree, use the App's agent picker to select the local agent before or during the
+session, rather than its plugin-qualified native counterpart. If the local agent is unavailable,
+stop with `42` and preserve the copies. Do not claim that a
+file read, requested selector, marker, or created session proves what the host loaded. Report any
+host-supplied origin; otherwise report `origin unavailable`. Startup markers are diagnostic
+self-reports, not host attestation or proof of exclusive loading.
+
+Record and recheck the project binding separately from the existing installed App runtime identity:
+`Get-CiRuntimeIdentity -AppPluginRoot` observes the installed companion payload and executable,
+not the active local instructions. Never label that observation as the local candidate's origin or
+replace its empty installed `NativeRevision` with the candidate commit. The owner retains both
+bindings in its existing records through worker dispatch, interruption and resume. Missing approval,
+binding, copies, helper, executable or actual session capability stops the affected work. Keep
+criteria, source, single-writer, result acceptance and publication gates unchanged. The local-copy
+binding is an owner instruction and record, not a machine-enforced origin or journal identity.
+
 ### Benchmark-only projected sources
 
-An independently admitted `BenchmarkSource` is the sole exception to native plugin-qualified lookup.
+An independently admitted `BenchmarkSource` is the benchmark exception to native plugin-qualified lookup.
 Its exact fields are `LoadMode: benchmark-project`, `Revision` (full publisher Git commit),
 `FixtureCommit` (full committed synthetic task/projection base), `PayloadSha256` and ordered
 `Companions` (CI, autopilot, CIP, CR, DR publisher names). Select these from the explicit 4.1
@@ -384,7 +426,8 @@ expected full starting commit, integration branch and unattended policy. Native 
 admitted companion list/payload digest (publisher/revision for a snapshot). Project mode instead
 supplies `BenchmarkModel` / original expected model, `BenchmarkSource` / original expected source,
 and the worker operation's independently selected `RequiredOrigin`; require fresh local observations.
-Never request the installed plugin-qualified agent in project mode. Quote the
+Local development instead carries its original owner approval and project binding and repeats the
+local checks above. Never request the installed plugin-qualified agent in either project mode. Quote the
 relevant user request and separate confirmed criteria from implementation suggestions. Require the
 worker to verify its distinct worktree and exact HEAD before mutation, load current plan assets,
 repeat the baseline, implement directly, run focused current evidence and commit source/checklist
@@ -623,7 +666,7 @@ reset, force-push or silently resolve conflicts.
 
 ### Exact cross-repository barrier
 
-Before dispatch import installed `<ci-root>/scripts/CiCoordination.psm1`. Call
+Before dispatch import admitted `<ci-root>/scripts/CiCoordination.psm1`. Call
 `New-CiRevisionSet -Owner <repo-id> -PlanReference <id> -Repository <declarations>
 -Slice <assignments> -Verification <combined-checks>`. Each repository declares `Id`, local owned
 `Root`, integration `Branch` and full `Base`; each slice declares `Id`, owner-plan `StepId`, `Repo`,
@@ -636,7 +679,7 @@ Any material shared-interface drift stops through scoped CIP reconfirmation, not
 
 Use `Get-CiReadySlice -RevisionSet <set> -ActiveSlice <known-ids>` alongside authoritative app activity
 to select unaccepted, dependency-ready disjoint writers. Dispatch each slice into the named repository's
-project and integration branch, with its exact base and the same native source binding. An undeclared
+project and integration branch, with its exact base and the same admitted source binding. An undeclared
 repo, missing project/access, ambiguous writer or required authority stops; no extra grants are inferred.
 `Test-CiSliceResult` takes the set, slice ID, owned worker root and exact current integration commit.
 For a dependent dispatched after earlier integration, also bind `-ExpectedStartCommit` to its actual
@@ -672,11 +715,12 @@ integration check over all results, not an atomic cross-repo or remote merge.
 
 ### Portable coordination journal
 
-Import installed `<ci-root>/scripts/CoordinationJournal.psm1`. For a **new local in-context App run**,
+Import admitted `<ci-root>/scripts/CoordinationJournal.psm1`. For a **new local in-context App run**,
 call `Get-CiRuntimeIdentity -Runtime app -HostVersion <observed-app-build>
 -CliPath <actual-runtime-executable> -AppPluginRoot <loaded-installation-parent>
 -NativeCompanions <ordered-enabled-set>`. Resolve the shared parent from the executing CI skill and
-verify that each declared companion is enabled and loaded from its named subdirectory there.
+verify that each declared native companion is enabled in its named subdirectory there.
+For local development retain its project binding separately as described above.
 The helper fingerprints installed package paths and bytes, including manifests; it does not prove which
 copy the App selected. Do not infer loaded roots from a checkout, package version or guessed cache.
 The journal stores an empty `NativeRevision` for this route, not a substitute Git SHA.
@@ -804,6 +848,9 @@ event with its reviewed-source reference. This reopen relocates the handle; it d
 execution or review. `Resume-CiCoordinationJournal` and `Restore-CiJournalAcceptance` refuse this
 mode. Lost live authority stays stopped; do not automatically re-admit or rerun unchanged review.
 
+An admitted local development finalization uses the same worker-owned live-review and archive
+gates, plus the local source binding and host-selection stop above. It does not imply publication.
+
 Historical journals/events remain byte-identical through archive, including failures. Checklist
 completion is an admission precondition, not newly granted human or implementation credit.
 This explicit low-level route adds no automatic launcher, scheduler, issue/layer publication,
@@ -811,7 +858,7 @@ plugin install or host qualification.
 
 Use declared dependencies, human gates, writer conflicts and current evidence, not phase order.
 An independent later-phase step may run during an earlier human wait; its dependent cutover cannot.
-Select the wave from current metadata and run installed autopilot `Get-PhaseExecutionState.ps1
+Select the wave from current metadata and run admitted autopilot `Get-PhaseExecutionState.ps1
 -DependencyReady -Phase <checkpoint>` for each selected step's checkpoint. This reuses canonical
 plan/dependency/criteria admission without the old earlier-phase veto. The retained
 `-AllowIndependentAi` bootstrap route still uses the first unfinished phase.

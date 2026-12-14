@@ -16,7 +16,7 @@ and excluded from design-note compaction.
 | Surface | Responsibility |
 |---|---|
 | `/cep` | Decision-ready epic planning, criteria confirmation, optional combined design/validation, normal Judge |
-| `/cip` | Decision-ready planning, mandatory design review, applicability and edit selection for findings, operator confirmation |
+| `/cip` | Runnable-first vertical planning, optional risk-selected design review, scoped operator confirmation |
 | `/ws` | Lightweight concept interview, up to three isolated runnable prototypes, operator selection, explicit draft handoff to `/cip` |
 | `/ci`, autopilot | App-owned serial fresh phase/finalization workers; shared isolated executor; retained VS Code direct/host/epic routes; criteria, current evidence and one terminal review |
 | `/cr`, `/dr` | Risk-selected read-only review and advisory Markdown |
@@ -75,8 +75,11 @@ Canonical reusable PowerShell lives in `scripts/skalary/`; generated closures ar
 historical adapter plus that closure serves CR, DR, CEP, and CIP. Plugins never import sibling paths.
 Distribution completion order, catalogs, native bundles, versioning, and drift authority belong to
 [plugin-registry.design.md](../architecture/plugin-registry.design.md).
-This repository has no project-local skills, agents or prompt copies. Load enabled native plugins;
-keep `.github/copilot-instructions.md` and the marketplace, not a second runtime surface.
+Load enabled native plugins by default. For faster plugin development, the operator may explicitly
+approve temporary, untracked worktree copies of skills, agents or prompts. Never commit them or
+substitute them for a workflow's required native source without the explicit local-development
+admission in the CI App coordinator. Keep `.github/copilot-instructions.md` and the marketplace,
+not a second distribution surface.
 
 - Skills own shared instructions and slash dispatch. No package ships prompt-file entry points or
   `/can`, `/uan`, `/cdn`, `/udn` aliases. CR/DR retain their native skills, agents, defaults and

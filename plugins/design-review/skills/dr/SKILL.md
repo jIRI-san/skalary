@@ -8,7 +8,7 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:14d214b286930a75`
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:44d214b286930a75`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -22,14 +22,11 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
-Bind `<dr-root>` to this loaded skill's native base. Execute own helpers from
-`<dr-root>/scripts`, never the consumer checkout.
-
-Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
-`assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
-Bind `<dr-root>` to the verified project DR skill directory, retaining the original expected
-binding, true origins or separately authorized same-context canaries, and each helper's execution
-evidence. Canaries are not origins; never fall back to installed plugins or infer child loading.
+Bind `<dr-root>` to this loaded skill's admitted base and use its `scripts` for helpers.
+For project sources, follow the local development or benchmark admission in CI's
+`assets/app-coordinator.md` before work/dispatch/resume. Benchmark mode retains the original
+binding, true origins or authorized same-context canaries, and each helper's execution evidence.
+Canaries are not origins; never fall back or infer child loading.
 
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
@@ -66,7 +63,7 @@ If the requested model is unavailable, stop visibly; never retry it through anot
 Independent review means a fresh context, not model diversity.
 
 When `/cip` explicitly selects the pre-confirmation reviewer role, retain this read-only contract and use
-the caller's required `secondary-model-high`/high pass. Return every evidence-backed design and supplied
+the caller's optional `secondary-model-high`/high pass. Return every evidence-backed design and supplied
 epic-coherency finding as advisory Markdown. Compare supplied selected operator wording and confirmed
 interpretations with the draft; identify unsupported additions, omissions, scope shifts, or material
 ambiguity separately from technical findings. For each alignment candidate, cite the selected operator
