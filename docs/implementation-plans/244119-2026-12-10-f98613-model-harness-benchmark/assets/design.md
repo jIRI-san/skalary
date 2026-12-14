@@ -2,7 +2,11 @@
 
 ## Outcome and proposed behavior
 
-Confirmed DEC-11, DEC-12 and DEC-13 baseline; plan-step implementation remains pending. Compare the same CIP/CI skills on model v1
+**Confirmed scoped agreement:** DEC-15 / REQ-11 adds the selected participant-observed alternative
+described below. The strict route and completed work remain accepted history. All live activity
+is paused pending implementation and separate human admission.
+
+Previously confirmed DEC-11, DEC-12 and DEC-13 baseline. Compare the same CIP/CI skills on model v1
 and v2 in native Copilot App. On passing equal-or-better samples, leave the skills unchanged; on
 regression, investigate and optionally adapt/retest on v2. Retain results in the repository so a
 later harness build can be compared with the earlier baseline. No skill-free arm is required.
@@ -58,7 +62,8 @@ no new safety flag, permission engine or shared eval infrastructure is needed. C
 updated active guidance (including the provisional direct-workflow contract) and focused examples
 so the old containment promise cannot silently reappear. Accepted steps 5.1/5.2 implement
 offline canary support separately from origin data. The host-allocation startup repair
-(DEC-14/step 5.3) and actual live qualification (HUMAN 6.1) remain outstanding.
+(DEC-14/step 5.3) is now accepted. Actual strict live qualification remains blocked at
+HUMAN 6.1; the proposed DEC-15 alternative below addresses the observed evidence limitation.
 
 ## Pilot and later comparisons
 
@@ -545,7 +550,7 @@ not measured duration or permission to update the App installation.
 
 ## Confirmed scope: host-allocated canary contexts (DEC-14)
 
-**Observed mismatch:** the existing helper calls `Assert-CiCanaryContext` before constructing
+**Original mismatch, repaired by accepted step 5.3:** the earlier helper called `Assert-CiCanaryContext` before constructing
 the first request. Native `task` and agent-bearing App kickoff allocate the recipient ID during
 invocation. Idle App allocation provides an ID but no exposed later agent-selection operation.
 The host can return an ID after accepting a request; it cannot satisfy the helper's current
@@ -607,6 +612,91 @@ limit or measured duration.
 same-context continuation remain uncertain. No claim that this plan guarantees live success.
 All previous estimates above remain historical and unchanged.
 
+## Confirmed observational alternative (DEC-15)
+
+**Observed limit and selected tolerance:** one real native autopilot canary returned the
+expected marker and an actual message-capable recipient. Its host tools did not expose the
+recipient workspace or complete tool-use history. The operator selected participant-side
+checks rather than waiting for independent host proof. This accepts a weaker observation
+boundary; it does not demonstrate that the strict DEC-14 requirements passed.
+
+**Caller and owner:** extend the existing benchmark-only CI source/canary/model-request
+helpers and the current companion callers, not the shared eval runner. Carry one explicit
+observational selection alongside the already admitted source/model and its independently
+retained original expectation. Omission preserves strict behavior. A selected mode lost or
+changed at dispatch/resume is an error, not fallback to defaults. Fixture/report/agent data
+cannot opt in. Keep fixed-grader exclusion and ordinary native routes unchanged.
+
+**Sequence and permitted effects:**
+1. The owner freezes the original source/model/resource/settings and submits the separately
+   authorized marker-only request through native creation. Associate its actual returned ID
+   and response with that call; do not require a separate request echo. Validate the marker
+   against the pin without putting its expected value or benchmark task in the request.
+2. With explicit setup authority, construct only a qualification continuation to that same
+   recipient. It may read its actual workspace/HEAD and pinned projection, load the selected
+   skill, and actually execute the independently selected operation-required helpers using
+   read-only diagnostic inputs. Capture actual command paths/hashes/results, not import-only
+   or expected-value copies. No task implementation, writes, nested delegation or evaluator
+   inputs. Existing trust/tool permission gates still apply. This continuation is deliberately
+   allowed before full task admission; otherwise the unavailable workspace creates a cycle.
+3. Require its actual response and compare the reported workspace/HEAD/projection/helper
+   observations with the owner's independent pin. The native creation/message/response chain
+   supplies the available freshness and same-recipient evidence; hidden host epoch assurance
+   is not fabricated. Missing participant checks, unsupported continuation or known deviations
+   stop. Only then construct and consume the selected branch's call-scoped evidence for
+   benchmark task continuation in the same recipient. Never create a replacement recipient
+   with copied history or recover authority from a serialized canary report.
+
+**Assurance shape:** retain unavailable host workspace attestation and `NoToolCalls`,
+`NoTaskWork` / canary isolation observations as unknown. Do not satisfy the existing strict
+Boolean checks by passing true. Participant observations may be accepted in the selected
+alternative without independently verifying the recipient's complete tool trace. Record their
+provenance and limitation. Actual source/helper checks, known contamination/fallback stops and
+the required resource set remain mandatory. A local live-receipt/replay identity is bookkeeping,
+not an invented host epoch. Private parameter names and in-call representation stay with the
+existing owner; no persistent ticket, general schema or host adapter is required.
+
+**Result semantics and compatibility:** use existing trial records, relative evidence citations
+and readable campaign notes for observational evidence. Omit `sourceCoveragePath` rather than
+feed partial observations to the strict coverage reader as complete coverage. Preserve the
+comparator's diagnostic report and expected nonzero incomplete-source result, with actual
+per-arm outcomes and grades; do not catch other failures as expected incompleteness.
+A successful observational pilot means the real selected CIP/CI workflows completed and their
+task outcomes/grades are retained. It does not mean controlled comparison passed. A failed
+task remains a failed task, not a successful pilot because a report exists. Do not infer a
+tie/improvement, general superiority or automatic adaptation from incomplete controlled
+coverage. Such results are reusable observational references only. The strict route and
+comparator retain their old semantics.
+
+**Acceptance and smallest demo:** offline focused fixtures first exercise marker association
+-> same-recipient read-only qualification request -> actual supplied participant observations
+-> task continuation, with unknown assurance retained and defaults unchanged. Negative cases
+cover omitted/conflicting selection, premature task work, missing/mismatched participant
+workspace/helpers, identity/source/model changes, known contamination/fallback and replay.
+The existing comparator must still diagnose absent strict coverage and preserve its nonzero
+result. This is synthetic API/report proof only. Fresh live qualification under HUMAN 6.1,
+then actual Sol 6.1 and Sol 6.2 attempts, are still required for the end-to-end outcome.
+
+**Bounds and stop:** preserve existing call/start/spend limits, including the already consumed
+setup call and unknown costs. Qualification is not free and cannot reset an allowance. If
+remaining role calls cannot fit qualification plus work, or the real host cannot sustain the
+selected sequence, stop for the existing human owner. Do not add a runner or scrape host
+internals. Preserve all earlier fixtures and evidence; changed enabling bytes require a fresh
+shared pin and qualification rather than transplanting the old canary.
+
+**Incremental planning estimate:** 4-8 implementation hours, assuming the current helpers,
+private report and focused fixtures suffice; includes owned plugin generation and directly
+related guidance/contract updates. Complexity 6/10: default compatibility and three-stage
+continuation are bounded but touch multiple companion callers, and actual host continuation
+remains unqualified. Excludes live model turns, human waiting and trial duration. This is a
+planning estimate, not measured duration or a runtime limit; earlier estimates remain unchanged.
+
+**Epic/ownership:** this remains f98613's manual model/harness comparison, with no change to
+epic 244119's cut. No 5bcf79 runner/accounting interface is consumed or modified. That plan's
+current intent/decisions were unavailable through the confined reader (ID did not resolve
+uniquely); historical ownership text is advisory, not delivered-capability proof. If implementation
+needs a shared eval API change, stop for its owner rather than infer compatibility.
+
 ## Tradeoffs and non-goals
 
 No automatic promotion, global model-policy/default changes, provider writes, scheduled monitoring,
@@ -630,6 +720,13 @@ model routing stay unknown; upfront answers do not remove human gates. Manual bu
 remains best-effort.
 
 ## Dubious decisions
+
+The confirmed DEC-15 branch accepts participant-reported tool observations and incomplete host
+visibility so a real observational pilot can proceed. It can miss hidden first-turn work or
+misreported workspace activity. Disclose that gap and keep controlled comparison incomplete;
+do not build attestation/control machinery or quietly weaken strict callers. Revisit this
+tradeoff if the host exposes the missing observations or the operator requires controlled
+source qualification. Planning confirmation does not authorize implementation dispatch or live work.
 
 The host route deliberately trades technical filesystem/credential and evaluator-input isolation
 for a usable benchmark in the operator's existing App. Human approvals and bounded instructions

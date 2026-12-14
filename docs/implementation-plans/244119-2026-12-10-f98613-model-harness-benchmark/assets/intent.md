@@ -8,7 +8,25 @@ The earlier scoped follow-up confirmation remains historical. The model-upgrade 
 was explicitly confirmed in this conversation; the script-owned marker binds the new agreement.
 Completed implementation and its acceptance history are preserved. Execution is not started here.
 
-**Current status:** DEC-11, DEC-12 and DEC-13 are confirmed. Eligible plan-step `/ci` implementation
+**Confirmed scoped agreement:** DEC-15 adds the selected observational alternative to
+REQ-11. The operator selected "Replan an observational pilot", then
+"Use participant-side checks (Recommended)" in this planning conversation.
+The selected interpretation is to accept the same recipient's actual read-only workspace and
+projected-helper observations before benchmark task work, while independent host workspace
+verification and first-turn purity remain unknown. This permits descriptive pilot results,
+not a controlled non-regression claim from incomplete evidence. The operator then selected
+"Confirm REQ-11 as Must (Recommended)", confirming this scoped agreement and assigning the
+revised requirement Must. Implementation admission and live authorization remain separate;
+no live activity is authorized by these planning selections.
+
+The bounded qualification-only continuation is explicit planner-added precision selected in
+that second answer; implementation dispatch and actual invocation still require their existing
+admissions. Keep the
+accepted 5.3 repair, exact model/source checks, same-recipient work, fixed grader, call/start
+limits and known-mismatch/fallback stops. No new runner or tracking machinery is proposed.
+All unaffected confirmed criteria retain their existing semantics and priorities.
+
+**Previous confirmed baseline:** DEC-11, DEC-12 and DEC-13 are confirmed. Eligible plan-step `/ci` implementation
 may proceed after the planning baseline commit and worker identity capture. Live canary requests,
 benchmark trials and installation changes remain unauthorized without their separate gates.
 

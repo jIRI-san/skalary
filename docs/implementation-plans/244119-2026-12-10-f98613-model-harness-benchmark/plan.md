@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:4929cc2aebaaace83f12ddc41c882be614836b5f8628ea3376517cbf52d6a3f4 -->
+<!-- planning-confirmed: sha256:970cfe37fa1662a7a7268a6176dd87443e69821fad56e7ff2b34b9ef6dff7339 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -28,6 +28,12 @@ implementation after the baseline commit and worker runtime identity capture. Li
 and benchmark trials still require the human gate and explicit authorization.
 First demonstration: an offline, explicitly synthetic comparison report. Real App qualification
 and pilot proof remain dependent outcomes, never inferred from offline replay.
+
+**Confirmed scoped agreement (DEC-15):** the operator selected participant-side workspace/helper checks
+with missing independent host verification and first-turn purity retained as unknown.
+Pending step 5.4 implements this explicit benchmark-only alternative without weakening
+strict/default callers. The accepted 5.3 repair stays checked. HUMAN 6.1 and all live work
+remain pending; the selected handback is observational, not controlled non-regression.
 
 **Confirmed baseline at DEC-11:** compare unchanged skills on Sol 6.1 and Sol 6.2 in the App, with
 the selected companion revision staged in disposable `.github` worktrees and verified across
@@ -479,12 +485,58 @@ not authorize probes or trials.
   and collect fresh live qualification rather than transplanting earlier observations.
   </details>
 
+- [ ] 5.4 Support the selected observational pilot boundary (REQ-11, RISK-15, RISK-16) [after: 5.3] `M`
+  <details><summary>Implementation contract (DEC-15)</summary>
+
+  **Outcome:** existing benchmark owners support the explicitly admitted participant-observed
+  route while omitted/default and strict callers retain their behavior. The first usable
+  demo is an offline marker-to-read-only-qualification-to-task sequence plus the unchanged
+  incomplete-source report. It unblocks fresh human qualification, not a paid trial by itself.
+
+  **Likely touchpoints:** canonical `scripts/skalary/CiCoordination.psm1`, existing run-context/
+  journal consumers only where propagation requires it, native CI/CIP/autopilot/CR/DR callers,
+  `tests/evals/ModelHarnessBenchmark.Tests.ps1`, normal owned payload/manifest generation,
+  operator guide, and directly affected design notes/provisional direct-workflow contract.
+  Keep the private comparator and shared eval runner/accounting code unchanged.
+
+  **Constraints:** retain independently expected source/model/mode and required resources.
+  No task work before actual same-recipient read-only qualification and matching participant
+  workspace/HEAD/helper execution observations. Do not manufacture host workspace/purity/
+  isolation/epoch proof, allow known contamination/fallback, or serialize dispatch authority.
+  No new controller, host adapter or capability framework. Preserve fixed grading, normal
+  permissions, existing budgets and accepted source history. Observational campaign notes
+  must not be supplied as strict `sourceCoveragePath`; retain the diagnostic/nonzero result.
+
+  **Verify:** add focused `test:ModelHarnessBenchmark.ObservationalPilot` cases for the full
+  permitted offline sequence and missing/conflicting mode, premature task admission, missing/
+  mismatched workspace/helpers, wrong recipient/pins, known contamination/fallback and replay.
+  Use `Run-UnitTests.ps1 -TestPath 'tests/evals/ModelHarnessBenchmark.Tests.ps1' -TestName
+  '*test:ModelHarnessBenchmark.ObservationalPilot*'`; split into named disjoint cases if the
+  existing deadline requires it. Reuse disjoint affected Canary/ModelRouting selectors for
+  strict/default compatibility and `*test:ModelHarnessBenchmark.Comparability*` for unchanged
+  incomplete coverage. Use existing targeted generator previews and one current changed-scope
+  `review:cr`. Measure setup-through-check wall time; do not extend command deadlines.
+
+  **Stop:** the change needs fabricated observations, a persistent authority store, a shared
+  eval interface, altered ordinary routing or relaxed comparison rules. Return to this scoped
+  agreement rather than expand it. After acceptance, freeze fresh common enabling bytes;
+  no old canary/context is transplanted as qualification for changed source.
+  </details>
+
 ## Phase 6: Human-authorized model pilot and retained handback
 
-- [ ] 6.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.3] @human `S`
+- [ ] 6.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.4] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**
+  Apply the explicitly selected REQ-11 branch. Strict qualification retains the requirements
+  below. Under DEC-15, separately authorize the bounded same-recipient read-only qualification
+  continuation and accept its actual participant-reported workspace/helper observations;
+  independent host workspace verification and first-turn purity/isolation remain unknown.
+  Require the actual successful continuation before benchmark task admission. Inspect remaining
+  role-call allowance including prior setup; insufficient allowance stops, not resets.
+  A source-changing 5.4 requires fresh common pins and qualification, not reuse of old authority.
+
   1. Through real host trust/permission gates, qualify the App's active projected sources in fresh
      parent/child worktrees, actual execution of every operation-required helper from the projected
      path/hash, and revision switching without global plugin changes. For the five selected skills
@@ -522,7 +574,9 @@ not authorize probes or trials.
   3. Explicitly authorize up to three individual trials and active operator monitoring; the
      separate canary turns do not consume trial starts. No publication, installation or deployment.
 
-  **Verify:** `review:dr` checks matching same-context canary evidence when true origin evidence is
+  **Verify:** `review:dr` checks evidence against the selected REQ-11 branch, explicitly retaining
+  observational assurance gaps rather than claiming the strict branch passed. It checks matching
+  same-context canary evidence when true origin evidence is
   unavailable, actual execution of every operation-required helper, selected explicit-role requests,
   the declared host precautions and explicit residual-risk acknowledgment (DEC-11). It must not
   claim host-origin attestation,
@@ -548,12 +602,17 @@ not authorize probes or trials.
   records. Exact per-trial/cumulative spend may remain unknown. Failure remains evidence, not a retry
   invitation.
 
+  Under DEC-15, retain actual per-arm task outcomes and grades with observational evidence
+  citations. Missing strict coverage remains a nonzero incomplete-comparison diagnostic, not
+  a successful controlled comparison or permission to replace a started trial.
+
   **Likely touchpoints:** disposable trial workspaces, private local usage evidence and
   `tests/evals/results/model-harness-benchmark/<campaign-id>/`.
 
   **Constraints:** use qualified App worktrees with the same verified projection; use true origin
   evidence when available, otherwise perform an explicitly authorized canary-only turn inside the
-  same fresh relevant context before task work, and stop on missing/mismatched/replayed evidence.
+  same fresh relevant context before task work, applying the selected REQ-11 branch and stopping
+  on missing branch-required, mismatched or replayed evidence.
   Canary evidence is not reused across contexts or resume, is not a new role-call exemption, and
   cannot substitute for actual execution evidence for each required helper. No benchmark
   implementation in Skalary's product tree;
@@ -615,6 +674,10 @@ not authorize probes or trials.
   against the selected agreement. Record visible account observations and any available attributed
   charges separately; exact review/grader attribution may remain unknown. Offline report success
   never substitutes for missing live qualification or adaptation/retest.
+  For DEC-15, distinguish completed real planning/implementation with retained outcomes from
+  the controlled comparison that remains incomplete. Preserve expected incomplete-source
+  diagnostics/nonzero exit and all other errors; no tie/improvement or strict qualification
+  claim follows. Identify retained results as observational references, not controlled baselines.
 
   **Stop/escalate when:** the selected adaptation touches another owner's scope, changes task truth,
   the operator withdraws manual-monitoring/run authority or host-risk acknowledgment, or prohibited

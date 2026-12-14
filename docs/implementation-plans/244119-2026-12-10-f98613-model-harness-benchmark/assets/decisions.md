@@ -224,6 +224,62 @@ scoped confirmation and new committed baseline.
   review and selected corrections. The affected agreement is confirmed; eligible step 5.3
   implementation follows its committed baseline. Live canary/trial authority remains separate.
 
+## Confirmed scoped observational agreement
+
+- **DEC-15 - Participant-observed pilot alternative (confirmed scoped amendment).**
+  The operator selected "Replan an observational pilot", then
+  "Use participant-side checks (Recommended)". Preserve the accepted strict startup repair
+  and ordinary callers. Add one explicit benchmark-only observational selection through the
+  existing source/model/request owners, with the original independently retained expectation.
+  Do not infer this selection from a marker, fixture, report, missing field or agent response.
+  Strict is the omitted/default route; conflicting or lost selected context stops affected work.
+
+  Prefer genuine origins. Where unavailable, retain the exact marker-only native creation
+  request and returned recipient. A matching marker and that real call boundary associate
+  content availability with the recipient; a separate full-request echo is not required.
+  After separate setup authorization, allow only a bounded read-only qualification continuation
+  in that same recipient: observe its actual worktree/HEAD, execute the operation-required
+  projected helpers, and report actual command origin/hash and results. No benchmark task,
+  evaluation answers, writes, nested delegation or expected marker may be added to this setup
+  operation. Full source/helper checks and an actual successful same-recipient response are
+  required before benchmark work. Expected paths/hashes, imports alone or self-asserted
+  completion without actual tool observations do not qualify. The owner may accept these
+  participant-reported observations without independent host workspace verification or a
+  complete first-turn tool-use trace; retain those assurance gaps explicitly.
+
+  Missing host purity/isolation observations stay unknown, never true capability flags.
+  Freshness/continuity use the actual native creation, returned ID and same-recipient message
+  sequence; do not invent an independently observed host epoch. An in-call replay guard is
+  local bookkeeping, not a claim about a hidden host epoch. Known tool/task work in the
+  marker-only turn, ambiguous association, unavailable continuation, mismatched source/model,
+  missing required participant observations, context replacement/resume or known fallback
+  still stop. Retain full required-resource selection independently of available observations.
+  Evidence remains live and call-scoped, never authority restored from saved transcripts.
+  Setup continuations count under existing role-call/usage limits; if the allowance cannot
+  accommodate qualification and work, stop at HUMAN 6.1 rather than invent a reset/exemption.
+
+  The permitted result is an observational end-to-end pilot: real CIP/CI attempts and per-arm
+  outcomes/grades, with explicit assurance limits. It is not strict source qualification or a
+  controlled non-regression result. Keep the private comparator unchanged: do not populate
+  `sourceCoveragePath` with observational evidence that could be mistaken for strict coverage.
+  Retain that evidence in existing relative-cited campaign notes instead. Preserve its expected
+  incomplete-source diagnostic and nonzero exit; do not present either as a passed comparison
+  or a reason for another trial. Other invalid evidence remains an error. Reusable results are
+  observational reference baselines, not retroactively qualified controlled baselines.
+
+  All model/role/grader/task/harness, host precautions, real permissions, three-start,
+  adaptation, spending and publication decisions remain unchanged. No new budget rule,
+  tracking mechanism, shared eval API, runner, host adapter or global setting.   This agreement
+  adds offline step 5.4 before HUMAN 6.1; any changed enabling bytes require a fresh common
+  pin and new qualification, not reuse of the earlier canary as current authority. Final
+  planning confirmation admits neither implementation dispatch nor live setup/trials by itself.
+  The provisional direct-workflow contract and directly affected guidance must describe
+  this explicit alternative in the same eventual implementation change.
+  Final operator answer: "Confirm REQ-11 as Must (Recommended)". This confirms DEC-15 and
+  the observational REQ-11 alternative with priority Must; unchanged criteria retain their
+  existing semantics. Implementation dispatch and live operations still require their
+  separate admissions. No old execution journal is resumed against this new baseline.
+
 ## Coordination context
 
 Agent-reported on 2026-12-11 by the Eval migration plan session, not operator approval or proof of

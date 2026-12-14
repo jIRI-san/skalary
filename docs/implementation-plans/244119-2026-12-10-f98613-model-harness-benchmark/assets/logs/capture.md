@@ -696,3 +696,43 @@ trialId null, afterTrial 0, usage/tokens/cost unknown. Elapsed 4s is not spend. 
 trial starts remain zero. Participant fixture HEAD stayed
 `57ca957d55a869d907d1a65009fb04561f678be6`, clean and no-remote before dispatch,
 after dispatch and after the read. No files, settings or installation changed.
+
+### Observational-pilot planning follow-up (confirmed in DEC-15)
+
+Operator selection in this planning conversation: "Replan an observational pilot".
+Interpretation: reopen only the observational-evidence acceptance boundary in REQ-11 /
+DEC-14 and directly dependent promises. This is planning permission, not confirmation of
+weaker criteria, permission to implement them, or authorization for another live request.
+Accepted step 5.3 and the existing criteria baseline remain unchanged.
+
+The observed blocker is absent host-reported recipient workspace and complete tool-use
+history, not a missing full request echo. The actual outgoing call and returned recipient
+already establish request association. The marker is content availability, not purity proof.
+
+Open question, owned by this session's scoped /cip intent gate: accept participant-side
+workspace and actual projected-helper execution checks before benchmark task work, while
+independent host workspace verification and first-turn purity remain explicitly unknown,
+or retain the strict host-observation requirement and pause? Options, in order:
+"Use participant-side checks (Recommended)"; "Keep strict host proof and pause";
+"I need more details". Default: "Use participant-side checks (Recommended)".
+The proposed bounded read-only qualification continuation is planner-added precision for
+selection, not an already authorized operation. It would keep actual request/recipient
+association, the same recipient, exact source/helper checks and known-mismatch/fallback
+stops; it would not claim controlled non-regression from incomplete coverage.
+
+Operator answer: "Use participant-side checks (Recommended)".
+Disposition: selected for the scoped DEC-15 / REQ-11 draft, not final criteria confirmation.
+The draft is limited to the explicit observational branch, a bounded qualification-only
+continuation and honest incomplete controlled-comparison reporting. All live activity stays
+paused. Retain the completed repair, idle recipient,
+one consumed setup role-call slot, zero benchmark starts and unknown spend. No allowance
+reset, new role-call exemption, grader change or publication is proposed.
+
+Final operator answer: "Confirm REQ-11 as Must (Recommended)" after the complete scoped
+planning review and all-REQ confirmation brief. Disposition: DEC-15 and the participant-observed
+REQ-11 alternative are confirmed with priority Must. Unchanged requirements retain legacy
+semantics; the pending soft-budget proposal was not promoted. Step 5.4 is the next pending
+offline implementation step; accepted 5.3 stays complete and HUMAN 6.1 stays open.
+No implementation dispatch, canary, continuation or benchmark trial was authorized or started
+by this planning confirmation. The native owner will write the new confirmation marker after
+the confirmed assets are saved; only its committed baseline is execution criteria.
