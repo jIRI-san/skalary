@@ -68,6 +68,26 @@
 .github/skills/ci/scripts/SecretGuard.psm1 6e90142e5404f7fda12604bf82a4a089307dac53
 ```
 
+## Step 1.2 local trial checkpoint
+
+- Run `c195b9b6-3b06-404c-a431-047359efd80b`; worker session
+  `afb1a1db-f2a2-46be-8029-c4fc9ab6c74a`; candidate
+  `79e80440821a6bb4b85ed0f055d056ebcc29d03e`.
+- The worker self-reported `autopilot-dogfood-v3` and `ci-dogfood-v4`; both reported origin
+  unavailable. These markers are not proof of origin.
+- The owner observed the same worker idle at the candidate HEAD, read
+  `.checkpoint-trial\proof.txt` with the expected content and SHA-256
+  `914e793c015c46ef8db7d13c04a709ff8615d990500ab3889715a5d28e2f8997`, and confirmed
+  `.checkpoint-trial\result.txt` absent. The 42 local resource copies were verified before dispatch.
+- After one explicit continuation, the same worker became idle at the unchanged candidate HEAD.
+  The owner reread the unchanged first proof and verified `.checkpoint-trial\result.txt` contains
+  the expected content, SHA-256
+  `0102fc11e20eda29b6d095c1af489c249fcafe6d167807c9c67810493be6ca90`.
+  This satisfies the bounded local trial observation, not final step acceptance or host attestation.
+- The candidate also changes `plugins/continue-implementation/skills/ci/SKILL.md` to rotate
+  its startup and canary markers. That file was omitted from the run's declared slice write paths.
+  Reconcile the admission scope before accepting the candidate; step 1.2 remains open.
+
 ## Runtime awareness
 
 - Run ID: `d12434b7-9f4c-467f-8480-0da49cb2b7c1`
