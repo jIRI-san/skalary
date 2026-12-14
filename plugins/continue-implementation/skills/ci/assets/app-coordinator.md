@@ -397,6 +397,17 @@ progress atomically. No phase/child PR, recursive coordinator or whole-plan loop
 worktrees; shared writers and dependents wait. Attach at most three artifacts; target 400 words and
 narrow before 800. Explicit bootstrap phase/finalization visits retain their named contracts.
 
+For a cooperative In-context checkpoint, name a coordinator-named small proof tied to the assigned
+outcome before each batch. When that proof is reached, or a blocker would require a changed approach
+or materially wider work, the worker returns the proof result or blocker, exact source commit,
+evidence location and proposed next action, then ends its turn before starting another batch. This
+is a cooperative turn boundary, not a timer, poll, per-tool gate or interruption of opaque work.
+After the turn returns, verify authoritative session metadata shows the same assigned worker idle,
+then inspect the actual evidence and source at that exact commit. Missing, stale or mismatched
+evidence withholds continuation. Only after inspection, explicitly continue the same worker session
+with the next bounded action; reuse existing messages and plan context, with no new schema or session.
+A checkpoint does not mark the step or replace final-result acceptance or integration.
+
 ## Opt-in review-layer delivery
 
 `Get-CiDeliveryPlan -RepoRoot <owner> -PlanReference <id>` reads the protected `review-layers`
