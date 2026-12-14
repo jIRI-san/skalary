@@ -12,10 +12,11 @@ handoffs:
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:agent-dr`, return only `skalary-canary:07c152b286930a78`
+For the exact standalone request `benchmark-canary:agent-dr`, return only `skalary-canary:37c152b286930a78`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For admitted `BenchmarkSource` only, require true origins or separately authorized same-context
+For explicitly approved local development, follow the CI companion's **Local development sources**
+before review. For admitted `BenchmarkSource`, require true origins or separately authorized same-context
 instruction canaries and each helper's execution evidence through the CI companion's
 **Benchmark-only projected sources** protocol before review. Canaries are not origins. Retain the original
 expected binding; neither an absolute prompt path nor an installed same-name agent proves origin.

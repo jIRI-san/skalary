@@ -12,6 +12,20 @@ globs:
 
 ## Native resource handoff
 
+Approved dogfood runs report separate CI skill and Autopilot agent instruction-version markers
+on activation/startup, before work. Keep expected markers out of kickoff prompts; report a
+host-supplied loaded path or `origin unavailable`, never infer loading from reading a file.
+These self-reports diagnose instruction loading; they do not waive admission or prove host routing.
+
+For an explicitly approved local App In-context development run, the coordinator records the
+candidate commit and selected untracked project copies in its existing owner record. It compares
+their Git blob IDs before use, dispatch, resume and acceptance. Local skills, agents and helpers use those
+selected paths; installed-only companions remain native. The existing App runtime identity still
+describes the installed payload, not the local source or host-selected instructions. A session must
+be started by a host-supported method in the seeded worktree; unavailable selection stops the run.
+The owner checks this binding by instruction; the journal does not enforce local loading. This route
+does not change benchmark admission or plan acceptance.
+
 The coordinator passes `NativePublisher` (explicit local Git materialization), `NativeRevision`
 (full approved commit) and `NativeCompanions` (comma-separated declared native set) to `launch.ps1`.
 `NativePluginSource.psm1` archives that revision, validates launcher availability and all declared

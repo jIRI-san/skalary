@@ -384,6 +384,42 @@ flowchart TD
             -PlanPath $script:workerPlan -Phase 2 -RepoRoot $script:worker -DependencyReady |
             Should -Be 'operator-action'
     }
+    It 'test:AppCi.LocalDevelopment keeps approved ignored copies separate from committed acceptance' {
+        $guide | Should -Match 'operator must explicitly approve temporary project copies'
+        $guide | Should -Match 'git hash-object\s+--no-filters'
+        $guide | Should -Match 'before use, dispatch,\s+resume and result acceptance'
+        $guide | Should -Match 'not a machine-enforced origin or journal identity'
+        $guide | Should -Match 'If the local agent is unavailable,\s+stop'
+        $guide | Should -Match 'benchmark.s stronger origin and fixture protocol remains unchanged'
+
+        $source = Join-Path $script:integration 'plugins\fixture\skills\ci\SKILL.md'
+        New-Item -ItemType Directory (Split-Path $source) -Force | Out-Null
+        Set-Content -LiteralPath $source -Value 'candidate instruction' -NoNewline
+        Invoke-FixtureGit $script:integration @('add', 'plugins') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'candidate') | Out-Null
+        $script:start = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        Invoke-FixtureGit $script:worker @('merge', '--ff-only', $script:start) | Out-Null
+
+        $localRoot = Join-Path $script:worker '.github\skills'
+        $copy = Join-Path $localRoot 'ci\SKILL.md'
+        New-Item -ItemType Directory (Split-Path $copy) -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $localRoot '.gitignore') -Value '*' -Encoding utf8NoBOM
+        Copy-Item -LiteralPath (Join-Path $script:worker 'plugins\fixture\skills\ci\SKILL.md') -Destination $copy
+        $blob = Invoke-FixtureGit $script:worker @('rev-parse', "${script:start}:plugins/fixture/skills/ci/SKILL.md")
+        (Invoke-FixtureGit $script:worker @('hash-object', '--no-filters', '--', '.github/skills/ci/SKILL.md')) |
+            Should -BeExactly $blob
+        (Invoke-FixtureGit $script:worker @('status', '--porcelain', '--untracked-files=all')) | Should -BeNullOrEmpty
+        Complete-Step 1.1
+        Commit-Worker
+        (Result).Status | Should -Be 'partial'
+        (Invoke-FixtureGit $script:worker @('ls-files', '--', '.github/skills/ci/SKILL.md')) | Should -BeNullOrEmpty
+
+        Set-Content -LiteralPath $copy -Value 'drift' -NoNewline
+        (Invoke-FixtureGit $script:worker @('status', '--porcelain', '--untracked-files=all')) | Should -BeNullOrEmpty
+        (Invoke-FixtureGit $script:worker @('hash-object', '--no-filters', '--', '.github/skills/ci/SKILL.md')) |
+            Should -Not -BeExactly $blob
+    }
+
     It 'test:AppCi.VSCodePreservation retains explicit routing without app dependencies' {
         $rootSkill | Should -Match 'retained non-app route'
         $rootSkill | Should -Match 'Invoke-EpicAutopilot.ps1'

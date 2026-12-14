@@ -8,7 +8,7 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:14d214b286930a75`
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:34d214b286930a75`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -22,14 +22,11 @@ take precedence. Preserve agent `model`, `reasoning-effort`, and `context` field
 do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
-Bind `<dr-root>` to this loaded skill's native base. Execute own helpers from
-`<dr-root>/scripts`, never the consumer checkout.
-
-Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
-`assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
-Bind `<dr-root>` to the verified project DR skill directory, retaining the original expected
-binding, true origins or separately authorized same-context canaries, and each helper's execution
-evidence. Canaries are not origins; never fall back to installed plugins or infer child loading.
+Bind `<dr-root>` to this loaded skill's admitted base and use its `scripts` for helpers.
+For project sources, follow the local development or benchmark admission in CI's
+`assets/app-coordinator.md` before work/dispatch/resume. Benchmark mode retains the original
+binding, true origins or authorized same-context canaries, and each helper's execution evidence.
+Canaries are not origins; never fall back or infer child loading.
 
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's

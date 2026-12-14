@@ -8,7 +8,7 @@ context: fork
 
 # Code Review
 
-For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:13d214b286930a74`
+For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:33d214b286930a74`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -24,9 +24,11 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<cr-root>` to this loaded skill's native base and `<cr-plugin-root>` to its plugin root.
 Own helpers are `<cr-root>/scripts`; the scope emitter is `<cr-plugin-root>/agents/scripts`.
-Use only admitted native roots, never consumer copies.
+Use admitted native roots except for the explicit project routes below.
 
-Only an admitted `BenchmarkSource` permits verified project origins. Follow the CI companion's
+For explicitly approved local development, follow the CI companion's **Local development sources**
+before work, dispatch or resume. An admitted `BenchmarkSource` permits its fixture's project origins.
+Follow the CI companion's
 `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
 Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its verified CR
 skill directory. Retain the binding, true origins or separately authorized same-context canaries,

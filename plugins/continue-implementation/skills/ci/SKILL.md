@@ -8,8 +8,13 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:10d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:30d214b286930a71`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
+
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v2` once when this
+skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
+say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
+Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
 
 **VS Code Fusion (best effort)**
 
@@ -23,16 +28,16 @@ do not infer per-step effort or add an unqualified machine binding. Do not recom
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Use `<ci-root>/scripts` and the explicitly enabled native `<autopilot-root>` at the admitted publisher
-revision (`scripts` for launchers, `skills/autopilot/scripts` for helpers). Never use consumer copies.
+revision (`scripts` for launchers, `skills/autopilot/scripts` for helpers), except for the explicitly
+approved local development route in `assets/app-coordinator.md`.
 Enable every declared companion; missing required roots/resources stop with `42`.
 Older installed versions, differing skill/agent bytes and unknown installed commit are advisory,
 not launch gates or demands to update/prove equality. Snapshot revisions still select resources;
 actual invalid roots, criteria/product-source drift and rejected capabilities still stop.
 
-Only admitted `BenchmarkSource` permits project roots: use `assets/app-coordinator.md`
-**Benchmark-only projected sources** before work/dispatch/resume. Its exact source pins,
-origin/helper evidence and model expectations remain mandatory; ordinary version advisories
-do not relax measured benchmark identity. No consumer/installed fallback or live authority
+For local development, follow **Local development sources** in `assets/app-coordinator.md`.
+Only admitted `BenchmarkSource` permits benchmark project roots: its exact source pins,
+origin/helper evidence and model expectations remain mandatory. No source fallback or live authority
 from offline checks.
 
 ## Run environment awareness
@@ -46,7 +51,7 @@ a version match. Stop preserves work and cancels this admission.
 
 Reuse the existing owner record for the same run ID and owner: ordinary App uses its
 `assets/unattended-decissions.md` admission entry; issue/container owners use their existing journal.
-For those journal owners, after opening/resuming the declared journal call installed
+For those journal owners, after opening/resuming the declared journal call admitted
 `Confirm-CiRuntimeAwareness -Journal <journal>`; if missing, pass only the actual unambiguous
 operator label via `-Response 'Acknowledge and proceed (Recommended)'`. Require `Status: ready`
 before dispatch/execution, not before read-only inspection or journal declaration. This helper
@@ -64,7 +69,7 @@ capability/model rejection, criteria/product-source and journal integrity checks
 Named-consumer advice: see [terminal feedback](./assets/terminal-feedback.md); no execution, workers or notifications.
 
 Resolve state and admission with existing plan scripts. Before any checklist, branch,
-worktree, log, or source mutation, call installed sibling `DirectWorkflow.psm1`
+worktree, log, or source mutation, call admitted sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline`. Refuse missing, uncommitted, ambiguous or byte-drifted
 intent, requirements, risks, or decisions and return to `/cip`; checklist, stage and worktree markers remain mutable.
 
@@ -88,7 +93,7 @@ unavailable sources leave uncertainty unresolved.
 Plan publication is request-triggered only. Do not offer a plan PR automatically; an unrequested or
 declined plan PR does not block `/ci`. For an explicit request, follow the "Requested plan publication"
 section of `assets/decision-protocol.md` in the enabled `create-implementation-plan` companion's `cip`
-skill from the admitted native source. Workers never publish.
+skill from the admitted source. Workers never publish.
 
 Before work, read `assets/workflow-guidance.md` from that admitted `cip` skill.
 
@@ -142,7 +147,7 @@ proof; history alone cannot complete work. Unclassified/unlabelled plans keep th
 ## Client and worker routing
 
 Ordinary `/ci` offers **In context** or **Container**; ask only for a missing runtime choice.
-Call installed `PlanState.psm1` `Resolve-CiExecutionMode` with selected mode or header default and
+Call admitted `PlanState.psm1` `Resolve-CiExecutionMode` with selected mode or header default and
 scope; add `-App` only for the established app client. `manual`/`host-autopilot` mean in context;
 `container-autopilot` means container. Stop for legacy bounded scope or unknown/Sandbox mode; never
 silently widen a run or edit personal settings. Use the [container coordinator](./assets/container-coordinator.md)
@@ -230,8 +235,8 @@ unresolved/incomplete review stops non-clean.
 During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
 `Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
 For App and whole-container completion, follow the coordinator guides' journal/source-integrity lifecycle and
-[terminal advice](./assets/terminal-feedback.md). Preserve opt-in on resume; use admitted native
-`<ci-root>/scripts/TerminalFeedback.psm1`, never the consumer copy.
+[terminal advice](./assets/terminal-feedback.md). Preserve opt-in on resume; use admitted
+`<ci-root>/scripts/TerminalFeedback.psm1`, from the admitted source.
 For retained non-app completion, commit approved source before final evidence and the sole terminal review.
 Archive only exact reviewed source; stop on drift or lost live result. After successful whole-plan finalization, run installed
 `<ci-root>/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
