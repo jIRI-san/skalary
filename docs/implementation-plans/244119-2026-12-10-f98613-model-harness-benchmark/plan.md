@@ -445,7 +445,7 @@ not authorize probes or trials.
   exceeding role-call ceilings, or adding shared eval-runner/accounting machinery.
   </details>
 
-- [ ] 5.3 Align canary bootstrap with native context allocation (REQ-11, RISK-15) [after: 5.2] `M`
+- [x] 5.3 Align canary bootstrap with native context allocation (REQ-11, RISK-15) [after: 5.2] `M`
   <details><summary>Implementation contract (DEC-14)</summary>
 
   **Outcome:** existing canary helpers can construct a marker-only request before the host
