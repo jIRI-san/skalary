@@ -68,6 +68,15 @@ account availability or an unobserved container/Sandbox executable.
 
 ## App-first coordination
 
+For a cooperative In-context checkpoint, the coordinator names a small proof tied to the assigned
+outcome before a batch. The worker reports that proof or a relevant blocker, its exact source commit
+and evidence location, then ends its turn before another batch. The coordinator verifies the same
+worker is idle and inspects the actual evidence and source at that commit before explicitly continuing
+that session. Missing or stale proof withholds continuation. This reuses existing messages; it adds
+no polling, schema or interruption of opaque work. A checkpoint does not replace final-result
+acceptance or integration. Instruction tests verify this contract, not live App behavior; the
+candidate-matched local-dogfood App trial in DEC-8 remains a separate acceptance requirement.
+
 An explicitly admitted native App benchmark is the only run-scoped model exception. Canonical
 `scripts/skalary/CiCoordination.psm1` owns `Get-CiModelRequest`: compare the run context's optional
 `BenchmarkModel` with the independently retained expected selection, copy the ordinary request,

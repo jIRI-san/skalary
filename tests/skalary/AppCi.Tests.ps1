@@ -8,6 +8,7 @@ Describe 'App CI worker boundaries and integration' {
         $script:resultScript = Join-Path $script:repo 'scripts\skalary\Test-AppCiWorkerResult.ps1'
         $script:rootSkill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
         $script:guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
+        $script:workerInstructions = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $script:launch = Get-Content (Join-Path $script:repo 'plugins\autopilot\scripts\launch.ps1') -Raw
         Import-Module (Join-Path $script:repo 'scripts\skalary\PlanState.psm1') -Force -DisableNameChecking
         function Invoke-FixtureGit([string]$Root, [string[]]$Argument) {
@@ -241,6 +242,27 @@ flowchart TD
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'
         $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'
+    }
+    It 'test:AppCi.ProofCheckpoint yields before another batch and requires same-session owner verification' {
+        foreach ($instructions in @($guide, $workerInstructions)) {
+            $normalized = [regex]::Replace($instructions, '\s+', ' ')
+            $normalized | Should -Match 'coordinator-named small proof'
+            $normalized | Should -Match '(?:ends its turn|end your turn) before starting another batch'
+            $normalized | Should -Match 'blocker'
+            $normalized | Should -Match 'exact source commit'
+            $normalized | Should -Match 'evidence location'
+            $normalized | Should -Match 'Missing, stale or mismatched evidence'
+            $normalized | Should -Match 'does not mark the step or replace final-result acceptance or integration'
+            $idleIndex = $normalized.IndexOf('idle', [StringComparison]::OrdinalIgnoreCase)
+            $evidenceIndex = $normalized.IndexOf('inspect the actual evidence', [StringComparison]::OrdinalIgnoreCase)
+            $continuationIndex = [regex]::Match($normalized, 'explicitly continu(?:e|ing) the same worker session').Index
+            ($idleIndex -ge 0 -and $idleIndex -lt $evidenceIndex -and $evidenceIndex -lt $continuationIndex) |
+                Should -BeTrue
+        }
+        $normalizedGuide = [regex]::Replace($guide, '\s+', ' ')
+        $normalizedGuide | Should -Match 'tied to the assigned outcome'
+        $normalizedGuide | Should -Match 'reuse existing messages and plan context, with no new schema'
+        $normalizedGuide | Should -Match 'not a timer, poll'
     }
     It 'test:CiRouting.TwoModes maps old defaults explicitly and refuses unsupported paths' {
         foreach ($mode in @('in-context', 'manual', 'host-autopilot')) {
