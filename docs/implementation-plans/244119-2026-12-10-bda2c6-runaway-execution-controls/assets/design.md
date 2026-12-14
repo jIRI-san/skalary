@@ -59,8 +59,11 @@ permission for fallback. No live container qualification is authorized here.
   session status and messages, and validates returned work against the assigned step, exact source,
   scope and current evidence. These are dispatch/final-acceptance safeguards; the checked-in worker
   kickoff does not yet require the selected proof-sized yield, coordinator inspection and same-worker
-  continuation. The earlier synthetic/default-agent POC proves only that the underlying session
-  turn can yield and resume.
+  continuation. Shared CI/worker instructions already allow one redirect and one replacement after
+  two observation checks without new output, file/commit changes, completed subtasks or blockers,
+  then require a visible stop. This is activity-based rather than proof-based—churn counts—and an
+  opaque synchronous call is not interrupted. The earlier synthetic/default-agent POC proves only
+  that the underlying session turn can yield and resume.
 - **Opt-in local runner:** the existing owner can submit commands through `Invoke-CiIntentRunner.ps1`
   and observe a named proof at its scheduled boundaries. It supports one correction followed by a
   scoped pause, but controls only those submitted commands—not ordinary App activity, opaque command
