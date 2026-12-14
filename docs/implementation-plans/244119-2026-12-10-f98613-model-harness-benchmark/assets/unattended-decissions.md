@@ -351,3 +351,12 @@ This mutable execution log does not change protected criteria or approve human s
   incomplete for controlled non-regression; private report coverage remains strict.
 - After implementation: run disjoint focused tests and changed-scope review; commit or
   preserve exact source only through existing slice acceptance. HUMAN 6.1 remains open.
+
+### 2026-12-14 - DEC-16 implementation workspace
+
+- The operator selected `Approve implementation worktree (Recommended)`. For step 5.5,
+  permit the assigned worker to edit only its newly App-created worktree under the Skalary
+  worktree directory, outside the prior temporary-root boundary.
+- This selection does not expand trial permissions or authorize credential access,
+  installation, publication or deployment. Actual host permission and trust prompts remain
+  user-owned. No benchmark trial was started by this decision.
