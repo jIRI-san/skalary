@@ -1,5 +1,27 @@
 # Decisions
 
+**DEC-16 - Descriptive two-session reset (confirmed 2026-12-14).** The operator selected
+"Confirm reset and run (Recommended)" after choosing both review corrections. For the two
+requested App attempts, stage the same candidate project skills in disposable synthetic
+fixtures and carry the selected Sol 6.1 or Sol 6.2 request through measured roles; the fixed
+separate grader stays excluded. The descriptive project route requires no benchmark payload
+hash, origin, helper-hash or canary qualification. Record actual available observations and
+unknowns, never claim controlled non-regression or prove loading from a staged file. Keep the
+existing strict route optional and ordinary callers unchanged. Reuse the current App owner and
+source-free model request; no additional runner, installation or settings change.
+
+Retain sanitized per-attempt evidence directly, including partial/failure results; strict
+comparator output is supplementary and its semantics remain unchanged. Preserve real host
+permissions, synthetic inputs, evaluator withholding, declared write roots, active monitoring
+and known-violation stops. Count all starts without reset; no automatic replacement or third
+adaptation. For the selected best-effort budget policy, observe the existing account-wide
+237,226.492-credit threshold from 2026-12-01 UTC when available; stop at it, and if unavailable
+mark unknown without a budget-only block or workaround. Delayed/unattributed charges may exceed
+it. Do not infer trial spend or remaining headroom. The operator authorizes these two trials;
+normal trust/permission decisions remain human-owned. No installation, settings change,
+publication, deployment or third trial is authorized. This supersedes inconsistent benchmark
+admission and budget wording in earlier decisions, which remains historical.
+
 The epic cut was confirmed on 2026-12-10; child choices below were selected in this child's interview
 on 2026-12-11. Exact operator wording and interpretation are retained in intent.md. The initial plan
 choices and earlier scoped replacements were confirmed previously. The operator selected

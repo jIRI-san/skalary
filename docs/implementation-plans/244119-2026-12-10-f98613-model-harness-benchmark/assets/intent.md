@@ -1,5 +1,16 @@
 # Intent
 
+**Confirmed scoped reset (DEC-16, 2026-12-14):** The operator requested "fix the skills, run
+the trial", selected "Also simplify shared skill workflows", selected both review corrections,
+then chose "Confirm reset and run (Recommended)" with Must assigned to REQ-1, REQ-3, REQ-5,
+REQ-7, REQ-8, REQ-10 and REQ-11. Run the two requested descriptive App attempts without
+mandatory benchmark hash/origin/canary qualification; retain actual outcomes and unknowns.
+The earlier strict route is optional, not silently passed. Preserve real host permissions,
+approved write roots, monitoring, the fixed grader, the three-start history and the selected
+best-effort soft-budget policy. User authorization covers the two requested attempts, not an
+automatic third adaptation, installation, settings change, publication or deployment.
+The detailed operator wording, history and findings remain in `logs/capture.md`.
+
 Inherited context from confirmed epic 244119 - skill-evolution, followed by this child's interview.
 The final confirmation section and script-owned plan marker distinguish the accepted agreement
 from historical proposals. Planning confirmation is not permission to run paid evaluations.

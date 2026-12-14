@@ -1,5 +1,118 @@
 # Design
 
+## Confirmed scoped reset (2026-12-14)
+
+**Status:** confirmed as DEC-16 by the operator's "Confirm reset and run (Recommended)"
+selection, including both selected design-review corrections and the stated Must priorities.
+See `logs/capture.md` for the operator's wording, findings and history.
+
+The desired first outcome is two real App planning-to-implementation attempts, one requesting
+Sol 6.1 and one Sol 6.2, on the same frozen synthetic task and answer card. Retain the actual
+plans, diffs, outcome checks, grading and any available usage separately for each attempt.
+Record requested models, observed skill/runtime information and unknown routing or loading;
+do not describe incomplete evidence as a controlled non-regression result.
+
+Candidate simplification: stage the same candidate skill files in both disposable benchmark
+fixtures and request them through the existing App project route, without making projected
+payload hashes, origin qualification or canaries prerequisites of descriptive trials. This
+avoids changing the installed plugins while attempting to exercise the repaired skills.
+`Get-CiModelRequest` already supports an absent `BenchmarkSource`, but the existing project
+skill instructions and benchmark admission still enforce the stricter route. They need a
+scoped revision; source-free request construction alone does not establish a working project
+route. Do not equate requested model, staged files or matching prompt with proven effective
+routing or loaded instructions. Record what the host actually exposes and disclose unknowns.
+Preserve known mismatches and observed failures. Prefer the existing request path to adding
+another runner or source-admission system.
+Retain descriptive results directly; the strict comparator remains unchanged and is not a
+prerequisite for handing back the results.
+
+This changes REQ-1, REQ-3, REQ-10, REQ-11 and their dependent admission and comparison promises.
+It also requires reconciling REQ-8's retained report coverage with descriptive outcomes, without
+representing absent source evidence as passing. Keep the separately selected grader, frozen task,
+start history, host precautions and real approvals unless explicitly revised. The operator's
+earlier best-effort account-usage proposal is confirmed by DEC-16; do not reset usage or invent
+available headroom. Trial work still uses actual host trust/permissions and human-owned boundaries.
+
+The requested wider correction covers demonstrated shared-workflow friction, not removal of
+ordinary safety or operator decisions by assumption. In particular, prevent avoidable manual
+copy/confirmation of machine-known values and false acceptance claims; distinguish unavailable
+observations from real failures and stop repeating a probe with no new capability. Examine
+existing CIP/CI guidance and helpers first and change only demonstrated shared causes. A
+checkbox, review report or offline fixture is not a substitute for required live evidence.
+Ordinary safety and human decisions remain unchanged.
+
+**First verification:** the two actual requested attempts produce inspectable outcomes, or a
+specific unsupported operation is recorded as a blocker without launching a replacement.
+Focused existing tests cover changed request, evidence and reporting behavior; they do not
+prove live loading, routing, isolation, grading or spend.
+
+**Rough implementation effort:** 1-3 days, assuming existing native routing and reporting can be
+reused. This is a planning estimate, not observed duration. **Complexity:** 7/10, because live
+App behavior and the effect of simplifying shared workflow boundaries are not yet established.
+
+### Requirements and work
+
+DEC-16 confirms this scoped replacement. Existing unchanged unclassified priorities remain
+unclassified; the operator assigned Must to the seven changed requirements.
+
+| Requirement | Proposed outcome and smallest verification |
+|---|---|
+| REQ-1 | Replace projected-source qualification with two fresh App project-source attempts under the existing synthetic-data, approved-write-root, real-permission and monitoring precautions; actual attempt records and `test:ModelHarnessBenchmark.Admission`. |
+| REQ-2 | Unchanged frozen brief, initial code, answer card, task truth and evaluator withholding; `test:ModelHarnessBenchmark.Fixture`. |
+| REQ-3 | Record requested model/settings and actual observations, with unknown loading/routing and confounding disclosed; no controlled result without its required evidence; `test:ModelHarnessBenchmark.Comparability`. |
+| REQ-4 | Keep the frozen rubric, independent outcome checks and separate fixed grader; `test:ModelHarnessBenchmark.QualityReport`. |
+| REQ-5 | Adopt the already selected best-effort account-total observation, including the fixed historical threshold and the operator's instruction to report unknown and not block solely when the existing view is unavailable; never reset usage or the three-start maximum; `test:ModelHarnessBenchmark.Budget` covers reporting only. |
+| REQ-6 | Keep regression-led human-selected adaptation and no automatic third start; `test:ModelHarnessBenchmark.QualityReport`. |
+| REQ-7 | Keep deterministic tests offline and reuse existing owners. Permit only the directly requested evidence-backed shared-skill simplifications, coordinated with bda2c6; no new runner, settings change or install; `test:ModelHarnessBenchmark.OfflineBoundary` and focused changed-skill checks. |
+| REQ-8 | Retain sanitized per-attempt evidence directly in the existing campaign layout, including available plans, diffs, outcome checks, grades and rationale, status, requested role settings, grader identity, observations and unknowns. Keep strict comparator output supplementary; `test:ModelHarnessBenchmark.RetainedBaseline` and `test:ModelHarnessBenchmark.Comparability`. |
+| REQ-9 | Continue requesting the selected model for main, workers and internal reviews, not the separate grader; report unsupported or unknown routing rather than claim effective routing; `test:ModelHarnessBenchmark.ModelRouting`. |
+| REQ-10 | Do not require a projected payload digest, origin checks, helper hashes or canaries before descriptive trial work. Capture source and version facts only when available; `test:ModelHarnessBenchmark.Admission` and a real trial record. |
+| REQ-11 | Replace mandatory context-bound canary/participant-source checks for these descriptive attempts with honest unknowns. Keep existing stricter support optional where it already exists; no invented purity, isolation or origin proof; `test:ModelHarnessBenchmark.Comparability` and a real trial record. |
+| REQ-12 | Preserve the existing local implementation-worker identity contract unless the separately owned bda2c6 result changes it through its own admission; `test:ModelHarnessBenchmark.WorkerIdentity`. |
+
+Sequence: first align the native benchmark route and user-facing instructions with this
+scope, coordinating shared files with bda2c6 and reusing its accepted work rather than duplicating
+it. Next run focused request/report tests. Then prepare the same frozen synthetic task twice and
+start the requested Sol 6.1 and Sol 6.2 App attempts, subject to the actual fixture write-root,
+trust/permission and monitoring boundaries. Finally run the independent outcome checks and fixed
+grader and retain sanitized results. The historical 5.4 checkbox is not current slice acceptance;
+the reset must not use it as proof or require re-running a discarded canary path.
+
+The implementation touchpoints are the existing CI/CIP/autopilot/CR/DR skill and agent
+instructions, `CiCoordination.psm1` only if existing source-free model requests need correction,
+the native bundle generator, benchmark operator guide and directly affected design/architecture
+notes. The source-free `Get-CiModelRequest` path already carries the selected model without
+changing normal role settings; reuse it rather than inventing a second request schema. The owner
+explicitly supplies that context for these project-source trials; fixture contents and result
+records cannot grant admission. Preserve ordinary native defaults and the already implemented
+strict project-source path for callers choosing it. Replace the old HUMAN 6.1 source/canary
+prerequisites and step 6.2's strict-source dependency with the new descriptive admission;
+retain all other relevant human permissions and observed-failure stops. Synchronize published
+plugin copies through the existing generator and test the changed request and instructions.
+Retain available evidence for failed or partial attempts; identify absent artifacts rather than
+fabricating them. A valid structured identity with missing source coverage can yield the strict
+comparator's nonzero incomplete diagnostic. Unknown required projection identity must not be
+invented or labelled native to obtain output; malformed comparator input remains an error.
+Keep role/grader facts in the retained notes even when automated compatibility is unavailable.
+
+**Caller boundary:** benchmark operator -> existing App coordinator -> two independent task
+workspaces. The owner selects the candidate and binds skills/helpers to each fixture's
+`.github/skills/<skill>` paths and project agents to `.github/agents`. Construct project-agent
+selectors before applying the existing source-free model override. Carry the admitted model,
+expected model and selected project paths through main, worker, internal-review and resume calls.
+Use the existing installed-App runtime/journal identity separately from the owner-recorded
+descriptive candidate binding; neither proves loaded candidate instructions. Reconcile this route
+with bda2c6's landed local-development guidance without treating its separate approval as benchmark
+approval. No benchmark hash/origin/canary qualification is required for this explicitly admitted
+descriptive route; ordinary and strict routes stay unchanged.
+
+Success returns actual task outputs and descriptive evidence; a rejected model, unavailable
+project agent, host permission, known unsafe access or failed trial returns the concrete failure
+without a substitute model or automatic retry. The report owner reads that evidence and does not
+grant execution permission. Determine whether the revised skills can actually be loaded by this
+App route before claiming they were exercised. Global plugin installation or settings edits are
+not authorized by this draft.
+
 ## Outcome and proposed behavior
 
 **Confirmed scoped agreement:** DEC-15 / REQ-11 adds the selected participant-observed alternative

@@ -1,5 +1,12 @@
 # Risks
 
+**DEC-16 supersession:** For the two descriptive trials, REQ-1/3/5/7/8/10/11 and DEC-16
+replace earlier mandatory canary, source-origin and helper-hash mitigations below. Missing
+origin, purity, isolation or routing evidence is reported as unknown, not a pass. Controlled
+non-regression still requires its stricter coverage. Host access, real permissions, the
+best-effort account threshold and the three-start history remain as described in DEC-16.
+Earlier strict-route mitigations remain optional historical context, not pilot admission gates.
+
 Confirmed scoped DEC-15 agreement: the selected REQ-11 alternative accepts participant-reported actual
 workspace/helper tool observations without independent host workspace verification or
 first-turn purity proof. RISK-15 below includes this weaker assurance explicitly.
