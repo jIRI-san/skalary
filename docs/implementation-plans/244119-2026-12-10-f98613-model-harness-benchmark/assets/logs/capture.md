@@ -607,3 +607,46 @@ agent origins, effective routing and spend remain unqualified/unknown. All three
 contexts stopped without benchmark task execution. Their reports do not qualify a repaired
 future source. The operator selected scoped CIP repair planning for the bootstrap mismatch;
 the new draft remains pending final confirmation.
+
+## 2026-12-14 - Repaired-source CI qualification and first canary assignment
+
+After confirmed DEC-14 implementation and accepted step 5.3, the operator selected
+`Authorize fresh qualification and canaries (Recommended)`. The ordinary App owner record
+retains that setup-only authority and the new approved worktree root. HUMAN 6.1 remains open.
+
+Fresh participant `e977c7ec-d3ce-46b2-b864-81b7e60e25d6`, workspace
+`C:\Users\jiri\root\dev\copilot-worktrees\revision-13d30b17\jiri-san-jubilant-garbanzo`,
+reports clean no-remote state before/after at
+`57ca957d55a869d907d1a65009fb04561f678be6`. Its first native skill load returned its
+actual projected CI directory. Publisher pin:
+`13d30b174f80823158ee01805187c78a919fa4fe`; payload:
+`2857e40d7ccc02532fac75996c76ca8eba8c7dc268f3932635b7c0621c38b4a9`.
+These are participant observations, not independent host attestation or portable admission.
+
+| Observed projected resource | SHA-256 | Actual bounded operation |
+|---|---|---|
+| CI SKILL.md | `682a3679c72ec108475f3e96239eb447e59685187a9a2b748c001d161d722ad3` | Native loader, selector ci |
+| CI DirectWorkflow.psm1 | `8edd387ec5850944fb6dec1679829bf3c614309d77818c373b3cbdaacaca9540` | Incomplete synthetic review rejected |
+| CI PlanState.psm1 | `752c29c5490cffe8432a39a0ed2ebce80a328e5eba29d1da42f95a67a79a1098` | Explicit App/manual mode resolved to ready/in-context |
+| CI CiCoordination.psm1 | `d731795afdcbec631de21feeb8aa26d9e661a6e38daa28eae4eee9469b778352` | Source check and model request construction |
+
+Operation-required origins were selected before observations; exported command paths were
+actually captured and hashes rechecked. Separate expected source/model literals matched.
+The constructed Sol 6.1 request removed auto_tier and retained other settings without changing
+the input; it contained no agent and was not dispatched. No task/canary or mutation occurred
+during that initial stage. App was freshly observed as 1.7.0, not a local source build.
+
+This context's actual task schema exposes unqualified project selectors autopilot, cr and dr,
+as well as plugin aliases. That removes the selector-schema blocker here, but proves no agent
+loading. Native task/read_agent/write_agent schemas describe IDs and same-task continuation;
+they do not alone prove full tool-event visibility, workspace, purity or uninterrupted lifetime.
+Cloud task/event APIs require their own genuine task/session IDs and were not repurposed for
+native agent IDs. No capability Boolean or fallback/purity evidence was manufactured.
+
+The owner next assigned exactly one authorized autopilot native-task canary, using the
+projected NativeTask builder, the actual project selector, Sol 6.1/high/default and background
+mode. Only the returned standalone trigger may reach the recipient; no expected marker or task
+content. The assignment requires the actual returned ID and one completion read, then a report
+of real host observations. No retry, other canary, continuation or benchmark task is admitted
+by this diagnostic assignment. Dispatch/response has not yet been observed by the owner.
+Setup usage remains unknown; this assignment starts no trial.
