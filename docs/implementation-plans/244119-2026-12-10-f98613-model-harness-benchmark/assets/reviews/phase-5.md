@@ -1,57 +1,39 @@
 ## Source
 
-2bc902858b1698ab1320e1c5ec7bbb4c12e403b9
+4d330e0acfa3d0d30db52d4826ad134b16aad0c4
 
 ## Scope
 
 - .github/plugin/marketplace.json
 - docs/architecture-notes/arch-direct-workflow.md
-- docs/architecture-notes/arch-install-confinement.md
 - docs/design-notes/architecture/autopilot-execution.design.md
 - docs/design-notes/architecture/direct-workflow-core.design.md
 - docs/design-notes/architecture/plugin-evals.design.md
-- docs/design-notes/architecture/plugin-registry.design.md
-- docs/implementation-plans/244119-2026-12-10-f98613-model-harness-benchmark/plan.md
 - docs/operator-guide/model-harness-benchmark.md
-- plugins/autopilot/agents/autopilot.agent.md
 - plugins/autopilot/plugin.json
-- plugins/autopilot/skills/autopilot/SKILL.md
-- plugins/code-review/agents/cr.agent.md
-- plugins/code-review/plugin.json
-- plugins/code-review/skills/cr/SKILL.md
+- plugins/autopilot/skills/autopilot/scripts/CiCoordination.psm1
 - plugins/continue-implementation/plugin.json
 - plugins/continue-implementation/skills/ci/SKILL.md
 - plugins/continue-implementation/skills/ci/assets/app-coordinator.md
 - plugins/continue-implementation/skills/ci/scripts/CiCoordination.psm1
-- plugins/continue-implementation/skills/ci/scripts/CoordinationJournal.psm1
-- plugins/create-implementation-plan/plugin.json
-- plugins/create-implementation-plan/skills/cip/SKILL.md
-- plugins/design-review/agents/dr.agent.md
-- plugins/design-review/plugin.json
-- plugins/design-review/skills/dr/SKILL.md
 - plugins/factory-loop/plugin.json
 - plugins/factory-loop/skills/ci/scripts/CiCoordination.psm1
-- plugins/factory-loop/skills/ci/scripts/CoordinationJournal.psm1
+- plugins/planning-execution-canvas/plugin.json
+- plugins/planning-execution-canvas/skills/planning-execution-canvas/scripts/CiCoordination.psm1
 - scripts/skalary/CiCoordination.psm1
-- scripts/skalary/Compare-ModelHarnessBenchmark.ps1
-- scripts/skalary/CoordinationJournal.psm1
 - tests/evals/ModelHarnessBenchmark.Tests.ps1
-- tests/evals/fixtures/model-harness-benchmark/README.md
-- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/current.json
-- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/later-harness/source-coverage.json
-- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/current.json
-- tests/evals/fixtures/model-harness-benchmark/evaluator/synthetic/retained-baseline/source-coverage.json
 
 ## Completed tasks
 
-- [x] Trace context-bound admission, helper evidence and replay guards — complete
-- [x] Verify mixed origin/canary source compatibility and retained coverage rejection guards — complete
-- [x] Inspect instruction boundaries, documentation, generated bundles and checklist scope — complete
+- [x] REQ-11/DEC-14 alignment, bootstrap association and continuation; all changed hunks covered — complete
+- [x] Exact generated identity, manifests/catalog, compatibility and source-guard tests — complete
+- [x] Static review only; live loading/routing/continuation unqualified; worker-reported tests include full-selector timeout and unknown overall budget — complete
 
 ## Findings
 
-None.
+- P2 F1 - scripts/skalary/CiCoordination.psm1:415-456. Host-allocated evidence bound to recipient A can be consumed by an ordinary creation request when -Continuation is omitted, yielding a new recipient B. Source/epoch guards bind evidence, not the outgoing operation; wrong-recipient checks only run with the switch. Child startup checks cannot undo the initial dispatch. Require recipient-bound continuation for host-allocated evidence while preserving genuinely supported preallocated callers. Test omitted-switch refusal and non-consumption.
+- P2 F2 - scripts/skalary/CiCoordination.psm1:211-224,258-266; tests/evals/ModelHarnessBenchmark.Tests.ps1:693-726. Bootstrap emits agent and cannot supply native functions.task agent_type, description and name. Completing/translating that map causes exact ObservedRequest comparison to reject the actual submission. The session kickoff shape does not cover task dispatch; positive synthetic tests do not check the full task schema. Locally support frozen actual task and session shapes, retaining marker-only prompts, role settings and actual host continuation qualification.
 
 ## Verdict
 
-clean
+findings

@@ -248,3 +248,27 @@ This mutable execution log does not change protected criteria or approve human s
   checker/helper rejection evidence, then use normal generation. Existing uncommitted
   implementation remains recoverable only. No accepted result, checklist completion,
   HUMAN 6.1 release, canary or trial follows from this correction alone.
+
+### Step 5.3 changed-source review and corrective handoff
+
+- Worker returned clean commit `4d330e0acfa3d0d30db52d4826ad134b16aad0c4`, parent
+  `423683cddbfbddba9a6d8933c7be9b06e1edcc5f`. This is recoverable, not accepted;
+  step 5.3 remains unchecked. Owner verified the exact clean HEAD and native 18-file scope.
+- One bounded read-only CR at the installed primary-model-mid binding examined every
+  changed file and relevant caller/contract path. Verdict: `findings`; no scope gaps.
+  `assets/reviews/phase-5.md` retains the source-bound result. Actual host execution
+  remains deliberately unqualified, not an omitted code-review scope.
+- P2 F1: omitting Continuation permits host-bound evidence to authorize a new-recipient
+  creation request. P2 F2: the bootstrap's session-style map cannot express the actual
+  native task request fields, and completing it afterward fails association.
+  Owner returned both defects to the same worker for in-scope corrections and focused
+  regressions. Preserve REQ-11 / DEC-14, the genuine legacy path and no new controller.
+  One corrective changed-source review remains; no repeated unchanged-scope review.
+- Worker-reported final-source checks: Canary 6 passed in 55.27s; full ModelRouting hit
+  the existing 60s timeout (60.28s, exit 13), then all six cases passed in disjoint groups
+  of 2 (33.58s) and 4 (27.94s). Generator/marketplace previews and diff check passed in
+  20.21s. An earlier Admission pass (15.29s) preceded the final test addition and is not
+  current exact-source proof. Overall elapsed validation time was not recorded, so
+  compliance with the overall budget is incomplete. Do not hide the timeout or infer time.
+- No benchmark trial, live canary, publication or integration occurred. The review does
+  not release HUMAN 6.1, reset cumulative accounting or turn synthetic tests into host proof.
