@@ -272,3 +272,29 @@ This mutable execution log does not change protected criteria or approve human s
   compliance with the overall budget is incomplete. Do not hide the timeout or infer time.
 - No benchmark trial, live canary, publication or integration occurred. The review does
   not release HUMAN 6.1, reset cumulative accounting or turn synthetic tests into host proof.
+
+### Step 5.3 corrective proof and checklist direction
+
+- Corrective product commit: `1794ffae568880ac2f28ea1bbbf41e4f5d7700e0`. The one
+  corrective CR completed all 18 requested files with verdict `clean`, no findings and no
+  unreviewed source area. The report replaces phase-5 at this exact source; prior findings
+  remain in Git history. Canonical and four generated modules share SHA-256
+  `d731795afdcbec631de21feeb8aa26d9e661a6e38daa28eae4eee9469b778352`.
+- The owner independently ran final-source focused proof while the worker was idle at that
+  verified clean HEAD. Disjoint groups passed: Canary-A plus genuine-origin Admission
+  (4 cases, 43.93s), Canary-B (3, 45.05s), ModelRouting-A (2, 47.04s) and ModelRouting-B
+  (4, 31.58s). Total owner validation including setup: 172.45s. All six Canary and six
+  ModelRouting cases plus genuine-origin coverage passed. In that same live invocation,
+  installed `Invoke-DirectEvidence` passed both test markers and `review:cr` using the
+  fresh corrective review, exact source and ordered scope, not a loaded report.
+- Worker corrective elapsed was 12m15.6s, disclosed before ten minutes with the narrower
+  alternatives and required remaining proof. Earlier timeout/missing-duration limitations
+  remain recorded; this successful owner check does not rewrite them.
+- Owner directed only a 5.3 checkbox commit after checking source and criteria again.
+  No reviewed file may change; source acceptance will compare the exact reviewed blobs and
+  the one-line checklist delta. No unchanged-scope review rerun or silent review-SHA rewrite.
+  Acceptance/integration remains coordinator-owned and pending that exact result.
+- Native task support remains context-specific: this ordinary worker exposes qualified
+  plugin agents, not admitted project selectors. Synthetic task shape tests are not live
+  selector acceptance. Fresh source/helper/loading/purity/association/continuation checks
+  and HUMAN 6.1 authorization still precede any canary or benchmark task.
