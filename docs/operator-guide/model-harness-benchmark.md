@@ -134,6 +134,11 @@ Use `New-CiBenchmarkCanaryBootstrap -Authorized` with the original source bindin
 root/head/operation requirements, selected `Resource` and non-model role `Request` settings.
 Omit `ActiveContext` if the host creates the recipient during invocation. Invoke only its standalone
 `Request`; the expected marker is absent. Afterward, use the actual returned recipient and workspace.
+For native `task` agent creation, `-NativeTask` requires the task `name`, `description` and
+host-exposed project `agent_type` matching the resource; its optional mode is `sync` or `background`,
+not a session mode. If the host exposes only plugin-qualified selectors, stop. Pass the exact
+returned map; a selector or mode does not prove project loading or continuation support.
+The default retains the session-kickoff shape.
 The host-backed context has actual `Id`, a fresh GUID `Epoch` and evidenced true `Fresh`,
 `CanaryOnlySupported`, `SameContextContinuation`; never infer these from a local check. In one
 admission invocation reconstruct the bootstrap from the original live settings and verify the actual
@@ -146,7 +151,8 @@ with a marker. Task selection validates then consumes tickets once; failed or re
 admits no task work. Resume requires a fresh epoch/bootstrap, not saved responses.
 For an existing-context host message use `Get-CiModelRequest -Continuation` with only the observed
 `agent_id` or `session_id` and `message`; it rejects changed recipients or role settings. It does
-not prove host continuation support or create a new agent.
+not prove host continuation support or create a new agent. Host-allocated evidence cannot authorize
+a fresh task or session when the switch is omitted.
 
 Every required helper independently needs an actual execution `ObservedOrigin` row with its own
 projected `Path`, `Sha256`, `Executed: true`, and (on the canary path) matching `ContextId`/`Epoch`.

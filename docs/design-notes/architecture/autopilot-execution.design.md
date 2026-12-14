@@ -92,7 +92,9 @@ the exact resource/projection/head and current host context ID/epoch. When the h
 recipient, construct the marker request first; reconstruct and consume typed evidence in one later
 admission invocation using the original live request and actual response/recipient/workspace
 association. The helper validates supplied observations, not host capability. `Get-CiModelRequest` consumes
-them once after validation; runtime/admission/journal inspections do not. Resume requires a fresh
+them once after validation; host-allocated evidence requires same-recipient continuation, not a new
+dispatch. Native task bootstrap emits the required task shape; the session shape remains supported.
+Runtime/admission/journal inspections do not consume evidence. Resume requires a fresh
 epoch and evidence, never persisted tickets. Every helper row independently records actual
 projected-path/hash execution (and context/epoch on the canary path). Known fallback, mixed,
 serialized, stale/replayed or cross-context evidence refuses; unknown live host support stays gated.

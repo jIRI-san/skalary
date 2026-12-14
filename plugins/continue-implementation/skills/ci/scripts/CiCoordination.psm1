@@ -193,6 +193,7 @@ function New-CiBenchmarkCanaryBootstrap {
         [AllowNull()][object]$ActiveContext,
         [Parameter(Mandatory)][string]$Resource,
         [System.Collections.IDictionary]$Request = @{},
+        [switch]$NativeTask,
         [switch]$Authorized
     )
     if (-not $Authorized) { throw 'Canary-only bootstrap requires separate live human authorization.' }
@@ -208,20 +209,36 @@ function New-CiBenchmarkCanaryBootstrap {
     if (@($ObservedOrigin | Where-Object Resource -CEQ $Resource).Count) {
         throw 'Use genuine observed origin evidence without a canary; never replace a known origin mismatch.'
     }
+    if ($NativeTask -and $kind -cne 'agent') {
+        throw 'Native task bootstrap requires a selected benchmark agent resource.'
+    }
     $bootstrapRequest = [ordered]@{}
     foreach ($key in $Request.Keys) {
-        if ($key -cnotin @('model', 'auto_tier', 'reasoning_effort', 'context_tier', 'mode')) {
+        $allowed = if ($NativeTask) {
+            @('model', 'reasoning_effort', 'context_tier', 'mode', 'name', 'description', 'agent_type')
+        } else { @('model', 'auto_tier', 'reasoning_effort', 'context_tier', 'mode') }
+        if ($key -cnotin $allowed) {
             throw 'Canary bootstrap accepts role settings only, never task prompts, tools or other agents.'
         }
         if ($Request[$key] -isnot [string]) {
             throw 'Canary bootstrap role settings must be strings.'
         }
+        if ($key -ceq 'agent_type' -and $Request[$key] -cne $name) {
+            throw 'Native task agent selector contradicts the selected canary resource.'
+        }
         $bootstrapRequest[$key] = $Request[$key]
+    }
+    if ($NativeTask -and (
+            -not $bootstrapRequest.Contains('name') -or [string]::IsNullOrWhiteSpace($bootstrapRequest.name) -or
+            -not $bootstrapRequest.Contains('description') -or [string]::IsNullOrWhiteSpace($bootstrapRequest.description) -or
+            -not $bootstrapRequest.Contains('agent_type') -or
+            ($bootstrapRequest.Contains('mode') -and $bootstrapRequest.mode -cnotin @('sync', 'background')))) {
+        throw 'Native task bootstrap requires name, description, a project agent selector and a supported task mode.'
     }
     $bootstrapRequest['model'] = Get-CiBenchmarkModel $RunContext
     $bootstrapRequest.Remove('auto_tier')
     $bootstrapRequest['prompt'] = "benchmark-canary:$kind-$name"
-    if ($kind -ceq 'agent') { $bootstrapRequest['agent'] = $name }
+    if (-not $NativeTask -and $kind -ceq 'agent') { $bootstrapRequest['agent'] = $name }
     [pscustomobject]@{
         PSTypeName = 'Skalary.BenchmarkCanaryBootstrap'
         Resource = $Resource
@@ -247,9 +264,11 @@ function New-CiBenchmarkCanaryEvidence {
         [string]$Workspace
     )
     Assert-CiCanaryContext $ActiveContext
-    $hostAllocated = $null -eq $Bootstrap.ContextId
+    $hostAllocated = $null -eq $Bootstrap.ContextId -or $PSBoundParameters.ContainsKey('ObservedRequest')
     if ($hostAllocated) {
-        if ($null -eq $ObservedRequest -or $RequestAssociated -isnot [bool] -or -not $RequestAssociated -or
+        if (($null -ne $Bootstrap.ContextId -and ($Bootstrap.ContextId -cne $ActiveContext.Id -or
+                $Bootstrap.Epoch -ne $ActiveContext.Epoch)) -or
+            $null -eq $ObservedRequest -or $RequestAssociated -isnot [bool] -or -not $RequestAssociated -or
             $ResponseContextId -cne $ActiveContext.Id -or -not $Workspace -or
             -not [IO.Path]::IsPathFullyQualified($Workspace) -or
             (Get-CiComparablePath $Workspace) -ine (Get-CiComparablePath $Bootstrap.Root)) {
@@ -282,6 +301,7 @@ function New-CiBenchmarkCanaryEvidence {
     [pscustomobject]@{
         PSTypeName = 'Skalary.BenchmarkCanaryEvidence'
         Bootstrap = $Bootstrap; Response = $Response
+        HostAllocated = $hostAllocated
         RequestJson = ConvertTo-Json -InputObject $Bootstrap.Request -Compress -Depth 10
     }
 }
@@ -361,6 +381,7 @@ function Test-CiBenchmarkSource {
         $bootstrap = $evidence.Bootstrap
         $relative = $bootstrap.Resource
         if ($bootstrap.PSObject.TypeNames -cnotcontains 'Skalary.BenchmarkCanaryBootstrap' -or
+            $evidence.HostAllocated -isnot [bool] -or
             -not $bootstrap.Completed -or $bootstrap.Used -or $seen.ContainsKey($relative) -or
             $relative -cnotin $required -or $bootstrap.ContextId -cne $ActiveContext.Id -or
             $bootstrap.Epoch -ne $ActiveContext.Epoch -or $bootstrap.Head -cne $ExpectedHead -or
@@ -410,6 +431,9 @@ function Get-CiModelRequest {
     $source = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
         -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
         -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext
+    if (-not $Continuation -and @($CanaryEvidence | Where-Object { $_.HostAllocated }).Count) {
+        throw 'Host-allocated canary evidence requires recipient-bound continuation.'
+    }
     $result = [ordered]@{}
     foreach ($key in $Request.Keys) { $result[$key] = $Request[$key] }
     if ($Continuation) {

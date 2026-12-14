@@ -690,17 +690,38 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
         { Test-CiBenchmarkSource @check } | Should -Throw '*Missing required benchmark origin*DirectWorkflow*'
     }
 
-    It 'test:ModelHarnessBenchmark.Canary binds agent creation to the returned worktree and session continuation' {
+    It 'test:ModelHarnessBenchmark.Canary binds the native task request to its returned recipient and continuation' {
         $check = New-CanaryCheck
         $construction = $check.Clone()
         $construction.Remove('ActiveContext')
-        $settings = @{ reasoning_effort = 'high'; context_tier = 'default' }
+        $settings = @{
+            name = 'canary-worker'; description = 'Check canary source'; mode = 'background'
+            reasoning_effort = 'high'; context_tier = 'default'; agent_type = 'autopilot'
+        }
         $resource = '.github/agents/autopilot.agent.md'
-        $first = New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $settings -Authorized
+        $first = New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $settings -NativeTask -Authorized
         $submitted = [ordered]@{}
         foreach ($key in $first.Request.Keys) { $submitted[$key] = $first.Request[$key] }
-        $submitted.agent | Should -BeExactly 'autopilot'
+        @($submitted.Keys | Sort-Object) | Should -Be @(
+            'agent_type', 'context_tier', 'description', 'mode', 'model', 'name', 'prompt', 'reasoning_effort'
+        )
+        $submitted.agent_type | Should -BeExactly 'autopilot'
+        $submitted.name | Should -BeExactly 'canary-worker'
+        $submitted.description | Should -BeExactly 'Check canary source'
+        $submitted.mode | Should -BeExactly 'background'
+        $submitted.model | Should -BeExactly 'gpt-6.2-sol'
         $submitted.prompt | Should -BeExactly 'benchmark-canary:agent-autopilot'
+        foreach ($invalid in @(
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot'; mode = 'interactive' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'code-review:cr' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot:autopilot' },
+                @{ name = 'canary'; description = 'Check source' },
+                @{ name = 'canary' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot'; prompt = 'task' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot'; tools = 'shell' })) {
+            { New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $invalid -NativeTask -Authorized } |
+                Should -Throw
+        }
         $recipientRoot = Join-Path $TestDrive 'host-created-recipient'
         git -C $canaryRoot worktree add --quiet --detach $recipientRoot $canaryHead
         if ($LASTEXITCODE) { throw 'Cannot create recipient fixture worktree.' }
@@ -714,11 +735,23 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
             }
             $construction = $check.Clone()
             $construction.Remove('ActiveContext')
-            $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $settings -Authorized
+            $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $settings -NativeTask -Authorized
+            foreach ($field in @('description', 'name', 'agent_type', 'mode', 'model', 'prompt', 'reasoning_effort')) {
+                $wrongRequest = [ordered]@{}
+                foreach ($key in $submitted.Keys) { $wrongRequest[$key] = $submitted[$key] }
+                $wrongRequest[$field] = 'different'
+                { New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
+                    -Response (Get-CanaryResponse $resource) -NoToolCalls $true -NoTaskWork $true -KnownFallback $false `
+                    -ObservedRequest $wrongRequest -RequestAssociated $true -ResponseContextId $check.ActiveContext.Id `
+                    -Workspace $recipientRoot } | Should -Throw '*original submitted request*' -Because $field
+            }
             $check.CanaryEvidence = @(New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
                 -Response (Get-CanaryResponse $resource) -NoToolCalls $true -NoTaskWork $true -KnownFallback $false `
                 -ObservedRequest $submitted -RequestAssociated $true -ResponseContextId $check.ActiveContext.Id `
                 -Workspace $recipientRoot)
+            { Get-CiModelRequest @check -Request @{ agent_type = 'autopilot:autopilot'; prompt = 'task' } `
+                    -ExpectedBenchmarkModel 'gpt-6.2-sol' } | Should -Throw '*requires recipient-bound continuation*'
+            $ticket.Used | Should -BeFalse
             $request = Get-CiModelRequest @check -Request @{ session_id = $check.ActiveContext.Id; message = 'task' } `
                 -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation
             $request.session_id | Should -BeExactly $check.ActiveContext.Id
