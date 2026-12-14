@@ -220,7 +220,7 @@ flowchart TD
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
         $guide | Should -Match 'distinct worktree and exact HEAD before mutation'
         $guide | Should -Match 'repeat the baseline'
-        $guide | Should -Match 'admitted native publisher/revision/companions'
+        $guide | Should -Match 'Native mode supplies the\s+admitted companion list/payload digest \(publisher/revision for a snapshot\)'
         $guide | Should -Match 'Known incompatibility, host rejection or reported tier fallback stops'
         $guide | Should -Match 'Do not retry with omitted or changed fields, a different model or a different runtime'
         $guide | Should -Match 'Effective tier, effort and context remain unknown'
