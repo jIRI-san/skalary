@@ -131,15 +131,22 @@ bootstrap isolation, context association or same-context continuation remains a 
 Offline construction does not establish any of these capabilities.
 
 Use `New-CiBenchmarkCanaryBootstrap -Authorized` with the original source binding, exact
-root/head/operation requirements, selected `Resource`, non-model role `Request` settings and
-host-backed `ActiveContext`. The context has actual `Id`, a fresh GUID `Epoch` and evidenced true
-`Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Do not infer these flags from a
-successful local check. Invoke only its returned standalone `Request`; the expected marker is
-absent. Capture the response via `New-CiBenchmarkCanaryEvidence`, with observed `NoToolCalls`,
-`NoTaskWork`, `KnownFallback`, then pass separate typed `CanaryEvidence` and current `ActiveContext`
+root/head/operation requirements, selected `Resource` and non-model role `Request` settings.
+Omit `ActiveContext` if the host creates the recipient during invocation. Invoke only its standalone
+`Request`; the expected marker is absent. Afterward, use the actual returned recipient and workspace.
+The host-backed context has actual `Id`, a fresh GUID `Epoch` and evidenced true `Fresh`,
+`CanaryOnlySupported`, `SameContextContinuation`; never infer these from a local check. In one
+admission invocation reconstruct the bootstrap from the original live settings and verify the actual
+workspace projection. Supply the actual `ObservedRequest`, observed `RequestAssociated`,
+`ResponseContextId`, `Workspace`, response, `NoToolCalls`, `NoTaskWork` and `KnownFallback` to
+`New-CiBenchmarkCanaryEvidence`; do not deserialize a ticket or presume objects survive separate
+tool processes. Unknown association or purity blocks. Pass typed `CanaryEvidence` and `ActiveContext`
 to the existing source/model/runtime/admission/journal owners. Do not populate `ObservedOrigin`
 with a marker. Task selection validates then consumes tickets once; failed or replayed evidence
 admits no task work. Resume requires a fresh epoch/bootstrap, not saved responses.
+For an existing-context host message use `Get-CiModelRequest -Continuation` with only the observed
+`agent_id` or `session_id` and `message`; it rejects changed recipients or role settings. It does
+not prove host continuation support or create a new agent.
 
 Every required helper independently needs an actual execution `ObservedOrigin` row with its own
 projected `Path`, `Sha256`, `Executed: true`, and (on the canary path) matching `ContextId`/`Epoch`.

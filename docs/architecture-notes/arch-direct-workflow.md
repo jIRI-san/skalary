@@ -30,7 +30,10 @@ globs:
   The checker runs from the verified projected CI helper; observed skill/agent/helper origins
   must belong to that exact closure in each fresh parent/child worktree. Where true instruction
   origins are unavailable, separately authorized canary-only bootstrap and subsequent task work
-  must share the same fresh context. Typed canary evidence is never `ObservedOrigin` or persistent
+  must share the same fresh context. A host-created recipient is bound after the original request
+  returns, using observed association and the actual workspace before task work. Typed evidence
+  is constructed and consumed in one admission invocation, never restored across processes.
+  Typed canary evidence is never `ObservedOrigin` or persistent
   dispatch authority; reject stale/replayed, cross-context or known-fallback evidence. Each helper
   still requires independent actual projected-path/hash execution evidence. A marker proves only
   content availability, not exclusive loading, effective routing or isolation. Missing/incompatible

@@ -8,7 +8,7 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:10d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:20d214b286930a71`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -33,7 +33,8 @@ Only admitted `BenchmarkSource` permits project roots: use `assets/app-coordinat
 **Benchmark-only projected sources** before work/dispatch/resume. Its exact source pins,
 origin/helper evidence and model expectations remain mandatory; ordinary version advisories
 do not relax measured benchmark identity. No consumer/installed fallback or live authority
-from offline checks.
+from offline checks. The host may allocate a canary recipient after request construction;
+bind the actual response and workspace before same-context task work.
 
 ## Run environment awareness
 

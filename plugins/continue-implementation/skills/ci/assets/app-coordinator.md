@@ -254,12 +254,10 @@ observations; it cannot obtain or authenticate host discovery evidence. Missing 
 blocks live dispatch at HUMAN 6.1; offline captured fixtures exercise only these checks.
 
 When genuine instruction origins exist, use them without a canary. Only when unavailable, the
-separate human gate may authorize `New-CiBenchmarkCanaryBootstrap -Authorized`, with the same
-source/root/head/required/observed arguments plus `-Resource` and `-ActiveContext`. The context
-contains the actual host `Id`, a fresh GUID `Epoch` for this uninterrupted context, and explicitly
-evidenced booleans `Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Unknown is not true.
-Change the epoch on resume; never recover it or evidence from retained files. The owner must
-establish this host association; the helper cannot discover or authenticate it.
+separate human gate may authorize `New-CiBenchmarkCanaryBootstrap -Authorized` with the original
+source/root/head/required/observed arguments and `-Resource`. Omit `-ActiveContext` if the host
+allocates the recipient during invocation. Freeze the original request, source and role settings
+in the live owner context. The existing preallocated-context route remains supported.
 
 Pass ordinary non-model role settings through `-Request`; no task prompt, agent override or tool
 arguments are accepted. Invoke only the returned `Request`: its exact standalone trigger contains
@@ -268,9 +266,18 @@ canary-only, not task-agent admission. Continue only in that same context, never
 worker. These turns retain existing role-call limits and usage kinds; setup usage has `trialId: null`,
 `afterTrial: 0`, with unknown amounts left unknown. It consumes credits, not a trial start.
 
-Capture the actual response using `New-CiBenchmarkCanaryEvidence -Bootstrap <live-ticket>
--ActiveContext <current-context> -Response <actual-output> -NoToolCalls <observed-bool>
--NoTaskWork <observed-bool> -KnownFallback <observed-bool>`. Pass its typed result as separate
+After the host returns, use its actual recipient ID and workspace, not a caller ID. The active
+context contains that `Id`, a fresh GUID `Epoch` for the uninterrupted context, and observed true
+`Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Unknown is not true. Change the epoch
+on resume; never recover it or evidence from retained files. The owner must establish the actual
+request/response association and continuation; the helper cannot discover or authenticate them.
+In one admission invocation, reconstruct the bootstrap from the original live request settings and
+the actual workspace's independently verified projection, then call
+`New-CiBenchmarkCanaryEvidence` with the actual `-ObservedRequest`, `-RequestAssociated`,
+`-ResponseContextId`, `-Workspace`, `-ActiveContext`, `-Response`, `-NoToolCalls`, `-NoTaskWork`
+and `-KnownFallback`. Do not carry PowerShell objects across tool processes or restore serialized
+evidence. An unknown association, purity, fallback or continuation blocks.
+Pass its typed result as separate
 `-CanaryEvidence`, never `ObservedOrigin`, with `-ActiveContext` to source/model/runtime/admission/
 journal checks. Each helper still needs its own execution row, additionally bound to `ContextId`
 and GUID `Epoch`. The response must match the pinned instruction marker exactly. Duplicate,
@@ -278,6 +285,10 @@ serialized, stale, cross-context, contaminated or known-fallback responses refus
 cannot be replaced by canaries. `Get-CiModelRequest` consumes the tickets once, only after all task
 selection checks pass; inspections before that do not consume them. Resume requires fresh
 context/epoch/bootstrap evidence, never previously used tickets. Journals store none of it.
+For a host continuation that cannot reselect agent or model, call `Get-CiModelRequest -Continuation`
+with only `agent_id` or `session_id` and `message`. It requires the observed same recipient and
+rejects role-setting changes; pass that exact result to the corresponding existing-context host
+operation. Do not start a new task/session or infer that the host supports continuation.
 A match proves content availability only: exclusive loading, absence of unknown installed/mixed
 fallback, effective routing and isolation remain unknown. Missing helper execution, bootstrap
 isolation or same-context continuation blocks live work; do not add calls or fabricate host facts.

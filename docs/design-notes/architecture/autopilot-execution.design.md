@@ -88,7 +88,10 @@ skill/helpers. `Get-CiModelRequest` selects
 only evidence-qualified `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
 Where true instruction origins are unavailable, `New-CiBenchmarkCanaryBootstrap` constructs only
 an explicitly authorized marker request with the original role settings. Typed responses bind to
-the exact resource/projection/head and current host context ID/epoch. `Get-CiModelRequest` consumes
+the exact resource/projection/head and current host context ID/epoch. When the host creates the
+recipient, construct the marker request first; reconstruct and consume typed evidence in one later
+admission invocation using the original live request and actual response/recipient/workspace
+association. The helper validates supplied observations, not host capability. `Get-CiModelRequest` consumes
 them once after validation; runtime/admission/journal inspections do not. Resume requires a fresh
 epoch and evidence, never persisted tickets. Every helper row independently records actual
 projected-path/hash execution (and context/epoch on the canary path). Known fallback, mixed,

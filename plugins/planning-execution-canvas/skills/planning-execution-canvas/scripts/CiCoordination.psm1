@@ -78,7 +78,7 @@ function Get-CiBenchmarkProjection {
     $role = $skills[0].Split('/')[2]
     $helpers = @($RequiredOrigin | Where-Object {
         ($_ -cmatch "^\.github/skills/$role/scripts/[^/]+\.psm?1$" -and
-            $_ -cne '.github/skills/ci/scripts/CiCoordination.psm1') -or
+            ($role -cne 'ci' -or $_.Split('/')[-1] -cne 'CiCoordination.psm1')) -or
         ($role -ceq 'cr' -and $_ -ceq '.github/agents/scripts/Get-ReviewScope.ps1')
     })
     if (-not $helpers.Count) { throw 'Benchmark operation requires its non-checker helper origins.' }
@@ -190,13 +190,13 @@ function New-CiBenchmarkCanaryBootstrap {
         [Parameter(Mandatory)][string]$ExpectedHead,
         [Parameter(Mandatory)][string[]]$RequiredOrigin,
         [object[]]$ObservedOrigin = @(),
-        [Parameter(Mandatory)][object]$ActiveContext,
+        [AllowNull()][object]$ActiveContext,
         [Parameter(Mandatory)][string]$Resource,
         [System.Collections.IDictionary]$Request = @{},
         [switch]$Authorized
     )
     if (-not $Authorized) { throw 'Canary-only bootstrap requires separate live human authorization.' }
-    Assert-CiCanaryContext $ActiveContext
+    if ($null -ne $ActiveContext) { Assert-CiCanaryContext $ActiveContext }
     $projection = Get-CiBenchmarkProjection -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
         -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin
     if ($null -eq $projection -or $Resource -cnotin $projection.Required -or
@@ -213,6 +213,9 @@ function New-CiBenchmarkCanaryBootstrap {
         if ($key -cnotin @('model', 'auto_tier', 'reasoning_effort', 'context_tier', 'mode')) {
             throw 'Canary bootstrap accepts role settings only, never task prompts, tools or other agents.'
         }
+        if ($Request[$key] -isnot [string]) {
+            throw 'Canary bootstrap role settings must be strings.'
+        }
         $bootstrapRequest[$key] = $Request[$key]
     }
     $bootstrapRequest['model'] = Get-CiBenchmarkModel $RunContext
@@ -221,7 +224,9 @@ function New-CiBenchmarkCanaryBootstrap {
     if ($kind -ceq 'agent') { $bootstrapRequest['agent'] = $name }
     [pscustomobject]@{
         PSTypeName = 'Skalary.BenchmarkCanaryBootstrap'
-        Resource = $Resource; ContextId = $ActiveContext.Id; Epoch = $ActiveContext.Epoch
+        Resource = $Resource
+        ContextId = if ($null -ne $ActiveContext) { $ActiveContext.Id } else { $null }
+        Epoch = if ($null -ne $ActiveContext) { $ActiveContext.Epoch } else { $null }
         Source = $projection.Source; Head = $ExpectedHead; Root = $projection.Root
         Request = $bootstrapRequest; Completed = $false; Used = $false
     }
@@ -233,19 +238,51 @@ function New-CiBenchmarkCanaryEvidence {
         [Parameter(Mandatory)][PSTypeName('Skalary.BenchmarkCanaryBootstrap')][psobject]$Bootstrap,
         [Parameter(Mandatory)][object]$ActiveContext,
         [Parameter(Mandatory)][string]$Response,
-        [Parameter(Mandatory)][bool]$NoToolCalls,
-        [Parameter(Mandatory)][bool]$NoTaskWork,
-        [Parameter(Mandatory)][bool]$KnownFallback
+        [Parameter(Mandatory)][object]$NoToolCalls,
+        [Parameter(Mandatory)][object]$NoTaskWork,
+        [Parameter(Mandatory)][object]$KnownFallback,
+        [System.Collections.IDictionary]$ObservedRequest,
+        [AllowNull()][object]$RequestAssociated,
+        [string]$ResponseContextId,
+        [string]$Workspace
     )
     Assert-CiCanaryContext $ActiveContext
-    if ($Bootstrap.Completed -or $Bootstrap.Used -or $Bootstrap.ContextId -cne $ActiveContext.Id -or
-        $Bootstrap.Epoch -ne $ActiveContext.Epoch -or -not $NoToolCalls -or -not $NoTaskWork -or $KnownFallback) {
+    $hostAllocated = $null -eq $Bootstrap.ContextId
+    if ($hostAllocated) {
+        if ($null -eq $ObservedRequest -or $RequestAssociated -isnot [bool] -or -not $RequestAssociated -or
+            $ResponseContextId -cne $ActiveContext.Id -or -not $Workspace -or
+            -not [IO.Path]::IsPathFullyQualified($Workspace) -or
+            (Get-CiComparablePath $Workspace) -ine (Get-CiComparablePath $Bootstrap.Root)) {
+            throw 'Canary response requires the host-associated request, recipient and actual workspace.'
+        }
+        $keys = @($Bootstrap.Request.Keys | Sort-Object -CaseSensitive)
+        if (($keys -join "`n") -cne (@($ObservedRequest.Keys | Sort-Object -CaseSensitive) -join "`n")) {
+            throw 'Canary response does not match the original submitted request.'
+        }
+        foreach ($key in $keys) {
+            if ($Bootstrap.Request[$key] -isnot [string] -or $ObservedRequest[$key] -isnot [string] -or
+                $Bootstrap.Request[$key] -cne $ObservedRequest[$key]) {
+                throw 'Canary response does not match the original submitted request.'
+            }
+        }
+    }
+    if ($Bootstrap.Completed -or $Bootstrap.Used -or
+        (-not $hostAllocated -and ($Bootstrap.ContextId -cne $ActiveContext.Id -or
+            $Bootstrap.Epoch -ne $ActiveContext.Epoch)) -or
+        $NoToolCalls -isnot [bool] -or -not $NoToolCalls -or
+        $NoTaskWork -isnot [bool] -or -not $NoTaskWork -or
+        $KnownFallback -isnot [bool] -or $KnownFallback) {
         throw 'Canary response is replayed, cross-context, contaminated or known fallback.'
+    }
+    if ($hostAllocated) {
+        $Bootstrap.ContextId = $ActiveContext.Id
+        $Bootstrap.Epoch = $ActiveContext.Epoch
     }
     $Bootstrap.Completed = $true
     [pscustomobject]@{
         PSTypeName = 'Skalary.BenchmarkCanaryEvidence'
         Bootstrap = $Bootstrap; Response = $Response
+        RequestJson = ConvertTo-Json -InputObject $Bootstrap.Request -Compress -Depth 10
     }
 }
 
@@ -328,6 +365,8 @@ function Test-CiBenchmarkSource {
             $relative -cnotin $required -or $bootstrap.ContextId -cne $ActiveContext.Id -or
             $bootstrap.Epoch -ne $ActiveContext.Epoch -or $bootstrap.Head -cne $ExpectedHead -or
             $bootstrap.Root -ine $root -or
+            $evidence.RequestJson -cne (ConvertTo-Json -InputObject $bootstrap.Request -Compress -Depth 10) -or
+            $bootstrap.Request.model -cne (Get-CiBenchmarkModel $RunContext) -or
             (ConvertTo-Json $bootstrap.Source -Compress) -cne (ConvertTo-Json $source -Compress)) {
             throw 'Canary evidence is ambiguous, stale, replayed or bound to another context/projection.'
         }
@@ -361,7 +400,8 @@ function Get-CiModelRequest {
         [object[]]$ObservedOrigin = @(),
         [object[]]$CanaryEvidence = @(),
         [AllowNull()][object]$ActiveContext,
-        [switch]$Grader
+        [switch]$Grader,
+        [switch]$Continuation
     )
     $model = Get-CiBenchmarkModel -RunContext $RunContext
     if ($model -cne $ExpectedBenchmarkModel) {
@@ -372,7 +412,16 @@ function Get-CiModelRequest {
         -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext
     $result = [ordered]@{}
     foreach ($key in $Request.Keys) { $result[$key] = $Request[$key] }
-    if ($model -and -not $Grader) {
+    if ($Continuation) {
+        $recipientFields = @('agent_id', 'session_id' | Where-Object { $result.Contains($_) })
+        if ($Grader -or -not $model -or $null -eq $source -or -not $CanaryEvidence.Count -or
+            $recipientFields.Count -ne 1 -or $result.Count -ne 2 -or -not $result.Contains('message') -or
+            $result[$recipientFields[0]] -isnot [string] -or
+            $result[$recipientFields[0]] -cne $ActiveContext.Id -or
+            $result.message -isnot [string] -or [string]::IsNullOrWhiteSpace($result.message)) {
+            throw 'Benchmark continuation requires the same recipient and message only; role settings cannot change.'
+        }
+    } elseif ($model -and -not $Grader) {
         $result['model'] = $model
         $result.Remove('auto_tier')
         if ($source) {
