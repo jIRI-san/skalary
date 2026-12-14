@@ -485,7 +485,7 @@ not authorize probes or trials.
   and collect fresh live qualification rather than transplanting earlier observations.
   </details>
 
-- [ ] 5.4 Support the selected observational pilot boundary (REQ-11, RISK-15, RISK-16) [after: 5.3] `M`
+- [x] 5.4 Support the selected observational pilot boundary (REQ-11, RISK-15, RISK-16) [after: 5.3] `M`
   <details><summary>Implementation contract (DEC-15)</summary>
 
   **Outcome:** existing benchmark owners support the explicitly admitted participant-observed
