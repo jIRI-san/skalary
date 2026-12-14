@@ -327,3 +327,9 @@ This mutable execution log does not change protected criteria or approve human s
 - Start with one Sol 6.1 source/helper and exposed-capability qualification context.
   Add the Sol 6.2 and revision-switch contexts only after the basic repaired path is usable.
   Source/helper observations are fresh setup evidence, not trial outcomes or live admission.
+- First repaired context: `e977c7ec-d3ce-46b2-b864-81b7e60e25d6`, App worktree
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-13d30b17\jiri-san-jubilant-garbanzo`,
+  explicitly requested `gpt-6.1-sol`, high reasoning, default context, interactive mode,
+  no agent override. Its initial assignment is read-only CI source/helper and exposed-schema
+  qualification, with no agents/canaries yet. Actual effective routing remains unknown.
+  The App presented its separate repository-trust card; only the operator can resolve it.
