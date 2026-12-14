@@ -8,10 +8,10 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:40d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:41d214b286930a72`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v3` once when this
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v4` once when this
 skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.

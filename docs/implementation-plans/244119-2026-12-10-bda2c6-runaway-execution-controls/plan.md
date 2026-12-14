@@ -66,7 +66,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** evidence contradicts the assumed In-context gap or the proposed change no longer fits the existing owner.
 
   </details>
-- [ ] 1.2 Demonstrate an In-context proof handoff (REQ-2, RISK-2, RISK-5, RISK-6) [after: 1.1] `L`
+- [x] 1.2 Demonstrate an In-context proof handoff (REQ-2, RISK-2, RISK-5, RISK-6) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The existing App coordinator verifies a named scratch proof from an idle worker and then continues that same worker; the second artifact exists only after continuation.

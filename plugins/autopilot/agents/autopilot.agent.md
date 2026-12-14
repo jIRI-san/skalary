@@ -5,10 +5,10 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
-For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:35d214b286930a76`
+For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:36d214b286930a77`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v2` in your
+For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v3` in your
 first response, before work. Include the loaded agent path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
@@ -76,6 +76,14 @@ approval or unfinished dependency from another worker. Commit source plus that s
 atomically and report exact commits/evidence or blocker. No sibling integration, human checklist
 marks, PR, delegation or finalization. The coordinator checks `Test-AppCiWorkerResult -StepId`
 against the dispatch base and current integration head, then owns combined evidence and integration.
+
+For an In-context proof checkpoint, work only toward the coordinator-named small proof. When it is
+reached, or a blocker requires a changed approach or materially wider work, report the proof result
+or blocker, exact source commit, evidence location and proposed next action. End your turn before
+starting another batch; do not continue on your own. The coordinator must verify your authoritative
+session is idle and inspect the actual evidence and source at that exact commit before explicitly
+continuing the same worker session. Missing, stale or mismatched evidence means wait for the owner;
+a checkpoint does not mark the step or replace final-result acceptance or integration.
 
 For `APP_CI_LIFECYCLE_ONLY=true` in an isolated app finalization, the trusted coordinator has already
 completed conditional compaction, current final evidence and the sole clean terminal review at the
