@@ -53,12 +53,37 @@ coarser coverage if intermediate delegate yields cannot be demonstrated within i
 then state its exact observed boundary and residual risk. Missing proof is not an inferred pass or
 permission for fallback. No live container qualification is authorized here.
 
+## Current safeguard inventory (step 1.1)
+
+- **In context:** the existing coordinator dispatches isolated native sessions/worktrees, observes
+  session status and messages, and validates returned work against the assigned step, exact source,
+  scope and current evidence. These are dispatch/final-acceptance safeguards; the checked-in worker
+  kickoff does not yet require the selected proof-sized yield, coordinator inspection and same-worker
+  continuation. The earlier synthetic/default-agent POC proves only that the underlying session
+  turn can yield and resume.
+- **Opt-in local runner:** the existing owner can submit commands through `Invoke-CiIntentRunner.ps1`
+  and observe a named proof at its scheduled boundaries. It supports one correction followed by a
+  scoped pause, but controls only those submitted commands—not ordinary App activity, opaque command
+  internals or arbitrary delegate actions. Its command completion is not final plan acceptance.
+- **Container:** a retained whole-container CLI parent owns native task delegates, the owner journal,
+  integration and whole-run review. The optional runner can control only explicitly routed commands.
+  Host-side observations do not make an in-flight container transparent; fixtures are not live
+  Podman qualification.
+- **Recovery:** the existing coordinator journal retains source/assignment, accepted results and
+  outstanding work. The runner has additional command-cursor checkpoints. Neither establishes an
+  App message acknowledgement or proves the effect of an interrupted same-worker continuation;
+  that state must be reconciled or the slice paused, never replayed by assumption.
+- **Evidence boundary:** repository tests and disposable fixtures demonstrate their tested local
+  contracts only. The original Klikety trace remains unavailable, and no existing fixture or POC
+  demonstrates the new protocol on the actual In-context CI kickoff or qualifies Container behavior.
+
 **Planning consequence:** session yield/inspection/continuation feasibility passed in the observed
 route. After reviewing this narrower result, the operator selected intermediate cooperative
 checkpoints on 2026-12-11 (DEC-3). DEC-2 supplies the selected one-correction/pause response.
 Neither selection turns the POC into proof of CI integration or confirmed whole-plan criteria.
 This draft reflects DEC-1 through DEC-8 and consumes the confirmed `7f4904 - planning-agreement`
-interface pinned in the intent asset. The dependency's runtime integration is not delivered.
+interface pinned in the intent asset. Its consumer code is present on the execution baseline; this
+does not itself establish that the current In-context flow uses it or prove its runtime behavior.
 
 ## Outcome and proposed behavior
 
