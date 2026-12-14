@@ -120,7 +120,7 @@ Describe 'Direct workflow skill contracts' {
             $text = Get-SkillText $path
             $text | Should -Match 'terminal phase skips post-phase'
             $text | Should -Match 'whole-plan\s+direct CR'
-            $text | Should -Match 'If scope is unchanged, do not rerun'
+            $text | Should -Match 'Do not rerun unchanged scope|If scope is unchanged, do not rerun'
         }
     }
 

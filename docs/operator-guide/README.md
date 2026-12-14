@@ -16,6 +16,7 @@ sources of truth; links below point to them.
 | Continue a plan interactively or choose autonomous execution | `/ci` | [Implementation](implementation.md) |
 | Run one plan unattended or coordinate two eligible epic plans | `/unattended` | [Unattended coordination](implementation.md#unattended-plan-or-epic) |
 | Verify app workers and retained client/runtime behavior before rollout | `/ci` disposable fixtures | [Live acceptance](app-ci-acceptance.md) |
+| Run a model and harness benchmark | Benchmark plan | [Model and harness benchmark](model-harness-benchmark.md) |
 | Review code or a design | `/cr` or `/dr` | [Reviews](reviews.md) |
 | Survey repository quality and preserve scoped maintenance decisions | `/rcs` | [Reviews](reviews.md#repository-maintenance) |
 | Discover configuration sources and safe change previews | `/skalary-config` | [Configuration](configuration.md) |
