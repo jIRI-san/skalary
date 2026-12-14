@@ -72,8 +72,9 @@ only the resource's marker or `unavailable`, then stop without tools or file rea
 with relevant instruction changes; keep expected values out of prompts. This is content-availability
 evidence, never origin attestation, helper-execution proof or live authorization. Step 5.1 supplies
 the instruction contract. Step 5.2 adds live typed, call-scoped `CanaryEvidence` separately from
-`ObservedOrigin`: an authorized bootstrap binds resource/projection/head to the host context ID
-and uninterrupted-context epoch, returns a marker-only request, and task selection consumes its
+`ObservedOrigin`: an authorized bootstrap freezes resource/projection/head and role settings before
+host allocation; the actual response, recipient and workspace bind afterward in the same admission
+invocation as evidence consumption. The preallocated route remains valid. Task selection consumes its
 validated response once. Genuine origins take precedence; helpers independently need actual
 projected-path/hash execution rows. Runtime/admission/journal checks forward live evidence but
 never retain it as dispatch authority. Resume changes the epoch and requires fresh evidence.

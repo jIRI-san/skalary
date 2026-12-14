@@ -581,6 +581,188 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
             Should -Throw '*replayed*'
     }
 
+    It 'test:ModelHarnessBenchmark.Canary binds a host-created recipient to the original request before same-context continuation' {
+        $check = New-CanaryCheck
+        $check.RequiredOrigin = @('.github/skills/ci/SKILL.md') + @($check.ObservedOrigin.Resource)
+        $construction = $check.Clone()
+        $construction.Remove('ActiveContext')
+        $settings = @{ reasoning_effort = 'high'; context_tier = 'default' }
+        $first = New-CiBenchmarkCanaryBootstrap @construction -Resource '.github/skills/ci/SKILL.md' `
+            -Request $settings -Authorized
+        $first.ContextId | Should -BeNullOrEmpty
+        $submitted = [ordered]@{}
+        foreach ($key in $first.Request.Keys) { $submitted[$key] = $first.Request[$key] }
+        $submitted.prompt | Should -BeExactly 'benchmark-canary:skill-ci'
+        $submitted.model | Should -BeExactly 'gpt-6.2-sol'
+
+        # Reconstruct in the admission invocation, not from a serialized typed ticket.
+        $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource '.github/skills/ci/SKILL.md' `
+            -Request $settings -Authorized
+        $arguments = @{
+            Bootstrap = $ticket; ActiveContext = $check.ActiveContext
+            Response = Get-CanaryResponse '.github/skills/ci/SKILL.md'
+            NoToolCalls = $true; NoTaskWork = $true; KnownFallback = $false
+            ObservedRequest = $submitted; RequestAssociated = $true
+            ResponseContextId = $check.ActiveContext.Id; Workspace = $canaryRoot
+        }
+        $check.CanaryEvidence = @(New-CiBenchmarkCanaryEvidence @arguments)
+        { Get-CiModelRequest @check -Request @{ agent_id = 'other'; message = 'task' } `
+                -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation } | Should -Throw '*same recipient*'
+        { Get-CiModelRequest @check -Request @{ agent_id = $check.ActiveContext.Id; message = 'task'; model = 'gpt-6.1-sol' } `
+                -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation } | Should -Throw '*role settings cannot change*'
+        $continuation = Get-CiModelRequest @check -Request @{ agent_id = $check.ActiveContext.Id; message = 'task' } `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation
+        $continuation.message | Should -BeExactly 'task'
+        $continuation.Keys | Should -Not -Contain 'model'
+        $continueInContext = {
+            param($Recipient, $Message)
+            [pscustomobject]@{ Recipient = $Recipient; Message = $Message }
+        }
+        $continued = & $continueInContext $continuation.agent_id $continuation.message
+        $continued.Recipient | Should -BeExactly $arguments.ResponseContextId
+        $continued.Message | Should -BeExactly 'task'
+        { Get-CiModelRequest @check -Request $continuation -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation } |
+            Should -Throw '*stale, replayed*'
+
+        foreach ($case in @('request', 'response-context', 'workspace', 'association', 'unknown',
+                'tools', 'task', 'fallback', 'continuation', 'source', 'marker', 'request-drift',
+                'missing-helper', 'resume')) {
+            $check = New-CanaryCheck
+            $check.RequiredOrigin = @('.github/skills/ci/SKILL.md') + @($check.ObservedOrigin.Resource)
+            $construction = $check.Clone()
+            $construction.Remove('ActiveContext')
+            $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource '.github/skills/ci/SKILL.md' `
+                -Request $settings -Authorized
+            $observed = [ordered]@{}
+            foreach ($key in $submitted.Keys) { $observed[$key] = $submitted[$key] }
+            $arguments = @{
+                Bootstrap = $ticket; ActiveContext = $check.ActiveContext
+                Response = Get-CanaryResponse '.github/skills/ci/SKILL.md'
+                NoToolCalls = $true; NoTaskWork = $true; KnownFallback = $false
+                ObservedRequest = $observed; RequestAssociated = $true
+                ResponseContextId = $check.ActiveContext.Id; Workspace = $canaryRoot
+            }
+            switch ($case) {
+                request { $observed.reasoning_effort = 'low' }
+                'response-context' { $arguments.ResponseContextId = 'other-recipient' }
+                workspace { $arguments.Workspace = $publisher }
+                association { $arguments.RequestAssociated = $false }
+                unknown { $arguments.RequestAssociated = $null }
+                tools { $arguments.NoToolCalls = $false }
+                task { $arguments.NoTaskWork = $false }
+                fallback { $arguments.KnownFallback = $true }
+                continuation { $check.ActiveContext.SameContextContinuation = $false }
+            }
+            if ($case -cin @('source', 'marker', 'request-drift', 'missing-helper', 'resume')) {
+                $check.CanaryEvidence = @(New-CiBenchmarkCanaryEvidence @arguments)
+                switch ($case) {
+                    source { $ticket.Source.PayloadSha256 = 'f' * 64 }
+                    marker { $check.CanaryEvidence[0].Response = 'skalary-canary:ffffffffffffffff' }
+                    'request-drift' { $ticket.Request.reasoning_effort = 'low' }
+                    'missing-helper' { $check.ObservedOrigin = @($check.ObservedOrigin | Select-Object -Skip 1) }
+                    resume { $check.ActiveContext.Epoch = [guid]::NewGuid() }
+                }
+                { Get-CiModelRequest @check -Request @{ prompt = 'task' } -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+                    Should -Throw -Because $case
+            } else {
+                { New-CiBenchmarkCanaryEvidence @arguments } | Should -Throw -Because $case
+                $ticket.ContextId | Should -BeNullOrEmpty -Because $case
+            }
+        }
+    }
+
+    It 'test:ModelHarnessBenchmark.Canary requires an actual non-checker helper' {
+        $check = New-CanaryCheck
+        $check.RequiredOrigin = @('.github/skills/ci/SKILL.md', '.github/skills/ci/scripts/CiCoordination.psm1')
+        { Test-CiBenchmarkSource @check } | Should -Throw '*non-checker helper origins*'
+        $check.RequiredOrigin += '.github/skills/ci/scripts/DirectWorkflow.psm1'
+        $check.ObservedOrigin = @(
+            [pscustomobject]@{
+                Resource = '.github/skills/ci/SKILL.md'; Path = Join-Path $canaryRoot '.github/skills/ci/SKILL.md'; Selector = 'ci'
+            }
+            [pscustomobject]@{
+                Resource = '.github/skills/ci/scripts/CiCoordination.psm1'
+                Path = Join-Path $canaryRoot '.github/skills/ci/scripts/CiCoordination.psm1'
+                Sha256 = (Get-FileHash (Join-Path $canaryRoot '.github/skills/ci/scripts/CiCoordination.psm1')).Hash.ToLowerInvariant()
+                Executed = $true; ContextId = $check.ActiveContext.Id; Epoch = $check.ActiveContext.Epoch
+            }
+        )
+        { Test-CiBenchmarkSource @check } | Should -Throw '*Missing required benchmark origin*DirectWorkflow*'
+    }
+
+    It 'test:ModelHarnessBenchmark.Canary binds the native task request to its returned recipient and continuation' {
+        $check = New-CanaryCheck
+        $construction = $check.Clone()
+        $construction.Remove('ActiveContext')
+        $settings = @{
+            name = 'canary-worker'; description = 'Check canary source'; mode = 'background'
+            reasoning_effort = 'high'; context_tier = 'default'; agent_type = 'autopilot'
+        }
+        $resource = '.github/agents/autopilot.agent.md'
+        $first = New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $settings -NativeTask -Authorized
+        $submitted = [ordered]@{}
+        foreach ($key in $first.Request.Keys) { $submitted[$key] = $first.Request[$key] }
+        @($submitted.Keys | Sort-Object) | Should -Be @(
+            'agent_type', 'context_tier', 'description', 'mode', 'model', 'name', 'prompt', 'reasoning_effort'
+        )
+        $submitted.agent_type | Should -BeExactly 'autopilot'
+        $submitted.name | Should -BeExactly 'canary-worker'
+        $submitted.description | Should -BeExactly 'Check canary source'
+        $submitted.mode | Should -BeExactly 'background'
+        $submitted.model | Should -BeExactly 'gpt-6.2-sol'
+        $submitted.prompt | Should -BeExactly 'benchmark-canary:agent-autopilot'
+        foreach ($invalid in @(
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot'; mode = 'interactive' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'code-review:cr' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot:autopilot' },
+                @{ name = 'canary'; description = 'Check source' },
+                @{ name = 'canary' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot'; prompt = 'task' },
+                @{ name = 'canary'; description = 'Check source'; agent_type = 'autopilot'; tools = 'shell' })) {
+            { New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $invalid -NativeTask -Authorized } |
+                Should -Throw
+        }
+        $recipientRoot = Join-Path $TestDrive 'host-created-recipient'
+        git -C $canaryRoot worktree add --quiet --detach $recipientRoot $canaryHead
+        if ($LASTEXITCODE) { throw 'Cannot create recipient fixture worktree.' }
+        try {
+            Import-Module (Join-Path $recipientRoot '.github\skills\ci\scripts\CiCoordination.psm1') -Force
+            $check.ProjectRoot = $recipientRoot
+            foreach ($helper in $check.ObservedOrigin) { $helper.Path = Join-Path $recipientRoot $helper.Resource }
+            $check.ObservedOrigin += [pscustomobject]@{
+                Resource = '.github/skills/ci/SKILL.md'
+                Path = Join-Path $recipientRoot '.github/skills/ci/SKILL.md'; Selector = 'ci'
+            }
+            $construction = $check.Clone()
+            $construction.Remove('ActiveContext')
+            $ticket = New-CiBenchmarkCanaryBootstrap @construction -Resource $resource -Request $settings -NativeTask -Authorized
+            foreach ($field in @('description', 'name', 'agent_type', 'mode', 'model', 'prompt', 'reasoning_effort')) {
+                $wrongRequest = [ordered]@{}
+                foreach ($key in $submitted.Keys) { $wrongRequest[$key] = $submitted[$key] }
+                $wrongRequest[$field] = 'different'
+                { New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
+                    -Response (Get-CanaryResponse $resource) -NoToolCalls $true -NoTaskWork $true -KnownFallback $false `
+                    -ObservedRequest $wrongRequest -RequestAssociated $true -ResponseContextId $check.ActiveContext.Id `
+                    -Workspace $recipientRoot } | Should -Throw '*original submitted request*' -Because $field
+            }
+            $check.CanaryEvidence = @(New-CiBenchmarkCanaryEvidence -Bootstrap $ticket -ActiveContext $check.ActiveContext `
+                -Response (Get-CanaryResponse $resource) -NoToolCalls $true -NoTaskWork $true -KnownFallback $false `
+                -ObservedRequest $submitted -RequestAssociated $true -ResponseContextId $check.ActiveContext.Id `
+                -Workspace $recipientRoot)
+            { Get-CiModelRequest @check -Request @{ agent_type = 'autopilot:autopilot'; prompt = 'task' } `
+                    -ExpectedBenchmarkModel 'gpt-6.2-sol' } | Should -Throw '*requires recipient-bound continuation*'
+            $ticket.Used | Should -BeFalse
+            $request = Get-CiModelRequest @check -Request @{ session_id = $check.ActiveContext.Id; message = 'task' } `
+                -ExpectedBenchmarkModel 'gpt-6.2-sol' -Continuation
+            $request.session_id | Should -BeExactly $check.ActiveContext.Id
+            $request.Keys | Should -Not -Contain 'agent'
+            $request.Keys | Should -Not -Contain 'model'
+        } finally {
+            git -C $canaryRoot worktree remove --force $recipientRoot
+            if ($LASTEXITCODE) { throw 'Cannot remove recipient fixture worktree.' }
+        }
+    }
+
     It 'test:ModelHarnessBenchmark.Canary rejects context resume epoch mismatch stale output ambiguity contamination and serialized evidence' {
         foreach ($case in @('context', 'resume', 'head', 'projection', 'response', 'unavailable', 'duplicate', 'serialized', 'helper-context')) {
             $check = New-CanaryCheck

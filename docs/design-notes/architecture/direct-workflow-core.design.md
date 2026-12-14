@@ -41,7 +41,9 @@ workflow instructions.
 Benchmark canaries are not direct-review or origin authority. The CI source owner validates live
 context-bound typed instruction responses and independent helper execution; retained comparison
 coverage remains descriptive. Neither journal history nor a saved coverage file recreates those
-live values. Existing review counts, role limits and `Invoke-DirectEvidence` authority are unchanged.
+live values. Host-created recipients are associated only after the marker request; original live
+request data and observed recipient/workspace are revalidated in the consuming invocation.
+Existing review counts, role limits and `Invoke-DirectEvidence` authority are unchanged.
 
 CI and autopilot share one installed compaction protocol: model judgment preserves semantics while the
 helper owns deterministic trigger, active-index inventory, and batching. Native terminal feedback
