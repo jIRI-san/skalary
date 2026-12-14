@@ -8,7 +8,7 @@ context: fork
 
 # Create Implementation Plan
 
-For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:32d214b286930a73`
+For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:42d214b286930a73`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -134,33 +134,35 @@ replacement. Elapsed agent time never cancels work; deterministic command timeou
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
 Resolve both aliases to exact host IDs; equal bindings are not availability fallbacks.
-If the requested model is unavailable, stop visibly; never retry it through another alias.
+If the requested model is unavailable, stop that call visibly; never retry it through another alias.
+An unavailable optional review is not itself a planning gate.
 Independent review means a fresh context, not model diversity.
 
 ## Progress and validation
 
 Read [workflow guidance](./assets/workflow-guidance.md) for observable progress and validation budgets.
 
-Draft MVP-first vertical steps. In Outcome and Verify (or step text for small changes), name the
-smallest usable end-to-end behavior, permitted environment and observable success. If a prerequisite
-comes first, explain what blocks the demo and how it unblocks it. Later slices meet the full approved
-outcome; the first demo adds no approval gate.
+Draft MVP-first vertical steps. Make the first runnable, usable end-to-end behavior in a permitted
+environment the default acceptance boundary for the first implementation step, with one observable
+success. Meeting that boundary completes the slice, not the whole plan. Put only work necessary for that
+behavior inside the step; do not make inventories, qualification, general frameworks, comprehensive
+tests or safety hardening separate prerequisites by default. Defer those to later slices unless the
+first behavior truly cannot run safely without them or the operator explicitly requires them first.
+Preserve explicit safety boundaries and effect permissions. If no runnable behavior is feasible, state the
+concrete blocker and make the first step the smallest action that removes it; do not create a chain of
+speculative prerequisites. Give that slice a distinct requirement and narrow proof where needed so
+later scope cannot accidentally become its acceptance gate. Later slices meet the full approved outcome;
+the first demo adds no approval gate.
 
-After the complete draft and before final confirmation, run the mandatory planning-owned protocol in
-[`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md). Always run one
-`secondary-model-high`/high read-only design pass. Both findings/no-findings routes require a completed
-call and an explicit, unambiguous account confirming all requested scope was examined. Scope coverage
-is separate from the advisory verdict; never infer it. Preserve the original verdict, every finding,
-and every caveat verbatim through applicability, operator selection,
-and final confirmation. A scope-complete advisory `incomplete` verdict may follow these routes; never
-relabel it as `clean`. Explicit no findings skips applicability/edit selection; carry open decisions
-and caveats to final confirmation. Findings require one `primary-model-high`/high applicability pass.
-Present every finding and recommendation in one operator choice; edit only selected changes and never
-rerun the protocol. Missing/unreviewed scope or absent/ambiguous/contradictory output stops visibly before
-applicability. Failed/interrupted calls, incomplete review execution, and incomplete applicability results
-stop visibly before confirmation. No additional call or execution permission is granted.
+Review the draft directly against operator intent and the first usable slice. An independent
+pre-confirmation review is optional: select it only for a named consequential design risk that direct
+inspection cannot resolve or when the operator requests it. Follow
+[`./assets/pre-confirmation-review.md`](./assets/pre-confirmation-review.md) only when selected.
+Do not require full-plan scope accounting, a second applicability pass or a clean review to confirm.
+Report an unavailable or incomplete optional review honestly, without making it a new gate; unresolved
+material decisions still require the operator's choice.
 
-After any selected edits, confirm the current intent, requirements, risks, and decisions together. Persist
+For initial planning, confirm the current intent, requirements, risks, and decisions together. Persist
 the existing planning-confirmed marker only after that confirmation. Present every REQ ID with its
 outcome, acceptable alternatives, validation technique and explicit operator-assigned Must/Should/Could
 priority in this final review; identify planner-added requirements and show selected limits and sources.
@@ -174,8 +176,12 @@ A later material deviation reopens only the affected promise/criteria through sc
 reconfirmation and its confirmation commit; unchanged boundaries need no re-pin.
 Typed evidence remains exactly
 `test:`, `file:`, and `review:`. Retain script-owned validation/stage mutations.
-Every discovered edge case must resolve to a requirement, risk, or explicit non-goal. Give
-each nontrivial AI step a compact details block naming its outcome, likely touchpoints, constraints, and
+Record consequential edge cases as requirements or risks; defer the rest without expanding the
+first slice. Give each nontrivial AI step a compact details block naming its outcome, likely touchpoints, constraints, and
 verification. For uncertain or high-risk work, name the concrete condition that stops execution and
 escalates rather than asking the implementation model to infer it. Any later criteria correction returns
-to the affected confirmation rather than weakening it.
+to the affected confirmation rather than weakening it. For scoped replanning, show only the affected
+promise, the original user outcome, the proposed simpler minimum and what remains deferred; confirm
+that change once, refresh the marker using the existing stage helper, and commit the revised baseline.
+Do not repeat the whole-plan interview or optional review. Preserve completed work and unrelated
+confirmed criteria.

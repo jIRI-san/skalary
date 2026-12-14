@@ -290,37 +290,24 @@ stage/confirmation markers, and vertical checklist. Evidence markers are exactly
 
 ## DR selection, Git baseline, and handoff
 
-Standalone DR is not a fixed review panel: select it only when a concrete unresolved design risk would make
-the plan unsafe or not implementation-ready. Its report is advisory; planning owns correction.
+The first runnable, usable end-to-end outcome is the default acceptance boundary for the first
+implementation slice, not for the whole plan. Include only work needed to run it; defer broader
+qualification, coverage and hardening. If no runnable behavior is feasible, the first step removes
+a concrete blocker rather than starting a speculative prerequisite chain.
 
-Every complete `/cip` draft instead gets one planning-owned read-only `secondary-model-high`/high design
-review. Both routes require a completed call and an explicit account of all requested scope examined and
-anything unreviewed (none for full coverage). Never infer coverage from the verdict, findings, or silence
-about missing files. Preserve the original verdict, every finding, and every caveat verbatim through
-applicability, operator selection, and final confirmation. A scope-complete advisory `incomplete` verdict
-may continue; never relabel it as `clean`.
+Pre-confirmation review is optional: select a focused read-only pass for a named consequential risk
+that direct inspection cannot resolve, or when the operator requests it. Report findings, actual scope
+and limitations honestly; the planner evaluates them directly. There is no mandatory second pass,
+full-plan coverage gate or clean verdict. An unavailable review does not itself block confirmation,
+but an unresolved material choice still needs the operator.
 
-If that review explicitly reports no findings, skip the second pass and edit selection. Carry every
-caveat and open decision to the operator at final confirmation. If it reports findings, one
-`primary-model-high`/high applicability pass evaluates them all. Epic children
-use the same review call with epic intent and targeted sibling intent, interfaces, dependencies, decisions,
-and relevant current completed implementation; it does not read every sibling or mutate the epic. The
-operator sees every finding with a `fix`, `simplify`, `defer`, or `ignore` recommendation in one choice.
-Only selected edits change the current plan. Missing/unreviewed scope or absent/ambiguous/contradictory
-output stops visibly before applicability or confirmation. Failed/interrupted calls, incomplete review
-execution, and incomplete applicability results stop before confirmation. Keep the three-call ceiling;
-a fourth requires a new operator decision. There is no retry, clean requirement, review state, or
-post-edit rerun. Continuation grants no additional call or execution permission and does not replace
-final operator confirmation; an earlier one-time call authorization is not reusable permission.
-
-For example, a reviewer may explicitly confirm full static scope, return four findings, and retain an
-`incomplete` verdict because future runtime qualification is unknown. All four findings go to the
-existing applicability pass and operator choice with the verdict and caveats intact. A requested file
-not examined, unfinished review work, or an incomplete evaluator result instead stops the flow.
+When execution exposes an over-specified confirmed criterion, the operator can choose a smaller
+runnable minimum and defer the rest. Reconfirm only the affected criteria through `/cip` and commit
+the new baseline. Preserve unrelated promises and completed work; do not silently claim the original
+criterion passed.
 
 The [canonical review asset](../../plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md)
-owns this protocol. A source change reaches consumers only after a normal native plugin refresh.
-This plan does not install or publish a plugin or change an already loaded consumer.
+owns the optional review. A source change reaches consumers only after a normal native plugin refresh.
 
 The final confirmation marker is the Git checkpoint. Execution later locates the unique commit that
 introduced its current value and compares `intent.md`, `requirements.md`, `risks.md`, and

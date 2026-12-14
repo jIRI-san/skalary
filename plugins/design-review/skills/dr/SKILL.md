@@ -8,7 +8,7 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:34d214b286930a75`
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:44d214b286930a75`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -63,7 +63,7 @@ If the requested model is unavailable, stop visibly; never retry it through anot
 Independent review means a fresh context, not model diversity.
 
 When `/cip` explicitly selects the pre-confirmation reviewer role, retain this read-only contract and use
-the caller's required `secondary-model-high`/high pass. Return every evidence-backed design and supplied
+the caller's optional `secondary-model-high`/high pass. Return every evidence-backed design and supplied
 epic-coherency finding as advisory Markdown. Compare supplied selected operator wording and confirmed
 interpretations with the draft; identify unsupported additions, omissions, scope shifts, or material
 ambiguity separately from technical findings. For each alignment candidate, cite the selected operator

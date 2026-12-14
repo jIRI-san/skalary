@@ -103,16 +103,17 @@ evidence stays failed. The demo observes helpers, not a live model's priority ju
 Caller-visible approval uses the existing final confirmation. For changed module/integration boundaries,
 `New-Plan.ps1` scaffolds caller -> owner, rough call/data shape, success/failure, acceptance and hidden
 complexity in `assets/design.md`; binding promises live in protected requirements/decisions and the
-sketch links them. CIP shows them, its existing design pass and standalone DR challenge them, and CI/
+sketch links them. CIP shows them, optional focused review and standalone DR can challenge them, and CI/
 autopilot compare implementation and acceptance to them. Semantic drift stops with `42` even without
 criteria-file edits. Only scoped CIP reconfirmation and a new committed baseline admit a changed promise.
 Internal-only work states "No caller-visible boundary change" with its reason; it adds no invented
 interface, file, schema, second approval gate or unchanged-boundary re-pin.
 
-MVP-first means the earliest feasible slice demonstrates one usable behavior in a permitted environment.
-The plan names the observation that proves it and ties any preceding prerequisite to that demonstration.
-This is drafting guidance, not a phase barrier: independent work stays ready, existing approvals still
-apply, and later slices retain the rest of the confirmed scope.
+MVP-first makes the first runnable end-to-end behavior in a permitted environment the default
+acceptance boundary for the first slice, not whole-plan completion. The plan names its observable
+success and includes necessary setup inside that slice, not a chain of speculative prerequisites.
+If no runnable behavior is feasible, the first step removes a concrete blocker. Independent work stays
+ready, existing approvals still apply, and later slices retain the rest of the confirmed scope.
 
 `/ws` may provide one selected prototype as draft input. CIP verifies the selected branch, worktree,
 and commit, stops on mismatch for an operator decision, reconfirms intent, and plans remaining
@@ -120,23 +121,14 @@ production work. A workshop's sketches and checks never become confirmed criteri
 steps; see [workshop.design.md](workshop.design.md).
 
 `/cep` keeps epics as indexes of sibling plans. `/cip` confirms intent, requirements, risks, and
-decisions before writing `planning-confirmed`. After the complete draft, it performs one mandatory
-`secondary-model-high`/high read-only design review. Only findings need a `primary-model-high`/high
-applicability pass and one selected-edit choice. Both routes require a completed call and explicit
-coverage of all requested scope, identifying anything unreviewed (none for full coverage); never infer
-coverage from the verdict or findings. Preserve the original verdict, every finding, and every caveat
-verbatim through applicability, operator selection, and final confirmation. A scope-complete advisory
-`incomplete` verdict may continue; never relabel it as `clean`. An explicit no-findings result skips
-applicability and edit selection; carry outstanding decisions and caveats to final confirmation.
-Missing/unreviewed scope or absent/ambiguous/contradictory output stops before applicability.
-Those cases, failed/interrupted calls, incomplete review execution, and incomplete applicability
-results all block confirmation. Epic children add bounded coherency to the same reviewer call: epic
-intent and only targeted sibling intent, interfaces, dependencies, decisions, and relevant current
-completed implementation. Recommendations are `fix`, `simplify`, `defer`, or `ignore`.
-The pass is conversational advice: no review receipt, verdict requirement, lifecycle, hash, retry,
-rerun, or automatic clean requirement. Keep the three-call ceiling; a fourth requires a new operator
-decision. Continuation grants no additional call or execution permission and leaves operator
-confirmation and the planning-confirmed baseline unchanged.
+decisions before writing `planning-confirmed`. A pre-confirmation review is optional for a named
+consequential risk unresolved by direct inspection or an operator request. One focused read-only
+review reports examined scope, findings and limitations; the planner evaluates findings directly.
+No mandatory full-plan review, applicability pass, clean verdict or scope-accounting gate applies.
+An unavailable review remains unknown; material decisions still need operator confirmation.
+For an over-specified confirmed criterion, `/ci` can propose a narrower runnable minimum and defer
+the rest. The operator confirms only the affected change through `/cip`, then the new baseline is
+committed; unrelated promises and completed work remain intact.
 The packaged CIP review asset is canonical. A source edit does not install or publish it; consumers
 change only after a normal native plugin refresh.
 Complex choices use host-equivalent context, example,
