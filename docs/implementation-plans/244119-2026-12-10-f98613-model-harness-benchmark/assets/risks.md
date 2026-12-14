@@ -3,6 +3,15 @@
 Confirmed scoped host-App revision. DEC-12 canary and DEC-13 worker-identity risk changes are
 confirmed; unaffected risk dispositions carry forward.
 
+**Confirmed DEC-14 amendment:** RISK-15 additionally covers host-allocated context identity. The
+bootstrap currently requires an ID before the native host returns it. The proposed mitigation
+freezes the original marker-only request before dispatch, associates the actual host-returned
+recipient afterward and validates before task work. Wrong/caller IDs, ambiguous response
+association, unavailable tool-use observations, unsupported continuation, changed source or
+replay remain stops. Do not retain typed authority across command processes or create a new
+controller to bridge them. This amendment and new step 5.3 are confirmed; all
+other mitigations below remain unchanged.
+
 | ID | Risk | Likelihood | Impact | Mitigation | Steps |
 |----|------|------------|--------|------------|-------|
 | RISK-1 | Account usage is delayed, unavailable or includes unrelated activity, so the proposed soft threshold may be crossed or leave less headroom than expected. | High | High | Proposed: use only the existing AI Credits Breakdown and the fixed 237,226.492-credit account-total threshold over the range beginning 2026-12-01 UTC. Stop/no-next-start at the visible threshold; mark unavailable if the view cannot be read and do not add a workaround or budget-only blocker. Account usage is not trial attribution; do not fabricate campaign totals. Delayed/unattributed charges may exceed the soft target. Preserve the three-start limit and separate live authorization. Pending scoped confirmation. | 3.2, 5.2, 6.1, 6.2 |

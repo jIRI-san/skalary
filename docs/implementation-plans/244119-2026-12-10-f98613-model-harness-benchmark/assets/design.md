@@ -56,8 +56,9 @@ observed leakage cannot qualify as controlled non-regression. Keep the frozen ta
 Existing comparison and admission examples carry this policy in their current explanatory fields;
 no new safety flag, permission engine or shared eval infrastructure is needed. Completed step 4.3
 updated active guidance (including the provisional direct-workflow contract) and focused examples
-so the old containment promise cannot silently reappear. Confirmed canary evidence remains
-separate from origin data and is not yet implemented.
+so the old containment promise cannot silently reappear. Accepted steps 5.1/5.2 implement
+offline canary support separately from origin data. The host-allocation startup repair
+(DEC-14/step 5.3) and actual live qualification (HUMAN 6.1) remain outstanding.
 
 ## Pilot and later comparisons
 
@@ -147,9 +148,11 @@ No implicit projection from report data, path search or global cache.
 
 App 1.7.0 selected one project `skalary-config` entry over the installed same name and read
 the project asset. Tool permissions blocked helper execution and nested worktree creation; no
-live agent selector or whole companion closure was proven. The current source checker requires
-`ObservedOrigin`, which the exposed App session metadata does not supply. Proposed DEC-12 adds a
-separate benchmark-only canary path: a fresh context returns the marker from its active skill or
+live agent selector or whole companion closure was proven in that historical check. The current
+checker supports genuine `ObservedOrigin` and the separate typed `CanaryEvidence` path implemented
+in accepted step 5.2. Native skill loaders now expose project skill origins; agent origins remain
+unavailable through the inspected host surfaces. The canary path is implemented offline but needs
+the DEC-14/step 5.3 startup repair and HUMAN 6.1 live qualification: a fresh context returns the marker from its active skill or
 agent without being shown the expected value; the coordinator binds it to the exact pinned file
 and verifies the projected helper path/hash separately. Never encode the marker as `ObservedOrigin`.
 A match establishes only that expected instruction content was available to the responding
@@ -433,8 +436,10 @@ Current evidence establishes App direct-model fields, a synthetic project skill 
 child creation and one actual corrected project CI helper invocation. The latter returned the
 expected source identity with unchanged HEAD/status/helper hash; it does not authenticate loaded
 skill/agent origins or model handling. Whole-workflow sources, selectors, role handling and
-revision switching remain unqualified. Proposed canaries are not yet implemented or observed;
-even a future matching response will not prove exclusive source loading or effective routing.
+revision switching remain unqualified. Canaries are implemented offline under accepted steps
+5.1/5.2, but no live canary response has been observed; DEC-14/step 5.3 repairs the outstanding
+host-allocation startup mismatch. A matching response still would not prove exclusive source
+loading or effective routing.
 Host precautions require explicit live acknowledgment, not an isolation test. The exposed usage
 canvas provides day aggregates without session IDs and no cap action.
 The revised design does not rely on a test-only answer channel or exact per-trial accounting; the
@@ -537,6 +542,70 @@ installed companion set without changing the installation. The installed CI help
 than that implementation; if the current source path cannot be used for coordinator bookkeeping,
 worker dispatch remains blocked rather than skipping the fingerprint. This is a planning estimate,
 not measured duration or permission to update the App installation.
+
+## Confirmed scope: host-allocated canary contexts (DEC-14)
+
+**Observed mismatch:** the existing helper calls `Assert-CiCanaryContext` before constructing
+the first request. Native `task` and agent-bearing App kickoff allocate the recipient ID during
+invocation. Idle App allocation provides an ID but no exposed later agent-selection operation.
+The host can return an ID after accepting a request; it cannot satisfy the helper's current
+pre-creation identity assumption. This amendment changes that ordering, not the requirement to
+validate actual identity/source before benchmark task work.
+
+**Caller/owner and shape:** retain the existing CI canary and model-request helpers.
+The coordinator retains the independently admitted source/model, selected resource and original
+standalone request. Request construction validates the available pinned projection and omits
+task content and the expected marker; it does not invent an active recipient or grant task
+admission. The native host creates the selected agent and returns its actual context handle.
+After the marker-only turn, the owner associates the original request, observed result and
+host-issued handle/workspace, then validates content/source and the supported continuation
+before task work. Pre-existing genuine origins remain the preferred route without a canary.
+
+**Success path:** validate that the returned handle belongs to this invocation, the requested
+resource/model/settings are unchanged, the response turn did no tool or task work, the actual
+recipient's source matches the pin and continuation addresses that same live recipient.
+The marker is only a content-availability signal. Keep all independently selected helper
+requirements; the recipient performs its operation's source/helper preflight before doing
+task work. Use native same-context continuation, not a second agent/task creation that merely
+copies the transcript. A continuation tool that cannot change model/agent settings preserves
+the originally admitted settings; it cannot silently select another recipient or model.
+
+**Implementation discretion:** adjust the existing helper parameters/value shapes locally.
+Do not expose a platform abstraction or require an in-memory PowerShell ticket to survive
+separate tool processes. Original request data and actual host observations may be supplied
+from the live owner conversation; construct and consume typed evidence in the same validation
+invocation. Do not deserialize retained evidence into authority or add a persistent ledger.
+Keep existing active-context callers compatible where their genuine sequence is supported.
+
+**Failure path:** no host-returned handle; ambiguous request/response association; unknown
+tool-call purity; unavailable same-context continuation; known fallback; helper/source drift;
+wrong marker; context change/resume or replay. Every case stops before task work. A tool schema
+advertising continuation alone is not proof of actual successful continuation. Do not replace
+unknowns with true booleans. A failed/interrupted setup is retained as setup, not a successful
+trial, and consumes actual role calls/credits under existing limits.
+
+**Acceptance and smallest useful demonstration:** focused synthetic tests exercise
+request -> host-returned identity -> validation -> same-recipient continuation, and reject
+identity/response swaps, tool contamination, wrong sources, missing helpers and replay.
+These are deterministic checks, not live qualification. After implementation and a committed
+shared pin, HUMAN 6.1 requires separately authorized actual marker-only and continuation
+observations plus all existing source/helper/role checks and admission DR. Unavailable host
+observations still block the pilot. Preserve the same frozen task, separate grader, three
+trial starts and ordinary runtime behavior.
+
+**Hidden complexity and stop:** host observations and continuation differ from the current
+preallocated-context fixture assumptions; typed evidence must remain local to the real
+admission call. If the repair needs a new controller, persisted authority or an unobservable
+host assertion, return to the operator rather than expanding the design.
+
+**Rough incremental implementation effort:** 4-8 hours, assuming the existing helpers and
+focused fixture tests suffice; includes generated companion updates and directly related docs.
+Excludes human waits, live model calls and benchmark execution. Planning estimate, not a time
+limit or measured duration.
+
+**Complexity:** 6/10. Small local API change, but host lifecycle, purity observation and
+same-context continuation remain uncertain. No claim that this plan guarantees live success.
+All previous estimates above remain historical and unchanged.
 
 ## Tradeoffs and non-goals
 

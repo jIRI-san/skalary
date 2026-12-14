@@ -580,3 +580,30 @@ roles or establish a controlled comparison. A host-compatible association sequen
 to preserve a marker-only first turn, actual returned recipient identity, same-context
 continuation and validation before any task work, without persisted dispatch authority or a
 new control layer. Its acceptance is unresolved; do not silently reinterpret the current gate.
+
+### Alternate-revision context result
+
+Context `b31fd75e-bc15-4c91-bfa2-e3d82f859ffc` (workspace identity
+`547d741d-99c6-4a14-b36e-e91c4ed908b5`, branch `jiri-san-supreme-fiesta`) reports
+clean no-remote state before/after at `4d4da97c8971af3cf91de64af3a341edf583b1d7`.
+All 115 tracked-file hashes remained unchanged. Native CI, CIP, autopilot, CR and DR
+loaders returned that context's project skill directories; their instruction hashes equal
+those recorded above. This is observed selection of the alternate fixture, not evidence
+that these unchanged instruction bytes distinguish revisions.
+
+Its actual projected `DirectWorkflow.psm1` executed `Invoke-DirectEvidence` for the CI
+instruction file's existence; `PlanState.psm1` executed `Resolve-CiExecutionMode`, returning
+ready/in-context. These are bounded helper operations, not benchmark acceptance.
+The executing alternate CI checker has hash
+`b66b2a0d04e9554c858f21cc3417d26c34c40631d1bb796b44998235e2a67b4a`.
+Its source check accepted publisher `127409e8eb742a74c452886884d7e874e39b37ac`,
+fixture HEAD above and payload
+`228fe7370a2ddffdf73437050013edc987a97a13a177b5b9e8466e6807c41c0d`.
+The constructed Sol 6.1/high/default/interactive request removed `auto_tier`; it was not
+dispatched as benchmark work. No agent, canary, task, write or trial occurred.
+
+This completes the assigned alternate-resource check only. Whole-closure revision switching,
+agent origins, effective routing and spend remain unqualified/unknown. All three setup
+contexts stopped without benchmark task execution. Their reports do not qualify a repaired
+future source. The operator selected scoped CIP repair planning for the bootstrap mismatch;
+the new draft remains pending final confirmation.

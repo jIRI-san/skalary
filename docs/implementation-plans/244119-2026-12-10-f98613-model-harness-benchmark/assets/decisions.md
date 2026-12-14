@@ -194,6 +194,36 @@ scoped confirmation and new committed baseline.
   eligible `/ci` plan-step implementation only; it authorizes no live probe, benchmark trial or
   installation change.
 
+- **DEC-14 - Host-allocated canary context association (confirmed scoped amendment).**
+  Repair the observed bootstrap ordering mismatch without changing the benchmark's required
+  source evidence. When genuine instruction origins are unavailable, the separately authorized
+  marker-only request may create its fresh recipient context; its actual ID need not exist
+  before that invocation. Before invoking, freeze the selected resource, exact projection,
+  model and non-model role settings, and the standalone trigger without the expected marker.
+  Afterward, associate that exact request and response with the host-returned recipient ID
+  and actual workspace, verify the pinned source there and establish the same-context
+  continuation path. Reject missing or ambiguous association, known fallback, tool/task work
+  during the canary, mismatched source/marker, reuse and unsupported continuation before task
+  admission. Never substitute the caller ID or reconstruct an imaginary pre-start recipient.
+
+  Retain ordinary routing, genuine-origin preference, separate helper evidence, role-call
+  ceilings, real approvals and the existing unknowns about effective routing/exclusive loading.
+  Native creation, inspection and same-context continuation remain the host's responsibility;
+  the existing CI helpers only construct requests and validate supplied observations. No host
+  adapter, new service, persistent ticket store or generalized evidence schema. Request data
+  may pass through ordinary tool arguments and live owner context; validated typed evidence
+  remains call-scoped, never restored from a retained record as dispatch authority.
+  Do not depend on PowerShell objects surviving separate command processes. Assemble and
+  consume validated evidence within one admission invocation from the original live request
+  and actual host observations; a retained marker alone cannot recreate it.
+
+  Unknown host behavior is a stop, not an asserted true capability. After implementation,
+  re-pin both model arms to the same enabling revision, collect fresh qualification and keep
+  historical setup distinct. No extra trial, role-call exemption, grader change or budget reset.
+  The operator selected "Confirm repair with REQ-11 as Must (Recommended)" after scoped
+  review and selected corrections. The affected agreement is confirmed; eligible step 5.3
+  implementation follows its committed baseline. Live canary/trial authority remains separate.
+
 ## Coordination context
 
 Agent-reported on 2026-12-11 by the Eval migration plan session, not operator approval or proof of

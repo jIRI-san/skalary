@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:2a0a593fb8a907acccb56d9043c8769b8cb3c04db1f6bebf3370312189ce35cd -->
+<!-- planning-confirmed: sha256:4929cc2aebaaace83f12ddc41c882be614836b5f8628ea3376517cbf52d6a3f4 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -445,9 +445,43 @@ not authorize probes or trials.
   exceeding role-call ceilings, or adding shared eval-runner/accounting machinery.
   </details>
 
+- [ ] 5.3 Align canary bootstrap with native context allocation (REQ-11, RISK-15) [after: 5.2] `M`
+  <details><summary>Implementation contract (DEC-14)</summary>
+
+  **Outcome:** existing canary helpers can construct a marker-only request before the host
+  allocates its recipient, then validate actual returned context/source/response association
+  before task work. Deterministic request-to-continuation fixtures are the first usable
+  demonstration; actual App qualification still belongs to HUMAN 6.1.
+
+  **Likely touchpoints:** canonical `scripts/skalary/CiCoordination.psm1`, existing source/model
+  and journal consumers where signatures require it, benchmark canary tests, native companion
+  generation and directly related CI/benchmark guidance and architecture/design notes.
+
+  **Constraints:** preserve true-origin preference, exact shared source/model pins,
+  operation-required helper evidence, same-context continuation, real permissions, fixed
+  separate grading and existing call/trial limits. No expected marker or task content in the
+  first turn. Never guess a host ID, assume purity/continuation, restore serialized evidence as
+  authority or depend on PowerShell objects surviving separate tool processes. Use existing
+  helpers and host tools, not a new runner, controller or persistent authority store.
+
+  **Verify:** `test:ModelHarnessBenchmark.Canary` covers a host-issued ID arriving after
+  request creation, original-request binding, successful same-recipient continuation, wrong
+  identity/response/source, contaminated output, missing helper evidence, replay and unchanged
+  genuine-origin callers. `test:ModelHarnessBenchmark.ModelRouting` covers unchanged role
+  settings, fixed-grader exclusion and ordinary defaults. Reuse existing bounded selectors,
+  regenerate only owned native payloads, and run current `review:cr` over the changed boundary.
+  Synthetic host observations remain synthetic, not live qualification.
+
+  **Stop:** the host cannot expose the required response/context/tool-use observations or
+  same-context continuation; repair would need new control machinery or relaxed evidence.
+  Preserve partial evidence and return to the operator. Do not advance HUMAN 6.1 from an
+  offline pass. After acceptance, freeze one repaired enabling revision for both model arms
+  and collect fresh live qualification rather than transplanting earlier observations.
+  </details>
+
 ## Phase 6: Human-authorized model pilot and retained handback
 
-- [ ] 6.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.2] @human `S`
+- [ ] 6.1 Authorize a qualified App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-11, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.3] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:**

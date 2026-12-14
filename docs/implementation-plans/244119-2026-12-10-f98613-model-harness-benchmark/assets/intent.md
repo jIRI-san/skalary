@@ -398,6 +398,32 @@ skill instructions redundant or counterproductive.
   Delayed or unattributed charges may exceed the target. This changes REQ-5, DEC-6 and RISK-1 and
   remains pending final scoped confirmation. It does not authorize a canary request or trial.
 
+### 2026-12-14 - Host-allocated canary context repair (confirmed scoped amendment)
+
+- Source: direct operator choice in the fresh Benchmark trial run coordinator.
+- Exact selection: "Repair the startup flow through scoped CIP (Recommended)".
+- Observed basis: native project skill loaders and CI helper checks succeeded in fresh Sol
+  6.1/6.2 contexts. No genuine agent-origin surface is exposed. The existing bootstrap helper
+  requires a recipient ID before invoking a host action that returns that ID only after creation.
+  Allocating an idle session first does not expose a later custom-agent selection action.
+- Confirmed interpretation: preserve the marker-only first turn and all source/evidence gates,
+  but allow the actual recipient ID to be associated after the host creates it and before any
+  benchmark task work. Freeze the original resource, projection and role request before
+  invocation; use actual host-returned identity and observations, never a guessed ID or caller ID.
+  Continue only in the same live context after validation. Unknown tool use, request association
+  or continuation still blocks. This is a limited content-availability check, not attestation.
+- Scope: repair the existing canary/source/request owners and their guidance/tests; no new
+  runner, persisted authority store, runtime substitution, model-policy change or budget reset.
+  Keep the two initial arms on one newly pinned enabling revision after repair. Historical
+  observations remain useful but do not qualify that new source or another context.
+- Final operator answer: "Confirm repair with REQ-11 as Must (Recommended)" after the
+  completed scoped review and selected F1 prose corrections.
+- Disposition: REQ-11 is Must; DEC-14 and the RISK-15 amendment are confirmed. Commit the
+  revised baseline, then continue eligible implementation of step 5.3. This confirmation
+  authorizes no live canary/trial, installation, settings change or publication. Unchanged
+  requirements retain their legacy unclassified, strict acceptance; no omission or alternate
+  benchmark outcome is authorized.
+
 ## Success signals
 
 - A baseline and candidate report identify exact skill revisions, selected model/harness,
