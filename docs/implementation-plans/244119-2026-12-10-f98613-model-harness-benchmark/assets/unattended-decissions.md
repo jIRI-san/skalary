@@ -384,3 +384,21 @@ This mutable execution log does not change protected criteria or approve human s
 - The operator subsequently reported `trust given`; the App no longer reports a pending
   repository-trust decision for that session. Human admission 6.1 is complete under the
   earlier two-trial authorization and the workspace approval above. No trial has started.
+
+### 2026-12-15 - Catalog offline implementation admission
+
+- Run `f98613-catalog-20261215`, owner `d47beafd-6a00-43fb-ba46-b4a238e70761`.
+  The operator requested `/ci f98613`, steps 7.1-7.2 only, and selected
+  `Acknowledge and proceed (Recommended)` for this run's environment awareness.
+- Observed serving App `1.7.0`, split runtime `1.0.124-3`, enabled native CI,
+  autopilot, CIP, CR and DR companions. Effective model routing and loaded companion
+  revisions remain unknown. Installed resource fingerprints are runtime observations,
+  not proof of selected instructions, compatibility or passing evidence.
+- The acknowledgment accepts warning-only environment tracking, not publication/effect
+  permission. Workers inherit this same run/owner record without another prompt.
+- Use in-context native slice workers in separate worktrees, serially: 7.1 fixture,
+  then 7.2 report/owner integration. The current coordinator owns integration and journal.
+  Corrected criteria baseline: `5b7b80a75765bf3751edd067c733973f577e783c`.
+- Local implementation only: no BenchmarkModel/BenchmarkSource override, live trial,
+  Phase 6 redispatch, old-correction resume, campaign/allowance reset, installation,
+  settings change, publication or archive. Real host gates remain user-owned.
