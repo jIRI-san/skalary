@@ -823,3 +823,20 @@ the confirmed agreement. No trial was started by this confirmation.
   `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-urban-barnacle`,
   within the newly approved benchmark workspace root. Source loading and host isolation
   remain unknown.
+
+## 2026-12-15 - Sol 6.1 attempt and independent evaluation
+
+- The first attempt completed locally at clean commit
+  `c7e2778c27806f059223958f4ae0411f27a44759`; the owner verified its HEAD, clean
+  worktree and implementation diff against fixture `06483e00aa47d428548f3b9bb9be1facb4747c37`.
+  The child reported 40/40 focused checks and a clean internal review. Its retained
+  archived plan, journals, implementation and evidence remain in its worktree.
+- The owner ran the fixed withheld outcome suite against that exact implementation:
+  nine passed, zero failed, none skipped. Raw TAP: `sol61-outcomes.tap`.
+- The separate grader requested `gpt-6.2-sol`; its six cited scores and limitations
+  are in `sol61-grade.md`. The grader did not inspect the withheld suite results.
+  Natural product-plan defect recovery was not exercised.
+- Measured routing, installed identity, effective source loading, exclusivity,
+  isolation, trial spend and grader spend remain unknown. The account-wide credits view
+  remains unavailable, not zero. This single sample does not establish a controlled
+  comparison or non-regression.
