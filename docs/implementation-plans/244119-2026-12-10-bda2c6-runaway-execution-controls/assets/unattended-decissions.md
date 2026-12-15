@@ -297,3 +297,11 @@
 - The operator selected "Review and continue (Recommended)" for one fresh review of the same
   route-coverage scope at the exact combined step 2.2 candidate. This is not permission to repeat
   dogfood, waive current evidence or replace the separate terminal review.
+
+## Finalization review request
+
+- Both implementation slices are accepted. The last review was bound to
+  `cafac49284796864df5a5fcdee4ce922b6995c42`, before the acceptance metadata commit.
+- The operator selected "Authorize remaining reviews (Recommended)": up to two fresh same-scope
+  design reviews for final verification and finalization if needed, plus the separate terminal
+  code review. This does not authorize another dogfood trial or waive current-source gates.
