@@ -312,3 +312,9 @@
   approved creating a fresh session with the required kickoff settings, seeding the same approved
   resources, and selecting the local agent before execution. Preserve the existing review limits and
   no-dogfood boundary.
+- Fresh setup session `c480ec88-0328-4e62-9cd4-8463f1f0b59a` was requested with explicit
+  Auto / hydrafusion / high / default / interactive kickoff settings and seeded at
+  `6bc1a27533b6384782b28e2285d94a3edbe0ba70`. The operator selected
+  "Selected local autopilot (Recommended)". Host metadata does not expose whether the requested
+  settings persist after selection; effective routing and instruction origin remain unavailable.
+  Finalization remains paused until the stated settings-binding condition is established.
