@@ -289,3 +289,11 @@
   `a33ce4c3eadc42e8ef69dd3f2aa51b7131d75708` describes those boundaries.
 - After the three-call limit was reached, the operator selected "Allow one additional review
   (Recommended)" for the corrected candidate. No candidate has been accepted.
+
+## Recovery slice review request
+
+- Step 2.1 was accepted at reviewed source `10b837dbe4e2ff348ff93305068a4c6db950809a`; that
+  review's live authority is no longer available for the changed step 2.2 candidate.
+- The operator selected "Review and continue (Recommended)" for one fresh review of the same
+  route-coverage scope at the exact combined step 2.2 candidate. This is not permission to repeat
+  dogfood, waive current evidence or replace the separate terminal review.
