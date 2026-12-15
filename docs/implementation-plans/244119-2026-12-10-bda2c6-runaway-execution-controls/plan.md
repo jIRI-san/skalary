@@ -84,7 +84,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Bound correction and recover without replay
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Bind evidence judgment and bounded correction to the agreement (REQ-3, RISK-3, RISK-6) [after: 1.2] `L`
+- [x] 2.1 Bind evidence judgment and bounded correction to the agreement (REQ-3, RISK-3, RISK-6) [after: 1.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The owner continues relevant progress, rejects irrelevant churn, and pauses the affected slice after one unsuccessful correction while preserving its work.
