@@ -98,7 +98,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** The delivered dependency interface is absent on the execution baseline, or applying it would change a confirmed promise or limit.
 
   </details>
-- [ ] 2.2 Reconcile interruption before resuming the same worker (REQ-4, RISK-4) [after: 2.1] `L`
+- [x] 2.2 Reconcile interruption before resuming the same worker (REQ-4, RISK-4) [after: 2.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The current owner resumes only a reconciled acknowledged checkpoint; ambiguous or changed state leaves work intact and does not replay the prior action.
