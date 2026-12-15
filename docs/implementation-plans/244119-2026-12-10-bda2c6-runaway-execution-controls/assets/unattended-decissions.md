@@ -305,3 +305,6 @@
 - The operator selected "Authorize remaining reviews (Recommended)": up to two fresh same-scope
   design reviews for final verification and finalization if needed, plus the separate terminal
   code review. This does not authorize another dogfood trial or waive current-source gates.
+- Finalization worker `39430ffb-3321-4f70-b99b-8b4b8f695951` prepared the approved local resources
+  at `0f90267cdf1b28b71c18144c831ec891383636e9`. The operator selected
+  "Selected local autopilot (Recommended)"; host-selected instruction origin remains unavailable.
