@@ -50,9 +50,10 @@ For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descripti
 Carry `BenchmarkCandidate` and its independent expected binding through worker, review and resume;
 use declared project paths/selectors as inputs, not loading evidence. Keep installed identity separate,
 leave unknown runtime behavior unknown, and do not apply strict-route proof requirements.
-For DEC-16, use `.github/skills/ci/scripts/CiCoordination.psm1` from the declared candidate project
-paths with `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not
-resolve candidate-aware parameters from the installed native helper.
+For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
+`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
+candidate-aware parameters from the installed native helper.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
