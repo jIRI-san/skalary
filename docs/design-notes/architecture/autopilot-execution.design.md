@@ -217,9 +217,9 @@ actual CLI version/executable hash, observed host/runtime, native revision/compa
 and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
 Copilot banner/update notice and stores only its single canonical version; failed, absent,
 ambiguous or unknown output records a null observation with a bounded `UnavailableReasons` entry.
-Missing provenance is not a fabricated revision. App collection requires the executing host's
-process ancestry and actual loaded, regular unlinked `runtime.node`; only fingerprint reads
-become unavailable observations, not failures of those resource checks.
+Missing provenance is not a fabricated revision. If the App host is absent from the executing
+process ancestry, its version and fingerprint are unavailable observations rather than blockers.
+When the host is observed, collection still checks its actual loaded, regular unlinked `runtime.node`.
 Actual missing/linked executables or companion
 resources, invalid roots and execution-mode changes still fail. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.

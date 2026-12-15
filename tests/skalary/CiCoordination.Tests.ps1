@@ -1393,7 +1393,7 @@ exit 0
                 ConvertFrom-CiCliVersion -ExitCode 0 -Output @('1.0.99-2') | Should -Be '1.0.99-2'
             }
         }
-        It 'binds the split App host and its loaded engine, not merely a sibling file' {
+        It 'observes the split App host and engine without requiring an ancestor' {
             InModuleScope CoordinationJournal -Parameters @{TestRoot=$TestDrive} {
                 param($TestRoot)
                 $cli = New-Item -Path (Join-Path $TestRoot 'copilot-runtime.exe') -Value 'host'
@@ -1402,16 +1402,21 @@ exit 0
                 $owner = [pscustomobject]@{Path=$cli.FullName; Modules=@($module); Parent=$null}
                 $child = [pscustomobject]@{Path='test-shell'; Parent=$owner}
                 $before = Get-CiAppRuntimeHash $cli $child
+                $before.HostObserved | Should -BeTrue
                 Set-Content -LiteralPath $engine.FullName -Value 'changed engine'
-                (Get-CiAppRuntimeHash $cli $child) | Should -Not -Be $before
+                (Get-CiAppRuntimeHash $cli $child).Hash | Should -Not -Be $before.Hash
                 $module.FileName = 'another/runtime.node'
                 { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*loaded runtime.node*'
                 $child.Parent = $null
-                { Get-CiAppRuntimeHash $cli $child } | Should -Throw '*ancestry*'
+                $observations = @(Get-CiAppRuntimeHash $cli $child 3>&1)
+                $unobserved = $observations | Where-Object { $_ -isnot [System.Management.Automation.WarningRecord] }
+                $unobserved.HostObserved | Should -BeFalse
+                $unobserved.Hash | Should -BeNullOrEmpty
+                ($observations | Where-Object { $_ -is [System.Management.Automation.WarningRecord] }).Message | Should -Match 'not observed'
             }
         }
         It 'test:VersionAdvisory.AppResourceBoundary keeps outer App collection resource failures blocking but hash failure advisory' -Skip:(-not $IsWindows) {
-            InModuleScope CoordinationJournal -Parameters @{TestRoot=$TestDrive} {
+            $unobservedIdentity = InModuleScope CoordinationJournal -Parameters @{TestRoot=$TestDrive} {
                 param($TestRoot)
                 $root = Join-Path $TestRoot 'app-collector'
                 $native = Join-Path $root 'native'
@@ -1429,7 +1434,13 @@ exit 0
                     NativeCompanions=@('continue-implementation') }
                 (Get-CiRuntimeIdentity @parameters).CliSha256 | Should -Match '^[0-9a-f]{64}$'
                 $script:fixtureOwner.Path = 'unrelated-host'
-                { Get-CiRuntimeIdentity @parameters } | Should -Throw '*ancestry*'
+                $unobserved = Get-CiRuntimeIdentity @parameters -WarningVariable warning
+                $unobserved.CliSha256 | Should -BeNullOrEmpty
+                $unobserved.CliVersion | Should -BeNullOrEmpty
+                $unobserved.UnavailableReasons.CliSha256 | Should -Match 'not observed'
+                $unobserved.UnavailableReasons.CliVersion | Should -Match 'not observed'
+                ($warning -join "`n") | Should -Match 'not observed'
+                { Assert-CiRuntimeIdentity $unobserved } | Should -Not -Throw
                 $script:fixtureOwner.Path = $cli.FullName
                 $loaded.FileName = Join-Path $root 'other-runtime.node'
                 { Get-CiRuntimeIdentity @parameters } | Should -Throw '*actual loaded runtime.node*'
@@ -1455,7 +1466,16 @@ exit 0
                     $LiteralPath -like '*runtime.node'
                 }
                 { Get-CiRuntimeIdentity @parameters } | Should -Throw '*regular file*'
+                return $unobserved
             }
+            Initialize-Fixture -JournalOnly
+            $journal = Open-CiCoordinationJournal (New-FixtureRevisionSet) `
+                -RunId unobserved-app-run -WriterId coordinator -Identity $unobservedIdentity
+            $recorded = @(Read-CiCoordinationJournal $journal)[0].Identity
+            $recorded.CliSha256 | Should -BeNullOrEmpty
+            $recorded.CliVersion | Should -BeNullOrEmpty
+            $recorded.UnavailableReasons.CliSha256 | Should -Match 'not observed'
+            $recorded.UnavailableReasons.CliVersion | Should -Match 'not observed'
         }
         It 'rejects failure, missing, ambiguous, extra and oversized version responses' {
             InModuleScope CoordinationJournal {

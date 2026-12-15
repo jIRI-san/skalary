@@ -55,7 +55,8 @@ globs:
   snapshot is not an equality gate for installed versions, instruction/launcher bytes or provenance.
 - Environment versions and fingerprints are advisory observations, not compatibility or evidence.
   The owner records explicit awareness once per run; workers inherit it. Later drift or unavailable
-  observations do not rewrite or replace the original journal/run binding. Actual capability and
+  observations do not rewrite or replace the original journal/run binding. An App host absent from
+  the collector's process ancestry is an unavailable observation, not an admission failure. Actual capability and
   resource failures, criteria/product-source drift and journal integrity failures remain blocking.
 - Plan execution compares confirmed intent, requirements, risks, and decisions in both the Git index
   and worktree with the unique commit that introduced the current confirmation marker through Git clean
