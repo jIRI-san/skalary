@@ -79,3 +79,34 @@ The synchronizer also generated four plugin version changes outside the declared
 The worker reverted its own manifest changes; generated module copies remain in scope. Their
 distribution/version implications still need inspection before acceptance, not silent scope growth.
 The original benchmark journal and product remain unchanged.
+
+## Step 1.1 accepted; original owner maintenance complete
+
+The exact worker result `28e8a4a7d0d1f3b687a2c940023ae411a31e4f6d` contains source
+and only its 1.1 progress mark. The owner checked the declared scope, ran the five required
+evidence IDs on the exact candidate (six cases, none failed or skipped; 157.2 seconds),
+verified merge source equality apart from the two existing owner metadata files, and
+recorded acceptance at `f74c158e4c0f24b1cf337aa7ee870346d3437e0b`.
+The worker's separate cumulative proof took approximately 799 seconds.
+Canonical and all four generated modules match. These are source bundles and
+packaged fixture proof only. The excluded manifest bumps are release bookkeeping;
+there is no installed-package update, publication, or proof of live loading here.
+
+The original owner then used those exact accepted canonical helper bytes for the
+original journal. Commit `48718c232e515de3fc9f6e2e815a5c410a73d585` appends one
+`closeout-owner-recovery-7.2` terminal/refused event and the original handback.
+Both original file prefixes are byte-identical; current protected baselines and all
+declared catalog product source paths match. All four exact refs are available.
+The original ordinary resume still refuses with `Completed plan step has no accepted
+journal reference; resume refused.` No accepted report slice, new review authority,
+feedback, catalog trial or archive resulted. This fulfills the owner prerequisite
+for 1.2; its worker only observes the committed history. REQ-4 remains mapped to
+1.2 with the worker's other current evidence.
+
+```requirement-disposition
+{"RequirementId":"REQ-1","StepId":"1.1","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: An offline real-Git recovery fixture first demonstrates the existing resume refusal, then the selected owner appends one existing-format terminal event with `Outcome=refused`, explicit reason and exact available source/completion refs. Return a clearly history-only summary, not a journal, revision set, accepted result or executable-ready status. Identical event redelivery is idempotent. Exercise the usable operation from canonical and packaged CI helpers. `test:CiCoordinator.RecoveryCloseout`; `test:AppCi.RecoveryCloseoutNative`.","Reason":"Exact native slice accepted after current canonical and packaged fixture proof on the same product bytes.","Consequence":"Step 1.1 delivered a history-only operation, not a new execution acceptance path."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-2","StepId":"1.1","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: Preserve the original journal prefix and header, accepted slices, checklist and product bytes. Closeout does not restore acceptance, release dependencies, pass a barrier, archive, notify feedback or reconstruct live review. Ordinary resume still refuses the same unaccepted completed step afterward. Wrong owner/run, changed protected criteria, corrupt history, unavailable or unrelated refs, and conflicting event redelivery fail without appending a closeout. Archived journals remain read-only. Retain ordinary scope/human-step rejection. `test:CiCoordinator.RecoveryCloseoutBoundary`; `test:CoordinationJournal.ResumeAndRedaction`; `test:CiCoordinator.SliceScope`.","Reason":"Current recovery, resume and scope proof passed; the committed original run also still refuses normal resume.","Consequence":"Only the 1.1 mapping is delivered. Step 1.2 retains its own proof and finalization obligations."}
+```
