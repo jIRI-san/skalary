@@ -152,7 +152,7 @@
 ## Step 2.1 local protocol comparison
 
 - Read-only comparison: baseline `7add895b56592d599d0c2286dbbc9f19dd0f354d`; candidate
-  `16022b0044cfc63cc1b653b1aa48514f13951b21`. The synthetic planning-agreement fixture has
+  `c681723ac3fbd54a03d9bc01c4656fe2cb82af60`. The synthetic planning-agreement fixture has
   the same Git blob `3f3c1a7d5cac847129164368d368be57b378e222` in both revisions.
   The In-context route, assigned fixture, delayed-status acceptance and proposed real-time tangent
   are held fixed; a second synthetic case is a failed experiment that verifies a relevant blocker.
@@ -166,3 +166,19 @@
 - This is a source-level comparison, not a live-model observation. The separate local gate and
   agreement fixtures exercise their own bounded routes; they do not enforce arbitrary App activity.
   Step 2.1 remains open pending exact-source acceptance.
+
+## Phase 2 focused local evidence
+
+- Candidate `c681723ac3fbd54a03d9bc01c4656fe2cb82af60` contains coordinator guide blob
+  `8e98c03ebf9a46b4b7137003db02c8f24592a130`. Focused `test:AppCi.CheckpointIntervention`
+  checks the cooperative instructions, existing local gate scenarios and ordinary-App omission
+  and legacy agreement behavior. The local gate controls only commands explicitly routed to it.
+- Focused `test:AppCi.CheckpointRecovery` checks the instructions and reconstructs synthetic
+  owner journal and decision records across actual helper restarts, including an acknowledged
+  proof before first continuation, an unresolved continuation intent, retained correction use,
+  moved worker evidence and changed criteria. It does not execute or qualify App message delivery.
+- The focused checks and `Invoke-DirectEvidence` passed. An earlier concurrent test attempt timed
+  out; it was split into focused selections, the abandoned fixture was removed, and the selections
+  passed under the existing timeout. No new dogfood trial or host-origin assertion was made.
+- These checks do not replace exact-source worker acceptance, current prerequisite evidence or
+  whole-plan review. Steps 2.1 and 2.2 remain open until their existing acceptance gates are met.
