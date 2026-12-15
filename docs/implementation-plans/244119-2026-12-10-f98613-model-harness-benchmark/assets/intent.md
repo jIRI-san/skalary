@@ -1,5 +1,41 @@
 # Intent
 
+## Confirmed scoped replacement task (DEC-17, 2026-12-15)
+
+- Source/date: operator in the Safe benchmark task planning conversation, 2026-12-15.
+- Selected operator wording: "devise a small safe plan which we can run the benchamrk and trials on";
+  "this should be automated benchmark, not assignement for the operator".
+- Operator selected `Keep full CIP/CI lifecycle`, then
+  `Confirm bounded catalog task (Recommended)`, then `Confirm all five as Must`.
+  The final selection confirms REQ-2/4/7/8/13 and DEC-17, including the stated API/bounds,
+  risks and local-only limits. It grants no live-trial authority.
+- Confirmed interpretation for drafting: replace the trial workload with a dependency-free,
+  in-memory catalog feature over at most 100 flat synthetic product records. Measure the actual
+  CIP-generated plan and its CI implementation, preserving their real confirmation gates.
+  The existing benchmark owner performs setup, tests, grading and reporting; the operator is not
+  assigned fixture preparation, test execution or evidence assembly.
+- Needed outcome: a runnable replacement task with filtering, deterministic sorting and totals,
+  complete public acceptance tests and automatic local results. No recursive data handling,
+  file-import/export feature, network, credentials, installation or deployment.
+- Acceptable simpler alternative: public acceptance coverage and descriptive per-arm results;
+  no held-out generalization or controlled-equivalence claim is needed. A new runner,
+  background scheduler, source-qualification cycle or scripted operator is not needed.
+- Optional quality improvements: none required. More tasks, hidden tests, stress/fuzz suites and
+  interactive-interview measurement are deferred.
+- Planner-added precision selected at final confirmation: exact API/result shape, numeric bounds,
+  nine catalog outcome IDs and an explicit fixed selector in the existing comparison owner.
+  These are confirmed implementor instructions, not additional operator quotations.
+- Delegated discretion: local implementation and focused test organization within these bounds.
+  Keep the chosen full CIP/CI lifecycle; do not substitute draft-and-build, fabricate answers,
+  confirm a participant's plan, waive permissions or retry a refusal.
+- Deferred choice: a new live campaign, exact source/model admission and paid-start allowance
+  belong to the existing live owner/operator after the replacement is implemented. No trial
+  starts here. Preserve both recorded v1 starts, the shared defect and the stopped correction.
+  A changed task requires a fresh baseline, not a third adaptation of tracker v1.
+- Definition of done for this scoped implementation: one-command offline catalog demonstration,
+  public outcome evidence, compatible version-selected reporting and updated benchmark guidance.
+  Actual live trial results are not a prerequisite for accepting this offline replacement.
+
 **Confirmed scoped reset (DEC-16, 2026-12-14):** The operator requested "fix the skills, run
 the trial", selected "Also simplify shared skill workflows", selected both review corrections,
 then chose "Confirm reset and run (Recommended)" with Must assigned to REQ-1, REQ-3, REQ-5,

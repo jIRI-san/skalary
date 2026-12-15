@@ -888,3 +888,32 @@ the confirmed agreement. No trial was started by this confirmation.
   record remain uncommitted in the trial workspace. The owner reported no corrective
   worker or product changes. The correction stopped without retry, substitution or
   third trial. Original results and the finding remain intact.
+
+## 2026-12-15 - Confirmed bounded catalog replacement (DEC-17)
+
+- Source: operator in the Safe benchmark task planning conversation. Selected wording:
+  "devise a small safe plan which we can run the benchamrk and trials on";
+  "this should be automated benchmark, not assignement for the operator".
+- The original rejection's exact trigger is unknown. The shared deeply nested serialization
+  defect is established in the retained history, not proven to have caused the rejection.
+  The replacement is ordinary benign catalog work, not a bypass or a promise of no refusals.
+- The operator selected `Keep full CIP/CI lifecycle` rather than the proposed automated
+  draft-and-build alternative. Interpretation: preserve actual planning confirmations, trust
+  and permission gates; automate fixture preparation, tests, grading and evidence/reporting
+  through the existing benchmark owner rather than assign that work to the operator.
+- The operator then selected `Confirm bounded catalog task (Recommended)`: at most 100 flat
+  synthetic products, in-memory filtering/sorting/totals, complete public acceptance tests,
+  no recursive processing, file import/export, network, credentials, installation or deployment.
+  Ordinary declared workspace writes/local tests remain needed. A refusal stops the affected
+  attempt without retry/substitution; zero interruptions are not guaranteed.
+- Final review showed the exact caller shape/bounds as planner-added precision, affected
+  REQ-2/4/7/8/13 with outcomes and proof, DEC-17, RISK-18/19, project limits, local-only
+  scope, 3-6 hour planning estimate and complexity 3/10.
+- The operator selected `Confirm all five as Must`. Disposition: confirmed scoped agreement
+  for offline steps 7.1/7.2; each affected requirement is Must with no omission branch.
+  The helper-owned confirmation marker and committed Git baseline admit implementation.
+- No live campaign, paid call, new allowance, Phase 6 redispatch, stopped-correction resume,
+  installation, publication or deployment is granted. Preserve both original starts/results.
+  A future catalog trial needs its existing live owner/operator's explicit admission and a
+  fresh baseline; it is not tracker v1's remaining adaptation slot. No open planning choice
+  remains for this offline scope.

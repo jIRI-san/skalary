@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:5764a537c6f97677d285f127e68733e501c510a6dd3306a38ce0524b3efe6168 -->
+<!-- planning-confirmed: sha256:0b8072059863989553c7c0642c36ea16bfb1158148589f5d131454c4629b2b7c -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -10,6 +10,15 @@
 <!-- expected-packages: none -->
 
 ## Assets
+
+**Confirmed scoped DEC-17 (2026-12-15):** replace future trial input with the bounded
+in-memory catalog task in the current RFC. The operator selected full CIP/CI, confirmed the
+observable task boundaries and assigned Must to REQ-2/4/7/8/13 with
+`Confirm all five as Must`. New offline steps 7.1/7.2 are independent of unfinished historical
+Phase 6 work. Preserve all earlier checkboxes/results; do not redispatch Phase 6, resume the
+stopped correction, launch a new trial or reset starts through this replacement. Confirmation
+covers only the affected promises and local offline work, not a new live campaign. The helper-owned
+confirmation marker and baseline commit are required before implementation.
 
 Planning state is determined by the header markers, advanced only by the installed owner after the
 normal review and operator confirmation. Interview selections alone are not an execution baseline.
@@ -642,6 +651,68 @@ not authorize probes or trials.
   the operator withdraws manual-monitoring/run authority or host-risk acknowledgment, or prohibited
   host access/evaluator leakage is observed. Mark affected evidence contaminated, retain the start
   count and stop. Unsupported source/model routing is not a reason to use another model or host.
+  </details>
+
+## Phase 7: Small offline catalog replacement
+
+- [ ] 7.1 Demonstrate the bounded catalog task end to end (REQ-2, REQ-7, REQ-13, RISK-18, RISK-19) `M`
+  <details><summary>Implementation contract (DEC-17)</summary>
+
+  **Outcome:** first runnable usable slice: a fresh catalog input can be planned/implemented,
+  and `node --test catalog.test.mjs` proves the successful reference behavior. Include the
+  starter, complete public acceptance suite, frozen brief/facts, reference and a few ordinary
+  seeded mistakes inside this slice; no separate inventory/qualification prerequisite.
+
+  **Likely touchpoints:** new `catalog-v2` subtree under
+  `tests/evals/fixtures/model-harness-benchmark/`, focused existing
+  `tests/evals/ModelHarnessBenchmark.Tests.ps1`, directly related fixture documentation.
+
+  **Constraints:** follow the finite flat contract in REQ-2/current RFC. Preserve tracker v1.
+  Node built-ins only; no recursive/hostile-input exercise, filesystem product API, network,
+  dependency install, scripted operator, native session or paid call. Public tests are the
+  actual task truth, not a hidden robustness contract. No automatic Phase 6 dispatch.
+
+  **Verify:** `test:ModelHarnessBenchmark.CatalogFixture` runs the public suite against the
+  reference and rejects wrong ordering, wrong totals and mutation variants.
+  `test:ModelHarnessBenchmark.CatalogBoundary` checks dependency-free offline fixture contents,
+  public facts/tests and absence of an approval simulator. Use the existing focused runner:
+  `scripts\skalary\Run-UnitTests.ps1 -TestPath tests\evals\ModelHarnessBenchmark.Tests.ps1
+  -EvidenceTestId ModelHarnessBenchmark.CatalogFixture,ModelHarnessBenchmark.CatalogBoundary`.
+
+  **Stop/escalate when:** the slice needs a new package/runner, unbounded inputs, real account
+  operations, policy evasion or a changed caller result. Keep it open rather than weakening
+  acceptance. A fixture self-check is not live source/model qualification.
+  </details>
+
+- [ ] 7.2 Integrate versioned reporting and automatic owner handoff (REQ-2, REQ-4, REQ-7, REQ-8, REQ-13, RISK-18, RISK-19) [after: 7.1] `M`
+  <details><summary>Implementation contract (DEC-17)</summary>
+
+  **Outcome:** the existing offline owner produces a synthetic catalog comparison from the
+  frozen v2 truth/rubric, preserves omitted-selector tracker behavior and rejects mixed tasks.
+  Existing native benchmark instructions assign setup/tests/grading/evidence/reporting to the
+  coordinator, not the operator, while retaining actual CIP/CI and host human gates.
+
+  **Likely touchpoints:** `scripts\skalary\Compare-ModelHarnessBenchmark.ps1`, existing focused
+  Pester tests, catalog synthetic evidence, fixture README, benchmark operator guide and
+  `docs\design-notes\architecture\plugin-evals.design.md`. No general skill-policy rewrite.
+
+  **Constraints:** add only the fixed optional `tracker-v1`/`catalog-v2` task selector, defaulting
+  to v1. Keep source checks, historic fixtures/evidence, six grading dimensions, inconclusive
+  single-sample rule and all start/usage boundaries. No arbitrary fixture loader, shared runner,
+  extra agent, live trial, new allowance, installation or publication. Missing strict coverage
+  stays incomplete. Fresh catalog live admission/baseline is a later operator choice.
+
+  **Verify:** `test:ModelHarnessBenchmark.CatalogComparison` proves a v2 synthetic report and
+  rejects v1 records/baselines, wrong rubric and foreign outcomes. Reuse disjoint existing
+  `test:ModelHarnessBenchmark.QualityReport`, `test:ModelHarnessBenchmark.Comparability` and
+  `test:ModelHarnessBenchmark.RetainedBaseline` checks for v1 compatibility; select only affected
+  named cases if the existing deadline requires it. Reuse CatalogBoundary proof at compatible
+  source. `file:docs/operator-guide/model-harness-benchmark.md#exists`; one changed-scope
+  `review:cr` checks promise/owner alignment without making a real trial an offline acceptance gate.
+
+  **Stop/escalate when:** integration needs weakened source checks, altered historical results,
+  new live authority or synthetic approvals. Retain a diagnostic/incomplete report rather than
+  label old evidence a catalog baseline or claim the refusal cannot recur.
   </details>
 
 ## Validation scope

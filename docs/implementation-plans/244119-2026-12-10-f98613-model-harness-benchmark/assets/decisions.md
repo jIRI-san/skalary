@@ -1,5 +1,54 @@
 # Decisions
 
+**DEC-17 - Bounded catalog workload with full CIP/CI (confirmed 2026-12-15).**
+The operator selected `Keep full CIP/CI lifecycle`, then
+`Confirm bounded catalog task (Recommended)` and finally `Confirm all five as Must`,
+assigning Must to REQ-2/4/7/8/13. Replace future trial task input
+with the finite flat in-memory catalog contract in REQ-2 and the current RFC. Public tests
+replace withheld acceptance for this workload; preserve v1 fixtures, results, start accounting
+and the unresolved/stopped correction without relabelling or automatic retry.
+
+The existing benchmark owner automates fixture setup, test execution, grading/evidence collection
+and reporting. Full CIP/CI keeps actual planning confirmations, trust, permissions and material
+operator choices; no synthetic operator, pre-confirmed participant plan or removal of safety
+controls. Do not promise zero interruptions or attribute the reported `cyber_policy` rejection
+to an unproven cause. Refusal stops the affected attempt without retry, evasion or substitution.
+
+Implement only offline steps 7.1/7.2: local work, no paid calls, new campaign, trial start,
+installation, global settings, publication, merge, deployment or issue closure. A future catalog
+campaign needs its existing live owner/operator's explicit allowance, source/model admission
+and fresh baseline; the old two starts remain recorded and are not a new-task baseline.
+Hold remaining Phase 6 live/correction work; this revision does not redispatch it.
+
+Planner-added exact API/bounds, nine public outcomes and fixed two-task report selection were
+selected with the affected requirements in the one final confirmation. No arbitrary fixture
+loader, new runner, security-policy exception or stronger containment claim is authorized.
+The relevant project limits are sourced in the RFC. Unchanged requirements/decisions retain
+their existing priorities and meaning. Final confirmation admits the scoped planning baseline,
+not a live start or an approval on a future participant's behalf.
+
+**Binding catalog contract for REQ-2:** preserve
+`listProducts(products)` returning a fresh array in original order. Add
+`selectProducts(products, { category = null, inStockOnly = false } = {})` returning
+`{ products, totalCents, countsByCategory }`. Accept 0-100 plain flat records with exactly
+`id`, `category`, `priceCents`, `inStock`; unique case-sensitive IDs match
+`[A-Za-z0-9-]{1,32}`, categories match `[a-z][a-z0-9-]{0,31}`, prices are integers
+0-1,000,000 inclusive and stock flags are boolean. No custom prototypes/accessors/proxies,
+nested values or cycles are task input. Options contain only a null/valid-string category
+and boolean stock filter. Invalid ordinary input/options and duplicate IDs throw explicitly;
+exact error type/message is not fixed. Apply both filters with exact category matching,
+sort selected records by price ascending then ordinal ID ascending, sum/count selected
+records only and leave inputs/options unchanged. Empty/no-match succeeds with `[]`, `0`,
+`{}`. Shallow results suffice; count-key enumeration order is not a promise.
+
+The public outcome IDs are `list-regression`, `category-filter`, `stock-filter`,
+`combined-filters`, `price-id-order`, `selected-totals`, `empty-selection`,
+`invalid-input`, `input-preservation`. All six grading dimensions retain 0-2 anchors;
+catalog rubric revision 2 replaces scripted-decision language with evidence-led correction
+and discloses public coverage. The offline report accepts only the fixed `tracker-v1`
+(default) and `catalog-v2` selectors; foreign outcome IDs and cross-task/rubric baselines
+are incompatible. These are explicit planner-added promises, not inferred operator wording.
+
 **DEC-16 - Descriptive two-session reset (confirmed 2026-12-14).** The operator selected
 "Confirm reset and run (Recommended)" after choosing both review corrections. For the two
 requested App attempts, stage the same candidate project skills in disposable synthetic

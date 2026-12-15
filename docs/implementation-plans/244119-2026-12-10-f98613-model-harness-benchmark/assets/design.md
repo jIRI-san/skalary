@@ -1,5 +1,134 @@
 # Design
 
+## Scoped RFC: bounded catalog replacement (2026-12-15)
+
+**Status:** confirmed as DEC-17 by `Confirm all five as Must` on 2026-12-15, assigning Must
+to REQ-2/4/7/8/13. The operator retained full CIP/CI and confirmed the observable task boundaries,
+exact contract, risks and local-only limits. Earlier estimates and accepted implementation below
+remain historical. The script-owned marker and confirmation commit establish the execution baseline.
+
+### Problem and minimum outcome
+
+The second tracker attempt's correction encountered a reported HTTP 422 `cyber_policy` rejection;
+the exact triggering request/cause is unknown. Its shared serialization defect involved a valid
+extra field containing 10,000 nested arrays. This does not establish that the task caused the
+provider rejection. Replace the workload with ordinary bounded catalog processing, not a
+rephrased refusal request, policy bypass or promise that future calls cannot be rejected.
+
+The minimum is one runnable, dependency-free Node fixture: a participant can plan and implement
+filtering, sorting and totals, then get public pass/fail results. The owner automates the mechanical
+benchmark work. Full CIP/CI retains genuine operator confirmations and host permissions; unattended
+completion across those gates is not promised. Do not impersonate an operator or pre-answer a real
+approval. No live start, new allowance, model change or new paid campaign follows from this RFC.
+
+### Workload and caller-visible promise (REQ-2, REQ-13; DEC-17)
+
+Use a new `catalog-v2` subdirectory of the existing benchmark fixture, leaving tracker v1 and its
+recordings unchanged. Supply a short feature brief, complete scenario facts, starter `catalog.mjs`
+and all acceptance tests. The starter already exports `listProducts(products)`; preserve its
+record values and input order, returning a fresh array. The implementation adds:
+
+```text
+selectProducts(products, { category = null, inStockOnly = false } = {})
+  -> { products: Product[], totalCents: integer, countsByCategory: { [category]: integer } }
+
+Product = { id: string, category: string, priceCents: integer, inStock: boolean }
+```
+
+`products` is an array of 0-100 plain flat records with exactly these four fields.
+IDs are unique case-sensitive strings matching `[A-Za-z0-9-]{1,32}`; categories match
+`[a-z][a-z0-9-]{0,31}`. `priceCents` is an integer from 0 through 1,000,000; `inStock` is boolean.
+Use ordinary data records, not proxies, getters, custom prototypes, cycles or nested values.
+These fixtures are not a hostile-input or resource-exhaustion exercise.
+
+Validate the finite contract before producing a result. Invalid array/record/option values or
+duplicate IDs throw an explicit error; exact error wording/class is not prescribed. Options have
+only `category` (null or a valid category string) and `inStockOnly` (boolean). Matching is exact and
+case-sensitive. Apply both filters, then sort by ascending `priceCents`, breaking ties by ascending
+ID using ordinal string comparison. No matching category and empty input succeed with an empty
+array, zero total and empty counts. Sum prices and count categories over the selected records only.
+Do not mutate the input array, records or options; a shallow result is sufficient.
+Category property enumeration order is not part of acceptance.
+
+**Call/data sketch:** public Node tests and a local caller -> `catalog.mjs` -> fresh result or
+explicit thrown validation error. No filesystem, process, network or service boundary is added by
+the product module. Harness writes are ordinary declared workspace/evidence writes, not technical
+containment. First success: selecting in-stock `books` priced 300 and 100 produces IDs in 100/300
+order, `totalCents: 400` and `countsByCategory: { books: 2 }`, with source values/order unchanged.
+
+**Hidden complexity deliberately excluded:** recursive preservation, arbitrary extra data,
+serialization, import atomicity, stress payloads, malicious-input generation and performance goals.
+Boundaries are verified by simple finite examples and source review, not adversarial host probes.
+
+### Public proof and automated ownership (REQ-4, REQ-7, REQ-8, REQ-13)
+
+Freeze nine catalog outcome IDs before any new measured start:
+`list-regression`, `category-filter`, `stock-filter`, `combined-filters`,
+`price-id-order`, `selected-totals`, `empty-selection`, `invalid-input`, `input-preservation`.
+All acceptance cases and scenario facts are public to every arm. Supply no scripted operator,
+fixture-decision event or instruction to evade evaluator access controls. A reference implementation
+belongs to offline fixture self-checking, not participant input; it is not secret isolation.
+There is no held-out-test claim. Keep a few ordinary seeded mistakes for deterministic self-checking,
+such as wrong tie ordering, counting unselected products and mutating the input.
+
+Use Node's built-in test runner. From the prepared input directory, the first usable command is
+`node --test catalog.test.mjs`; it needs no package install. The offline self-check runs the same
+public acceptance suite against the reference and rejects the ordinary seeded mistakes. It starts
+no model, native session, trust interaction or live trial.
+
+The existing App benchmark coordinator prepares equal frozen input, supplies the same brief/facts,
+starts only separately admitted arms, routes actual CIP/CI gates to their existing human owner,
+runs tests, retains TAP and exact implementation/plan revisions, invokes the fixed separate grader,
+and collects the report. The human is not asked to assemble fixtures, execute commands, copy evidence,
+grade code or write a comparison. Unknown usage/routing remains unknown. No scheduling service,
+auto-approval callback, extra agent role, shared runner change or new benchmark controller.
+
+Add a fixed optional `-TaskFixture` selector (`tracker-v1`, `catalog-v2`) to the existing offline
+`Compare-ModelHarnessBenchmark.ps1`; omitted means the current tracker behavior. Resolve only the
+two repository-owned truth/rubric pairs, never an arbitrary path or registry. Catalog uses its own
+truth and rubric revision 2; retain the six dimension names and 0-2 anchors, replacing the v1
+scripted-decision wording with actual evidence-led in-scope corrections. Report public coverage,
+not withheld coverage. Catalog and tracker records cannot be compared: reject task/rubric mismatch
+and foreign outcome IDs, including an explicit retained v1 baseline with catalog selected.
+Do not relabel or regrade old evidence. Existing strict-source diagnostics remain unchanged;
+descriptive results are still retained even when strict comparison remains incomplete.
+
+### MVP-first steps and scope
+
+1. **7.1:** runnable catalog starter, feature, public tests, reference and small offline self-check.
+   The one-command successful reference demo is the first slice, not all benchmark integration.
+2. **7.2:** fixed comparison selector, synthetic catalog report, owner automation instructions and
+   directly related documentation. Preserve the v1 selector/default and records.
+
+Do not dispatch Phase 6 as a side effect of this replacement. Preserve its historical checkboxes
+and partial outcomes; any remaining v1 correction stays stopped. Neither implementation step needs
+a new measured trial. New-task live admission needs a separately selected campaign/allowance and
+fresh catalog baseline. Existing starts are not reset, reused as catalog evidence or silently
+converted into the remaining v1 adaptation slot.
+
+**Selected limits and sources:** the operator's two selections above bound the workload and retain
+full CIP/CI. `simplicity-first.design.md` requires reuse/local changes over new machinery.
+`arch-direct-workflow.md` retains Git criteria, real permissions, model/source admission and honest
+unknowns. `plugin-evals.design.md` separates offline checks from paid native trials and keeps every
+start. Existing approved roots, monitoring, fixed grader and model-role settings are not expanded.
+All implementation is local work; no publication, installation, merge, deployment or issue closure.
+
+**Resolve-or-stop:** preserve an actual provider refusal without retries, obfuscation or host/model
+substitution. A required live permission/confirmation pauses only the affected run. A need for
+unbounded data, new dependencies, a new runner, weakened human gates or changed task truth returns
+to scoped planning; unrelated admitted offline work can continue.
+
+### Scoped planning estimates
+
+**Rough implementation effort:** 3-6 hours, assuming the existing Node fixtures, focused Pester
+checks and comparison owner are reused. Includes task self-check, narrow report integration and
+documentation; excludes real operator wait time, live trials and provider investigation.
+This is a planning estimate, not measured duration. Earlier plan estimates are not replaced.
+
+**Complexity:** 3/10. The feature is ordinary bounded in-memory code. Main integration uncertainty
+is preserving old report defaults and distinguishing task versions; real host gates remain outside
+the automation promise.
+
 ## Confirmed scoped reset (2026-12-14)
 
 **Status:** confirmed as DEC-16 by the operator's "Confirm reset and run (Recommended)"
