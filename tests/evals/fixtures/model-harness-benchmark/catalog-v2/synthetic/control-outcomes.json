@@ -1,0 +1,14 @@
+{
+  "trialId": "control",
+  "items": [
+    { "id": "list-regression", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "category-filter", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "stock-filter", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "combined-filters", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "price-id-order", "value": "failed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "selected-totals", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "empty-selection", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "invalid-input", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." },
+    { "id": "input-preservation", "value": "passed", "evidence": ["evidence.md#L4"], "rationale": "Invented status." }
+  ]
+}

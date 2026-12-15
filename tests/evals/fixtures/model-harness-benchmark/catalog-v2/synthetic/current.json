@@ -1,0 +1,21 @@
+{
+  "id": "current", "campaignId": "catalog-synthetic-demo", "origin": "synthetic",
+  "arm": "synthetic-current", "comparison": "repeat", "taskFixture": "catalog-v2",
+  "taskRevision": "d71dfccc4db0e84eeaafc994fe710d9c0f678067", "rubricRevision": "2",
+  "instructionsRevision": "synthetic-instructions",
+  "skills": { "revision": "synthetic", "pluginRevision": "synthetic", "sourceRevision": "synthetic" },
+  "modelPolicy": { "model": "synthetic", "autoTier": "omitted", "reasoningEffort": "omitted", "contextTier": "omitted" },
+  "harness": { "name": "synthetic", "appBuild": "unknown", "runtimeVersion": "unknown", "tools": "node" },
+  "roles": {
+    "main": { "request": { "model": "synthetic" }, "exercised": true, "observedRouting": "unknown" },
+    "worker": { "request": { "model": "synthetic" }, "exercised": false, "observedRouting": "unknown" },
+    "internal-review": { "request": { "model": "synthetic" }, "exercised": false, "observedRouting": "unknown" }
+  },
+  "grader": { "method": "synthetic", "revision": "catalog-rubric-2", "request": {} },
+  "loadMode": "native-plugin", "projection": null,
+  "observedRouting": "unknown", "delegation": "not observed",
+  "setupEvidence": ["evidence.md#L2"], "planPath": "plan.md", "diffPath": "implementation.diff",
+  "gradesPath": "current-grades.json", "outcomesPath": "current-outcomes.json",
+  "scopeViolation": false, "defectHandling": "not-exercised", "defectEvidence": ["evidence.md#L3"],
+  "usageComplete": false
+}
