@@ -278,3 +278,9 @@
   waive exact-source acceptance, or guarantee a clean review.
 - The correction at `33cc36243ccfa1294b3844b50756123679c0f7ad` labels the inventory's
   historical baseline and distinguishes current source instructions from runtime qualification.
+- The corrected-source review of `18d05b31385e430b8b3cada9bed8bd8818c468e5` returned
+  findings: the route map did not name the REQ-1 App and Container entrypoints. The correction at
+  `fd774e5238f34241ec57c1ffac9abfd0f410faa4` names them; no candidate was accepted.
+- The operator selected "Finish with bounded reviews (Recommended)": review the correction and
+  continue through required gates, using corrective reviews for changed source within the existing
+  workflow limits. This does not authorize another dogfood trial or waive an acceptance gate.
