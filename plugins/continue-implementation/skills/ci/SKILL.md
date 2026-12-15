@@ -40,6 +40,11 @@ For DEC-16 descriptive projects, follow `assets/app-coordinator.md` **Descriptiv
 Carry `BenchmarkCandidate` and independent `ExpectedBenchmarkCandidate` through main, worker,
 review and resume; declared project paths/selectors are inputs, not loading evidence. Keep installed
 identity separate and unknown runtime behavior explicit; strict-route proof requirements do not apply.
+For DEC-16, use `.github/skills/ci/scripts/CiCoordination.psm1` from the declared candidate project
+paths with `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not
+resolve candidate-aware parameters from the installed native helper. Use the candidate project's
+`CoordinationJournal.psm1` for journal operations. Its `Get-CiRuntimeIdentity -AppPluginRoot
+<installed-root>` route observes installed App/runtime identity separately from `BenchmarkCandidate`.
 
 `BenchmarkSource` remains the separate strict route: follow **Benchmark-only projected sources**
 in that asset and retain its exact pins and origin/helper evidence. Offline checks give no live
@@ -177,7 +182,8 @@ Native VS Code phase coordination stays deferred; Sol alias policy applies.
 
 For admitted `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), follow
 [benchmark routing](./assets/app-coordinator.md#benchmark-only-explicit-model):
-`Get-CiModelRequest -ExpectedBenchmarkModel`; exclude the separate grader.
+use the route-specific `Get-CiModelRequest` helper described there; DEC-16 passes
+`-ExpectedBenchmarkCandidate` to the candidate project helper. Exclude the separate grader.
 
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 
