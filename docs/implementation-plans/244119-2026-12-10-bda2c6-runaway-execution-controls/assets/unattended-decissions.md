@@ -337,3 +337,19 @@
   exact 49 candidate `0e24258e6edee5edb8478ed17313544e74e0a23b` resource paths and blob IDs listed
   under Phase 2 recovery local development binding; verify them separately in every worktree.
   The new run does not authorize another dogfood trial or additional design-review retries.
+
+## Finalization source rebind
+
+- The owner could not open the new run's journal: the App runtime ancestry check rejected the
+  persistent terminal before journal creation. No terminal review was consumed.
+- The operator requested removal of that check and selected "Rebind and finish (Recommended)" for
+  run `04ceee48-256f-4b47-9aac-43beac51c0b8`, retaining its existing environment acknowledgment.
+  The updated candidate is `2cbeeabfabe7757fce46ce8119fa000c7791ba08`. Use a fresh worktree and
+  the same 49 manifest-declared resource paths above; do not overwrite the old temporary copies.
+- The owner checked all 49 old and updated source blobs and the updated manifest declarations.
+  The following two paths change from blob `8608f22a5ddb787a256232024c6907537790096e` to
+  `550d1e6af5c98e4e4891557504fecb3800469019`; the other 47 recorded blob IDs are unchanged:
+  `.github/skills/ci/scripts/CoordinationJournal.psm1` and
+  `.github/skills/autopilot/scripts/CoordinationJournal.psm1`.
+- Preserve the no-dogfood and existing review limits. The updated source removes only the ancestry
+  admission blocker; effective routing and host-selected origin remain unavailable observations.
