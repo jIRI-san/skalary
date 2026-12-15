@@ -112,6 +112,35 @@ Describe 'Direct workflow skill contracts' {
         $agent | Should -Match 'Invoke-DirectEvidence'
     }
 
+    It 'test:benchmark-source-checks-are-conditional-and-dec16-keeps-isolation-unknown' {
+        $autopilotSkill = Get-SkillText 'plugins/autopilot/skills/autopilot/SKILL.md'
+        $crSkill = Get-SkillText 'plugins/code-review/skills/cr/SKILL.md'
+        $agent = Get-SkillText 'plugins/autopilot/agents/autopilot.agent.md'
+
+        $autopilotSkill | Should -Match '(?s)An admitted `BenchmarkSource` selects the strict projected-source route.*?Only on\s+that route, follow.*?Benchmark-only projected sources.*?before work, dispatch\s+or resume'
+        $crSkill | Should -Match '(?s)An admitted `BenchmarkSource` selects a strict benchmark route.*?Only on that route, follow.*?Benchmark-only projected sources.*?before work, dispatch\s+or resume'
+        $agent | Should -Match '(?s)Only an explicitly admitted strict `BenchmarkSource` run uses.*?Benchmark-only projected sources.*?before mutation\s+or nested dispatch'
+        $agent | Should -Match 'declared write paths,\s*real trust/tool permissions and no-provider/deploy/credential-access precautions'
+        $agent | Should -Match '(?s)DEC-16 adds no\s+isolation-qualification gate.*?effective isolation remains unknown'
+        $agent | Should -Match 'distinct worktree/environment'
+        $agent | Should -Match 'Repeat the selected\s+route''s binding and criteria checks'
+    }
+
+    It 'test:benchmark-third-start-is-conditional-not-a-new-campaign' {
+        $guide = Get-SkillText 'docs/operator-guide/model-harness-benchmark.md'
+        $design = Get-SkillText 'docs/design-notes/architecture/plugin-evals.design.md'
+
+        foreach ($text in @($guide, $design)) {
+            $text | Should -Match 'DEC-16 currently authorizes the first two'
+            $text | Should -Match 'regression-led'
+            $text | Should -Match 'third slot'
+            $text | Should -Match 'operator(?: must)?\s+separately select'
+            $text | Should -Match 'no third start is\s+currently authorized'
+            $text | Should -Match '(?:does not require a new campaign|needs no new campaign)'
+            $text | Should -Not -Match '(?i)no adaptation attempt, third trial|with no\s+adaptation start'
+        }
+    }
+
     It 'test:single-terminal-review prevents overlapping terminal review' {
         foreach ($path in @(
                 'plugins/continue-implementation/skills/ci/SKILL.md',

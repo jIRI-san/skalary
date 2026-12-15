@@ -28,8 +28,9 @@ Use admitted native roots except for the explicit project routes below.
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
 before work, dispatch or resume. An admitted `BenchmarkSource` permits its fixture's project origins.
-Follow the CI companion's
-`assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch or resume.
+An admitted `BenchmarkSource` selects a strict benchmark route. Only on that route, follow the CI
+companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
+or resume.
 Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its verified CR
 skill directory. Retain the binding, true origins or separately authorized same-context canaries,
 and each helper's execution evidence. Canaries are not origins; no installed fallback.

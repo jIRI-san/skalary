@@ -41,8 +41,11 @@ Missing/failed evidence, separate scores/outcomes and unknown routing remain vis
 records prove reporting only; neither a live label nor a successful report proves provenance,
 hard-cap enforcement, a next paid action or promotion.
 
-DEC-16 authorizes exactly two descriptive App starts on one setup: Sol 6.1, then Sol 6.2, with no
-adaptation start, automatic replacement or reset. Observe the account-wide 237,226.492-credit
+DEC-16 currently authorizes the first two descriptive App starts on one setup: Sol 6.1, then Sol 6.2.
+The existing three-start ceiling permits a third slot for one regression-led Sol 6.2 adaptation under
+DEC-3/7, but only after the operator separately selects it before candidate edits; no third start is
+currently authorized. This slot needs no new campaign or increased limit. No automatic adaptation,
+replacement or reset. Observe the account-wide 237,226.492-credit
 best-effort target over the range beginning 2026-12-01 UTC; stop at the visible threshold. If the
 existing view is unavailable, record unknown without a budget-only block or workaround. Delayed or
 unattributed charges may exceed it, and trial spend/headroom must not be inferred.

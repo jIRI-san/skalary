@@ -123,6 +123,9 @@ its plain selector; missing or changed expected context stops. Keep candidate re
 installed runtime `Identity`; do not infer effective routing or loaded instructions from either.
 This route is mutually exclusive with strict `BenchmarkSource`, preserves ordinary defaults and
 does not qualify controlled comparison.
+Agent instructions must apply strict projected-source checks only when `BenchmarkSource` is admitted.
+DEC-16 retains the distinct worker worktree, declared write roots and real permission precautions,
+but never makes isolation qualification a gate; effective isolation remains unknown.
 
 Priority tradeoffs use the confirmed agreement, not blanket escalation: Must remains operator-owned,
 Should returns to the existing App/container orchestrator, and Could stays with the implementor
