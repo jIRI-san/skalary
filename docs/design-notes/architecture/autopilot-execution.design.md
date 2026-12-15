@@ -228,6 +228,12 @@ do not duplicate events. Changed writer, runtime mode, companion declaration, in
 a partial JSONL tail stops without resetting/truncating or switching runtimes.
 Archived-plan recovery stays read-only: it reports drift but never appends to or dirties an archived
 source while restoring historical acceptance.
+
+`Close-CiJournalHistory` is a separate owner-only App history operation for one completed,
+unaccepted slice. It validates the declaration, criteria, prior accepted integrations and exact
+source/completion refs before appending terminal/refused metadata. Immediate replay tolerates only
+the exact uncommitted journal append; identical committed replay is also idempotent. It returns
+only history status and never restores acceptance or changes ordinary resume and human gates.
 The benchmark project's exact revision/payload and source observations remain mandatory on open
 and resume. Ordinary advisory runtime drift does not relax measured-source comparability.
 
