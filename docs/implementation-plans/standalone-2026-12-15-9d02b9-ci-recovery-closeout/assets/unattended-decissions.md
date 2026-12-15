@@ -57,3 +57,25 @@ and the owner checkout is clean. Neither worker writes the old plan's journal.
 No feedback opt-in was supplied; feedback is disabled. No live trials, paid benchmark calls,
 plugin installation, settings changes, publication, old-plan archive or worker archival are admitted.
 Journal history and retained reports never replace current functional proof or live review authority.
+
+## Step 1.1: current proof pending
+
+Worker `7923bf12-c31b-412c-9456-09480623ed67` retains uncommitted source at dispatch HEAD
+`645f92962df4491704d3a1cd4db961201bd71ffe`. Its earlier analysis-only stop and subsequent partial
+history-validator extraction did not accept the step. The closeout operation and required cases
+are now implemented in its worktree, but the latest replay-byte fix lacks complete current proof.
+No result commit or progress mark has been accepted.
+
+The worker reported approximately 523 seconds of cumulative selected validation, including
+timed-out commands. Before the ten-minute explanation threshold, the owner told the operator that
+the current replay fix still needs the three new closeout selectors after 60-second command
+timeouts. The selected shorter route is sequential narrow runs and smaller/split fixture setup,
+retaining every required assertion and evidence ID. This is an in-bounds validation adjustment,
+not a changed requirement, reset budget or permission to extend command deadlines. Earlier proof
+is reusable only when genuinely unchanged and compatible. Failure or missing current evidence
+keeps 1.1 and its dependents incomplete.
+
+The synchronizer also generated four plugin version changes outside the declared slice paths.
+The worker reverted its own manifest changes; generated module copies remain in scope. Their
+distribution/version implications still need inspection before acceptance, not silent scope growth.
+The original benchmark journal and product remain unchanged.
