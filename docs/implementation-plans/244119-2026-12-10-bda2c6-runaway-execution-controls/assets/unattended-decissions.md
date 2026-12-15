@@ -323,3 +323,17 @@
   selected the local agent, and the screenshot showed autopilot, Copilot Fusion High and Interactive.
   The effective model, effort, context and host-loaded origin remain unknown, not blockers on their
   own. The operator clarified that Fusion does not expose those effective details.
+
+## Finalization-only admission
+
+- The normal run stopped before its terminal review: the required `final.md` report conflicts with
+  the archive source-integrity check. The operator selected "Start a finalization-only run
+  (Recommended)" for new run `04ceee48-256f-4b47-9aac-43beac51c0b8`; preserve the old journal.
+- Owner `675738a3-bbd4-46f8-822b-faee419f764a`; runtime In context. The operator selected
+  "Acknowledge and proceed (Recommended)" for advisory environment observations, not compatibility,
+  passing evidence or publication permission. App 1.7.0; effective Fusion routing and host-selected
+  agent origin unavailable.
+- The operator selected "Approve temporary local copies (Recommended)" for this new run. Reuse the
+  exact 49 candidate `0e24258e6edee5edb8478ed17313544e74e0a23b` resource paths and blob IDs listed
+  under Phase 2 recovery local development binding; verify them separately in every worktree.
+  The new run does not authorize another dogfood trial or additional design-review retries.
