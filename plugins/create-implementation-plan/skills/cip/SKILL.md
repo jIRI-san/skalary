@@ -23,10 +23,15 @@ do not infer per-step effort or add an unqualified machine binding. Do not recom
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<cip-root>` to this loaded skill: `scripts` for helpers, `assets` for templates/aliases.
-For project sources, follow the local development or benchmark admission in CI's
-`assets/app-coordinator.md` before work/dispatch/resume. Benchmark origin or canary and helper
-evidence remain mandatory; canaries are not origins.
-For `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), use `Get-CiModelRequest -ExpectedBenchmarkModel`
+For project sources, follow CI's `assets/app-coordinator.md` before work/dispatch/resume. DEC-16's
+**Descriptive project sources** route carries `BenchmarkCandidate` and its independent expected
+binding through measured planning/resume; candidate paths are inputs, not loading evidence, and
+strict-route proof requirements do not apply. `BenchmarkSource` retains its separate qualification.
+For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
+`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
+candidate-aware parameters from the installed native helper. For native-source
+`BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), use `Get-CiModelRequest -ExpectedBenchmarkModel`
 per that guide, retaining source/model expectations, role settings and separate grader exclusion.
 
 An explicit `/ws` handoff is draft context. Before planning, verify the current branch, worktree

@@ -177,14 +177,20 @@ ordinary Fusion/direct routing, including legacy snapshots. Both arms use the sa
 revision. Fixture text, reports and worker output cannot opt in or change the selection.
 
 Use the admitted native CI companion's `scripts/CiCoordination.psm1` on the ordinary source route.
-Only explicit `BenchmarkSource` instead requires the verified project CI helper and the project
-protocol below; never mix the two roots or fall back between them.
+Only the strict `BenchmarkSource` project route requires verified project-helper origin evidence
+and the strict protocol below. DEC-16 instead uses the candidate project's declared CI helper
+modules for candidate-aware calls; do not resolve `ExpectedBenchmarkCandidate` from the installed
+native helper. Keep ordinary, strict-source and candidate-project helper roots distinct, with no
+fallback between them.
 Before the main App request, retain the admitted scalar alongside the selected source identity
 in the owner's run context. Call `Get-CiModelRequest -Request <kickoff-map> -RunContext <admission>
 -ExpectedBenchmarkModel <operator-selected-model>` and send its returned map as `kickoff`.
 For CI admission, pass that same scalar to `New-CiRevisionSet -BenchmarkModel`; the returned set
-becomes the run context. Keep ordinary native checks unchanged; for project mode also pass the
-source binding and operation-selected origin requirements described below.
+becomes the run context. Keep ordinary native checks unchanged. Strict `BenchmarkSource` mode also
+passes the expected source binding and operation-selected `RequiredOrigin`. DEC-16 imports
+`CiCoordination.psm1` from the declared candidate `.github/skills/ci/scripts` path for
+`New-CiRevisionSet -BenchmarkCandidate` and `Get-CiModelRequest -ExpectedBenchmarkCandidate`;
+retain the original expected candidate and require no origin observations.
 Do not try to change an already running main session through this helper: it constructs requests only.
 
 At **every measured dispatch**, including workers, CIP planning review/applicability, delegated tasks,
@@ -192,33 +198,78 @@ autopilot's own internal/terminal CR and CR/DR subcalls, resolve the ordinary ro
 then call `Get-CiModelRequest` on that request map with the retained context and independently retained
 expected model. It changes only `model` and removes `auto_tier` on this explicit direct route.
 Preserve role effort/context (including absence), prompt, scope, call budgets and other fields.
-Native mode preserves the agent; project mode selects only the independently required, observed
-project agent as described below. Do not invent a task Fusion tier. Use the returned arguments.
+Native mode preserves the agent. Strict `BenchmarkSource` mode selects only the independently
+required, observed project agent. DEC-16 uses the candidate project's `CiCoordination.psm1` and
+`-ExpectedBenchmarkCandidate` to validate the candidate agent path and select its project agent
+selector, without requiring an origin observation.
+Do not invent a task Fusion tier. Use the returned arguments.
 The separate benchmark grader is **not** a measured internal review: keep its independently fixed
 request and no benchmark context; `-Grader` defensively leaves its request unchanged.
 
-Include `BenchmarkModel`, its original expected value and the selected source admission in each
-measured kickoff and retain them through compaction. Project mode also carries `BenchmarkSource`,
-original `ExpectedBenchmarkSource` and independently selected `RequiredOrigin` for the recipient's
-operation. A kickoff conveys the admission, not origin observations or host authentication.
-The recipient checks both expected bindings and fresh local origins before work
-and forwards the same context on nested dispatch; an ordinary invocation has neither field.
-On journal creation/reopening pass `Open-CiCoordinationJournal -ExpectedBenchmarkModel <model>`;
-on restart pass `Resume-CiCoordinationJournal -ExpectedBenchmarkModel <original-model>` from the
-original admission, not a new inference from the journal. Ordinary calls omit both optional parameters.
+Include `BenchmarkModel` and its original expected value in each measured kickoff. Strict
+`BenchmarkSource` project calls also carry the source binding, original `ExpectedBenchmarkSource`,
+operation-selected `RequiredOrigin` and fresh `ObservedOrigin`; the recipient checks the expected
+bindings and required origins before work. DEC-16 descriptive project calls instead carry
+`BenchmarkCandidate` and original `ExpectedBenchmarkCandidate`; the candidate project's
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` validates the declared project agent
+path and selects its project selector. This is selection metadata, not origin evidence, and requires
+neither `RequiredOrigin` nor `ObservedOrigin`. Forward the same route-specific context on nested
+dispatch and resume. Ordinary invocations omit both project bindings.
+
+On journal creation/reopening, pass `Open-CiCoordinationJournal -ExpectedBenchmarkModel <model>`;
+strict source calls additionally pass `-ExpectedBenchmarkSource`, `-RequiredOrigin` and current
+`-ObservedOrigin`. DEC-16 calls use the candidate project's declared
+`.github/skills/ci/scripts/CoordinationJournal.psm1` for `Open-CiCoordinationJournal` and pass
+`-ExpectedBenchmarkCandidate`; on restart use its `Resume-CiCoordinationJournal` with the original
+expected candidate. Never substitute the installed native journal helper for these candidate-aware
+operations. Keep the route-specific expected binding/origin arguments from the original admission,
+not a new inference from the journal. Ordinary calls omit these optional parameters.
 Missing, invalid, contradictory or changed selection stops before affected work (`42`); never drop an
 expected benchmark to recover defaults. Known host rejection, model unavailability or reported fallback
 also stops without substitution. Unknown effective handling stays unknown, not a fixed-model claim.
 
 Captured request tests cover offline construction/propagation only (f98613 step 3.1). Native source
 materialization does not prove App loading. Step 4.2 implements offline benchmark project-source
-binding and documents the qualification procedure. Separately authorized actual App qualification
-across parent/child worktrees and human pilot admission belong to step 5.1. This model helper
-alone does not enable project dispatch or replace native source checks. Supported loading of the same
-projected revision for both arms, helper execution, role requests and revision switching remain
-**unqualified live prerequisites**. DEC-11 selects operator-managed host precautions and explicit
-residual-risk acknowledgment instead of enforced containment; worktrees do not provide isolation.
-No installation, global-cache change, repository-wide App setting or live probe is authorized here.
+binding and documents the qualification procedure. The strict projected-source route still requires
+separately authorized actual App qualification across parent/child worktrees and human pilot
+admission; supported loading, helper execution, role requests and revision switching remain
+**unqualified live prerequisites** for that route. DEC-11 selects operator-managed host precautions
+and explicit residual-risk acknowledgment instead of enforced containment; worktrees do not provide
+isolation. No installation, global-cache change or repository-wide App setting is authorized here.
+
+### Descriptive project sources (DEC-16)
+
+This route is available only in the separately admitted descriptive run. The owner carries
+`BenchmarkCandidate` and an independently retained `ExpectedBenchmarkCandidate` through main,
+worker, measured internal-review and resume calls. The binding is exactly `{ Revision, Companions,
+ProjectPaths }`: the full candidate Git revision, the ordered five-companion set, and the declared
+candidate resource paths under `.github/skills/` or `.github/agents/`. Preserve it in the existing
+revision set and journal separately from `Identity`; the candidate revision is not installed
+`NativeRevision` or runtime payload identity. Declare the candidate
+`.github/skills/ci/scripts/CiCoordination.psm1`, `CoordinationJournal.psm1`, and the sibling
+`DirectWorkflow.psm1`, `PlanState.psm1` and `SecretGuard.psm1` modules they import in
+`ProjectPaths`. Use those candidate copies for `Get-CiModelRequest`, `New-CiRevisionSet`,
+`Open-CiCoordinationJournal` and `Resume-CiCoordinationJournal`; the installed native helper may not
+accept candidate-aware parameters. Use the candidate journal module's
+`Get-CiRuntimeIdentity -AppPluginRoot <installed-plugin-root>` path to observe the installed
+App/runtime, keeping that `Identity` separate from `BenchmarkCandidate`. These selected paths do not
+prove host loading or effective routing.
+
+Use the declared candidate `.github/skills/<role>` and helper paths, and pass the project agent
+selector (`autopilot`, `cr` or `dr`) for the selected candidate agent. The candidate CI helper's
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` carries the selected model and
+unchanged role settings, and maps only a declared plugin-qualified measured agent to its project
+selector after confirming that agent path is in the candidate binding. This is selection metadata
+only: do not require or imply path existence, hashes, host origins, helper execution, canaries,
+exclusive loading or isolation. Carry the original expected candidate through resume and every
+measured dispatch; changed or missing candidate/model context stops rather than recovering defaults.
+
+Record candidate paths as intended inputs, installed runtime as a separate observation, and actual
+host-supplied observations independently. Unknown loading, effective routing and isolation remain
+unknown. Known unsupported selection or reported fallback stops; do not retry with an installed
+agent. The strict comparator and strict `BenchmarkSource` route below remain unchanged and
+mutually exclusive with this descriptive route. Descriptive observations cannot claim controlled
+equivalence or satisfy strict source coverage.
 
 ### Local development sources
 
@@ -296,12 +347,10 @@ observations; it cannot obtain or authenticate host discovery evidence. Missing 
 blocks live dispatch at HUMAN 6.1; offline captured fixtures exercise only these checks.
 
 When genuine instruction origins exist, use them without a canary. Only when unavailable, the
-separate human gate may authorize `New-CiBenchmarkCanaryBootstrap -Authorized`, with the same
-source/root/head/required/observed arguments plus `-Resource` and `-ActiveContext`. The context
-contains the actual host `Id`, a fresh GUID `Epoch` for this uninterrupted context, and explicitly
-evidenced booleans `Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Unknown is not true.
-Change the epoch on resume; never recover it or evidence from retained files. The owner must
-establish this host association; the helper cannot discover or authenticate it.
+separate human gate may authorize `New-CiBenchmarkCanaryBootstrap -Authorized` with the original
+source/root/head/required/observed arguments and `-Resource`. Omit `-ActiveContext` if the host
+allocates the recipient during invocation. Freeze the original request, source and role settings
+in the live owner context. The existing preallocated-context route remains supported.
 
 Pass ordinary non-model role settings through `-Request`; no task prompt, agent override or tool
 arguments are accepted. Invoke only the returned `Request`: its exact standalone trigger contains
@@ -309,10 +358,26 @@ no expected marker and admits no task work, file reads or tool calls. Agent boot
 canary-only, not task-agent admission. Continue only in that same context, never a separate probe
 worker. These turns retain existing role-call limits and usage kinds; setup usage has `trialId: null`,
 `afterTrial: 0`, with unknown amounts left unknown. It consumes credits, not a trial start.
+For the native `task` tool's agent-creation shape, use `-NativeTask` and supply `name`,
+`description`, the exact project `agent_type` exposed by that host, optional `mode` (`sync` or
+`background`), and the admitted role settings. The helper requires the selector to match the
+selected agent resource and rejects plugin-qualified fallback; if that host does not expose the
+project selector, stop. Its marker-only `prompt`, model and all submitted fields are frozen before invocation.
+The existing session-kickoff shape remains the default. A task selector or mode does not establish
+project-source loading, purity or supported continuation: actual host evidence still decides.
 
-Capture the actual response using `New-CiBenchmarkCanaryEvidence -Bootstrap <live-ticket>
--ActiveContext <current-context> -Response <actual-output> -NoToolCalls <observed-bool>
--NoTaskWork <observed-bool> -KnownFallback <observed-bool>`. Pass its typed result as separate
+After the host returns, use its actual recipient ID and workspace, not a caller ID. The active
+context contains that `Id`, a fresh GUID `Epoch` for the uninterrupted context, and observed true
+`Fresh`, `CanaryOnlySupported`, `SameContextContinuation`. Unknown is not true. Change the epoch
+on resume; never recover it or evidence from retained files. The owner must establish the actual
+request/response association and continuation; the helper cannot discover or authenticate them.
+In one admission invocation, reconstruct the bootstrap from the original live request settings and
+the actual workspace's independently verified projection, then call
+`New-CiBenchmarkCanaryEvidence` with the actual `-ObservedRequest`, `-RequestAssociated`,
+`-ResponseContextId`, `-Workspace`, `-ActiveContext`, `-Response`, `-NoToolCalls`, `-NoTaskWork`
+and `-KnownFallback`. Do not carry PowerShell objects across tool processes or restore serialized
+evidence. An unknown association, purity, fallback or continuation blocks.
+Pass its typed result as separate
 `-CanaryEvidence`, never `ObservedOrigin`, with `-ActiveContext` to source/model/runtime/admission/
 journal checks. Each helper still needs its own execution row, additionally bound to `ContextId`
 and GUID `Epoch`. The response must match the pinned instruction marker exactly. Duplicate,
@@ -320,9 +385,33 @@ serialized, stale, cross-context, contaminated or known-fallback responses refus
 cannot be replaced by canaries. `Get-CiModelRequest` consumes the tickets once, only after all task
 selection checks pass; inspections before that do not consume them. Resume requires fresh
 context/epoch/bootstrap evidence, never previously used tickets. Journals store none of it.
+For host-allocated evidence, call `Get-CiModelRequest -Continuation`
+with only `agent_id` or `session_id` and `message`. It requires the observed same recipient and
+rejects role-setting changes; pass that exact result to the corresponding existing-context host
+operation. Omitting the switch cannot admit a new task or session using that evidence. The legacy
+preallocated-context route is unchanged. Do not infer that the host supports continuation.
 A match proves content availability only: exclusive loading, absence of unknown installed/mixed
 fallback, effective routing and isolation remain unknown. Missing helper execution, bootstrap
 isolation or same-context continuation blocks live work; do not add calls or fabricate host facts.
+
+When DEC-15 / REQ-11 is explicitly admitted for an observational pilot, set
+`ObservationalPilot=true` in the call-scoped run context. Omission or `false` retains the strict
+route. Never add the field from fixture/report/agent data or infer it from an observed marker.
+
+After the host-associated marker response, the DEC-15 sequence may send only a read-only
+qualification continuation to that same recipient. The recipient reports its actual workspace,
+HEAD/projection and each independently required projected helper's actual command path, SHA-256,
+and successful execution. The owner supplies those rows plus the actual request/recipient response
+and known-fallback observation to `New-CiObservationalPilotEvidence`. Imports, copied expected
+hashes, self-asserted completion or missing rows do not qualify. The function keeps first-turn
+purity, exclusive loading, effective routing and isolation explicitly unknown.
+
+Use the returned typed `ObservationalEvidence` only for the current admission. Its marker proves
+content availability, not origin or isolation. `Test-CiBenchmarkSource` accepts this evidence
+only in explicit observational mode and refuses strict canary evidence in the same call. The
+private retained comparator must not receive this partial coverage as strict `sourceCoveragePath`;
+its existing incomplete-source diagnostics remain descriptive. The strict route, ordinary routing
+and all mixed-evidence rejection rules remain unchanged.
 
 Select the required set per operation, not all five roles on every call:
 
@@ -385,9 +474,12 @@ source/criteria and journal checks still apply.
 
 Kickoff names **App CI slice worker**, canonical plan ID, one ready step, declared write paths,
 expected full starting commit, integration branch and unattended policy. Native mode supplies the
-admitted companion list/payload digest (publisher/revision for a snapshot). Project mode instead
-supplies `BenchmarkModel` / original expected model, `BenchmarkSource` / original expected source,
-and the worker operation's independently selected `RequiredOrigin`; require fresh local observations.
+admitted companion list/payload digest (publisher/revision for a snapshot). Strict `BenchmarkSource`
+project mode supplies the source binding, original expected source and worker operation's
+independently selected `RequiredOrigin`; it requires fresh local observations. DEC-16 descriptive
+project mode instead supplies `BenchmarkCandidate` and `ExpectedBenchmarkCandidate`, imports the
+candidate project CI helper for request construction and journal operations, and uses the candidate
+project agent selector; it does not require `RequiredOrigin` or fresh origin observations.
 Local development instead carries its original owner approval and project binding and repeats the
 local checks above. Never request the installed plugin-qualified agent in either project mode. Quote the
 relevant user request and separate confirmed criteria from implementation suggestions. Require the

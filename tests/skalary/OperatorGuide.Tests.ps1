@@ -9,7 +9,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         $script:guideRoot = Join-Path $script:repoRoot 'docs\operator-guide'
         $script:files = @(
             'README.md', 'planning.md', 'implementation.md', 'reviews.md',
-            'configuration.md', 'workshop.md'
+            'configuration.md', 'workshop.md', 'app-ci-acceptance.md', 'model-harness-benchmark.md'
         )
         $script:content = @{}
         foreach ($name in $script:files) {
@@ -24,7 +24,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
             Join-Path $script:guideRoot $name | Should -Exist
         }
         $published = @(Get-ChildItem -LiteralPath $script:guideRoot -File -Filter '*.md').Name
-        $published.Count | Should -Be 6
+        $published.Count | Should -Be $script:files.Count
         foreach ($name in $script:files) {
             $published | Should -Contain $name
         }
@@ -33,6 +33,8 @@ Describe 'SimpleWorkflow.OperatorGuide' {
         $script:content['README.md'] | Should -Match '\[Reviews\]\(reviews\.md\)'
         $script:content['README.md'] | Should -Match '\[Configuration\]\(configuration\.md\)'
         $script:content['README.md'] | Should -Match '\[Workshop\]\(workshop\.md\)'
+        $script:content['README.md'] | Should -Match '\[Live acceptance\]\(app-ci-acceptance\.md\)'
+        $script:content['README.md'] | Should -Match '\[Model and harness benchmark\]\(model-harness-benchmark\.md\)'
         $rootReadme = Get-Content -LiteralPath (Join-Path $script:repoRoot 'README.md') -Raw
         $rootReadme | Should -Match '\[operator guide\]\(docs/operator-guide/README\.md\)'
         foreach ($index in @('docs/design-notes/.design-notes.md',
@@ -52,8 +54,9 @@ Describe 'SimpleWorkflow.OperatorGuide' {
                 'Plan files and markers', 'DR selection, Git baseline, and handoff')) {
             $script:content['planning.md'] | Should -Match ("##\s+" + [regex]::Escape($section))
         }
-        foreach ($section in @('Mode and runtime selection', 'Admission and criteria baseline',
-                'Execution flow', 'Native work, progress, and recovery',
+        foreach ($section in @('Copilot app execution', 'Retained execution configuration',
+                'Admission and criteria baseline', 'Retained direct execution flow',
+                'Native work, progress, and recovery',
                 'Validation, evidence, and phase close', 'Finalization',
                 'Outcomes and exit codes')) {
             $script:content['implementation.md'] |

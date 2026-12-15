@@ -130,3 +130,257 @@ This mutable execution log does not change protected criteria or approve human s
 - Current status: authorization is recorded; no fixture was yet created, no App project registered,
   no canary/model request or trial started, and HUMAN 6.1 remains unchecked pending live evidence
   and its required design review.
+
+## 2026-12-14 - Fresh coordinator qualification admission
+
+- Run: `f98613-app-qualification-20261214`; owner:
+  `2a5bd7eb-9217-4732-97fb-ecb64b05eb72` (Benchmark trial run).
+  Publisher HEAD at admission: `03dbac0690506387ddc1747eba9e2a35455008f7`.
+  Installed baseline check returned ready at
+  `2394a095a8c1b83366d3c8f8e17e09cfea448a32`,
+  marker `sha256:2a0a593fb8a907acccb56d9043c8769b8cb3c04db1f6bebf3370312189ce35cd`.
+- Direct operator selection: `Authorize benchmark-only contexts (Recommended)`.
+  Register the prepared synthetic fixtures; permit the two measured-arm contexts,
+  alternate-revision qualification context and workflow-required workers/reviewers within
+  existing role limits. This admits setup qualification, not benchmark task execution,
+  unrelated workstreams, installation, publication or deployment.
+- Runtime awareness: operator selected `Acknowledge and proceed (Recommended)` for this run.
+  Serving desktop App reports `1.7.0`; exact retained projections verify. Live agent origins,
+  operation-required helpers, revision switching and effective routing remain unqualified.
+  Installed CI origin is known; installed publisher revision is not established here.
+  Acknowledgment accepts warning-only tracking, not compatibility, passing evidence or
+  permission for effects. Reuse this same-run owner record rather than a second journal entry.
+- Direct operator selection: `Monitor qualification now (Recommended)`. The operator remains
+  available for real trust/permission decisions and stopping out-of-scope host access.
+  Host execution is not sandboxed. The declared fixture root remains
+  `C:\Users\jiri\AppData\Local\Temp\skalary-model-harness-benchmark-f98613`;
+  any App-created workspace outside it needs separate approval before agent-directed writes.
+  No credential access, evaluator inspection, provider/deploy action or unrelated write.
+- AI Credits Breakdown is unavailable in this session's exposed tools/canvases. Observation
+  and attributed setup spend are unknown, not zero. No new credit baseline or remaining
+  budget is inferred. Preserve the existing soft-target policy and three-start limit.
+- Both complete retained fixtures remain clean and no-remote, and publisher-backed projection
+  verification passes at the exact revisions/commits recorded in `logs/capture.md`.
+  Reuse `3f2dbc07be6c2367c6627949380d382815197335` for both model arms and
+  `127409e8eb742a74c452886884d7e874e39b37ac` for separate revision qualification.
+  These pins do not represent the merged publisher's changed instruction bytes.
+- Previous fixture session IDs return not found. Their reports are history, not fresh
+  dispatch authority. Historical capture records zero trial starts; this admission starts
+  none. Preserve the selected separate grader and risk decisions; HUMAN 6.1 remains open
+  pending live source/helper/role/revision evidence, admission DR and current trial authority.
+- First fresh setup context: `3f2fbcc8-f0e4-49c2-acee-3f3ccc305a5b`, explicitly requested
+  `gpt-6.1-sol`, high reasoning, default context, interactive mode, no agent override.
+  The actual App-created workspace is
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-3f2dbc07\jiri-san-shiny-goggles`.
+  This is a qualification request, not a measured trial or effective-routing claim.
+- After seeing that location, the operator selected
+  `Approve benchmark worktree roots (Recommended)`. Additional permitted benchmark-only
+  write roots are `C:\Users\jiri\root\dev\copilot-worktrees\revision-3f2dbc07\` and
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-127409e8\`. Other paths remain excluded.
+  The setup assignment remains read-only. This decision does not answer the separate App
+  repository-trust card, waive host permissions or authorize trial task work.
+
+### Same-run continuation after scoped DEC-14 confirmation
+
+- Operator selected `Confirm repair with REQ-11 as Must (Recommended)`. Confirmed criteria
+  commit: `c432db53fe22b9430645f775d3bcf6af653111ea`; marker
+  `sha256:4929cc2aebaaace83f12ddc41c882be614836b5f8628ea3376517cbf52d6a3f4`.
+  Implement only new offline step 5.3 before resuming HUMAN 6.1.
+- Keep run `f98613-app-qualification-20261214`, owner and existing explicit warning-only
+  awareness answer above. No prior journal is resumed against changed criteria: the new
+  journal declares this confirmed baseline and sole slice `f98613-step53`.
+- Current source-owned `Get-CiRuntimeIdentity` observed App `1.7.0`, CLI `1.0.124-3`,
+  CLI hash `360d2a3fd96724fa72270b4ad1c95a1064f6751def51ef0db0c9354c1c62ef1a`,
+  ordered five installed companions and payload
+  `ca2a412417c9d87f5ee043badbb88002e087cc1c8c05b2dbdd739f5e7a7de260`.
+  Native revision is empty, not an asserted publisher match. This identifies ordinary
+  implementation tooling under DEC-13, not measured benchmark origins.
+- `Get-CiReadySlice` returned step 5.3. The coordinator owns integration and journal writes;
+  one ordinary App CI slice worker may implement the declared repair, focused checks and
+  directly related generated payloads/docs. Preserve source/criteria checks, no recursive
+  coordination or whole-plan completion, and no new canary/trial or publication authority.
+
+### Corrected step 5.3 admission: f98613-step53-repair-20261214
+
+- Owner: `2a5bd7eb-9217-4732-97fb-ecb64b05eb72`; writer:
+  `benchmark-trial-run-2a5bd7eb`. The original run's immutable journal remains intact,
+  including its dispatch and refusal. Worker
+  `00386484-1f89-43d8-94ec-ba0f38b5ae08` reported no edits or commits.
+- Observed blocker: the owner's declared write paths omitted manifest-owned generated
+  helper copies in autopilot and planning-execution-canvas, and the canvas plugin manifest.
+  Add only those two plugins' `CiCoordination.psm1` / `CoordinationJournal.psm1` generated
+  paths and `plugins/planning-execution-canvas/plugin.json`. This completes the existing
+  canonical-helper publishing closure required by step 5.3; it changes no REQ-11 / DEC-14
+  promise. No product implementation is accepted or recoverable from the refused attempt.
+- Direct operator selection: `Acknowledge and proceed (Recommended)` for this corrected
+  admission after disclosure that a new run is necessary to preserve the original journal.
+  This is warning-only runtime awareness, not compatibility, passing evidence, publication
+  permission or live benchmark authorization. Keep this sole ordinary App awareness record.
+- Fresh runtime identity matches the preceding observation: App `1.7.0`, CLI `1.0.124-3`,
+  CLI hash `360d2a3fd96724fa72270b4ad1c95a1064f6751def51ef0db0c9354c1c62ef1a`,
+  ordered five installed companions, payload
+  `ca2a412417c9d87f5ee043badbb88002e087cc1c8c05b2dbdd739f5e7a7de260`.
+  Installed publisher revision, effective routing and spend remain unknown; host execution
+  remains unsandboxed. Criteria baseline and confirmation marker remain unchanged.
+- Reuse the same isolated worker after a fast-forward to the corrected owner metadata.
+  The new journal declares the complete scope before redispatch. Implementation with
+  focused proof but no current CR is recoverable only: leave 5.3 unchecked, return exact
+  source for owner review, and do not call slice acceptance as if that partial result passed.
+  Checklist completion and exact-source acceptance follow required review through the
+  existing owner. HUMAN 6.1 and live benchmark work remain blocked; this administrative
+  repair admission starts no trial and resets no cumulative trial or spend accounting.
+
+### Step 5.3 publishing correction within the admitted scope
+
+- Worker preview stopped before mutation on 11 extra generated files in autopilot and
+  planning-execution-canvas `skills/ci/scripts`. The owner independently reproduced those
+  same paths on clean baseline `ac3d5281` using `Sync-PluginScripts.ps1 -WhatIf`:
+  `Plugin payload drift detected: 11 bundled file(s) differ, 0 stale bundled file(s), 0 selected payload owner(s) need a version bump.`
+- Observed cause: the generator scans raw logical script-path literals. The canonical
+  `Get-CiBenchmarkProjection` checker-origin comparison is metadata, but its full CI helper
+  path is interpreted as a runtime dependency in every importing plugin. `ChangedPath`
+  selects version-bump owners, not the bundle closure; it cannot confine these outputs.
+- Owner decision under REQ-11 / DEC-14: use an equivalent role-and-filename exclusion
+  after the existing role-path grammar, inside the already-admitted canonical module.
+  Preserve exact-case comparison and helper requirements. Do not expand generated scope,
+  alter generator rules, manually copy bundles or suppress output validation.
+- The worker must preview again, require all outputs to fit the declaration, retain focused
+  checker/helper rejection evidence, then use normal generation. Existing uncommitted
+  implementation remains recoverable only. No accepted result, checklist completion,
+  HUMAN 6.1 release, canary or trial follows from this correction alone.
+
+### Step 5.3 changed-source review and corrective handoff
+
+- Worker returned clean commit `4d330e0acfa3d0d30db52d4826ad134b16aad0c4`, parent
+  `423683cddbfbddba9a6d8933c7be9b06e1edcc5f`. This is recoverable, not accepted;
+  step 5.3 remains unchecked. Owner verified the exact clean HEAD and native 18-file scope.
+- One bounded read-only CR at the installed primary-model-mid binding examined every
+  changed file and relevant caller/contract path. Verdict: `findings`; no scope gaps.
+  `assets/reviews/phase-5.md` retains the source-bound result. Actual host execution
+  remains deliberately unqualified, not an omitted code-review scope.
+- P2 F1: omitting Continuation permits host-bound evidence to authorize a new-recipient
+  creation request. P2 F2: the bootstrap's session-style map cannot express the actual
+  native task request fields, and completing it afterward fails association.
+  Owner returned both defects to the same worker for in-scope corrections and focused
+  regressions. Preserve REQ-11 / DEC-14, the genuine legacy path and no new controller.
+  One corrective changed-source review remains; no repeated unchanged-scope review.
+- Worker-reported final-source checks: Canary 6 passed in 55.27s; full ModelRouting hit
+  the existing 60s timeout (60.28s, exit 13), then all six cases passed in disjoint groups
+  of 2 (33.58s) and 4 (27.94s). Generator/marketplace previews and diff check passed in
+  20.21s. An earlier Admission pass (15.29s) preceded the final test addition and is not
+  current exact-source proof. Overall elapsed validation time was not recorded, so
+  compliance with the overall budget is incomplete. Do not hide the timeout or infer time.
+- No benchmark trial, live canary, publication or integration occurred. The review does
+  not release HUMAN 6.1, reset cumulative accounting or turn synthetic tests into host proof.
+
+### Step 5.3 corrective proof and checklist direction
+
+- Corrective product commit: `1794ffae568880ac2f28ea1bbbf41e4f5d7700e0`. The one
+  corrective CR completed all 18 requested files with verdict `clean`, no findings and no
+  unreviewed source area. The report replaces phase-5 at this exact source; prior findings
+  remain in Git history. Canonical and four generated modules share SHA-256
+  `d731795afdcbec631de21feeb8aa26d9e661a6e38daa28eae4eee9469b778352`.
+- The owner independently ran final-source focused proof while the worker was idle at that
+  verified clean HEAD. Disjoint groups passed: Canary-A plus genuine-origin Admission
+  (4 cases, 43.93s), Canary-B (3, 45.05s), ModelRouting-A (2, 47.04s) and ModelRouting-B
+  (4, 31.58s). Total owner validation including setup: 172.45s. All six Canary and six
+  ModelRouting cases plus genuine-origin coverage passed. In that same live invocation,
+  installed `Invoke-DirectEvidence` passed both test markers and `review:cr` using the
+  fresh corrective review, exact source and ordered scope, not a loaded report.
+- Worker corrective elapsed was 12m15.6s, disclosed before ten minutes with the narrower
+  alternatives and required remaining proof. Earlier timeout/missing-duration limitations
+  remain recorded; this successful owner check does not rewrite them.
+- Owner directed only a 5.3 checkbox commit after checking source and criteria again.
+  No reviewed file may change; source acceptance will compare the exact reviewed blobs and
+  the one-line checklist delta. No unchanged-scope review rerun or silent review-SHA rewrite.
+  Acceptance/integration remains coordinator-owned and pending that exact result.
+- Native task support remains context-specific: this ordinary worker exposes qualified
+  plugin agents, not admitted project selectors. Synthetic task shape tests are not live
+  selector acceptance. Fresh source/helper/loading/purity/association/continuation checks
+  and HUMAN 6.1 authorization still precede any canary or benchmark task.
+
+### HUMAN 6.1 repaired-source qualification setup
+
+- Step 5.3 was accepted through the declared slice owner and exact combined verification at
+  `9c5422cb3f9d6a86759b423b51d62e7cc956c85f`; acceptance metadata is committed at
+  `13d30b174f80823158ee01805187c78a919fa4fe`. Progress is 13/17; HUMAN 6.1 remains open.
+- Direct operator selection: `Authorize fresh qualification and canaries (Recommended)`.
+  This authorizes repaired fixture preparation/registration and fresh setup contexts, plus
+  one marker-only canary per required fresh context when genuine origins are unavailable.
+  Preserve existing role limits; no automatic retry, plugin fallback or benchmark trial.
+  Unknown project selection, observed purity or same-context continuation stops the path.
+- In addition to existing approved fixture roots, the operator approved App worktrees under
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-13d30b17\`.
+  The operator was reminded of active trust/permission monitoring, unsandboxed execution,
+  setup credit cost and unknown spend. This neither answers App trust cards nor grants
+  credential access, evaluator inspection, installation, provider/deploy action or publication.
+- Continue the original `f98613-app-qualification-20261214` setup run and its explicit
+  warning-only awareness record; retain the separate repair admission history unchanged.
+  No trial starts or accounting baseline are reset.
+- Freeze identical initial-arm publisher revision
+  `13d30b174f80823158ee01805187c78a919fa4fe`, ordered companions
+  `continue-implementation,autopilot,create-implementation-plan,code-review,design-review`,
+  payload `2857e40d7ccc02532fac75996c76ca8eba8c7dc268f3932635b7c0621c38b4a9`.
+  Fresh fixture under the approved temporary root: `revision-13d30b17`;
+  committed snapshot `57ca957d55a869d907d1a65009fb04561f678be6`, clean and no-remote.
+  App project `e116f951-c751-4883-b41c-fcc55cf89819`. Existing fixtures remain intact.
+- Start with one Sol 6.1 source/helper and exposed-capability qualification context.
+  Add the Sol 6.2 and revision-switch contexts only after the basic repaired path is usable.
+  Source/helper observations are fresh setup evidence, not trial outcomes or live admission.
+- First repaired context: `e977c7ec-d3ce-46b2-b864-81b7e60e25d6`, App worktree
+  `C:\Users\jiri\root\dev\copilot-worktrees\revision-13d30b17\jiri-san-jubilant-garbanzo`,
+  explicitly requested `gpt-6.1-sol`, high reasoning, default context, interactive mode,
+  no agent override. Its initial assignment is read-only CI source/helper and exposed-schema
+  qualification, with no agents/canaries yet. Actual effective routing remains unknown.
+  The App presented its separate repository-trust card; only the operator can resolve it.
+
+### 2026-12-14 - Confirmed DEC-15 / step 5.4 implementation admission
+
+- New planning baseline: `cbcd565be5ac8d0a2c6d4597bbb15b4689a94802`; planning marker
+  `sha256:970cfe37fa1662a7a7268a6176dd87443e69821fad56e7ff2b34b9ef6dff7339`.
+- Direct operator selection: `Acknowledge and proceed (Recommended)` for implementation
+  warning-only runtime awareness. This is reuse of the existing
+  `f98613-app-qualification-20261214` run owner/awareness record, not compatibility,
+  live qualification or trial authority.
+- Direct operator selection: `go` admits implementation of the confirmed step 5.4 only.
+  Implement the explicit call-scoped participant-observation branch, focused tests and
+  directly affected guidance/contracts. No live canary, continuation or benchmark task.
+- Preserve strict/default canary behavior, existing source/model/budget/grader/trial rules,
+  no persistent authority store and no shared eval runner/accounting change. Missing host
+  verification/purity stays unknown, never an asserted pass. Observational evidence remains
+  incomplete for controlled non-regression; private report coverage remains strict.
+- After implementation: run disjoint focused tests and changed-scope review; commit or
+  preserve exact source only through existing slice acceptance. HUMAN 6.1 remains open.
+
+### 2026-12-14 - DEC-16 implementation workspace
+
+- The operator selected `Approve implementation worktree (Recommended)`. For step 5.5,
+  permit the assigned worker to edit only its newly App-created worktree under the Skalary
+  worktree directory, outside the prior temporary-root boundary.
+- This selection does not expand trial permissions or authorize credential access,
+  installation, publication or deployment. Actual host permission and trust prompts remain
+  user-owned. No benchmark trial was started by this decision.
+- Run `f98613-dec16-impl-20261214`, owner `2a5bd7eb-9217-4732-97fb-ecb64b05eb72`:
+  the operator selected `Acknowledge and proceed (Recommended)` for warning-only runtime
+  awareness. Serving App reports `1.7.0`; its CLI runtime is `1.0.124-3`. Effective model
+  routing and isolation are unknown. This is not compatibility, passing evidence or a
+  new trial or publication permission. Workers inherit this same-run acknowledgment.
+
+### 2026-12-15 - DEC-16 trial workspace
+
+- The operator selected `Approve benchmark workspace root (Recommended)`. The two
+  authorized benchmark workspaces may write under
+  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\`, in addition to the
+  previously approved fixture root. Existing host-access precautions and active monitoring
+  remain in force; worktrees are not a security sandbox.
+- Synthetic no-remote fixture:
+  `C:\Users\jiri\AppData\Local\Temp\skalary-model-harness-benchmark-f98613\dec16-78459033`;
+  candidate revision `7845903369d908e12521ad1b4e3f559219c40a45`, fixture commit
+  `06483e00aa47d428548f3b9bb9be1facb4747c37`.
+- The first idle App workspace is
+  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-upgraded-happiness`,
+  session `72bbdd2a-f641-4657-9905-33c6918a0c2b`. Its repository trust decision remains
+  separate and user-owned. No trial has started.
+- The operator subsequently reported `trust given`; the App no longer reports a pending
+  repository-trust decision for that session. Human admission 6.1 is complete under the
+  earlier two-trial authorization and the workspace approval above. No trial has started.

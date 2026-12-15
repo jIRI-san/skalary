@@ -1,5 +1,27 @@
 # Decisions
 
+**DEC-16 - Descriptive two-session reset (confirmed 2026-12-14).** The operator selected
+"Confirm reset and run (Recommended)" after choosing both review corrections. For the two
+requested App attempts, stage the same candidate project skills in disposable synthetic
+fixtures and carry the selected Sol 6.1 or Sol 6.2 request through measured roles; the fixed
+separate grader stays excluded. The descriptive project route requires no benchmark payload
+hash, origin, helper-hash or canary qualification. Record actual available observations and
+unknowns, never claim controlled non-regression or prove loading from a staged file. Keep the
+existing strict route optional and ordinary callers unchanged. Reuse the current App owner and
+source-free model request; no additional runner, installation or settings change.
+
+Retain sanitized per-attempt evidence directly, including partial/failure results; strict
+comparator output is supplementary and its semantics remain unchanged. Preserve real host
+permissions, synthetic inputs, evaluator withholding, declared write roots, active monitoring
+and known-violation stops. Count all starts without reset; no automatic replacement or third
+adaptation. For the selected best-effort budget policy, observe the existing account-wide
+237,226.492-credit threshold from 2026-12-01 UTC when available; stop at it, and if unavailable
+mark unknown without a budget-only block or workaround. Delayed/unattributed charges may exceed
+it. Do not infer trial spend or remaining headroom. The operator authorizes these two trials;
+normal trust/permission decisions remain human-owned. No installation, settings change,
+publication, deployment or third trial is authorized. This supersedes inconsistent benchmark
+admission and budget wording in earlier decisions, which remains historical.
+
 The epic cut was confirmed on 2026-12-10; child choices below were selected in this child's interview
 on 2026-12-11. Exact operator wording and interpretation are retained in intent.md. The initial plan
 choices and earlier scoped replacements were confirmed previously. The operator selected
@@ -193,6 +215,92 @@ scoped confirmation and new committed baseline.
   identity or unsupported local-App coordination still blocks dispatch. This confirmation permits
   eligible `/ci` plan-step implementation only; it authorizes no live probe, benchmark trial or
   installation change.
+
+- **DEC-14 - Host-allocated canary context association (confirmed scoped amendment).**
+  Repair the observed bootstrap ordering mismatch without changing the benchmark's required
+  source evidence. When genuine instruction origins are unavailable, the separately authorized
+  marker-only request may create its fresh recipient context; its actual ID need not exist
+  before that invocation. Before invoking, freeze the selected resource, exact projection,
+  model and non-model role settings, and the standalone trigger without the expected marker.
+  Afterward, associate that exact request and response with the host-returned recipient ID
+  and actual workspace, verify the pinned source there and establish the same-context
+  continuation path. Reject missing or ambiguous association, known fallback, tool/task work
+  during the canary, mismatched source/marker, reuse and unsupported continuation before task
+  admission. Never substitute the caller ID or reconstruct an imaginary pre-start recipient.
+
+  Retain ordinary routing, genuine-origin preference, separate helper evidence, role-call
+  ceilings, real approvals and the existing unknowns about effective routing/exclusive loading.
+  Native creation, inspection and same-context continuation remain the host's responsibility;
+  the existing CI helpers only construct requests and validate supplied observations. No host
+  adapter, new service, persistent ticket store or generalized evidence schema. Request data
+  may pass through ordinary tool arguments and live owner context; validated typed evidence
+  remains call-scoped, never restored from a retained record as dispatch authority.
+  Do not depend on PowerShell objects surviving separate command processes. Assemble and
+  consume validated evidence within one admission invocation from the original live request
+  and actual host observations; a retained marker alone cannot recreate it.
+
+  Unknown host behavior is a stop, not an asserted true capability. After implementation,
+  re-pin both model arms to the same enabling revision, collect fresh qualification and keep
+  historical setup distinct. No extra trial, role-call exemption, grader change or budget reset.
+  The operator selected "Confirm repair with REQ-11 as Must (Recommended)" after scoped
+  review and selected corrections. The affected agreement is confirmed; eligible step 5.3
+  implementation follows its committed baseline. Live canary/trial authority remains separate.
+
+## Confirmed scoped observational agreement
+
+- **DEC-15 - Participant-observed pilot alternative (confirmed scoped amendment).**
+  The operator selected "Replan an observational pilot", then
+  "Use participant-side checks (Recommended)". Preserve the accepted strict startup repair
+  and ordinary callers. Add one explicit benchmark-only observational selection through the
+  existing source/model/request owners, with the original independently retained expectation.
+  Do not infer this selection from a marker, fixture, report, missing field or agent response.
+  Strict is the omitted/default route; conflicting or lost selected context stops affected work.
+
+  Prefer genuine origins. Where unavailable, retain the exact marker-only native creation
+  request and returned recipient. A matching marker and that real call boundary associate
+  content availability with the recipient; a separate full-request echo is not required.
+  After separate setup authorization, allow only a bounded read-only qualification continuation
+  in that same recipient: observe its actual worktree/HEAD, execute the operation-required
+  projected helpers, and report actual command origin/hash and results. No benchmark task,
+  evaluation answers, writes, nested delegation or expected marker may be added to this setup
+  operation. Full source/helper checks and an actual successful same-recipient response are
+  required before benchmark work. Expected paths/hashes, imports alone or self-asserted
+  completion without actual tool observations do not qualify. The owner may accept these
+  participant-reported observations without independent host workspace verification or a
+  complete first-turn tool-use trace; retain those assurance gaps explicitly.
+
+  Missing host purity/isolation observations stay unknown, never true capability flags.
+  Freshness/continuity use the actual native creation, returned ID and same-recipient message
+  sequence; do not invent an independently observed host epoch. An in-call replay guard is
+  local bookkeeping, not a claim about a hidden host epoch. Known tool/task work in the
+  marker-only turn, ambiguous association, unavailable continuation, mismatched source/model,
+  missing required participant observations, context replacement/resume or known fallback
+  still stop. Retain full required-resource selection independently of available observations.
+  Evidence remains live and call-scoped, never authority restored from saved transcripts.
+  Setup continuations count under existing role-call/usage limits; if the allowance cannot
+  accommodate qualification and work, stop at HUMAN 6.1 rather than invent a reset/exemption.
+
+  The permitted result is an observational end-to-end pilot: real CIP/CI attempts and per-arm
+  outcomes/grades, with explicit assurance limits. It is not strict source qualification or a
+  controlled non-regression result. Keep the private comparator unchanged: do not populate
+  `sourceCoveragePath` with observational evidence that could be mistaken for strict coverage.
+  Retain that evidence in existing relative-cited campaign notes instead. Preserve its expected
+  incomplete-source diagnostic and nonzero exit; do not present either as a passed comparison
+  or a reason for another trial. Other invalid evidence remains an error. Reusable results are
+  observational reference baselines, not retroactively qualified controlled baselines.
+
+  All model/role/grader/task/harness, host precautions, real permissions, three-start,
+  adaptation, spending and publication decisions remain unchanged. No new budget rule,
+  tracking mechanism, shared eval API, runner, host adapter or global setting.   This agreement
+  adds offline step 5.4 before HUMAN 6.1; any changed enabling bytes require a fresh common
+  pin and new qualification, not reuse of the earlier canary as current authority. Final
+  planning confirmation admits neither implementation dispatch nor live setup/trials by itself.
+  The provisional direct-workflow contract and directly affected guidance must describe
+  this explicit alternative in the same eventual implementation change.
+  Final operator answer: "Confirm REQ-11 as Must (Recommended)". This confirms DEC-15 and
+  the observational REQ-11 alternative with priority Must; unchanged criteria retain their
+  existing semantics. Implementation dispatch and live operations still require their
+  separate admissions. No old execution journal is resumed against this new baseline.
 
 ## Coordination context
 

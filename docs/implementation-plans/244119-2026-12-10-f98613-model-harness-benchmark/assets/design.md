@@ -1,8 +1,125 @@
 # Design
 
+## Confirmed scoped reset (2026-12-14)
+
+**Status:** confirmed as DEC-16 by the operator's "Confirm reset and run (Recommended)"
+selection, including both selected design-review corrections and the stated Must priorities.
+See `logs/capture.md` for the operator's wording, findings and history.
+
+The desired first outcome is two real App planning-to-implementation attempts, one requesting
+Sol 6.1 and one Sol 6.2, on the same frozen synthetic task and answer card. Retain the actual
+plans, diffs, outcome checks, grading and any available usage separately for each attempt.
+Record requested models, observed skill/runtime information and unknown routing or loading;
+do not describe incomplete evidence as a controlled non-regression result.
+
+Candidate simplification: stage the same candidate skill files in both disposable benchmark
+fixtures and request them through the existing App project route, without making projected
+payload hashes, origin qualification or canaries prerequisites of descriptive trials. This
+avoids changing the installed plugins while attempting to exercise the repaired skills.
+`Get-CiModelRequest` already supports an absent `BenchmarkSource`, but the existing project
+skill instructions and benchmark admission still enforce the stricter route. They need a
+scoped revision; source-free request construction alone does not establish a working project
+route. Do not equate requested model, staged files or matching prompt with proven effective
+routing or loaded instructions. Record what the host actually exposes and disclose unknowns.
+Preserve known mismatches and observed failures. Prefer the existing request path to adding
+another runner or source-admission system.
+Retain descriptive results directly; the strict comparator remains unchanged and is not a
+prerequisite for handing back the results.
+
+This changes REQ-1, REQ-3, REQ-10, REQ-11 and their dependent admission and comparison promises.
+It also requires reconciling REQ-8's retained report coverage with descriptive outcomes, without
+representing absent source evidence as passing. Keep the separately selected grader, frozen task,
+start history, host precautions and real approvals unless explicitly revised. The operator's
+earlier best-effort account-usage proposal is confirmed by DEC-16; do not reset usage or invent
+available headroom. Trial work still uses actual host trust/permissions and human-owned boundaries.
+
+The requested wider correction covers demonstrated shared-workflow friction, not removal of
+ordinary safety or operator decisions by assumption. In particular, prevent avoidable manual
+copy/confirmation of machine-known values and false acceptance claims; distinguish unavailable
+observations from real failures and stop repeating a probe with no new capability. Examine
+existing CIP/CI guidance and helpers first and change only demonstrated shared causes. A
+checkbox, review report or offline fixture is not a substitute for required live evidence.
+Ordinary safety and human decisions remain unchanged.
+
+**First verification:** the two actual requested attempts produce inspectable outcomes, or a
+specific unsupported operation is recorded as a blocker without launching a replacement.
+Focused existing tests cover changed request, evidence and reporting behavior; they do not
+prove live loading, routing, isolation, grading or spend.
+
+**Rough implementation effort:** 1-3 days, assuming existing native routing and reporting can be
+reused. This is a planning estimate, not observed duration. **Complexity:** 7/10, because live
+App behavior and the effect of simplifying shared workflow boundaries are not yet established.
+
+### Requirements and work
+
+DEC-16 confirms this scoped replacement. Existing unchanged unclassified priorities remain
+unclassified; the operator assigned Must to the seven changed requirements.
+
+| Requirement | Proposed outcome and smallest verification |
+|---|---|
+| REQ-1 | Replace projected-source qualification with two fresh App project-source attempts under the existing synthetic-data, approved-write-root, real-permission and monitoring precautions; actual attempt records and `test:ModelHarnessBenchmark.Admission`. |
+| REQ-2 | Unchanged frozen brief, initial code, answer card, task truth and evaluator withholding; `test:ModelHarnessBenchmark.Fixture`. |
+| REQ-3 | Record requested model/settings and actual observations, with unknown loading/routing and confounding disclosed; no controlled result without its required evidence; `test:ModelHarnessBenchmark.Comparability`. |
+| REQ-4 | Keep the frozen rubric, independent outcome checks and separate fixed grader; `test:ModelHarnessBenchmark.QualityReport`. |
+| REQ-5 | Adopt the already selected best-effort account-total observation, including the fixed historical threshold and the operator's instruction to report unknown and not block solely when the existing view is unavailable; never reset usage or the three-start maximum; `test:ModelHarnessBenchmark.Budget` covers reporting only. |
+| REQ-6 | Keep regression-led human-selected adaptation and no automatic third start; `test:ModelHarnessBenchmark.QualityReport`. |
+| REQ-7 | Keep deterministic tests offline and reuse existing owners. Permit only the directly requested evidence-backed shared-skill simplifications, coordinated with bda2c6; no new runner, settings change or install; `test:ModelHarnessBenchmark.OfflineBoundary` and focused changed-skill checks. |
+| REQ-8 | Retain sanitized per-attempt evidence directly in the existing campaign layout, including available plans, diffs, outcome checks, grades and rationale, status, requested role settings, grader identity, observations and unknowns. Keep strict comparator output supplementary; `test:ModelHarnessBenchmark.RetainedBaseline` and `test:ModelHarnessBenchmark.Comparability`. |
+| REQ-9 | Continue requesting the selected model for main, workers and internal reviews, not the separate grader; report unsupported or unknown routing rather than claim effective routing; `test:ModelHarnessBenchmark.ModelRouting`. |
+| REQ-10 | Do not require a projected payload digest, origin checks, helper hashes or canaries before descriptive trial work. Capture source and version facts only when available; `test:ModelHarnessBenchmark.Admission` and a real trial record. |
+| REQ-11 | Replace mandatory context-bound canary/participant-source checks for these descriptive attempts with honest unknowns. Keep existing stricter support optional where it already exists; no invented purity, isolation or origin proof; `test:ModelHarnessBenchmark.Comparability` and a real trial record. |
+| REQ-12 | Preserve the existing local implementation-worker identity contract unless the separately owned bda2c6 result changes it through its own admission; `test:ModelHarnessBenchmark.WorkerIdentity`. |
+
+Sequence: first align the native benchmark route and user-facing instructions with this
+scope, coordinating shared files with bda2c6 and reusing its accepted work rather than duplicating
+it. Next run focused request/report tests. Then prepare the same frozen synthetic task twice and
+start the requested Sol 6.1 and Sol 6.2 App attempts, subject to the actual fixture write-root,
+trust/permission and monitoring boundaries. Finally run the independent outcome checks and fixed
+grader and retain sanitized results. The historical 5.4 checkbox is not current slice acceptance;
+the reset must not use it as proof or require re-running a discarded canary path.
+
+The implementation touchpoints are the existing CI/CIP/autopilot/CR/DR skill and agent
+instructions, `CiCoordination.psm1` only if existing source-free model requests need correction,
+the native bundle generator, benchmark operator guide and directly affected design/architecture
+notes. The source-free `Get-CiModelRequest` path already carries the selected model without
+changing normal role settings; reuse it rather than inventing a second request schema. The owner
+explicitly supplies that context for these project-source trials; fixture contents and result
+records cannot grant admission. Preserve ordinary native defaults and the already implemented
+strict project-source path for callers choosing it. Replace the old HUMAN 6.1 source/canary
+prerequisites and step 6.2's strict-source dependency with the new descriptive admission;
+retain all other relevant human permissions and observed-failure stops. Synchronize published
+plugin copies through the existing generator and test the changed request and instructions.
+Retain available evidence for failed or partial attempts; identify absent artifacts rather than
+fabricating them. A valid structured identity with missing source coverage can yield the strict
+comparator's nonzero incomplete diagnostic. Unknown required projection identity must not be
+invented or labelled native to obtain output; malformed comparator input remains an error.
+Keep role/grader facts in the retained notes even when automated compatibility is unavailable.
+
+**Caller boundary:** benchmark operator -> existing App coordinator -> two independent task
+workspaces. The owner selects the candidate and binds skills/helpers to each fixture's
+`.github/skills/<skill>` paths and project agents to `.github/agents`. Construct project-agent
+selectors before applying the existing source-free model override. Carry the admitted model,
+expected model and selected project paths through main, worker, internal-review and resume calls.
+Use the existing installed-App runtime/journal identity separately from the owner-recorded
+descriptive candidate binding; neither proves loaded candidate instructions. Reconcile this route
+with bda2c6's landed local-development guidance without treating its separate approval as benchmark
+approval. No benchmark hash/origin/canary qualification is required for this explicitly admitted
+descriptive route; ordinary and strict routes stay unchanged.
+
+Success returns actual task outputs and descriptive evidence; a rejected model, unavailable
+project agent, host permission, known unsafe access or failed trial returns the concrete failure
+without a substitute model or automatic retry. The report owner reads that evidence and does not
+grant execution permission. Determine whether the revised skills can actually be loaded by this
+App route before claiming they were exercised. Global plugin installation or settings edits are
+not authorized by this draft.
+
 ## Outcome and proposed behavior
 
-Confirmed DEC-11, DEC-12 and DEC-13 baseline; plan-step implementation remains pending. Compare the same CIP/CI skills on model v1
+**Confirmed scoped agreement:** DEC-15 / REQ-11 adds the selected participant-observed alternative
+described below. The strict route and completed work remain accepted history. All live activity
+is paused pending implementation and separate human admission.
+
+Previously confirmed DEC-11, DEC-12 and DEC-13 baseline. Compare the same CIP/CI skills on model v1
 and v2 in native Copilot App. On passing equal-or-better samples, leave the skills unchanged; on
 regression, investigate and optionally adapt/retest on v2. Retain results in the repository so a
 later harness build can be compared with the earlier baseline. No skill-free arm is required.
@@ -56,8 +173,10 @@ observed leakage cannot qualify as controlled non-regression. Keep the frozen ta
 Existing comparison and admission examples carry this policy in their current explanatory fields;
 no new safety flag, permission engine or shared eval infrastructure is needed. Completed step 4.3
 updated active guidance (including the provisional direct-workflow contract) and focused examples
-so the old containment promise cannot silently reappear. Confirmed canary evidence remains
-separate from origin data and is not yet implemented.
+so the old containment promise cannot silently reappear. Accepted steps 5.1/5.2 implement
+offline canary support separately from origin data. The host-allocation startup repair
+(DEC-14/step 5.3) is now accepted. Actual strict live qualification remains blocked at
+HUMAN 6.1; the proposed DEC-15 alternative below addresses the observed evidence limitation.
 
 ## Pilot and later comparisons
 
@@ -147,9 +266,11 @@ No implicit projection from report data, path search or global cache.
 
 App 1.7.0 selected one project `skalary-config` entry over the installed same name and read
 the project asset. Tool permissions blocked helper execution and nested worktree creation; no
-live agent selector or whole companion closure was proven. The current source checker requires
-`ObservedOrigin`, which the exposed App session metadata does not supply. Proposed DEC-12 adds a
-separate benchmark-only canary path: a fresh context returns the marker from its active skill or
+live agent selector or whole companion closure was proven in that historical check. The current
+checker supports genuine `ObservedOrigin` and the separate typed `CanaryEvidence` path implemented
+in accepted step 5.2. Native skill loaders now expose project skill origins; agent origins remain
+unavailable through the inspected host surfaces. The canary path is implemented offline but needs
+the DEC-14/step 5.3 startup repair and HUMAN 6.1 live qualification: a fresh context returns the marker from its active skill or
 agent without being shown the expected value; the coordinator binds it to the exact pinned file
 and verifies the projected helper path/hash separately. Never encode the marker as `ObservedOrigin`.
 A match establishes only that expected instruction content was available to the responding
@@ -433,8 +554,10 @@ Current evidence establishes App direct-model fields, a synthetic project skill 
 child creation and one actual corrected project CI helper invocation. The latter returned the
 expected source identity with unchanged HEAD/status/helper hash; it does not authenticate loaded
 skill/agent origins or model handling. Whole-workflow sources, selectors, role handling and
-revision switching remain unqualified. Proposed canaries are not yet implemented or observed;
-even a future matching response will not prove exclusive source loading or effective routing.
+revision switching remain unqualified. Canaries are implemented offline under accepted steps
+5.1/5.2, but no live canary response has been observed; DEC-14/step 5.3 repairs the outstanding
+host-allocation startup mismatch. A matching response still would not prove exclusive source
+loading or effective routing.
 Host precautions require explicit live acknowledgment, not an isolation test. The exposed usage
 canvas provides day aggregates without session IDs and no cap action.
 The revised design does not rely on a test-only answer channel or exact per-trial accounting; the
@@ -538,6 +661,155 @@ than that implementation; if the current source path cannot be used for coordina
 worker dispatch remains blocked rather than skipping the fingerprint. This is a planning estimate,
 not measured duration or permission to update the App installation.
 
+## Confirmed scope: host-allocated canary contexts (DEC-14)
+
+**Original mismatch, repaired by accepted step 5.3:** the earlier helper called `Assert-CiCanaryContext` before constructing
+the first request. Native `task` and agent-bearing App kickoff allocate the recipient ID during
+invocation. Idle App allocation provides an ID but no exposed later agent-selection operation.
+The host can return an ID after accepting a request; it cannot satisfy the helper's current
+pre-creation identity assumption. This amendment changes that ordering, not the requirement to
+validate actual identity/source before benchmark task work.
+
+**Caller/owner and shape:** retain the existing CI canary and model-request helpers.
+The coordinator retains the independently admitted source/model, selected resource and original
+standalone request. Request construction validates the available pinned projection and omits
+task content and the expected marker; it does not invent an active recipient or grant task
+admission. The native host creates the selected agent and returns its actual context handle.
+After the marker-only turn, the owner associates the original request, observed result and
+host-issued handle/workspace, then validates content/source and the supported continuation
+before task work. Pre-existing genuine origins remain the preferred route without a canary.
+
+**Success path:** validate that the returned handle belongs to this invocation, the requested
+resource/model/settings are unchanged, the response turn did no tool or task work, the actual
+recipient's source matches the pin and continuation addresses that same live recipient.
+The marker is only a content-availability signal. Keep all independently selected helper
+requirements; the recipient performs its operation's source/helper preflight before doing
+task work. Use native same-context continuation, not a second agent/task creation that merely
+copies the transcript. A continuation tool that cannot change model/agent settings preserves
+the originally admitted settings; it cannot silently select another recipient or model.
+
+**Implementation discretion:** adjust the existing helper parameters/value shapes locally.
+Do not expose a platform abstraction or require an in-memory PowerShell ticket to survive
+separate tool processes. Original request data and actual host observations may be supplied
+from the live owner conversation; construct and consume typed evidence in the same validation
+invocation. Do not deserialize retained evidence into authority or add a persistent ledger.
+Keep existing active-context callers compatible where their genuine sequence is supported.
+
+**Failure path:** no host-returned handle; ambiguous request/response association; unknown
+tool-call purity; unavailable same-context continuation; known fallback; helper/source drift;
+wrong marker; context change/resume or replay. Every case stops before task work. A tool schema
+advertising continuation alone is not proof of actual successful continuation. Do not replace
+unknowns with true booleans. A failed/interrupted setup is retained as setup, not a successful
+trial, and consumes actual role calls/credits under existing limits.
+
+**Acceptance and smallest useful demonstration:** focused synthetic tests exercise
+request -> host-returned identity -> validation -> same-recipient continuation, and reject
+identity/response swaps, tool contamination, wrong sources, missing helpers and replay.
+These are deterministic checks, not live qualification. After implementation and a committed
+shared pin, HUMAN 6.1 requires separately authorized actual marker-only and continuation
+observations plus all existing source/helper/role checks and admission DR. Unavailable host
+observations still block the pilot. Preserve the same frozen task, separate grader, three
+trial starts and ordinary runtime behavior.
+
+**Hidden complexity and stop:** host observations and continuation differ from the current
+preallocated-context fixture assumptions; typed evidence must remain local to the real
+admission call. If the repair needs a new controller, persisted authority or an unobservable
+host assertion, return to the operator rather than expanding the design.
+
+**Rough incremental implementation effort:** 4-8 hours, assuming the existing helpers and
+focused fixture tests suffice; includes generated companion updates and directly related docs.
+Excludes human waits, live model calls and benchmark execution. Planning estimate, not a time
+limit or measured duration.
+
+**Complexity:** 6/10. Small local API change, but host lifecycle, purity observation and
+same-context continuation remain uncertain. No claim that this plan guarantees live success.
+All previous estimates above remain historical and unchanged.
+
+## Confirmed observational alternative (DEC-15)
+
+**Observed limit and selected tolerance:** one real native autopilot canary returned the
+expected marker and an actual message-capable recipient. Its host tools did not expose the
+recipient workspace or complete tool-use history. The operator selected participant-side
+checks rather than waiting for independent host proof. This accepts a weaker observation
+boundary; it does not demonstrate that the strict DEC-14 requirements passed.
+
+**Caller and owner:** extend the existing benchmark-only CI source/canary/model-request
+helpers and the current companion callers, not the shared eval runner. Carry one explicit
+observational selection alongside the already admitted source/model and its independently
+retained original expectation. Omission preserves strict behavior. A selected mode lost or
+changed at dispatch/resume is an error, not fallback to defaults. Fixture/report/agent data
+cannot opt in. Keep fixed-grader exclusion and ordinary native routes unchanged.
+
+**Sequence and permitted effects:**
+1. The owner freezes the original source/model/resource/settings and submits the separately
+   authorized marker-only request through native creation. Associate its actual returned ID
+   and response with that call; do not require a separate request echo. Validate the marker
+   against the pin without putting its expected value or benchmark task in the request.
+2. With explicit setup authority, construct only a qualification continuation to that same
+   recipient. It may read its actual workspace/HEAD and pinned projection, load the selected
+   skill, and actually execute the independently selected operation-required helpers using
+   read-only diagnostic inputs. Capture actual command paths/hashes/results, not import-only
+   or expected-value copies. No task implementation, writes, nested delegation or evaluator
+   inputs. Existing trust/tool permission gates still apply. This continuation is deliberately
+   allowed before full task admission; otherwise the unavailable workspace creates a cycle.
+3. Require its actual response and compare the reported workspace/HEAD/projection/helper
+   observations with the owner's independent pin. The native creation/message/response chain
+   supplies the available freshness and same-recipient evidence; hidden host epoch assurance
+   is not fabricated. Missing participant checks, unsupported continuation or known deviations
+   stop. Only then construct and consume the selected branch's call-scoped evidence for
+   benchmark task continuation in the same recipient. Never create a replacement recipient
+   with copied history or recover authority from a serialized canary report.
+
+**Assurance shape:** retain unavailable host workspace attestation and `NoToolCalls`,
+`NoTaskWork` / canary isolation observations as unknown. Do not satisfy the existing strict
+Boolean checks by passing true. Participant observations may be accepted in the selected
+alternative without independently verifying the recipient's complete tool trace. Record their
+provenance and limitation. Actual source/helper checks, known contamination/fallback stops and
+the required resource set remain mandatory. A local live-receipt/replay identity is bookkeeping,
+not an invented host epoch. Private parameter names and in-call representation stay with the
+existing owner; no persistent ticket, general schema or host adapter is required.
+
+**Result semantics and compatibility:** use existing trial records, relative evidence citations
+and readable campaign notes for observational evidence. Omit `sourceCoveragePath` rather than
+feed partial observations to the strict coverage reader as complete coverage. Preserve the
+comparator's diagnostic report and expected nonzero incomplete-source result, with actual
+per-arm outcomes and grades; do not catch other failures as expected incompleteness.
+A successful observational pilot means the real selected CIP/CI workflows completed and their
+task outcomes/grades are retained. It does not mean controlled comparison passed. A failed
+task remains a failed task, not a successful pilot because a report exists. Do not infer a
+tie/improvement, general superiority or automatic adaptation from incomplete controlled
+coverage. Such results are reusable observational references only. The strict route and
+comparator retain their old semantics.
+
+**Acceptance and smallest demo:** offline focused fixtures first exercise marker association
+-> same-recipient read-only qualification request -> actual supplied participant observations
+-> task continuation, with unknown assurance retained and defaults unchanged. Negative cases
+cover omitted/conflicting selection, premature task work, missing/mismatched participant
+workspace/helpers, identity/source/model changes, known contamination/fallback and replay.
+The existing comparator must still diagnose absent strict coverage and preserve its nonzero
+result. This is synthetic API/report proof only. Fresh live qualification under HUMAN 6.1,
+then actual Sol 6.1 and Sol 6.2 attempts, are still required for the end-to-end outcome.
+
+**Bounds and stop:** preserve existing call/start/spend limits, including the already consumed
+setup call and unknown costs. Qualification is not free and cannot reset an allowance. If
+remaining role calls cannot fit qualification plus work, or the real host cannot sustain the
+selected sequence, stop for the existing human owner. Do not add a runner or scrape host
+internals. Preserve all earlier fixtures and evidence; changed enabling bytes require a fresh
+shared pin and qualification rather than transplanting the old canary.
+
+**Incremental planning estimate:** 4-8 implementation hours, assuming the current helpers,
+private report and focused fixtures suffice; includes owned plugin generation and directly
+related guidance/contract updates. Complexity 6/10: default compatibility and three-stage
+continuation are bounded but touch multiple companion callers, and actual host continuation
+remains unqualified. Excludes live model turns, human waiting and trial duration. This is a
+planning estimate, not measured duration or a runtime limit; earlier estimates remain unchanged.
+
+**Epic/ownership:** this remains f98613's manual model/harness comparison, with no change to
+epic 244119's cut. No 5bcf79 runner/accounting interface is consumed or modified. That plan's
+current intent/decisions were unavailable through the confined reader (ID did not resolve
+uniquely); historical ownership text is advisory, not delivered-capability proof. If implementation
+needs a shared eval API change, stop for its owner rather than infer compatibility.
+
 ## Tradeoffs and non-goals
 
 No automatic promotion, global model-policy/default changes, provider writes, scheduled monitoring,
@@ -561,6 +833,13 @@ model routing stay unknown; upfront answers do not remove human gates. Manual bu
 remains best-effort.
 
 ## Dubious decisions
+
+The confirmed DEC-15 branch accepts participant-reported tool observations and incomplete host
+visibility so a real observational pilot can proceed. It can miss hidden first-turn work or
+misreported workspace activity. Disclose that gap and keep controlled comparison incomplete;
+do not build attestation/control machinery or quietly weaken strict callers. Revisit this
+tradeoff if the host exposes the missing observations or the operator requires controlled
+source qualification. Planning confirmation does not authorize implementation dispatch or live work.
 
 The host route deliberately trades technical filesystem/credential and evaluator-input isolation
 for a usable benchmark in the operator's existing App. Human approvals and bounded instructions

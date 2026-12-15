@@ -25,22 +25,29 @@ installation, updates and removal. No consumer registry, receipt or bootstrap is
 Manifest `files[].dest` remains a logical resource label for bundle inventory, not a write
 destination. Native consumers load `files[].src`; do not recreate a `.github/` installation.
 
-The sole benchmark exception is `Prepare-ModelHarnessBenchmarkFixture.ps1`: an explicitly selected
-five-companion Git closure projected into a **fresh synthetic no-remote fixture**, never a publisher
-or production consumer. It preserves `src` under `.github`, including autopilot root resources and
-CIP/CEP shared paths; duplicate logical labels do not create aliases. It rejects linked/unsafe paths,
-collisions and archive-byte drift before publishing, with no overwrite or installed fallback.
-The [benchmark boundary](plugin-evals.design.md#modelharness-benchmark-boundary) owns portable
-verification and the remaining App qualification limits. This is not a distribution/manager route.
-The existing CI owner accepts that projection only through explicit `BenchmarkSource` admission
-and an independently retained expected binding. Its project checker must itself execute from the
-verified fixture CI helper; supplied loaded skill/agent/helper origins must belong to that payload
-and cover the caller's independently selected active-role/helper requirements, with matching
-skill/agent selectors. Only the benchmark's separately authorized same-context instruction canary
-path can replace unavailable true origins, never known mismatches. Every helper needs independent
-actual projected-path/hash execution evidence. The checker or an unrelated skill cannot substitute.
-Project selectors never fall back to installed plugin-qualified names. Offline origin captures
-are not App discovery evidence; actual parent/child loading stays a separate human gate.
+Benchmark project inputs remain disposable and never become publisher or production-consumer
+resources. `Prepare-ModelHarnessBenchmarkFixture.ps1` implements the strict route: an explicitly
+selected five-companion Git closure projected into a **fresh synthetic no-remote fixture**. It
+preserves `src` under `.github`, including autopilot root resources and CIP/CEP shared paths;
+duplicate logical labels do not create aliases. It rejects linked/unsafe paths, collisions and
+archive-byte drift before publishing, with no overwrite or installed fallback.
+
+The strict route is admitted only through `BenchmarkSource` and an independently retained expected
+binding. Its project checker must execute from the verified fixture CI helper; supplied loaded
+skill/agent/helper origins must belong to that payload and cover the caller's independently selected
+active-role/helper requirements, with matching skill/agent selectors. Only the strict route's
+separately authorized same-context canary path can replace unavailable true origins, never known
+mismatches. Every helper needs independent actual projected-path/hash execution evidence. Offline
+origin captures are not App discovery evidence; actual strict-route parent/child loading stays a
+separate human gate.
+
+DEC-16 also admits a descriptive candidate route through the existing CI request/journal owners.
+It carries the full candidate revision, ordered companions and declared `.github/skills/` /
+`.github/agents/` paths as intended inputs; it does not check payload hashes, origins, helper
+execution, loading or isolation. A declared measured project agent uses its plain selector and
+never falls back to an installed plugin-qualified name. Keep candidate source distinct from
+installed runtime identity. This route is mutually exclusive with strict `BenchmarkSource`, does
+not alter native packaging or distribution, and cannot claim controlled equivalence.
 
 Separately, an operator may approve temporary local App In-context development copies for a named
 run. The CI owner binds the candidate Git commit and selected manifest `src` files, verifies their

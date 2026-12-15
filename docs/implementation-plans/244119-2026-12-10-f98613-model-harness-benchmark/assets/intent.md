@@ -1,5 +1,16 @@
 # Intent
 
+**Confirmed scoped reset (DEC-16, 2026-12-14):** The operator requested "fix the skills, run
+the trial", selected "Also simplify shared skill workflows", selected both review corrections,
+then chose "Confirm reset and run (Recommended)" with Must assigned to REQ-1, REQ-3, REQ-5,
+REQ-7, REQ-8, REQ-10 and REQ-11. Run the two requested descriptive App attempts without
+mandatory benchmark hash/origin/canary qualification; retain actual outcomes and unknowns.
+The earlier strict route is optional, not silently passed. Preserve real host permissions,
+approved write roots, monitoring, the fixed grader, the three-start history and the selected
+best-effort soft-budget policy. User authorization covers the two requested attempts, not an
+automatic third adaptation, installation, settings change, publication or deployment.
+The detailed operator wording, history and findings remain in `logs/capture.md`.
+
 Inherited context from confirmed epic 244119 - skill-evolution, followed by this child's interview.
 The final confirmation section and script-owned plan marker distinguish the accepted agreement
 from historical proposals. Planning confirmation is not permission to run paid evaluations.
@@ -8,7 +19,25 @@ The earlier scoped follow-up confirmation remains historical. The model-upgrade 
 was explicitly confirmed in this conversation; the script-owned marker binds the new agreement.
 Completed implementation and its acceptance history are preserved. Execution is not started here.
 
-**Current status:** DEC-11, DEC-12 and DEC-13 are confirmed. Eligible plan-step `/ci` implementation
+**Confirmed scoped agreement:** DEC-15 adds the selected observational alternative to
+REQ-11. The operator selected "Replan an observational pilot", then
+"Use participant-side checks (Recommended)" in this planning conversation.
+The selected interpretation is to accept the same recipient's actual read-only workspace and
+projected-helper observations before benchmark task work, while independent host workspace
+verification and first-turn purity remain unknown. This permits descriptive pilot results,
+not a controlled non-regression claim from incomplete evidence. The operator then selected
+"Confirm REQ-11 as Must (Recommended)", confirming this scoped agreement and assigning the
+revised requirement Must. Implementation admission and live authorization remain separate;
+no live activity is authorized by these planning selections.
+
+The bounded qualification-only continuation is explicit planner-added precision selected in
+that second answer; implementation dispatch and actual invocation still require their existing
+admissions. Keep the
+accepted 5.3 repair, exact model/source checks, same-recipient work, fixed grader, call/start
+limits and known-mismatch/fallback stops. No new runner or tracking machinery is proposed.
+All unaffected confirmed criteria retain their existing semantics and priorities.
+
+**Previous confirmed baseline:** DEC-11, DEC-12 and DEC-13 are confirmed. Eligible plan-step `/ci` implementation
 may proceed after the planning baseline commit and worker identity capture. Live canary requests,
 benchmark trials and installation changes remain unauthorized without their separate gates.
 
@@ -397,6 +426,32 @@ skill instructions redundant or counterproductive.
   this soft target; do not build a workaround or block otherwise-admitted work solely for it.
   Delayed or unattributed charges may exceed the target. This changes REQ-5, DEC-6 and RISK-1 and
   remains pending final scoped confirmation. It does not authorize a canary request or trial.
+
+### 2026-12-14 - Host-allocated canary context repair (confirmed scoped amendment)
+
+- Source: direct operator choice in the fresh Benchmark trial run coordinator.
+- Exact selection: "Repair the startup flow through scoped CIP (Recommended)".
+- Observed basis: native project skill loaders and CI helper checks succeeded in fresh Sol
+  6.1/6.2 contexts. No genuine agent-origin surface is exposed. The existing bootstrap helper
+  requires a recipient ID before invoking a host action that returns that ID only after creation.
+  Allocating an idle session first does not expose a later custom-agent selection action.
+- Confirmed interpretation: preserve the marker-only first turn and all source/evidence gates,
+  but allow the actual recipient ID to be associated after the host creates it and before any
+  benchmark task work. Freeze the original resource, projection and role request before
+  invocation; use actual host-returned identity and observations, never a guessed ID or caller ID.
+  Continue only in the same live context after validation. Unknown tool use, request association
+  or continuation still blocks. This is a limited content-availability check, not attestation.
+- Scope: repair the existing canary/source/request owners and their guidance/tests; no new
+  runner, persisted authority store, runtime substitution, model-policy change or budget reset.
+  Keep the two initial arms on one newly pinned enabling revision after repair. Historical
+  observations remain useful but do not qualify that new source or another context.
+- Final operator answer: "Confirm repair with REQ-11 as Must (Recommended)" after the
+  completed scoped review and selected F1 prose corrections.
+- Disposition: REQ-11 is Must; DEC-14 and the RISK-15 amendment are confirmed. Commit the
+  revised baseline, then continue eligible implementation of step 5.3. This confirmation
+  authorizes no live canary/trial, installation, settings change or publication. Unchanged
+  requirements retain their legacy unclassified, strict acceptance; no omission or alternate
+  benchmark outcome is authorized.
 
 ## Success signals
 

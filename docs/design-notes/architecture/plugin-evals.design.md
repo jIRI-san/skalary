@@ -41,26 +41,32 @@ Missing/failed evidence, separate scores/outcomes and unknown routing remain vis
 records prove reporting only; neither a live label nor a successful report proves provenance,
 hard-cap enforcement, a next paid action or promotion.
 
-The initial pilot is at most three individual starts on one App setup, with a manually monitored
-10,000-credit best-effort target, not a hard cap or guaranteed maximum. No next start at visible
-usage of 10,000; the operator stops active work through its supported owner when visible usage
-reaches it during a run, and may stop sooner. Delayed/unattributed charges may exceed the target.
-Exact attribution and hard enforcement are not admission prerequisites. The confirmed pilot compares
-unchanged benchmark-enabled skills on Sol 6.1 and Sol 6.2; a skill-free arm is no longer required.
-Explicit requests for main/delegated/internal-review roles, the same projected revision in both arms,
-real operator authorization, active monitoring and explicit acknowledgment of residual host risk
-remain required. Use declared fixture write paths, synthetic no-remote data and normal approvals;
-prohibit provider/deploy actions and credential reads/copies. These are operator-managed precautions,
-not filesystem or credential isolation.
+DEC-16 currently authorizes the first two descriptive App starts on one setup: Sol 6.1, then Sol 6.2.
+The existing three-start ceiling permits a third slot for one regression-led Sol 6.2 adaptation under
+DEC-3/7, but only after the operator separately selects it before candidate edits; no third start is
+currently authorized. This slot needs no new campaign or increased limit. No automatic adaptation,
+replacement or reset. Observe the account-wide 237,226.492-credit
+best-effort target over the range beginning 2026-12-01 UTC; stop at the visible threshold. If the
+existing view is unavailable, record unknown without a budget-only block or workaround. Delayed or
+unattributed charges may exceed it, and trial spend/headroom must not be inferred.
+
+Both attempts use the same selected candidate project skills/agents, task and rubric. The
+`BenchmarkCandidate` revision, ordered companions and declared project paths are intended inputs,
+not proof of loading, origin, helper execution, routing or isolation. Preserve installed runtime
+identity separately. Retain sanitized per-attempt evidence, including partial/failure results; strict
+comparator output is supplementary and cannot establish controlled equivalence. Human admission,
+real trust/tool permissions, active monitoring and residual host-risk acknowledgment remain required.
+Use synthetic no-remote fixtures and declared write roots; prohibit provider/deploy actions and
+credential reads/copies. These precautions are not filesystem or credential isolation.
 `CiCoordination.psm1` constructs the run-scoped model exception; `CoordinationJournal.psm1` retains
 it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
 that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
 ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
-Step 3.1 proves offline construction only. Step 4.2 implements offline project-source binding and
-documents the qualification procedure. Step 6.1 owns separately authorized actual App qualification
-across parent/child worktrees and human pilot admission. Project loading, role requests, helper
-execution and revision switching remain unqualified; host isolation is not a prerequisite and is
-not claimed. This routing change neither projects resources nor admits their dispatch.
+Step 3.1 proves offline construction only. Step 4.2's strict `BenchmarkSource` route retains its
+source qualification protocol. DEC-16's descriptive route does not require that qualification;
+unknown loading, effective routing and isolation remain unknown. Step 6.1 owns human admission and
+host permissions, not a synthetic attestation. The separate grader stays excluded, and ordinary
+routing remains unchanged.
 App/CLI parity and second-setup coverage are not claimed. A later setup needs
 compatible baseline evidence and an explicit budget decision. Plan `5bcf79` is abandoned historical
 Waza/Vally migration context; this benchmark still excludes shared runner migration.
@@ -72,8 +78,9 @@ only the resource's marker or `unavailable`, then stop without tools or file rea
 with relevant instruction changes; keep expected values out of prompts. This is content-availability
 evidence, never origin attestation, helper-execution proof or live authorization. Step 5.1 supplies
 the instruction contract. Step 5.2 adds live typed, call-scoped `CanaryEvidence` separately from
-`ObservedOrigin`: an authorized bootstrap binds resource/projection/head to the host context ID
-and uninterrupted-context epoch, returns a marker-only request, and task selection consumes its
+`ObservedOrigin`: an authorized bootstrap freezes resource/projection/head and role settings before
+host allocation; the actual response, recipient and workspace bind afterward in the same admission
+invocation as evidence consumption. The preallocated route remains valid. Task selection consumes its
 validated response once. Genuine origins take precedence; helpers independently need actual
 projected-path/hash execution rows. Runtime/admission/journal checks forward live evidence but
 never retain it as dispatch authority. Resume changes the epoch and requires fresh evidence.
@@ -149,9 +156,12 @@ Only evidence-qualified project agent selectors replace ordinary plugin-qualifie
 origins and resume drift refuse, never fall back to installed plugins. Observations stay live,
 not portable authority. The checker validates captured records, not their App provenance.
 The operator guide reserves actual parent/child skills, agents, helpers, revision switching and
-request support for HUMAN 6.1. Offline fixtures qualify none of those host behaviors. The live gate
-also records precautions and acknowledged host risk, not independent write containment; ordinary
-native distribution and the separate grader stay unchanged.
+request support for the strict-route human qualification decision. Offline fixtures qualify none of those host behaviors.
+DEC-16's descriptive route instead carries its expected candidate separately through the existing
+request/journal owners and records candidate paths as intent only; it does not claim host loading or
+qualify strict source coverage. The strict live gate also records precautions and acknowledged host
+risk, not independent write containment; ordinary native distribution and the separate grader stay
+unchanged.
 
 ## Architecture
 

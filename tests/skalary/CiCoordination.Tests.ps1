@@ -696,6 +696,63 @@ exit 0
         $request.Contains('auto_tier') | Should -BeFalse
     }
 
+    It 'test:ModelHarnessBenchmark.Admission keeps descriptive candidate observations separate from installed runtime across resume' {
+        Initialize-Fixture -JournalOnly
+        $candidate = [ordered]@{
+            Revision = 'a' * 40
+            Companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+            ProjectPaths = @(
+                '.github/skills/ci/SKILL.md',
+                '.github/skills/ci/scripts/CiCoordination.psm1',
+                '.github/agents/autopilot.agent.md',
+                '.github/agents/cr.agent.md'
+            )
+        }
+        $set = New-CiRevisionSet -Owner producer -PlanReference abc123 -Repository $script:repositories `
+            -Slice $script:slices -Verification 'version agreement' -BenchmarkModel 'gpt-6.2-sol' `
+            -BenchmarkCandidate $candidate
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = ''
+        }
+        { Open-CiCoordinationJournal $set -RunId descriptive -WriterId coordinator -Identity $identity `
+                -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+            Should -Throw '*candidate context is missing or contradicts*'
+        $journal = Open-CiCoordinationJournal $set -RunId descriptive -WriterId coordinator -Identity $identity `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' -ExpectedBenchmarkCandidate $candidate
+        ($journal.Header.BenchmarkCandidate | ConvertTo-Json -Compress) |
+            Should -BeExactly ((Get-CiBenchmarkCandidate @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkCandidate = $candidate }) |
+                ConvertTo-Json -Compress)
+        $journal.Header.Identity.NativeRevision | Should -BeExactly $script:producerBase
+        $journal.Header.Identity.NativeRevision | Should -Not -Be $candidate.Revision
+        $journal.Header.Identity.PSObject.Properties.Name | Should -Not -Contain 'BenchmarkCandidate'
+        Commit $script:producer | Out-Null
+        $resume = @{
+            OwnerRoot = $script:producer; PlanReference = 'abc123'; RunId = 'descriptive'
+            WriterId = 'coordinator'; Identity = $identity; RepositoryRoot = @{ producer = $script:producer }
+        }
+        { Resume-CiCoordinationJournal @resume -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+            Should -Throw '*candidate context is missing or contradicts*'
+        $changed = @{
+            Revision = $candidate.Revision
+            Companions = @($candidate.Companions)
+            ProjectPaths = @($candidate.ProjectPaths | Select-Object -SkipLast 1)
+        }
+        { Resume-CiCoordinationJournal @resume -ExpectedBenchmarkModel 'gpt-6.2-sol' `
+                -ExpectedBenchmarkCandidate $changed } |
+            Should -Throw '*candidate context is missing or contradicts*'
+        $resumed = Resume-CiCoordinationJournal @resume -ExpectedBenchmarkModel 'gpt-6.2-sol' `
+            -ExpectedBenchmarkCandidate $candidate
+        $resumed.RevisionSet.BenchmarkCandidate.Revision | Should -BeExactly $candidate.Revision
+        $request = Get-CiModelRequest -Request @{ model = 'auto'; auto_tier = 'hydrafusion'; agent = 'code-review:cr' } `
+            -RunContext $resumed.RevisionSet -ExpectedBenchmarkModel 'gpt-6.2-sol' `
+            -ExpectedBenchmarkCandidate $candidate
+        $request.agent | Should -BeExactly 'cr'
+        $request.model | Should -BeExactly 'gpt-6.2-sol'
+    }
+
     It 'test:ModelHarnessBenchmark.ModelRouting keeps ordinary admission and journal headers free of benchmark fields' {
         Initialize-Fixture -JournalOnly
         $set = New-FixtureRevisionSet

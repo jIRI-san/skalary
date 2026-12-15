@@ -77,6 +77,7 @@ function Get-CiRuntimeIdentity {
         [Parameter(Mandatory, ParameterSetName = 'BenchmarkProject')][string[]]$RequiredOrigin,
         [Parameter(ParameterSetName = 'BenchmarkProject')][object[]]$ObservedOrigin = @(),
         [Parameter(ParameterSetName = 'BenchmarkProject')][object[]]$CanaryEvidence = @(),
+        [Parameter(ParameterSetName = 'BenchmarkProject')][object[]]$ObservationalEvidence = @(),
         [Parameter(ParameterSetName = 'BenchmarkProject')][object]$ActiveContext
     )
     $unavailable = [ordered]@{}
@@ -86,7 +87,7 @@ function Get-CiRuntimeIdentity {
         if ($Runtime -cne 'app') { throw 'Benchmark project identity is only supported for App runs.' }
         $projection = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
             -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
-            -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext
+            -CanaryEvidence $CanaryEvidence -ObservationalEvidence $ObservationalEvidence -ActiveContext $ActiveContext
         if ($null -eq $projection -or ($NativeCompanions -join ',') -cne ($projection.Companions -join ',')) {
             throw 'Benchmark project identity requires the admitted companion set.'
         }
@@ -571,16 +572,33 @@ function Open-CiCoordinationJournal {
         [switch]$Resume,
         [switch]$DeclarationOnly,
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
+        [AllowNull()][object]$ExpectedBenchmarkCandidate,
         [object]$ExpectedBenchmarkSource,
         [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
         [object[]]$CanaryEvidence = @(),
+        [object[]]$ObservationalEvidence = @(),
+        [AllowNull()][object]$ExpectedObservationalPilot,
         [object]$ActiveContext
     )
     Assert-CiRuntimeIdentity $Identity
     $benchmarkModel = Get-CiBenchmarkModel -RunContext $RevisionSet
     if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
+    }
+    $candidate = Test-CiBenchmarkCandidate -RunContext $RevisionSet `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate
+    $revisionMode = $RevisionSet.PSObject.Properties.Name -contains 'ObservationalPilot' -and
+        $RevisionSet.ObservationalPilot -is [bool] -and $RevisionSet.ObservationalPilot
+    if ($PSBoundParameters.ContainsKey('ExpectedObservationalPilot')) {
+        if ($ExpectedObservationalPilot -isnot [bool]) {
+            throw 'ExpectedObservationalPilot must be Boolean.'
+        }
+        if ([bool]$ExpectedObservationalPilot -ne [bool]$revisionMode) {
+            throw 'ObservationalPilot context is missing or contradicts the admitted selection.'
+        }
+    } elseif ($revisionMode) {
+        throw 'ObservationalPilot resume requires an independently retained expected selection.'
     }
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
     $sourceArguments = @{ RequiredOrigin = $RequiredOrigin; ObservedOrigin = $ObservedOrigin }
@@ -594,7 +612,7 @@ function Open-CiCoordinationJournal {
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark journal worktree HEAD.' }
     }
     $source = Test-CiBenchmarkSource -RunContext $RevisionSet -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
-        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext @sourceArguments
+        -CanaryEvidence $CanaryEvidence -ObservationalEvidence $ObservationalEvidence -ActiveContext $ActiveContext @sourceArguments
     if ($source -and ($Identity.Runtime -cne 'app' -or $Identity.NativeRevision -cne $source.Revision -or
         $Identity.NativePayloadSha256 -cne $source.PayloadSha256 -or
         ($Identity.NativeCompanions -join ',') -cne ($source.Companions -join ','))) {
@@ -617,7 +635,11 @@ function Open-CiCoordinationJournal {
     if ($benchmarkModel) {
         $header | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $benchmarkModel
     }
+    if ($candidate) { $header | Add-Member -NotePropertyName BenchmarkCandidate -NotePropertyValue $candidate }
     if ($source) { $header | Add-Member -NotePropertyName BenchmarkSource -NotePropertyValue $source }
+    if ($RevisionSet.PSObject.Properties.Name -contains 'ObservationalPilot' -and $RevisionSet.ObservationalPilot) {
+        $header | Add-Member -NotePropertyName ObservationalPilot -NotePropertyValue $true
+    }
     if ($RevisionSet.PSObject.Properties.Name -contains 'FinalizationOnly' -and $RevisionSet.FinalizationOnly) {
         if ($RunId -cne $RevisionSet.RunId -or $RevisionSet.Repositories.Count -ne 1 -or
             $RevisionSet.Slices.Count -or $RevisionSet.Accepted.Count -or $null -ne $IssueAdmission) {
@@ -1170,10 +1192,13 @@ function Resume-CiCoordinationJournal {
         [Parameter(Mandatory)][string]$WriterId, [Parameter(Mandatory)][object]$Identity,
         [Parameter(Mandatory)][hashtable]$RepositoryRoot, [object]$Feedback,
         [AllowEmptyString()][string]$ExpectedBenchmarkModel = '',
+        [AllowNull()][object]$ExpectedBenchmarkCandidate,
         [object]$ExpectedBenchmarkSource,
         [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
         [object[]]$CanaryEvidence = @(),
+        [object[]]$ObservationalEvidence = @(),
+        [AllowNull()][object]$ExpectedObservationalPilot,
         [object]$ActiveContext)
     $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
     $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
@@ -1181,10 +1206,24 @@ function Resume-CiCoordinationJournal {
     $stream = Open-ConfinedPlanFile -Context $context -Path $path
     try { $records = @(Get-CiJournalRecords $stream) } finally { $stream.Dispose() }
     $header = $records[0]
+    $headerMode = $header.PSObject.Properties.Name -contains 'ObservationalPilot' -and
+        $header.ObservationalPilot -is [bool] -and $header.ObservationalPilot
+    if ($PSBoundParameters.ContainsKey('ExpectedObservationalPilot')) {
+        if ($ExpectedObservationalPilot -isnot [bool]) {
+            throw 'ExpectedObservationalPilot must be Boolean.'
+        }
+        if ([bool]$ExpectedObservationalPilot -ne [bool]$headerMode) {
+            throw 'ObservationalPilot context is missing or contradicts the admitted selection.'
+        }
+    } elseif ($headerMode) {
+        throw 'ObservationalPilot resume requires an independently retained expected selection.'
+    }
     $benchmarkModel = Get-CiBenchmarkModel -RunContext $header
     if ($benchmarkModel -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
+    $candidate = Test-CiBenchmarkCandidate -RunContext $header `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate
     $sourceArguments = @{ RequiredOrigin = $RequiredOrigin; ObservedOrigin = $ObservedOrigin }
     if ($null -ne (Get-CiBenchmarkSource $header) -or $null -ne $ExpectedBenchmarkSource) {
         $sourceArguments = @{
@@ -1196,7 +1235,7 @@ function Resume-CiCoordinationJournal {
         if ($LASTEXITCODE -ne 0) { throw 'Cannot identify benchmark resume worktree HEAD.' }
     }
     $source = Test-CiBenchmarkSource -RunContext $header -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
-        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext @sourceArguments
+        -CanaryEvidence $CanaryEvidence -ObservationalEvidence $ObservationalEvidence -ActiveContext $ActiveContext @sourceArguments
     if ($header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $header.FinalizationOnly) {
         throw 'Finalization-only admission cannot resume from journal history or reconstruct live review authority.'
     }
@@ -1214,12 +1253,17 @@ function Resume-CiCoordinationJournal {
     })
     $modelArgument = @{}
     if ($benchmarkModel) { $modelArgument.BenchmarkModel = $benchmarkModel }
+    if ($candidate) { $modelArgument.BenchmarkCandidate = $candidate }
     if ($source) {
         $modelArgument.BenchmarkSource = $source
         $modelArgument.RequiredOrigin = $RequiredOrigin
         $modelArgument.ObservedOrigin = $ObservedOrigin
         $modelArgument.CanaryEvidence = $CanaryEvidence
+        $modelArgument.ObservationalEvidence = $ObservationalEvidence
         $modelArgument.ActiveContext = $ActiveContext
+        if ($header.PSObject.Properties.Name -contains 'ObservationalPilot' -and $header.ObservationalPilot) {
+            $modelArgument.ObservationalPilot = $true
+        }
     }
     $set = New-CiRevisionSet -Owner $header.Owner -PlanReference $PlanReference -Repository $repositories `
         -Slice $slices -Verification $header.Verification -Resume @modelArgument
@@ -1230,8 +1274,11 @@ function Resume-CiCoordinationJournal {
     }
     $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $RunId -WriterId $WriterId -Identity $header.Identity `
         -Feedback $Feedback -ExpectedBenchmarkModel $ExpectedBenchmarkModel `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate `
         -ExpectedBenchmarkSource $ExpectedBenchmarkSource -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
-        -CanaryEvidence $CanaryEvidence -ActiveContext $ActiveContext -Resume -DeclarationOnly
+        -CanaryEvidence $CanaryEvidence -ObservationalEvidence $ObservationalEvidence `
+        -ExpectedObservationalPilot $(if ($headerMode) { $true } elseif ($PSBoundParameters.ContainsKey('ExpectedObservationalPilot')) { [bool]$ExpectedObservationalPilot } else { $false }) `
+        -ActiveContext $ActiveContext -Resume -DeclarationOnly
     Restore-CiJournalAcceptance $journal | Out-Null
     if (-not $plan.IsArchived) { Add-CiRuntimeObservation -Journal $journal -Identity $Identity }
     else { Compare-CiRuntimeIdentity -Original $header.Identity -Current $Identity }
