@@ -684,7 +684,7 @@ not authorize probes or trials.
   acceptance. A fixture self-check is not live source/model qualification.
   </details>
 
-- [ ] 7.2 Integrate versioned reporting and automatic owner handoff (REQ-2, REQ-4, REQ-7, REQ-8, REQ-13, RISK-18, RISK-19) [after: 7.1] `M`
+- [x] 7.2 Integrate versioned reporting and automatic owner handoff (REQ-2, REQ-4, REQ-7, REQ-8, REQ-13, RISK-18, RISK-19) [after: 7.1] `M`
   <details><summary>Implementation contract (DEC-17)</summary>
 
   **Outcome:** the existing offline owner produces a synthetic catalog comparison from the

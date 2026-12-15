@@ -469,3 +469,50 @@ This mutable execution log does not change protected criteria or approve human s
   Preserve the source-only result and its refused handoff in history.
 - Local recovery only: no general CI repair, helper/checker change, installation, settings
   change, commit rewrite, paid benchmark start, Phase 6 retry, publication or archive.
+
+### 2026-12-15 - Owner recovery proof and scoped completion
+
+- The exact retained report source was merged at
+  `b827572334e698c0c20aced90322ff0f21a1b084`; its complete declared product scope matches
+  the inspected worker result byte-for-byte. Protected criteria remain at the same baseline.
+  The original source-only worker attempt remains refused, not accepted retroactively.
+- Current owner proof on that merged source: 14 passed, zero failed/skipped/inconclusive,
+  across CatalogComparison, QualityReport, Comparability, RetainedBaseline, OfflineBoundary,
+  CatalogBoundary and CatalogFixture. The existing operator-guide file marker also passed.
+  Results were reused across the compatible requirement branches, not inferred from worker history.
+- The runner reported `FocusedSlow: selected unit tests completed in 43.026s (target <30s).`
+  This is a warning; no command deadline or test was changed. Total selected proof, including
+  setup, result cleanup, report normalization and requirement completion: 64.99 seconds.
+- The owner's actual direct CR completed clean against the exact merged source and ordered
+  24-file scope, covering the catalog contract/public proof, fixed version selection and v1
+  compatibility, source diagnostics and real-gate automation handoff. Explicit Git-selected
+  JavaScript and diff files supplemented the native scope emitter's extension-filtered list.
+  The live result was consumed by `Invoke-DirectEvidence` and `Get-DirectPlanCompletion` in
+  the same shell before metadata mutation; it was not reconstructed or transferred.
+  Advisory history is `assets/reviews/phase-7.md`.
+- All six mapped requirement/step outcomes for 7.1-7.2 were resolved as delivered with current
+  evidence before marking 7.2. The exact branch decisions follow. Only that AI checkbox and
+  owner report/log/journal metadata may change afterward; reviewed product bytes stay fixed.
+- This completes only the requested offline steps through the explicitly confirmed owner
+  exception. No ordinary report-slice acceptance/barrier, whole-plan completion, live model/source
+  qualification, campaign start, Phase 6 retry, installation, publication or archive is claimed.
+
+```requirement-disposition
+{"RequirementId":"REQ-2","StepId":"7.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: The same catalog brief, starter, facts and complete public suite reach every new arm. Preserve `listProducts`; add `selectProducts` for exact category/in-stock filtering, price-then-ordinal-ID ordering, selected price totals/category counts and empty selection. Use 0-100 flat records with exactly id/category/priceCents/inStock, the finite string/numeric/option bounds protected in DEC-17, explicit validation errors and no input mutation. No recursive data, file-import/export feature, network, credentials, dependency installation or deployment. Freeze nine public outcome IDs before any measured start; no hidden-test, hostile-input or policy-bypass exercise. Existing v1 fixtures/results are unchanged. `test:ModelHarnessBenchmark.CatalogFixture` runs reference success and ordinary seeded-mistake rejection using Node built-ins; `test:ModelHarnessBenchmark.CatalogBoundary` checks the finite supplied workload.","Reason":"Every required current test, file and live-review marker passed at the exact reviewed source.","Consequence":"7.2 delivered through explicitly confirmed owner recovery; no ordinary worker acceptance or live admission."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-4","StepId":"7.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: Keep the six 0-2 dimensions, independent outcome statuses, evidence citations, fixed separate grader and descriptive/inconclusive single-sample rule. Catalog rubric revision 2 removes scripted-decision wording and declares all acceptance public; no held-out/generalization claim. Missing grades/checks stay unavailable, failures cannot be hidden by totals and natural defect recovery is not exercised unless observed. The existing report owner selects fixed `tracker-v1` or `catalog-v2` truth/rubric inputs, defaults to unchanged tracker behavior and rejects cross-task/rubric/outcome comparisons, including a foreign retained baseline. `test:ModelHarnessBenchmark.CatalogComparison`; existing `test:ModelHarnessBenchmark.QualityReport` and `test:ModelHarnessBenchmark.Comparability` cover preserved v1 behavior.","Reason":"Every required current test, file and live-review marker passed at the exact reviewed source.","Consequence":"7.2 delivered through explicitly confirmed owner recovery; no ordinary worker acceptance or live admission."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-7","StepId":"7.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: Reuse the existing App/skill coordinator and offline comparison owner. Add only its fixed optional task selector; preserve its v1 default, source checks, ordinary routing and optional strict path. No new runner, scheduler, agent role, install, settings change or shared eval/accounting platform. Offline catalog setup/self-check/reporting makes no model, auth, provider or paid call. `test:ModelHarnessBenchmark.OfflineBoundary`; `test:ModelHarnessBenchmark.CatalogBoundary`; `test:ModelHarnessBenchmark.CatalogComparison`.","Reason":"Every required current test, file and live-review marker passed at the exact reviewed source.","Consequence":"7.2 delivered through explicitly confirmed owner recovery; no ordinary worker acceptance or live admission."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-8","StepId":"7.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: The existing owner collects sanitized plans, diffs, public outcome TAP/statuses, grades/rationale, exact task/result revisions, role settings and actual source/runtime observations in the existing campaign layout; partial/missing/unknown results stay explicit. Retain the two v1 starts, shared serialization defect and stopped correction unchanged. A future catalog run needs separate live admission and a fresh baseline, not the remaining v1 adaptation slot. Source-qualification rules remain unchanged and supplementary; a synthetic catalog report is not a live result or controlled non-regression. `test:ModelHarnessBenchmark.CatalogComparison` includes synthetic evidence/version separation; existing `test:ModelHarnessBenchmark.RetainedBaseline` and `test:ModelHarnessBenchmark.Comparability` retain v1 history checks. No live run is required for these offline steps.","Reason":"Every required current test, file and live-review marker passed at the exact reviewed source.","Consequence":"7.2 delivered through explicitly confirmed owner recovery; no ordinary worker acceptance or live admission."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-13","StepId":"7.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: The first offline slice demonstrates the catalog reference through `node --test catalog.test.mjs`. The existing benchmark owner performs setup, identical prompt delivery, tests, fixed-grader invocation, evidence collection and report generation for separately admitted live arms; no fixture preparation, command execution, grading or evidence-writing assignment is delegated to the operator. Each measured arm uses its own actual CIP plan and CI implementation. Real confirmations, trust, permissions and material out-of-scope decisions remain with their current owner; no synthetic answers or auto-confirmation. A provider refusal stops the affected attempt without retry/evasion/substitution. No zero-interruption guarantee, live start or new allowance is granted. `test:ModelHarnessBenchmark.CatalogBoundary` covers offline automation boundaries; `file:docs/operator-guide/model-harness-benchmark.md#exists` and changed-scope `review:cr` verify owner instructions distinguish automatic work from real gates.","Reason":"Every required current test, file and live-review marker passed at the exact reviewed source.","Consequence":"7.2 delivered through explicitly confirmed owner recovery; no ordinary worker acceptance or live admission."}
+```
