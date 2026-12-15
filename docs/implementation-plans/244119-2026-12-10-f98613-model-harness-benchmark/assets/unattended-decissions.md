@@ -534,3 +534,20 @@ This mutable execution log does not change protected criteria or approve human s
 ```requirement-disposition
 {"RequirementId":"REQ-13","StepId":"7.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: The first offline slice demonstrates the catalog reference through `node --test catalog.test.mjs`. The existing benchmark owner performs setup, identical prompt delivery, tests, fixed-grader invocation, evidence collection and report generation for separately admitted live arms; no fixture preparation, command execution, grading or evidence-writing assignment is delegated to the operator. Each measured arm uses its own actual CIP plan and CI implementation. Real confirmations, trust, permissions and material out-of-scope decisions remain with their current owner; no synthetic answers or auto-confirmation. A provider refusal stops the affected attempt without retry/evasion/substitution. No zero-interruption guarantee, live start or new allowance is granted. `test:ModelHarnessBenchmark.CatalogBoundary` covers offline automation boundaries; `file:docs/operator-guide/model-harness-benchmark.md#exists` and changed-scope `review:cr` verify owner instructions distinguish automatic work from real gates.","Reason":"Every required current test, file and live-review marker passed at the exact reviewed source.","Consequence":"7.2 delivered through explicitly confirmed owner recovery; no ordinary worker acceptance or live admission."}
 ```
+
+### 2026-12-15 - Original run history closed as refused
+
+The original owner `d47beafd-6a00-43fb-ba46-b4a238e70761` applied the accepted
+publisher closeout helper from repair plan `9d02b9`, step 1.1. The original run
+`f98613-catalog-20261215` has one appended event `closeout-owner-recovery-7.2`:
+`terminal` / `refused`, slice `catalog-report`. The prior 7,344 journal bytes match
+the committed prefix byte-for-byte. The event retains the reviewed source
+`b827572334e698c0c20aced90322ff0f21a1b084`, owner completion
+`f7eb77d2cb2486a18b64fe1cbf30171a86462b97`, source-only worker result
+`d290087ef0f724b5976b6adc65e10311ed131c07`, and this existing handback.
+
+Both committed criteria baselines and the exact declared catalog product scope were
+verified unchanged. The event closes historical bookkeeping only: it is not acceptance
+of the report worker, does not make the old run resumable, and does not change the
+independently delivered offline product or its recorded dispositions. No old review was
+reconstructed, no feedback sent, and no new trial or archive admitted.
