@@ -77,6 +77,12 @@ no polling, schema or interruption of opaque work. A checkpoint does not replace
 acceptance or integration. Instruction tests verify this contract, not live App behavior; the
 candidate-matched local-dogfood App trial in DEC-8 remains a separate acceptance requirement.
 
+The In-context coordinator judges each proof against the confirmed outcome and tolerances, not
+activity alone. Verified blocker narrowing can justify continuation; a low-value tangent gets at
+most one goal-aligned correction before the affected slice pauses. Existing agreement disposition
+and legacy-plan rules remain authoritative. These are cooperative instructions, not an automatic
+classifier or interruption of opaque work.
+
 An explicitly admitted native App benchmark is the only run-scoped model exception. Canonical
 `scripts/skalary/CiCoordination.psm1` owns `Get-CiModelRequest`: compare the run context's optional
 `BenchmarkModel` with the independently retained expected selection, copy the ordinary request,

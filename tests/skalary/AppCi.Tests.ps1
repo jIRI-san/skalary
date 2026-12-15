@@ -264,6 +264,20 @@ flowchart TD
         $normalizedGuide | Should -Match 'reuse existing messages and plan context, with no new schema'
         $normalizedGuide | Should -Match 'not a timer, poll'
     }
+    It 'test:AppCi.CheckpointIntervention specifies value, bounded correction and agreement authority' {
+        $normalized = [regex]::Replace($guide, '\s+', ' ')
+        $normalized | Should -Match 'confirmed outcome, acceptable alternatives and constraints'
+        $normalized | Should -Match 'verified narrowing of a relevant blocker counts as progress'
+        $normalized | Should -Match 'failed experiment can count when it rules out an approach'
+        $normalized | Should -Match 'File churn, repeated failures or passing tests for an unnecessary subsystem are not progress'
+        $normalized | Should -Match 'at most one goal-aligned correction'
+        $normalized | Should -Match 'preserve the work and pause only that slice'
+        $normalized | Should -Match 'Independent admitted work may continue'
+        $normalized | Should -Match 'omission is neither failed progress nor delivered proof'
+        $normalized | Should -Match 'missing proof is not an omission'
+        $normalized | Should -Match 'legacy plans, do not infer priorities or omission authority'
+        $normalized | Should -Match 'Neither correction nor omission changes a confirmed limit'
+    }
     It 'test:CiRouting.TwoModes maps old defaults explicitly and refuses unsupported paths' {
         foreach ($mode in @('in-context', 'manual', 'host-autopilot')) {
             $result = Resolve-CiExecutionMode -Mode $mode -App

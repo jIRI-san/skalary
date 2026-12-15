@@ -408,6 +408,22 @@ evidence withholds continuation. Only after inspection, explicitly continue the 
 with the next bounded action; reuse existing messages and plan context, with no new schema or session.
 A checkpoint does not mark the step or replace final-result acceptance or integration.
 
+Judge the inspected proof against the confirmed outcome, acceptable alternatives and constraints.
+Demonstrated outcome improvement or a verified narrowing of a relevant blocker counts as progress;
+a failed experiment can count when it rules out an approach and changes the justified next action.
+File churn, repeated failures or passing tests for an unnecessary subsystem are not progress by
+themselves. For example, do not add real-time status plumbing when the agreement accepts delayed
+status and the proposed work does not advance another confirmed outcome.
+
+If a checkpoint shows no useful progress or a low-value tangent, withhold that direction and give
+the same worker at most one goal-aligned correction. Inspect its actual result against the same
+agreement; if it still shows no useful progress, preserve the work and pause only that slice.
+Independent admitted work may continue. A successful correction permits normal continuation; it
+does not grant a new correction for an unresolved tangent. Apply the existing requirement-disposition
+rules to authorized omissions: an omission is neither failed progress nor delivered proof, and
+missing proof is not an omission. For legacy plans, do not infer priorities or omission authority.
+Neither correction nor omission changes a confirmed limit or replaces final acceptance.
+
 ## Opt-in review-layer delivery
 
 `Get-CiDeliveryPlan -RepoRoot <owner> -PlanReference <id>` reads the protected `review-layers`
