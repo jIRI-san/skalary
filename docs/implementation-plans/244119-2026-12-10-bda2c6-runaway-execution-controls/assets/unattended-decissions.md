@@ -212,6 +212,9 @@
   Candidate commit: `0e24258e6edee5edb8478ed17313544e74e0a23b`.
 - Selected manifest source files map to these temporary project paths and Git blob IDs. Installed
   runtime identity remains separate; host-selected instruction origin may be unavailable.
+- Setup worker `12900858-feff-4020-a14d-638664acc10b` reported all 49 resources verified and
+  an unchanged clean worktree at `55073f7bf0a431adaa966ea2e06f580b5951a91a`. The operator
+  selected "Selected local autopilot"; host-provided agent origin remains unavailable.
 
 ```text
 .github/skills/ci/SKILL.md 5321f203e0108f43aa2d095731a6c21e22b3039d
