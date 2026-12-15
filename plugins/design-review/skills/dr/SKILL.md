@@ -23,10 +23,10 @@ do not infer per-step effort or add an unqualified machine binding. Do not recom
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<dr-root>` to this loaded skill's admitted base and use its `scripts` for helpers.
-For project sources, follow the local development or benchmark admission in CI's
-`assets/app-coordinator.md` before work/dispatch/resume. Benchmark mode retains the original
-binding, true origins or authorized same-context canaries, and each helper's execution evidence.
-Canaries are not origins; never fall back or infer child loading.
+For project sources, follow CI's `assets/app-coordinator.md` admission. DEC-16 carries
+`BenchmarkCandidate` and its independent expected binding through review/resume; candidate paths do
+not prove loading. Keep installed identity separate and unknowns explicit; strict-source proof applies
+only to `BenchmarkSource`.
 
 An operator-admitted **native App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's

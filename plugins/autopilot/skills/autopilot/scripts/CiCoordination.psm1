@@ -49,6 +49,57 @@ function Get-CiBenchmarkSource {
     }
 }
 
+function Get-CiBenchmarkCandidate {
+    param([AllowNull()][object]$RunContext)
+    $null = Get-CiBenchmarkModel $RunContext
+    $present = if ($RunContext -is [System.Collections.IDictionary]) {
+        $RunContext.Contains('BenchmarkCandidate')
+    } else { $null -ne $RunContext -and $null -ne $RunContext.PSObject.Properties['BenchmarkCandidate'] }
+    if (-not $present) { return $null }
+    $hasStrictSource = if ($RunContext -is [System.Collections.IDictionary]) {
+        $RunContext.Contains('BenchmarkSource')
+    } else { $null -ne $RunContext.PSObject.Properties['BenchmarkSource'] }
+    $candidate = $RunContext.BenchmarkCandidate
+    $fields = @('Revision', 'Companions', 'ProjectPaths')
+    $keys = if ($candidate -is [System.Collections.IDictionary]) { @($candidate.Keys) }
+        elseif ($candidate -is [pscustomobject]) { @($candidate.PSObject.Properties.Name) } else { @() }
+    $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+    $paths = if ($candidate -and $candidate.ProjectPaths -is [array]) { @($candidate.ProjectPaths) } else { @() }
+    if (-not (Get-CiBenchmarkModel $RunContext) -or $hasStrictSource -or
+        $keys.Count -ne $fields.Count -or @($fields | Where-Object { $_ -cnotin $keys }).Count -or
+        $candidate.Revision -isnot [string] -or $candidate.Revision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+        $candidate.Companions -isnot [array] -or ($candidate.Companions -join ',') -cne ($companions -join ',') -or
+        $candidate.ProjectPaths -isnot [array] -or -not $paths.Count -or
+        @($paths | Where-Object {
+            $_ -isnot [string] -or $_ -cnotmatch '^\.github/(?:skills|agents)/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$' -or
+            $_.Split('/') -contains '..'
+        }).Count -or @($paths | Select-Object -Unique).Count -ne $paths.Count -or
+        -not @($paths | Where-Object { $_ -cmatch '^\.github/skills/[^/]+/SKILL\.md$' }).Count) {
+        throw 'BenchmarkCandidate requires an explicit descriptive revision, ordered companions and project skill paths.'
+    }
+    [pscustomobject][ordered]@{
+        Revision = $candidate.Revision
+        Companions = @($candidate.Companions)
+        ProjectPaths = @($paths)
+    }
+}
+
+function Test-CiBenchmarkCandidate {
+    [CmdletBinding()]
+    param(
+        [AllowNull()][object]$RunContext,
+        [AllowNull()][object]$ExpectedBenchmarkCandidate
+    )
+    $candidate = Get-CiBenchmarkCandidate $RunContext
+    $expected = if ($null -ne $ExpectedBenchmarkCandidate) {
+        Get-CiBenchmarkCandidate @{ BenchmarkModel = Get-CiBenchmarkModel $RunContext; BenchmarkCandidate = $ExpectedBenchmarkCandidate }
+    }
+    if ((ConvertTo-Json $candidate -Compress) -cne (ConvertTo-Json $expected -Compress)) {
+        throw 'Benchmark candidate context is missing or contradicts the admitted selection.'
+    }
+    return $candidate
+}
+
 function Get-CiBenchmarkProjection {
     [CmdletBinding()]
     param(
@@ -605,6 +656,7 @@ function Get-CiModelRequest {
         [Parameter(Mandatory)][System.Collections.IDictionary]$Request,
         [Parameter(Mandatory)][AllowNull()][object]$RunContext,
         [Parameter(Mandatory)][AllowEmptyString()][string]$ExpectedBenchmarkModel,
+        [AllowNull()][object]$ExpectedBenchmarkCandidate,
         [AllowNull()][object]$ExpectedBenchmarkSource,
         [string]$ProjectRoot,
         [string]$ExpectedHead,
@@ -620,6 +672,8 @@ function Get-CiModelRequest {
     if ($model -cne $ExpectedBenchmarkModel) {
         throw 'Benchmark model context is missing or contradicts the admitted selection.'
     }
+    $candidate = Test-CiBenchmarkCandidate -RunContext $RunContext `
+        -ExpectedBenchmarkCandidate $ExpectedBenchmarkCandidate
     $source = Test-CiBenchmarkSource -RunContext $RunContext -ExpectedBenchmarkSource $ExpectedBenchmarkSource `
         -ProjectRoot $ProjectRoot -ExpectedHead $ExpectedHead -RequiredOrigin $RequiredOrigin -ObservedOrigin $ObservedOrigin `
         -CanaryEvidence $CanaryEvidence -ObservationalEvidence $ObservationalEvidence -ActiveContext $ActiveContext
@@ -644,7 +698,7 @@ function Get-CiModelRequest {
     } elseif ($model -and -not $Grader) {
         $result['model'] = $model
         $result.Remove('auto_tier')
-        if ($source) {
+        if ($source -or $candidate) {
             $requestedAgents = @()
             foreach ($field in @('agent', 'agent_type')) {
                 if (-not $result.Contains($field)) { continue }
@@ -656,19 +710,24 @@ function Get-CiModelRequest {
                     default { throw 'Benchmark project agent is not a declared measured role.' }
                 }
                 $resource = ".github/agents/$name.agent.md"
-                if ($resource -cnotin $RequiredOrigin) {
+                if ($source -and $resource -cnotin $RequiredOrigin) {
                     throw 'Benchmark request agent contradicts the independently required origin set.'
+                }
+                if ($candidate -and $resource -cnotin $candidate.ProjectPaths) {
+                    throw 'Benchmark project agent is not present in the selected candidate project paths.'
                 }
                 $requestedAgents += $resource
                 $result[$field] = $name
             }
-            $activeSkill = @($RequiredOrigin | Where-Object { $_ -cmatch '^\.github/skills/[^/]+/SKILL\.md$' })[0]
-            $activeAgent = ".github/agents/$($activeSkill.Split('/')[2]).agent.md"
-            if (@($requestedAgents | Select-Object -Unique).Count -gt 1 -or
-                @($RequiredOrigin | Where-Object {
-                    $_ -cmatch '^\.github/agents/[^/]+\.agent\.md$' -and $_ -cne $activeAgent -and $_ -cnotin $requestedAgents
-                }).Count) {
-                throw 'Benchmark request agent contradicts the independently required origin set.'
+            if ($source) {
+                $activeSkill = @($RequiredOrigin | Where-Object { $_ -cmatch '^\.github/skills/[^/]+/SKILL\.md$' })[0]
+                $activeAgent = ".github/agents/$($activeSkill.Split('/')[2]).agent.md"
+                if (@($requestedAgents | Select-Object -Unique).Count -gt 1 -or
+                    @($RequiredOrigin | Where-Object {
+                        $_ -cmatch '^\.github/agents/[^/]+\.agent\.md$' -and $_ -cne $activeAgent -and $_ -cnotin $requestedAgents
+                    }).Count) {
+                    throw 'Benchmark request agent contradicts the independently required origin set.'
+                }
             }
         }
     }
@@ -736,6 +795,7 @@ function New-CiRevisionSet {
         [Parameter(Mandatory, ParameterSetName = 'Finalization')]
         [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [ValidateSet('gpt-6.1-sol', 'gpt-6.2-sol', IgnoreCase = $false)][string]$BenchmarkModel,
+        [object]$BenchmarkCandidate,
         [object]$BenchmarkSource,
         [string[]]$RequiredOrigin = @(),
         [object[]]$ObservedOrigin = @(),
@@ -771,6 +831,12 @@ function New-CiRevisionSet {
         throw 'Coordination requires unique repository roots and one declared criteria owner.'
     }
     $ownerRepo = @($repos | Where-Object Id -CEQ $Owner)[0]
+    $candidate = if ($PSBoundParameters.ContainsKey('BenchmarkCandidate')) {
+        Get-CiBenchmarkCandidate @{ BenchmarkModel = $BenchmarkModel; BenchmarkCandidate = $BenchmarkCandidate }
+    }
+    if ($candidate -and $PSBoundParameters.ContainsKey('BenchmarkSource')) {
+        throw 'Descriptive benchmark candidate and strict benchmark source modes are mutually exclusive.'
+    }
     if (($RequiredOrigin.Count -or $ObservedOrigin.Count -or $CanaryEvidence.Count -or
         $ObservationalEvidence.Count -or $null -ne $ActiveContext) -and
         -not $PSBoundParameters.ContainsKey('BenchmarkSource')) {
@@ -807,6 +873,7 @@ function New-CiRevisionSet {
         if ($PSBoundParameters.ContainsKey('BenchmarkModel')) {
             $set | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $BenchmarkModel
         }
+        if ($candidate) { $set | Add-Member -NotePropertyName BenchmarkCandidate -NotePropertyValue $candidate }
         if ($source) { $set | Add-Member -NotePropertyName BenchmarkSource -NotePropertyValue $source }
         if ($ObservationalPilot) { $set | Add-Member -NotePropertyName ObservationalPilot -NotePropertyValue $true }
         return $set
@@ -870,6 +937,7 @@ function New-CiRevisionSet {
     if ($PSBoundParameters.ContainsKey('BenchmarkModel')) {
         $set | Add-Member -NotePropertyName BenchmarkModel -NotePropertyValue $BenchmarkModel
     }
+    if ($candidate) { $set | Add-Member -NotePropertyName BenchmarkCandidate -NotePropertyValue $candidate }
     if ($source) { $set | Add-Member -NotePropertyName BenchmarkSource -NotePropertyValue $source }
     if ($ObservationalPilot) { $set | Add-Member -NotePropertyName ObservationalPilot -NotePropertyValue $true }
     return $set
@@ -1725,7 +1793,7 @@ function Update-CiReviewLayerRevision {
     }
 }
 
-Export-ModuleMember -Function Get-CiBenchmarkModel, Get-CiBenchmarkSource, Test-CiBenchmarkSource,
+Export-ModuleMember -Function Get-CiBenchmarkModel, Get-CiBenchmarkSource, Get-CiBenchmarkCandidate, Test-CiBenchmarkCandidate, Test-CiBenchmarkSource,
     New-CiBenchmarkCanaryBootstrap, New-CiBenchmarkCanaryEvidence, Get-CiObservationalPilotMode,
     New-CiObservationalPilotEvidence, Get-CiModelRequest, New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
     Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation,

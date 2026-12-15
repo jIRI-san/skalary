@@ -2141,3 +2141,57 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
         Invoke-FixtureNodeTest @('evaluator/scripted-operator.test.mjs')
     }
 }
+
+Describe 'Model and harness descriptive candidate routing (offline)' {
+    BeforeAll {
+        $script:repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
+        Import-Module (Join-Path $script:repoRoot 'scripts\skalary\CiCoordination.psm1') -Force
+    }
+
+    It 'test:ModelHarnessBenchmark.ModelRouting selects declared project agents without strict source qualification' {
+        $candidate = [ordered]@{
+            Revision = 'a' * 40
+            Companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
+            ProjectPaths = @(
+                '.github/skills/ci/SKILL.md',
+                '.github/skills/ci/scripts/CiCoordination.psm1',
+                '.github/agents/autopilot.agent.md',
+                '.github/agents/cr.agent.md'
+            )
+        }
+        $context = @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkCandidate = $candidate }
+        $request = [ordered]@{
+            model = 'auto'; auto_tier = 'hydrafusion'; agent = 'autopilot:autopilot'
+            reasoning_effort = 'high'; context_tier = 'default'
+        }
+        $actual = Get-CiModelRequest -Request $request -RunContext $context `
+            -ExpectedBenchmarkModel 'gpt-6.2-sol' -ExpectedBenchmarkCandidate $candidate
+        $actual.agent | Should -BeExactly 'autopilot'
+        $actual.model | Should -BeExactly 'gpt-6.2-sol'
+        $actual.reasoning_effort | Should -BeExactly 'high'
+        $actual.context_tier | Should -BeExactly 'default'
+        $actual.Contains('auto_tier') | Should -BeFalse
+        $request.agent | Should -BeExactly 'autopilot:autopilot'
+
+        { Get-CiModelRequest -Request $request -RunContext $context -ExpectedBenchmarkModel 'gpt-6.2-sol' } |
+            Should -Throw '*candidate context is missing or contradicts*'
+        $changed = @{
+            Revision = 'b' * 40
+            Companions = @($candidate.Companions)
+            ProjectPaths = @($candidate.ProjectPaths)
+        }
+        { Get-CiModelRequest -Request $request -RunContext $context -ExpectedBenchmarkModel 'gpt-6.2-sol' `
+                -ExpectedBenchmarkCandidate $changed } | Should -Throw '*candidate context is missing or contradicts*'
+        { Get-CiModelRequest -Request @{ model = 'auto'; agent = 'design-review:dr' } -RunContext $context `
+                -ExpectedBenchmarkModel 'gpt-6.2-sol' -ExpectedBenchmarkCandidate $candidate } |
+            Should -Throw '*not present in the selected candidate project paths*'
+        { Get-CiBenchmarkCandidate @{ BenchmarkModel = 'gpt-6.2-sol'; BenchmarkCandidate = $candidate
+                BenchmarkSource = @{ LoadMode = 'benchmark-project' } } } |
+            Should -Throw '*descriptive revision*'
+
+        $ordinary = Get-CiModelRequest -Request @{ model = 'auto'; agent = 'autopilot:autopilot' } `
+            -RunContext @{ BenchmarkModel = 'gpt-6.2-sol' } -ExpectedBenchmarkModel 'gpt-6.2-sol'
+        $ordinary.agent | Should -BeExactly 'autopilot:autopilot'
+        $ordinary.model | Should -BeExactly 'gpt-6.2-sol'
+    }
+}
