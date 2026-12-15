@@ -187,6 +187,12 @@ sources, not live review. On active resume current runtime/version/fingerprint o
 differ; they never replace the original header or waive source, run/writer, criteria or capability
 checks. Archived recovery remains read-only.
 
+For an ordinary App run, the original owner may call `Close-CiJournalHistory` with the run,
+writer, roots, runtime identity, completed unaccepted slice, stable event ID, reason and exact
+source/completion refs. It appends only terminal/refused metadata after validating accepted
+history and source; replay does not grant acceptance, release dependencies or reconstruct review.
+Other source changes, criteria drift, invalid refs and archived history refuse without append.
+
 Each epic child owns one outcome, explicit non-goals and interface boundaries, plus dependency rationale.
 `/cip` disposes every discovered edge case into a requirement, risk, or non-goal. Nontrivial AI steps
 state outcome, likely touchpoints, constraints, and verification in their existing details block;

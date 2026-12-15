@@ -48,7 +48,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 1: History-only recovery closeout
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 1.1 Deliver the usable history-only closeout operation (REQ-1, REQ-2, RISK-1, RISK-2) `L`
+- [x] 1.1 Deliver the usable history-only closeout operation (REQ-1, REQ-2, RISK-1, RISK-2) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** first runnable usable slice: an ordinary App recovery fixture with a checked owner

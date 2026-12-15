@@ -348,6 +348,64 @@ flowchart TD
         (Get-PlanExecutionWave -Metadata $metadata).Steps.Count | Should -Be 0
         $result.CompletedSteps | Should -Be @('2.1')
     }
+    It 'test:AppCi.RecoveryCloseoutNative closes history using the shipped CI module in a disposable Git fixture' {
+        Import-Module (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\scripts\CiCoordination.psm1') -Force
+        Import-Module (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\scripts\CoordinationJournal.psm1') -Force
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:start
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = ''
+        }
+        $repositories = @(@{ Id = 'owner'; Root = $script:integration; Branch = 'main'; Base = $script:start })
+        $slices = @(
+            @{ Id = 'first'; StepId = '1.1'; Repo = 'owner'; Dependencies = @(); WritePath = @('first.txt'); InterfaceOwner = 'owner' }
+            @{ Id = 'second'; StepId = '2.1'; Repo = 'owner'; Dependencies = @('first'); WritePath = @('later.txt'); InterfaceOwner = 'owner' }
+        )
+        $set = New-CiRevisionSet -Owner owner -PlanReference abc123 -Repository $repositories `
+            -Slice $slices -Verification 'test:Fixture.Native'
+        $journal = Open-CiCoordinationJournal $set -RunId native-closeout -WriterId coordinator -Identity $identity
+        Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'journal declaration') | Out-Null
+        $firstStart = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        $plan = Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md"
+        Set-Content $plan ((Get-Content $plan -Raw).Replace('- [ ] 1.1 ', '- [x] 1.1 ')) -NoNewline
+        Set-Content (Join-Path $script:integration 'first.txt') 'first'
+        Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'first source and progress') | Out-Null
+        $first = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        $result = [pscustomobject]@{
+            SliceId = 'first'; Repo = 'owner'; StartCommit = $firstStart
+            ResultCommit = $first; IntegrationCommit = $first
+        }
+        Add-CiJournalIntegration $journal -Result $result -IntegrationCommit $first -EventId first-integrated `
+            -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:Fixture.Native' }) | Out-Null
+        Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'first integration history') | Out-Null
+        Set-Content (Join-Path $script:integration 'later.txt') 'owner source'
+        Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'owner source') | Out-Null
+        $source = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        Set-Content $plan ((Get-Content $plan -Raw).Replace('- [ ] 2.1 ', '- [x] 2.1 ')) -NoNewline
+        Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'owner progress') | Out-Null
+        $completion = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        $args = @{
+            OwnerRoot = $script:integration; PlanReference = 'abc123'; RunId = 'native-closeout'
+            WriterId = 'coordinator'; Identity = $identity; RepositoryRoot = @{ owner = $script:integration }
+            SliceId = 'second'; EventId = 'native-closeout-second'; Reason = 'History only; worker was refused.'
+            SourceCommit = $source; CompletionCommit = $completion
+        }
+        (Close-CiJournalHistory @args).Status | Should -BeExactly 'closed-history-only'
+        (Close-CiJournalHistory @args).Status | Should -BeExactly 'closed-history-only'
+        @(Read-CiCoordinationJournal $journal)[-1].Outcome | Should -BeExactly 'refused'
+        Invoke-FixtureGit $script:integration @('add', '.') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'history closeout') | Out-Null
+        { Resume-CiCoordinationJournal -OwnerRoot $script:integration -PlanReference abc123 `
+            -RunId native-closeout -WriterId coordinator -Identity $identity -RepositoryRoot @{ owner = $script:integration } } |
+            Should -Throw '*no accepted journal reference*'
+    }
+
     It 'test:CiCoordinator.SliceScope refuses dependent work, unauthorized source and plan changes' {
         Complete-Step 1.3
         Commit-Worker

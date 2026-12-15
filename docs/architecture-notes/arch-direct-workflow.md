@@ -199,6 +199,10 @@ globs:
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
   or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
+- An explicit ordinary App owner may record a terminal refused history-only closeout for a
+  completed, unaccepted slice. It validates the original declaration, criteria, accepted history
+  and exact source/completion refs without returning execution authority; ordinary resume remains
+  refused and archived journals remain read-only.
 - Explicit operator-selected finalization-only re-admission binds one clean exact current owner
   source, confirmed completed active plan and a new run under actual current runtime/native identity.
   It declares no implementation slices, dispatch or recovered acceptance. Old journals/failures stay
