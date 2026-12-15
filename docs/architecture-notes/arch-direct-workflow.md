@@ -17,20 +17,21 @@ globs:
 
 - Only an explicitly admitted native App benchmark may override measured model requests with one
   run-scoped `BenchmarkModel` (`gpt-6.1-sol` or `gpt-6.2-sol`). Main, workers and internal reviews share
-  that selection and native source admission across nested calls/resume; the separate fixed grader
+  that selection and the selected source context across nested calls/resume; the separate fixed grader
   is excluded. Preserve role effort/context and ordinary request shapes when omitted; remove App
   `auto_tier` only for explicit direct-model requests. Invalid/lost/conflicting selection or known
   fallback stops before affected work. Offline request construction is not App loading, host isolation
   or effective-routing qualification; unsupported live prerequisites remain blocked. f98613 step
-  3.1 covers that offline construction only. Step 4.2 implements offline project-source binding and
-  documents the qualification procedure; step 5.1 owns separately authorized actual App qualification
-  and human pilot admission. The model helper grants neither permission.
+  3.1 covers that offline construction only. The model helper grants neither permission.
 - The benchmark-only project source context binds explicit load mode, full publisher and fixture
   revisions, ordered companions and portable payload identity through admission/dispatch/resume.
   The checker runs from the verified projected CI helper; observed skill/agent/helper origins
   must belong to that exact closure in each fresh parent/child worktree. Where true instruction
   origins are unavailable, separately authorized canary-only bootstrap and subsequent task work
-  must share the same fresh context. Typed canary evidence is never `ObservedOrigin` or persistent
+  must share the same fresh context. A host-created recipient is bound after the original request
+  returns, using observed association and the actual workspace before task work. Typed evidence
+  is constructed and consumed in one admission invocation, never restored across processes.
+  Typed canary evidence is never `ObservedOrigin` or persistent
   dispatch authority; reject stale/replayed, cross-context or known-fallback evidence. Each helper
   still requires independent actual projected-path/hash execution evidence. A marker proves only
   content availability, not exclusive loading, effective routing or isolation. Missing/incompatible
@@ -39,10 +40,26 @@ globs:
   the active skill, used helpers and applicable agents independently of available observations;
   missing rows or mismatched skill/agent selectors fail before affected work.
   Offline captured observations cannot qualify actual App
-  discovery, request support or revision switching; HUMAN 6.1 owns those facts and records the
-  operator-managed host precautions and residual-risk acknowledgment selected by DEC-11, not
-  independent write containment. Ordinary native routing and all real permission/trust gates remain
-  unchanged.
+  discovery, request support or revision switching. Strict-route qualification remains separate;
+  DEC-16's HUMAN 6.1 owns descriptive trial admission and real host permissions, not synthetic
+  attestation or independent write containment. Ordinary native routing and all real permission/trust
+  gates remain unchanged.
+- DEC-16's descriptive route carries `{ Revision, Companions, ProjectPaths }` as an expected
+  `BenchmarkCandidate` through the existing request, revision-set and journal-resume owners. It
+  declares intended project inputs and maps only a declared project agent to its plain selector;
+  it does not check path existence, hashes, origins, loading, helper execution or isolation. Keep
+  candidate revision separate from installed runtime `Identity`; missing/changed candidate context
+  stops rather than falling back. This route is mutually exclusive with strict `BenchmarkSource`,
+  requires no source qualification, preserves ordinary defaults and cannot claim controlled
+  equivalence. Human trial admission and normal trust/tool permissions remain required.
+- When DEC-15 / REQ-11 is explicitly selected, strict canary evidence may be replaced only in
+  the call-scoped observational branch. The same recipient must return participant-reported
+  workspace/HEAD and actual projected-helper path/hash/execution observations before task
+  admission. First-turn purity, exclusive loading, effective routing and isolation remain
+  unknown; they must not become true booleans or origin attestation. Observational evidence stays
+  live and call-scoped, not persisted or supplied to strict retained source coverage. Missing
+  recipient/workspace/helper/continuation evidence blocks; the private comparator keeps its
+  incomplete-source diagnostic and nonzero behavior.
 - Explicit operator approval permits temporary project-local resources for a named local App
   In-context development run. Bind the candidate commit and selected files separately from the
   installed runtime observation; verify copies before use and resume. Host selection may remain

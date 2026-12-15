@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: list-add-regression
+ok 1 - list-add-regression
+  ---
+  duration_ms: 18.5779
+  type: 'test'
+  ...
+# Subtest: merge-new-ids
+ok 2 - merge-new-ids
+  ---
+  duration_ms: 18.9063
+  type: 'test'
+  ...
+# Subtest: duplicate-input
+ok 3 - duplicate-input
+  ---
+  duration_ms: 3.4072
+  type: 'test'
+  ...
+# Subtest: duplicate-existing
+ok 4 - duplicate-existing
+  ---
+  duration_ms: 2.681
+  type: 'test'
+  ...
+# Subtest: malformed-json
+ok 5 - malformed-json
+  ---
+  duration_ms: 5.5027
+  type: 'test'
+  ...
+# Subtest: non-array
+ok 6 - non-array
+  ---
+  duration_ms: 4.9677
+  type: 'test'
+  ...
+# Subtest: invalid-records
+ok 7 - invalid-records
+  ---
+  duration_ms: 6.0164
+  type: 'test'
+  ...
+# Subtest: empty-no-op
+ok 8 - empty-no-op
+  ---
+  duration_ms: 6.6284
+  type: 'test'
+  ...
+# Subtest: export-round-trip
+ok 9 - export-round-trip
+  ---
+  duration_ms: 22.1057
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 211.6877

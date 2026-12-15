@@ -8,7 +8,7 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:40d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:50d214b286930a71`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v3` once when this
@@ -36,9 +36,19 @@ not launch gates or demands to update/prove equality. Snapshot revisions still s
 actual invalid roots, criteria/product-source drift and rejected capabilities still stop.
 
 For local development, follow **Local development sources** in `assets/app-coordinator.md`.
-Only admitted `BenchmarkSource` permits benchmark project roots: its exact source pins,
-origin/helper evidence and model expectations remain mandatory. No source fallback or live authority
-from offline checks.
+For DEC-16 descriptive projects, follow `assets/app-coordinator.md` **Descriptive project sources**.
+Carry `BenchmarkCandidate` and independent `ExpectedBenchmarkCandidate` through main, worker,
+review and resume; declared project paths/selectors are inputs, not loading evidence. Keep installed
+identity separate and unknown runtime behavior explicit; strict-route proof requirements do not apply.
+For DEC-16, use `.github/skills/ci/scripts/CiCoordination.psm1` from the declared candidate project
+paths with `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not
+resolve candidate-aware parameters from the installed native helper. Use the candidate project's
+`CoordinationJournal.psm1` for journal operations. Its `Get-CiRuntimeIdentity -AppPluginRoot
+<installed-root>` route observes installed App/runtime identity separately from `BenchmarkCandidate`.
+
+`BenchmarkSource` remains the separate strict route: follow **Benchmark-only projected sources**
+in that asset and retain its exact pins and origin/helper evidence. Offline checks give no live
+authority; bind any host-allocated canary to its actual response and workspace.
 
 ## Run environment awareness
 
@@ -172,7 +182,8 @@ Native VS Code phase coordination stays deferred; Sol alias policy applies.
 
 For admitted `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), follow
 [benchmark routing](./assets/app-coordinator.md#benchmark-only-explicit-model):
-`Get-CiModelRequest -ExpectedBenchmarkModel`; exclude the separate grader.
+use the route-specific `Get-CiModelRequest` helper described there; DEC-16 passes
+`-ExpectedBenchmarkCandidate` to the candidate project helper. Exclude the separate grader.
 
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 

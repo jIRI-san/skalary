@@ -41,7 +41,16 @@ workflow instructions.
 Benchmark canaries are not direct-review or origin authority. The CI source owner validates live
 context-bound typed instruction responses and independent helper execution; retained comparison
 coverage remains descriptive. Neither journal history nor a saved coverage file recreates those
-live values. Existing review counts, role limits and `Invoke-DirectEvidence` authority are unchanged.
+live values. Host-created recipients are associated only after the marker request; original live
+request data and observed recipient/workspace are revalidated in the consuming invocation.
+Existing review counts, role limits and `Invoke-DirectEvidence` authority are unchanged.
+
+DEC-15 permits an explicitly admitted observational pilot to use participant-reported
+workspace/HEAD and actual projected-helper executions after a matching marker. It is separate
+from strict canary evidence and cannot populate `ObservedOrigin` or strict retained source
+coverage. The live evidence reports first-turn purity, exclusive loading, routing and isolation
+as unknown. Missing/mismatched recipient/helper/workspace/continuation observations stop task
+admission; the private comparator retains its incomplete-source diagnostic.
 
 CI and autopilot share one installed compaction protocol: model judgment preserves semantics while the
 helper owns deterministic trigger, active-index inventory, and batching. Native terminal feedback

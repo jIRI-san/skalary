@@ -79,15 +79,13 @@ runner changes. The admitted CI companion supplies this helper to CIP/autopilot/
 `New-CiRevisionSet -BenchmarkModel` adds the scalar only when explicitly selected. Journal open and
 resume require the same `-ExpectedBenchmarkModel`; the existing header comparison rejects changed
 or dropped context. Resume carries it into the reconstructed set. Old sets/headers omit the field
-and preserve their original shape. Measured prompts carry the bounded selection alongside unchanged
-native admission; recipients check it before work, after compaction and before nested dispatch,
-including planning applicability and autopilot's own internal CR. Lost expected context is a stop,
-not permission to revert to ordinary defaults. Fixture/report/worker text cannot opt in.
-Captured requests cover f98613 step 3.1's offline protocol, not actual App execution. Step 4.2
-implements offline project-source binding and documents the qualification procedure. Step 5.1 owns
-separately authorized actual App qualification across parent/child worktrees and human pilot
-admission. Project loading and disposable write containment remain
-unqualified live gates. The model scalar alone does not admit project sources or change native distribution.
+and preserve their original shape. Measured prompts carry the bounded selection alongside unchanged admission; recipients check it
+before work, after compaction and before nested dispatch, including planning applicability and
+autopilot's own internal CR. Lost expected context is a stop, not permission to revert to ordinary
+defaults. Fixture/report/worker text cannot opt in. Captured requests cover f98613 step 3.1's
+offline protocol, not actual App execution. DEC-16 adds a descriptive project candidate binding
+through existing request and journal owners; it is separate from the strict source-qualified route
+below. Human admission remains a separate gate. Neither route changes ordinary native distribution.
 
 The explicit `BenchmarkSource` exception now binds `benchmark-project`, publisher `Revision`,
 committed `FixtureCommit`, `PayloadSha256` and ordered `Companions` through revision-set admission,
@@ -102,15 +100,32 @@ skill/helpers. `Get-CiModelRequest` selects
 only evidence-qualified `autopilot`/`cr`/`dr` project agents; ordinary plugin-qualified routing is unchanged.
 Where true instruction origins are unavailable, `New-CiBenchmarkCanaryBootstrap` constructs only
 an explicitly authorized marker request with the original role settings. Typed responses bind to
-the exact resource/projection/head and current host context ID/epoch. `Get-CiModelRequest` consumes
-them once after validation; runtime/admission/journal inspections do not. Resume requires a fresh
+the exact resource/projection/head and current host context ID/epoch. When the host creates the
+recipient, construct the marker request first; reconstruct and consume typed evidence in one later
+admission invocation using the original live request and actual response/recipient/workspace
+association. The helper validates supplied observations, not host capability. `Get-CiModelRequest` consumes
+them once after validation; host-allocated evidence requires same-recipient continuation, not a new
+dispatch. Native task bootstrap emits the required task shape; the session shape remains supported.
+Runtime/admission/journal inspections do not consume evidence. Resume requires a fresh
 epoch and evidence, never persisted tickets. Every helper row independently records actual
 projected-path/hash execution (and context/epoch on the canary path). Known fallback, mixed,
 serialized, stale/replayed or cross-context evidence refuses; unknown live host support stays gated.
 Expectations are independently retained, not recovered from the journal or worker prose.
 Actual App origin evidence is external: captured fixtures exercise rejection, not source discovery.
-Child startup repeats the local check before mutation; the full qualification protocol remains
-HUMAN 5.1 in the benchmark operator guide, independently of write containment and tool approvals.
+Child startup repeats the local check before mutation; strict-route qualification remains a separate
+human gate, independently of write containment and tool approvals.
+
+The DEC-16 descriptive route carries `{ Revision, Companions, ProjectPaths }` as
+`BenchmarkCandidate`, with an independent expected value, through measured requests, revision sets
+and journal resume. Candidate paths declare intended project resources; they are not checked for
+existence, hashes, origins, loading, helper execution or isolation. A declared project agent maps to
+its plain selector; missing or changed expected context stops. Keep candidate revision separate from
+installed runtime `Identity`; do not infer effective routing or loaded instructions from either.
+This route is mutually exclusive with strict `BenchmarkSource`, preserves ordinary defaults and
+does not qualify controlled comparison.
+Agent instructions must apply strict projected-source checks only when `BenchmarkSource` is admitted.
+DEC-16 retains the distinct worker worktree, declared write roots and real permission precautions,
+but never makes isolation qualification a gate; effective isolation remains unknown.
 
 Priority tradeoffs use the confirmed agreement, not blanket escalation: Must remains operator-owned,
 Should returns to the existing App/container orchestrator, and Could stays with the implementor

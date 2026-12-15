@@ -112,6 +112,101 @@ Describe 'Direct workflow skill contracts' {
         $agent | Should -Match 'Invoke-DirectEvidence'
     }
 
+    It 'test:benchmark-source-checks-are-conditional-and-dec16-keeps-isolation-unknown' {
+        $autopilotSkill = Get-SkillText 'plugins/autopilot/skills/autopilot/SKILL.md'
+        $crSkill = Get-SkillText 'plugins/code-review/skills/cr/SKILL.md'
+        $agent = Get-SkillText 'plugins/autopilot/agents/autopilot.agent.md'
+
+        $autopilotSkill | Should -Match '(?s)An admitted `BenchmarkSource` selects the strict projected-source route.*?Only on\s+that route, follow.*?Benchmark-only projected sources.*?before work, dispatch\s+or resume'
+        $crSkill | Should -Match '(?s)An admitted `BenchmarkSource` selects a strict benchmark route.*?Only on that route, follow.*?Benchmark-only projected sources.*?before work, dispatch\s+or resume'
+        $agent | Should -Match '(?s)Only an explicitly admitted strict `BenchmarkSource` run uses.*?Benchmark-only projected sources.*?before mutation\s+or nested dispatch'
+        $agent | Should -Match 'declared write paths,\s*real trust/tool permissions and no-provider/deploy/credential-access precautions'
+        $agent | Should -Match '(?s)DEC-16 adds no\s+isolation-qualification gate.*?effective isolation remains unknown'
+        $agent | Should -Match 'distinct worktree/environment'
+        $agent | Should -Match 'Repeat the selected\s+route''s binding and criteria checks'
+    }
+
+    It 'test:benchmark-dec16-coordinator-separates-candidate-bindings-from-strict-origins' {
+        $ci = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
+        $dispatch = [regex]::Match(
+            $ci,
+            '(?s)### Benchmark-only explicit model(.*?)### Descriptive project sources'
+        ).Groups[1].Value
+        $candidateRoute = [regex]::Match(
+            $ci,
+            '(?s)### Descriptive project sources \(DEC-16\)(.*?)### Local development sources'
+        ).Groups[1].Value
+        $workerKickoff = [regex]::Match(
+            $ci,
+            '(?s)Kickoff names \*\*App CI slice worker\*\*(.*?)Never request the installed plugin-qualified agent in either project mode'
+        ).Value
+        $dispatch = $dispatch -replace '\s+', ' '
+        $candidateRoute = $candidateRoute -replace '\s+', ' '
+        $workerKickoff = $workerKickoff -replace '\s+', ' '
+
+        $dispatch | Should -Match '(?s)Only the strict `BenchmarkSource` project route requires.*?strict protocol'
+        $dispatch | Should -Match '(?s)DEC-16 imports `CiCoordination\.psm1` from the declared candidate.*?`New-CiRevisionSet -BenchmarkCandidate`.*?`Get-CiModelRequest -ExpectedBenchmarkCandidate`'
+        $dispatch | Should -Match '(?s)DEC-16 uses the candidate project''s `CiCoordination\.psm1` and `-ExpectedBenchmarkCandidate`.*?without requiring an origin observation'
+        $dispatch | Should -Match '(?s)Strict\s+`BenchmarkSource` project calls also carry.*?ExpectedBenchmarkSource.*?RequiredOrigin.*?ObservedOrigin'
+        $dispatch | Should -Match '(?s)DEC-16 descriptive project calls instead carry.*?BenchmarkCandidate.*?ExpectedBenchmarkCandidate.*?neither `RequiredOrigin` nor `ObservedOrigin`'
+        $dispatch | Should -Match '(?s)strict source calls additionally pass `-ExpectedBenchmarkSource`.*?DEC-16 calls use the candidate project''s declared.*?CoordinationJournal\.psm1.*?pass `-ExpectedBenchmarkCandidate`'
+        $dispatch | Should -Not -Match 'Project mode also carries `BenchmarkSource`'
+        $dispatch | Should -Not -Match 'recipient checks both expected bindings and fresh local origins before work'
+
+        $candidateRoute | Should -Match '(?s)Get-CiModelRequest\s+-ExpectedBenchmarkCandidate <original>.*?project selector.*?candidate binding'
+        $workerKickoff | Should -Match '(?s)Strict `BenchmarkSource` project mode supplies.*?RequiredOrigin.*?fresh local observations'
+        $workerKickoff | Should -Match '(?s)DEC-16 descriptive project mode instead supplies `BenchmarkCandidate` and `ExpectedBenchmarkCandidate`.*?candidate project agent selector.*?does not require `RequiredOrigin` or fresh origin observations'
+        $workerKickoff | Should -Not -Match 'Project mode instead supplies `BenchmarkSource`'
+    }
+
+    It 'test:benchmark-dec16-uses-candidate-project-ci-helpers' {
+        $ci = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
+        $dispatch = [regex]::Match(
+            $ci,
+            '(?s)### Benchmark-only explicit model(.*?)### Descriptive project sources'
+        ).Groups[1].Value -replace '\s+', ' '
+        $candidateRoute = [regex]::Match(
+            $ci,
+            '(?s)### Descriptive project sources \(DEC-16\)(.*?)### Local development sources'
+        ).Groups[1].Value -replace '\s+', ' '
+
+        $dispatch | Should -Match 'DEC-16 instead uses the candidate project''s declared CI helper modules'
+        $dispatch | Should -Not -Match 'DEC-16 descriptive project route uses the admitted native CI helper'
+        $candidateRoute | Should -Match 'Declare the candidate `.github/skills/ci/scripts/CiCoordination\.psm1`, `CoordinationJournal\.psm1`'
+        $candidateRoute | Should -Match 'Use those candidate copies for `Get-CiModelRequest`, `New-CiRevisionSet`, `Open-CiCoordinationJournal` and `Resume-CiCoordinationJournal`'
+        $candidateRoute | Should -Match 'candidate journal module''s `Get-CiRuntimeIdentity -AppPluginRoot <installed-plugin-root>` path to observe the installed App/runtime, keeping that `Identity` separate from `BenchmarkCandidate`'
+        $candidateRoute | Should -Match 'These selected paths do not prove host loading or effective routing'
+
+        $ciSkill = (Get-SkillText 'plugins/continue-implementation/skills/ci/SKILL.md') -replace '\s+', ' '
+        $ciSkill | Should -Match 'For DEC-16, use `\.github/skills/ci/scripts/CiCoordination\.psm1` from the declared candidate project paths'
+
+        foreach ($path in @(
+                'plugins/autopilot/skills/autopilot/SKILL.md',
+                'plugins/create-implementation-plan/skills/cip/SKILL.md',
+                'plugins/code-review/skills/cr/SKILL.md',
+                'plugins/design-review/skills/dr/SKILL.md'
+            )) {
+            $consumer = (Get-SkillText $path) -replace '\s+', ' '
+            $consumer | Should -Match 'For DEC-16, resolve the candidate project''s CI-root-relative `scripts/CiCoordination\.psm1` and `scripts/CoordinationJournal\.psm1` from the declared candidate project paths\. Use candidate `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve candidate-aware parameters from the installed native helper'
+            $consumer | Should -Not -Match '\.github/skills/ci/scripts/(CiCoordination|CoordinationJournal)\.psm1'
+        }
+    }
+
+    It 'test:benchmark-third-start-is-conditional-not-a-new-campaign' {
+        $guide = Get-SkillText 'docs/operator-guide/model-harness-benchmark.md'
+        $design = Get-SkillText 'docs/design-notes/architecture/plugin-evals.design.md'
+
+        foreach ($text in @($guide, $design)) {
+            $text | Should -Match 'DEC-16 currently authorizes the first two'
+            $text | Should -Match 'regression-led'
+            $text | Should -Match 'third slot'
+            $text | Should -Match 'operator(?: must)?\s+separately select'
+            $text | Should -Match 'no third start is\s+currently authorized'
+            $text | Should -Match '(?:does not require a new campaign|needs no new campaign)'
+            $text | Should -Not -Match '(?i)no adaptation attempt, third trial|with no\s+adaptation start'
+        }
+    }
+
     It 'test:single-terminal-review prevents overlapping terminal review' {
         foreach ($path in @(
                 'plugins/continue-implementation/skills/ci/SKILL.md',

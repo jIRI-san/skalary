@@ -39,11 +39,21 @@ waive capability/model, criteria/product-source or journal integrity checks.
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
 protocol before work, dispatch or resume. An admitted `BenchmarkSource` permits its fixture's
-project origins. Follow the CI
-companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
-or resume. On that route `<autopilot-root>` is the verified project `.github` root; retain the
+project origins. An admitted `BenchmarkSource` selects the strict projected-source route. Only on
+that route, follow the CI companion's `assets/app-coordinator.md` **Benchmark-only projected sources**
+before work, dispatch or resume. On that route `<autopilot-root>` is the verified project `.github`
+root; retain the
 original binding, true origins or separately authorized same-context canaries, and each helper's
 actual execution evidence. Never claim canaries as origins or fall back to installed resources.
+
+For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descriptive project sources**.
+Carry `BenchmarkCandidate` and its independent expected binding through worker, review and resume;
+use declared project paths/selectors as inputs, not loading evidence. Keep installed identity separate,
+leave unknown runtime behavior unknown, and do not apply strict-route proof requirements.
+For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
+`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
+candidate-aware parameters from the installed native helper.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
@@ -82,7 +92,7 @@ that criteria correction and the existing confirmation baseline; resume only aft
 Do not silently pick an interpretation, redraft unrelated plan content, or reopen a settled choice
 without new evidence.
 
-For an explicitly admitted **native App benchmark only**, retain `BenchmarkModel` and the expected
+For an explicitly admitted **native-source App benchmark only**, retain `BenchmarkModel` and the expected
 selection (`gpt-6.1-sol` or `gpt-6.2-sol`) from the CI owner's kickoff alongside unchanged native
 source identity. Follow the admitted CI companion's `assets/app-coordinator.md` benchmark section.
 Before work and after resume/compaction, reject missing/contradictory context with `42`. Resolve each

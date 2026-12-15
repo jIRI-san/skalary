@@ -1,7 +1,27 @@
 # Risks
 
-Confirmed scoped host-App revision. DEC-12 canary and DEC-13 worker-identity risk changes are
-confirmed; unaffected risk dispositions carry forward.
+**DEC-16 supersession:** For the two descriptive trials, REQ-1/3/5/7/8/10/11 and DEC-16
+replace earlier mandatory canary, source-origin and helper-hash mitigations below. Missing
+origin, purity, isolation or routing evidence is reported as unknown, not a pass. Controlled
+non-regression still requires its stricter coverage. Host access, real permissions, the
+best-effort account threshold and the three-start history remain as described in DEC-16.
+Earlier strict-route mitigations remain optional historical context, not pilot admission gates.
+
+Confirmed scoped DEC-15 agreement: the selected REQ-11 alternative accepts participant-reported actual
+workspace/helper tool observations without independent host workspace verification or
+first-turn purity proof. RISK-15 below includes this weaker assurance explicitly.
+All unaffected risk dispositions carry forward; in particular RISK-16 still prevents
+incomplete source coverage from qualifying controlled non-regression.
+
+**Previously confirmed DEC-14 amendment, implemented by accepted 5.3:** RISK-15 additionally
+covers host-allocated context identity. The original bootstrap required an ID before the
+native host returned it. The accepted mitigation
+freezes the original marker-only request before dispatch, associates the actual host-returned
+recipient afterward and validates before task work. Wrong/caller IDs, ambiguous response
+association, unavailable tool-use observations, unsupported continuation, changed source or
+replay remain stops. Do not retain typed authority across command processes or create a new
+controller to bridge them. Those strict-route rules remain; DEC-15 adds the explicitly
+bounded alternative below rather than declaring the old live checks passed.
 
 | ID | Risk | Likelihood | Impact | Mitigation | Steps |
 |----|------|------------|--------|------------|-------|
@@ -19,6 +39,6 @@ confirmed; unaffected risk dispositions carry forward.
 | RISK-12 | App loads installed assets, aliases or agents alongside the staged revision, or a child starts with different bytes. | High | High | Use genuine origin evidence when available; only when unavailable, bind a fresh canary response to the same active context, selected resource and full pinned projection. Rotate markers on relevant instruction changes and reject stale/replayed responses. Execute every operation-required helper from its own projected path/hash evidence. Reject known fallback, mismatches and changed bytes. A matching canary cannot show that installed or mixed instructions were absent; preserve exclusive loading as unknown and disclose it. The prior synthetic skill collision proves only one entry point and asset. | 4.1, 4.2, 5.1, 5.2, 6.1 |
 | RISK-13 | Fixture projection overwrites existing customizations or recreates the retired distribution route. | Medium | High | Explicit fresh, dedicated no-remote fixture; no overwrite, unsafe relative paths, aliases of the publisher checkout, path traversal, linked paths or shared/global settings. Use a fixed companion set and local projection only; never install it into actual Skalary/consumer projects. Git worktree separation is not write confinement. | 4.1, 4.2, 5.1, 6.1 |
 | RISK-14 | A host trial accesses evaluator answers and appears better without solving the task independently. | Medium | High | Keep evaluator-only inputs out of supplied prompts and measured worktrees; instruct agents not to inspect them. This is procedural withholding, not a physical barrier. Record the access limitation, inspect available trial evidence for leakage, and mark observed access contaminated/ineligible for a controlled non-regression claim. Do not infer absence of access from a clean tree. Preserve the consumed start and no-replacement rule; frozen task/rubric stay unchanged. | 4.3, 6.1, 6.2, 6.4 |
-| RISK-15 | A canary response is misread as proof of the active source or exclusive loading, or bootstrap accidentally admits task work before validation. | High | High | Treat each marker as a behavioral signal only. Never include the expected value in its prompt, never relabel it as `ObservedOrigin`, and bind it to the exact pinned instruction revision and active context. Rotate markers when relevant instruction content changes; a response from an earlier revision/context is rejected. Use a canary only when true origin evidence is unavailable. The human-authorized bootstrap may return only the marker, with no task prompt, file reads or other tool calls; admit work only after validation in the same context. If the host cannot isolate that sequence, block. Missing, mismatched or ambiguous output blocks; a match still leaves origin exclusivity, mixed instructions and effective model routing unknown. Require actual projected-helper path/hash execution as a separate signal. | 5.1, 5.2, 6.1 |
+| RISK-15 | A marker or participant report is mistaken for independent host proof, or qualification accidentally admits benchmark work. | High | High | Preserve strict DEC-14 behavior by default. Only explicit DEC-15 admission may accept participant-reported actual workspace/helper tool observations and unknown first-turn purity/isolation. Marker content remains availability only, never `ObservedOrigin`; rotate on relevant changes. Separate marker-only creation, read-only qualification in the returned recipient, and benchmark task admission. No nested delegation or task writes in qualification. Require exact request/recipient association, matching participant worktree/HEAD/projection, every required helper's execution and actual same-recipient continuation. Reports may be incomplete or mistaken; no full host trace verifies absence of hidden work. Disclose that residual risk and retain incomplete controlled coverage. Known contamination, missing participant checks, mismatch, replacement/resume or fallback stops. Never fabricate true flags or serialized authority. Setup consumes existing allowance; insufficient allowance stops, not resets. | 5.1, 5.2, 5.3, 5.4, 6.1, 6.2, 6.4 |
 | RISK-16 | Retained comparison treats missing or incompatible canary coverage as successful evidence. | Medium | High | Make the offline report validate a minimal coverage summary with confined citations bound to selected resources, contexts and projection. Missing, incompatible or legacy coverage is incomplete and cannot qualify a controlled non-regression claim; it is not a tie or improvement. Keep retained coverage descriptive, separate from live dispatch authority, and add no general schema or shared accounting service. | 5.2, 6.2, 6.4 |
 | RISK-17 | A local `/ci` worker runs with installed companion bytes that differ from the publisher worktree, and that runtime identity is mistaken for benchmark-source evidence. | Medium | High | Permit the mismatch only for local implementation-worker coordination. Record the ordered installed companion set and payload digest, including manifests, with empty `NativeRevision`; recompute on resume and stop on identity drift or unsupported coordination. Treat the fingerprint only as worker runtime identity. Keep measured benchmark tasks on the exact project projection with unchanged source/canary/helper gates. Do not update installed plugins or settings. | 5.1 |
