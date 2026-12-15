@@ -840,3 +840,17 @@ the confirmed agreement. No trial was started by this confirmation.
   isolation, trial spend and grader spend remain unknown. The account-wide credits view
   remains unavailable, not zero. This single sample does not establish a controlled
   comparison or non-regression.
+
+## 2026-12-15 - Sol 6.2 trial kickoff
+
+- The App accepted a kickoff for session `b1808f48-c681-4f84-b072-6a7f60c2ad63`
+  at 2026-12-15T08:42:51Z. Count this as the second trial start; kickoff execution
+  was still pending when first inspected. Do not retry if its outcome is uncertain.
+- Requested model `gpt-6.2-sol`, reasoning `high`, context `default`, interactive mode.
+  Actual routing and attributable spend are unknown. The existing account-usage view is
+  unavailable; the soft-target observation is unknown, not zero or remaining headroom.
+- Candidate revision `7845903369d908e12521ad1b4e3f559219c40a45`; frozen fixture commit
+  `06483e00aa47d428548f3b9bb9be1facb4747c37`. Workspace:
+  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-stunning-succotash`,
+  within the approved benchmark workspace root. Source loading and host isolation
+  remain unknown.
