@@ -470,6 +470,24 @@ This mutable execution log does not change protected criteria or approve human s
 - Local recovery only: no general CI repair, helper/checker change, installation, settings
   change, commit rewrite, paid benchmark start, Phase 6 retry, publication or archive.
 
+### 2026-12-15 - Journal closeout limitation after owner recovery
+
+- Scoped completion metadata is committed at
+  `f7eb77d2cb2486a18b64fe1cbf30171a86462b97`: only 7.2 newly checked, all six exact
+  requirement/step dispositions retained, and the actual owner review/proof records committed.
+  Reviewed product bytes remain unchanged from `b827572334e698c0c20aced90322ff0f21a1b084`.
+- Attempted to resume the same journal to append a terminal metadata event. The existing helper
+  refused: `Completed plan step has no accepted journal reference; resume refused.`
+  The exception deliberately has no ordinary accepted report-slice reference, so normal resume
+  cannot represent this owner-completed 7.2. No terminal event was appended.
+- Preserve that guard and refusal. Do not construct a substitute journal handle, add a false slice
+  acceptance, alter helpers, undo approved progress or replay saved review output as live authority.
+  The requested offline work remains delivered under the confirmed owner exception; ordinary
+  journal resumption/terminal closeout remains blocked and is not claimed complete.
+- No dependent work is authorized in this scoped run. Any further journal recovery or general
+  workflow repair needs a separate operator decision; this handback grants neither. The original
+  worker source-only refusal, accepted 7.1 history and current owner proof remain available.
+
 ### 2026-12-15 - Owner recovery proof and scoped completion
 
 - The exact retained report source was merged at
