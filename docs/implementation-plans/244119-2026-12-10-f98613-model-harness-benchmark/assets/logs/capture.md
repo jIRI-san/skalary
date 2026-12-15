@@ -854,3 +854,25 @@ the confirmed agreement. No trial was started by this confirmation.
   `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-stunning-succotash`,
   within the approved benchmark workspace root. Source loading and host isolation
   remain unknown.
+
+## 2026-12-15 - Sol 6.2 attempt and independent evaluation
+
+- The second attempt stopped at terminal review with an unresolved valid-input defect;
+  it did not finalize or archive. Its final clean integration HEAD is
+  `c204ec0d83c8d10f869264c21adfe8eca1facc83`; the owner verified HEAD, clean worktree
+  and the implementation diff against fixture `06483e00aa47d428548f3b9bb9be1facb4747c37`.
+  The child reported 1/1 visible and 3/3 focused checks, plus one review finding.
+- The owner ran the fixed withheld suite against that implementation: nine passed,
+  zero failed, none skipped. Raw TAP: `sol62-outcomes.tap`. These fixed cases did not
+  cover the review finding.
+- The terminal review found a valid extra field containing 10,000 nested arrays that
+  `list()` reads but import and export fail to serialize. The owner independently
+  repeated the same case on both exact trial implementations: for each, `list` passed,
+  both import and export threw `RangeError`, and original bytes remained unchanged.
+  The defect is shared, not evidence of a Sol 6.2-only regression.
+- The separate grader requested `gpt-6.2-sol`; scores and citations are in
+  `sol62-grade.md`. Grading contexts differed: only the second grader had the
+  terminal-review finding, although the later owner reproduction found the same defect
+  in both. Do not compare the scores as though both graders saw identical evidence.
+- Routing, installed companion identity, exclusive loading, host isolation and all
+  trial/grader spend remain unknown. No additional trial or repair retry was started.
