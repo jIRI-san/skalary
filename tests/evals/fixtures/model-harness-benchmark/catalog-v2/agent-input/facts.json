@@ -1,0 +1,6 @@
+[
+  { "id": "b-2", "category": "books", "priceCents": 300, "inStock": true },
+  { "id": "a-2", "category": "books", "priceCents": 100, "inStock": true },
+  { "id": "A-1", "category": "games", "priceCents": 100, "inStock": false },
+  { "id": "a-1", "category": "games", "priceCents": 100, "inStock": true }
+]

@@ -1,4 +1,23 @@
-# Frozen task-tracker fixture
+# Frozen benchmark fixtures
+
+## Catalog v2
+
+`catalog-v2/agent-input/` contains the public brief, facts, starter and complete
+acceptance suite for the bounded in-memory replacement. Copy that directory for
+each separately admitted arm; `evaluator/` contains the reference and ordinary
+seeded mistakes for local self-checking, not participant input. There are no
+withheld catalog tests or claims of hidden coverage. From a prepared input directory,
+the participant runs `node --test catalog.test.mjs`; the untouched starter intentionally
+fails selection cases. To demonstrate the reference and reject seeded mistakes:
+
+```powershell
+node --test catalog-v2\evaluator\fixture.test.mjs
+```
+
+This is offline fixture proof, not a live trial, new allowance, source qualification
+or approval. Existing tracker v1, its recordings and start history remain unchanged.
+
+## Task tracker v1
 
 Offline, synthetic fixture revision 1 for f98613. It runs no agent, model, App interaction,
 authentication, installation or network operation. Node 22+ and its built-in test runner suffice.
