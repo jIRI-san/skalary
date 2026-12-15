@@ -8,7 +8,7 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:44d214b286930a75`
+For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:45d214b286930a75`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -149,3 +149,6 @@ For a plan-associated review, call installed sibling `DirectWorkflow.psm1` funct
 `Write-DirectReviewReport` and replace the canonical `phase-N.md` or `final.md`. Generic review remains
 chat-only unless explicitly saved. Verdict is exactly `clean`, `findings`, or `incomplete`; incomplete,
 failed, interrupted, stuck, exhausted, or unresolved work cannot be clean. Persisted Markdown is advisory.
+For explicitly requested non-terminal App CI recovery, the coordinator may first use `-ResultOnly`
+and retain that actual fresh result through acceptance, then write the advisory report after integration.
+This does not authorize an automatic rerun or reconstruction from historical output.

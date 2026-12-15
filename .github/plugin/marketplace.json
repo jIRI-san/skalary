@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.233"
+      "version": "1.0.234"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -96,7 +96,7 @@
         "design-review",
         "skill"
       ],
-      "version": "1.0.107"
+      "version": "1.0.108"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",

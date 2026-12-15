@@ -113,6 +113,9 @@ globs:
   and complexity.
 - Current test, file, and active in-memory review results are evidence. Persisted reports are advisory
   history and cannot satisfy a current evidence marker.
+- An operator may explicitly request one fresh same-scope non-terminal App review after live authority
+  is lost. The owner retains the fresh result through exact-source acceptance; this neither restores
+  historical authority nor authorizes automatic retries or replacement terminal reviews.
 - Classified requirements may explicitly confirm delivered/alternative/omitted acceptance branches.
   Route-owned dispositions bind exact requirement, step, branch, deciding role, reason and consequence;
   ordinary App keeps its existing decision log, selected-issue/container runs their owner journal.

@@ -683,6 +683,24 @@ an ancestor of integration HEAD, do not integrate or dispatch it again. A new ph
 the accepted current HEAD. Divergence, dirty state or unknown active ownership stops; never stash,
 reset, force-push or silently resolve conflicts.
 
+### Operator-requested non-terminal review recovery
+
+When a non-terminal review's live result is lost, its advisory report is not evidence. An explicit
+operator request permits one fresh review of that same scope; a general continuation, dismissal or
+unattended resume does not. Record the request, lost reviewed commit and affected gate in the existing
+owner record. Reconcile the original reviewer and worker first; never repeat an unknown action or
+replace a still-active review. The request does not relax criteria, evidence, budget or source guards.
+
+Review the exact committed candidate at the point of acceptance, after the assigned worker has
+stopped. The coordinator retains the actual fresh review result and in one live process requests
+`Write-DirectReviewReport -ResultOnly`, validates the result and current focused evidence, and checks
+the clean worker and integration identities before integrating that exact candidate. Keep the
+result live through acceptance; a saved report, transcript or serialized object cannot restore it.
+After acceptance, write the normal advisory report from that actual result and commit it with owner
+metadata before the next worker interval. If the result is lost, source moves, evidence fails or a
+merge is not safe, preserve the work and stop; do not silently retry. This exception does not authorize
+a repeat terminal review, a changed scope or finalization.
+
 ## Readiness, decisions and completion
 
 ### Exact cross-repository barrier

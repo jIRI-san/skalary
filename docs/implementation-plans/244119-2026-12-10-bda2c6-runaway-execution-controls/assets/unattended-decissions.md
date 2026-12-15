@@ -194,3 +194,13 @@
 - Purpose: use the existing acceptance workflow for steps 2.1 and 2.2 with their confirmed criteria.
   The earlier corrected journal declared only 1.2; the older multi-step journal has an earlier
   criteria baseline and does not authorize this run.
+
+## Non-terminal review recovery request
+
+- The operator requested "ok, can we rerun design review quickly to solve this?" and approved the
+  proposed targeted repair with "ok, do that then". The lost review was for REQ-1 / step 1.1 at
+  `f32720d6ee4b26e9767fdf827598c98ddbc77b47`; its report remains advisory.
+- The request covers one fresh non-terminal review and the existing step acceptance path, not a
+  repeat dogfood trial, terminal-review waiver, publication or reconstructed review authority.
+- The recovery instructions are publisher-source changes. The active native installation and any
+  separately admitted local development resources must be identified before relying on them.

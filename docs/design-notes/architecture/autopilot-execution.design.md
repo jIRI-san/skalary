@@ -201,6 +201,11 @@ accepted work, not a successful barrier. Interface semantics remain protected by
 and coordinator inspection, not an extra checksum/approval framework. Repo integration stays serial
 and separate from remote publication. Two-repo tests are development evidence, not live qualification.
 
+For a lost non-terminal App review, one explicitly operator-requested same-scope replacement is
+reviewed at the exact committed candidate. The owner keeps the fresh result, current evidence and
+worker-result check together through integration, then records the advisory report. No report or
+transcript restores lost authority; terminal-review recovery is unchanged.
+
 `CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
 New local in-context App runs hash the enabled companion directories from the loaded installation
 parent, not a publisher materialization. The coordinator and workers establish loaded roots; the

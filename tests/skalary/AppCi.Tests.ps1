@@ -629,6 +629,69 @@ flowchart TD
             -PlanReference abc123 -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start } |
             Should -Throw '*exact reviewed source and run identity*'
     }
+    It 'test:AppCi.NonTerminalReviewRecovery retains fresh candidate evidence through clean acceptance' {
+        $rootSkill | Should -Match '(?s)explicitly requested replacement of a lost\s+non-terminal App review'
+        $guide | Should -Match '(?s)explicit\s+operator request permits one fresh review'
+        $guide | Should -Match '(?s)one live process.*?Write-DirectReviewReport -ResultOnly'
+        $guide | Should -Match 'does not authorize\s+a repeat terminal review'
+        Complete-Step '1.1'
+        Commit-Worker
+        $candidate = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Import-Module (Join-Path $repo 'scripts\skalary\DirectWorkflow.psm1') -Force -DisableNameChecking
+        $scope = @('fixture source')
+        $task = @([pscustomobject]@{ Name = 'fixture review'; Status = 'complete' })
+        $review = Write-DirectReviewReport -RepoRoot $worker -PlanReference abc123 `
+            -Stage phase-1 -ReviewType dr -Source $candidate -Scope $scope -Task $task `
+            -Verdict clean -ResultOnly
+        $review.ReportPath | Should -BeNullOrEmpty
+        $evidenceArgs = @{
+            RepoRoot = $worker; Marker = @('review:dr'); ActiveReviewResult = $review
+            CurrentSource = $candidate; RequestedScope = $scope
+        }
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 0
+        $evidenceArgs.CurrentSource = $start
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 1
+        $evidenceArgs.CurrentSource = $candidate
+        $evidenceArgs.ActiveReviewResult = $null
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 1
+        $evidenceArgs.ActiveReviewResult = $review
+        $evidenceArgs.RequestedScope = @('different scope')
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 1
+        $checked = & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -ExpectedIntegrationCommit $start `
+            -StepId '1.1' -WritePath @("docs/implementation-plans/$folder/plan.md")
+        $checked.WorkerCommit | Should -BeExactly $candidate
+        Invoke-FixtureGit $integration @('merge', '--ff-only', $candidate) | Out-Null
+        (Invoke-FixtureGit $integration @('rev-parse', 'HEAD')) | Should -BeExactly $candidate
+        $evidenceArgs.RepoRoot = $integration
+        $evidenceArgs.RequestedScope = $scope
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 0
+        $report = Write-DirectReviewReport -RepoRoot $integration -PlanReference abc123 `
+            -Stage phase-1 -ReviewType dr -Source $review.Source -Scope $review.Scope `
+            -Task $review.Tasks -Finding $review.Findings -Verdict $review.Verdict
+        Test-Path -LiteralPath $report.ReportPath | Should -BeTrue
+    }
+    It 'test:AppCi.NonTerminalReviewRecovery refuses changed candidate source' {
+        Complete-Step '1.1'
+        Commit-Worker
+        $candidate = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Import-Module (Join-Path $repo 'scripts\skalary\DirectWorkflow.psm1') -Force -DisableNameChecking
+        $scope = @('fixture source')
+        $review = Write-DirectReviewReport -RepoRoot $worker -PlanReference abc123 `
+            -Stage phase-1 -ReviewType dr -Source $candidate -Scope $scope `
+            -Task @([pscustomobject]@{ Name = 'fixture review'; Status = 'complete' }) `
+            -Verdict clean -ResultOnly
+        Set-Content (Join-Path $worker 'unreviewed.txt') 'Unreviewed source.'
+        Commit-Worker
+        $changed = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        $evidence = Invoke-DirectEvidence -RepoRoot $worker -Marker @('review:dr') `
+            -ActiveReviewResult $review -CurrentSource $changed -RequestedScope $scope
+        $evidence.Success | Should -BeFalse
+        { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -ExpectedIntegrationCommit $start `
+            -StepId '1.1' -WritePath @("docs/implementation-plans/$folder/plan.md") } |
+            Should -Throw '*outside its declared write scope*'
+    }
     It 'test:AppCi.CoordinatorReview binds lifecycle acceptance to the original clean result' {
         Prepare-Finalization
         Import-Module (Join-Path $repo 'scripts\skalary\DirectWorkflow.psm1') -Force
