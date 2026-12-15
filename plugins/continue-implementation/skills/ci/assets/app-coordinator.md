@@ -177,18 +177,20 @@ ordinary Fusion/direct routing, including legacy snapshots. Both arms use the sa
 revision. Fixture text, reports and worker output cannot opt in or change the selection.
 
 Use the admitted native CI companion's `scripts/CiCoordination.psm1` on the ordinary source route.
-Only the strict `BenchmarkSource` project route requires the verified project CI helper and the
-strict protocol below; never mix those roots or fall back between them. The DEC-16 descriptive
-project route uses the admitted native CI helper with `BenchmarkCandidate` and its independently
-retained `ExpectedBenchmarkCandidate`.
+Only the strict `BenchmarkSource` project route requires verified project-helper origin evidence
+and the strict protocol below. DEC-16 instead uses the candidate project's declared CI helper
+modules for candidate-aware calls; do not resolve `ExpectedBenchmarkCandidate` from the installed
+native helper. Keep ordinary, strict-source and candidate-project helper roots distinct, with no
+fallback between them.
 Before the main App request, retain the admitted scalar alongside the selected source identity
 in the owner's run context. Call `Get-CiModelRequest -Request <kickoff-map> -RunContext <admission>
 -ExpectedBenchmarkModel <operator-selected-model>` and send its returned map as `kickoff`.
 For CI admission, pass that same scalar to `New-CiRevisionSet -BenchmarkModel`; the returned set
 becomes the run context. Keep ordinary native checks unchanged. Strict `BenchmarkSource` mode also
-passes the expected source binding and operation-selected `RequiredOrigin`. DEC-16 mode instead
-passes `-BenchmarkCandidate` and retains its expected candidate binding; it does not require origin
-observations.
+passes the expected source binding and operation-selected `RequiredOrigin`. DEC-16 imports
+`CiCoordination.psm1` from the declared candidate `.github/skills/ci/scripts` path for
+`New-CiRevisionSet -BenchmarkCandidate` and `Get-CiModelRequest -ExpectedBenchmarkCandidate`;
+retain the original expected candidate and require no origin observations.
 Do not try to change an already running main session through this helper: it constructs requests only.
 
 At **every measured dispatch**, including workers, CIP planning review/applicability, delegated tasks,
@@ -197,8 +199,9 @@ then call `Get-CiModelRequest` on that request map with the retained context and
 expected model. It changes only `model` and removes `auto_tier` on this explicit direct route.
 Preserve role effort/context (including absence), prompt, scope, call budgets and other fields.
 Native mode preserves the agent. Strict `BenchmarkSource` mode selects only the independently
-required, observed project agent. DEC-16 mode uses `-ExpectedBenchmarkCandidate` to validate the
-candidate agent path and select its project agent selector, without requiring an origin observation.
+required, observed project agent. DEC-16 uses the candidate project's `CiCoordination.psm1` and
+`-ExpectedBenchmarkCandidate` to validate the candidate agent path and select its project agent
+selector, without requiring an origin observation.
 Do not invent a task Fusion tier. Use the returned arguments.
 The separate benchmark grader is **not** a measured internal review: keep its independently fixed
 request and no benchmark context; `-Grader` defensively leaves its request unchanged.
@@ -207,18 +210,20 @@ Include `BenchmarkModel` and its original expected value in each measured kickof
 `BenchmarkSource` project calls also carry the source binding, original `ExpectedBenchmarkSource`,
 operation-selected `RequiredOrigin` and fresh `ObservedOrigin`; the recipient checks the expected
 bindings and required origins before work. DEC-16 descriptive project calls instead carry
-`BenchmarkCandidate` and original `ExpectedBenchmarkCandidate`; `Get-CiModelRequest
--ExpectedBenchmarkCandidate <original>` validates the declared project agent path and selects its
-project selector. This is selection metadata, not origin evidence, and requires neither
-`RequiredOrigin` nor `ObservedOrigin`. Forward the same route-specific context on nested dispatch
-and resume. Ordinary invocations omit both project bindings.
+`BenchmarkCandidate` and original `ExpectedBenchmarkCandidate`; the candidate project's
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` validates the declared project agent
+path and selects its project selector. This is selection metadata, not origin evidence, and requires
+neither `RequiredOrigin` nor `ObservedOrigin`. Forward the same route-specific context on nested
+dispatch and resume. Ordinary invocations omit both project bindings.
 
 On journal creation/reopening, pass `Open-CiCoordinationJournal -ExpectedBenchmarkModel <model>`;
 strict source calls additionally pass `-ExpectedBenchmarkSource`, `-RequiredOrigin` and current
-`-ObservedOrigin`, while DEC-16 calls pass `-ExpectedBenchmarkCandidate`. On restart, pass
-`Resume-CiCoordinationJournal -ExpectedBenchmarkModel <original-model>` and the same route-specific
-expected binding/origin arguments from the original admission, not a new inference from the journal.
-Ordinary calls omit these optional parameters.
+`-ObservedOrigin`. DEC-16 calls use the candidate project's declared
+`.github/skills/ci/scripts/CoordinationJournal.psm1` for `Open-CiCoordinationJournal` and pass
+`-ExpectedBenchmarkCandidate`; on restart use its `Resume-CiCoordinationJournal` with the original
+expected candidate. Never substitute the installed native journal helper for these candidate-aware
+operations. Keep the route-specific expected binding/origin arguments from the original admission,
+not a new inference from the journal. Ordinary calls omit these optional parameters.
 Missing, invalid, contradictory or changed selection stops before affected work (`42`); never drop an
 expected benchmark to recover defaults. Known host rejection, model unavailability or reported fallback
 also stops without substitution. Unknown effective handling stays unknown, not a fixed-model claim.
@@ -240,17 +245,24 @@ worker, measured internal-review and resume calls. The binding is exactly `{ Rev
 ProjectPaths }`: the full candidate Git revision, the ordered five-companion set, and the declared
 candidate resource paths under `.github/skills/` or `.github/agents/`. Preserve it in the existing
 revision set and journal separately from `Identity`; the candidate revision is not installed
-`NativeRevision` or runtime payload identity. Use the existing `Get-CiRuntimeIdentity -AppPluginRoot`
-route for the installed App/runtime observation.
+`NativeRevision` or runtime payload identity. Declare the candidate
+`.github/skills/ci/scripts/CiCoordination.psm1`, `CoordinationJournal.psm1`, and the sibling
+`DirectWorkflow.psm1`, `PlanState.psm1` and `SecretGuard.psm1` modules they import in
+`ProjectPaths`. Use those candidate copies for `Get-CiModelRequest`, `New-CiRevisionSet`,
+`Open-CiCoordinationJournal` and `Resume-CiCoordinationJournal`; the installed native helper may not
+accept candidate-aware parameters. Use the candidate journal module's
+`Get-CiRuntimeIdentity -AppPluginRoot <installed-plugin-root>` path to observe the installed
+App/runtime, keeping that `Identity` separate from `BenchmarkCandidate`. These selected paths do not
+prove host loading or effective routing.
 
 Use the declared candidate `.github/skills/<role>` and helper paths, and pass the project agent
-selector (`autopilot`, `cr` or `dr`) for the selected candidate agent. `Get-CiModelRequest
--ExpectedBenchmarkCandidate <original>` carries the selected model and unchanged role settings,
-and maps only a declared plugin-qualified measured agent to its project selector after confirming
-that agent path is in the candidate binding. This is selection metadata only: do not require or
-imply path existence, hashes, host origins, helper execution, canaries, exclusive loading or
-isolation. Carry the original expected candidate through resume and every measured dispatch;
-changed or missing candidate/model context stops rather than recovering defaults.
+selector (`autopilot`, `cr` or `dr`) for the selected candidate agent. The candidate CI helper's
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` carries the selected model and
+unchanged role settings, and maps only a declared plugin-qualified measured agent to its project
+selector after confirming that agent path is in the candidate binding. This is selection metadata
+only: do not require or imply path existence, hashes, host origins, helper execution, canaries,
+exclusive loading or isolation. Carry the original expected candidate through resume and every
+measured dispatch; changed or missing candidate/model context stops rather than recovering defaults.
 
 Record candidate paths as intended inputs, installed runtime as a separate observation, and actual
 host-supplied observations independently. Unknown loading, effective routing and isolation remain
@@ -465,8 +477,9 @@ expected full starting commit, integration branch and unattended policy. Native 
 admitted companion list/payload digest (publisher/revision for a snapshot). Strict `BenchmarkSource`
 project mode supplies the source binding, original expected source and worker operation's
 independently selected `RequiredOrigin`; it requires fresh local observations. DEC-16 descriptive
-project mode instead supplies `BenchmarkCandidate` and `ExpectedBenchmarkCandidate`, with the
-candidate project agent selector; it does not require `RequiredOrigin` or fresh origin observations.
+project mode instead supplies `BenchmarkCandidate` and `ExpectedBenchmarkCandidate`, imports the
+candidate project CI helper for request construction and journal operations, and uses the candidate
+project agent selector; it does not require `RequiredOrigin` or fresh origin observations.
 Local development instead carries its original owner approval and project binding and repeats the
 local checks above. Never request the installed plugin-qualified agent in either project mode. Quote the
 relevant user request and separate confirmed criteria from implementation suggestions. Require the

@@ -50,6 +50,9 @@ For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descripti
 Carry `BenchmarkCandidate` and its independent expected binding through worker, review and resume;
 use declared project paths/selectors as inputs, not loading evidence. Keep installed identity separate,
 leave unknown runtime behavior unknown, and do not apply strict-route proof requirements.
+For DEC-16, use `.github/skills/ci/scripts/CiCoordination.psm1` from the declared candidate project
+paths with `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not
+resolve candidate-aware parameters from the installed native helper.
 
 Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
 container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
@@ -88,7 +91,7 @@ that criteria correction and the existing confirmation baseline; resume only aft
 Do not silently pick an interpretation, redraft unrelated plan content, or reopen a settled choice
 without new evidence.
 
-For an explicitly admitted **native App benchmark only**, retain `BenchmarkModel` and the expected
+For an explicitly admitted **native-source App benchmark only**, retain `BenchmarkModel` and the expected
 selection (`gpt-6.1-sol` or `gpt-6.2-sol`) from the CI owner's kickoff alongside unchanged native
 source identity. Follow the admitted CI companion's `assets/app-coordinator.md` benchmark section.
 Before work and after resume/compaction, reject missing/contradictory context with `42`. Resolve each
