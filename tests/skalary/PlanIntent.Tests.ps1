@@ -26,9 +26,8 @@ Describe 'direct plan intent contract' {
 
     It 'test:cip-intent-gate keeps intent confirmation in the active planning skill' {
         $content = Get-Content -LiteralPath $script:cipSkill -Raw
-        $content | Should -Match 'Confirm current intent first'
-        $content | Should -Match 'After any selected edits, confirm the current intent, requirements, risks, and decisions together'
-        $content | Should -Match 'planning-confirmed marker'
+        $content | Should -Match '(?s)Confirm intent;\s*draft directly'
+        $content | Should -Match '(?s)Draft MVP-first vertical steps.*?For initial planning, confirm the current intent, requirements, risks, and decisions together\.\s*Persist\s+the existing planning-confirmed marker only after that confirmation'
     }
 
     It 'test:ci-reads-intent protects intent through the Git criteria baseline' {
