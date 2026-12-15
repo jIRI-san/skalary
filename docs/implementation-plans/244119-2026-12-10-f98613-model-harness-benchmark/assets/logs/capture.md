@@ -927,3 +927,20 @@ Disposition: 7.1 proves REQ-2 with CatalogFixture/CatalogBoundary; REQ-7/13 map 
 Every outcome, test, Must priority and human/safety limit remains unchanged. Refresh the
 existing marker and commit the corrected baseline before implementation. This is not
 permission to omit evidence or start a benchmark.
+
+### Catalog report recovery planning
+
+- Source/date: operator in this planning conversation, 2026-12-15. Actual selected wording:
+  `Plan a compliant recovery (Recommended)`. Interpretation: draft a narrow handoff recovery;
+  not permission to change CI helpers, install plugins, waive proof or complete 7.2.
+- Observed basis: 7.1 is accepted. Report source
+  `d290087ef0f724b5976b6adc65e10311ed131c07` is recoverable only. The worker refused separate
+  progress because its contract requires atomic source/progress and its own live review;
+  the owner had assigned review to itself. Normal step-result acceptance rejects the unmarked
+  source. The existing execution log retains the exact attempts and boundaries.
+- Proposal: the RFC's one-time owner recovery completes only 7.2 through exact source/scope
+  checks, current focused tests, file proof and the owner's actual live CR. Ordinary worker
+  acceptance remains refused; no helper is changed and no passed slice barrier is fabricated.
+- Pending question/owner: original planning conversation must explicitly confirm that execution
+  exception, or choose planning of a general CI repair. Existing REQ-2/4/7/8/13 priorities and
+  DEC-17 task/safety limits remain effective. No protected asset, marker or checklist changed.

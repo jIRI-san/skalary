@@ -1,5 +1,73 @@
 # Design
 
+## Proposed scoped recovery: owner completion of 7.2 (2026-12-15)
+
+**Status:** draft, not execution authority. The operator selected
+`Plan a compliant recovery (Recommended)`, authorizing this planning work only.
+The existing confirmed criteria, 7.1 acceptance and unchecked 7.2 remain unchanged.
+
+### Observed blocker and simplest proposal
+
+The report worker retained source-only commit
+`d290087ef0f724b5976b6adc65e10311ed131c07`, dispatched from
+`d71dfccc4db0e84eeaafc994fe710d9c0f678067`. The coordinator's kickoff assigned the
+required review to the owner, but the worker needs its own live review evidence and an
+atomic source/progress commit. The worker refused a separate progress commit. The existing
+`Test-AppCiWorkerResult -StepId` also refuses a result with no newly completed step.
+Neither owner inspection nor a stored report can transfer live authority to that worker.
+
+The smallest proposal is an **explicit one-time exception to normal App slice acceptance**,
+not a claim that the current result can pass it. The same owner completes only 7.2 using
+the existing direct evidence and requirement-completion helpers. Do not change any helper,
+installed plugin, ordinary caller, benchmark task, public outcome, grading rule or human gate.
+No new runner, role, package, commit rewrite or source-only acceptance flag.
+
+This trades the ordinary worker's atomic progress/result check for owner-owned exact-source
+checks and completion. It requires explicit operator confirmation of that execution exception;
+the earlier planning choice does not grant it. A general CI handoff repair remains deferred.
+
+### Recovery sequence and acceptance
+
+1. Recheck the committed protected baseline and both clean exact heads. Inspect the complete
+   worker-start/result diff, including absence of criteria/checklist/owner-record changes.
+   Allow only the six source scopes declared for 7.2 in the original journal. Preserve the
+   recoverable worker branch and commits; no amend, rebase, replacement implementation or
+   trial restart.
+2. Under the confirmed exception, merge only the exact retained source result locally into the
+   current owner branch. Preserve any conflict and stop rather than resolve it silently.
+   Recheck criteria and the combined source. This is not an accepted worker slice yet.
+3. Run current CatalogComparison, QualityReport, Comparability, RetainedBaseline,
+   OfflineBoundary, CatalogBoundary and CatalogFixture selections through the existing
+   focused runner, with its paired temporary result path. Inspect/remove the exact output.
+   Verify the existing operator-guide file marker. Bind the owner's actual changed-scope
+   CR to the resulting full source commit and exact ordered source scope; keep that result
+   live through `Invoke-DirectEvidence` and requirement completion, never reconstruct it
+   from the worker message or saved Markdown.
+4. Only after every required test/file/live-review marker passes, record exact delivered
+   dispositions for REQ-2/4/7/8/13 at 7.2 in the existing owner decision log. Check scoped
+   completion with `Get-CiRequirementCompletion`. Mark only the AI 7.2 checkbox and commit
+   owner progress/report/log metadata; verify reviewed source bytes stay unchanged.
+5. Retain the original refused worker outcome. Record the explicit owner recovery and actual
+   evidence/source references in the existing journal, not a fabricated `Test-CiSliceResult`,
+   `Add-CiJournalIntegration` result or passed ordinary revision-set barrier.
+   Report the exception and scoped delivery honestly. No whole-plan completion or archive.
+
+**Resolve-or-stop:** a source/protected-criteria mismatch, out-of-scope change, conflict,
+failed/missing proof, lost live review, human permission gate or changed caller promise leaves
+7.2 open. Recoverable source may remain locally present without being accepted. No dependent
+work is released by its presence. Existing real trust/permissions and all DEC-17 no-live,
+no-installation, no-settings-change and no-publication boundaries remain enforced.
+
+**No caller-visible boundary change:** this proposal changes only ownership of this local
+implementation recovery. Measured future arms still use actual CIP/CI and separate live
+admission; this is not a reusable exception for benchmark participants or ordinary CI callers.
+
+**Rough recovery effort:** 30-60 minutes, assuming the retained source remains unchanged and
+the existing focused checks pass. Includes current proof and local acceptance; excludes host
+permission waits and general workflow repair. Planning estimate, not measured duration or timeout.
+**Complexity:** 3/10; no implementation change, but exact review/progress ownership must remain
+explicit. The original 3-6 hour, complexity 3/10 task estimates below remain unchanged.
+
 ## Scoped RFC: bounded catalog replacement (2026-12-15)
 
 **Status:** confirmed as DEC-17 by `Confirm all five as Must` on 2026-12-15, assigning Must
