@@ -402,3 +402,26 @@ This mutable execution log does not change protected criteria or approve human s
 - Local implementation only: no BenchmarkModel/BenchmarkSource override, live trial,
   Phase 6 redispatch, old-correction resume, campaign/allowance reset, installation,
   settings change, publication or archive. Real host gates remain user-owned.
+
+### 2026-12-15 - Catalog fixture acceptance
+
+- Step 7.1 / REQ-2: accepted worker result
+  `053eb7997b70f68b65047ca05ae9678a201e397b`, dispatched from
+  `dfe101f43a425f015b74a0119ef76d8addade873`, integrated at
+  `c8c528eb8848043f5b7ed9023bd291d1af0061a0`.
+- The first evidence-ID invocation stopped because its required result-path argument
+  was missing. The owner clarified that a confined, ignored temporary test output is
+  not a workflow authority receipt. The worker reran the original selectors with that
+  argument and removed the exact temporary output; no proof or write scope was waived.
+- Owner inspection and exact-source checks passed. Fresh
+  `test:ModelHarnessBenchmark.CatalogFixture` and
+  `test:ModelHarnessBenchmark.CatalogBoundary` passed on both the worker result and
+  integrated source: two selected cases per run, none failed or skipped; 13.42 seconds
+  total including setup, integration and cleanup. Reference success and seeded ordering,
+  totals and mutation failures are offline fixture proof, not live qualification.
+- The integration included only the worker source/7.1 mark and owner journal metadata.
+  REQ-2 remains mapped to 7.2 as well; this disposition completes only its 7.1 branch.
+
+```requirement-disposition
+{"RequirementId":"REQ-2","StepId":"7.1","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: The same catalog brief, starter, facts and complete public suite reach every new arm. Preserve `listProducts`; add `selectProducts` for exact category/in-stock filtering, price-then-ordinal-ID ordering, selected price totals/category counts and empty selection. Use 0-100 flat records with exactly id/category/priceCents/inStock, the finite string/numeric/option bounds protected in DEC-17, explicit validation errors and no input mutation. No recursive data, file-import/export feature, network, credentials, dependency installation or deployment. Freeze nine public outcome IDs before any measured start; no hidden-test, hostile-input or policy-bypass exercise. Existing v1 fixtures/results are unchanged. `test:ModelHarnessBenchmark.CatalogFixture` runs reference success and ordinary seeded-mistake rejection using Node built-ins; `test:ModelHarnessBenchmark.CatalogBoundary` checks the finite supplied workload.","Reason":"Exact source inspected; both required focused selectors passed on the worker and merged revision.","Consequence":"Step 7.1 accepted; dependent 7.2 may proceed only after current owner readiness. No live start or qualification."}
+```
