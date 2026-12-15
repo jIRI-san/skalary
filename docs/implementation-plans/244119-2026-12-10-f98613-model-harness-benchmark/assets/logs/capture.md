@@ -876,3 +876,8 @@ the confirmed agreement. No trial was started by this confirmation.
   in both. Do not compare the scores as though both graders saw identical evidence.
 - Routing, installed companion identity, exclusive loading, host isolation and all
   trial/grader spend remain unknown. No additional trial or repair retry was started.
+- After reviewing the shared defect and options, the operator selected
+  `Correct within trial 2 (Recommended)`: ask the existing trial owner to address the
+  finding through normal human gates and recheck it. This keeps the original measured
+  result and finding intact, does not authorize a third trial or weaken criteria, and
+  any additional usage belongs to trial 2.
