@@ -809,3 +809,17 @@ assigned Must to REQ-1, REQ-3, REQ-5, REQ-7, REQ-8, REQ-10 and REQ-11; unchanged
 retain their prior classifications. The operator authorized the two descriptive trials, not an
 automatic third trial, installation, settings change, publication or deployment. DEC-16 records
 the confirmed agreement. No trial was started by this confirmation.
+
+## 2026-12-15 - Sol 6.1 trial kickoff
+
+- The App accepted a kickoff for session `b2735c48-c85c-467c-9568-cc18bb24c281`
+  at 2026-12-15T07:37:31Z. Count this as the first trial start; kickoff execution
+  was still pending when first inspected. Do not retry if its outcome is uncertain.
+- Requested model `gpt-6.1-sol`, reasoning `high`, context `default`, interactive mode.
+  Actual routing and attributable spend are unknown. The existing account-usage view is
+  unavailable; the soft-target observation is unknown, not zero or remaining headroom.
+- Candidate revision `7845903369d908e12521ad1b4e3f559219c40a45`; frozen fixture commit
+  `06483e00aa47d428548f3b9bb9be1facb4747c37`. Workspace:
+  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-urban-barnacle`,
+  within the newly approved benchmark workspace root. Source loading and host isolation
+  remain unknown.
