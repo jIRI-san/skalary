@@ -552,7 +552,7 @@ not authorize probes or trials.
 
 ## Phase 6: Human-authorized model pilot and retained handback
 
-- [ ] 6.1 Admit the descriptive App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.5] @human `S`
+- [x] 6.1 Admit the descriptive App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.5] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:** The operator selected "Confirm reset and run (Recommended)" for two actual trials and the

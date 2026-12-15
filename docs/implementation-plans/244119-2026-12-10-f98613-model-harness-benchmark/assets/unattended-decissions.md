@@ -381,3 +381,6 @@ This mutable execution log does not change protected criteria or approve human s
   `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-upgraded-happiness`,
   session `72bbdd2a-f641-4657-9905-33c6918a0c2b`. Its repository trust decision remains
   separate and user-owned. No trial has started.
+- The operator subsequently reported `trust given`; the App no longer reports a pending
+  repository-trust decision for that session. Human admission 6.1 is complete under the
+  earlier two-trial authorization and the workspace approval above. No trial has started.
