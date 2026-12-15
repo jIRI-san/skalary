@@ -522,7 +522,7 @@ not authorize probes or trials.
   no old canary/context is transplanted as qualification for changed source.
   </details>
 
-- [x] 5.5 Enable the confirmed descriptive pilot route (REQ-1, REQ-3, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, RISK-2, RISK-3, RISK-12, RISK-15, RISK-16) [after: 5.3] `M`
+- [ ] 5.5 Enable the confirmed descriptive pilot route (REQ-1, REQ-3, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, RISK-2, RISK-3, RISK-12, RISK-15, RISK-16) [after: 5.3] `M`
   <details><summary>Implementation contract (DEC-16)</summary>
 
   **Outcome:** The existing App coordinator and selected skills can request project skills,
