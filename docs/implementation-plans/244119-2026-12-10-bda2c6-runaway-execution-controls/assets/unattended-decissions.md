@@ -267,3 +267,14 @@
 .github/skills/dr/scripts/SecretGuard.psm1 6e90142e5404f7fda12604bf82a4a089307dac53
 .github/agents/dr.agent.md 95be4002e6a8ddbc9c718c2660cc9f52fc7a1607
 ```
+
+## Route coverage review correction
+
+- The fresh review of `18a9d9a9b8fc70fc6e06bda694a61adb1a45305a` returned findings:
+  the safeguard inventory described its pre-checkpoint baseline as current. It did not pass
+  `review:dr`; the worker candidate remains unaccepted.
+- The operator selected "Fix and review (Recommended)" for a targeted inventory correction and
+  one new review of the corrected candidate. This does not authorize another dogfood trial,
+  waive exact-source acceptance, or guarantee a clean review.
+- The correction at `33cc36243ccfa1294b3844b50756123679c0f7ad` labels the inventory's
+  historical baseline and distinguishes current source instructions from runtime qualification.
