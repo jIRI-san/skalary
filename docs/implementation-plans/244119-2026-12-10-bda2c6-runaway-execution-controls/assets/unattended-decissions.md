@@ -318,3 +318,8 @@
   "Selected local autopilot (Recommended)". Host metadata does not expose whether the requested
   settings persist after selection; effective routing and instruction origin remain unavailable.
   Finalization remains paused until the stated settings-binding condition is established.
+- Correction: the preceding pause imposed an additional effective-routing proof requirement that
+  the workflow does not require. The explicit kickoff requested the required settings, the operator
+  selected the local agent, and the screenshot showed autopilot, Copilot Fusion High and Interactive.
+  The effective model, effort, context and host-loaded origin remain unknown, not blockers on their
+  own. The operator clarified that Fusion does not expose those effective details.
