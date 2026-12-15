@@ -53,7 +53,12 @@ coarser coverage if intermediate delegate yields cannot be demonstrated within i
 then state its exact observed boundary and residual risk. Missing proof is not an inferred pass or
 permission for fallback. No live container qualification is authorized here.
 
-## Current safeguard inventory (step 1.1)
+## Baseline safeguard inventory (step 1.1)
+
+This inventory describes the execution baseline before the cooperative checkpoint implementation.
+The current coordinator and worker instructions now specify proof-sized yields, inspection and
+same-worker continuation. The bounded local App trial is not host-origin attestation or universal
+runtime qualification; the missing incident and Container limitations below remain unchanged.
 
 - **In context:** the existing coordinator dispatches isolated native sessions/worktrees, observes
   session status and messages, and validates returned work against the assigned step, exact source,
