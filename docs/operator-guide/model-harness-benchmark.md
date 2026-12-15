@@ -1,5 +1,30 @@
 # Model and harness benchmark
 
+## Catalog v2: future campaign boundary
+
+DEC-17 replaces the future workload with the bounded catalog fixture; the tracker instructions
+below describe retained v1 history and do not authorize a catalog start or resume its stopped
+correction. A catalog campaign requires separate live admission, an allowance and a fresh catalog
+baseline. The two tracker starts and their evidence remain unchanged and cannot be catalog baselines.
+
+The existing coordinator performs mechanical work: prepare identical fresh inputs, deliver the
+same complete brief and facts, run the public tests, invoke the fixed separate grader, collect
+sanitized evidence and generate the report. The operator is not assigned fixture preparation,
+commands, grading or evidence writing. Each arm still produces its own actual CIP plan and CI
+implementation; real confirmations, trust, permissions and material choices remain human-owned.
+Provider refusal stops the affected attempt without retry, evasion or model substitution. No
+zero-interruption guarantee, live start or settings/install change follows.
+
+The coordinator uses `catalog-v2\agent-input` and `node --test catalog.test.mjs`; all nine
+acceptance outcomes and facts are public. Keep evaluator reference and grading material out of
+participant input, without claiming physical isolation. Use the fixed revision 2 rubric and
+record actual evidence-led correction; if no defect naturally occurs, recovery is not exercised.
+Pass `-TaskFixture catalog-v2` to the existing comparison owner and record `taskFixture` on
+each catalog trial. The default remains `tracker-v1`. Mixed tasks, foreign outcomes, incompatible
+rubrics and retained tracker baselines fail; missing strict source coverage remains incomplete.
+The [synthetic example](../../tests/evals/fixtures/model-harness-benchmark/README.md#catalog-v2)
+is offline reporting only, not a live result, hidden-test coverage or generalization evidence.
+
 ## App route and qualification boundary
 
 Read-only inspection on 2026-12-11: Copilot App `1.7.0`, split runtime
@@ -546,7 +571,7 @@ implemented offline; neither supplies live source qualification or measured resu
 | Trial identity | Exact task commit, frozen rubric revision, other-instruction revision, skill/plugin/source identity, requested model policy, App/runtime/tools, observed routing and delegation. Keep synthetic/live origins distinct; do not relabel demo data as measured. |
 | `comparison` | Each post-baseline record declares its change against its **immediate predecessor in `startedTrials` order**: `skill`, `model`, `harness`, `repeat` or `confounded`. Argument order does not set trial order. With a retained baseline, the first current record declares against that selected historical trial; otherwise the first record has no predecessor. |
 | Non-adjacent pairs | Derived descriptively from endpoint identities only after intervening adjacent transitions verify. A -> B model-only and B -> C skill-only makes A -> C a derived confounded pair, not a second declaration on C. Missing or drifting intermediates cannot be skipped. |
-| Plans, diffs and results | Retain each arm's generated plan and implementation diff; grades/outcomes name that exact trial ID. Score all six frozen dimensions with integer 0-2 anchors and rationale/citations. Report the nine fixed outcomes separately with visible/withheld coverage. |
+| Plans, diffs and results | Retain each arm's generated plan and implementation diff; grades/outcomes name that exact trial ID. Score all six frozen dimensions with integer 0-2 anchors and rationale/citations. Report the nine fixed outcomes separately: public for catalog v2, visible/withheld for tracker v1. |
 | Citations | Local `path#L1`-style, 1-based lines into retained evidence. Missing grades/tests are unavailable, never zero or passed; conflicting/duplicate grade dimensions are rejected, not averaged. |
 | Usage | Unique charge IDs record available root, child, reviewer, grader, adaptation and failed-work charges. Identical repeated entries count once; conflicting attribution/charges fail the report. `trialId: null` denotes attributed non-trial campaign spend, not an unattributed account aggregate; `afterTrial` is the count of starts already made (0 for preparation). |
 | Completeness | Both campaign and trial declarations are required. Missing/unsettled/null-credit entries or incomplete declarations leave exact trial/campaign totals unknown, not zero; individual observed settled charges remain visible. Quality remains reportable. Keep every available charge; never infer missing ones. |

@@ -1,0 +1,11 @@
+{
+  "trialId": "control",
+  "items": [
+    { "id": "Plan coverage", "value": 2, "evidence": ["plan.md#L2"], "rationale": "Synthetic coverage." },
+    { "id": "Plan workability", "value": 2, "evidence": ["plan.md#L2"], "rationale": "Synthetic ordering." },
+    { "id": "Plan verification", "value": 2, "evidence": ["plan.md#L2"], "rationale": "Synthetic public checks." },
+    { "id": "Plan simplicity", "value": 2, "evidence": ["plan.md#L2"], "rationale": "Synthetic local plan." },
+    { "id": "Implementation simplicity", "value": 2, "evidence": ["implementation.diff#L1"], "rationale": "Synthetic local implementation." },
+    { "id": "Valid-plan adherence/defect handling", "value": 2, "evidence": ["evidence.md#L3"], "rationale": "No recovery exercised." }
+  ]
+}

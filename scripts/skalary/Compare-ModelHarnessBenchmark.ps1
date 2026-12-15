@@ -16,7 +16,8 @@
 param(
     [Parameter(Mandatory)][ValidateCount(1, 16)][string[]]$TrialPath,
     [Parameter(Mandatory)][string]$OutputPath,
-    [string]$BaselineTrialPath
+    [string]$BaselineTrialPath,
+    [ValidateSet('tracker-v1', 'catalog-v2')][string]$TaskFixture = 'tracker-v1'
 )
 
 Set-StrictMode -Version Latest
@@ -398,7 +399,12 @@ function Read-SourceCoverage {
     return @{ Shape = Identity $signature; Versions = Identity $versions; CanaryMarkers = $canaryMarkers }
 }
 
-$fixture = Join-Path $PSScriptRoot '..\..\tests\evals\fixtures\model-harness-benchmark\evaluator'
+$fixtureRoot = Join-Path $PSScriptRoot '..\..\tests\evals\fixtures\model-harness-benchmark'
+$fixture = if ($TaskFixture -ceq 'catalog-v2') {
+    Join-Path $fixtureRoot 'catalog-v2\evaluator'
+} else {
+    Join-Path $fixtureRoot 'evaluator'
+}
 $rubric = Get-Content -LiteralPath (Join-Path $fixture 'rubric.json') -Raw | ConvertFrom-Json
 $truth = Get-Content -LiteralPath (Join-Path $fixture 'task-truth.json') -Raw | ConvertFrom-Json
 $dimensions = @($rubric.dimensions.name)
@@ -429,10 +435,15 @@ if ($startedIds.Count -gt 3) { $diagnostics.Add('Trial limit exceeded: fourth-tr
 $lines.Add("# Model/harness comparison - $($campaign.origin.ToUpperInvariant())")
 $lines.Add('')
 $lines.Add("Campaign: $(Cell $campaign.id). Overall result: **inconclusive**.")
+if ($TaskFixture -ceq 'catalog-v2') { $lines.Add('Task fixture: catalog-v2; rubric revision: 2.') }
 $lines.Add('Single samples are descriptive, not a statistical or universal winner. Report creation is not benchmark success or live admission.')
 if ($campaign.origin -ceq 'synthetic') { $lines.Add('SYNTHETIC DEMO ONLY: no measured model, App, skill-quality or recovery evidence.') }
 $lines.Add('Requested routing is not observed routing. Unknown stays unknown; routing and delegation differences limit causal claims.')
-$lines.Add('Same-task adaptation risks overfitting; no held-out result or automatic promotion is claimed.')
+if ($TaskFixture -ceq 'catalog-v2') {
+    $lines.Add('Catalog v2: all acceptance outcomes are public. No hidden coverage, generalization or automatic promotion is claimed.')
+} else {
+    $lines.Add('Same-task adaptation risks overfitting; no held-out result or automatic promotion is claimed.')
+}
 
 $trials = @{}
 foreach ($inputRecord in $records) {
@@ -445,6 +456,10 @@ foreach ($inputRecord in $records) {
         'scopeViolation', 'defectHandling', 'defectEvidence', 'usageComplete')
     foreach ($field in @('id', 'arm', 'taskRevision', 'rubricRevision', 'instructionsRevision', 'observedRouting', 'delegation')) {
         Require-Text $record[$field]
+    }
+    $recordTask = if ($record.Contains('taskFixture')) { $record.taskFixture } else { 'tracker-v1' }
+    if ($recordTask -cne $TaskFixture) {
+        $diagnostics.Add("$($record.id): incompatible task fixture.")
     }
     if ($record.taskRevision -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
         throw 'Task revision must be an exact Git commit, not a mutable label.'
@@ -509,7 +524,7 @@ foreach ($inputRecord in $records) {
     $lines.Add("Observed routing: $(Cell $record.observedRouting). Delegation: $(Cell $record.delegation). Evidence: $(Cell $setupCitation).")
     $lines.Add("Scope violation: $($record.scopeViolation). Defect handling: $($record.defectHandling) ($(Cell $defectCitation)).")
     $sourceCoverage = Read-SourceCoverage $record $structured
-    $complete = $record.rubricRevision -ceq [string]$rubric.revision
+    $complete = $recordTask -ceq $TaskFixture -and $record.rubricRevision -ceq [string]$rubric.revision
     foreach ($field in @('planPath', 'diffPath')) {
         if ([string]::IsNullOrWhiteSpace($record[$field])) {
             $diagnostics.Add("$($record.id): $field unavailable.")
@@ -571,6 +586,7 @@ foreach ($inputRecord in $records) {
     $trials[$key] = @{
         Record = $record; Identity = $identities; Structured = $structured; Status = $status
         Scores = $scores; Outcomes = $outcomes; Complete = $complete; Coverage = $sourceCoverage
+        TaskMatch = $recordTask -ceq $TaskFixture
     }
 }
 foreach ($id in $startedIds) {
@@ -591,7 +607,8 @@ for ($distance = 1; $distance -lt $orderedKeys.Count; $distance++) {
         if ($null -eq $a -or $null -eq $b) { continue }
         $label = "$($a.Record.id) -> $($b.Record.id)"
         if ($baselineFile) { $label = "$($a.Record.campaignId)/$($a.Record.id) -> $($b.Record.campaignId)/$($b.Record.id)" }
-        $compatible = $a.Record.rubricRevision -ceq [string]$rubric.revision -and
+        $compatible = $a.TaskMatch -and $b.TaskMatch -and
+            $a.Record.rubricRevision -ceq [string]$rubric.revision -and
             $b.Record.rubricRevision -ceq [string]$rubric.revision
         foreach ($field in @('taskRevision', 'rubricRevision', 'instructionsRevision')) {
             if ($a.Record[$field] -cne $b.Record[$field]) {
@@ -807,9 +824,17 @@ else { $lines.Add('Account usage: unknown; no observations supplied. No spend is
 $lines.Add('')
 $lines.Add('The 10000-credit target is manually monitored best-effort, not a hard cap or guaranteed maximum. Delayed or unattributed charges may exceed it. Earlier stopping is allowed.')
 $lines.Add("Started trials: $($startedIds.Count)/3; unused slots: $([Math]::Max(0, 3 - $startedIds.Count)). No automatic retry, fourth trial or budget reset.")
-$lines.Add('Next paid action: BLOCKED by this offline owner. Real operator authorization, active manual monitoring, qualified project-source loading and role requests, and explicit acknowledgment of residual host risk remain required.')
+if ($TaskFixture -ceq 'catalog-v2') {
+    $lines.Add('Next paid action: BLOCKED by this offline owner. A future catalog campaign requires separate live admission and a fresh catalog baseline, real operator authorization, active manual monitoring, applicable source/model admission and acknowledgment of residual host risk.')
+} else {
+    $lines.Add('Next paid action: BLOCKED by this offline owner. Real operator authorization, active manual monitoring, qualified project-source loading and role requests, and explicit acknowledgment of residual host risk remain required.')
+}
 $lines.Add('Use declared fixture write paths, synthetic no-remote data and normal trust/tool approvals; do not perform provider/deploy actions or read/copy host credentials. These precautions do not enforce filesystem or credential isolation.')
-$lines.Add('Evaluator inputs are withheld from prompts and trial worktrees but remain host-accessible in principle. Observed leakage or prohibited access contaminates the trial and consumes its start.')
+if ($TaskFixture -ceq 'catalog-v2') {
+    $lines.Add('All catalog acceptance tests and facts are public; evaluator rubric and references stay outside participant inputs but remain host-accessible in principle. Observed prohibited access contaminates the trial and consumes its start.')
+} else {
+    $lines.Add('Evaluator inputs are withheld from prompts and trial worktrees but remain host-accessible in principle. Observed leakage or prohibited access contaminates the trial and consumes its start.')
+}
 $lines.Add('A report never grants permission or starts a trial.')
 $lines.Add('')
 $lines.Add('## Diagnostics and limitations')

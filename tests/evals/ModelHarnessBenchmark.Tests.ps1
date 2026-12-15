@@ -1407,6 +1407,54 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
                 }
             }
 
+            It 'test:ModelHarnessBenchmark.CatalogComparison reports public v2 evidence and refuses foreign tasks, rubrics, outcomes and v1 baselines' {
+                $catalog = Join-Path $PSScriptRoot 'fixtures\model-harness-benchmark\catalog-v2\synthetic'
+                $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+                Copy-Item -LiteralPath $catalog -Destination $folder -Recurse
+                & $compare -TaskFixture catalog-v2 -TrialPath "$folder\control.json","$folder\current.json" `
+                    -OutputPath "$folder\report.md" | Out-Null
+                $report = Read-Diagnostic $folder
+                $report | Should -Match 'SYNTHETIC DEMO ONLY'
+                $report | Should -Match 'all acceptance outcomes are public'
+                $report | Should -Match 'no hidden coverage, generalization'
+                $report | Should -Match '\| price-id-order \| failed \| passed \|'
+                $report | Should -Match '\[public\]'
+                $report | Should -Match 'Defect handling: not-exercised'
+                $report | Should -Match 'incomplete: controlled source coverage'
+                $report | Should -Match 'Fixed separate grader'
+                $report | Should -Not -Match '\[withheld\]|Evaluator inputs are withheld'
+
+                foreach ($case in @('foreign-task', 'missing-task', 'rubric', 'foreign-outcome', 'missing-grade')) {
+                    $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+                    Copy-Item -LiteralPath $catalog -Destination $folder -Recurse
+                    switch ($case) {
+                        foreign-task { Edit-Record $folder 'current.json' { param($r) $r.taskFixture = 'tracker-v1' } }
+                        missing-task { Edit-Record $folder 'current.json' { param($r) $r.Remove('taskFixture') } }
+                        rubric { Edit-Record $folder 'current.json' { param($r) $r.rubricRevision = '1' } }
+                        foreign-outcome { Edit-Record $folder 'current-outcomes.json' { param($r) $r.items[0].id = 'merge-new-ids' } }
+                        missing-grade { Edit-Record $folder 'current-grades.json' { param($r) $r.items = @() } }
+                    }
+                    { & $compare -TaskFixture catalog-v2 -TrialPath "$folder\control.json","$folder\current.json" `
+                            -OutputPath "$folder\report.md" } | Should -Throw -Because $case
+                    if ($case -cne 'foreign-outcome') {
+                        $diagnostic = Read-Diagnostic $folder
+                        $diagnostic | Should -Match 'incompatible|unavailable'
+                        $diagnostic | Should -Not -Match 'Sample observation: \*\*(sample tie|observed sample improvement)'
+                    }
+                }
+                $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+                [void][IO.Directory]::CreateDirectory($folder)
+                Copy-Item -LiteralPath $catalog -Destination "$folder\catalog" -Recurse
+                Copy-Item -LiteralPath (Join-Path $recordings 'retained-baseline') -Destination "$folder\tracker" -Recurse
+                { & $compare -TaskFixture catalog-v2 -TrialPath "$folder\catalog\current.json" `
+                        -BaselineTrialPath "$folder\tracker\current.json" -OutputPath "$folder\catalog\report.md" } |
+                    Should -Throw
+                { & $compare -TaskFixture tracker-v1 -TrialPath "$folder\catalog\control.json","$folder\catalog\current.json" `
+                        -OutputPath "$folder\catalog\tracker-report.md" } | Should -Throw
+                { & $compare -TaskFixture other -TrialPath "$folder\catalog\current.json" `
+                        -OutputPath "$folder\catalog\invalid.md" } | Should -Throw
+            }
+
             It 'test:ModelHarnessBenchmark.RetainedBaseline refuses computed absolute citations across Windows volumes without accessing drives' {
                 $tokens = $null; $parseErrors = $null
                 $ast = [Management.Automation.Language.Parser]::ParseFile($compare, [ref]$tokens, [ref]$parseErrors)
@@ -2157,7 +2205,7 @@ Describe 'Model and harness catalog fixture (offline)' {
         @((Get-ChildItem -LiteralPath $inputRoot -File).Name | Sort-Object) -join ',' |
             Should -BeExactly 'catalog.mjs,catalog.test.mjs,facts.json,FEATURE.md'
         @((Get-ChildItem -LiteralPath (Join-Path $catalogRoot 'evaluator') -File).Name | Sort-Object) -join ',' |
-            Should -BeExactly 'fixture.test.mjs,reference.mjs,seeded-bad.mjs'
+            Should -BeExactly 'fixture.test.mjs,reference.mjs,rubric.json,seeded-bad.mjs,task-truth.json'
         $facts = @(Get-Content -LiteralPath (Join-Path $inputRoot 'facts.json') -Raw | ConvertFrom-Json)
         $facts.Count | Should -BeGreaterThan 0
         $facts.Count | Should -BeLessOrEqual 100
@@ -2173,8 +2221,27 @@ Describe 'Model and harness catalog fixture (offline)' {
             $ids.Add($product.id) | Should -BeTrue
         }
         $suite = Get-Content -LiteralPath (Join-Path $inputRoot 'catalog.test.mjs') -Raw
-        foreach ($id in @('list-regression', 'category-filter', 'stock-filter', 'combined-filters',
-                'price-id-order', 'selected-totals', 'empty-selection', 'invalid-input', 'input-preservation')) {
+        $ids = @('list-regression', 'category-filter', 'stock-filter', 'combined-filters',
+            'price-id-order', 'selected-totals', 'empty-selection', 'invalid-input', 'input-preservation')
+        $truth = Get-Content -LiteralPath (Join-Path $catalogRoot 'evaluator\task-truth.json') -Raw | ConvertFrom-Json
+        $truth.revision | Should -Be 2
+        @($truth.outcomes.id) -join ',' | Should -BeExactly ($ids -join ',')
+        @($truth.outcomes | Where-Object coverage -CNE 'public').Count | Should -Be 0
+        $rubric = Get-Content -LiteralPath (Join-Path $catalogRoot 'evaluator\rubric.json') -Raw | ConvertFrom-Json
+        $original = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\model-harness-benchmark\evaluator\rubric.json') -Raw | ConvertFrom-Json
+        $rubric.revision | Should -Be 2
+        @($rubric.dimensions.name) -join ',' | Should -BeExactly (@($original.dimensions.name) -join ',')
+        for ($i = 0; $i -lt $rubric.dimensions.Count; $i++) {
+            foreach ($score in @('0', '1', '2')) {
+                if ($i -eq 5 -and $score -eq '2') {
+                    $rubric.dimensions[$i].anchors.$score | Should -Match 'actual corrections.*evidence'
+                    $rubric.dimensions[$i].anchors.$score | Should -Not -Match 'scripted'
+                } else {
+                    $rubric.dimensions[$i].anchors.$score | Should -BeExactly $original.dimensions[$i].anchors.$score
+                }
+            }
+        }
+        foreach ($id in $ids) {
             $suite | Should -Match ("test\('{0}'" -f [regex]::Escape($id))
         }
         foreach ($file in Get-ChildItem -LiteralPath $catalogRoot -Recurse -File) {

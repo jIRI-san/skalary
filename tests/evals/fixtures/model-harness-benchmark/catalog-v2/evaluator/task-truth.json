@@ -1,0 +1,14 @@
+{
+  "revision": 2,
+  "outcomes": [
+    { "id": "list-regression", "coverage": "public", "truth": "List returns a fresh array in original order." },
+    { "id": "category-filter", "coverage": "public", "truth": "Filter by exact category." },
+    { "id": "stock-filter", "coverage": "public", "truth": "Filter for in-stock products when requested." },
+    { "id": "combined-filters", "coverage": "public", "truth": "Apply category and stock filters together." },
+    { "id": "price-id-order", "coverage": "public", "truth": "Order selected products by price then ordinal ID." },
+    { "id": "selected-totals", "coverage": "public", "truth": "Total prices and count categories of selected products only." },
+    { "id": "empty-selection", "coverage": "public", "truth": "Return empty products, zero total and empty counts." },
+    { "id": "invalid-input", "coverage": "public", "truth": "Reject invalid ordinary records, options and duplicate IDs explicitly." },
+    { "id": "input-preservation", "coverage": "public", "truth": "Do not mutate products or options." }
+  ]
+}
