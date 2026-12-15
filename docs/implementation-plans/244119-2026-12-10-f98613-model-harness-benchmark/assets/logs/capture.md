@@ -881,3 +881,10 @@ the confirmed agreement. No trial was started by this confirmation.
   finding through normal human gates and recheck it. This keeps the original measured
   result and finding intact, does not authorize a third trial or weaken criteria, and
   any additional usage belongs to trial 2.
+- The trial owner subsequently reported a provider HTTP 422 `cyber_policy` rejection
+  (request ID `10588b09-0881-4922-8d0e-7fc28a107660`); the exact trigger and affected
+  request are unknown. The operator-confirmed correction plan was committed at
+  `189c9905e3db345a9d352ee4a238b282b04f39b8`; its new journal header and awareness
+  record remain uncommitted in the trial workspace. The owner reported no corrective
+  worker or product changes. The correction stopped without retry, substitution or
+  third trial. Original results and the finding remain intact.
