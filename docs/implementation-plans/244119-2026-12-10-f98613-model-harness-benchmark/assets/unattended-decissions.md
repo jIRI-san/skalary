@@ -448,3 +448,24 @@ This mutable execution log does not change protected criteria or approve human s
 - Open action: resolve an admitted review/progress handoff before resuming the same recoverable
   source. Workflow repair outside the requested 7.1-7.2 scope requires an operator decision;
   no automatic widening, plugin installation, publication or live trial is authorized.
+
+### 2026-12-15 - Confirmed one-time owner recovery of 7.2
+
+- Same run `f98613-catalog-20261215`, owner `d47beafd-6a00-43fb-ba46-b4a238e70761`.
+  The operator selected `Plan a compliant recovery (Recommended)`, then
+  `Confirm owner recovery and resume 7.2 (Recommended)` after the explicit tradeoff.
+- Exception: only this owner may integrate the retained report source, perform current
+  exact-source/scope checks, focused tests, file proof and live scoped CR, then mark the AI
+  7.2 step. Normal worker-result acceptance remains refused; do not claim its atomic check
+  or ordinary revision-set barrier passed. No transferred/reconstructed review authority.
+- Rationale: recover reviewed source without changing helpers, installing plugins, rewriting
+  commits or adding another implementation/review owner. The cost is replacing the ordinary
+  worker atomic-progress check with owner-owned exact-source checks for this recovery only.
+- Current protected criteria remain at `5b7b80a75765bf3751edd067c733973f577e783c`.
+  No promised outcome, Must priority, selected proof or measured-arm CIP/CI boundary changes;
+  no new run or environment acknowledgment is invented. Existing same-run awareness applies.
+- Follow the confirmed RFC recovery sequence. Failed/missing proof, source/criteria drift,
+  out-of-scope work, conflict, lost live review or a human gate leaves 7.2 incomplete.
+  Preserve the source-only result and its refused handoff in history.
+- Local recovery only: no general CI repair, helper/checker change, installation, settings
+  change, commit rewrite, paid benchmark start, Phase 6 retry, publication or archive.

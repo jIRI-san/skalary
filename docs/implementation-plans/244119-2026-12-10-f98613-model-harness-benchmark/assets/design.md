@@ -1,10 +1,13 @@
 # Design
 
-## Proposed scoped recovery: owner completion of 7.2 (2026-12-15)
+## Confirmed scoped recovery: owner completion of 7.2 (2026-12-15)
 
-**Status:** draft, not execution authority. The operator selected
-`Plan a compliant recovery (Recommended)`, authorizing this planning work only.
-The existing confirmed criteria, 7.1 acceptance and unchecked 7.2 remain unchanged.
+**Status:** the operator first selected `Plan a compliant recovery (Recommended)`,
+then explicitly selected `Confirm owner recovery and resume 7.2 (Recommended)`.
+The existing owner decision log records that one-time execution exception. It changes no
+protected requirement, task promise or priority and grants no ordinary slice acceptance.
+The existing criteria baseline and 7.1 acceptance remain unchanged; 7.2 stays unchecked
+until current owner proof succeeds.
 
 ### Observed blocker and simplest proposal
 
@@ -23,8 +26,8 @@ installed plugin, ordinary caller, benchmark task, public outcome, grading rule 
 No new runner, role, package, commit rewrite or source-only acceptance flag.
 
 This trades the ordinary worker's atomic progress/result check for owner-owned exact-source
-checks and completion. It requires explicit operator confirmation of that execution exception;
-the earlier planning choice does not grant it. A general CI handoff repair remains deferred.
+checks and completion. The operator explicitly confirmed that execution exception after seeing
+the tradeoff; the earlier planning choice alone did not grant it. A general CI repair is deferred.
 
 ### Recovery sequence and acceptance
 

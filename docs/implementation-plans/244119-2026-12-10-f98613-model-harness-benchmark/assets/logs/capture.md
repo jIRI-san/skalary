@@ -941,6 +941,9 @@ permission to omit evidence or start a benchmark.
 - Proposal: the RFC's one-time owner recovery completes only 7.2 through exact source/scope
   checks, current focused tests, file proof and the owner's actual live CR. Ordinary worker
   acceptance remains refused; no helper is changed and no passed slice barrier is fabricated.
-- Pending question/owner: original planning conversation must explicitly confirm that execution
-  exception, or choose planning of a general CI repair. Existing REQ-2/4/7/8/13 priorities and
-  DEC-17 task/safety limits remain effective. No protected asset, marker or checklist changed.
+- Disposition: the operator then selected
+  `Confirm owner recovery and resume 7.2 (Recommended)` after the rendered exception,
+  unchanged proof/safety gates and general-repair alternative. The existing owner execution
+  log records that actual answer. Resume only this recovery; a general CI repair remains
+  deferred. Existing REQ-2/4/7/8/13 priorities and DEC-17 limits stay effective.
+  No protected asset, marker or checklist changed through this execution decision.
