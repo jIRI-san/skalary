@@ -148,3 +148,21 @@
 - After the operator approved temporary local copies, the owner started trial session `fbc70df6-52c7-422d-ac55-de3e6518f8fe` at `f093887fbd491b68bc52d9b3fe2796ce8475033b` with copies matching candidate `56fa56efa9ad87a8fce2df38026644e7d0e9e5fa`. The first artifact was inspected while the worker was idle and the second was absent; the same session created the second after explicit continuation.
 - This demonstrates a cooperative message handoff only. The owner requested local selector `autopilot`, not the candidate guide's `autopilot:autopilot` and admitted publisher/revision. Host session metadata does not establish the selected agent's source; reading matching local copies and collecting installed App identity after startup do not establish candidate loading. The owner also directed the handoff in the trial prompt. These observations cannot satisfy the exact candidate-kickoff requirement or substitute for it.
 - The owner should not have started this attempt before establishing the required kickoff binding. DEC-8 is not passed, the attempt must not be repeated automatically, and Step 1.2 plus dependent Steps 2.1 and 2.2 remain open. The candidate and trial worktree remain recoverable; no product integration or publication occurred.
+
+## Step 2.1 local protocol comparison
+
+- Read-only comparison: baseline `7add895b56592d599d0c2286dbbc9f19dd0f354d`; candidate
+  `16022b0044cfc63cc1b653b1aa48514f13951b21`. The synthetic planning-agreement fixture has
+  the same Git blob `3f3c1a7d5cac847129164368d368be57b378e222` in both revisions.
+  The In-context route, assigned fixture, delayed-status acceptance and proposed real-time tangent
+  are held fixed; a second synthetic case is a failed experiment that verifies a relevant blocker.
+- Synthetic tangent: refreshed status meets the agreed outcome; the proposed real-time plumbing
+  has passing tests but no other confirmed value. The baseline requires inspection but does not
+  specify a relevance decision. The candidate withholds that direction and allows one correction.
+- Synthetic narrowing: a failed experiment rules out one cause of the required refresh blocker.
+  The baseline does not explicitly classify that result. The candidate treats verified narrowing
+  as progress if the next action remains in bounds. Baseline decisions remain unknown, not passes
+  or failures inferred from missing instructions.
+- This is a source-level comparison, not a live-model observation. The separate local gate and
+  agreement fixtures exercise their own bounded routes; they do not enforce arbitrary App activity.
+  Step 2.1 remains open pending exact-source acceptance.

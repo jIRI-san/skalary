@@ -404,8 +404,13 @@ evidence location and proposed next action, then ends its turn before starting a
 is a cooperative turn boundary, not a timer, poll, per-tool gate or interruption of opaque work.
 After the turn returns, verify authoritative session metadata shows the same assigned worker idle,
 then inspect the actual evidence and source at that exact commit. Missing, stale or mismatched
-evidence withholds continuation. Only after inspection, explicitly continue the same worker session
-with the next bounded action; reuse existing messages and plan context, with no new schema or session.
+evidence withholds continuation. Append the inspected proof reference, source, worker and assignment
+bindings, criteria baseline and correction usage to the existing owner record before continuation.
+For a file proof, include its content digest.
+Append an existing journal `verification`/`success` event for that slice, referencing the worker
+session, source commit and owner decision record. Stop if a required reference is withheld or missing.
+Only after inspection, explicitly continue the same worker session with the next bounded action;
+reuse existing messages and plan context, with no new schema or session.
 A checkpoint does not mark the step or replace final-result acceptance or integration.
 
 Judge the inspected proof against the confirmed outcome, acceptable alternatives and constraints.
@@ -416,13 +421,40 @@ themselves. For example, do not add real-time status plumbing when the agreement
 status and the proposed work does not advance another confirmed outcome.
 
 If a checkpoint shows no useful progress or a low-value tangent, withhold that direction and give
-the same worker at most one goal-aligned correction. Inspect its actual result against the same
-agreement; if it still shows no useful progress, preserve the work and pause only that slice.
-Independent admitted work may continue. A successful correction permits normal continuation; it
-does not grant a new correction for an unresolved tangent. Apply the existing requirement-disposition
-rules to authorized omissions: an omission is neither failed progress nor delivered proof, and
-missing proof is not an omission. For legacy plans, do not infer priorities or omission authority.
+the same worker at most one goal-aligned correction. Append its use to the existing owner record
+and append a slice `decision`/`started` event referencing that record, worker session and source
+before sending it. Stop if a required reference is withheld or missing. Inspect its actual result
+against the same agreement; if it still shows no useful progress, preserve the work and pause only
+that slice. Independent admitted work may continue. A successful correction permits normal
+continuation; it does not grant a new correction for an unresolved tangent. Apply the existing
+requirement-disposition rules to authorized omissions: an omission is neither failed progress nor
+delivered proof, and missing proof is not an omission. For legacy plans, do not infer priorities or
+omission authority.
 Neither correction nor omission changes a confirmed limit or replaces final acceptance.
+
+After interruption, use the existing owner journal and decision record to reconcile the same run,
+owner, worker session, assignment, criteria baseline, source, acknowledged proof and correction
+usage. Reinspect the actual proof and source; conversation history or a reported result alone is
+not authority. Before a resume operation that requires clean Git, verify the criteria baseline and
+commit only the existing owner records as needed; this does not change the worker source or accept
+the checkpoint. An acknowledged proof with no recorded continuation intent may receive its first
+continuation after reconciliation. Append the continuation intent to the existing owner record
+and append a slice `decision`/`started` event referencing that record, worker session and latest
+acknowledged source before sending it. Give each event a distinct identity and identify its purpose
+in the existing reason and decision record. Include that identity and the acknowledged proof
+reference in each appended record; link an observed effect to its intent event. Stop before sending
+if either record cannot be persisted or a required reference is withheld. Record an observed
+continuation effect in the same owner record and a separate slice `decision`/`success` event; queue
+admission alone is not that effect. Treat recorded intent without a known outcome as an unknown
+effect, even if the send may not have happened. Do not send it again: queue admission, an idle
+session or unchanged HEAD does not establish whether it ran.
+
+Missing or changed bindings, an unacknowledged proof, or unknown correction usage pause the affected
+slice and preserve its work. A missing event does not establish an unsent action if the old owner
+record or protocol cannot establish that all attempts were recorded. A known used correction stays
+used; it does not prevent a valid continuation after verified progress. Independent admitted slices
+remain eligible. Reuse existing journal events and references; do not treat the runner's command
+cursor as an App acknowledgement, create a second journal, or treat a checkpoint as final acceptance.
 
 ## Opt-in review-layer delivery
 

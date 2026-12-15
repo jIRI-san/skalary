@@ -264,7 +264,7 @@ flowchart TD
         $normalizedGuide | Should -Match 'reuse existing messages and plan context, with no new schema'
         $normalizedGuide | Should -Match 'not a timer, poll'
     }
-    It 'test:AppCi.CheckpointIntervention specifies value, bounded correction and agreement authority' {
+    It 'test:AppCi.CheckpointIntervention specifies cooperative owner judgment' {
         $normalized = [regex]::Replace($guide, '\s+', ' ')
         $normalized | Should -Match 'confirmed outcome, acceptable alternatives and constraints'
         $normalized | Should -Match 'verified narrowing of a relevant blocker counts as progress'
@@ -277,6 +277,20 @@ flowchart TD
         $normalized | Should -Match 'missing proof is not an omission'
         $normalized | Should -Match 'legacy plans, do not infer priorities or omission authority'
         $normalized | Should -Match 'Neither correction nor omission changes a confirmed limit'
+    }
+    It 'test:AppCi.CheckpointRecovery specifies same-worker reconciliation without replay' {
+        $normalized = [regex]::Replace($guide, '\s+', ' ')
+        $normalized | Should -Match 'same run, owner, worker session, assignment, criteria baseline, source, acknowledged proof and correction usage'
+        $normalized | Should -Match 'Reinspect the actual proof and source'
+        $normalized | Should -Match 'no recorded continuation intent may receive its first continuation'
+        $normalized | Should -Match 'Append the continuation intent to the existing owner record and append a slice `decision`/`started` event referencing that record, worker session and latest acknowledged source before sending it'
+        $normalized | Should -Match 'Treat recorded intent without a known outcome as an unknown effect'
+        $normalized | Should -Match 'Append its use to the existing owner record and append a slice `decision`/`started` event referencing that record, worker session and source before sending it'
+        $normalized | Should -Match 'missing event does not establish an unsent action'
+        $normalized | Should -Match 'queue admission, an idle session or unchanged HEAD does not establish whether it ran'
+        $normalized | Should -Match 'unknown correction usage pause the affected slice'
+        $normalized | Should -Match 'known used correction stays used'
+        $normalized | Should -Match "runner's command cursor as an App acknowledgement"
     }
     It 'test:CiRouting.TwoModes maps old defaults explicitly and refuses unsupported paths' {
         foreach ($mode in @('in-context', 'manual', 'host-autopilot')) {

@@ -83,6 +83,14 @@ most one goal-aligned correction before the affected slice pauses. Existing agre
 and legacy-plan rules remain authoritative. These are cooperative instructions, not an automatic
 classifier or interruption of opaque work.
 
+On interruption, the App owner reconciles the existing journal and decision record against the
+same worker, assignment, criteria, source, acknowledged proof and correction usage. It records
+continuation intent before sending and never repeats a continuation whose effect is unknown. A
+used correction stays used, while verified progress can still permit continuation. Missing bindings
+pause only the affected slice; the local runner's command cursor is not an App acknowledgement.
+Resume's clean-checkout requirement may require a criteria-checked commit of owner records; that
+commit neither changes the worker source nor accepts its checkpoint.
+
 An explicitly admitted native App benchmark is the only run-scoped model exception. Canonical
 `scripts/skalary/CiCoordination.psm1` owns `Get-CiModelRequest`: compare the run context's optional
 `BenchmarkModel` with the independently retained expected selection, copy the ordinary request,

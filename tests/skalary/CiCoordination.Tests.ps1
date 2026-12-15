@@ -719,6 +719,106 @@ exit 0
         }
     }
 
+    It 'test:AppCi.CheckpointRecovery reconstructs checkpoint and continuation references from the existing owner records' {
+        Initialize-Fixture -JournalOnly -SingleStep
+        Git $script:producer @('worktree', 'add', '-qb', 'worker', $script:producerWorker, $script:producerBase) | Out-Null
+        $set = New-FixtureRevisionSet
+        $identity = [pscustomobject]@{
+            Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = ''
+        }
+        $decisionPath = Join-Path (Split-Path $script:plan) 'assets\unattended-decissions.md'
+        $digest = (Get-FileHash (Join-Path $script:producerWorker 'version.txt')).Hash.ToLowerInvariant()
+        $journal = Open-CiCoordinationJournal $set -RunId checkpoint-run -WriterId coordinator -Identity $identity
+        Add-CiJournalEvent $journal -EventId worker-dispatch -Kind dispatch -Outcome started `
+            -SliceId produce -Reason 'Worker assigned.' -Reference @(
+                @{ Kind = 'session'; Value = 'worker-1' }
+                @{ Kind = 'commit'; Repo = 'producer'; Value = $script:producerBase }
+            ) | Out-Null
+        @(Read-CiCoordinationJournal $journal).Count | Should -Be 2
+        Set-Content $decisionPath "Synthetic proof-ack: worker-1, produce, criteria $($script:producerBase), source $($script:producerBase), version.txt sha256:$digest, correction unused."
+        $references = @(
+            @{ Kind = 'session'; Value = 'worker-1' }
+            @{ Kind = 'commit'; Repo = 'producer'; Value = $script:producerBase }
+            @{ Kind = 'decision'; Value = 'assets/unattended-decissions.md' }
+        )
+        Add-CiJournalEvent $journal -EventId proof-ack -Kind verification -Outcome success `
+            -SliceId produce -Reason 'Checkpoint proof acknowledged.' -Reference $references | Out-Null
+        Commit $script:producer | Out-Null
+        $firstResume = Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
+            -RunId checkpoint-run -WriterId coordinator -Identity $identity -RepositoryRoot @{ producer = $script:producer }
+        $before = @(Read-CiCoordinationJournal $firstResume)
+        $ack = @($before | Select-Object -Skip 1 | Where-Object EventId -EQ 'proof-ack')[0]
+        $ack.References.Kind | Should -Be @('session', 'commit', 'decision')
+        @($ack.References | Where-Object { -not $_.Available }).Count | Should -Be 0
+        $before[0].CriteriaCommit | Should -Be $script:producerBase
+        $ack.SliceId | Should -Be 'produce'
+        $ack.Outcome | Should -Be 'success'
+        $ack.References[0].Value | Should -Be 'worker-1'
+        $ack.References[1].Value | Should -Be $script:producerBase
+        (Get-Content $decisionPath -Raw) | Should -Match 'proof-ack:.*correction unused'
+        @(($before | Select-Object -Skip 1) | Where-Object Reason -EQ 'Continuation intent.').Count | Should -Be 0
+        (Git $script:producerWorker @('rev-parse', 'HEAD')) | Should -Be $ack.References[1].Value
+        (Get-FileHash (Join-Path $script:producerWorker 'version.txt')).Hash.ToLowerInvariant() | Should -Be $digest
+
+        Add-Content $decisionPath 'correction-intent: proof-ack, correction used.'
+        Add-CiJournalEvent $firstResume -EventId correction-intent -Kind decision -Outcome started `
+            -SliceId produce -Reason 'Correction intent.' -Reference $references | Out-Null
+        Set-Content (Join-Path $script:producerWorker 'version.txt') 'verified blocker narrowing'
+        Git $script:producerWorker @('add', '--', 'version.txt') | Out-Null
+        Git $script:producerWorker @('commit', '-qm', 'Verified correction proof') | Out-Null
+        $correctedHead = Git $script:producerWorker @('rev-parse', 'HEAD')
+        $correctedDigest = (Get-FileHash (Join-Path $script:producerWorker 'version.txt')).Hash.ToLowerInvariant()
+        $correctedReferences = @(
+            @{ Kind = 'session'; Value = 'worker-1' }
+            @{ Kind = 'commit'; Repo = 'producer'; Value = $correctedHead }
+            @{ Kind = 'decision'; Value = 'assets/unattended-decissions.md' }
+        )
+        Add-Content $decisionPath "proof-ack-2: worker-1, produce, criteria $($script:producerBase), source $correctedHead, version.txt sha256:$correctedDigest, correction used."
+        Add-CiJournalEvent $firstResume -EventId proof-ack-2 -Kind verification -Outcome success `
+            -SliceId produce -Reason 'Corrected checkpoint proof acknowledged.' -Reference $correctedReferences | Out-Null
+        Add-Content $decisionPath 'continuation-intent: proof-ack-2, outcome unknown.'
+        Add-CiJournalEvent $firstResume -EventId continuation-intent -Kind decision -Outcome started `
+            -SliceId produce -Reason 'Continuation intent.' -Reference $correctedReferences | Out-Null
+        Commit $script:producer | Out-Null
+        $resumed = Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
+            -RunId checkpoint-run -WriterId coordinator -Identity $identity -RepositoryRoot @{ producer = $script:producer }
+        $records = @(Read-CiCoordinationJournal $resumed)
+        $attempt = @($records | Select-Object -Skip 1 | Where-Object EventId -EQ 'continuation-intent')[0]
+        $attempt.Outcome | Should -Be started
+        $attempt.References[0].Value | Should -Be 'worker-1'
+        $attempt.References[1].Value | Should -Be $correctedHead
+        $attempt.References[2].Available | Should -BeTrue
+        $ownerRecord = Get-Content $decisionPath -Raw
+        $ownerRecord | Should -Match ([regex]::Escape("version.txt sha256:$digest"))
+        $ownerRecord | Should -Match 'correction-intent: proof-ack, correction used'
+        $ownerRecord | Should -Match 'proof-ack-2:.*correction used'
+        $ownerRecord | Should -Match 'continuation-intent: proof-ack-2, outcome unknown'
+        (Git $script:producerWorker @('rev-parse', 'HEAD')) | Should -Be $correctedHead
+        (Get-FileHash (Join-Path $script:producerWorker 'version.txt')).Hash.ToLowerInvariant() | Should -Be $correctedDigest
+        @(($records | Select-Object -Skip 1) | Where-Object {
+            $_.Kind -eq 'decision' -and $_.Outcome -eq 'success' -and $_.Reason -eq 'Continuation effect observed.'
+        }).Count | Should -Be 0
+        $attempt.References[0].Value | Should -Not -Be 'worker-2'
+        Set-Content (Join-Path $script:producerWorker 'version.txt') 'changed proof'
+        (Get-FileHash (Join-Path $script:producerWorker 'version.txt')).Hash.ToLowerInvariant() | Should -Not -Be $correctedDigest
+        Add-CiJournalEvent $journal -EventId missing-reference -Kind verification -Outcome success `
+            -SliceId produce -Reason 'Missing reference fixture.' `
+            -Reference @(@{ Kind = 'decision'; Value = 'assets/missing.md' }) | Out-Null
+        $missing = @(Read-CiCoordinationJournal $journal)[-1]
+        $missing.References[0].Available | Should -BeFalse
+        Git $script:producerWorker @('add', '--', 'version.txt') | Out-Null
+        Git $script:producerWorker @('commit', '-qm', 'Moved worker source') | Out-Null
+        (Git $script:producerWorker @('rev-parse', 'HEAD')) | Should -Not -Be $correctedHead
+        Add-Content (Join-Path (Split-Path $script:plan) 'assets\decisions.md') 'Changed confirmed decision.'
+        Commit $script:producer | Out-Null
+        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 `
+            -RunId checkpoint-run -WriterId coordinator -Identity $identity -RepositoryRoot @{ producer = $script:producer } } |
+            Should -Throw '*baseline*'
+    }
+
     It 'test:CoordinationJournal.ResumeAndRedaction resumes interrupted dispatch and redacts ordered metadata' {
         Initialize-Fixture -JournalOnly
         $script:set = New-FixtureRevisionSet

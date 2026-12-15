@@ -319,6 +319,27 @@ Describe 'Confirmed requirement dispositions in real Git plans' {
         }
     }
 
+    It 'test:AppCi.CheckpointIntervention keeps an App omission distinct from missing proof and legacy authority' {
+        New-AgreementFixture
+        $script:agreementIdentity.Runtime = 'app'; $script:agreementIdentity.DockerImageId = ''
+        $script:agreementJournal = Open-CiCoordinationJournal -RevisionSet $script:agreementSet `
+            -RunId ordinary-app -WriterId coordinator -Identity $script:agreementIdentity
+        $record = Join-Path (Split-Path $script:agreementPlan) 'assets\unattended-decissions.md'
+        Set-Content $record ("# Existing App decisions`n" + '```requirement-disposition' + "`n" +
+            ((New-Disposition) | ConvertTo-Json) + "`n" + '```')
+        Close-AgreementSteps
+        $completion = Get-CiRequirementCompletion -Journal $script:agreementJournal -TestResult @{ realtime = $false }
+        $completion.Omitted.Count | Should -Be 1
+        $completion.Delivered.Count | Should -Be 0
+        $completion.IsComplete | Should -BeTrue
+        @($completion.Evidence | Where-Object Status -EQ failed).Count | Should -BeGreaterThan 0
+
+        New-AgreementFixture -Legacy
+        { Record-Disposition (New-Disposition) } | Should -Throw '*no disposition authority*'
+        Close-AgreementSteps
+        (Get-CiRequirementCompletion -Journal $script:agreementJournal).IsComplete | Should -BeFalse
+    }
+
     It 'test:agreement-compatibility keeps unclassified plans strict without inferring optional authority' {
         New-AgreementFixture -Legacy
         { Record-Disposition (New-Disposition) } | Should -Throw '*no disposition authority*'
