@@ -365,3 +365,19 @@ This mutable execution log does not change protected criteria or approve human s
   awareness. Serving App reports `1.7.0`; its CLI runtime is `1.0.124-3`. Effective model
   routing and isolation are unknown. This is not compatibility, passing evidence or a
   new trial or publication permission. Workers inherit this same-run acknowledgment.
+
+### 2026-12-15 - DEC-16 trial workspace
+
+- The operator selected `Approve benchmark workspace root (Recommended)`. The two
+  authorized benchmark workspaces may write under
+  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\`, in addition to the
+  previously approved fixture root. Existing host-access precautions and active monitoring
+  remain in force; worktrees are not a security sandbox.
+- Synthetic no-remote fixture:
+  `C:\Users\jiri\AppData\Local\Temp\skalary-model-harness-benchmark-f98613\dec16-78459033`;
+  candidate revision `7845903369d908e12521ad1b4e3f559219c40a45`, fixture commit
+  `06483e00aa47d428548f3b9bb9be1facb4747c37`.
+- The first idle App workspace is
+  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-upgraded-happiness`,
+  session `72bbdd2a-f641-4657-9905-33c6918a0c2b`. Its repository trust decision remains
+  separate and user-owned. No trial has started.
