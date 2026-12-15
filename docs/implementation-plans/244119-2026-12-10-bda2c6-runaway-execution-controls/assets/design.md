@@ -74,9 +74,12 @@ runtime qualification; the missing incident and Container limitations below rema
   scoped pause, but controls only those submitted commands—not ordinary App activity, opaque command
   internals or arbitrary delegate actions. Its command completion is not final plan acceptance.
 - **Container:** a retained whole-container CLI parent owns native task delegates, the owner journal,
-  integration and whole-run review. The optional runner can control only explicitly routed commands.
-  Host-side observations do not make an in-flight container transparent; fixtures are not live
-  Podman qualification.
+  integration and whole-run review. It selects dependency-ready slices, checks each delegate's
+  source and scope, and integrates serially with current interface and combined evidence.
+  Recovery retains the same container, journal and source binding; dirty exports are unaccepted,
+  and missing or changed recovery state stops rather than authorizing a replacement or replay.
+  The optional runner can control only explicitly routed commands. Host-side observations do not
+  make an in-flight container transparent; fixtures are not live Podman qualification.
 - **Recovery:** the existing coordinator journal retains source/assignment, accepted results and
   outstanding work. The runner has additional command-cursor checkpoints. Neither establishes an
   App message acknowledgement or proves the effect of an interrupted same-worker continuation;
