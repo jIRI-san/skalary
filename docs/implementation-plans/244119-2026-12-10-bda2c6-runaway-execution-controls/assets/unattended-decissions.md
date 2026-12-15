@@ -182,3 +182,15 @@
   passed under the existing timeout. No new dogfood trial or host-origin assertion was made.
 - These checks do not replace exact-source worker acceptance, current prerequisite evidence or
   whole-plan review. Steps 2.1 and 2.2 remain open until their existing acceptance gates are met.
+
+## Phase 2 acceptance run awareness
+
+- Run ID: `0aaeb63c-ddb3-402f-979f-3ca6b85c81a8`; owner session:
+  `675738a3-bbd4-46f8-822b-faee419f764a`; runtime: In context.
+- Operator response: "Acknowledge and proceed (Recommended)". This records environment warnings
+  for this run, not compatibility, passing evidence or permission for publication or other effects.
+- Observed App: `1.7.0`; actual split runtime: `1.0.124-3`. Native plugin origin and effective
+  worker routing are not independently verified. No live Container run or repeat dogfood is admitted.
+- Purpose: use the existing acceptance workflow for steps 2.1 and 2.2 with their confirmed criteria.
+  The earlier corrected journal declared only 1.2; the older multi-step journal has an earlier
+  criteria baseline and does not authorize this run.
