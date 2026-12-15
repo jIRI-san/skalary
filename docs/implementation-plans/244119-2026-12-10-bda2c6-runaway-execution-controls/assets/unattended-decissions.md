@@ -284,3 +284,8 @@
 - The operator selected "Finish with bounded reviews (Recommended)": review the correction and
   continue through required gates, using corrective reviews for changed source within the existing
   workflow limits. This does not authorize another dogfood trial or waive an acceptance gate.
+- The review of `c49b36458b5595dcf2a8bd520f441f75dbbcacc1` returned findings: the Container
+  delegate acceptance and recovery boundaries needed detail. Correction
+  `a33ce4c3eadc42e8ef69dd3f2aa51b7131d75708` describes those boundaries.
+- After the three-call limit was reached, the operator selected "Allow one additional review
+  (Recommended)" for the corrected candidate. No candidate has been accepted.
