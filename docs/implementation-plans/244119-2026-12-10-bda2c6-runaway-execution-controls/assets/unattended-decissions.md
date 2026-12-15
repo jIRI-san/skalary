@@ -308,3 +308,7 @@
 - Finalization worker `39430ffb-3321-4f70-b99b-8b4b8f695951` prepared the approved local resources
   at `0f90267cdf1b28b71c18144c831ec891383636e9`. The operator selected
   "Selected local autopilot (Recommended)"; host-selected instruction origin remains unavailable.
+- That setup session had no explicit finalization kickoff, so finalization was not sent. The operator
+  approved creating a fresh session with the required kickoff settings, seeding the same approved
+  resources, and selecting the local agent before execution. Preserve the existing review limits and
+  no-dogfood boundary.
