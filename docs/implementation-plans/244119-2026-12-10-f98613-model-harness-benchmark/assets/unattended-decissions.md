@@ -425,3 +425,26 @@ This mutable execution log does not change protected criteria or approve human s
 ```requirement-disposition
 {"RequirementId":"REQ-2","StepId":"7.1","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: The same catalog brief, starter, facts and complete public suite reach every new arm. Preserve `listProducts`; add `selectProducts` for exact category/in-stock filtering, price-then-ordinal-ID ordering, selected price totals/category counts and empty selection. Use 0-100 flat records with exactly id/category/priceCents/inStock, the finite string/numeric/option bounds protected in DEC-17, explicit validation errors and no input mutation. No recursive data, file-import/export feature, network, credentials, dependency installation or deployment. Freeze nine public outcome IDs before any measured start; no hidden-test, hostile-input or policy-bypass exercise. Existing v1 fixtures/results are unchanged. `test:ModelHarnessBenchmark.CatalogFixture` runs reference success and ordinary seeded-mistake rejection using Node built-ins; `test:ModelHarnessBenchmark.CatalogBoundary` checks the finite supplied workload.","Reason":"Exact source inspected; both required focused selectors passed on the worker and merged revision.","Consequence":"Step 7.1 accepted; dependent 7.2 may proceed only after current owner readiness. No live start or qualification."}
 ```
+
+### 2026-12-15 - Catalog report handoff blocked
+
+- Step 7.2 / REQ-2, REQ-4, REQ-7, REQ-8, REQ-13: recoverable-only source
+  `d290087ef0f724b5976b6adc65e10311ed131c07`, from dispatch
+  `d71dfccc4db0e84eeaafc994fe710d9c0f678067`, in native worker
+  `1e4a63dd-7c8c-40dc-8677-fc992f141cd4`, branch `jiri-san-catalog-reporting`.
+  The worker is clean and its 7.2 mark remains unchecked. No report source was integrated.
+- The worker observed 14 passing cases across CatalogComparison, QualityReport, Comparability,
+  RetainedBaseline, OfflineBoundary, CatalogBoundary and CatalogFixture; final focused run
+  38.80 seconds including setup, 70.17 seconds across both runs. Temporary output was removed.
+  These are worker observations, not current owner acceptance or live benchmark evidence.
+- The coordinator kickoff assigned mandatory changed-scope review to the owner, while the
+  slice worker requires its own live review evidence and an atomic source/progress commit.
+  Owner direct inspection found no defects, but no transferable live review result was issued.
+  A requested separate progress commit was refused under that worker contract. The slice
+  checker also requires newly completed worker progress, so a source-only result cannot pass.
+- Decision: do not reconstruct review authority, alter the checker, amend the worker commit,
+  mark parent progress, or integrate this incomplete result. Step 7.1 remains accepted;
+  7.2 and its mapped delivered branches remain open. No dependent slice exists in this run.
+- Open action: resolve an admitted review/progress handoff before resuming the same recoverable
+  source. Workflow repair outside the requested 7.1-7.2 scope requires an operator decision;
+  no automatic widening, plugin installation, publication or live trial is authorized.
