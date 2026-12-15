@@ -177,15 +177,18 @@ Describe 'Direct workflow skill contracts' {
         $candidateRoute | Should -Match 'candidate journal module''s `Get-CiRuntimeIdentity -AppPluginRoot <installed-plugin-root>` path to observe the installed App/runtime, keeping that `Identity` separate from `BenchmarkCandidate`'
         $candidateRoute | Should -Match 'These selected paths do not prove host loading or effective routing'
 
+        $ciSkill = (Get-SkillText 'plugins/continue-implementation/skills/ci/SKILL.md') -replace '\s+', ' '
+        $ciSkill | Should -Match 'For DEC-16, use `\.github/skills/ci/scripts/CiCoordination\.psm1` from the declared candidate project paths'
+
         foreach ($path in @(
-                'plugins/continue-implementation/skills/ci/SKILL.md',
                 'plugins/autopilot/skills/autopilot/SKILL.md',
                 'plugins/create-implementation-plan/skills/cip/SKILL.md',
                 'plugins/code-review/skills/cr/SKILL.md',
                 'plugins/design-review/skills/dr/SKILL.md'
             )) {
             $consumer = (Get-SkillText $path) -replace '\s+', ' '
-            $consumer | Should -Match 'For DEC-16, use\s+`\.github/skills/ci/scripts/CiCoordination\.psm1` from the declared candidate project paths with\s+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not\s+resolve candidate-aware parameters from the installed native helper'
+            $consumer | Should -Match 'For DEC-16, resolve the candidate project''s CI-root-relative `scripts/CiCoordination\.psm1` and `scripts/CoordinationJournal\.psm1` from the declared candidate project paths\. Use candidate `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve candidate-aware parameters from the installed native helper'
+            $consumer | Should -Not -Match '\.github/skills/ci/scripts/(CiCoordination|CoordinationJournal)\.psm1'
         }
     }
 

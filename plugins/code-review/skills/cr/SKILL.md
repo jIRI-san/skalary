@@ -39,9 +39,10 @@ For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descripti
 Carry `BenchmarkCandidate` and its independent expected binding through measured review, nested
 dispatch and resume. Candidate paths/selectors are inputs, not loading evidence; keep installed
 identity separate, leave unknown runtime behavior unknown, and do not apply strict-route proof gates.
-For DEC-16, use `.github/skills/ci/scripts/CiCoordination.psm1` from the declared candidate project
-paths with `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not
-resolve candidate-aware parameters from the installed native helper.
+For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
+`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
+`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
+candidate-aware parameters from the installed native helper.
 
 An operator-admitted **native-source App benchmark** may supply `BenchmarkModel` and its expected selection
 (`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
