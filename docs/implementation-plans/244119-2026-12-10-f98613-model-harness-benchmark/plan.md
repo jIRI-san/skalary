@@ -655,7 +655,7 @@ not authorize probes or trials.
 
 ## Phase 7: Small offline catalog replacement
 
-- [ ] 7.1 Demonstrate the bounded catalog task end to end (REQ-2, RISK-18, RISK-19) `M`
+- [x] 7.1 Demonstrate the bounded catalog task end to end (REQ-2, RISK-18, RISK-19) `M`
   <details><summary>Implementation contract (DEC-17)</summary>
 
   **Outcome:** first runnable usable slice: a fresh catalog input can be planned/implemented,

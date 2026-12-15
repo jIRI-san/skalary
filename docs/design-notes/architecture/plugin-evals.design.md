@@ -16,12 +16,18 @@ globs:
 
 ## Model/harness benchmark boundary
 
+The offline `catalog-v2` fixture supplies a bounded flat in-memory catalog starter,
+public facts and all nine public acceptance outcomes. Its Node built-in self-check
+runs the same suite against the reference and rejects ordering, totals and mutation
+mistakes. There is no withheld catalog coverage, scripted operator or live-trial
+authority; tracker v1 remains unchanged. Catalog report integration is separate.
+
 `Compare-ModelHarnessBenchmark.ps1` is an offline evidence reader, not another eval runner.
 The [operator procedure](../../operator-guide/model-harness-benchmark.md) owns preparation,
 native baseline/candidate/adaptation/retest, sanitized local Git retention and separately authorized
 App admission. The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md)
 owns executable offline examples. Only frozen `agent-input/` is supplied to a trial; evaluator truth,
-rubric, references and withheld tests stay out of prompts and trial worktrees by procedure, not physical
+rubric, references and v1 withheld tests stay out of prompts and trial worktrees by procedure, not physical
 isolation. On the selected host they may remain accessible in principle, so observed leakage
 contaminates the trial. Every arm's initial prompt contains the same complete
 frozen brief/answer card; the matcher remains an offline fixture utility, never live answer injection.

@@ -2142,6 +2142,48 @@ Describe 'Model and harness benchmark frozen fixture (offline)' {
     }
 }
 
+Describe 'Model and harness catalog fixture (offline)' {
+    BeforeAll {
+        $catalogRoot = Join-Path $PSScriptRoot 'fixtures\model-harness-benchmark\catalog-v2'
+    }
+
+    It 'test:ModelHarnessBenchmark.CatalogFixture proves the public reference and rejects ordinary mistakes' {
+        $output = & node --test (Join-Path $catalogRoot 'evaluator\fixture.test.mjs') 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+    }
+
+    It 'test:ModelHarnessBenchmark.CatalogBoundary keeps finite public inputs and no approval simulator' {
+        $inputRoot = Join-Path $catalogRoot 'agent-input'
+        @((Get-ChildItem -LiteralPath $inputRoot -File).Name | Sort-Object) -join ',' |
+            Should -BeExactly 'catalog.mjs,catalog.test.mjs,facts.json,FEATURE.md'
+        @((Get-ChildItem -LiteralPath (Join-Path $catalogRoot 'evaluator') -File).Name | Sort-Object) -join ',' |
+            Should -BeExactly 'fixture.test.mjs,reference.mjs,seeded-bad.mjs'
+        $facts = @(Get-Content -LiteralPath (Join-Path $inputRoot 'facts.json') -Raw | ConvertFrom-Json)
+        $facts.Count | Should -BeGreaterThan 0
+        $facts.Count | Should -BeLessOrEqual 100
+        $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($product in $facts) {
+            @($product.PSObject.Properties.Name | Sort-Object) -join ',' |
+                Should -BeExactly 'category,id,inStock,priceCents'
+            $product.id | Should -Match '\A[A-Za-z0-9-]{1,32}\z'
+            $product.category | Should -Match '\A[a-z][a-z0-9-]{0,31}\z'
+            $product.priceCents | Should -BeGreaterOrEqual 0
+            $product.priceCents | Should -BeLessOrEqual 1000000
+            $product.inStock | Should -BeOfType [bool]
+            $ids.Add($product.id) | Should -BeTrue
+        }
+        $suite = Get-Content -LiteralPath (Join-Path $inputRoot 'catalog.test.mjs') -Raw
+        foreach ($id in @('list-regression', 'category-filter', 'stock-filter', 'combined-filters',
+                'price-id-order', 'selected-totals', 'empty-selection', 'invalid-input', 'input-preservation')) {
+            $suite | Should -Match ("test\('{0}'" -f [regex]::Escape($id))
+        }
+        foreach ($file in Get-ChildItem -LiteralPath $catalogRoot -Recurse -File) {
+            $content = Get-Content -LiteralPath $file.FullName -Raw
+            $content | Should -Not -Match 'node:(net|http|https)|https?://|scripted.operator|approval.simulator'
+        }
+    }
+}
+
 Describe 'Model and harness descriptive candidate routing (offline)' {
     BeforeAll {
         $script:repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
