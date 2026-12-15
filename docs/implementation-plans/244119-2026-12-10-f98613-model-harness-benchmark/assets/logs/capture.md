@@ -917,3 +917,13 @@ the confirmed agreement. No trial was started by this confirmation.
   A future catalog trial needs its existing live owner/operator's explicit admission and a
   fresh baseline; it is not tracker v1's remaining adaptation slot. No open planning choice
   remains for this offline scope.
+
+### Confirmed proof-mapping correction during CI admission
+
+The execution owner found that mapping reporting/review REQ-7/13 to 7.1 made their final
+proof a prerequisite for dispatching report-building step 7.2. The operator selected
+`Confirm proof-mapping correction (Recommended)` in this original planning conversation.
+Disposition: 7.1 proves REQ-2 with CatalogFixture/CatalogBoundary; REQ-7/13 map to 7.2.
+Every outcome, test, Must priority and human/safety limit remains unchanged. Refresh the
+existing marker and commit the corrected baseline before implementation. This is not
+permission to omit evidence or start a benchmark.

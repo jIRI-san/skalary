@@ -49,6 +49,12 @@ and discloses public coverage. The offline report accepts only the fixed `tracke
 (default) and `catalog-v2` selectors; foreign outcome IDs and cross-task/rubric baselines
 are incompatible. These are explicit planner-added promises, not inferred operator wording.
 
+**Confirmed proof-mapping correction (2026-12-15):** the operator selected
+`Confirm proof-mapping correction (Recommended)`. Step 7.1 maps to REQ-2's runnable fixture
+and narrow CatalogFixture/CatalogBoundary proof. REQ-7/13 map only to 7.2, alongside REQ-4/8,
+so report/review proof cannot become a prerequisite for implementing the report. All promised
+outcomes, tests, priorities and human/safety boundaries remain unchanged; no omission is admitted.
+
 **DEC-16 - Descriptive two-session reset (confirmed 2026-12-14).** The operator selected
 "Confirm reset and run (Recommended)" after choosing both review corrections. For the two
 requested App attempts, stage the same candidate project skills in disposable synthetic

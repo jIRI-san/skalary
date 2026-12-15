@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:0b8072059863989553c7c0642c36ea16bfb1158148589f5d131454c4629b2b7c -->
+<!-- planning-confirmed: sha256:f6197380aec242a590105c5a89dc98a5b744b32fb88b1e82fa7f41b152f473e8 -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -655,7 +655,7 @@ not authorize probes or trials.
 
 ## Phase 7: Small offline catalog replacement
 
-- [ ] 7.1 Demonstrate the bounded catalog task end to end (REQ-2, REQ-7, REQ-13, RISK-18, RISK-19) `M`
+- [ ] 7.1 Demonstrate the bounded catalog task end to end (REQ-2, RISK-18, RISK-19) `M`
   <details><summary>Implementation contract (DEC-17)</summary>
 
   **Outcome:** first runnable usable slice: a fresh catalog input can be planned/implemented,

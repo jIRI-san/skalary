@@ -95,6 +95,10 @@ descriptive results are still retained even when strict comparison remains incom
 
 ### MVP-first steps and scope
 
+The operator confirmed the proof-mapping correction on 2026-12-15: REQ-2 supplies the
+narrow 7.1 acceptance; report/owner-automation REQ-7/13 map only to 7.2. This removes a
+proof dependency cycle without changing functionality, tests, priorities or human gates.
+
 1. **7.1:** runnable catalog starter, feature, public tests, reference and small offline self-check.
    The one-command successful reference demo is the first slice, not all benchmark integration.
 2. **7.2:** fixed comparison selector, synthetic catalog report, owner automation instructions and

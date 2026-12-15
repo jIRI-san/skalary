@@ -9,6 +9,9 @@
   `Confirm bounded catalog task (Recommended)`, then `Confirm all five as Must`.
   The final selection confirms REQ-2/4/7/8/13 and DEC-17, including the stated API/bounds,
   risks and local-only limits. It grants no live-trial authority.
+- On the same date the operator selected `Confirm proof-mapping correction (Recommended)`:
+  the first fixture step proves REQ-2; report/owner-automation REQ-7/13 are completed in 7.2.
+  Outcomes, Must priorities and boundaries are unchanged.
 - Confirmed interpretation for drafting: replace the trial workload with a dependency-free,
   in-memory catalog feature over at most 100 flat synthetic product records. Measure the actual
   CIP-generated plan and its CI implementation, preserving their real confirmation gates.
