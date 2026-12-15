@@ -353,3 +353,18 @@
   `.github/skills/autopilot/scripts/CoordinationJournal.psm1`.
 - Preserve the no-dogfood and existing review limits. The updated source removes only the ancestry
   admission blocker; effective routing and host-selected origin remain unavailable observations.
+
+## New finalization owner admission
+
+- The original owner worktree still contains the prior approved copies. The operator selected
+  "Start a new finalization run (Recommended)" rather than overwrite those copies. Preserve run
+  `04ceee48-256f-4b47-9aac-43beac51c0b8`, which has no journal or terminal review.
+- New run: `78f981d9-207b-492f-bed0-a2323a7a9667`; owner session:
+  `f3adaf47-9bd4-4314-9ac3-4f6d7c0484e7`; runtime: In context. The operator selected
+  "Acknowledge and proceed (Recommended)" for advisory environment tracking, not compatibility,
+  passing evidence or publication permission. Windows and Git 2.56.1 were observed; effective
+  Fusion routing and host-selected instruction origin remain unavailable.
+- The operator approved the same 49 updated candidate resources and paths recorded above in
+  fresh owner and finalization-worker worktrees. Candidate:
+  `2cbeeabfabe7757fce46ce8119fa000c7791ba08`. Verify each binding independently; no existing
+  copies may be overwritten. No dogfood replay or extra design-review retry is authorized.
