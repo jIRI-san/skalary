@@ -154,6 +154,7 @@ Describe 'Plan assets layout' {
             # The tables moved out of plan.md entirely — no section headings and no rows left behind.
             $template | Should -Not -Match '(?m)^## Requirements\s*$'
             $template | Should -Not -Match '(?m)^## Risks\s*$'
+            $template | Should -Not -Match '(?m)^## Finalization\b'
             $template | Should -Not -Match '(?m)^\|\s*REQ-\d+\s*\|'
             $template | Should -Not -Match '(?m)^\|\s*RISK-\d+\s*\|'
         }

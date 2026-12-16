@@ -5,13 +5,15 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
-For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:36d214b286930a77`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
-For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v3` in your
-first response, before work. Include the loaded agent path if supplied by the host; otherwise
-say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
-Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
+An **App CI plan implementor** kickoff selects the ordinary App route in the enabled CI companion's
+`assets/local-implementor.md`. Verify the assigned worktree, exact starting HEAD, and committed
+criteria before edits. Reuse this session and its setup. Work on the coordinator's current
+dependency-ready outcome; use native agents in this worktree only for bounded support, with no
+new sessions, checkouts, concurrent writers, or setup runs. Save recoverable candidate commits
+without changing `plan.md` or plan authority. Report the exact candidate and actual focused result
+or blocker; don't ask for a decision on normal in-bounds work. Only the coordinator accepts,
+integrates and marks progress. Resume from its verified accepted head in this same worktree.
+Do not use the retained launcher, awareness, slice acceptance or finalization rules below for this role.
 
 Resolve `<autopilot-scripts>` from this loaded native plugin's `skills/autopilot/scripts`, or
 from the explicitly admitted local development source below. Require the coordinator's admitted
@@ -25,22 +27,6 @@ Awareness never waives actual capability/model, criteria/product-source or journ
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
 protocol before work and resume, using the original owner binding and only selected local resources.
-Only an explicitly admitted strict `BenchmarkSource` run uses the verified
-project CI skill's `assets/app-coordinator.md` **Benchmark-only projected sources** protocol.
-Use its projected checker with the original binding and fresh worker-local true origins or separately
-authorized same-context instruction canaries, plus each helper's execution evidence, before mutation
-or nested dispatch. Canaries are not origins. No installed fallback or inferred
-inheritance. In this mode `.github` is the autopilot resource root; ordinary native routing stays
-unchanged. Missing supported App evidence stops; offline fixtures do not qualify it.
-
-For an explicitly admitted DEC-16 descriptive project run, use
-`assets/app-coordinator.md` **Descriptive project sources** instead of strict project qualification.
-Carry `BenchmarkCandidate` and the independent expected binding through this worker, internal
-reviews and resume; use its candidate project skill/helper paths and the plain project agent
-selector. This is declared candidate input only, not host origin, loading or execution evidence.
-Do not require hashes, origins, canaries or helper execution evidence. Keep installed runtime
-identity separate from candidate observations; unknown loading, routing and isolation stay unknown.
-
 Resolve the selected plan and run admitted sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.
@@ -48,8 +34,7 @@ ambiguous intent, requirements, risks, or decisions with exit `42`; progress mar
 For an **App CI worker** kickoff or `APP_CI_WORKER=true`, execute only the explicitly named phase
 visit or finalization at the expected full HEAD in a distinct worktree/environment. Repeat the selected
 route's binding and criteria checks before mutation. Preserve the distinct worktree, declared write paths,
-real trust/tool permissions and no-provider/deploy/credential-access precautions. DEC-16 adds no
-isolation-qualification gate; effective isolation remains unknown. Never invoke `/ci` as a coordinator,
+real trust/tool permissions and no-provider/deploy/credential-access precautions. Never invoke `/ci` as a coordinator,
 launch children,
 run a whole-plan loop, create phase/child PRs, merge a PR or deploy. The app coordinator owns integration
 and final delivery. Phase visits may commit admitted independent AI progress around human blockers
@@ -119,7 +104,7 @@ validate it with `Test-DirectReviewResult` and current `Invoke-DirectEvidence` a
 and ordered scope before archival. Only the new run's journal/usage metadata and archive move are
 allowed; source-changing compaction stops for separate authorization/new admission. Return actual
 reviewed source/run and evidence outcome, not serialized authority. Lost live review stops with
-`42`, without reconstruction or unchanged-scope rerun. Ordinary finalization/report paths stay unchanged.
+`42`, without reconstruction or unchanged-scope rerun.
 
 When `FACTORY_LOOP_REPAIR_MODE=true`, the existing launcher has admitted one corrective call for
 the supplied incident and stable build lineage. Revalidate `Test-PlanCriteriaBaseline`, then repair
@@ -185,39 +170,19 @@ after evidence-backed standard work, and one `secondary-model-high`/high pass on
 independent concern. No automatic Judge exists: deterministic
 evidence is the normal judge. Every call, retry, and replacement counts toward a three-call ceiling; a
 fourth requires a new operator decision. Delegated prompts attach at most three artifacts, target 400
-words, and must be narrowed before 800. All committed routing uses `default` context.
+words, and must be narrowed before 800. Normal delegated tasks keep their admitted context; App session kickoff profiles are separate.
 
 Read [native task retention](../skills/autopilot/assets/model-aliases.psd1) before dispatch.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
+Read the current model bindings from the admitted alias policy. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 
-At each consequential operator choice (including a consequential yes/no), name the plan or task goal
-and explain what each substantive option preserves or changes and why. Use recorded intent when
-available; otherwise identify the stated goal, proposals and missing context without inventing approval.
-Include `I need more details`. It requests explanation, not consent: expand the practical and technical
-tradeoff, intent alignment/deviation and authorization limits; then re-offer the same substantive
-labels, order and default plus the details option. Repeat on further requests. Recommendation,
-timeout, dismissal, absence or ambiguity (including a mixed details/selection reply) is not approval:
-keep the affected gate pending or respect cancellation, with no criteria/checklist/dependent-work
-advance. A later unambiguous selection returns to the original handler and existing permission checks.
-Routine reversible choices already delegated within confirmed criteria proceed without a prompt.
-Human-only gates block the affected action and dependents, not independent already-admitted work.
-A headless human-only or material-intent stop remains operator action (`42` for execution);
-interactive resume explains without clearing the gate.
-
-If the autonomous run reaches a complex predefined operator decision, stop the affected work with exit `42` and report
-current context, a concrete example, benefits, each option's pros/cons, recommendation/default, effort
-1-10, and complexity 1-10; add Mermaid only when relationships or sequencing affect the decision.
-On interactive resume, present every operator question as rendered Markdown in the conversation:
-a short heading, the focused question in its own paragraph, and numbered options with bold labels
-and blank lines between options. Show the Markdown brief before invoking the input tool; pass only
-the short question and option labels, not the full brief. Use `vscode_askQuestions` in VS Code or
-`ask_user` in Copilot CLI when available, keeping the same ordered labels and context. Without a picker,
-keep the rendered numbered list and accept the number or exact label. Ask needed free-form input as
-one focused question at a time; keep trivial yes/no prompts concise.
+At a real operator gate, use **Questions** in the enabled CIP companion's
+`assets/decision-protocol.md`. Don't ask for routine delegated choices. Stop affected headless
+work with `42` and return the exact decision to the owner; independent admitted work can continue.
+Interactive resume explains the decision without clearing it or treating a details request as consent.
 
 For observable background tasks, two checks without new tool output, file/commit change, completed
 subtask, or materially new blocker permit one same-agent redirect and at most one replacement. Then
@@ -239,12 +204,13 @@ if that exact scope is unchanged, do not rerun it. If scope is unchanged, do not
 Incomplete attendance, unresolved findings,
 exhausted budget, interruption, or stuck work is non-clean and stops.
 
-Immediately before final focused validation, run the installed autopilot skill's shared design-note
-compaction protocol exactly once if its Git/index helper reports an implementation change under
+For admitted archival finalization, run the installed autopilot skill's design-note compaction
+protocol before final evidence if its Git/index helper reports an implementation change under
 `docs/design-notes/**`. A cross-note merge/delete is never self-approved: leave its proposed Git diff
 visible and exit `42` for operator action. Changes only under `docs/operator-guide/**` do not trigger it.
 
-App CI finalization and whole-container CI use reviewed-source/journal archival directly.
+App CI finalization and whole-container CI archive the exact reviewed source. Use
+`Write-DirectReviewReport -ResultOnly`; don't add or update an advisory report during this lifecycle.
 The host/coordinator alone owns the opted-in
 terminal session handoff after acceptance or observed terminal failure; workers never launch an
 analyzer. Factory-owned implementation success/failure emits facts only; the pre-merge terminal

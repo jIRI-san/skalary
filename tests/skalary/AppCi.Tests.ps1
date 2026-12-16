@@ -7,6 +7,7 @@ Describe 'App CI worker boundaries and integration' {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:resultScript = Join-Path $script:repo 'scripts\skalary\Test-AppCiWorkerResult.ps1'
         $script:rootSkill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
+        $script:coordinatedRoutes = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\coordinated-routes.md') -Raw
         $script:guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $script:workerInstructions = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $script:launch = Get-Content (Join-Path $script:repo 'plugins\autopilot\scripts\launch.ps1') -Raw
@@ -139,6 +140,78 @@ flowchart TD
         }
     }
 
+    It 'test:AppCi.LocalImplementor reuses the worktree across accepted unchecked candidates' {
+        $integrationPlan = Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md"
+        $exclude = Invoke-FixtureGit $script:worker @('rev-parse', '--path-format=absolute', '--git-path', 'info/exclude')
+        Add-Content -LiteralPath $exclude -Value 'setup-cache/'
+        $cache = Join-Path $script:worker 'setup-cache'
+        New-Item -ItemType Directory -Path $cache | Out-Null
+        $setup = Join-Path $cache 'restore.txt'
+        Set-Content -LiteralPath $setup 'already restored'
+        $base = $script:start
+        foreach ($step in @('1.1', '2.1')) {
+            Set-Content -LiteralPath (Join-Path $script:worker 'feature.txt') "usable $step"
+            Commit-Worker
+            $head = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+            $request = @{
+                IntegrationRoot = $script:integration; WorkerRoot = $script:worker; PlanReference = 'abc123'
+                ExpectedStartCommit = $base; ExpectedIntegrationCommit = $base; StepId = $step; WritePath = 'feature.txt'
+            }
+            if ($step -eq '1.1') {
+                { & $script:resultScript @request } | Should -Throw '*no newly completed AI step*'
+            }
+            $result = & $script:resultScript @request -CandidateCommit $head
+            $result.Status | Should -BeExactly 'candidate'
+            $result.WorkerCommit | Should -BeExactly $head
+            $result.CompletedSteps | Should -BeNullOrEmpty
+            $result.RequiresCurrentEvidenceAndScopeReview | Should -BeTrue
+            (Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')) | Should -BeExactly $base
+            Get-Content -LiteralPath $integrationPlan -Raw | Should -Match ([regex]::Escape("- [ ] $step "))
+
+            Invoke-FixtureGit $script:integration @('merge', '--ff-only', $head) | Out-Null
+            $progress = (Get-Content -LiteralPath $integrationPlan -Raw).Replace("- [ ] $step ", "- [x] $step ")
+            Set-Content -LiteralPath $integrationPlan -Value $progress -NoNewline
+            Invoke-FixtureGit $script:integration @('add', '--', $integrationPlan) | Out-Null
+            Invoke-FixtureGit $script:integration @('commit', '-qm', "accept $step") | Out-Null
+            $base = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+            Invoke-FixtureGit $script:worker @('merge', '--ff-only', $base) | Out-Null
+        }
+        Get-Content -LiteralPath $setup | Should -BeExactly 'already restored'
+        Get-Content -LiteralPath $integrationPlan -Raw | Should -Match '(?s)- \[x\] 1\.1.*- \[ \] 1\.2.*- \[ \] 1\.3.*- \[x\] 2\.1'
+        $worktrees = Invoke-FixtureGit $script:integration @('worktree', 'list', '--porcelain')
+        [regex]::Matches($worktrees, '(?m)^worktree ').Count | Should -Be 2
+    }
+
+    It 'test:AppCi.LocalImplementor refuses a moved candidate, out-of-scope change, or blocked assignment' {
+        Set-Content -LiteralPath (Join-Path $script:worker 'unrelated.txt') 'Not the declared outcome'
+        Commit-Worker
+        $head = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        $request = @{
+            IntegrationRoot = $script:integration; WorkerRoot = $script:worker; PlanReference = 'abc123'
+            ExpectedStartCommit = $script:start; ExpectedIntegrationCommit = $script:start
+            StepId = '1.1'; WritePath = 'feature.txt'
+        }
+        { & $script:resultScript @request -CandidateCommit $script:start } | Should -Throw '*exact reported worker HEAD*'
+        { & $script:resultScript @request -CandidateCommit $head } | Should -Throw '*outside its declared write scope*'
+        $request.StepId = '1.3'
+        { & $script:resultScript @request -CandidateCommit $head } | Should -Throw '*dependency-ready AI assignment*'
+        Set-Content -LiteralPath (Join-Path $script:integration 'owner-change.txt') 'New integration content'
+        Invoke-FixtureGit $script:integration @('add', '--', 'owner-change.txt') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'owner changed the base') | Out-Null
+        $request.ExpectedIntegrationCommit = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        $request.StepId = '1.1'
+        { & $script:resultScript @request -CandidateCommit $head } | Should -Throw '*unchanged integration base*'
+    }
+
+    It 'test:AppCi.LocalImplementor refuses a candidate that attempts to mark its own progress' {
+        Complete-Step '1.1'
+        Commit-Worker
+        $head = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        { & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+            -PlanReference abc123 -ExpectedStartCommit $script:start -ExpectedIntegrationCommit $script:start `
+            -StepId '1.1' -WritePath 'feature.txt' -CandidateCommit $head } | Should -Throw '*coordinator owns checklist progress*'
+    }
+
     It 'test:FactoryFeedback.TerminalReplay accepts app archival without learning and rejects post-review source restoration' {
         Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
         Commit-Worker
@@ -188,11 +261,9 @@ flowchart TD
     }
 
     It 'test:AppCi.WorkerKickoff test:VersionAdvisory.Awareness binds exact full-session identity and all settings' {
-        $rootSkill | Should -Match 'Confirm-CiRuntimeAwareness -Journal'
-        $rootSkill | Should -Match 'Require `Status: ready`\s+before dispatch/execution'
-        $rootSkill | Should -Match 'Absence|absence'
-        $rootSkill | Should -Match 'dismissal'
-        $rootSkill | Should -Match 'mixed details/selection responses leave awareness admission pending'
+        $coordinatedRoutes | Should -Match 'Confirm-CiRuntimeAwareness -Journal'
+        $coordinatedRoutes | Should -Match 'Require `Status: ready`\s+before dispatch/execution'
+        $coordinatedRoutes | Should -Match 'mixed details/selection responses leave awareness admission pending'
         $guide | Should -Match 'unattended-decissions\.md'
         $guide | Should -Match 'exact run ID, owner, explicit'
         $guide | Should -Match 'Reuse that same-run\s+entry on resume/later drift'
@@ -221,38 +292,40 @@ flowchart TD
         }
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
-        $guide | Should -Match 'kickoff.model: "auto"'
-        $guide | Should -Match 'auto_tier: "standard"'
-        $guide | Should -Match 'Coordinators and planners keep their existing'
-        $guide | Should -Match 'finalization worker retains `auto_tier: "hydrafusion"`'
-        $guide | Should -Match 'did not distinguish an explicit selector from default fallback'
-        $guide | Should -Match 'reasoning_effort: "high"'
-        $guide | Should -Match 'context_tier: "default"'
-        $guide | Should -Match 'mode: "interactive"'
-        $guide | Should -Match 'agent: "autopilot:autopilot"'
-        $guide | Should -Not -Match 'agent: "autopilot"'
-        $guide | Should -Match 'Never silently substitute'
+        $guide | Should -Match 'previously admitted kickoffs keep their settings'
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
         $guide | Should -Match 'distinct worktree and exact HEAD before mutation'
         $guide | Should -Match 'repeat the baseline'
         $guide | Should -Match 'Native mode supplies the\s+admitted companion list/payload digest \(publisher/revision for a snapshot\)'
-        $guide | Should -Match 'Known incompatibility, host rejection or reported tier fallback stops'
-        $guide | Should -Match 'Do not retry with omitted or changed fields, a different model or a different runtime'
-        $guide | Should -Match 'Effective tier, effort and context remain unknown'
-        $guide | Should -Match 'Do not run a live probe'
+        $guide | Should -Match 'Known incompatibility, host rejection or reported\s+substitution stops'
 
         $example = [regex]::Match($guide, '(?s)```json\s*(?<request>\{.*?\})\s*```')
         $example.Success | Should -BeTrue
-        $request = $example.Groups['request'].Value | ConvertFrom-Json
+        $request = $example.Groups['request'].Value | ConvertFrom-Json -AsHashtable
         $request.project_id | Should -Be '<current-project-id>'
         $request.execution_location | Should -Be 'local'
         $request.workspace_type | Should -Be 'worktree'
         $request.base_branch | Should -Be '<integration-branch>'
         $request.coordinate_with_creator | Should -BeTrue
-        $request.kickoff.model | Should -Be 'auto'
-        $request.kickoff.auto_tier | Should -Be 'standard'
-        $request.kickoff.reasoning_effort | Should -Be 'high'
-        $request.kickoff.context_tier | Should -Be 'default'
+        $request.kickoff.Contains('auto_tier') | Should -BeFalse
+        $guide | Should -Match '\$policy\.Aliases\[\$policy\.AppKickoffRoles\[\$role\]\]'
+        $policy = Import-PowerShellDataFile -LiteralPath (
+            Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\model-aliases.psd1'
+        )
+        $expectedAliases = @{
+            Implementor = 'primary-model-mid'; Coordinator = 'primary-model-high'; Finalizer = 'primary-model-high'
+        }
+        foreach ($role in $expectedAliases.Keys) {
+            $alias = $policy.AppKickoffRoles[$role]
+            $alias | Should -BeExactly $expectedAliases[$role]
+            $profile = $policy.Aliases[$alias]
+            $profile.Model | Should -BeExactly 'gpt-6.2-sol'
+            $profile.ReasoningEffort | Should -BeExactly 'xhigh'
+            $profile.Context | Should -BeExactly 'long_context'
+            $request.kickoff.model | Should -BeExactly '<profile.Model>'
+            $request.kickoff.reasoning_effort | Should -BeExactly '<profile.ReasoningEffort>'
+            $request.kickoff.context_tier | Should -BeExactly '<profile.Context>'
+        }
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'
         $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'
@@ -512,7 +585,6 @@ flowchart TD
         $guide | Should -Match 'before use, dispatch,\s+resume and result acceptance'
         $guide | Should -Match 'not a machine-enforced origin or journal identity'
         $guide | Should -Match 'If the local agent is unavailable,\s+stop'
-        $guide | Should -Match 'benchmark.s stronger origin and fixture protocol remains unchanged'
 
         $source = Join-Path $script:integration 'plugins\fixture\skills\ci\SKILL.md'
         New-Item -ItemType Directory (Split-Path $source) -Force | Out-Null
@@ -543,9 +615,9 @@ flowchart TD
     }
 
     It 'test:AppCi.VSCodePreservation retains explicit routing without app dependencies' {
-        $rootSkill | Should -Match 'retained non-app route'
-        $rootSkill | Should -Match 'Invoke-EpicAutopilot.ps1'
-        $rootSkill | Should -Match 'Native VS Code phase\s+coordination is\s+deferred'
+        $coordinatedRoutes | Should -Match 'retained non-app route'
+        $coordinatedRoutes | Should -Match 'Invoke-EpicAutopilot.ps1'
+        $coordinatedRoutes | Should -Match 'Native VS Code phase\s+coordination (?:stays|is)\s+deferred'
         $guide | Should -Match 'Retained VS Code epic wrapper/provider proof remains unchanged'
         $launch | Should -Match "'whole-plan', 'next-phase', 'app-phase', 'app-finalization'"
         $launch | Should -Match 'if \(\$appWorker\)'
@@ -682,6 +754,7 @@ flowchart TD
             Should -Throw '*all closed steps*'
     }
     It 'test:AppCi.FinalizationAndDelivery verifies the reviewed archive and rejects repeated finalization' {
+        $guide | Should -Match '(?s)When the admitted run requires archival.{0,500}Write-DirectReviewReport -ResultOnly'
         Prepare-Finalization
         $result = & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
             -PlanReference abc123 -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start -RunId run-1

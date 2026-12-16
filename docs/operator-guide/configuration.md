@@ -28,10 +28,13 @@ source-only categories report unavailable in an installed consumer rather than g
 For `show models-reviews` and `show autopilot`, `EffectiveValues` still contains checkout canonical
 configuration; `EffectiveValuesScope` makes clear that it is not effective runtime routing.
 `ModelSettings.DesiredCheckout` shows the policy path, checkout HEAD and current policy byte digest,
-task tier recommendations, separate role effort, direct bindings and Waza exception.
+role effort and host bindings.
+Its `AppKickoffs` rows show the alias, model, effort and context for each new coordinated App role.
+`AppKickoffRoles` selects an alias; ordinary CLI and new App kickoffs use that alias's `Model`,
+`ReasoningEffort` and `Context`. These rows do not describe the current App session.
 
 Supply admitted request evidence explicitly as an in-memory `-AdmittedSource` hashtable, not a saved
-settings file. This example records an old admitted direct request alongside a newer Fusion checkout:
+settings file. This example records an admitted direct request:
 
 ```powershell
 $admitted = @{
@@ -49,21 +52,11 @@ $admitted = @{
 ```
 
 These are example evidence values, not a live invocation or new admission. The caller supplies actual
-request settings **after mode overrides**: ordinary CLI launches use configured effort/context;
-`ci-plan` and retained CLI App phase/finalization use high/default. For a Fusion request, supply
-`Model = 'fusion'` and explicit `FusionTier = 'standard'` or `'high'`; do not copy the checkout
-recommendation into runtime evidence. Native task and old admitted App-created-worker direct requests remain
-separate from CLI selection. `Qualification` accepts `request-evidenced`, `direct-retained`,
+request settings **after mode overrides**: ordinary CLI launches use alias effort/context unless
+overridden in `.autopilot.json`;
+`ci-plan` and retained CLI App phase/finalization use high/default. Do not copy checkout settings
+into runtime evidence. `Qualification` accepts `request-evidenced`, `direct-retained`,
 `unqualified` or `unsupported`. Missing individual fields stay unknown.
-
-For a local App implementor, supply matching source/revision evidence with
-`Runtime = 'app-created-worker'; Mode = 'app-worker'; Model = 'auto'; AutoTier = 'standard';
-ReasoningEffort = 'high'; Context = 'default'`. Omit `FusionTier` or supply `'standard'`.
-Retained High requests use `AutoTier = 'hydrafusion'` and optional `FusionTier = 'high'`.
-The literal selector is displayed separately from the requested tier. Standard is historically
-observed best effort, not proof of explicit selection versus default fallback.
-Incomplete/contradictory requests, another host/mode or a model substitution fail visibly.
-`FallbackModel` may be `'none'` or absent (unknown), not a direct-model retry.
 
 Missing admission, missing mode evidence or a request revision that differs from the admitted
 revision makes request settings unknown. The reader does not authenticate admission, discover
@@ -71,11 +64,6 @@ installed sources or recompute launcher overrides. Live effective model/tier, ef
 fallback remain unknown even when requested values are known. Equal model bindings are no availability
 fallback. Existing `preview`/`validate`/`diff` and mutation digests are unchanged; `validate` reports
 validator availability, not a completed validation.
-
-VS Code recommendations, UI selection and effective tier are separate. UI selection defaults to unknown.
-An optional `$admitted.UIObservation = @{ Source = 'operator screenshot'; ObservedAt = '2026-12-05';
-Selection = 'standard' }` records a sourced observation only; effective tier remains unknown.
-No UI, settings, credentials or installed cache is inspected to fill these gaps.
 
 ## Routine changes
 
@@ -89,7 +77,8 @@ preview first, then apply the exact preview digest:
 
 `cancel` makes no change. `bootstrap` previews only the selected missing file; apply it with
 `-Action apply -ProposedAction bootstrap` and its preview digest. `reset -Key` restores a supported key
-from its shipped default. The preview digest rejects stale inputs. Changes to executable settings require
+from its shipped default. Resetting an optional Autopilot effort or context override removes it
+when the shipped config inherits the alias. The preview digest rejects stale inputs. Changes to executable settings require
 `-AcknowledgeExecutableSettings`; `long_context` requires
 `-AcknowledgeLongContextCost`.
 
@@ -102,75 +91,42 @@ after setup, run:
 
 ## Direct owners remain available
 
-`tools/model-allowlist.psd1` expresses `DesiredFusionTier`: `standard` for both low aliases,
-`high` for all mid/high aliases. This is desired selection, not an effective host request.
-Generated skill assets carry the same policy; no second settings owner is added.
-
-All six model/review aliases retain direct GPT-6.1 Sol bindings: `gpt-6.1-sol` in the app/CLI and
-`GPT-6.1 Sol (copilot)` in VS Code. Routine effort is medium; Standard/Deep/Independent are high.
+`tools/model-allowlist.psd1` owns model IDs, ordinary kickoff effort, and context. Shipped aliases
+resolve to GPT-6.2 Sol with `xhigh` and `long_context` for ordinary CLI and new App kickoffs. Change
+those defaults in the allowlist and regenerate the native assets and Waza pins with
+`scripts\skalary\Sync-ModelBindings.ps1`. Consumer `.autopilot.json` files should omit
+`reasoningEffort` and `context` unless overriding the alias. Native task effort remains role-owned;
+VS Code and Waza model bindings do not set effort or context. Retained isolated CLI targets preserve
+their separately admitted high/default envelope.
 Equal primary/secondary bindings provide no availability fallback or model diversity; separate review
 contexts remain. Skalary stops visibly when a requested direct model is unavailable; this is not
 proof that the VS Code provider fails closed.
 
-### VS Code Fusion (best effort)
+### VS Code Copilot models
 
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High.
+Use the [model ID offered by Copilot harness completion](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference#_model-preferences)
+in the shared `Model` field, not the legacy Local harness's `Model Name (vendor)` display form.
+For a custom agent, supported initial thinking effort is a
+separate `reasoning-effort` field. Choose thinking effort and context size in the
+[model picker](https://code.visualstudio.com/docs/agent-customization/language-models#_configure-thinking-effort-and-context-size);
+the alias itself does not change either setting. Availability depends on your plan and policy.
 
-| Role | Existing primary / replacement aliases | Recommended Fusion tier | Separate role effort policy |
-|---|---|---|---|
-| Routine | `primary-model-low` / `secondary-model-low` | Standard | medium |
-| Standard | `primary-model-mid` / `secondary-model-mid` | High | high |
-| Deep | `primary-model-high` / `primary-model-mid` | High | high |
-| Independent | `secondary-model-high` / `secondary-model-mid` | High | high |
+### Optional Copilot Fusion
 
-The native `/cep`, `/cip`, `/ci`, `/cr`, `/dr`, and autopilot skills carry these instructions.
-Manual Copilot UI selection is a fallback when needed, not a prerequisite: select the recommended
-Standard or High tier in VS Code's Copilot Fusion control if the instructions do not suffice.
-Do not recommend Fusion Max or insert `model: auto`, `model: hydrafusion`, or a tier field to
-force this recommendation.
+Direct models are the default. To opt in for Autopilot CLI launches, add `DesiredFusionTier` to
+the selected alias in `tools/model-allowlist.psd1`: `'standard'` for `primary-model-low`, or
+`'high'` for `primary-model-mid` or `primary-model-high`. Keep `Model` as the direct binding and
+select the alias in `.autopilot.json`. Remove `DesiredFusionTier` to return that alias to direct
+launches. Regenerate with `scripts\skalary\Sync-ModelBindings.ps1` and validate with
+`scripts\skalary\Test-ModelAllowlist.ps1`; use the updated policy in the next admitted native
+package or image, not by editing an active run.
 
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. The operator accepts possible VS Code misbehavior and later fixes, not a guarantee
-of automatic routing or host fail-closed enforcement. Preserve agent `model`, `reasoning-effort`,
-and `context` fields, including absence; the role effort table does not infer per-step effort.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+The CLI adds `--model fusion --fusion-tier <tier>` only when that field is set. Whole-container
+and retained CLI App workers use primary high; effort and context are separate. This does not
+change native task bindings, Waza, coordinated App kickoffs, or the VS Code UI. Existing admitted
+runs keep their policy. A rejected request is not retried on another model.
 
-The coordinator-reported screenshot showed the Copilot harness with Standard
-selected and High available. That is a sourced UI observation only; effective tier, delegated
-inheritance, and provider fallback were not established. The earlier qualification in commit
-`a5dbf8f3591c9889371abe5bf65ade476257d799` remains historical evidence, not a successful live route.
-
-### Other runtimes and direct tools
-
-Native task APIs without an exact Standard/High tier pair retain the alias's `.Cli` model binding,
-`gpt-6.1-sol`, with existing role effort/context. Desired Fusion is not applied on that route;
-CLI-only `fusion`/`--fusion-tier` must not leak into native tasks or App session creation.
-Retention is a compatibility decision, not a failure-time substitution. Effective routing remains
-unknown without runtime evidence. Waza executor/judge stay direct Sol.
-
-Autopilot CLI launchers resolve the admitted policy's `DesiredFusionTier` to
-`--model fusion --fusion-tier standard|high`, with separate `--effort` and `--context`.
-Ordinary host/container/Sandbox launches retain the configured alias, effort and context, including
-explicit `long_context`. Whole-container `ci-plan` and retained CLI App phase/finalization select High
-with their existing high/default overrides. A legacy admitted policy without a tier retains its
-direct binding with a warning; a rejected Fusion call stops without direct-model retry.
-Local App implementors request `auto`/`standard`, separate high/default, plugin-qualified
-`autopilot:autopilot` and interactive mode with unchanged worktree/source/admission controls.
-Coordinators/planners keep existing settings; local CI owners and finalization retain `auto`/`hydrafusion` High.
-These are best-effort request fields, not verified effective tier/effort/context. Known incompatibility,
-rejection or reported tier fallback stops without changed fields/model/runtime; silent host behavior
-stays unknown. The selector experiment omitted agent/effort/context and is not full-worker proof.
-No live probe is required or authorized by these deterministic checks. Retained CLI transport is
-not the App session API; old admitted direct requests are preserved.
-Checkout requests do not update installed resources or qualify an exact image or Sandbox executable;
-effective tier and live isolated behavior remain unknown.
-
-Native kickoff and isolated in-memory overrides do not alter saved `.autopilot.json` or VS Code settings. VS Code retains
-its existing execution/config behavior; app legacy `host` selection maps only to native app sessions.
-Container and Windows Sandbox still use their existing launcher configuration, auth, toolchain,
-offline feed and exact usage recording.
+### Direct tools
 
 The facade does not own advanced maintainer policy or generated outputs. Use these existing commands
 directly when they match the task:

@@ -282,8 +282,8 @@ Describe 'architecture-notes native entry point evals' {
         ) -Raw
         $skill | Should -Match 'normal note/contract update stays \*\*update\*\*'
         $skill | Should -Match 'update naming a finalized plan.*routes to \*\*adr-harvest\*\*'
-        $skill | Should -Match 'Before scaffolding or helper invocation'
-        $skill | Should -Match 'Refuse a missing, ambiguous\s+or nonfinalized plan'
+        $skill | Should -Match 'Before scaffolding or helper\s+invocation'
+        $skill | Should -Match 'Refuse a missing,\s+ambiguous or nonfinalized plan'
         $skill | Should -Match 'Import-ArchAdr\.ps1 -PlanDir <plan-folder> -RepoRoot <repoRoot>'
         $guide | Should -Match 'Require completed finalization'
         $guide | Should -Match 'Confirm the bundled `Import-ArchAdr\.ps1` exists'
@@ -583,6 +583,12 @@ Describe 'architecture ADR loop evals (REQ-13)' {
         $adrContract | Should -Match '(?i)auto-loaded by .*/cip'
         $adrContract | Should -Match '(?i)superseded'
         $adrContract | Should -Match 'Import-ArchAdr\.ps1'
+    }
+
+    It 'scaffolds a missing index for create, not for read-only review' {
+        $skill = Get-Content -LiteralPath $script:skillPath -Raw
+        $skill | Should -Match '(?s)Scaffold a missing.*?only for \*\*create\*\*.*?\*\*Review\*\* remains read-only: report a missing index'
+        $skill | Should -Match 'For \*\*adr-harvest\*\* only, read `\./assets/tier-operations-guide\.md`'
     }
 
     It 'Adr-RejectsFrontmatterEscape: an untrusted decision body that embeds its own globs frontmatter cannot escape into the ADR frontmatter' {

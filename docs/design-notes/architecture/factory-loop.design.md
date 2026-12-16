@@ -7,6 +7,9 @@ globs:
 
 # Factory Loop
 
+The skill loads the operator-guide section for the selected action. Loopback demos do not load live
+provider contracts or establish live permissions.
+
 ## Purpose and boundaries
 
 Factory-loop runs one bounded issue-to-delivery chain for an explicitly selected repository. The

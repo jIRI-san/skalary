@@ -20,6 +20,25 @@ Describe 'Autopilot model configuration' {
         $script:containerLauncher = Get-Content (Join-Path $pluginRoot 'scripts\launch-container.ps1') -Raw
         $script:wholeEntrypoint = Join-Path $pluginRoot 'scripts\ci-container-entrypoint.sh'
 
+        function New-OptInPolicy {
+            $policy = Import-PowerShellDataFile -LiteralPath $modelPolicyPath
+            foreach ($alias in $policy.Aliases.Keys) {
+                $policy.Aliases[$alias]['DesiredFusionTier'] = if ($alias.EndsWith('-low')) { 'standard' } else { 'high' }
+            }
+            return $policy
+        }
+
+        function Get-WholeContainerSelection {
+            param([string]$PolicyPath)
+            $content = Get-Content -LiteralPath $wholeEntrypoint -Raw
+            $command = [regex]::Match($content, "(?s)selection=`"\`$\(pwsh -NoProfile -Command '(?<body>.*?)'\)").Groups['body'].Value
+            $command | Should -Not -BeNullOrEmpty
+            & ([scriptblock]::Create($command.Replace(
+                '/opt/skalary/plugins/autopilot/skills/autopilot/assets/model-aliases.psd1',
+                "'$($PolicyPath.Replace("'", "''"))'"
+            )))
+        }
+
         function Resolve-LauncherModel {
             [CmdletBinding()]
             param($Config, $Policy = $script:modelPolicy, [string]$Mode = 'next-phase', [int]$Phase)
@@ -154,19 +173,23 @@ copilot() { printf '%s\n' "$@"; return 23; }
         }
     }
 
-    It 'test:AiCreditBudget.AutopilotDefaults uses the mid alias, medium effort, and default context' {
+    It 'test:AiCreditBudget.AutopilotDefaults resolves the mid alias to the shared workhorse profile' {
         foreach ($config in @($repoConfig, $example)) {
             $config.model | Should -Be 'primary-model-mid'
-            $config.context | Should -Be 'default'
-            $config.reasoningEffort | Should -Be 'medium'
+            $config.PSObject.Properties['context'] | Should -BeNullOrEmpty
+            $config.PSObject.Properties['reasoningEffort'] | Should -BeNullOrEmpty
+            $resolved = Resolve-LauncherModel ($config | ConvertTo-Json -Depth 10 | ConvertFrom-Json)
+            $resolved.model | Should -BeExactly 'gpt-6.2-sol'
+            $resolved.context | Should -BeExactly 'long_context'
+            $resolved.reasoningEffort | Should -BeExactly 'xhigh'
         }
         $agent | Should -Not -Match '(?m)^model:'
     }
 
-    It 'keeps long context available as an explicit opt-in' {
-        $schema.required | Should -Contain 'context'
+    It 'allows explicit context and effort overrides without requiring duplicated defaults' {
+        $schema.required | Should -Not -Contain 'context'
         $schema.properties.context.enum | Should -Be @('default', 'long_context')
-        $schema.required | Should -Contain 'reasoningEffort'
+        $schema.required | Should -Not -Contain 'reasoningEffort'
         $schema.properties.reasoningEffort.enum | Should -Contain 'medium'
         $schema.properties.reasoningEffort.enum | Should -Contain 'high'
     }
@@ -238,23 +261,64 @@ copilot() { printf '%s\n' "$@"; return 23; }
         $sandboxLauncher.Contains("--context '`$(`$Config.context)'") | Should -BeTrue
     }
 
-    It 'test:AiCreditBudget.LongContextOptIn keeps every committed autopilot config on default' {
-        $configPaths = @(
-            (Join-Path $repoRoot '.autopilot.json'),
-            (Join-Path $pluginRoot '.autopilot.json.example')
-        )
-        foreach ($path in $configPaths) {
-            (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json).context |
-                Should -Be 'default' -Because $path
+    It 'test:AiCreditBudget.LongContextOptIn preserves explicit effort and context overrides' {
+        $config = Resolve-LauncherModel ([pscustomobject]@{
+            model = 'primary-model-mid'; context = 'default'; reasoningEffort = 'medium'
+        })
+        $config.model | Should -BeExactly 'gpt-6.2-sol'
+        $config.context | Should -BeExactly 'default'
+        $config.reasoningEffort | Should -BeExactly 'medium'
+    }
+
+    It 'test:ModelRouting.AutopilotInvocation defaults to direct host and retained App requests' {
+        foreach ($alias in @('primary-model-low', 'primary-model-mid', 'primary-model-high')) {
+            $config = Resolve-LauncherModel ([pscustomobject]@{
+                model = $alias
+            })
+            $config.fusionTier | Should -BeExactly ''
+            $request = Get-HostRequest $config exe
+            $request.ArgumentList | Should -Contain $modelPolicy.Aliases[$alias].Model
+            $request.ArgumentList | Should -Not -Contain '--fusion-tier'
+            $request.ArgumentList[[Array]::IndexOf(@($request.ArgumentList), '--effort') + 1] | Should -BeExactly 'xhigh'
+            $request.ArgumentList[[Array]::IndexOf(@($request.ArgumentList), '--context') + 1] | Should -BeExactly 'long_context'
+        }
+        $worker = Resolve-LauncherModel ([pscustomobject]@{
+            model = 'primary-model-low'; context = 'long_context'; reasoningEffort = 'medium'
+        }) -Mode app-phase -Phase 2
+        $worker.modelAlias | Should -BeExactly 'primary-model-high'
+        $worker.model | Should -BeExactly $modelPolicy.RetainedCliModel
+        $worker.fusionTier | Should -BeExactly ''
+        $worker.context | Should -BeExactly 'default'
+        $worker.reasoningEffort | Should -BeExactly 'high'
+    }
+
+    It 'test:ModelRouting.AutopilotInvocation opts in only the configured primary alias' {
+        foreach ($level in 'low', 'mid', 'high') {
+            $policy = Import-PowerShellDataFile -LiteralPath $modelPolicyPath
+            $selected = "primary-model-$level"
+            $tier = if ($level -eq 'low') { 'standard' } else { 'high' }
+            $policy.Aliases[$selected]['DesiredFusionTier'] = $tier
+            foreach ($alias in $policy.Aliases.Keys) {
+                $config = Resolve-LauncherModel ([pscustomobject]@{ model = $alias }) -Policy $policy
+                if ($alias -ceq $selected) {
+                    $config.model | Should -BeExactly 'fusion'
+                    $config.fusionTier | Should -BeExactly $tier
+                }
+                else {
+                    $config.model | Should -BeExactly $policy.Aliases[$alias].Model
+                    $config.fusionTier | Should -BeExactly ''
+                }
+            }
         }
     }
 
-    It 'test:ModelRouting.AutopilotInvocation captures all six alias requests in each host branch and generated Sandbox call' {
+    It 'test:ModelRouting.AutopilotInvocation captures opted-in alias requests in each host branch and generated Sandbox call' {
+        $policy = New-OptInPolicy
         foreach ($alias in $modelPolicy.Aliases.Keys) {
             $config = Resolve-LauncherModel ([pscustomobject]@{
                 model = $alias; context = 'long_context'; reasoningEffort = 'medium'
                 git = [pscustomobject]@{ name = 'Fixture'; email = 'fixture@example.invalid' }
-            })
+            }) -Policy $policy
             $tier = if ($alias.EndsWith('-low')) { 'standard' } else { 'high' }
             $config.modelAlias | Should -BeExactly $alias
             $config.model | Should -BeExactly 'fusion'
@@ -322,13 +386,14 @@ copilot() { printf '%s\n' "$@"; return 23; }
     }
 
     It 'test:ModelRouting.AutopilotInvocation captures container environment, emitted arguments and retained App overrides' {
+        $policy = New-OptInPolicy
         foreach ($mode in @('next-phase', 'app-phase', 'app-finalization')) {
             foreach ($alias in @('primary-model-low', 'primary-model-mid', 'secondary-model-high')) {
                 $saved = [pscustomobject]@{
                     model = $alias; context = 'long_context'; reasoningEffort = 'medium'
                     git = [pscustomobject]@{ name = 'Fixture'; email = 'fixture@example.invalid' }
                 }
-                $parameters = @{ Config = ($saved | ConvertTo-Json | ConvertFrom-Json); Mode = $mode }
+                $parameters = @{ Config = ($saved | ConvertTo-Json | ConvertFrom-Json); Mode = $mode; Policy = $policy }
                 if ($mode -eq 'app-phase') { $parameters.Phase = 2 }
                 $config = Resolve-LauncherModel @parameters
                 $saved.model | Should -BeExactly $alias
@@ -373,21 +438,25 @@ copilot() { printf '%s\n' "$@"; return 23; }
         }
     }
 
-    It 'test:ModelRouting.AutopilotInvocation resolves whole-container High from admitted policy with high/default ownership' {
+    It 'test:ModelRouting.AutopilotInvocation reads direct defaults and explicit High from the admitted whole-container policy' {
+        Get-WholeContainerSelection $modelPolicyPath | Should -BeExactly 'gpt-6.1-sol'
+        $path = Join-Path $TestDrive 'whole-container-opt-in.psd1'
+        $alias = "'primary-model-high' = @{"
+        $policyText = (Get-Content -LiteralPath $modelPolicyPath -Raw).Replace(
+            $alias, "$alias`n            DesiredFusionTier = 'high'"
+        )
+        Set-Content -LiteralPath $path -Value $policyText
+        Get-WholeContainerSelection $path | Should -BeExactly 'fusion'
+    }
+
+    It 'test:ModelRouting.AutopilotInvocation emits explicit whole-container High with high/default ownership' {
         $content = Get-Content $wholeEntrypoint -Raw
-        $command = [regex]::Match($content, "(?s)selection=`"\`$\(pwsh -NoProfile -Command '(?<body>.*?)'\)").Groups['body'].Value
-        $command | Should -Not -BeNullOrEmpty
-        $selection = & ([scriptblock]::Create($command.Replace(
-            '/opt/skalary/plugins/autopilot/skills/autopilot/assets/model-aliases.psd1',
-            "'$(Join-Path $pluginRoot 'skills\autopilot\assets\model-aliases.psd1')'"
-        )))
-        $selection | Should -BeExactly 'fusion'
         $output = & bash -c '
             source "${1//\\//}"
             pwsh() { printf "%s\n" "$SELECTION"; }
             export SELECTION="$2"
             ci_container_model_args
-        ' -- $wholeEntrypoint $selection 2>&1
+        ' -- $wholeEntrypoint fusion 2>&1
         $LASTEXITCODE | Should -Be 0
         @($output | ForEach-Object ToString) | Should -BeExactly @(
             '--model', 'fusion', '--fusion-tier', 'high', '--context', 'default', '--effort', 'high'
@@ -396,15 +465,15 @@ copilot() { printf '%s\n' "$@"; return 23; }
         $content | Should -Match 'model_output=.*\|\| preserve 42'
     }
 
-    It 'test:ModelRouting.UnsupportedRuntimeStop discloses old-policy retention and rejects missing, Max or conflicting tiers' {
+    It 'test:ModelRouting.UnsupportedRuntimeStop uses direct defaults and rejects missing, Max or conflicting tiers' {
         $policy = Import-PowerShellDataFile $modelPolicyPath
         foreach ($binding in $policy.Aliases.Values) { $binding.Remove('DesiredFusionTier') }
         $warnings = @()
         $config = Resolve-LauncherModel ([pscustomobject]@{ model = 'primary-model-low' }) -Policy $policy -WarningVariable warnings
-        $config.model | Should -BeExactly 'gpt-6.1-sol'
+        $config.model | Should -BeExactly 'gpt-6.2-sol'
         $config.fusionTier | Should -BeExactly ''
-        ($warnings -join ' ') | Should -Match 'retaining direct binding.*Desired Fusion is not applied'
-        (Invoke-ContainerModelRequest $config.model '').Output | Should -BeExactly @('--model', 'gpt-6.1-sol')
+        $warnings | Should -BeNullOrEmpty
+        (Invoke-ContainerModelRequest $config.model '').Output | Should -BeExactly @('--model', 'gpt-6.2-sol')
         foreach ($tier in @('', 'max', 'invalid')) {
             (Invoke-ContainerModelRequest fusion $tier).ExitCode | Should -Be 2
         }
@@ -429,7 +498,7 @@ copilot() { printf '%s\n' "$@"; return 23; }
             if ci_container_model_args; then exit 1; else [[ $? == 42 ]] || exit 1; fi
         ' -- $wholeEntrypoint 2>&1
         $LASTEXITCODE | Should -Be 0
-        ($output -join "`n") | Should -Match 'retaining direct Sol.*Desired Fusion is not applied'
+        ($output -join "`n") | Should -Match '--model\s+gpt-6.1-sol'
         ($output -join "`n") | Should -Match 'Whole-container model policy request failed'
         ($output -join "`n") | Should -Not -Match '--fusion-tier'
     }

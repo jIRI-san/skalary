@@ -8,52 +8,12 @@ context: fork
 
 # Code Review
 
-For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:33d214b286930a74`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
-**VS Code Fusion (best effort)**
-
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
-
 Bind `<cr-root>` to this loaded skill's native base and `<cr-plugin-root>` to its plugin root.
 Own helpers are `<cr-root>/scripts`; the scope emitter is `<cr-plugin-root>/agents/scripts`.
-Use admitted native roots except for the explicit project routes below.
+Use admitted native roots except for explicitly approved local development.
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
-before work, dispatch or resume. An admitted `BenchmarkSource` permits its fixture's project origins.
-An admitted `BenchmarkSource` selects a strict benchmark route. Only on that route, follow the CI
-companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
-or resume.
-Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its verified CR
-skill directory. Retain the binding, true origins or separately authorized same-context canaries,
-and each helper's execution evidence. Canaries are not origins; no installed fallback.
-
-For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descriptive project sources**.
-Carry `BenchmarkCandidate` and its independent expected binding through measured review, nested
-dispatch and resume. Candidate paths/selectors are inputs, not loading evidence; keep installed
-identity separate, leave unknown runtime behavior unknown, and do not apply strict-route proof gates.
-For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
-`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
-`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
-candidate-aware parameters from the installed native helper.
-
-An operator-admitted **native-source App benchmark** may supply `BenchmarkModel` and its expected selection
-(`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
-`assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
-`scripts/CiCoordination.psm1` `Get-CiModelRequest -ExpectedBenchmarkModel <original-model>` with the
-retained run context before every measured internal-review/delegated dispatch. Forward the context
-through nested calls/resume; preserve effort/context, scope, read-only rules and budgets. Missing or
-conflicting expected context and known model fallback stop, never recover defaults. Omission retains
-ordinary routing. A separate benchmark grader is excluded and keeps its fixed request; an internal
-CR is measured, not that grader. Captured requests do not prove native loading or effective execution.
-
+before work, dispatch or resume.
 Resolve the requested Git scope with `<cr-plugin-root>/agents/scripts/Get-ReviewScope.ps1` and one full source
 commit. Load touched architecture/design notes, optional bounded `docs/review-standards.md`, and at most
 three explicitly selected historical artifacts through
@@ -73,7 +33,7 @@ three artifacts, target 400 words, and must be narrowed before 800.
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
+Read the current model bindings from the admitted alias policy. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
@@ -146,10 +106,10 @@ authentication, signing, attestation, audit trails, rollback journals, multi-ten
 or multi-operator concurrency unless the change introduces that boundary.
 
 The verdict is exactly `clean`, `findings`, or `incomplete`; missing/non-complete tasks cannot be clean.
-For an explicitly admitted **finalization-only native App worker**, use
-`Write-DirectReviewReport -ResultOnly` instead of writing or replacing a report. Return the validated
-live result to that worker, which retains review ownership and checks current exact-source/scope
-evidence before archive; do not serialize it as authority or transfer ownership to the coordinator.
-Otherwise write `phase-N.md` or `final.md` under the canonical plan. If corrective source changes alter the scope,
-replace that stage file; otherwise do not rerun unchanged scope. Exhausted budget or unresolved
-findings stops visibly. The in-memory result, not persisted Markdown, feeds direct evidence.
+For ordinary local CI evidence or an App or whole-container exact-source archive, including a
+finalization-only native App worker, use `Write-DirectReviewReport -ResultOnly`. Do not write a report. Return
+the validated live result to the reviewing owner for exact-source/scope evidence; never reconstruct
+authority from a report or transfer worker review ownership to the coordinator.
+Outside that lifecycle or an explicitly admitted result-only recovery, write the canonical
+`phase-N.md` or `final.md` plan report. Replace it only after a corrective source change;
+don't rerun unchanged scope. Unresolved findings or exhausted budget stop visibly.

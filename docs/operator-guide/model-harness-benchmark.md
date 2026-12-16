@@ -30,11 +30,9 @@ is offline reporting only, not a live result, hidden-test coverage or generaliza
 Read-only inspection on 2026-12-11: Copilot App `1.7.0`, split runtime
 `copilot-runtime.exe` / `runtime.node` version binding `1.0.124-3`, and native catalog revision
 `5d99a26ab00fa34be5a3c59140f581797d47bb8b` (CI, autopilot, CIP, CR and DR).
-The [App coordinator's local kickoff](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#admission-and-kickoff)
-requests Fusion High (`auto` / `hydrafusion`, separate high reasoning and default context).
-This is a request, not observed effective routing or a fixed-model claim.
-That remains the ordinary default. The DEC-16 descriptive pilot uses the explicit
-[benchmark-only request path](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-explicit-model)
+Ordinary App kickoffs use the configured alias profile; their settings are not measurements.
+The DEC-16 descriptive pilot uses the explicit
+[benchmark-only request path](#offline-model-request-construction)
 for Sol 6.1 and Sol 6.2, with the selected candidate project skills/agents. The separate benchmark
 grader is fixed independently. Requested models and project selectors are not proof of effective
 routing or loaded instructions.
@@ -45,7 +43,7 @@ Host precautions below are procedural and do not provide filesystem or credentia
 
 | Prerequisite | What the inspected App surface establishes | Qualification result |
 |---|---|---|
-| Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper now constructs both direct-model requests, omitting App `auto_tier` only on the explicit route. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection or Fusion is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
+| Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper constructs both direct-model requests. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
 | Same candidate project inputs in both arms | Stage the same candidate skill and agent files into both dedicated synthetic no-remote fixtures. Request project skills/helpers by their project paths and project agents by plain selectors. Candidate revision and selected paths are retained as intended inputs; they do not prove App discovery, loading or execution. | **Descriptive route; no source qualification required.** Do not require a payload digest, origin, helper hash or canary. Record available observations and unknowns. The separate strict `BenchmarkSource` route below retains its qualification requirements. Ordinary native distribution stays unchanged; no installation, global-cache surgery or repository-wide App setting change is authorized. |
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Host write and credential risk | A local worktree provides Git separation, not a filesystem or credential boundary. | **Accepted as procedural host risk, not qualified containment.** Use declared fixture write paths, synthetic no-remote data, normal trust/tool approvals and active monitoring. Do not perform provider/deploy actions or read/copy host credentials. These precautions do not make other host paths inaccessible. |
@@ -95,8 +93,9 @@ controlled baselines.
 
 ## Offline model request construction
 
-The existing CI owner carries one optional `BenchmarkModel`, exactly `gpt-6.1-sol` or `gpt-6.2-sol`,
-alongside the existing native admission. Both arms use the same enabling source. No report, fixture or
+The benchmark owner carries one optional `BenchmarkModel`, exactly `gpt-6.1-sol` or `gpt-6.2-sol`,
+alongside the existing native admission. Keep these instructions in the benchmark kickoff and
+measured handoff; ordinary skills are unchanged and contain no benchmark-only entry path. No report, fixture or
 worker result can admit an override. The source-owned helper is `scripts\skalary\CiCoordination.psm1`;
 native consumers use its publisher-generated CI companion copy, not the authoring checkout.
 
@@ -151,6 +150,11 @@ effective routing and isolation remain unknown. Candidate staging and request co
 qualify a controlled comparison. The strict comparator and strict project-source support remain
 unchanged and supplementary to descriptive per-attempt evidence.
 
+Use the declared candidate `CiCoordination.psm1` for `New-CiRevisionSet -BenchmarkCandidate` and
+`Get-CiModelRequest -ExpectedBenchmarkCandidate`, and its `CoordinationJournal.psm1` for
+open/resume. Do not select candidate-aware helpers from the installed plugin. Each measured
+handoff carries the original expected candidate and model separately from the request.
+
 ## Prepare and verify the offline companion projection
 
 From the Skalary publisher, invoke the benchmark-only preparation command with a full local
@@ -200,10 +204,11 @@ not containment.
 
 ## Strict route: bind projected sources; separate App qualification
 
-DEC-12 adds the fallback-only canary path to the strict source-qualified route; its live gate is **6.1**.
-Genuine instruction origins remain preferred. When unavailable, only the live
-human gate can authorize a marker-only bootstrap in the same fresh App context that will perform
-task work. No task prompt, file reads or tool calls belong in that responding turn. Unsupported
+Current normal skills and agents have no markers and require genuine instruction origins for
+strict qualification. The fallback below applies only to a separately admitted retained projection
+that already contains markers, or a synthetic offline fixture; don't add markers to ordinary skills.
+The live human gate can authorize a marker-only bootstrap in the same fresh App context that will
+perform task work. No task prompt, file reads or tool calls belong in that responding turn. Unsupported
 bootstrap isolation, context association or same-context continuation remains a live blocker.
 Offline construction does not establish any of these capabilities. This strict route is distinct
 from the DEC-16 descriptive project route above.
@@ -249,8 +254,7 @@ versions; missing/legacy/incompatible evidence cannot yield a controlled tie or 
 This sanitized summary is descriptive, never live dispatch authority. Keep real host contexts
 separate; retained synthetic examples prove only offline validation.
 
-The [project-source protocol](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-projected-sources)
-extends the existing CI admission, request and journal owners, not a new runner. Its independently
+The benchmark owner uses the existing CI admission, request, and journal helpers. Its independently
 admitted `BenchmarkSource` contains `LoadMode = 'benchmark-project'`, publisher `Revision`,
 `FixtureCommit` (complete frozen task/projection input), `PayloadSha256` and the five ordered
 `Companions`. Preserve a separate original expected binding through every measured handoff/resume.
@@ -278,6 +282,12 @@ handoff/compaction; never infer requirements from whichever observations are ava
 Missing/mixed/changed source stops rather
 than reloading installed components. Every fresh child checks its own source evidence before mutation;
 a parent's paths or prompt assertions cannot stand in for the child's observation.
+
+For a separately admitted observational pilot, carry `ObservationalPilot = $true` and use the same
+recipient's actual workspace, projection and used-helper path/hash/execution results with
+`New-CiObservationalPilotEvidence`. Never mix observational evidence with strict canary evidence
+or use it as strict source coverage. First-turn purity, exclusive loading, effective routing and
+isolation remain unknown.
 
 The strict route requires a separate human qualification decision on the actual intended App build:
 

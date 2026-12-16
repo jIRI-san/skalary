@@ -16,22 +16,11 @@ CR/DR select concerns from concrete scope risk and perform direct evidence work 
 uses zero calls; one unresolved concern normally uses one; three is the ceiling including retries and
 replacements, and a fourth requires a new operator decision.
 
-All six aliases express desired Fusion low `standard` / mid-high `high` through
-`DesiredFusionTier` in `tools/model-allowlist.psd1`, separately from host bindings.
-CR/DR native tasks retain `.Cli` direct Sol because the observed task API has no exact tier pair;
-guidance discloses that desired Fusion is not applied and forbids CLI-only fields/IDs.
-No static instruction or policy check proves effective routing.
-All six aliases retain GPT-6.1 Sol, using explicit CLI/app
-`gpt-6.1-sol` and VS Code `GPT-6.1 Sol (copilot)` identifiers. Routine effort stays medium;
+CR/DR use the admitted direct binding for their native task or VS Code host. Preserve thin agent
+model/effort/context fields, including absence. Routine effort stays medium;
 Standard/Deep/Independent stay high. Separate-context review is independent evidence, not model
 diversity. Replacement slots remain stable aliases; equal host bindings cannot bypass model
 unavailability. Stop visibly instead of retrying unavailable Sol through another alias.
-
-CR/DR skills also carry VS Code-only best-effort Fusion recommendations; their thin agents retain
-absent model/effort/context fields. The mapping and manual fallback are owned by
-[copilot-customizations.design.md](../project/copilot-customizations.design.md). Direct Sol aliases
-can take precedence; no effective tier, delegation inheritance, or provider fallback is proven.
-This does not change CLI dispatch or the independent-context review contract.
 
 Complex predefined choices remain host-equivalent: context, example, benefits, pros/cons,
 recommendation/default, 1–10 effort/complexity, and Mermaid only when structure matters. Free-form
@@ -55,12 +44,10 @@ unless explicitly saved.
 
 `Write-DirectReviewReport -ResultOnly` uses the same source/task/findings validation and plan
 confinement, but returns the normalized live object with `ReportPath = $null` before creating a review
-directory or writing a file. Existing advisory-report behavior is the default. Isolated app
-coordinators use this mode to avoid changing the reviewed source before archival;
-the result stays live evidence, not a serialized authority or a reconstruction from Markdown.
-Explicit finalization-only native App workers select the same result-only CR output to preserve their
-admitted source, without transferring review ownership to the coordinator. They retain and validate
-the live result/current evidence before archive; ordinary plan reports remain the default.
+directory or writing a file. Ordinary local App CI uses result-only output when review supplies
+acceptance evidence. App and whole-container exact-source archives use the same path for CR and
+any required live DR. The result remains with the reviewing owner; it cannot be reconstructed from
+Markdown. Advisory reports remain the default outside these paths.
 
 For a lost non-terminal App review, an explicit operator request permits one fresh same-scope review,
 not an automatic retry or reconstruction. The coordinator holds its result in one live acceptance

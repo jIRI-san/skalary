@@ -756,10 +756,11 @@ Describe 'Epic rollup for /ci' {
 
         It 'test:ci-selects-next-child-plan documents epic resolution in the /ci skill' {
             $skill = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins/continue-implementation/skills/ci/SKILL.md') -Raw
-            $skill | Should -Match 'epic'
-            $skill | Should -Match 'NextChild'
+            $skill | Should -Match 'assets/coordinated-routes\.md'
+            $routes = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins/continue-implementation/skills/ci/assets/coordinated-routes.md') -Raw
+            $routes | Should -Match 'NextChild'
             # The orchestrator must defer selection to the script rather than choosing a child itself.
-            $skill | Should -Match 'Do not pick a child yourself'
+            $routes | Should -Match 'Do not pick a child yourself'
         }
     }
 }

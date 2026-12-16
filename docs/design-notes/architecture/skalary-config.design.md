@@ -21,7 +21,8 @@ file bytes. Credential values are never read.
 `Set-SkalaryConfig.ps1` is the separate closed mutation adapter. It previews and applies only
 `autopilot`, `local-review-standards`, and `models-reviews`; Apply needs the preview digest, writes one
 canonical path, and preserves unrecognized JSON keys and unmanaged Markdown. Model edits change only
-`tools/model-allowlist.psd1`, then run `Sync-ModelBindings.ps1` and `Test-ModelAllowlist.ps1`. Autopilot
+`tools/model-allowlist.psd1`, then run `Sync-ModelBindings.ps1` and `Test-ModelAllowlist.ps1`. CLI and
+VS Code Copilot model bindings both accept runtime IDs, not legacy Local display names. Autopilot
 build/test/runtime/container settings need an explicit warning acknowledgement, and `long_context` needs
 an explicit cost acknowledgement. `Test-AutopilotAuth.ps1` retrieves a credential internally through the
 installed autopilot reader, composes its validator, and returns only target availability and capabilities.
@@ -44,29 +45,26 @@ source-only status routes; manifests, eval specs/pins, and tool pins have no gen
 digest. `EffectiveValuesScope` labels those values as checkout configuration, never live effective
 routing. `ModelSettings.DesiredCheckout` identifies the policy path, checkout HEAD and current policy
 byte digest; the latter distinguishes edited checkout bytes from the committed revision. Four task
-rows separate desired Fusion tier, role effort, caller-owned context, direct native/VS Code bindings
+rows separate CLI tier configuration, role effort, caller-owned context, direct native/VS Code bindings
 and fallback aliases. Waza executor/judge remain explicitly direct.
 
-`-AdmittedSource` is optional caller-supplied in-memory evidence, not another authority or saved
+The installed catalog documents the `-AdmittedSource` schema for the uncommon evidence path.
+Routine inspection need not read it. `-AdmittedSource` is optional caller-supplied in-memory evidence, not another authority or saved
 configuration. Its `Source`/full `Revision` accompany `Requests` with task, runtime, mode and matching
 `SourceRevision`. The caller supplies model/tier, effort/context and fallback model **after** launcher
 overrides; the reader does not duplicate launcher resolution or validate admission. Known settings
 are labeled as requests, with supplied qualification status, never as live routed-model observations.
 Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
-Absent individual fields remain unknown; invalid Fusion tiers and contradictory direct/tier pairs
-throw. The sole Auto exception is matching local `app-created-worker`/`app-worker` evidence with
-`Model = 'auto'`, `AutoTier = 'standard'` for implementors or `'hydrafusion'` for retained High
-requests, high effort and default context. It displays literal selectors and requested tiers, not
-host-effective values; contradictory/incomplete pairs and model substitution throw.
-Standard is historically observed best effort; explicit selection versus default fallback remains
-unverified. Old High evidence is not rewritten. No generic Auto mapping or other-host support is inferred.
-Opaque `hydrafusion`, `hydrafusion-max` and generic Auto tier IDs `efficiency`, `balance`,
-`intelligence` remain invalid models/fallbacks; Auto is never an availability fallback.
+Absent individual fields remain unknown; invalid tiers and contradictory request fields
+throw. `DesiredCheckout.AppKickoffs` shows the canonical role-to-alias map and shared CLI/App
+kickoff settings separately from native task/VS Code/Waza bindings. It stays unknown when the
+source policy lacks App routing and does not infer a live App setting.
+Historical App request tuples stay readable and are not rewritten. Unsupported selector and fallback
+combinations remain invalid.
 Equal bindings have no availability alternative. Effective model/tier, reasoning effort, context and
 provider fallback remain explicitly unknown.
 
-VS Code recommendations, UI selection and effective tier are separate. An optional caller
-`UIObservation` records source/date/Standard-or-High selection; it establishes no runtime tier or
+An optional caller `UIObservation` records a sourced UI selection; it establishes no runtime tier or
 per-step effort. No installed-cache, UI or runtime discovery fills gaps. CLI request support, native
 task direct retention, old admitted direct App requests and special high/default mode ownership are
 disclosed, not rewritten from checkout policy. Known App incompatibility, rejection or reported
@@ -75,8 +73,8 @@ Installed consumers can display supplied request evidence without maintainer fil
 checkout desired values remain unknown when that source is absent.
 
 Evidence is show-only and excluded from the mutation-preview digest, preserving the existing writer
-and its category-bounded stale-input guard. Tests use an explicit old admitted Sol policy against a
-newer Fusion checkout and captured request fixtures, never paid/live model invocation.
+and its category-bounded stale-input guard. Tests use separately supplied admitted settings and
+captured request fixtures, never paid/live model invocation.
 
 Apply is category-bounded: it rechecks the preview digest before writing, then runs the model binding
 synchronizer followed by its allowlist validator. A write, synchronization, or validation failure

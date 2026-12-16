@@ -17,27 +17,27 @@ commands remain authoritative. `Source` means an authoring checkout with `plugin
 
 Unsupported configuration surfaces are not inferred from filenames, local edits, or generated output.
 
+## Model request evidence
+
 `show models-reviews` and `show autopilot` retain `EffectiveValues` as checkout canonical values,
 explicitly scoped by `EffectiveValuesScope`. `ModelSettings.DesiredCheckout` identifies the current
 policy path, checkout HEAD and policy byte digest (HEAD alone does not identify uncommitted bytes).
-It lists desired task tiers, role effort, native/VS Code direct bindings, fallback aliases and Waza's
+It lists CLI settings, role effort, native/VS Code direct bindings, fallback aliases and Waza's
 direct exception. Role context is caller-owned, not an inferred per-step value.
 
 `ModelSettings.AdmittedRequests` accepts only explicitly supplied in-memory `-AdmittedSource`
 evidence, with source/revision and each request's matching revision and mode. Request settings must
 already reflect ordinary configured effort/context or special `ci-plan`/retained CLI App high/default
-overrides. Missing admission/mode or mismatched revisions produce unknown request settings, not
-checkout-derived effective values. Qualification and direct retention are visible; equal bindings
-provide no availability fallback. Old admitted App worker requests remain direct. For the fixed local
-App route only, matching `app-created-worker`/`app-worker` evidence may supply `Model = 'auto'`,
-`AutoTier = 'standard'` (implementor best effort) or `'hydrafusion'` (retained High) and separate
-high/default fields. This displays requested tiers, not effective tier/effort/context. Historical
-Standard observations did not distinguish explicit selection from default fallback.
-Bare Auto, other tier mappings, incomplete fields or another
-host/mode do not establish that request. Known incompatibility, rejection or reported fallback stops
-the dispatch without changed fields/model/runtime; unknown host behavior stays unknown.
+overrides. Missing admission/mode or mismatched revisions leave request settings unknown.
+Supply `Source`, full `Revision`, and `Requests`; each request carries `Task`, `Runtime`, `Mode`,
+`SourceRevision`, `Model`, `FusionTier`, `ReasoningEffort`, `Context`, `FallbackModel`, and
+`Qualification` (`request-evidenced`, `direct-retained`, `unqualified`, or `unsupported`).
+`DesiredCheckout.AppKickoffs` reads `AppKickoffRoles` and the shared CLI/App alias model, effort and context
+for new coordinated sessions. It displays the alias and resolved request settings, not live routing
+or the current App session's settings. Historical request tuples remain readable when supplied
+explicitly and are not rewritten from checkout policy. Equal bindings provide no availability fallback.
 
-VS Code recommended tiers, a sourced UI observation (when explicitly supplied), and effective tier
-are separate. UI selection and effective tier default to unknown; no UI/cache/runtime discovery is
+An optional sourced `UIObservation` (`Source`, `ObservedAt`, `Selection`) does not establish the
+effective tier. UI selection and effective settings default to unknown; no UI/cache/runtime discovery is
 performed. Requests and observations never establish live effective model/tier, effort/context or provider behavior.
 The evidence does not participate in canonical mutation-preview digests or any configuration writer.

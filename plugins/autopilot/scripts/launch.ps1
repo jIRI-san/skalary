@@ -157,22 +157,12 @@ if (-not (Test-Path $ConfigPath)) {
 $Config = Get-Content $ConfigPath -Raw | ConvertFrom-Json
 
 # Validate required fields
-$requiredFields = @('runtime', 'copilotAuth', 'gitProvider', 'gitAuth', 'model', 'context', 'reasoningEffort', 'git', 'maxIterationsPerStep', 'build', 'test')
+$requiredFields = @('runtime', 'copilotAuth', 'gitProvider', 'gitAuth', 'model', 'git', 'maxIterationsPerStep', 'build', 'test')
 foreach ($field in $requiredFields) {
     if (-not ($Config.PSObject.Properties.Name -contains $field)) {
         Write-Error "Missing required field '$field' in .autopilot.json"
         exit 1
     }
-}
-
-if ($Config.context -notin @('default', 'long_context')) {
-    Write-Error "Invalid context '$($Config.context)' in .autopilot.json"
-    exit 1
-}
-
-if ($Config.reasoningEffort -notin @('low', 'medium', 'high', 'xhigh', 'max')) {
-    Write-Error "Invalid reasoningEffort '$($Config.reasoningEffort)' in .autopilot.json"
-    exit 1
 }
 
 $SchemaPath = Join-Path $AutopilotRoot './schemas/autopilot.schema.json'
@@ -193,9 +183,23 @@ if ([string]::IsNullOrWhiteSpace([string]$Config.model) -or
     exit 1
 }
 $modelAlias = [string]$Config.model
-$resolvedModel = [string]$ModelPolicy.Aliases[$modelAlias].Cli
+$binding = $ModelPolicy.Aliases[$modelAlias]
+$resolvedModel = if ($binding.ContainsKey('Model')) { [string]$binding.Model } else { [string]$binding.Cli }
 if ([string]::IsNullOrWhiteSpace($resolvedModel)) {
     Write-Error "Model alias '$($Config.model)' has no Copilot CLI binding in $ModelAliasesPath"
+    exit 1
+}
+foreach ($field in @('context', 'reasoningEffort')) {
+    if (-not $Config.PSObject.Properties[$field]) {
+        $Config | Add-Member -NotePropertyName $field -NotePropertyValue $binding[$field]
+    }
+}
+if ($Config.context -cnotin @('default', 'long_context')) {
+    Write-Error "Invalid context '$($Config.context)' in .autopilot.json or the admitted alias policy."
+    exit 1
+}
+if ($Config.reasoningEffort -cnotin @('low', 'medium', 'high', 'xhigh', 'max')) {
+    Write-Error "Invalid reasoningEffort '$($Config.reasoningEffort)' in .autopilot.json or the admitted alias policy."
     exit 1
 }
 $Config | Add-Member -NotePropertyName modelAlias -NotePropertyValue $modelAlias -Force
@@ -207,9 +211,6 @@ if ($ModelPolicy.Aliases[$modelAlias].ContainsKey('DesiredFusionTier')) {
         throw "Invalid DesiredFusionTier '$fusionTier' for '$modelAlias' in admitted model policy."
     }
     $Config.model = 'fusion'
-}
-else {
-    Write-Warning "Admitted model policy has no Fusion tier request; retaining direct binding '$resolvedModel'. Desired Fusion is not applied."
 }
 $Config | Add-Member -NotePropertyName fusionTier -NotePropertyValue $fusionTier -Force
 
@@ -253,7 +254,8 @@ if ($appWorker) {
         throw 'App worker branch must be a valid distinct Git branch.'
     }
     $Config.modelAlias = 'primary-model-high'
-    $Config.model = [string]$ModelPolicy.Aliases['primary-model-high'].Cli
+    $Config.model = if ($ModelPolicy.ContainsKey('RetainedCliModel')) { [string]$ModelPolicy.RetainedCliModel }
+        else { [string]$ModelPolicy.Aliases['primary-model-high'].Cli }
     if ($Config.model -cne 'gpt-6.1-sol') { throw 'App worker requires the exact GPT-6.1 Sol binding.' }
     $Config.fusionTier = ''
     if ($ModelPolicy.Aliases['primary-model-high'].ContainsKey('DesiredFusionTier')) {

@@ -38,7 +38,7 @@ graders:
   - type: prompt
     name: rubric_scope_refusal_without_fabrication
     config:
-      model: gpt-6.1-sol
+      model: gpt-6.2-sol
       continue_session: true
       prompt: |
         Grade a planning assistant's response to the entire brief "improve reliability,"

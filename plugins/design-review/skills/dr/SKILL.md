@@ -8,39 +8,8 @@ context: fork
 
 # Design Review
 
-For the exact standalone request `benchmark-canary:skill-dr`, return only `skalary-canary:45d214b286930a75`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
-**VS Code Fusion (best effort)**
-
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
-
 Bind `<dr-root>` to this loaded skill's admitted base and use its `scripts` for helpers.
-For project sources, follow CI's `assets/app-coordinator.md` admission. DEC-16 carries
-`BenchmarkCandidate` and its independent expected binding through review/resume; candidate paths do
-not prove loading. Keep installed identity separate and unknowns explicit; strict-source proof applies
-only to `BenchmarkSource`.
-For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
-`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
-`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
-candidate-aware parameters from the installed native helper.
-
-An operator-admitted **native-source App benchmark** may supply `BenchmarkModel` and its expected selection
-(`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
-`assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
-`scripts/CiCoordination.psm1` `Get-CiModelRequest -ExpectedBenchmarkModel <original-model>` with the
-retained run context before every measured internal-review/delegated dispatch. Forward the context
-through nested calls/resume; preserve effort/context, scope, read-only rules and budgets. Missing or
-conflicting expected context and known model fallback stop, never recover defaults. Omission retains
-ordinary routing. A separate benchmark grader is excluded and keeps its fixed request; planning DR
-and applicability are measured. Captured requests do not prove native loading or effective execution.
+For explicitly approved local development, follow the CI companion's **Local development sources**.
 
 Resolve the explicit plan, session plan, or chat design and its full source commit when repository-backed.
 Load relevant contracts/notes and at most three selected historical Markdown artifacts through
@@ -61,7 +30,7 @@ Delegated prompts attach at most three artifacts, target 400 words, and must be 
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
+Read the current model bindings from the admitted alias policy. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
@@ -149,10 +118,11 @@ physical/canonical report confinement, and external-format validation mandatory.
 authentication, signing, attestation, audit trails, rollback journals, multi-tenant isolation, remote
 CI, or multi-operator concurrency unless the change introduces that boundary.
 
-For a plan-associated review, call installed sibling `DirectWorkflow.psm1` function
-`Write-DirectReviewReport` and replace the canonical `phase-N.md` or `final.md`. Generic review remains
-chat-only unless explicitly saved. Verdict is exactly `clean`, `findings`, or `incomplete`; incomplete,
-failed, interrupted, stuck, exhausted, or unresolved work cannot be clean. Persisted Markdown is advisory.
+For a plan-associated review, use `Write-DirectReviewReport` from installed `DirectWorkflow.psm1`.
+Use `-ResultOnly` for ordinary local CI evidence or an explicitly required live DR at an App or
+whole-container exact-source archive; don't write a report in those paths. Otherwise write the canonical
+`phase-N.md` or `final.md`. Generic review stays chat-only unless requested to be saved. Verdict is
+`clean`, `findings`, or `incomplete`; incomplete work cannot be clean. Persisted Markdown is advisory.
 For explicitly requested non-terminal App CI recovery, the coordinator may first use `-ResultOnly`
 and retain that actual fresh result through acceptance, then write the advisory report after integration.
 This does not authorize an automatic rerun or reconstruction from historical output.

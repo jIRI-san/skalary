@@ -74,6 +74,17 @@ Describe 'pprc GitHubPr module' {
         }
 
         Context 'Invoke-GitHubRest pagination and rate limits' {
+            It 'sends encoded query parameters on the first REST request' {
+                Mock Invoke-PprcApiRequest { [pscustomobject]@{ Body = @(); Headers = @{} } }
+
+                Invoke-GitHubRest -Path '/repos/o/r/pulls' -Query @{ state = 'open'; head = 'o:topic/branch' } `
+                    -Paginate -Token 't' | Out-Null
+
+                Should -Invoke Invoke-PprcApiRequest -Times 1 -Exactly -ParameterFilter {
+                    [string]$Uri -ceq 'https://api.github.com/repos/o/r/pulls?head=o%3Atopic%2Fbranch&state=open'
+                }
+            }
+
             It 'follows Link rel=next pages' {
                 Mock Invoke-PprcApiRequest {
                     if ([string]$Uri -match 'page=2') {
@@ -150,7 +161,6 @@ Describe 'pprc GitHubPr module' {
                         if ($Body.variables.after) {
                             return [pscustomobject]@{
                                 Body = @{
-                                    errors = @()
                                     data = @{
                                         repository = @{
                                             pullRequest = @{
@@ -176,8 +186,7 @@ Describe 'pprc GitHubPr module' {
                         }
 
                         return [pscustomobject]@{
-                            Body = @{
-                                errors = @()
+                            Body = [pscustomobject]@{
                                 data = @{
                                     repository = @{
                                         pullRequest = @{
@@ -205,7 +214,6 @@ Describe 'pprc GitHubPr module' {
                     if ($Body.query -match 'query \(\$threadId: ID!, \$first: Int!, \$after: String\)') {
                         return [pscustomobject]@{
                             Body = @{
-                                errors = @()
                                 data = @{
                                     node = @{
                                         comments = @{
@@ -253,6 +261,15 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                 @($data.reviewThreads).Count | Should -Be 2
                 @($data.reviewThreads[0].comments.nodes | ForEach-Object { [int]$_.databaseId }) | Should -Be @(101, 102)
                 @($data.reviewThreads[1].comments.nodes | ForEach-Object { [int]$_.databaseId }) | Should -Be @(201)
+            }
+
+            It 'reports GraphQL errors even when the response has no data' {
+                Mock Invoke-PprcApiRequest {
+                    [pscustomobject]@{ Body = [pscustomobject]@{ errors = @([pscustomobject]@{ message = 'Query rejected' }) } }
+                }
+
+                { Invoke-GitHubGraphQL -Query 'query { viewer { login } }' -Token 't' } |
+                    Should -Throw -ExpectedMessage '*GitHub GraphQL request failed: Query rejected*'
             }
         }
 
@@ -387,7 +404,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                                 isResolved = $false
                                 comments = [pscustomobject]@{
                                     nodes = @(
-                                        [pscustomobject]@{ databaseId = 1001 },
+                                        [pscustomobject]@{ databaseId = 5000001001L },
                                         [pscustomobject]@{ databaseId = 1002 }
                                     )
                                 }
@@ -409,8 +426,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     if ($Path -like '*/comments') {
                         return @(
                             [pscustomobject]@{
-                                id = 1001
-                                in_reply_to_id = $null
+                                id = 5000001001L
                                 path = 'src/a.ps1'
                                 line = 10
                                 body = 'root'
@@ -418,7 +434,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                             },
                             [pscustomobject]@{
                                 id = 1002
-                                in_reply_to_id = 1001
+                                in_reply_to_id = 5000001001L
                                 path = 'src/a.ps1'
                                 line = 11
                                 body = 'reply'
@@ -446,11 +462,11 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                 }
 
                 $result = Get-PrReviewThreads -TargetPr $targetPr -Token 't'
-                $result.Keys | Should -Contain '1001'
+                $result.Keys | Should -Contain '5000001001'
                 $result.Keys | Should -Contain 'summary-55'
                 $result.Keys | Should -Not -Contain '2001'
-                $result['1001'].rootId | Should -Be 1001
-                $result['1001'].kind | Should -Be 'inline'
+                $result['5000001001'].rootId | Should -Be 5000001001L
+                $result['5000001001'].kind | Should -Be 'inline'
                 $result['summary-55'].kind | Should -Be 'summary'
             }
 
@@ -566,7 +582,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
 
             It 'posts inline replies with in_reply_to and dedups by marker only for matching thread key' {
                 $targetPr = [pscustomobject]@{ Number = 9; BaseFullName = 'o/r' }
-                $thread = [pscustomobject]@{ rootId = '321'; kind = 'inline' }
+                $thread = [pscustomobject]@{ rootId = '5000000321'; kind = 'inline' }
                 $calls = [System.Collections.Generic.List[hashtable]]::new()
 
                 Mock Invoke-GitHubRest {
@@ -579,7 +595,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     $calls.Add($record)
 
                     if ($Method -eq 'POST') {
-                        return [pscustomobject]@{ id = 9991 }
+                        return [pscustomobject]@{ id = 5000009991L }
                     }
 
                     return @(
@@ -594,10 +610,10 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                 $reply = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'Done' -Token 't' -UserLogin 'me'
                 $reply.Posted | Should -BeTrue
                 $reply.AlreadyHandled | Should -BeFalse
-                $reply.CommentId | Should -Be 9991
+                $reply.CommentId | Should -Be 5000009991L
                 $postCall = $calls | Where-Object { $_.Method -eq 'POST' } | Select-Object -First 1
-                [int]$postCall.Body.in_reply_to | Should -Be 321
-                [string]$postCall.Body.body | Should -Match '<!-- pprc:thread:321 -->'
+                $postCall.Body.in_reply_to | Should -Be 5000000321L
+                [string]$postCall.Body.body | Should -Match '<!-- pprc:thread:5000000321 -->'
             }
 
             It 'dedups inline replies when marker already exists for the same thread key' {

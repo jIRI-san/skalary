@@ -1,0 +1,81 @@
+# One implementor per local App run
+
+Use this route for fresh App In-context single-repository `/ci` with a local implementation finish,
+including an explicitly admitted single-plan `/unattended` using that finish. The current planning or
+coordinating session owns the run and its integration branch. It does not write product code.
+Interactive and App Autopilot use the same route; Autopilot makes reversible in-bounds decisions
+without asking. Neither mode approves human work, changes confirmed intent, or grants external
+effects. Keep separate admitted and retained routes on their original contracts.
+
+## Start or reuse
+
+Resolve the confirmed plan, exact criteria baseline, current integration branch/HEAD, and next
+dependency-ready AI step using existing `/ci` helpers, including `Get-PhaseExecutionState.ps1
+-DependencyReady` for plan and phase admission. Report an already complete plan or a real
+blocker without creating a worker. For a fresh run, name the first runnable outcome and narrow
+acceptance check. Create one local native `create_session` worktree, coordinated with this owner,
+from that admitted branch. Request interactive mode and the admitted App `Implementor` alias
+profile using the App guide's [local session kickoff](./app-coordinator.md#local-session-kickoff).
+Kickoff calls it **App CI plan implementor** and binds this plan, owner, criteria, expected starting commit, write scope and
+first outcome. Do not invoke coordinator `/ci` inside it.
+
+Use the actual returned session ID and Git worktree/branch, not the title. Keep the run identity,
+implementor binding, and current assignment/base in the existing owner conversation. Use native completion notifications
+or a material result/blocker message, not a poll loop. Creation or message delivery alone is not
+execution; inspect actual session and Git state before assigning or accepting work. Reuse this same
+session and worktree for subsequent steps and resumes. If creation or execution is uncertain,
+inspect the known session/branch without resending blindly. If the session is lost, preserve its
+worktree and commits and recover the same worker if supported; otherwise report the blocker.
+Do not silently replace it or fall back to another runtime.
+
+## Implement and steer
+
+The implementor is the sole product writer. Reuse its worktree, build setup, dependency cache and
+test environment; restore again only when a relevant input changes or a required tool is missing.
+It can use bounded native agents in place for research, diagnosis, patch drafts, or review under the existing call
+budget. Do not give them separate App sessions, checkouts, setup duties, or concurrent write authority.
+The implementor applies changes and runs the required checks. Keep owner focus on usable outcomes:
+check in at a demonstrated slice, a material constraint or blocker, or observed drift. Do not stop
+at every internal batch or demand proof for a routine next action.
+
+Select one ready step against the current accepted base; a human or unmet dependency blocks only
+affected work. Allow new touchpoints needed for the same agreed outcome when the coordinator verifies
+they are in bounds; likely touchpoints are not acceptance requirements. If the outcome or permission
+changes, preserve work and return to the owning operator gate. Do not ask the operator to resolve
+ordinary implementation tradeoffs. The worker may commit recoverable code at any time without
+editing `plan.md`, protected assets, or owner records. Commit before presenting a candidate for
+acceptance; report its full HEAD, exact outcome/checks, and what remains. An experiment that rules
+out a relevant approach is progress, not successful acceptance.
+
+## Accept once and continue
+
+1. With the worker stopped at a candidate, inspect its exact HEAD, the unchanged integration base,
+   actual diff, and proof. Use installed `Test-AppCiWorkerResult.ps1 -StepId <id> -WritePath <scope>
+   -ExpectedStartCommit <base> -ExpectedIntegrationCommit <base> -CandidateCommit <head>` with
+   the existing worker/integration roots, plan ID and criteria commit. This checks committed candidate
+   facts and does not mark progress or establish acceptance. A conflicting head is recoverable, not
+   authority to merge or silently rebase.
+2. Verify the agreed behavior once. The implementor runs the focused command in its existing
+   environment; the owner inspects the actual result bound to the candidate, not an idle state,
+   success claim or saved review. Use `Invoke-DirectEvidence` for the confirmed markers. If live
+   review is required, name one owner who consumes it at the exact reviewed source and scope;
+   never require the other context to recreate or borrow it. For classified branches, keep the
+   existing disposition rules and evaluate the selected branch with `Get-DirectPlanCompletion`;
+   an omission cannot release a functional dependent. Rerun proof only if a relevant input changed,
+   the earlier result cannot be inspected, or required proof is still missing.
+3. If the candidate passes, check both heads and ownership immediately before advancing the local
+   integration branch with `git merge --ff-only <candidate-head>`. Only the coordinator marks
+   that accepted AI step in `plan.md` and commits the checklist change. It cannot mark a human or
+   unproved step. If integration already reached the candidate but checklist marking was interrupted,
+   inspect the exact accepted result before completing the mark; don't replay the implementation.
+   At the next assignment, fast-forward the same clean implementor worktree to the accepted integration
+   commit. A conflict or stale binding stops the affected work without a reset or replacement.
+
+Keep the integration branch stable during an active assignment. If it moved, preserve the
+candidate and reconcile the exact local heads in the same worker before continuing; verify any
+combined result against the new base. Unrelated changes do not discard proof whose relevant
+inputs are unchanged. Never reuse live review authority at a different source or scope.
+
+Hand back the usable result, exact accepted commit, focused proof and real remaining blockers.
+Completion does not start a finalizer, archive, journal admission, blanket review, qualification,
+or publication. Missing permission or required proof is not completion.

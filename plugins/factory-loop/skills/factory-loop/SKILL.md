@@ -15,8 +15,8 @@ Bundled terminal helper inventory: `.github/skills/ci/scripts/TerminalFeedback.p
 Runtime binding remains native `../ci/scripts` or the retained plugin-owned dependency closure,
 never the consumer copy.
 
-Use the [operator guide](./assets/operator-guide.md) for setup, live adapter contracts, scheduler
-examples, recovery, and safety limits. When `/cip` creates a plan for this loop, use the
+Use only the [operator guide](./assets/operator-guide.md) section for the selected setup, demo,
+tick or recovery. Don't load live adapter contracts for a loopback demo. When `/cip` creates a plan for this loop, use the
 [acceptance-authoring guidance](./assets/acceptance-authoring.md) as an optional project-owned
 acceptance contract. Run every command against one explicitly selected repository; never infer the
 consumer from the plugin installation directory.

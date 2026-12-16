@@ -23,8 +23,9 @@ For a chosen correction:
 2. The operator chooses an existing plan or `/cip` creates a normal corrective plan. Supply original
    expectation, current evidence, desired correction, boundaries, verification, and any affected
    criteria. The operator selects the exact plan to reuse/update or the new-plan handoff. Keep
-   `/cip`'s interview, review, confirmation, and baseline gates; changed confirmed criteria must be
-   reconfirmed there, and locked-contract changes use the architecture-maintenance approval flow.
+   `/cip`'s confirmation and baseline gates. Do not require an independent review just because
+   `/rcs` proposed the correction. Reconfirm changed criteria in `/cip`; locked-contract changes
+   use the architecture-maintenance approval flow.
 3. If the handoff is absent, cancelled, incomplete, or fails, leave the maintenance finding pending
    and state the precise blocker. Creating a plan is not a delivered fix.
 4. Record the linked plan and successful handoff only after its actual outcome is established. Recheck

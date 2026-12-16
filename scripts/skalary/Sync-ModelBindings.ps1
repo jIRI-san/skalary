@@ -55,8 +55,8 @@ foreach ($relative in $assetPaths) {
 
 $executorAlias = [string]$policy.Roles.WazaExecutor
 $judgeAlias = [string]$policy.Roles.WazaJudge
-$executorModel = [string]$policy.Aliases[$executorAlias].Cli
-$judgeModel = [string]$policy.Aliases[$judgeAlias].Cli
+$executorModel = [string]$policy.Aliases[$executorAlias].Model
+$judgeModel = [string]$policy.Aliases[$judgeAlias].Model
 if ([string]::IsNullOrWhiteSpace($executorModel) -or [string]::IsNullOrWhiteSpace($judgeModel)) {
     throw 'Waza model aliases must resolve to concrete CLI model identifiers.'
 }

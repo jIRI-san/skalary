@@ -41,7 +41,7 @@ recoverable work unaccepted, and returns the existing operator-action `42` and s
 reconfirmation. Independent admitted work may still pass its own proof. Keep the qualified resume
 and Git baseline checks below; no synthetic recovery, weaker acceptance or alternate resume path.
 
-Apply the CI root skill's **Confirmed agreement decisions** before treating a tradeoff as changed
+Apply [confirmed agreement decisions](./coordinated-routes.md#confirmed-agreement-decisions) before treating a tradeoff as changed
 intent. This existing container orchestrator owns Should decisions; Must stays operator-owned and
 Could implementor-owned within the agreement. Confirmed alternatives need no repeat prompt.
 Delegates report Should choices to this owner, never write the journal or assume its authority.

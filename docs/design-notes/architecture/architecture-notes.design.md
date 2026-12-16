@@ -31,7 +31,8 @@ ADR-harvest instructions live in `assets/tier-operations-guide.md`.
   `locked`. Git author metadata is not authenticated approval.
 - `Test-ArchContract.ps1` validates the remaining JSON shape and locked digest when an authoring
   operation touches it.
-- `Copy-ArchScaffold.ps1` creates only the Markdown index and never overwrites it. Greenfield seed
+- `Copy-ArchScaffold.ps1` creates only the Markdown index and never overwrites it. A missing index
+  during review is a read-only finding, not consent to scaffold. Greenfield seed
   writes and indexes at most two operator-authored draft Markdown notes; repository inference and the
   unused brownfield harvester are excluded.
 - Normal note updates stay separate from harvest. An explicit finalization request or update naming

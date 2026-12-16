@@ -28,9 +28,8 @@ context: fork
 - Tier index: `docs/architecture-notes/.architecture-notes.md`.
 - Contracts: existing JSON files under `schemas/architecture/` follow the documented field
   convention below. Do not add schemas; prefer a terse Markdown architecture note for new boundaries.
-- Scripts (script-mediated mutation). Bind `<scripts>` to `../../scripts` relative to this loaded
-  native skill base, not the consumer checkout. **If missing, HALT** — never hand-roll validation
-  or write a contract past a missing gate.
+- Bind `<scripts>` to `../../scripts` under the loaded native plugin. Require only the helper
+  for the selected operation. Never substitute consumer scripts or bypass its checks.
   - `Copy-ArchScaffold.ps1` — scaffolds the tier index into the repo, never overwriting.
   - `Test-ArchContract.ps1` — checks a legacy contract against the documented field convention and
     locked-content digest; it does **not** authorize a lock (see Step 4).
@@ -51,12 +50,13 @@ context: fork
    - **adr-harvest** — turn a finalized plan's decisions into proposed ADRs (Step 8).
    A normal note/contract update stays **update**. An explicit architecture finalization request,
    or an update naming a finalized plan, routes to **adr-harvest**, not a note rewrite.
-   Before scaffolding or helper invocation, read `./assets/tier-operations-guide.md` and verify
-   exactly one caller-identified plan and its completed finalization. Refuse a missing, ambiguous
-   or nonfinalized plan; never guess the latest plan or finalize it on the caller's behalf.
-2. If `docs/architecture-notes/.architecture-notes.md` does not exist and the operation is not
-   **seed**, scaffold the tier first:
+   For **adr-harvest** only, read `./assets/tier-operations-guide.md`. Before scaffolding or helper
+   invocation, verify the one caller-identified plan has completed finalization. Refuse a missing,
+   ambiguous or nonfinalized plan; do not guess or finalize a plan on the caller's behalf.
+2. Scaffold a missing `docs/architecture-notes/.architecture-notes.md` only for **create**:
    - `<scripts>/Copy-ArchScaffold.ps1 -TargetRoot <repoRoot>`
+   **Review** remains read-only: report a missing index. **Update** and **promote** need an
+   existing target. **Seed** and **adr-harvest** use their own setup rules.
 3. Load the index and only the note(s)/contract(s) relevant to the task. Keep context lean.
 
 When inferring or checking a boundary, prefer definition/reference navigation if the host offers it

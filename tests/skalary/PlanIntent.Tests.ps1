@@ -96,7 +96,6 @@ Describe 'direct plan intent contract' {
     It 'presents operator questions as Markdown briefs outside input-tool fields' {
         foreach ($path in @(
                 $script:decisionProtocol,
-                $script:ciSkill,
                 (Join-Path $script:repoRoot '.github/copilot-instructions.md')
             )) {
             $content = Get-Content -LiteralPath $path -Raw
@@ -284,7 +283,7 @@ Describe 'direct plan intent contract' {
             $content | Should -Match '(?:An|an) unavailable operator.{0,50}affected work and dependents.{0,20}block|An unavailable operator blocks affected work and dependents'
             $content | Should -Match 'independent admitted work may continue'
         }
-        $ci = Get-Content -LiteralPath $script:ciSkill -Raw
+        $ci = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $script:ciSkill) 'assets\coordinated-routes.md') -Raw
         $ci | Should -Match 'including a confirmed simpler result for a Must'
         $ci | Should -Match 'Unattended/factory discretion does not override'
     }

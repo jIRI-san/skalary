@@ -31,6 +31,8 @@ globs:
   must share the same fresh context. A host-created recipient is bound after the original request
   returns, using observed association and the actual workspace before task work. Typed evidence
   is constructed and consumed in one admission invocation, never restored across processes.
+  Normal skill and agent payloads contain no canary; retained fixtures can exercise that fallback,
+  while current unmodified payloads require genuine origins for strict claims.
   Typed canary evidence is never `ObservedOrigin` or persistent
   dispatch authority; reject stale/replayed, cross-context or known-fallback evidence. Each helper
   still requires independent actual projected-path/hash execution evidence. A marker proves only
@@ -63,7 +65,7 @@ globs:
 - Explicit operator approval permits temporary project-local resources for a named local App
   In-context development run. Bind the candidate commit and selected files separately from the
   installed runtime observation; verify copies before use and resume. Host selection may remain
-  unknown and markers are not attestation. This route does not weaken benchmark source qualification,
+  unknown. This route does not weaken benchmark source qualification,
   criteria, evidence, acceptance or publication gates.
 - Ordinary native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.
@@ -148,7 +150,8 @@ globs:
   reviewed source directly, with only journal/usage metadata; no old feedback commands or learning
   commit dependency. Original live authority plus unchanged scope/current
   evidence gate acceptance. Missing authority/source drift stops without reconstruction or automatic
-  rerun. Native and retained non-app finalization keep worker-owned review.
+  rerun. Native App finalization also uses result-only review, owned by its finalizer; it never
+  writes a tracked report during the exact-source archive lifecycle. Retained non-App review is unchanged.
 - Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
   for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
   source-set/scope/run result without rerunning consumer payloads or review. Ordinary Copilot-only
@@ -170,16 +173,22 @@ globs:
   human-checklist-only host commits may advance human authority, with original bases/criteria unchanged.
   Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
-- In-context CI has one integration writer and disjoint dependency-ready native worktrees with
+- Ordinary local App CI keeps the current coordinator and one persistent implementor session and
+  worktree. Interactive and App Autopilot use the same path; Autopilot handles reversible in-bounds
+  decisions, not human or external-effect gates. The implementor can use bounded same-worktree
+  agents without adding writers. A candidate commit is recoverable source, not checklist authority.
+  The coordinator accepts the exact candidate once with current required proof, then owns local
+  integration and the AI mark. Head drift or unknown ownership stops acceptance, not independent
+  admitted work. No automatic replacement, finalizer, archive, qualification or publication.
+  The same local-work contract applies when a fresh single-plan `/unattended` admits this route.
+- Retained coordinated in-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
-  Local implementors request `auto`/`standard` as historically observed best effort to reduce cost;
-  coordinators, planners and final review retain their existing settings, including High.
-  Separate high/default worker fields remain unchanged. These are requests, not verified effective
-  tier/effort/context; explicit Standard selection versus default fallback remains unknown.
-  Known incompatibility, rejection
-  or reported tier fallback stops without changed fields/model/runtime. Silent host handling stays
-  unknown; no live probe, generic Auto mapping or other-host change follows. Reporting uses
-  matching supplied admission evidence, not checkout inference; old admitted requests retain their settings.
+  New local coordinated kickoffs resolve `AppKickoffRoles` in the canonical model policy:
+  `primary-model-mid` for implementors, `primary-model-high` for coordinators and finalizers.
+  Copy the selected alias's direct request fields without an Auto tier. Existing sessions and
+  admitted kickoffs keep their settings. These are requests, not verified effective settings. Known incompatibility,
+  rejection or reported substitution stops without changed fields/model/runtime. Unknown effective
+  routing is not a gate. Reporting uses matching supplied admission evidence, not checkout inference.
   Phase numbers are checkpoints; human gates block explicit dependents, not independent later
   work. Active assignments prevent duplicates,
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
@@ -195,7 +204,7 @@ globs:
   never credit unchecked AI or human work. Integration is serial per branch, not an atomic
   remote merge. Whole-container execution uses the same accepted revision set; native dispatch is separate from
   review/escalation budgets.
-- Before App slice dispatch, assign required same-context review ownership and permitted report paths.
+- Before retained App slice dispatch, assign required same-context review ownership and permitted report paths.
   Live review cannot transfer between owner and worker. If review and atomic source/progress cannot
   both be satisfied, stop for a scoped decision; source-only results remain refused. Confined paired
   temporary test outputs are not authority receipts.
@@ -291,7 +300,7 @@ globs:
   Committed finalization artifacts may be added during or after the archive move. Expected-start
   validation does not imply a PR-base constraint; epic orchestration supplies that constraint
   explicitly, while direct launches can target the repository integration branch.
-- Finalization runs one design-note compaction pass only when implementation changed
+- Admitted archival finalization runs one design-note compaction pass only when implementation changed
   `docs/design-notes/**`. Candidate reads are index-led and bounded to five full notes; cross-note
   merge/delete requires explicit operator approval, and headless execution stops with visible changes.
 - Historical context is at most three confined, secret-screened Markdown artifacts, including selected

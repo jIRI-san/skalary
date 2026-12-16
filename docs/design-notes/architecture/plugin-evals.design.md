@@ -79,7 +79,7 @@ credential reads/copies. These precautions are not filesystem or credential isol
 `CiCoordination.psm1` constructs the run-scoped model exception; `CoordinationJournal.psm1` retains
 it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
 that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
-ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
+ordinary requests, grader exclusion and resume failures without model calls.
 Step 3.1 proves offline construction only. Step 4.2's strict `BenchmarkSource` route retains its
 source qualification protocol. DEC-16's descriptive route does not require that qualification;
 unknown loading, effective routing and isolation remain unknown. Step 6.1 owns human admission and
@@ -90,12 +90,12 @@ compatible baseline evidence and an explicit budget decision. Plan `5bcf79` is a
 Waza/Vally migration context; this benchmark still excludes shared runner migration.
 Focused `ModelHarnessBenchmark.QualityReport` and `.Comparability` evidence stays deterministic.
 
-The five benchmark skills (CI, CIP, autopilot, CR, DR) and three agents (autopilot, CR, DR) have
-distinct instruction canaries. Exact standalone `benchmark-canary:skill-ci`-style requests return
-only the resource's marker or `unavailable`, then stop without tools or file reads. Rotate markers
-with relevant instruction changes; keep expected values out of prompts. This is content-availability
-evidence, never origin attestation, helper-execution proof or live authorization. Step 5.1 supplies
-the instruction contract. Step 5.2 adds live typed, call-scoped `CanaryEvidence` separately from
+Shared skills and agents carry no benchmark canaries or startup banners. The strict route
+can validate retained projections containing canaries; current normal payloads need genuine
+host-supplied origins for strict provenance. Offline cases inject distinct markers into a disposable
+publisher to exercise fallback and revision separation, not to change normal payloads. A canary
+is content-availability evidence, not origin or helper-execution proof. Typed, call-scoped
+`CanaryEvidence` remains separate from
 `ObservedOrigin`: an authorized bootstrap freezes resource/projection/head and role settings before
 host allocation; the actual response, recipient and workspace bind afterward in the same admission
 invocation as evidence consumption. The preallocated route remains valid. Task selection consumes its
@@ -109,8 +109,8 @@ missing exercised roles/helpers, conflicting versions or incompatible coverage c
 controlled tie/improvement; malformed or unconfined evidence fails. The summary is descriptive only.
 Legacy quality regressions remain reportable. Setup uses existing call kinds with `trialId: null`,
 `afterTrial: 0`; unknown credits remain unknown and no extra role calls or trial starts are granted.
-Focused Canary/WorkerIdentity tests use a reduced synthetic publisher with unchanged real
-entrypoints and CI import dependencies; Projection tests retain the full companion closure.
+Focused Canary/WorkerIdentity tests use a reduced synthetic publisher and real CI import
+dependencies; Projection tests retain the unchanged companion payloads and full closure.
 Local implementation-worker identity fingerprints ordered installed companions and manifests with
 an empty `NativeRevision`; it cannot satisfy benchmark project-source journal admission.
 

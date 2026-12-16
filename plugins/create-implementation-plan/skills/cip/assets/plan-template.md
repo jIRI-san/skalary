@@ -38,7 +38,7 @@
   Record relevant change impacts, applicable limits with source/owner and selected plan-local bounds.
   Examples are not blanket bans; a plan cannot silently override a separately owned project limit.
 - References — [assets/references.md](assets/references.md)
-- Review results — advisory `assets/reviews/phase-<N>.md` and `assets/reviews/final.md`
+- Saved reviews, when needed — advisory `assets/reviews/phase-<N>.md` and `assets/reviews/final.md`
 - AI-credit ledger — `assets/ai-credits.json` (created by autonomous execution)
 
 A subfolder is created only when a concern needs more than one file (`assets/decisions/`, `assets/logs/`); single-file concerns stay flat under `assets/`.
@@ -53,7 +53,8 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Steps with no [after:] annotation can start immediately, including later phases.
      The coordinator declares disjoint write paths before parallel dispatch; shared/unknown writers wait.
      A human gate blocks its explicit dependents, not unrelated later work. -->
-<!-- Roles: @ai-agent (default, not annotated) or @human (explicit).
+<!-- Roles: @ai-agent (default, not annotated) or @human (explicit). Put any required human action
+     in the slice it gates; Test-Plan.ps1 requires Steps, Verify, and Rollback in its details.
      Nontrivial AI steps carry a compact details block with Outcome, Likely touchpoints, Constraints,
      Verify, and—when uncertain or high risk—Stop/escalate when. Omit it for self-explanatory S work. -->
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
@@ -96,20 +97,3 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
 - [ ] 2.1 Step title (REQ-1, RISK-1) [after: 1.1] `S`
-
-## Finalization (conditional)
-
-<!-- Every @human step needs a <details> block carrying **Steps**, **Verify**, and **Rollback** —
-     Test-Plan.ps1 fails the plan without it, and /ci prints the block verbatim at the handoff. -->
-
-- [ ] X.Y Finalization gate (REQ-1) @human `S`
-  <details><summary>Details</summary>
-
-  **Steps:**
-  1. What the operator has to do, in order.
-
-  **Verify:** what proves it worked.
-
-  **Rollback:** how to undo it.
-
-  </details>

@@ -14,7 +14,7 @@ The `pprc` plugin ships a single interactive skill (`process-pr-comments`) and a
 | Component | Path | Responsibility |
 |---|---|---|
 | Plugin manifest | `plugins/process-pr-comments/plugin.json` | Registry metadata and payload file mapping. |
-| Skill workflow | `plugins/process-pr-comments/skills/process-pr-comments/SKILL.md` | Deterministic two-phase orchestration and human approval gates. |
+| Skill workflow | `plugins/process-pr-comments/skills/process-pr-comments/SKILL.md` | Review proposal, local preparation, and approved publication. |
 | API + git module | `plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1` | GitHub REST/GraphQL wrappers, branch safety, thread fetch/join, push, reply post/dedup. |
 
 The skill imports `GitHubPr.psm1` from the loaded native skill's `scripts/`; it never falls
@@ -25,16 +25,16 @@ back to project-local copies or the authoring-only `plugins/` tree in a consumer
 | Pattern | Contract |
 |---|---|
 | Auth | GitHub auth comes only from `gh auth token` (`Get-GitHubToken`). No PAT config in plugin files, no token persistence. |
-| API split | REST handles list/post endpoints and inline comment operations; GraphQL handles unresolved review-thread state and pagination (`reviewThreads` + nested `comments`). |
-| Thread unit | Work is keyed by unresolved thread root (`in_reply_to_id == null`) plus summary keys (`summary-<reviewId>`). |
-| Two-phase flow | Phase A: classify/fix/commit/push once. Phase B: compose/approve/post replies. `Fixed` replies are posted only when push succeeded. |
+| API split | REST handles list/post endpoints and inline comment operations, encoding query keys and values separately from the base URI. GraphQL handles unresolved review-thread state and pagination (`reviewThreads` + nested `comments`). |
+| Thread unit | Work is keyed by unresolved thread root (absent or null `in_reply_to_id`) plus summary keys (`summary-<reviewId>`). Comment IDs stay 64-bit through fetch and reply. |
+| Proposal and release | Fetch proceeds directly to classification and a fix proposal. Approve fixes before editing; approve the staged diff, commit groups and exact reply drafts together before any commit, push or post. Only approved commit placeholders change after approval. `Fixed` replies are posted only after their commits are pushed. |
 | Idempotency | Replies include hidden marker `<!-- pprc:thread:<id> -->`; dedup scans only authenticated user comments before posting. |
 
 ## Design Decisions
 
 | Decision | Why |
 |---|---|
-| Interactive-only gates before push and per-reply post | Prevents accidental public actions (wrong push/reply) and keeps the human in final control. |
+| Interactive-only fix and release gates | The operator can narrow the fixes, revise or omit replies, or keep the prepared changes local. No per-reply approval loop is needed when the operator approves the displayed batch. |
 | Host-native equivalent choices | VS Code uses `vscode_askQuestions`; Copilot CLI renders the same ordered options and context as a numbered list. Every option carries effort and complexity scores; no picker abstraction is added. |
 | Strict push target (`HEAD:refs/heads/{headRefName}`) + remote match by normalized repo slug | Avoids accidental pushes to wrong remotes/branches and blocks fork/cross-repo writes. |
 | Reviewer text treated as untrusted data at classify/fix/compose | Prevents instruction/prompt injection from review comments. |

@@ -262,7 +262,7 @@ function New-PprcGitHubUri {
         return $uri
     }
 
-    return "$uri?$(($parts -join '&'))"
+    return "${uri}?$(($parts -join '&'))"
 }
 
 function Throw-PprcRateLimitError {
@@ -471,6 +471,26 @@ function Invoke-PprcGraphQLError {
     throw "GitHub GraphQL request failed: $($messages -join '; ')"
 }
 
+function Get-PprcGraphQLData {
+    param($Body)
+
+    $errors = $null
+    $data = $null
+    if ($Body -is [System.Collections.IDictionary]) {
+        $errors = $Body['errors']
+        $data = $Body['data']
+    }
+    elseif ($null -ne $Body) {
+        $errorProperty = $Body.PSObject.Properties['errors']
+        $dataProperty = $Body.PSObject.Properties['data']
+        if ($null -ne $errorProperty) { $errors = $errorProperty.Value }
+        if ($null -ne $dataProperty) { $data = $dataProperty.Value }
+    }
+    Invoke-PprcGraphQLError -Errors @($errors) -Data $data
+    if ($null -eq $data) { throw 'GitHub GraphQL response is missing data.' }
+    return $data
+}
+
 function Invoke-GitHubGraphQL {
     [CmdletBinding()]
     param(
@@ -500,8 +520,7 @@ function Invoke-GitHubGraphQL {
             variables = $Variables
         }
         $response = Invoke-PprcApiRequest -Method 'POST' -Uri (New-PprcGitHubUri -Path $graphqlPath) -Headers $headers -Body $payload
-        Invoke-PprcGraphQLError -Errors @($response.Body.errors) -Data $response.Body.data
-        return $response.Body.data
+        return (Get-PprcGraphQLData -Body $response.Body)
     }
 
     $allThreads = @()
@@ -521,9 +540,8 @@ function Invoke-GitHubGraphQL {
         }
 
         $response = Invoke-PprcApiRequest -Method 'POST' -Uri (New-PprcGitHubUri -Path $graphqlPath) -Headers $headers -Body $payload
-        Invoke-PprcGraphQLError -Errors @($response.Body.errors) -Data $response.Body.data
-
-        $reviewThreads = $response.Body.data.repository.pullRequest.reviewThreads
+        $data = Get-PprcGraphQLData -Body $response.Body
+        $reviewThreads = $data.repository.pullRequest.reviewThreads
         if ($null -eq $reviewThreads) {
             throw 'GraphQL response is missing data.repository.pullRequest.reviewThreads.'
         }
@@ -582,9 +600,8 @@ query ($threadId: ID!, $first: Int!, $after: String) {
                     query = $threadCommentsQuery
                     variables = $variables
                 }
-                Invoke-PprcGraphQLError -Errors @($response.Body.errors) -Data $response.Body.data
-
-                $comments = $response.Body.data.node.comments
+                $data = Get-PprcGraphQLData -Body $response.Body
+                $comments = $data.node.comments
                 if ($comments.nodes -is [System.Array]) {
                     $commentNodes += $comments.nodes
                 }
@@ -827,7 +844,10 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
             continue
         }
 
-        $root = @($commentsByThread[$threadId] | Where-Object { $null -eq $_.in_reply_to_id } | Select-Object -First 1)
+        $root = @($commentsByThread[$threadId] | Where-Object {
+                $parent = $_.PSObject.Properties['in_reply_to_id']
+                $null -eq $parent -or $null -eq $parent.Value
+            } | Select-Object -First 1)
         if ($root.Count -eq 0) {
             throw "Unable to determine root comment for review thread '$threadId'."
         }
@@ -835,7 +855,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
         $rootComment = $root[0]
         $rootId = [string]$rootComment.id
         $result[$rootId] = [pscustomobject]@{
-            rootId = [int]$rootComment.id
+            rootId = [long]$rootComment.id
             kind = 'inline'
             path = [string]$rootComment.path
             line = if ($null -eq $rootComment.line) { $null } else { [int]$rootComment.line }
@@ -1047,8 +1067,8 @@ function Add-PrReply {
     $bodyWithMarker = Add-PprcMarker -Body $Body -Marker $marker
 
     if ([string]::Equals($kind, 'inline', [System.StringComparison]::OrdinalIgnoreCase)) {
-        $rootId = 0
-        if (-not [int]::TryParse($threadKey, [ref]$rootId)) {
+        $rootId = 0L
+        if (-not [long]::TryParse($threadKey, [ref]$rootId)) {
             throw "Inline thread rootId must be an integer. Got '$threadKey'."
         }
 
@@ -1066,14 +1086,14 @@ function Add-PrReply {
                 Kind = 'inline'
                 Posted = $false
                 AlreadyHandled = $true
-                CommentId = [int]$duplicateInline[0].id
+                CommentId = [long]$duplicateInline[0].id
                 Marker = $marker
             }
         }
 
         $createdInline = Invoke-GitHubRest -Path "/repos/$encodedOwner/$encodedRepo/pulls/$prNumber/comments" -Method 'POST' -Body @{
             body = $bodyWithMarker
-            in_reply_to = [int]$rootId
+            in_reply_to = $rootId
         } -Token $Token
 
         if ($null -eq $createdInline -or $null -eq $createdInline.id) {
@@ -1085,7 +1105,7 @@ function Add-PrReply {
             Kind = 'inline'
             Posted = $true
             AlreadyHandled = $false
-            CommentId = [int]$createdInline.id
+            CommentId = [long]$createdInline.id
             Marker = $marker
         }
     }
@@ -1110,7 +1130,7 @@ function Add-PrReply {
             Kind = [string]$kind
             Posted = $false
             AlreadyHandled = $true
-            CommentId = [int]$duplicateIssue[0].id
+            CommentId = [long]$duplicateIssue[0].id
             Marker = $marker
         }
     }
@@ -1127,7 +1147,7 @@ function Add-PrReply {
         Kind = [string]$kind
         Posted = $true
         AlreadyHandled = $false
-        CommentId = [int]$createdIssue.id
+        CommentId = [long]$createdIssue.id
         Marker = $marker
     }
 }

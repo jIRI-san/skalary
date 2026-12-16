@@ -34,7 +34,8 @@ prototype code.
 
 No winner is inferred from tests, no hybrid is assembled implicitly, and selection authorizes no
 merge, PR, or cleanup. All variants remain inspectable until the operator explicitly authorizes
-cleanup. `/ws` does not invoke CIP; its normal review and confirmation gates own production planning.
+cleanup. `/ws` does not invoke CIP. CIP owns production confirmation, with review remaining
+optional unless requested or needed for a named design risk.
 
 ## Constraints
 

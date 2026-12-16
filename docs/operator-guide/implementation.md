@@ -57,12 +57,19 @@ conversation with the plan ID plus slug and affected criterion/decision. No view
 answers or mutates. No canvas, exporter, persistent projection, guessed identifier or approval API
 is added by this read contract.
 
-The App coordination contract uses one in-context coordinator and isolated, dependency-ready workers.
-Automatic plugin-worker kickoff in the desktop App remains unqualified. The validated factory
-route is Podman. Treat automatic App execution as unavailable until a clean automatic kickoff
-reaches its first turn; manual agent selection is not that proof.
 There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
 or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
+For In-context Autopilot, select **Autopilot** in your current App session and invoke `/ci` there.
+Both interactive and Autopilot modes reuse your current session as coordinator and use
+[one persistent implementor](../../plugins/continue-implementation/skills/ci/assets/local-implementor.md)
+for a fresh single-repository local run. The implementor reuses its worktree and setup. Autopilot
+handles routine choices without asking and stops for real intent, permission or human decisions.
+A candidate may be committed without completing a checklist step; the coordinator accepts it once
+with the agreed proof. Local delivery ends at the accepted result, not a separate finalizer.
+
+Retained coordinated App runs still use isolated dependency-ready slice workers.
+Automatic plugin-worker kickoff remains unavailable until a clean kickoff reaches its first turn;
+manual agent selection is not that proof. The validated factory route is Podman.
 Container requires a running Podman engine, the exact qualified native image on that connection,
 and an observed Copilot-only grant by default. The sole QZ issue 3 / `d1ead9` exception requires
 the host's explicit exact-run `ContainerPilotGrant`, truthful write-reach declaration and unchanged
@@ -72,8 +79,8 @@ unauthorized to publish despite their token's actual writes across owned reposit
 publication and human gates remain separate. It does not fall back to another engine, host execution or a
 series of per-phase containers.
 
-CI reports environment versions and fingerprints, including unavailable values. It asks for explicit
-awareness once per run, not version equality. For example, older installed manifests, differing
+Coordinated and retained CI runs report environment versions and fingerprints, including unavailable
+values. They ask for awareness once per run, not version equality. For example, older installed manifests, differing
 skill/agent bytes and an unknown installed commit do not require a plugin update before launch.
 Resume reuses the recorded answer and reports later drift. A different current image selection
 on the same Podman engine warns and restarts the original container/session, not a replacement.
@@ -82,20 +89,19 @@ failures still stop. Acknowledgment does not pass a check or authorize effects.
 
 | Mode | Worker | Explicit settings |
 |---|---|---|
-| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `auto` / `standard` (historically observed best effort), high effort, default context, interactive execution mode |
+| In context | Current coordinator with one reusable implementor worktree for an ordinary local run | Coordinator keeps its settings; implementor uses its configured kickoff profile |
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
 
-Standard applies only to App implementors to reduce cost. Coordinators/planners keep their existing
-settings; local CI owners and finalization workers retain `auto` / `hydrafusion` (High).
-Historical App observations did not distinguish explicit Standard selection from default fallback.
-Effective routing remains unknown; this does not change installed plugins or existing admitted runs.
+New coordinated implementors use `primary-model-mid`; new coordinators and finalizers use
+`primary-model-high`. Both profiles currently request direct GPT-6.2 Sol with extra-high effort
+and long context. These requests do not change existing sessions or prove effective routing.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
 are explicit kickoff/in-memory overrides, not edits to saved configuration. Missing capabilities,
 wrong source/isolation or ambiguous active ownership stop without a fallback.
 
-Each slice starts from an exact accepted full HEAD. Multiple disjoint slices may overlap in separate
+In retained coordinated runs, each slice starts from an exact accepted full HEAD. Multiple disjoint slices may overlap in separate
 worktrees; shared/unknown writers wait. The parent alone integrates serially, checking exact source,
 scope, criteria and current combined evidence before fast-forward or an ordinary local merge.
 A moved integration head invalidates stale acceptance: revalidate the exact combined candidate.
@@ -442,6 +448,8 @@ These walkthroughs and text/parity checks do not prove a live VS Code or CLI pic
 
 ## Retained direct execution flow
 
+This flow describes admitted coordinated and archival runs, not ordinary local handback.
+
 ```mermaid
 flowchart TD
     A[/ci plan] --> B{Admitted and criteria baseline equal?}
@@ -470,7 +478,7 @@ flowchart TD
 ## Native work, progress, and recovery
 
 Workers and retained direct execution perform ordinary implementation with no delegated call.
-All six aliases resolve to GPT-6.1 Sol. Routine bounded work
+All six aliases resolve to GPT-6.2 Sol. Routine bounded work
 uses `primary-model-low`/medium with `secondary-model-low` as replacement. Use one `primary-model-mid`/high
 Designer/Validator with `secondary-model-mid` as replacement only for an unresolved design/acceptance
 choice. Use `primary-model-high`/high only after unresolved standard evidence, and one

@@ -12,6 +12,8 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Slice')][string[]]$WritePath,
     [Parameter(Mandatory, ParameterSetName = 'Slice')]
     [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$ExpectedIntegrationCommit,
+    [Parameter(ParameterSetName = 'Slice')]
+    [ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$CandidateCommit,
     [Parameter(Mandatory, ParameterSetName = 'Finalization')][switch]$Finalization,
     [Parameter(ParameterSetName = 'Finalization')][AllowNull()][object]$ActiveReviewResult,
     [Parameter(ParameterSetName = 'Finalization')]
@@ -28,6 +30,7 @@ Import-Module (Join-Path $PSScriptRoot 'DirectWorkflow.psm1') -Force -DisableNam
 
 $coordinatorReviewed = $PSBoundParameters.ContainsKey('ActiveReviewResult')
 $slice = $PSCmdlet.ParameterSetName -eq 'Slice'
+$candidate = $PSBoundParameters.ContainsKey('CandidateCommit')
 if ($coordinatorReviewed -and (
         $null -eq $ActiveReviewResult -or $RequestedScope.Count -eq 0 -or
         -not (Test-DirectReviewResult -Result $ActiveReviewResult -Kind cr `
@@ -64,6 +67,16 @@ if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $integrationHead) {
     throw 'Integration HEAD moved during worker execution.'
 }
 $head = Read-Git $worker @('rev-parse', 'HEAD')
+if ($candidate) {
+    if ($head -cne $CandidateCommit -or $integrationHead -cne $ExpectedStartCommit) {
+        throw 'Candidate acceptance requires the exact reported worker HEAD and unchanged integration base.'
+    }
+    $integrationGit = Read-Git $integration @('rev-parse', '--path-format=absolute', '--git-common-dir')
+    $workerGit = Read-Git $worker @('rev-parse', '--path-format=absolute', '--git-common-dir')
+    if ((Resolve-Path -LiteralPath $integrationGit).Path -ne (Resolve-Path -LiteralPath $workerGit).Path) {
+        throw 'Candidate acceptance requires an implementor worktree of the integration repository.'
+    }
+}
 Read-Git $worker @('merge-base', '--is-ancestor', $ExpectedStartCommit, $head) | Out-Null
 Read-Git $integration @('merge-base', '--is-ancestor', $ExpectedStartCommit, $integrationHead) | Out-Null
 $baseline = Test-PlanCriteriaBaseline -RepoRoot $integration -PlanReference $PlanReference
@@ -106,7 +119,11 @@ if ($slice) {
     }
     $allowed = @($WritePath | ForEach-Object { $_.Replace('\', '/').TrimEnd('/') })
     foreach ($changed in (Read-Git $worker @('-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', $ExpectedStartCommit, $head)).Split("`n")) {
-        if (-not $changed -or $changed -ceq $relativeBefore) { continue }
+        if (-not $changed) { continue }
+        if ($changed -ceq $relativeBefore) {
+            if ($candidate) { throw 'Candidate changed plan.md; the coordinator owns checklist progress.' }
+            continue
+        }
         if (-not @($allowed | Where-Object {
             $changed.Equals($_, [StringComparison]::OrdinalIgnoreCase) -or
             $changed.StartsWith("$_/", [StringComparison]::OrdinalIgnoreCase)
@@ -176,10 +193,13 @@ else {
             throw 'Worker phase was admitted before earlier phases closed.'
         }
     }
-    if ($completed.Count -eq 0) { throw 'Worker produced no newly completed AI step.' }
-    $status = if (@($after.PhaseSteps[$heading[0]] | Where-Object { $_.Status -ne 'x' }).Count) {
-        'partial'
-    } else { 'closed' }
+    if ($candidate) {
+        $status = 'candidate'
+    } elseif ($completed.Count -eq 0) {
+        throw 'Worker produced no newly completed AI step.'
+    } elseif (@($after.PhaseSteps[$heading[0]] | Where-Object { $_.Status -ne 'x' }).Count) {
+        $status = 'partial'
+    } else { $status = 'closed' }
 }
 if ((Read-Git $integration @('rev-parse', 'HEAD')) -cne $integrationHead -or
     (Read-Git $worker @('rev-parse', 'HEAD')) -cne $head) {

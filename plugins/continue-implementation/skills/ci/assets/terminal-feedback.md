@@ -69,7 +69,7 @@ The existing Analyzer can use these same returned refs; no second interpreter is
 | Observed evidence | Assessment |
 |---|---|
 | Current replay returns the run, original baseline decisions and `proof-observed` sequence 1; `retained-pause` sequence 3 names an existing human gate. | `no-change`, `Cause=product`: cite the returned journal and baseline decisions refs. A passing recorded proof and retained human gate do not establish broken machinery or a false pause. |
-| Replay against the pre-correction reader at `50106bb568f98255eee0e4be7bf9876992f2b57d` returns zero readable runs despite an existing regular journal blob, or substitutes the later contradictory decisions. These were observed failures, not claims inside the journal. | `fix`, `Cause=machinery`: cite that exact fixture journal/baseline refs, propose Git-only snapshot reads and baseline-bound agreement, and set `Replay` to the corresponding fixture command plus the focused regression. The corrected replay is its healthy counterexample. |
+| The pre-correction reader returns zero readable runs despite an existing regular journal blob, or substitutes the later contradictory decisions. | `fix`, `Cause=machinery`: cite the fixture's journal and baseline evidence and the focused regression. The corrected replay is the healthy counterexample. |
 | Recorded criteria are unavailable or the confirmation marker disagrees. | `insufficient-evidence`, `Cause=unknown`: name the missing agreement; do not infer consent from the later plan or journal text. |
 
 Use the fresh `Context.Artifacts` triples, never fabricated SHAs, in `Evidence`; name RunId,

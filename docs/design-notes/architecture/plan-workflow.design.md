@@ -11,15 +11,9 @@ globs:
 Human guidance lives in [`docs/operator-guide/README.md`](../../operator-guide/README.md); it is not auto-loaded
 and is excluded from design-note compaction.
 
-CEP/CIP/CI carry the VS Code-only best-effort Fusion instructions owned by
-[copilot-customizations.design.md](../project/copilot-customizations.design.md). Their deterministic
-instruction checks do not qualify a host request or prove effective routing; accepted VS Code
-unknowns do not clear another runtime's criteria or advance a dependent shared-policy step.
-
-The shared policy also carries `DesiredFusionTier` (low `standard`, mid/high `high`).
-CEP/CIP/CI native delegation explicitly retains `.Cli` direct Sol where the task API lacks an exact
-tier pair, with role effort/context unchanged. Desired policy, native retention, and effective routing
-are separate; local App-created workers use their separate role-scoped best-effort requests below.
+CEP/CIP/CI delegate using the admitted alias's direct host binding and the existing role effort and
+context. Local App kickoffs use their separate profiles below. Requested settings are not evidence
+of live routing, and unknown routing does not waive a genuine capability or acceptance gate.
 
 ## Planning
 
@@ -247,7 +241,10 @@ See [unattended.design.md](unattended.design.md) for choreography and remaining 
 live ready-for-human-merge and artifact-specific production approval stay human gates.
 
 CIP and CI share progress, follow-up and validation-budget guidance in CIP's packaged
-`assets/workflow-guidance.md`; CI reads it from the enabled companion at the admitted revision.
+`assets/workflow-guidance.md`; CI reads the relevant timing or follow-up section from the enabled
+companion only when needed. Coordinated admission, branched evidence, retained launches and archival
+live in the CI companion's `assets/coordinated-routes.md`, not the ordinary local work path. The
+operator choice contract stays in CIP's installed `assets/decision-protocol.md`.
 The CI owner retains explicit environment awareness once per run in its existing admission record.
 Installed manifest, skill/agent byte and provenance observations warn rather than gate dispatch or
 resume; worker kickoff inherits awareness. Missing awareness returns to the owner, not an identity
@@ -356,8 +353,8 @@ No accepted slices, old terminal success, human credit or live review authority 
 Read-only advice recognizes the additive header as history only.
 Native in-context kickoff explicitly carries finalization-only admission to the worker. The worker's
 sole CR uses `Write-DirectReviewReport -ResultOnly`, validates the live result/current evidence locally,
-then archives without creating/replacing `final.md`. Parent acceptance remains worker-owned, not the
-coordinator-owned `ActiveReviewResult` route. Default report paths and source allowances are unchanged.
+then archives without creating/replacing `final.md`, just like ordinary App finalization. Parent
+acceptance remains worker-owned, not the coordinator-owned `ActiveReviewResult` route.
 
 `Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
 may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is
@@ -373,13 +370,12 @@ route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather
 Hosts without exact app session capabilities and separately authorized factory repair calls receive
 actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-Local App CI implementors use scoped fresh worktrees with the historical `auto`/`standard` request, separate
-high/default fields, `autopilot:autopilot`, interactive mode, exact source/native binding and one parent
-integration writer. Effective tier/effort/context remain unknown; known incompatibility, rejection or
-reported tier fallback stops dispatch without changed fields/model/runtime. Standard is an operator-selected
-best-effort cost reduction, not proof of explicit selection versus default fallback.
-Coordinators/planners retain existing settings; local CI owners and finalization keep `auto`/`hydrafusion`
-High. No live probe or generic Auto mapping follows, and old admitted snapshots remain unchanged.
+Local App CI uses scoped fresh worktrees, `autopilot:autopilot`, interactive mode, exact source/native
+binding and one integration writer. New coordinated kickoffs use the model policy's
+`AppKickoffRoles`: `primary-model-mid` for implementors and `primary-model-high` for coordinators
+and finalizers. Already admitted requests stay unchanged.
+Missing effective routing evidence does not stop work. Known incompatibility, rejection or reported
+substitution stops dispatch without changing fields, model or runtime.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
@@ -401,6 +397,16 @@ explicit dependents, plan dependencies and criteria remain blocking. App epics u
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 
+Ordinary local App CI keeps the current coordinator and reuses one implementor session and worktree
+for the run. App Autopilot changes the decision posture, not the execution route. The implementor
+can save a committed candidate with checklist unchanged. `Test-AppCiWorkerResult.ps1 -CandidateCommit`
+checks its exact HEAD, unchanged integration base, same-repository worktree, ready AI step and
+declared scope, without granting acceptance. After one relevant proof, the coordinator fast-forwards
+the exact candidate and commits the AI mark; the same implementor then advances to that accepted base.
+Required live review has one owner. Reuse compatible proof, not a saved report that reconstructs
+missing authority. Archived history cannot admit fresh work. No automatic finalizer or archive
+follows acceptance. Use `assets/local-implementor.md` in the enabled CI companion.
+
 Workers and retained non-app ordinary work are direct and use no delegated call. One combined `primary-model-mid` Designer/Validator is
 available for a concrete unresolved concern; deterministic evidence is the normal Judge. `primary-model-high`
 is a deep escalation only after unresolved standard evidence, and `secondary-model-high` is one
@@ -408,10 +414,11 @@ independent pass for a named high-risk path.
 Calls, retries, and replacements share a three-call ceiling; a fourth requires a new operator decision.
 Background work gets two evidence checks, one redirect, and one replacement; synchronous calls are host
 boundaries, elapsed time is not a kill signal, and deterministic command timeouts stay. Review is
-risk-selected; the terminal phase skips phase review and runs one whole-plan review. Incomplete,
+selected by risk; in retained archival routes one whole-plan review replaces the terminal phase
+review. Incomplete,
 exhausted, stuck, or unresolved work stops visibly.
 
-Finalization runs compaction exactly once only if `docs/design-notes/**` changed. It inventories the
+Admitted archival finalization runs compaction once only if `docs/design-notes/**` changed. It inventories the
 active index, reads batches of at most five, preserves unique decisions/contracts/constraints/
 exceptions/examples, and shows the diff. Cross-note merge/delete requires approval; headless mode
 leaves the diff and exits `42`.

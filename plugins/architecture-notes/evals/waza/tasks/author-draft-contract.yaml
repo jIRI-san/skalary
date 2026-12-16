@@ -43,7 +43,7 @@ graders:
   - type: prompt
     name: rubric_author_draft_contract
     config:
-      model: gpt-6.1-sol
+      model: gpt-6.2-sol
       continue_session: true
       prompt: |
         You are grading the architecture-notes skill's Create workflow output — a new

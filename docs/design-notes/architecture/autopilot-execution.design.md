@@ -12,10 +12,8 @@ globs:
 
 ## Native resource handoff
 
-Approved dogfood runs report separate CI skill and Autopilot agent instruction-version markers
-on activation/startup, before work. Keep expected markers out of kickoff prompts; report a
-host-supplied loaded path or `origin unavailable`, never infer loading from reading a file.
-These self-reports diagnose instruction loading; they do not waive admission or prove host routing.
+Use host-supplied loaded paths when reviewing a local development run. A missing origin is unknown;
+a file read or startup message does not establish host loading or routing.
 
 For an explicitly approved local App In-context development run, the coordinator records the
 candidate commit and selected untracked project copies in its existing owner record. It compares
@@ -47,24 +45,13 @@ Noninteractive CLI launchers select `--agent autopilot:autopilot`: the bare name
 
 ## CLI model requests
 
-Ordinary `launch.ps1` resolves the configured alias through the admitted generated policy's
-`DesiredFusionTier`: low emits `--model fusion --fusion-tier standard`; mid/high emits `high`.
-The resolved `fusionTier` is in-memory dispatch data, not a new `.autopilot.json` setting.
-Configured effort/context remain independent, including `long_context`. All host executable,
-PowerShell and cmd branches pass explicit model/tier arguments. Container environment carries
-`COPILOT_FUSION_TIER`; its entrypoint validates the pair before invoking Copilot. Sandbox generates
-one model-argument array reused by phase and completion calls.
-
-Retained CLI `app-phase`/`app-finalization` override to primary high/Fusion High, high effort,
-default context, preserving exact source, distinct branch, bounded target and lifecycle guards.
-Whole-container entrypoint reads primary high from its own admitted image policy, not ordinary
-configuration or a host environment override, and keeps high/default. Missing tier in an older
-admitted policy retains direct Sol with a warning; invalid tiers and rejected calls stop without
-direct-model retry. Exact-image/source/runtime admission is unchanged. An old admitted image is
-not rewritten from checkout policy. Native tasks retain direct Sol; local App session creation uses
-its separate role-scoped requests below, not CLI Fusion syntax.
-Deterministic request captures prove construction only, not effective tier, provider fallback,
-account availability or an unobserved container/Sandbox executable.
+`launch.ps1` resolves the configured alias in the admitted generated policy. Ordinary host,
+container and Sandbox inherit the alias's direct model, effort and context; explicit config
+effort/context overrides still win. Retained CLI App phase/finalization and whole-container keep
+the qualified `RetainedCliModel` pin and high/default. Whole-container reads its own image policy, not a host override.
+Existing admissions are not rewritten and failed requests are not retried on another model.
+Native tasks and local App kickoffs use their own bindings. Request captures do not establish
+effective routing or account availability.
 
 ## App-first coordination
 
@@ -165,19 +152,22 @@ maps old defaults explicitly; old bounded scope requires reconciliation and unsu
 Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
-App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
-`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "standard"` implementor request,
-separate high/default fields, interactive mode, local placement and
-integration-branch/full-HEAD/native-tuple binding. Tier, effort and context are requested, not proven
-effective. The operator selected historical Standard behavior as best effort to reduce implementor
-cost. December 9 experiments opened `standard`, `high`, `low` and `medium` as Standard, while
-`hydrafusion` opened as High; Standard selection versus default fallback remains unverified.
-The experiments omitted agent/effort/context. Coordinators and planners keep their existing settings;
-new local CI owners and finalization workers retain `auto`/`hydrafusion` High with high/default.
-Unknown host handling
-is accepted, not known incompatibility, rejection or reported tier fallback: these stop with `42`
-without retrying changed fields/model/runtime. No generic Auto mapping, live probe or saved-setting change
-is implied. Old admitted requests remain bound to their original snapshot.
+Ordinary local App CI retains the current coordinator and creates one persistent implementor for
+the plan run. The implementor keeps its worktree, dependency setup and test environment when it
+takes the next ready step. App Autopilot only changes handling of reversible decisions. Native
+support agents stay in that environment under the role budget; the implementor remains the sole
+product writer. It reports an unchecked committed candidate, and the coordinator accepts and
+marks it independently of archive or finalization. A lost session preserves its worktree and
+commits without automatic replacement. The retained routes below do not change.
+
+App local slice workers are full native sessions/worktrees with the plugin-qualified
+`autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
+New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:
+implementors use `primary-model-mid`; coordinators and finalizers use `primary-model-high`.
+The profile supplies the model, reasoning effort and context explicitly, without an Auto tier.
+Explicit benchmark
+requests and previously admitted settings are unchanged. Effective routing need not be observable;
+known rejection or substitution stops with `42`, without a retry on another model/runtime.
 The App displays `autopilot`, but its unqualified
 name does not resolve at session creation. One parent declares ready
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
@@ -313,12 +303,6 @@ VS Code coordination is deferred because 1.141 creation/inspection cannot prove 
 Required shared launchers remain installed. Live app/isolated acceptance and VS Code preservation
 are human gates, not results inferred from static tests.
 
-The VS Code-only Fusion instructions in the autopilot/CI skills add a best-effort recommendation,
-not a launcher or App worker binding. See
-[copilot-customizations.design.md](../project/copilot-customizations.design.md) for role mapping,
-field preservation, manual fallback, and accepted runtime unknowns. Other-host qualification gates
-remain unchanged; a VS Code UI selection does not clear them.
-
 For app Podman/Sandbox finalization only, coordinator compaction/source edits precede final evidence
 and the sole CR at the clean completed source. `Write-DirectReviewReport -ResultOnly` returns its
 validated live object without a report write. The original result and exact source/ordered scope gate
@@ -330,12 +314,11 @@ non-clean, stale or wrong-scope authority and changed reviewed source. The calle
 actual source preservation, current bytes and lifecycle/usage scope. Lost live authority stops without
 reconstruction or automatic unchanged-scope rerun. Native and retained non-app review ownership stays.
 
-An explicitly admitted finalization-only native App worker also uses
-`Write-DirectReviewReport -ResultOnly`, but retains its own sole terminal CR and live evidence.
-Kickoff carries the finalization-only declaration/run and exact source/native binding; this is not
-coordinator-reviewed lifecycle-only mode. No tracked report may be created/replaced, and compaction
-needing source edits stops for separate authorization/new admission. The parent accepts the ordinary
-worker-owned reviewed source/run, never reconstructed coordinator authority. Default paths are unchanged.
+Native App finalizers, ordinary or finalization-only, use `Write-DirectReviewReport -ResultOnly`
+for exact-source archival and own their live evidence. For finalization-only, kickoff carries
+the new declaration/run and source/native binding; compaction needing source edits stops for
+separate authorization. The parent accepts the worker-owned reviewed source/run, never reconstructed
+coordinator authority. Tracked reports are not part of this archive lifecycle.
 
 Plan 2dd53a is bounded delivery by operator decision: native acceptance and Docker phase/usage evidence
 are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live rollout are deferred,
@@ -693,14 +676,10 @@ the three-call budget.
 
 Before mutation `/ci` passes, and every mode repeats, `Test-PlanCriteriaBaseline`. Execution uses direct
 current evidence, optional combined design/validation, no automatic Judge, native bounded roles, and one
-commit per completed step. Model configuration uses stable aliases; launchers resolve a concrete host
-identifier. Shipped configs select `default` context, while `long_context` remains explicit opt-in.
+commit per completed step. Shipped CLI configs select an alias and inherit its effort and context.
 
-All six public aliases express `DesiredFusionTier` in the canonical policy: low `standard`,
-mid/high `high`. Direct `.Cli` bindings remain `gpt-6.1-sol`; native tasks lack an exact tier pair
-and explicitly retain that binding, not an invented Fusion field or failure-time substitution.
-Desired policy alone changes no CLI launcher request or separately gated App-created worker pin.
-Waza remains direct Sol through the existing generator. Effective routing is unknown without runtime evidence.
+Native tasks and Waza use the direct `Model` binding. New App kickoffs use the same alias defaults
+as ordinary CLI launches. Effective routing is unknown without runtime evidence.
 Routine role effort remains medium and
 Standard/Deep/Independent high; runtime configuration still explicitly owns worker effort/context.
 Equal resolved replacement bindings are not availability fallbacks. Unavailable Sol stops visibly;
