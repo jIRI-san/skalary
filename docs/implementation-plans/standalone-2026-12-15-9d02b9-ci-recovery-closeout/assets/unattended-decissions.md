@@ -110,3 +110,32 @@ for 1.2; its worker only observes the committed history. REQ-4 remains mapped to
 ```requirement-disposition
 {"RequirementId":"REQ-2","StepId":"1.1","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: Preserve the original journal prefix and header, accepted slices, checklist and product bytes. Closeout does not restore acceptance, release dependencies, pass a barrier, archive, notify feedback or reconstruct live review. Ordinary resume still refuses the same unaccepted completed step afterward. Wrong owner/run, changed protected criteria, corrupt history, unavailable or unrelated refs, and conflicting event redelivery fail without appending a closeout. Archived journals remain read-only. Retain ordinary scope/human-step rejection. `test:CiCoordinator.RecoveryCloseoutBoundary`; `test:CoordinationJournal.ResumeAndRedaction`; `test:CiCoordinator.SliceScope`.","Reason":"Current recovery, resume and scope proof passed; the committed original run also still refuses normal resume.","Consequence":"Only the 1.1 mapping is delivered. Step 1.2 retains its own proof and finalization obligations."}
 ```
+
+## Step 1.2 accepted
+
+The exact handoff result `ad87758e3944060134c17305fdc3a206e68a8178` was
+integrated at `24ac39c014f8b04ccdd46d0dd4e81d1e20f7f857`. The owner ran all
+four declared test IDs on the exact candidate (five cases, none failed or skipped,
+56.3 seconds), checked the REQ-4 marker and actual original event and references,
+and verified merge source equality apart from the owner journal. Acceptance is
+committed at `ba1eafe8233c11d67393883e0609b6f468942392`.
+The worker's preceding incomplete visit reported an anomalous 30,551 seconds
+for one passing selector; active time is unknown. The worker finished the missing
+scope selector on continuation without increasing the deadline.
+
+The original closeout commit and catalog product scope still match. No original
+history, installed package, or settings changed. Canonical and native source
+bundles remain in sync; the guidance checks do not prove live host behavior.
+Both steps are accepted; whole-plan review and finalization are still separate.
+
+```requirement-disposition
+{"RequirementId":"REQ-2","StepId":"1.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: Preserve the original journal prefix and header, accepted slices, checklist and product bytes. Closeout does not restore acceptance, release dependencies, pass a barrier, archive, notify feedback or reconstruct live review. Ordinary resume still refuses the same unaccepted completed step afterward. Wrong owner/run, changed protected criteria, corrupt history, unavailable or unrelated refs, and conflicting event redelivery fail without appending a closeout. Archived journals remain read-only. Retain ordinary scope/human-step rejection. `test:CiCoordinator.RecoveryCloseoutBoundary`; `test:CoordinationJournal.ResumeAndRedaction`; `test:CiCoordinator.SliceScope`.","Reason":"Current boundary and scope proof passed; the earlier owner resume proof still applies to identical executable and test case source.","Consequence":"1.2 guidance preserves the established execution and history boundary; no old review or acceptance was restored."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-3","StepId":"1.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: Coordinator/worker guidance assigns required same-context review ownership and its permitted report paths before dispatch; it cannot assign review to the owner and later expect the worker to borrow that live result. Preserve atomic source/progress acceptance and reject source-only results. If the current contract cannot satisfy both obligations, stop before dispatch for a scoped decision rather than invent acceptance. Distinguish a confined temporary test result paired with its evidence selector from an authority receipt. Update related notes and regenerate declared bundles through the existing synchronizer; do not edit/install consumer copies. `test:AppCi.WorkerKickoff`; `test:AppCi.RecoveryCloseoutNative`. These are fixture/text checks, not proof of live App compliance.","Reason":"Exact source and its guidance assertions passed; the native fixture ran the shipped helper and the synchronizer found no remaining bundle drift.","Consequence":"Worker handoff guidance is delivered in source; installation and live loading were not attempted."}
+```
+
+```requirement-disposition
+{"RequirementId":"REQ-4","StepId":"1.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: After 1.1 is accepted and committed, the original coordinator closes `f98613-catalog-20261215` with stable event ID `closeout-owner-recovery-7.2`, terminal kind and refused outcome. Retain exact completion/source refs, the original journal prefix and all current catalog/criteria/progress/disposition bytes. Commit the owner-only journal/handback metadata before dispatching 1.2. The worker only observes this history; it does not write another plan's journal. The final owner checks the exact event, identities, refs and unchanged source, not a generic success string. `file:docs/implementation-plans/244119-2026-12-10-f98613-model-harness-benchmark/assets/coordination-f98613-catalog-20261215.jsonl#contains:\"EventId\":\"closeout-owner-recovery-7[.]2\",\"Kind\":\"terminal\",\"Outcome\":\"refused\"`.","Reason":"Original owner maintenance was committed before dispatch; the exact event, available references and source invariance were rechecked at integration.","Consequence":"Original history is closed as refused without making it normally resumable or changing its offline product."}
+```
