@@ -154,3 +154,10 @@ A separate read-only preflight with the admitted native helper found `Coordinati
 branch changed.` on the isolated handoff branch. The current archive helper requires the
 owner journal for this plan's branched requirements. Do not treat either refusal as authority
 to bypass branch binding or transfer review. No terminal review or archive was attempted.
+
+The operator then selected **Correct the redundant reference (Recommended)**. The authorized
+correction removes only the fourth commit reference from `integrate-closeout-handoff`.
+The original event remains inspectable in Git, and its extra reference remains in the
+earlier prerequisite event. The three actual integration refs, test evidence, original
+benchmark history, and all prior events remain unchanged. This decision does not authorize
+a new finalization route.
