@@ -192,6 +192,10 @@ writer, roots, runtime identity, completed unaccepted slice, stable event ID, re
 source/completion refs. It appends only terminal/refused metadata after validating accepted
 history and source; replay does not grant acceptance, release dependencies or reconstruct review.
 Other source changes, criteria drift, invalid refs and archived history refuse without append.
+For App slices, review ownership and permitted report paths are explicit before dispatch; live
+review cannot transfer from owner to worker. Incompatible required review and atomic progress
+stop for a scoped decision. Source-only results stay refused. Paired confined ignored temporary
+test-result output is current evidence input, not an authority receipt.
 
 Each epic child owns one outcome, explicit non-goals and interface boundaries, plus dependency rationale.
 `/cip` disposes every discovered edge case into a requirement, risk, or non-goal. Nontrivial AI steps

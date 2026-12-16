@@ -485,7 +485,14 @@ local checks above. Never request the installed plugin-qualified agent in either
 relevant user request and separate confirmed criteria from implementation suggestions. Require the
 worker to verify its distinct worktree and exact HEAD before mutation, load current plan assets,
 repeat the baseline, implement directly, run focused current evidence and commit source/checklist
-progress atomically. No phase/child PR, recursive coordinator or whole-plan loop. A slice never finalizes or grants approvals. Keep multiple disjoint workers running in distinct
+progress atomically. Before dispatch, name required same-context review ownership and the
+permitted report paths within the declared slice scope. A live review belongs to the context
+that performed it: never assign it to the owner and expect the worker to borrow the owner's live review. If required
+review and atomic source/progress cannot both be satisfied in the assignment, stop before dispatch
+for a scoped decision. Source-only results are refused; do not repair them with a separate progress commit.
+Paired `-EvidenceTestId` and confined ignored temporary `-EvidenceResultPath` output carries current
+test results, not an authority receipt; inspect and remove the exact output.
+No phase/child PR, recursive coordinator or whole-plan loop. A slice never finalizes or grants approvals. Keep multiple disjoint workers running in distinct
 worktrees; shared writers and dependents wait. Attach at most three artifacts; target 400 words and
 narrow before 800. Explicit bootstrap phase/finalization visits retain their named contracts.
 

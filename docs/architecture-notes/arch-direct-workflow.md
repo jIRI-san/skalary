@@ -191,6 +191,10 @@ globs:
   never credit unchecked AI or human work. Integration is serial per branch, not an atomic
   remote merge. Whole-container execution uses the same accepted revision set; native dispatch is separate from
   review/escalation budgets.
+- Before App slice dispatch, assign required same-context review ownership and permitted report paths.
+  Live review cannot transfer between owner and worker. If review and atomic source/progress cannot
+  both be satisfied, stop for a scoped decision; source-only results remain refused. Confined paired
+  temporary test outputs are not authority receipts.
 - A run has one portable consumer-local coordination journal writer. Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
   New local in-context App runs bind the enabled installed companions and payload digest directly;

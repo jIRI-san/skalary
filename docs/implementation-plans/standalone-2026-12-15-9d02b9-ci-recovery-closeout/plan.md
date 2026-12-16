@@ -77,7 +77,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   source. Preserve useful source and return to scoped planning instead of expanding the operation.
 
   </details>
-- [ ] 1.2 Close original history and align the handoff guidance (REQ-2, REQ-3, REQ-4, RISK-1, RISK-2, RISK-3) [after: 1.1] `M`
+- [x] 1.2 Close original history and align the handoff guidance (REQ-2, REQ-3, REQ-4, RISK-1, RISK-2, RISK-3) [after: 1.1] `M`
   <details><summary>Implementation and owner-handoff contract</summary>
 
   **Outcome:** the original catalog run has an honest history-only terminal refusal, and native
