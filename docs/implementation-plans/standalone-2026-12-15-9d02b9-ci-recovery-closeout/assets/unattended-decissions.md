@@ -139,3 +139,18 @@ Both steps are accepted; whole-plan review and finalization are still separate.
 ```requirement-disposition
 {"RequirementId":"REQ-4","StepId":"1.2","Outcome":"delivered","Role":"orchestrator","Branch":"Delivered: After 1.1 is accepted and committed, the original coordinator closes `f98613-catalog-20261215` with stable event ID `closeout-owner-recovery-7.2`, terminal kind and refused outcome. Retain exact completion/source refs, the original journal prefix and all current catalog/criteria/progress/disposition bytes. Commit the owner-only journal/handback metadata before dispatching 1.2. The worker only observes this history; it does not write another plan's journal. The final owner checks the exact event, identities, refs and unchanged source, not a generic success string. `file:docs/implementation-plans/244119-2026-12-10-f98613-model-harness-benchmark/assets/coordination-f98613-catalog-20261215.jsonl#contains:\"EventId\":\"closeout-owner-recovery-7[.]2\",\"Kind\":\"terminal\",\"Outcome\":\"refused\"`.","Reason":"Original owner maintenance was committed before dispatch; the exact event, available references and source invariance were rechecked at integration.","Consequence":"Original history is closed as refused without making it normally resumable or changing its offline product."}
 ```
+
+## Finalization paused before review
+
+The owner added a redundant original-history commit reference to the 1.2 integration event
+`integrate-closeout-handoff`. The append accepted it, but resume rejects integration events
+with other than the three start/result/integration commit refs: `Journal integration is
+incomplete or missing evidence; resume refused.` The original-history commit is already
+referenced by `verify-closeout-helper-prerequisite`. The rejected record is preserved in
+`ba1eafe8233c11d67393883e0609b6f468942392`; no repair, replay or fabricated acceptance occurred.
+Actual merged work, focused proof, checklist and the original benchmark closeout are unchanged.
+
+A separate read-only preflight with the admitted native helper found `Coordination integration
+branch changed.` on the isolated handoff branch. The current archive helper requires the
+owner journal for this plan's branched requirements. Do not treat either refusal as authority
+to bypass branch binding or transfer review. No terminal review or archive was attempted.
