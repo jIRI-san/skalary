@@ -204,6 +204,20 @@ flowchart TD
         $agent | Should -Match 'never prompt or\s+self-acknowledge'
         $agent | Should -Match 'Resume/later drift only warn'
         $agent | Should -Match 'capability/model, criteria/product-source or journal integrity'
+        $autopilotSkill = Get-Content (Join-Path $script:repo 'plugins\autopilot\skills\autopilot\SKILL.md') -Raw
+        foreach ($handoff in @($guide, $agent, $autopilotSkill)) {
+            $handoff | Should -Match 'same-context review ownership'
+            $handoff | Should -Match 'permitted report'
+            $handoff | Should -Match 'before dispatch'
+            $handoff | Should -Match 'borrow the owner''s live review'
+            $handoff | Should -Match 'atomic source/progress'
+            $handoff | Should -Match 'scoped decision'
+            $handoff | Should -Match '(?i)source-only results (are|remain) refused'
+            $handoff | Should -Match '-EvidenceTestId'
+            $handoff | Should -Match '-EvidenceResultPath'
+            $handoff | Should -Match 'not an\s+authority receipt'
+            $handoff | Should -Match 'inspect and remove the exact output'
+        }
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
         $guide | Should -Match 'kickoff.model: "auto"'

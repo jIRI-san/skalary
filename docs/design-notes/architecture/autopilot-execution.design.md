@@ -162,6 +162,11 @@ IDs, allows disjoint dependency-ready steps across phases and serializes shared/
 The parent integrates exact results serially, by fast-forward or ordinary local merge, with current
 combined evidence. A merge conflict stops without overwriting a sibling. No recursive
 coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
+Before dispatch, name required same-context review ownership and permitted report paths. A worker
+cannot borrow the owner's live review; if review and atomic source/progress conflict, stop for a
+scoped decision. Source-only results remain refused. Paired confined ignored temporary
+`-EvidenceTestId`/`-EvidenceResultPath` output is test data, not an authority receipt, and is removed
+after inspection.
 
 On Windows the split App runtime has no `--version` command. Journal admission takes its
 version from the executing `copilot-runtime.exe` product stamp after checking ancestry and the
