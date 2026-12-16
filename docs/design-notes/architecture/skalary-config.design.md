@@ -54,7 +54,9 @@ overrides; the reader does not duplicate launcher resolution or validate admissi
 are labeled as requests, with supplied qualification status, never as live routed-model observations.
 Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
 Absent individual fields remain unknown; invalid Fusion tiers and contradictory direct/tier pairs
-throw. New ordinary local CI kickoffs request direct `gpt-6.2-sol`, `xhigh`, `long_context`.
+throw. `DesiredCheckout.AppKickoffs` shows the canonical role-to-alias map and resolved App
+kickoff settings separately from native task/VS Code/Waza bindings. It stays unknown when the
+source policy lacks App routing and does not infer a live App setting.
 Retained local `app-created-worker`/`app-worker` evidence with `Model = 'auto'` still requires
 `AutoTier = 'standard'` or `'hydrafusion'`, high effort and default context. It displays literal
 requested selectors, not effective values. Historical Auto evidence is not rewritten.

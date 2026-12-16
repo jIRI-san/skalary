@@ -163,14 +163,17 @@ maps old defaults explicitly; old bounded scope requires reconciliation and unsu
 Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
-Ordinary local App CI uses the current owner directly and stops at accepted implementation,
+Ordinary local App CI uses the current owner directly, including when the operator selects App
+Autopilot mode in that worktree, and stops at accepted implementation,
 without starting an autopilot worker for implementation or cleanup. Coordinated runs, workers,
 and explicit archival keep their separate native routes.
 
 App local slice workers are full native sessions/worktrees with the plugin-qualified
 `autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
-New ordinary local CI sessions request `gpt-6.2-sol`, `xhigh`, `long_context` with no Auto tier:
-one kickoff policy for implementors, newly created coordinators and finalizers. Explicit benchmark
+New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:
+implementors use `primary-model-mid`; coordinators and finalizers use `primary-model-high`.
+The profile supplies the model, reasoning effort and context explicitly, without an Auto tier.
+Explicit benchmark
 requests and previously admitted settings are unchanged. Effective routing need not be observable;
 known rejection or substitution stops with `42`, without a retry on another model/runtime.
 The App displays `autopilot`, but its unqualified

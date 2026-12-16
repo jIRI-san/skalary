@@ -15,6 +15,7 @@
       * no agent file references a denied model/vendor anywhere in its text;
       * every `.autopilot.json` / `.autopilot.json.example` `model` is a known alias;
       * desired Fusion tiers match alias levels without replacing host bindings;
+      * App kickoff roles resolve to direct model, effort and context profiles;
       * the alias map and fallback aliases are self-consistent.
 .EXAMPLE
     pwsh -NoProfile -File scripts/skalary/Test-ModelAllowlist.ps1
@@ -100,7 +101,7 @@ catch {
     exit 1
 }
 
-foreach ($key in @('Aliases', 'Roles', 'AgentHosts', 'Fallback', 'DeniedPatterns')) {
+foreach ($key in @('Aliases', 'AppKickoffRoles', 'Roles', 'AgentHosts', 'Fallback', 'DeniedPatterns')) {
     if (-not $allowlist.ContainsKey($key)) {
         Write-Host "Test-ModelAllowlist failed: allowlist is missing required key '$key'." -ForegroundColor Red
         exit 1
@@ -148,6 +149,21 @@ foreach ($alias in $requiredAliases) {
 foreach ($alias in @($aliases.Keys)) {
     if ($alias -notin $requiredAliases) {
         $violations.Add("allowlist: unexpected model alias '$alias'; the public alias set is closed.")
+    }
+}
+foreach ($roleName in @('Implementor', 'Coordinator', 'Finalizer')) {
+    $alias = [string]$allowlist.AppKickoffRoles[$roleName]
+    if (-not $aliases.ContainsKey($alias)) {
+        $violations.Add("allowlist: App kickoff role '$roleName' must reference a known alias.")
+        continue
+    }
+    $profile = $aliases[$alias]['AppKickoff']
+    if ($profile -isnot [hashtable] -or $profile.Count -ne 3 -or
+        $profile['model'] -cnotmatch '^[a-z0-9][a-z0-9.-]*$' -or
+        $profile['model'] -in @('auto', 'fusion', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence', 'none') -or
+        $profile['reasoning_effort'] -cnotin @('low', 'medium', 'high', 'xhigh', 'max') -or
+        $profile['context_tier'] -cnotin @('default', 'long_context')) {
+        $violations.Add("allowlist: App kickoff alias '$alias' must declare a direct model, reasoning_effort and context_tier only.")
     }
 }
 foreach ($roleName in @('Routine', 'Standard', 'Deep', 'Independent')) {

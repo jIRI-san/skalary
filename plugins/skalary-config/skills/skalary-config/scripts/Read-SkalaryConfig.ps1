@@ -392,6 +392,7 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
         SourceDigest = $digest
         Tasks = @()
         Waza = 'unknown'
+        AppKickoffs = 'unknown'
     }
     $policyPath = Join-Path $root 'tools/model-allowlist.psd1'
     if ($sourceLayout -and (Test-Path -LiteralPath $policyPath -PathType Leaf)) {
@@ -425,6 +426,19 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
                 FallbackModel = $fallback.Cli
                 AvailabilityFallback = $binding.Cli -cne $fallback.Cli
             }
+        }
+        if ($policy.ContainsKey('AppKickoffRoles')) {
+            $desired.AppKickoffs = @(foreach ($roleName in @('Implementor', 'Coordinator', 'Finalizer')) {
+                $alias = [string]$policy.AppKickoffRoles[$roleName]
+                if (-not $policy.Aliases.ContainsKey($alias) -or -not $policy.Aliases[$alias]['AppKickoff']) {
+                    throw "Model policy is missing the App kickoff profile for '$roleName'."
+                }
+                $profile = $policy.Aliases[$alias].AppKickoff
+                [ordered]@{
+                    Role = $roleName; Alias = $alias; Model = $profile.model
+                    ReasoningEffort = $profile.reasoning_effort; Context = $profile.context_tier
+                }
+            })
         }
         $desired.Waza = [ordered]@{
             Selection = 'direct'
@@ -460,7 +474,7 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
         Limitations = @(
             'Caller-supplied requests must already include mode overrides; no admission, source or runtime discovery is performed.'
             'CLI requests can select Fusion; ordinary launches own configured effort/context, ci-plan and retained CLI App modes own high/default.'
-            'New ordinary local CI kickoffs request gpt-6.2-sol with xhigh and long_context, without a Fusion tier. Matching supplied evidence for retained App Auto requests still reports their requested tiers with high/default fields.'
+            'DesiredCheckout.AppKickoffs reports the source policy for new coordinated local sessions. In-context Autopilot keeps the current App session settings. Retained App Auto request evidence can still report its historical tier and effort/context.'
             'Native tasks retain direct alias bindings; old admitted App worker direct requests remain direct, not rewritten from checkout policy or CLI Fusion selection.'
             'Known App incompatibility, rejection or reported tier fallback stops dispatch without changed fields, model or runtime; silent host behavior remains unknown.'
             'VS Code recommendations and sourced UI observations do not establish agent routing, effective tier or per-step effort.'

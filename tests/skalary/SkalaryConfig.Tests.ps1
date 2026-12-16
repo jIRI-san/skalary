@@ -408,6 +408,20 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $configured.ModelSettings.AdmittedRequests.EffectiveTier | Should -Be 'unknown'
         }
 
+        It 'reports coordinated App kickoff profiles without treating them as admitted settings' {
+            $result = & $script:reader -Action show -Category models-reviews -RepoRoot $script:repoRoot |
+                ConvertFrom-Json
+            $rows = $result.ModelSettings.DesiredCheckout.AppKickoffs
+            $rows.Role | Should -Be @('Implementor', 'Coordinator', 'Finalizer')
+            $rows.Alias | Should -Be @('primary-model-mid', 'primary-model-high', 'primary-model-high')
+            foreach ($row in $rows) {
+                $row.Model | Should -BeExactly 'gpt-6.2-sol'
+                $row.ReasoningEffort | Should -BeExactly 'xhigh'
+                $row.Context | Should -BeExactly 'long_context'
+            }
+            $result.ModelSettings.AdmittedRequests.EffectiveModel | Should -BeExactly 'unknown'
+        }
+
         It 'test:ModelRouting.EffectiveSettings retains explicit high/default ci-plan and retained CLI App mode overrides' {
             $requests = @(
                 (New-ModelRequest -Runtime container -Mode ci-plan -Task Standard -Model fusion -Tier high `

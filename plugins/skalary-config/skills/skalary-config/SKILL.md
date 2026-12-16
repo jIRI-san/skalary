@@ -39,7 +39,9 @@ or `unsupported`). Missing individual settings stay unknown; mismatched request 
 missing modes make the request settings unknown. This reader neither authenticates admission nor
 recomputes launcher overrides. Live effective model/tier, effort/context and provider fallback remain unknown.
 
-New ordinary local CI kickoffs request direct `gpt-6.2-sol` with `xhigh` and `long_context`.
+`ModelSettings.DesiredCheckout.AppKickoffs` reports the configured role, alias, model, effort and
+context for new coordinated App sessions. It reads `AppKickoffRoles` and alias `AppKickoff`
+profiles from the canonical policy; this skill does not choose bindings or switch an existing session.
 Retained App Auto requests remain readable with `Runtime = 'app-created-worker'`,
 `Mode = 'app-worker'`, `AutoTier = 'standard'` or `'hydrafusion'`, and `high`/`default`.
 Neither request proves effective routing. Don't infer a request from checkout policy or probe the host.

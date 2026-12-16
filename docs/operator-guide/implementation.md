@@ -57,12 +57,15 @@ conversation with the plan ID plus slug and affected criterion/decision. No view
 answers or mutates. No canvas, exporter, persistent projection, guessed identifier or approval API
 is added by this read contract.
 
-The App coordination contract uses one in-context coordinator and isolated, dependency-ready workers.
-Automatic plugin-worker kickoff in the desktop App remains unqualified. The validated factory
-route is Podman. Treat automatic App execution as unavailable until a clean automatic kickoff
-reaches its first turn; manual agent selection is not that proof.
 There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
 or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
+For In-context Autopilot, select **Autopilot** in your current App session and invoke `/ci` there.
+It uses the same worktree and selected model, with the same plan and human approval boundaries.
+Ordinary local work ends at the accepted result; it does not dispatch a new worker or finalizer.
+
+An explicitly coordinated App run uses one coordinator and isolated, dependency-ready workers.
+Automatic plugin-worker kickoff remains unavailable until a clean kickoff reaches its first turn;
+manual agent selection is not that proof. The validated factory route is Podman.
 Container requires a running Podman engine, the exact qualified native image on that connection,
 and an observed Copilot-only grant by default. The sole QZ issue 3 / `d1ead9` exception requires
 the host's explicit exact-run `ContainerPilotGrant`, truthful write-reach declaration and unchanged
@@ -72,8 +75,8 @@ unauthorized to publish despite their token's actual writes across owned reposit
 publication and human gates remain separate. It does not fall back to another engine, host execution or a
 series of per-phase containers.
 
-CI reports environment versions and fingerprints, including unavailable values. It asks for explicit
-awareness once per run, not version equality. For example, older installed manifests, differing
+Coordinated and retained CI runs report environment versions and fingerprints, including unavailable
+values. They ask for awareness once per run, not version equality. For example, older installed manifests, differing
 skill/agent bytes and an unknown installed commit do not require a plugin update before launch.
 Resume reuses the recorded answer and reports later drift. A different current image selection
 on the same Podman engine warns and restarts the original container/session, not a replacement.
@@ -82,13 +85,12 @@ failures still stop. Acknowledgment does not pass a check or authorize effects.
 
 | Mode | Worker | Explicit settings |
 |---|---|---|
-| In context | Disjoint full app sessions/worktrees, each with one ready AI step, exact base and declared write paths | `auto` / `standard` (historically observed best effort), high effort, default context, interactive execution mode |
+| In context | Current App worktree; separate worktrees only for explicitly coordinated runs | Current session settings for direct work; the configured alias profile for a new coordinated session |
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
 
-Standard applies only to App implementors to reduce cost. Coordinators/planners keep their existing
-settings; local CI owners and finalization workers retain `auto` / `hydrafusion` (High).
-Historical App observations did not distinguish explicit Standard selection from default fallback.
-Effective routing remains unknown; this does not change installed plugins or existing admitted runs.
+New coordinated implementors use `primary-model-mid`; new coordinators and finalizers use
+`primary-model-high`. Both profiles currently request direct GPT-6.2 Sol with extra-high effort
+and long context. These requests do not change existing sessions or prove effective routing.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
@@ -441,6 +443,8 @@ permission checks; this illustration runs no deployment. The planning protocol h
 These walkthroughs and text/parity checks do not prove a live VS Code or CLI picker interaction.
 
 ## Retained direct execution flow
+
+This flow describes admitted coordinated and archival runs, not ordinary local handback.
 
 ```mermaid
 flowchart TD

@@ -236,10 +236,26 @@ flowchart TD
         $request.workspace_type | Should -Be 'worktree'
         $request.base_branch | Should -Be '<integration-branch>'
         $request.coordinate_with_creator | Should -BeTrue
-        $request.kickoff.model | Should -Be 'gpt-6.2-sol'
         $request.kickoff.Contains('auto_tier') | Should -BeFalse
-        $request.kickoff.reasoning_effort | Should -Be 'xhigh'
-        $request.kickoff.context_tier | Should -Be 'long_context'
+        $guide | Should -Match '\$policy\.Aliases\[\$policy\.AppKickoffRoles\[\$role\]\]\.AppKickoff'
+        $policy = Import-PowerShellDataFile -LiteralPath (
+            Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\model-aliases.psd1'
+        )
+        $expectedAliases = @{
+            Implementor = 'primary-model-mid'; Coordinator = 'primary-model-high'; Finalizer = 'primary-model-high'
+        }
+        foreach ($role in $expectedAliases.Keys) {
+            $alias = $policy.AppKickoffRoles[$role]
+            $alias | Should -BeExactly $expectedAliases[$role]
+            $profile = $policy.Aliases[$alias].AppKickoff
+            $profile.model | Should -BeExactly 'gpt-6.2-sol'
+            $profile.reasoning_effort | Should -BeExactly 'xhigh'
+            $profile.context_tier | Should -BeExactly 'long_context'
+            $profile.Keys.Count | Should -Be 3
+            foreach ($key in $profile.Keys) {
+                $request.kickoff[$key] | Should -BeExactly "<profile.$key>"
+            }
+        }
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'
         $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'

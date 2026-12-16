@@ -12,6 +12,9 @@ context: fork
 
 For a single plan in the current App worktree, use the existing session as the only writer. Resolve
 the plan with `Get-PlanState.ps1` and the selected mode and scope with `Resolve-CiExecutionMode -App`.
+For In-context Autopilot, select **Autopilot** in the current App session and run `/ci` there.
+It is the same in-context route, not a third runtime choice or a new worker. Keep the current
+session's model and the plan's human approval boundaries.
 Use this path only for in-context local work without a separate coordination or delivery contract.
 Active coordinated runs, worker assignments, branched acceptance needing a journal, epic orchestration,
 unattended, issue, feedback, publication, container and requested or plan-required archival

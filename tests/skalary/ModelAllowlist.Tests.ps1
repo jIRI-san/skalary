@@ -139,6 +139,21 @@ Describe 'model allowlist validator' {
             }
         }
 
+        It 'rejects a hosted Auto selector or a missing alias for a direct App kickoff' {
+            $root = Join-Path $TestDrive 'app-kickoff-policy'
+            New-Item -ItemType Directory -Path $root | Out-Null
+            $path = Join-Path $root 'policy.psd1'
+            $content = [IO.File]::ReadAllText($script:allowlistPath)
+            [IO.File]::WriteAllText($path, $content.Replace("'gpt-6.2-sol'", "'auto'"))
+            $result = & $script:invoke -Root $root -PolicyPath $path
+            $result.ExitCode | Should -Be 1
+            $result.Output | Should -Match 'must declare a direct model'
+            [IO.File]::WriteAllText($path, $content.Replace("Implementor = 'primary-model-mid'", "Implementor = 'missing-alias'"))
+            $result = & $script:invoke -Root $root -PolicyPath $path
+            $result.ExitCode | Should -Be 1
+            $result.Output | Should -Match "App kickoff role 'Implementor' must reference a known alias"
+        }
+
         It 'test:ModelRouting.NativeDispatch checks direct native instructions and bindings without claiming host execution' {
             foreach ($relative in @(
                     'plugins\autopilot\agents\autopilot.agent.md',
@@ -165,7 +180,7 @@ Describe 'model allowlist validator' {
                         'Do not send CLI-only fusion/--fusion-tier, invent fusion_tier, or reinterpret hydrafusion',
                         'Retention is a compatibility decision, not a failure-time model substitution',
                         'Effective routing remains unknown without runtime evidence',
-                        'App-created worker pins and Waza remain unchanged'
+                        'App kickoff profiles are separate from native tasks and Waza'
                     )) {
                     $content | Should -Match ([regex]::Escape($boundary)) -Because $relative
                 }

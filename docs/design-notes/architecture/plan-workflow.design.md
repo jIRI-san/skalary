@@ -374,8 +374,9 @@ Hosts without exact app session capabilities and separately authorized factory r
 actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
 Local App CI uses scoped fresh worktrees, `autopilot:autopilot`, interactive mode, exact source/native
-binding and one integration writer. New ordinary implementor, coordinator and finalizer kickoffs
-request direct `gpt-6.2-sol` with `xhigh` and `long_context`; already admitted requests stay unchanged.
+binding and one integration writer. New coordinated kickoffs use the model policy's
+`AppKickoffRoles`: `primary-model-mid` for implementors and `primary-model-high` for coordinators
+and finalizers. Already admitted requests stay unchanged.
 Missing effective routing evidence does not stop work. Known incompatibility, rejection or reported
 substitution stops dispatch without changing fields, model or runtime.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
@@ -399,7 +400,8 @@ explicit dependents, plan dependencies and criteria remain blocking. App epics u
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 
-Ordinary local App CI implements ready steps in the current owning worktree. It respects committed
+Ordinary local App CI implements ready steps in the current owning worktree. To run it autonomously,
+select App Autopilot for that session; this adds no runtime choice or worker. It respects committed
 criteria and human dependencies, commits accepted progress, and hands back the usable result, exact
 source and focused evidence. It does not open a new run, prompt for advisory runtime facts, or dispatch
 a finalizer. Review is selected for a named risk, an explicit request or confirmed evidence.

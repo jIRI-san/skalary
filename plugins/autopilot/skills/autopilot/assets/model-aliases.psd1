@@ -15,7 +15,7 @@
     # applied on this route. Preserve role-owned reasoning_effort and context_tier, including absence.
     # Do not send CLI-only fusion/--fusion-tier, invent fusion_tier, or reinterpret hydrafusion.
     # Retention is a compatibility decision, not a failure-time model substitution. Effective routing
-    # remains unknown without runtime evidence. App-created worker pins and Waza remain unchanged.
+    # remains unknown without runtime evidence. App kickoff profiles are separate from native tasks and Waza.
 
     ManifestVersion = 2
 
@@ -29,11 +29,21 @@
             DesiredFusionTier = 'high'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
+            AppKickoff = @{
+                model            = 'gpt-6.2-sol'
+                reasoning_effort = 'xhigh'
+                context_tier     = 'long_context'
+            }
         }
         'primary-model-high' = @{
             DesiredFusionTier = 'high'
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
+            AppKickoff = @{
+                model            = 'gpt-6.2-sol'
+                reasoning_effort = 'xhigh'
+                context_tier     = 'long_context'
+            }
         }
         'secondary-model-low' = @{
             DesiredFusionTier = 'standard'
@@ -50,6 +60,12 @@
             Cli    = 'gpt-6.1-sol'
             VSCode = 'GPT-6.1 Sol (copilot)'
         }
+    }
+
+    AppKickoffRoles = @{
+        Implementor = 'primary-model-mid'
+        Coordinator = 'primary-model-high'
+        Finalizer   = 'primary-model-high'
     }
 
     Roles = @{

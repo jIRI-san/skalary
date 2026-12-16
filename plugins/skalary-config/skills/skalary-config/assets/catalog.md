@@ -27,8 +27,9 @@ direct exception. Role context is caller-owned, not an inferred per-step value.
 evidence, with source/revision and each request's matching revision and mode. Request settings must
 already reflect ordinary configured effort/context or special `ci-plan`/retained CLI App high/default
 overrides. Missing admission/mode or mismatched revisions leave request settings unknown.
-New ordinary local CI kickoffs request `gpt-6.2-sol`, `xhigh`, `long_context` without a Fusion
-tier. Retained local App `auto` requests can still be displayed with matching `app-created-worker`/
+`DesiredCheckout.AppKickoffs` reads the canonical `AppKickoffRoles` and alias `AppKickoff` profiles
+for new coordinated sessions. It displays the alias and resolved request settings, not live routing
+or the current App session's settings. Retained local App `auto` requests can still be displayed with matching `app-created-worker`/
 `app-worker`, `AutoTier = 'standard'` or `'hydrafusion'`, and high/default fields.
 These are requests, not effective settings; historical Standard observations did not distinguish
 explicit selection from default fallback. Bare Auto, incompatible tiers and incomplete Auto

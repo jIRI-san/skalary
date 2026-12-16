@@ -173,7 +173,8 @@ globs:
   human-checklist-only host commits may advance human authority, with original bases/criteria unchanged.
   Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
-- Ordinary local App CI has one writer in the current worktree. It delivers dependency-ready
+- Ordinary local App CI has one writer in the current worktree. Selecting App Autopilot keeps
+  that worktree, session and model; it does not select another `/ci` runtime. It delivers dependency-ready
   work when the confirmed outcome and acceptance evidence hold, and hands back the exact commit
   without a separate finalizer or environment acknowledgment. Review is for a named risk, request,
   or confirmed obligation. Completion grants no archive, compaction, qualification, or publication.
@@ -181,9 +182,10 @@ globs:
   acceptance, ownership and permission rules.
 - Coordinated in-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
-  New local CI sessions created by the coordinator request direct `gpt-6.2-sol`
-  with `xhigh` and `long_context`, without an Auto tier. Existing sessions and admitted kickoffs
-  keep their settings. These are requests, not verified effective settings. Known incompatibility,
+  New local coordinated kickoffs resolve `AppKickoffRoles` in the canonical model policy:
+  `primary-model-mid` for implementors, `primary-model-high` for coordinators and finalizers.
+  Copy the selected alias's direct request fields without an Auto tier. Existing sessions and
+  admitted kickoffs keep their settings. These are requests, not verified effective settings. Known incompatibility,
   rejection or reported substitution stops without changed fields/model/runtime. Unknown effective
   routing is not a gate. Reporting uses matching supplied admission evidence, not checkout inference.
   Phase numbers are checkpoints; human gates block explicit dependents, not independent later

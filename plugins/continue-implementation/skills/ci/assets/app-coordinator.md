@@ -122,10 +122,19 @@ Before local dispatch require available native `create_session`, `get_session`, 
 messaging tools. Missing creation/observation or inability to bind/inspect exact source and requested
 kickoff fields stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
 
-For new local sessions created by this guide, request direct GPT-6.2 Sol with `reasoning_effort: "xhigh"` and
-`context_tier: "long_context"` for implementors, new CI coordinator sessions and finalization
-workers. Omit `auto_tier`. Running sessions and previously admitted kickoffs keep their settings.
-Direct local `/ci` uses the current session's settings.
+For new local sessions created by this guide, load the admitted `assets/model-aliases.psd1`.
+Use `AppKickoffRoles` to look up the alias for `Implementor`, `Coordinator`, or `Finalizer`,
+then copy exactly the alias's `AppKickoff` fields into `kickoff`. The ordinary native role
+bindings do not apply here. Stop with `42` if the mapping is missing or incomplete.
+Running sessions and previously admitted kickoffs keep their settings.
+In-context Autopilot runs `/ci` in the current App worktree with its current settings and does
+not use this kickoff.
+
+```powershell
+$policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')
+$role = 'Implementor'
+$profile = $policy.Aliases[$policy.AppKickoffRoles[$role]].AppKickoff
+```
 
 Use the current project, `workspace_type: "worktree"`, and `base_branch` explicitly set to the
 admitted start branch. Use the plugin-qualified selector in native mode; admitted project routes
@@ -139,9 +148,9 @@ select project agents separately. The implementation slice example starts from t
   "base_branch": "<integration-branch>",
   "coordinate_with_creator": true,
   "kickoff": {
-    "model": "gpt-6.2-sol",
-    "reasoning_effort": "xhigh",
-    "context_tier": "long_context",
+    "model": "<profile.model>",
+    "reasoning_effort": "<profile.reasoning_effort>",
+    "context_tier": "<profile.context_tier>",
     "agent": "autopilot:autopilot",
     "mode": "interactive",
     "prompt": "<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>"

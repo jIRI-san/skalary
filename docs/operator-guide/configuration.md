@@ -29,6 +29,9 @@ For `show models-reviews` and `show autopilot`, `EffectiveValues` still contains
 configuration; `EffectiveValuesScope` makes clear that it is not effective runtime routing.
 `ModelSettings.DesiredCheckout` shows the policy path, checkout HEAD and current policy byte digest,
 task tier recommendations, separate role effort, direct bindings and Waza exception.
+Its `AppKickoffs` rows show the alias, model, effort and context for each new coordinated App role.
+They come from `AppKickoffRoles` and alias `AppKickoff` profiles in the same allowlist, not the
+native task settings, and do not describe the current App session.
 
 Supply admitted request evidence explicitly as an in-memory `-AdmittedSource` hashtable, not a saved
 settings file. This example records an old admitted direct request alongside a newer Fusion checkout:
