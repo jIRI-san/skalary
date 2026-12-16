@@ -5,10 +5,10 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
-For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:36d214b286930a77`
+For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:36d214b286930a97`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v3` in your
+For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v5` in your
 first response, before work. Include the loaded agent path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
@@ -114,7 +114,7 @@ validate it with `Test-DirectReviewResult` and current `Invoke-DirectEvidence` a
 and ordered scope before archival. Only the new run's journal/usage metadata and archive move are
 allowed; source-changing compaction stops for separate authorization/new admission. Return actual
 reviewed source/run and evidence outcome, not serialized authority. Lost live review stops with
-`42`, without reconstruction or unchanged-scope rerun. Ordinary finalization/report paths stay unchanged.
+`42`, without reconstruction or unchanged-scope rerun.
 
 When `FACTORY_LOOP_REPAIR_MODE=true`, the existing launcher has admitted one corrective call for
 the supplied incident and stable build lineage. Revalidate `Test-PlanCriteriaBaseline`, then repair
@@ -234,12 +234,13 @@ if that exact scope is unchanged, do not rerun it. If scope is unchanged, do not
 Incomplete attendance, unresolved findings,
 exhausted budget, interruption, or stuck work is non-clean and stops.
 
-Immediately before final focused validation, run the installed autopilot skill's shared design-note
-compaction protocol exactly once if its Git/index helper reports an implementation change under
+For admitted archival finalization, run the installed autopilot skill's design-note compaction
+protocol before final evidence if its Git/index helper reports an implementation change under
 `docs/design-notes/**`. A cross-note merge/delete is never self-approved: leave its proposed Git diff
 visible and exit `42` for operator action. Changes only under `docs/operator-guide/**` do not trigger it.
 
-App CI finalization and whole-container CI use reviewed-source/journal archival directly.
+App CI finalization and whole-container CI archive the exact reviewed source. Use
+`Write-DirectReviewReport -ResultOnly`; don't add or update an advisory report during this lifecycle.
 The host/coordinator alone owns the opted-in
 terminal session handoff after acceptance or observed terminal failure; workers never launch an
 analyzer. Factory-owned implementation success/failure emits facts only; the pre-merge terminal

@@ -460,7 +460,7 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
         Limitations = @(
             'Caller-supplied requests must already include mode overrides; no admission, source or runtime discovery is performed.'
             'CLI requests can select Fusion; ordinary launches own configured effort/context, ci-plan and retained CLI App modes own high/default.'
-            'Local App implementors request auto/standard as historically observed best effort; auto/hydrafusion remains valid for retained High requests. Matching supplied evidence reports requested tiers only, with separate high/default fields; default fallback versus explicit Standard selection remains unverified.'
+            'New ordinary local CI kickoffs request gpt-6.2-sol with xhigh and long_context, without a Fusion tier. Matching supplied evidence for retained App Auto requests still reports their requested tiers with high/default fields.'
             'Native tasks retain direct alias bindings; old admitted App worker direct requests remain direct, not rewritten from checkout policy or CLI Fusion selection.'
             'Known App incompatibility, rejection or reported tier fallback stops dispatch without changed fields, model or runtime; silent host behavior remains unknown.'
             'VS Code recommendations and sourced UI observations do not establish agent routing, effective tier or per-step effort.'

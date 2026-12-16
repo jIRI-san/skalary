@@ -55,12 +55,10 @@ unless explicitly saved.
 
 `Write-DirectReviewReport -ResultOnly` uses the same source/task/findings validation and plan
 confinement, but returns the normalized live object with `ReportPath = $null` before creating a review
-directory or writing a file. Existing advisory-report behavior is the default. Isolated app
-coordinators use this mode to avoid changing the reviewed source before archival;
-the result stays live evidence, not a serialized authority or a reconstruction from Markdown.
-Explicit finalization-only native App workers select the same result-only CR output to preserve their
-admitted source, without transferring review ownership to the coordinator. They retain and validate
-the live result/current evidence before archive; ordinary plan reports remain the default.
+directory or writing a file. Ordinary local App CI uses result-only output when review supplies
+acceptance evidence. App and whole-container exact-source archives use the same path for CR and
+any required live DR. The result remains with the reviewing owner; it cannot be reconstructed from
+Markdown. Advisory reports remain the default outside these paths.
 
 For a lost non-terminal App review, an explicit operator request permits one fresh same-scope review,
 not an automatic retry or reconstruction. The coordinator holds its result in one live acceptance

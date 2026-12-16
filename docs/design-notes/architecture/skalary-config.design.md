@@ -54,12 +54,10 @@ overrides; the reader does not duplicate launcher resolution or validate admissi
 are labeled as requests, with supplied qualification status, never as live routed-model observations.
 Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
 Absent individual fields remain unknown; invalid Fusion tiers and contradictory direct/tier pairs
-throw. The sole Auto exception is matching local `app-created-worker`/`app-worker` evidence with
-`Model = 'auto'`, `AutoTier = 'standard'` for implementors or `'hydrafusion'` for retained High
-requests, high effort and default context. It displays literal selectors and requested tiers, not
-host-effective values; contradictory/incomplete pairs and model substitution throw.
-Standard is historically observed best effort; explicit selection versus default fallback remains
-unverified. Old High evidence is not rewritten. No generic Auto mapping or other-host support is inferred.
+throw. New ordinary local CI kickoffs request direct `gpt-6.2-sol`, `xhigh`, `long_context`.
+Retained local `app-created-worker`/`app-worker` evidence with `Model = 'auto'` still requires
+`AutoTier = 'standard'` or `'hydrafusion'`, high effort and default context. It displays literal
+requested selectors, not effective values. Historical Auto evidence is not rewritten.
 Opaque `hydrafusion`, `hydrafusion-max` and generic Auto tier IDs `efficiency`, `balance`,
 `intelligence` remain invalid models/fallbacks; Auto is never an availability fallback.
 Equal bindings have no availability alternative. Effective model/tier, reasoning effort, context and

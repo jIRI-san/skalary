@@ -148,7 +148,8 @@ globs:
   reviewed source directly, with only journal/usage metadata; no old feedback commands or learning
   commit dependency. Original live authority plus unchanged scope/current
   evidence gate acceptance. Missing authority/source drift stops without reconstruction or automatic
-  rerun. Native and retained non-app finalization keep worker-owned review.
+  rerun. Native App finalization also uses result-only review, owned by its finalizer; it never
+  writes a tracked report during the exact-source archive lifecycle. Retained non-App review is unchanged.
 - Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
   for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
   source-set/scope/run result without rerunning consumer payloads or review. Ordinary Copilot-only
@@ -170,16 +171,19 @@ globs:
   human-checklist-only host commits may advance human authority, with original bases/criteria unchanged.
   Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
-- In-context CI has one integration writer and disjoint dependency-ready native worktrees with
+- Ordinary local App CI has one writer in the current worktree. It delivers dependency-ready
+  work when the confirmed outcome and acceptance evidence hold, and hands back the exact commit
+  without a separate finalizer or environment acknowledgment. Review is for a named risk, request,
+  or confirmed obligation. Completion grants no archive, compaction, qualification, or publication.
+  Existing coordinated, retained, and explicitly admitted delivery or archival routes keep their
+  acceptance, ownership and permission rules.
+- Coordinated in-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
-  Local implementors request `auto`/`standard` as historically observed best effort to reduce cost;
-  coordinators, planners and final review retain their existing settings, including High.
-  Separate high/default worker fields remain unchanged. These are requests, not verified effective
-  tier/effort/context; explicit Standard selection versus default fallback remains unknown.
-  Known incompatibility, rejection
-  or reported tier fallback stops without changed fields/model/runtime. Silent host handling stays
-  unknown; no live probe, generic Auto mapping or other-host change follows. Reporting uses
-  matching supplied admission evidence, not checkout inference; old admitted requests retain their settings.
+  New local CI sessions created by the coordinator request direct `gpt-6.2-sol`
+  with `xhigh` and `long_context`, without an Auto tier. Existing sessions and admitted kickoffs
+  keep their settings. These are requests, not verified effective settings. Known incompatibility,
+  rejection or reported substitution stops without changed fields/model/runtime. Unknown effective
+  routing is not a gate. Reporting uses matching supplied admission evidence, not checkout inference.
   Phase numbers are checkpoints; human gates block explicit dependents, not independent later
   work. Active assignments prevent duplicates,
   shared/unknown writers wait, and source/checklist/human authority stays scoped to one ready AI step.
@@ -283,7 +287,7 @@ globs:
   Committed finalization artifacts may be added during or after the archive move. Expected-start
   validation does not imply a PR-base constraint; epic orchestration supplies that constraint
   explicitly, while direct launches can target the repository integration branch.
-- Finalization runs one design-note compaction pass only when implementation changed
+- Admitted archival finalization runs one design-note compaction pass only when implementation changed
   `docs/design-notes/**`. Candidate reads are index-led and bounded to five full notes; cross-note
   merge/delete requires explicit operator approval, and headless execution stops with visible changes.
 - Historical context is at most three confined, secret-screened Markdown artifacts, including selected

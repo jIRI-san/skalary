@@ -26,16 +26,13 @@ direct exception. Role context is caller-owned, not an inferred per-step value.
 `ModelSettings.AdmittedRequests` accepts only explicitly supplied in-memory `-AdmittedSource`
 evidence, with source/revision and each request's matching revision and mode. Request settings must
 already reflect ordinary configured effort/context or special `ci-plan`/retained CLI App high/default
-overrides. Missing admission/mode or mismatched revisions produce unknown request settings, not
-checkout-derived effective values. Qualification and direct retention are visible; equal bindings
-provide no availability fallback. Old admitted App worker requests remain direct. For the fixed local
-App route only, matching `app-created-worker`/`app-worker` evidence may supply `Model = 'auto'`,
-`AutoTier = 'standard'` (implementor best effort) or `'hydrafusion'` (retained High) and separate
-high/default fields. This displays requested tiers, not effective tier/effort/context. Historical
-Standard observations did not distinguish explicit selection from default fallback.
-Bare Auto, other tier mappings, incomplete fields or another
-host/mode do not establish that request. Known incompatibility, rejection or reported fallback stops
-the dispatch without changed fields/model/runtime; unknown host behavior stays unknown.
+overrides. Missing admission/mode or mismatched revisions leave request settings unknown.
+New ordinary local CI kickoffs request `gpt-6.2-sol`, `xhigh`, `long_context` without a Fusion
+tier. Retained local App `auto` requests can still be displayed with matching `app-created-worker`/
+`app-worker`, `AutoTier = 'standard'` or `'hydrafusion'`, and high/default fields.
+These are requests, not effective settings; historical Standard observations did not distinguish
+explicit selection from default fallback. Bare Auto, incompatible tiers and incomplete Auto
+requests do not establish a request. Equal bindings provide no availability fallback.
 
 VS Code recommended tiers, a sourced UI observation (when explicitly supplied), and effective tier
 are separate. UI selection and effective tier default to unknown; no UI/cache/runtime discovery is

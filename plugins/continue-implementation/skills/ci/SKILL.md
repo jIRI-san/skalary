@@ -8,13 +8,48 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:51d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:51d214b286930a81`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v7` once when this
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v8` once when this
 skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
+
+## Ordinary local App work
+
+For a single plan in the current App worktree, use the existing session as the only writer. Resolve
+the plan with `Get-PlanState.ps1` and the selected mode and scope with `Resolve-CiExecutionMode -App`.
+Use this path only for in-context local work without a separate coordination or delivery contract.
+Existing run ownership, worker assignments, branched acceptance needing a journal, epic orchestration,
+unattended, issue, benchmark, feedback, publication, container and requested or plan-required archival
+retain their admitted routes below. Don't switch an active run to escape a gate.
+
+1. Use the enabled native helpers. Before any mutation, verify the committed criteria with
+   `Test-PlanCriteriaBaseline` and inspect the intended branch, HEAD, worktree and current ownership.
+   Stop on conflicting edits, another active writer, missing capability, or a changed material promise.
+   Unavailable version or model observations are warnings, not another admission question.
+2. Select the next dependency-ready AI step using `Get-PlanExecutionWave` and the existing
+   `Get-PhaseExecutionState.ps1 -DependencyReady` admission. Implement it directly. Respect confirmed
+   limits and branches; preserve human gates and their dependents. Do not start a child or a journal
+   for ordinary direct work.
+3. Demonstrate the confirmed outcome with the narrowest applicable checks. Use `Invoke-DirectEvidence`
+   for named `test:`, `file:`, or `review:` evidence. Review only for a named consequential risk,
+   an operator request, or a confirmed obligation. Use the live result (`Write-DirectReviewReport
+   -ResultOnly`) for required review evidence, not a tracked report. Normally commit the accepted
+   changes and AI checklist mark together. If review needs an exact commit first, leave the
+   candidate step unchecked, review that commit, then commit only the accepted checklist mark.
+   Continue independent ready work when another step is blocked.
+4. Hand back what is usable, its exact commit and acceptance result, or the remaining blocker.
+   Reuse results that still prove the same behavior on compatible source and scope; recheck only
+   affected or missing confirmed evidence. Report lost required live review without automatically
+   rerunning it. Completion does not trigger a finalizer, blanket
+   review, compaction, archive, or qualification run. Do not replay a completed plan on resume;
+   distinguish checklist state from evidence you can verify. Leave archiving and compaction to
+   separately requested work unless the confirmed plan or admitted finish explicitly requires them.
+
+Use the shared criteria, evidence, and permission rules below; skip the coordinated admission and
+lifecycle sections and don't load their guides. No push, PR, merge, or deploy follows from local handback.
 
 **VS Code Fusion (best effort)**
 
@@ -50,7 +85,7 @@ resolve candidate-aware parameters from the installed native helper. Use the can
 in that asset and retain its exact pins and origin/helper evidence. Offline checks give no live
 authority; bind any host-allocated canary to its actual response and workspace.
 
-## Run environment awareness
+## Run environment awareness for coordinated and retained routes
 
 Before execution, report known/unavailable environment observations and obtain explicit awareness
 once per run. Offer **Acknowledge and proceed (Recommended)**, **Stop**, and **I need more details**.
@@ -64,7 +99,7 @@ Reuse the existing owner record for the same run ID and owner: ordinary App uses
 For those journal owners, after opening/resuming the declared journal call admitted
 `Confirm-CiRuntimeAwareness -Journal <journal>`; if missing, pass only the actual unambiguous
 operator label via `-Response 'Acknowledge and proceed (Recommended)'`. Require `Status: ready`
-before dispatch/execution, not before read-only inspection or journal declaration. This helper
+before dispatch/execution in these routes, not before read-only inspection or journal declaration. This helper
 appends one ordinary decision event, never rewrites the header. Do not copy App awareness into a
 second journal record. Retained routes without a journal use their existing run capture/handoff.
 The owner retains run ID, owner, actual answer and its advisory-only meaning, not a new ledger.
@@ -158,9 +193,9 @@ and current test/file/live-review inputs. Its `Evidence` retains every failed/mi
 Never pass the raw all-markers verdict off as branch completion or skip a selected branch's proof.
 Pass the same owner `-Journal` and current evidence inputs to `Get-CiReadySlice` and
 `Archive-Plan.ps1` for branched plans. Omitted prerequisites do not release functional dependents;
-only a proved confirmed functional alternative can do so. Existing exact-source slice acceptance,
-whole-plan review and human gates remain mandatory. Resume rereads decisions and reruns current
-proof; history alone cannot complete work. Unclassified/unlabelled plans keep their strict behavior.
+only a proved confirmed functional alternative can do so. Exact-source slice acceptance, any review required by the admitted route or criteria, and human
+gates remain mandatory. Resume rereads decisions and verifies current proof; history alone cannot
+complete work. Unclassified/unlabelled plans gain no omission authority.
 
 ## Client and worker routing
 
@@ -173,7 +208,7 @@ for one qualified-image `ci-plan` run. Missing image, credential/delegation qual
 stops with `42`; no host/per-phase fallback.
 
 **App CI worker or App CI slice worker:** run only the assigned autopilot target. Never recursively coordinate.
-Coordinators use [app-coordinator.md](./assets/app-coordinator.md), not the direct loop. Require native full
+Coordinated App runs use [app-coordinator.md](./assets/app-coordinator.md). Require native full
 sessions/worktrees, kickoff, inspection and messaging; stop if unavailable. `create_session` alone cannot
 identify the client; ask before mutation if ambiguous.
 
@@ -247,19 +282,21 @@ Supply the active in-memory review result, current source, and requested scope; 
 Markdown is not authority. Keep completed/refused/blocked/stuck/interrupted outcomes distinct. Exit `0`
 means completed, operator-action stops retain `42`, and other failures are nonzero.
 
-For concrete changed-scope risk, non-terminal review may use one `primary-model-mid`/high event
-and at most one corrective replacement. The terminal phase skips post-phase review; finalization runs one
-`primary-model-mid`/high whole-plan direct CR. Do not rerun unchanged scope. Exhausted calls or
-unresolved/incomplete review stops non-clean. For an explicitly requested replacement of a lost
+For concrete changed-scope risk, review may use one `primary-model-mid`/high event and at most one
+corrective replacement. In admitted archival routes, the terminal phase skips post-phase review
+and finalization runs one `primary-model-mid`/high whole-plan direct CR.
+Do not rerun unchanged scope. Exhausted calls or unresolved/incomplete required review stops
+non-clean. For an explicitly requested replacement of a lost
 non-terminal App review, use the bounded recovery in `assets/app-coordinator.md`; never retry it
 automatically or reconstruct live authority from a report.
-During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
-`Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
-For App and whole-container completion, follow the coordinator guides' journal/source-integrity lifecycle and
+During admitted archival finalization, follow the route's rules for
+`<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` when
+`Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`.
+For coordinated App and whole-container finalization, follow the coordinator guides' source-integrity lifecycle and
 [terminal advice](./assets/terminal-feedback.md). Preserve opt-in on resume; use admitted
 `<ci-root>/scripts/TerminalFeedback.psm1`, from the admitted source.
 For retained non-app completion, commit approved source before final evidence and the sole terminal review.
-Archive only exact reviewed source; stop on drift or lost live result. After successful whole-plan finalization, run installed
+Archive only exact reviewed source; stop on drift or lost live result. After successful archival finalization, run installed
 `<ci-root>/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.
 Require `archived` or `already-archived`; commit the plan directory move with all assets. Applies to
 standalone and epic-child plans. Step/phase targets never archive; incomplete review, failed evidence or

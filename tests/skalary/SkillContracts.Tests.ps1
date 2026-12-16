@@ -219,6 +219,16 @@ Describe 'Direct workflow skill contracts' {
         }
     }
 
+    It 'test:local-ci-handback separates accepted implementation from archive and review lifecycle' {
+        $skill = Get-SkillText 'plugins/continue-implementation/skills/ci/SKILL.md'
+        $direct = [regex]::Match($skill, '(?sm)^## Ordinary local App work\s+(.*?)(?=^\*\*VS Code Fusion)').Groups[1].Value
+        $direct | Should -Match '(?s)current App worktree.*only writer.*Test-PlanCriteriaBaseline.*Invoke-DirectEvidence'
+        $direct | Should -Match '(?s)Hand back what is usable, its exact commit and acceptance result.*Completion does not trigger a finalizer'
+        $direct | Should -Not -Match 'Archive-Plan\.ps1|Confirm-CiRuntimeAwareness|create_session'
+        $guide = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
+        $guide | Should -Match 'An unarchived plan alone is not a request for finalization'
+    }
+
     It 'test:review-direct-contract retains read-only and concrete threat guards' {
         foreach ($path in @(
                 'plugins/code-review/skills/cr/SKILL.md',

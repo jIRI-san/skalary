@@ -346,8 +346,8 @@ No accepted slices, old terminal success, human credit or live review authority 
 Read-only advice recognizes the additive header as history only.
 Native in-context kickoff explicitly carries finalization-only admission to the worker. The worker's
 sole CR uses `Write-DirectReviewReport -ResultOnly`, validates the live result/current evidence locally,
-then archives without creating/replacing `final.md`. Parent acceptance remains worker-owned, not the
-coordinator-owned `ActiveReviewResult` route. Default report paths and source allowances are unchanged.
+then archives without creating/replacing `final.md`, just like ordinary App finalization. Parent
+acceptance remains worker-owned, not the coordinator-owned `ActiveReviewResult` route.
 
 `Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
 may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is
@@ -363,13 +363,11 @@ route until Phase 5. Sandbox/unknown selection and old bounded scope stop rather
 Hosts without exact app session capabilities and separately authorized factory repair calls receive
 actionable stops, not a competing public menu. Retained low-level launchers remain for explicit calls.
 
-Local App CI implementors use scoped fresh worktrees with the historical `auto`/`standard` request, separate
-high/default fields, `autopilot:autopilot`, interactive mode, exact source/native binding and one parent
-integration writer. Effective tier/effort/context remain unknown; known incompatibility, rejection or
-reported tier fallback stops dispatch without changed fields/model/runtime. Standard is an operator-selected
-best-effort cost reduction, not proof of explicit selection versus default fallback.
-Coordinators/planners retain existing settings; local CI owners and finalization keep `auto`/`hydrafusion`
-High. No live probe or generic Auto mapping follows, and old admitted snapshots remain unchanged.
+Local App CI uses scoped fresh worktrees, `autopilot:autopilot`, interactive mode, exact source/native
+binding and one integration writer. New ordinary implementor, coordinator and finalizer kickoffs
+request direct `gpt-6.2-sol` with `xhigh` and `long_context`; already admitted requests stay unchanged.
+Missing effective routing evidence does not stop work. Known incompatibility, rejection or reported
+substitution stops dispatch without changing fields, model or runtime.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
@@ -391,6 +389,14 @@ explicit dependents, plan dependencies and criteria remain blocking. App epics u
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 
+Ordinary local App CI implements ready steps in the current owning worktree. It respects committed
+criteria and human dependencies, commits accepted progress, and hands back the usable result, exact
+source and focused evidence. It does not open a new run, prompt for advisory runtime facts, or dispatch
+a finalizer. Review is selected for a named risk, an explicit request or confirmed evidence.
+Reuse evidence with compatible source and scope; completed checklist state alone never reconstructs
+missing proof. The plan template does not scaffold a closeout phase. Archive and compaction are
+separate work unless the plan or separately admitted delivery requires them.
+
 Workers and retained non-app ordinary work are direct and use no delegated call. One combined `primary-model-mid` Designer/Validator is
 available for a concrete unresolved concern; deterministic evidence is the normal Judge. `primary-model-high`
 is a deep escalation only after unresolved standard evidence, and `secondary-model-high` is one
@@ -398,10 +404,11 @@ independent pass for a named high-risk path.
 Calls, retries, and replacements share a three-call ceiling; a fourth requires a new operator decision.
 Background work gets two evidence checks, one redirect, and one replacement; synchronous calls are host
 boundaries, elapsed time is not a kill signal, and deterministic command timeouts stay. Review is
-risk-selected; the terminal phase skips phase review and runs one whole-plan review. Incomplete,
+selected by risk; in retained archival routes one whole-plan review replaces the terminal phase
+review. Incomplete,
 exhausted, stuck, or unresolved work stops visibly.
 
-Finalization runs compaction exactly once only if `docs/design-notes/**` changed. It inventories the
+Admitted archival finalization runs compaction once only if `docs/design-notes/**` changed. It inventories the
 active index, reads batches of at most five, preserves unique decisions/contracts/constraints/
 exceptions/examples, and shows the diff. Cross-note merge/delete requires approval; headless mode
 leaves the diff and exits `42`.

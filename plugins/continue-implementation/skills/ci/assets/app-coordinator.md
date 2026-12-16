@@ -1,7 +1,8 @@
 # App CI coordinator
 
-This route is app-only. Retain the root skill's criteria, evidence, model, permission and completion
-guards. Native app sessions are full isolated worktrees, not subagents. The public choices are
+Use this guide for coordinated App runs and explicit archival, not ordinary direct local handback
+in the root skill. Retain its criteria, evidence, model and permission rules. Native App workers
+are full isolated worktrees, not subagents. The public choices are
 **In context** and **Container**; container follows the installed CI whole-container guide with
 qualified image/grants and its sole in-container review, without a host or per-phase fallback.
 Retained Podman/Sandbox targets below are explicitly admitted bootstrap/recovery calls, not public
@@ -121,21 +122,15 @@ Before local dispatch require available native `create_session`, `get_session`, 
 messaging tools. Missing creation/observation or inability to bind/inspect exact source and requested
 kickoff fields stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
 
-For local implementation slices call app `create_session` with the current project, `execution_location: "local"`,
-`workspace_type: "worktree"`,
-`base_branch` explicitly set to the integration branch, and `coordinate_with_creator: true`.
-Bind `kickoff.model: "auto"`, `auto_tier: "standard"`, `reasoning_effort: "high"`, `context_tier: "default"`,
-`mode: "interactive"` (never default plan mode), and `agent: "autopilot:autopilot"`.
-Use the plugin-qualified agent identity in ordinary native mode, not its unqualified display name.
-The explicitly admitted project routes below select project agents separately.
-The admitted plan run depends on that exact integration branch. Do not omit settings or inherit
-tier, reasoning or long context. Never silently substitute a model or another client/runtime.
+For new local sessions created by this guide, request direct GPT-6.2 Sol with `reasoning_effort: "xhigh"` and
+`context_tier: "long_context"` for implementors, new CI coordinator sessions and finalization
+workers. Omit `auto_tier`. Running sessions and previously admitted kickoffs keep their settings.
+Direct local `/ci` uses the current session's settings. Explicit benchmark selections retain
+their own policy below.
 
-This Standard request applies only to implementors. Coordinators and planners keep their existing
-settings; a new local CI coordinator or finalization worker retains `auto_tier: "hydrafusion"`
-(High), with the other explicit kickoff fields unchanged. Do not copy the implementor tier to an owner.
-
-The local implementor request is:
+Use the current project, `workspace_type: "worktree"`, and `base_branch` explicitly set to the
+admitted start branch. Use the plugin-qualified selector in native mode; admitted project routes
+select project agents separately. The implementation slice example starts from the integration branch:
 
 ```json
 {
@@ -145,10 +140,9 @@ The local implementor request is:
   "base_branch": "<integration-branch>",
   "coordinate_with_creator": true,
   "kickoff": {
-    "model": "auto",
-    "auto_tier": "standard",
-    "reasoning_effort": "high",
-    "context_tier": "default",
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "xhigh",
+    "context_tier": "long_context",
     "agent": "autopilot:autopilot",
     "mode": "interactive",
     "prompt": "<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>"
@@ -156,18 +150,10 @@ The local implementor request is:
 }
 ```
 
-The operator selected this historical Standard request as best effort to reduce implementor cost.
-In the December 9 App experiment, `auto`/`standard` opened as Standard, but `high`, `low` and `medium`
-also opened as Standard; this did not distinguish an explicit selector from default fallback.
-`auto`/`hydrafusion` opened as High. These observations are not CLI syntax or a generic Auto mapping.
-Separate high/default fields are requested settings, not verified host controls or per-step values.
-The experiments omitted agent, effort and context, so they do not prove the full kickoff.
-Effective tier, effort and context remain unknown;
-accepted creation or a picker label does not establish routing. Do not run a live probe to fill gaps.
-Known incompatibility, host rejection or reported tier fallback stops the affected dispatch visibly
-with `42`. Do not retry with omitted or changed fields, a different model or a different runtime.
-Silent host behavior remains unknown; this is not a host fail-closed guarantee. Existing admitted
-snapshots retain their recorded direct request; checkout changes do not rebind an active run.
+This is a request, not proof of effective routing. Do not run a live probe or stop solely because
+the host does not report effective settings. Known incompatibility, host rejection or reported
+substitution stops the affected dispatch with `42`. Never silently substitute or retry with
+omitted or changed fields, a different model or a different runtime.
 
 ### Benchmark-only explicit model
 
@@ -1015,11 +1001,11 @@ Missing alignment or a changed caller promise retains the existing operator-acti
 CIP reconfirmation; no weaker proof, silent substitute or synthetic recovery. Recheck the Git baseline
 on admitted resume. Independent ready work may prove itself; affected work and dependents stay open.
 
-After all required phases close, dispatch one fresh finalization worker with `model: "auto"` and
-`auto_tier: "hydrafusion"` (High), retaining the other exact kickoff settings. The implementor
-Standard request does not lower final review.
-Native local finalization owns current final evidence, one unchanged-scope terminal CR, conditional
-compaction and archive move, using the root skill's helpers. Report the full actually reviewed source commit and run ID;
+When the admitted run requires archival, close its required phases and dispatch one finalization
+worker using the admitted kickoff settings above. Native App archival owns current evidence, one terminal CR, conditional
+compaction and the archive move. Use `Write-DirectReviewReport -ResultOnly` for CR and any explicitly
+required live review at that exact archive source; no new or updated report is part of archive
+acceptance. Keep the actual result in the reviewing context. Report the full reviewed source commit and run ID;
 accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.
 This checks source/plan integrity at every lifecycle commit.
 
@@ -1049,9 +1035,9 @@ source drift or wrong ordering stops; do not rebind Source or automatically reru
 The lifecycle worker trusts coordinator admission in this single-operator route. Retained VS Code
 and non-app completion keep worker-owned review.
 
-All-closed unarchived plans still
-need this target; already finalized archived plans do not. Human compaction,
-deletion or push gates stop visibly. No worker PR.
+An all-closed resume needs this target only when the admitted finish requires archival and it
+has not already been accepted. An unarchived plan alone is not a request for finalization.
+Human compaction, deletion or push gates stop the affected archival work. No worker PR.
 
 ### Automatic terminal handoff
 

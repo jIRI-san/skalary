@@ -165,19 +165,16 @@ maps old defaults explicitly; old bounded scope requires reconciliation and unsu
 Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
-App local slice workers are fresh full native sessions/worktrees with the plugin-qualified
-`autopilot:autopilot` agent, explicit `model: "auto"`/`auto_tier: "standard"` implementor request,
-separate high/default fields, interactive mode, local placement and
-integration-branch/full-HEAD/native-tuple binding. Tier, effort and context are requested, not proven
-effective. The operator selected historical Standard behavior as best effort to reduce implementor
-cost. December 9 experiments opened `standard`, `high`, `low` and `medium` as Standard, while
-`hydrafusion` opened as High; Standard selection versus default fallback remains unverified.
-The experiments omitted agent/effort/context. Coordinators and planners keep their existing settings;
-new local CI owners and finalization workers retain `auto`/`hydrafusion` High with high/default.
-Unknown host handling
-is accepted, not known incompatibility, rejection or reported tier fallback: these stop with `42`
-without retrying changed fields/model/runtime. No generic Auto mapping, live probe or saved-setting change
-is implied. Old admitted requests remain bound to their original snapshot.
+Ordinary local App CI uses the current owner directly and stops at accepted implementation,
+without starting an autopilot worker for implementation or cleanup. Coordinated runs, workers,
+and explicit archival keep their separate native routes.
+
+App local slice workers are full native sessions/worktrees with the plugin-qualified
+`autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
+New ordinary local CI sessions request `gpt-6.2-sol`, `xhigh`, `long_context` with no Auto tier:
+one kickoff policy for implementors, newly created coordinators and finalizers. Explicit benchmark
+requests and previously admitted settings are unchanged. Effective routing need not be observable;
+known rejection or substitution stops with `42`, without a retry on another model/runtime.
 The App displays `autopilot`, but its unqualified
 name does not resolve at session creation. One parent declares ready
 step IDs, concrete write paths and focused/combined checks. `Get-PlanExecutionWave` excludes active
@@ -319,12 +316,11 @@ non-clean, stale or wrong-scope authority and changed reviewed source. The calle
 actual source preservation, current bytes and lifecycle/usage scope. Lost live authority stops without
 reconstruction or automatic unchanged-scope rerun. Native and retained non-app review ownership stays.
 
-An explicitly admitted finalization-only native App worker also uses
-`Write-DirectReviewReport -ResultOnly`, but retains its own sole terminal CR and live evidence.
-Kickoff carries the finalization-only declaration/run and exact source/native binding; this is not
-coordinator-reviewed lifecycle-only mode. No tracked report may be created/replaced, and compaction
-needing source edits stops for separate authorization/new admission. The parent accepts the ordinary
-worker-owned reviewed source/run, never reconstructed coordinator authority. Default paths are unchanged.
+Native App finalizers, ordinary or finalization-only, use `Write-DirectReviewReport -ResultOnly`
+for exact-source archival and own their live evidence. For finalization-only, kickoff carries
+the new declaration/run and source/native binding; compaction needing source edits stops for
+separate authorization. The parent accepts the worker-owned reviewed source/run, never reconstructed
+coordinator authority. Tracked reports are not part of this archive lifecycle.
 
 Plan 2dd53a is bounded delivery by operator decision: native acceptance and Docker phase/usage evidence
 are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live rollout are deferred,

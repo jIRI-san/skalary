@@ -207,38 +207,25 @@ flowchart TD
         $agent | Should -Match 'capability/model, criteria/product-source or journal integrity'
         $guide | Should -Match 'workspace_type: "worktree"'
         $guide | Should -Match 'base_branch.*explicitly'
-        $guide | Should -Match 'kickoff.model: "auto"'
-        $guide | Should -Match 'auto_tier: "standard"'
-        $guide | Should -Match 'Coordinators and planners keep their existing'
-        $guide | Should -Match 'finalization worker retains `auto_tier: "hydrafusion"`'
-        $guide | Should -Match 'did not distinguish an explicit selector from default fallback'
-        $guide | Should -Match 'reasoning_effort: "high"'
-        $guide | Should -Match 'context_tier: "default"'
-        $guide | Should -Match 'mode: "interactive"'
-        $guide | Should -Match 'agent: "autopilot:autopilot"'
-        $guide | Should -Not -Match 'agent: "autopilot"'
-        $guide | Should -Match 'Never silently substitute'
+        $guide | Should -Match 'previously admitted kickoffs keep their settings'
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
         $guide | Should -Match 'distinct worktree and exact HEAD before mutation'
         $guide | Should -Match 'repeat the baseline'
         $guide | Should -Match 'Native mode supplies the\s+admitted companion list/payload digest \(publisher/revision for a snapshot\)'
-        $guide | Should -Match 'Known incompatibility, host rejection or reported tier fallback stops'
-        $guide | Should -Match 'Do not retry with omitted or changed fields, a different model or a different runtime'
-        $guide | Should -Match 'Effective tier, effort and context remain unknown'
-        $guide | Should -Match 'Do not run a live probe'
+        $guide | Should -Match 'Known incompatibility, host rejection or reported\s+substitution stops'
 
         $example = [regex]::Match($guide, '(?s)```json\s*(?<request>\{.*?\})\s*```')
         $example.Success | Should -BeTrue
-        $request = $example.Groups['request'].Value | ConvertFrom-Json
+        $request = $example.Groups['request'].Value | ConvertFrom-Json -AsHashtable
         $request.project_id | Should -Be '<current-project-id>'
         $request.execution_location | Should -Be 'local'
         $request.workspace_type | Should -Be 'worktree'
         $request.base_branch | Should -Be '<integration-branch>'
         $request.coordinate_with_creator | Should -BeTrue
-        $request.kickoff.model | Should -Be 'auto'
-        $request.kickoff.auto_tier | Should -Be 'standard'
-        $request.kickoff.reasoning_effort | Should -Be 'high'
-        $request.kickoff.context_tier | Should -Be 'default'
+        $request.kickoff.model | Should -Be 'gpt-6.2-sol'
+        $request.kickoff.Contains('auto_tier') | Should -BeFalse
+        $request.kickoff.reasoning_effort | Should -Be 'xhigh'
+        $request.kickoff.context_tier | Should -Be 'long_context'
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'
         $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'
@@ -610,6 +597,7 @@ flowchart TD
             Should -Throw '*all closed steps*'
     }
     It 'test:AppCi.FinalizationAndDelivery verifies the reviewed archive and rejects repeated finalization' {
+        $guide | Should -Match '(?s)When the admitted run requires archival.{0,500}Write-DirectReviewReport -ResultOnly'
         Prepare-Finalization
         $result = & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
             -PlanReference abc123 -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start -RunId run-1

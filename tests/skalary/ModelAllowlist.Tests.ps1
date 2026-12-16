@@ -173,12 +173,6 @@ Describe 'model allowlist validator' {
                     $binding.Cli | Should -BeExactly 'gpt-6.1-sol' -Because $relative
                 }
             }
-            $appGuide = [System.IO.File]::ReadAllText(
-                (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md'))
-            $appGuide | Should -Match 'kickoff\.model: "auto"'
-            $appGuide | Should -Match 'auto_tier: "standard"'
-            $appGuide | Should -Match 'reasoning_effort: "high"'
-            $appGuide | Should -Match 'context_tier: "default"'
         }
 
         It 'test:ModelHarnessBenchmark.ModelRouting wires the same scoped request owner into all measured native skills' {

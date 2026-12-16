@@ -47,11 +47,9 @@ For a required new plan session, use `create_session` with the actual project, w
 and coordination enabled. Set `base_branch` only to the explicitly admitted intended base: this
 work depends on that base, not the caller's arbitrary branch or a guessed default. Bind the expected
 full starting HEAD before creation and verify it in the resulting worktree before mutation. A moved
-base stops admission. Use the installed CI App guide's coordinator kickoff settings and qualified native
-autopilot selector when admitted: `model: "auto"`, `auto_tier: "hydrafusion"`, high effort and default
-context. This plan owner stays High; do not copy the implementor's Standard tier.
-Do not inherit Auto/plan-mode defaults, invent model identifiers or
-change personal configuration. Container selection stays with CI's qualified whole-container owner;
+base stops admission. Use the installed CI App guide's coordinator kickoff settings and qualified
+native autopilot selector when admitted. Do not inherit Auto/plan-mode defaults or change personal
+configuration. Container selection stays with CI's qualified whole-container owner;
 no in-context/host/per-phase fallback.
 
 The kickoff names `/ci <canonical-plan-id>` as the one execution target and includes repository/base,

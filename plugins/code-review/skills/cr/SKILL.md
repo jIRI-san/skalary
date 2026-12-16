@@ -8,7 +8,7 @@ context: fork
 
 # Code Review
 
-For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:33d214b286930a74`
+For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:33d214b286930a94`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -146,10 +146,10 @@ authentication, signing, attestation, audit trails, rollback journals, multi-ten
 or multi-operator concurrency unless the change introduces that boundary.
 
 The verdict is exactly `clean`, `findings`, or `incomplete`; missing/non-complete tasks cannot be clean.
-For an explicitly admitted **finalization-only native App worker**, use
-`Write-DirectReviewReport -ResultOnly` instead of writing or replacing a report. Return the validated
-live result to that worker, which retains review ownership and checks current exact-source/scope
-evidence before archive; do not serialize it as authority or transfer ownership to the coordinator.
-Otherwise write `phase-N.md` or `final.md` under the canonical plan. If corrective source changes alter the scope,
-replace that stage file; otherwise do not rerun unchanged scope. Exhausted budget or unresolved
-findings stops visibly. The in-memory result, not persisted Markdown, feeds direct evidence.
+For ordinary local CI evidence or an App or whole-container exact-source archive, including a
+finalization-only native App worker, use `Write-DirectReviewReport -ResultOnly`. Do not write a report. Return
+the validated live result to the reviewing owner for exact-source/scope evidence; never reconstruct
+authority from a report or transfer worker review ownership to the coordinator.
+Outside that lifecycle or an explicitly admitted result-only recovery, write the canonical
+`phase-N.md` or `final.md` plan report. Replace it only after a corrective source change;
+don't rerun unchanged scope. Unresolved findings or exhausted budget stop visibly.

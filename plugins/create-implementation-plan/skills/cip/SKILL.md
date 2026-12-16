@@ -8,7 +8,7 @@ context: fork
 
 # Create Implementation Plan
 
-For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:42d214b286930a73`
+For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:42d214b286930a83`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
 **VS Code Fusion (best effort)**
@@ -158,6 +158,11 @@ concrete blocker and make the first step the smallest action that removes it; do
 speculative prerequisites. Give that slice a distinct requirement and narrow proof where needed so
 later scope cannot accidentally become its acceptance gate. Later slices meet the full approved outcome;
 the first demo adds no approval gate.
+
+End the plan at the agreed usable outcome and its focused evidence. Include review, qualification,
+publication, or a human delivery step only when it serves a named risk, confirmed outcome, or explicit
+request. Don't add a default closeout phase for archive, compaction, or checking other checks.
+Name any required human action in the slice it gates.
 
 Review the draft directly against operator intent and the first usable slice. An independent
 pre-confirmation review is optional: select it only for a named consequential design risk that direct

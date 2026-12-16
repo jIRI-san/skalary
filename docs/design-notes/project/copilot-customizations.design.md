@@ -18,7 +18,7 @@ and excluded from design-note compaction.
 | `/cep` | Decision-ready epic planning, criteria confirmation, optional combined design/validation, normal Judge |
 | `/cip` | Runnable-first vertical planning, optional risk-selected design review, scoped operator confirmation |
 | `/ws` | Lightweight concept interview, up to three isolated runnable prototypes, operator selection, explicit draft handoff to `/cip` |
-| `/ci`, autopilot | App-owned serial fresh phase/finalization workers; shared isolated executor; retained VS Code direct/host/epic routes; criteria, current evidence and one terminal review |
+| `/ci`, autopilot | Direct local App handback on accepted outcome; isolated workers and terminal review for their admitted coordination/archive routes |
 | `/cr`, `/dr` | Risk-selected read-only review and advisory Markdown |
 | `/rcs` | Repository-wide survey, risk-selected drift/dead-code/design traces, advisory record, and explicit handoffs |
 | Native CI feedback | Opted-in terminal advice and read-only recent-run analysis for a named trusted consumer |

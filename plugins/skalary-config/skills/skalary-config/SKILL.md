@@ -39,14 +39,10 @@ or `unsupported`). Missing individual settings stay unknown; mismatched request 
 missing modes make the request settings unknown. This reader neither authenticates admission nor
 recomputes launcher overrides. Live effective model/tier, effort/context and provider fallback remain unknown.
 
-The local App worker exception uses `Runtime = 'app-created-worker'`, `Mode = 'app-worker'`,
-`Model = 'auto'`, `AutoTier = 'standard'` for implementors or `'hydrafusion'` for retained High requests,
-`ReasoningEffort = 'high'` and `Context = 'default'`. Only matching supplied source/revision evidence
-displays the requested tier. Standard is historically observed best effort; explicit selection versus
-default fallback remains unverified. Missing fields or contradictory tiers/substitution fail visibly.
-Old admitted direct and High App requests retain their settings. Known incompatibility, rejection or reported tier
-fallback stops dispatch without changed fields, model or runtime. Unknown host handling stays unknown;
-do not launch a probe or infer these fields from checkout policy.
+New ordinary local CI kickoffs request direct `gpt-6.2-sol` with `xhigh` and `long_context`.
+Retained App Auto requests remain readable with `Runtime = 'app-created-worker'`,
+`Mode = 'app-worker'`, `AutoTier = 'standard'` or `'hydrafusion'`, and `high`/`default`.
+Neither request proves effective routing. Don't infer a request from checkout policy or probe the host.
 
 VS Code recommendations are separate from unknown UI selection and effective tier. An optional
 `UIObservation` in the same caller evidence can supply `Source`, `ObservedAt` and `Selection`
