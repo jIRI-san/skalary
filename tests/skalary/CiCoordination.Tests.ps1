@@ -299,7 +299,130 @@ exit 0
                 & $Script @BoundParameters
             } (Join-Path $script:repo 'scripts\skalary\Test-AppCiWorkerResult.ps1') $Parameters
         }
+        function Initialize-RecoveryCloseout {
+            Initialize-Fixture -JournalOnly
+            $script:slices += @{
+                Id = 'second'; StepId = '1.2'; Repo = 'producer'; Dependencies = @('produce')
+                WritePath = @('version.txt'); InterfaceOwner = 'producer'
+            }
+            $set = New-FixtureRevisionSet
+            $identity = [pscustomobject][ordered]@{
+                Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+                CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+                NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+                DockerImageId = ''
+            }
+            $journal = Open-CiCoordinationJournal $set -RunId history-run -WriterId coordinator -Identity $identity
+            $start = Commit $script:producer
+            Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ] 1.1 ', '- [x] 1.1 ')) -NoNewline
+            Set-Content (Join-Path $script:producer 'version.txt') 'v2'
+            $first = Commit $script:producer
+            $result = [pscustomobject]@{
+                SliceId = 'produce'; Repo = 'producer'; StartCommit = $start
+                ResultCommit = $first; IntegrationCommit = $first
+            }
+            Add-CiJournalIntegration $journal -Result $result -IntegrationCommit $first `
+                -EventId first-integrated -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:Fixture.Version' }) |
+                Out-Null
+            Commit $script:producer | Out-Null
+            Set-Content (Join-Path $script:producer 'version.txt') 'v3'
+            $source = Commit $script:producer
+            Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ] 1.2 ', '- [x] 1.2 ')) -NoNewline
+            $completion = Commit $script:producer
+            $script:closeoutJournal = $journal
+            $script:closeoutArgs = @{
+                OwnerRoot = $script:producer; PlanReference = 'abc123'; RunId = 'history-run'
+                WriterId = 'coordinator'; Identity = $identity; RepositoryRoot = @{ producer = $script:producer }
+                SliceId = 'second'; EventId = 'closeout-second'; Reason = 'Owner delivery; worker acceptance refused.'
+                SourceCommit = $source; CompletionCommit = $completion
+                Reference = @(@{ Kind = 'artifact'; Value = 'assets/decisions.md' })
+            }
+        }
     }
+    It 'test:CiCoordinator.RecoveryCloseout closes history and replays without accepting the completed slice' {
+        Initialize-RecoveryCloseout
+        $prefix = [IO.File]::ReadAllBytes($script:closeoutJournal.Path)
+        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId history-run `
+            -WriterId coordinator -Identity $script:closeoutArgs.Identity -RepositoryRoot @{ producer = $script:producer } } |
+            Should -Throw '*no accepted journal reference*'
+        $summary = Close-CiJournalHistory @script:closeoutArgs
+        $summary.Status | Should -BeExactly 'closed-history-only'
+        @($summary.PSObject.Properties.Name) | Should -Be @('Status', 'RunId', 'EventId')
+        $after = [IO.File]::ReadAllBytes($script:closeoutJournal.Path)
+        [Convert]::ToBase64String($after[0..($prefix.Length - 1)]) | Should -BeExactly ([Convert]::ToBase64String($prefix))
+        $event = @(Read-CiCoordinationJournal $script:closeoutJournal)[-1]
+        $event.Kind | Should -BeExactly 'terminal'
+        $event.Outcome | Should -BeExactly 'refused'
+        $event.SliceId | Should -BeExactly 'second'
+        $event.References.Value | Should -Contain $script:closeoutArgs.SourceCommit
+        $event.References.Value | Should -Contain $script:closeoutArgs.CompletionCommit
+        (Close-CiJournalHistory @script:closeoutArgs).Status | Should -BeExactly 'closed-history-only'
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path)) |
+            Should -BeExactly ([Convert]::ToBase64String($after))
+        Commit $script:producer | Out-Null
+        (Close-CiJournalHistory @script:closeoutArgs).Status | Should -BeExactly 'closed-history-only'
+        { Resume-CiCoordinationJournal -OwnerRoot $script:producer -PlanReference abc123 -RunId history-run `
+            -WriterId coordinator -Identity $script:closeoutArgs.Identity -RepositoryRoot @{ producer = $script:producer } } |
+            Should -Throw '*no accepted journal reference*'
+    }
+
+    It 'test:CiCoordinator.RecoveryCloseoutBoundary refuses wrong identity, references, drift and damaged history without append' {
+        Initialize-RecoveryCloseout
+        $prefix = [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path))
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.WriterId = 'other'
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.RunId = 'other-run'
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.Identity = $script:closeoutArgs.Identity | ConvertTo-Json | ConvertFrom-Json
+        $wrong.Identity.NativeCompanions = @('other')
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.SourceCommit = 'a' * 40
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        $orphan = Git $script:producer @('commit-tree', 'HEAD^{tree}', '-m', 'unrelated')
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.SourceCommit = $orphan
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.Reference = @(@{ Kind = 'artifact'; Value = 'assets/missing.md' })
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        $criteria = Join-Path (Split-Path $script:plan) 'assets\requirements.md'
+        $original = [IO.File]::ReadAllBytes($criteria)
+        Add-Content $criteria 'Drift.'
+        { Close-CiJournalHistory @script:closeoutArgs } | Should -Throw
+        [IO.File]::WriteAllBytes($criteria, $original)
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path)) | Should -BeExactly $prefix
+        Close-CiJournalHistory @script:closeoutArgs | Out-Null
+        $after = [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path))
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.Reason = 'Conflicting replay.'
+        { Close-CiJournalHistory @wrong } | Should -Throw
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path)) | Should -BeExactly $after
+        Commit $script:producer | Out-Null
+        $wrong = $script:closeoutArgs.Clone()
+        $wrong.EventId = 'another-closeout'
+        { Close-CiJournalHistory @wrong } | Should -Throw '*different terminal refusal*'
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path)) | Should -BeExactly $after
+        Set-Content (Join-Path $script:producer 'version.txt') 'drift'
+        { Close-CiJournalHistory @script:closeoutArgs } | Should -Throw
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($script:closeoutJournal.Path)) | Should -BeExactly $after
+        [IO.File]::AppendAllText($script:closeoutJournal.Path, '{"broken"')
+        { Close-CiJournalHistory @script:closeoutArgs } | Should -Throw '*interrupted tail*'
+    }
+
+    It 'test:CoordinationJournal.RecoveryCloseoutArchived leaves archived journal history read-only' {
+        $archived = New-ArchivedJournalFixture
+        $archiveHash = (Get-FileHash $archived.JournalPath).Hash
+        { Close-CiJournalHistory -OwnerRoot $script:producer -PlanReference abc123 -RunId archive-run `
+            -WriterId coordinator -Identity $archived.Identity -RepositoryRoot @{ producer = $script:producer } `
+            -SliceId produce -EventId archived -Reason 'Refused.' -SourceCommit $archived.ResultCommit `
+            -CompletionCommit $archived.ResultCommit } | Should -Throw '*read-only*'
+        (Get-FileHash $archived.JournalPath).Hash | Should -Be $archiveHash
+    }
+
     It 'test:CiCoordinator.FinalizationOnlyLifecycle admits new tooling and finalizes without inheriting historical acceptance' {
         Initialize-FinalizationFixture
         Import-Module (Join-Path $script:repo 'scripts\skalary\DirectWorkflow.psm1') -DisableNameChecking
@@ -774,6 +897,48 @@ exit 0
                     -Slice $script:slices -Verification 'version agreement' -BenchmarkModel $invalid } |
                 Should -Throw
         }
+    }
+
+    It 'test:CoordinationJournal.HistoryValidation checks accepted history without restoring execution state' {
+        Initialize-Fixture -JournalOnly
+        $script:slices += @{
+            Id = 'second'; StepId = '1.2'; Repo = 'producer'; Dependencies = @('produce')
+            WritePath = @('version.txt'); InterfaceOwner = 'producer'
+        }
+        $set = New-FixtureRevisionSet
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture-cli'
+            CliSha256 = '1' * 64; NativeRevision = $script:producerBase
+            NativeCompanions = @('continue-implementation'); NativePayloadSha256 = '2' * 64
+            DockerImageId = ''
+        }
+        $journal = Open-CiCoordinationJournal $set -RunId history-run -WriterId coordinator -Identity $identity
+        $start = Commit $script:producer
+        Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ] 1.1 ', '- [x] 1.1 ')) -NoNewline
+        Set-Content (Join-Path $script:producer 'version.txt') 'v2'
+        $resultCommit = Commit $script:producer
+        $result = [pscustomobject]@{
+            SliceId = 'produce'; Repo = 'producer'; StartCommit = $start
+            ResultCommit = $resultCommit; IntegrationCommit = $resultCommit
+        }
+        Add-CiJournalIntegration $journal -Result $result -IntegrationCommit $resultCommit `
+            -EventId first-integrated -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:Fixture.Version' }) |
+            Out-Null
+        Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ] 1.2 ', '- [x] 1.2 ')) -NoNewline
+        Commit $script:producer | Out-Null
+        { Restore-CiJournalAcceptance $journal } | Should -Throw '*no accepted journal reference*'
+        Add-CiJournalEvent $journal -EventId history-only -Kind terminal -Outcome refused `
+            -Reason 'History-only fixture.' | Out-Null
+        $set.Accepted = @()
+        $records = @(Read-CiCoordinationJournal $journal)
+        $validated = @(& (Get-Module CoordinationJournal) {
+            param($Journal, $Records)
+            Get-CiValidatedJournalIntegrations -Journal $Journal -Records $Records
+        } $journal $records)
+        $validated.Count | Should -Be 1
+        $validated[0].SliceId | Should -BeExactly 'produce'
+        $set.Accepted.Count | Should -Be 0
+        $set.RequiresJournalReconciliation | Should -BeTrue
     }
 
     It 'test:AppCi.CheckpointRecovery reconstructs checkpoint and continuation references from the existing owner records' {

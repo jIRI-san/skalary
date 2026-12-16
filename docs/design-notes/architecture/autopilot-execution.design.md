@@ -182,6 +182,11 @@ IDs, allows disjoint dependency-ready steps across phases and serializes shared/
 The parent integrates exact results serially, by fast-forward or ordinary local merge, with current
 combined evidence. A merge conflict stops without overwriting a sibling. No recursive
 coordinator, worker PR or fabricated usage. Worker checklists grant no human approval.
+Before dispatch, name required same-context review ownership and permitted report paths. A worker
+cannot borrow the owner's live review; if review and atomic source/progress conflict, stop for a
+scoped decision. Source-only results remain refused. Paired confined ignored temporary
+`-EvidenceTestId`/`-EvidenceResultPath` output is test data, not an authority receipt, and is removed
+after inspection.
 
 On Windows the split App runtime has no `--version` command. Journal admission takes its
 version from the executing `copilot-runtime.exe` product stamp after checking ancestry and the
@@ -253,6 +258,12 @@ do not duplicate events. Changed writer, runtime mode, companion declaration, in
 a partial JSONL tail stops without resetting/truncating or switching runtimes.
 Archived-plan recovery stays read-only: it reports drift but never appends to or dirties an archived
 source while restoring historical acceptance.
+
+`Close-CiJournalHistory` is a separate owner-only App history operation for one completed,
+unaccepted slice. It validates the declaration, criteria, prior accepted integrations and exact
+source/completion refs before appending terminal/refused metadata. Immediate replay tolerates only
+the exact uncommitted journal append; identical committed replay is also idempotent. It returns
+only history status and never restores acceptance or changes ordinary resume and human gates.
 The benchmark project's exact revision/payload and source observations remain mandatory on open
 and resume. Ordinary advisory runtime drift does not relax measured-source comparability.
 

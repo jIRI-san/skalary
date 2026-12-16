@@ -1,4 +1,43 @@
-# Frozen task-tracker fixture
+# Frozen benchmark fixtures
+
+## Catalog v2
+
+`catalog-v2/agent-input/` contains the public brief, facts, starter and complete
+acceptance suite for the bounded in-memory replacement. Copy that directory for
+each separately admitted arm; `evaluator/` contains the reference and ordinary
+seeded mistakes for local self-checking, not participant input. There are no
+withheld catalog tests or claims of hidden coverage. From a prepared input directory,
+the participant runs `node --test catalog.test.mjs`; the untouched starter intentionally
+fails selection cases. To demonstrate the reference and reject seeded mistakes:
+
+```powershell
+node --test catalog-v2\evaluator\fixture.test.mjs
+```
+
+This is offline fixture proof, not a live trial, new allowance, source qualification
+or approval. Existing tracker v1, its recordings and start history remain unchanged.
+
+The existing coordinator owns setup, identical brief/facts delivery, public tests, fixed
+separate grading, evidence collection and reporting. Actual CIP/CI runs and human trust,
+permissions and confirmation gates remain real. A refusal stops the attempt without retry
+or substitution. A future catalog run needs separate live admission and a fresh baseline.
+
+The offline report owner selects only `tracker-v1` (default) or `catalog-v2`. Catalog uses
+revision 2 truth and rubric, nine public outcomes and evidence-led in-scope correction.
+The following invented campaign is not a measured result:
+
+```powershell
+$demo = Join-Path ([IO.Path]::GetTempPath()) ('catalog-demo-' + [guid]::NewGuid().ToString('N'))
+Copy-Item tests\evals\fixtures\model-harness-benchmark\catalog-v2\synthetic $demo -Recurse
+scripts\skalary\Compare-ModelHarnessBenchmark.ps1 -TaskFixture catalog-v2 -TrialPath "$demo\control.json","$demo\current.json" -OutputPath "$demo\comparison.md"
+```
+
+Records explicitly identify `taskFixture: catalog-v2`; absent task identity remains tracker v1.
+Mixed tasks, foreign outcomes, rubric revisions and tracker baselines are rejected. Missing strict
+source coverage remains incomplete. Neither public acceptance nor a synthetic report supports
+hidden-test, generalization, recovery or controlled non-regression claims.
+
+## Task tracker v1
 
 Offline, synthetic fixture revision 1 for f98613. It runs no agent, model, App interaction,
 authentication, installation or network operation. Node 22+ and its built-in test runner suffice.

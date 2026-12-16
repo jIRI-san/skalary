@@ -77,6 +77,11 @@ retain their explicitly admitted routes/configuration. New in-context workers re
 dependency-ready step, exact start and declared write paths; phase numbers are checkpoints, not
 readiness gates. The app coordinator, not this skill, owns serial integration and
 the final requested-run PR. No native remote attachment or manual operator CLI is required.
+Before dispatch the coordinator names required same-context review ownership and permitted report
+paths. A worker cannot borrow the owner's live review; if that review and atomic source/progress
+cannot both be satisfied, stop for a scoped decision. Source-only results are refused. Paired
+`-EvidenceTestId` and confined ignored temporary `-EvidenceResultPath` output is test data, not an
+authority receipt; inspect and remove the exact output.
 
 Autonomous execution defaults to zero delegated calls and uses policy-owned role effort, direct
 evidence, risk-selected non-terminal review, one terminal `primary-model-mid` review, and the three-call ceiling

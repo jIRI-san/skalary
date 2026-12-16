@@ -199,6 +199,10 @@ globs:
   never credit unchecked AI or human work. Integration is serial per branch, not an atomic
   remote merge. Whole-container execution uses the same accepted revision set; native dispatch is separate from
   review/escalation budgets.
+- Before App slice dispatch, assign required same-context review ownership and permitted report paths.
+  Live review cannot transfer between owner and worker. If review and atomic source/progress cannot
+  both be satisfied, stop for a scoped decision; source-only results remain refused. Confined paired
+  temporary test outputs are not authority receipts.
 - A run has one portable consumer-local coordination journal writer. Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
   New local in-context App runs bind the enabled installed companions and payload digest directly;
@@ -207,6 +211,10 @@ globs:
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
   Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
   or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
+- An explicit ordinary App owner may record a terminal refused history-only closeout for a
+  completed, unaccepted slice. It validates the original declaration, criteria, accepted history
+  and exact source/completion refs without returning execution authority; ordinary resume remains
+  refused and archived journals remain read-only.
 - Explicit operator-selected finalization-only re-admission binds one clean exact current owner
   source, confirmed completed active plan and a new run under actual current runtime/native identity.
   It declares no implementation slices, dispatch or recovered acceptance. Old journals/failures stay

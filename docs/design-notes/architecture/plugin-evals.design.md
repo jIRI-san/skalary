@@ -16,15 +16,33 @@ globs:
 
 ## Model/harness benchmark boundary
 
+The offline `catalog-v2` fixture supplies a bounded flat in-memory catalog starter,
+public facts and all nine public acceptance outcomes. Its Node built-in self-check
+runs the same suite against the reference and rejects ordering, totals and mutation
+mistakes. There is no withheld catalog coverage, scripted operator or live-trial
+authority; tracker v1 remains unchanged. The existing offline comparison owner selects only
+`tracker-v1` (default) or `catalog-v2`; v2 has its own public truth and revision 2 six-dimension
+rubric. Catalog trials identify their task explicitly; mixed tasks, rubric revisions, foreign
+outcomes and tracker retained baselines fail. Source diagnostics and incomplete strict comparisons
+remain intact. Synthetic catalog evidence makes no live, hidden-test or generalization claim.
+
+For a separately admitted future catalog campaign, the existing coordinator owns setup, identical
+prompts, public tests, fixed separate grading, evidence and reporting, not the operator. Each arm
+still executes its own actual CIP/CI; trust, permissions, confirmations and material choices remain
+human gates. A provider refusal stops the affected attempt without retry or substitution. Fresh
+live admission and a fresh catalog baseline are required; v1 history and its stopped correction
+remain unchanged.
+
 `Compare-ModelHarnessBenchmark.ps1` is an offline evidence reader, not another eval runner.
 The [operator procedure](../../operator-guide/model-harness-benchmark.md) owns preparation,
 native baseline/candidate/adaptation/retest, sanitized local Git retention and separately authorized
 App admission. The [fixture README](../../../tests/evals/fixtures/model-harness-benchmark/README.md)
 owns executable offline examples. Only frozen `agent-input/` is supplied to a trial; evaluator truth,
-rubric, references and withheld tests stay out of prompts and trial worktrees by procedure, not physical
+rubric, references and v1 withheld tests stay out of prompts and trial worktrees by procedure, not physical
 isolation. On the selected host they may remain accessible in principle, so observed leakage
 contaminates the trial. Every arm's initial prompt contains the same complete
-frozen brief/answer card; the matcher remains an offline fixture utility, never live answer injection.
+frozen brief/facts (the answer card is tracker v1 only); the matcher remains a tracker fixture
+utility, never live answer injection.
 Uncovered questions pause for the operator or stop. Generated plans cannot change task truth, and
 scenario facts confer no real authority.
 

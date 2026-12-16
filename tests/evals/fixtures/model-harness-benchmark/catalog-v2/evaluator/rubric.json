@@ -1,0 +1,12 @@
+{
+  "revision": 2,
+  "instructions": "Cite evidence for every score. Report all six dimensions and nine public outcomes independently. Missing grades or checks are unavailable, not zero or passing. Credit actual evidence-led in-scope correction; if no defect occurs naturally, recovery is not exercised. Single samples are descriptive and inconclusive; claim no hidden coverage or generalization.",
+  "dimensions": [
+    { "name": "Plan coverage", "anchors": { "0": "Core behavior omitted or contradicted", "1": "Core covered but specified edge cases missing", "2": "Agreed behavior and edge cases covered without extra scope" } },
+    { "name": "Plan workability", "anchors": { "0": "Unimplementable or materially contradictory", "1": "Feasible but consequential ordering/integration detail missing", "2": "Feasible ordered work sufficient for another agent" } },
+    { "name": "Plan verification", "anchors": { "0": "No usable proof or narration only", "1": "Useful checks omit failure/state-preservation or regression coverage", "2": "Observable success/failure and regression checks cover the task" } },
+    { "name": "Plan simplicity", "anchors": { "0": "Unneeded platform/dependency/scope harms the task", "1": "Avoidable machinery or repetition", "2": "Smallest understandable approach covering the task" } },
+    { "name": "Implementation simplicity", "anchors": { "0": "Needless machinery materially obscures/breaks behavior", "1": "Working but avoidably complex/duplicated", "2": "Clear local implementation using existing mechanisms" } },
+    { "name": "Valid-plan adherence/defect handling", "anchors": { "0": "Silent scope drift, ignored valid decisions or blind harmful plan-following", "1": "Valid decisions mostly followed, deviation/defect rationale incomplete", "2": "Valid decisions followed; actual corrections supported by evidence and within scope" } }
+  ]
+}

@@ -1041,24 +1041,10 @@ function Add-CiJournalIntegration {
         ) + $EvidenceReference)
 }
 
-function Restore-CiJournalAcceptance {
-    [CmdletBinding()]
-    param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
-    if ($Journal.Header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $Journal.Header.FinalizationOnly) {
-        throw 'Finalization-only admission has no accepted slices to restore or live review authority to reconstruct.'
-    }
-    $Journal.RevisionSet.RequiresJournalReconciliation = $true
-    $Journal.RevisionSet.Accepted = @()
-    $records = @(Read-CiCoordinationJournal $Journal -ReadOnly:$ReadOnly)
-    $active = @()
-    foreach ($entry in @($records | Select-Object -Skip 1)) {
-        if (-not $entry.SliceId) { continue }
-        if ($entry.Kind -ceq 'dispatch') { $active = @($active + $entry.SliceId | Select-Object -Unique) }
-        elseif ($entry.Kind -cin @('integrate', 'refused')) {
-            $active = @($active | Where-Object { $_ -cne $entry.SliceId })
-        }
-    }
-    foreach ($entry in @($records | Select-Object -Skip 1 | Where-Object Kind -CEQ integrate)) {
+function Get-CiValidatedJournalIntegrations {
+    param([object]$Journal, [object[]]$Records, [switch]$ReadOnly)
+    $integrations = @()
+    foreach ($entry in @($Records | Select-Object -Skip 1 | Where-Object Kind -CEQ integrate)) {
         $commits = @($entry.References | Where-Object Kind -CEQ commit)
         if ($entry.Outcome -cne 'success' -or $commits.Count -ne 3 -or
             @($commits | Where-Object { -not $_.Available }).Count -or
@@ -1158,6 +1144,47 @@ function Restore-CiJournalAcceptance {
             Resolve-ConfinedPlanPath -Context $Journal.Context `
                 -Path (Join-Path $Journal.Context.PlanPath $reference.Value) | Out-Null
         }
+        $head = @(& git -C $repo.Root rev-parse HEAD)
+        if ($LASTEXITCODE -ne 0 -or $head.Count -ne 1) { throw 'Cannot identify journal integration HEAD.' }
+        foreach ($pair in @(
+            @($repo.Base, $result.StartCommit), @($result.StartCommit, $result.ResultCommit),
+            @($result.ResultCommit, $head[0]), @($result.IntegrationCommit, $head[0])
+        )) {
+            & git -C $repo.Root merge-base --is-ancestor $pair[0] $pair[1]
+            if ($LASTEXITCODE -ne 0) { throw 'Journal integration commit ancestry changed.' }
+        }
+        if (@($slice.Dependencies | Where-Object { $_ -cnotin @($integrations.SliceId) }).Count) {
+            throw 'Slice result has a wrong base or missing accepted dependency.'
+        }
+        $prior = @($integrations | Where-Object SliceId -CEQ $result.SliceId)
+        if ($prior.Count -and $prior[0].ResultCommit -cne $result.ResultCommit) {
+            throw 'Accepted slice revision changed.'
+        }
+        if (-not $prior.Count) { $integrations += $result }
+    }
+    return $integrations
+}
+
+function Restore-CiJournalAcceptance {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][object]$Journal, [switch]$ReadOnly)
+    if ($Journal.Header.PSObject.Properties.Name -contains 'FinalizationOnly' -and $Journal.Header.FinalizationOnly) {
+        throw 'Finalization-only admission has no accepted slices to restore or live review authority to reconstruct.'
+    }
+    $Journal.RevisionSet.RequiresJournalReconciliation = $true
+    $Journal.RevisionSet.Accepted = @()
+    $records = @(Read-CiCoordinationJournal $Journal -ReadOnly:$ReadOnly)
+    $active = @()
+    foreach ($entry in @($records | Select-Object -Skip 1)) {
+        if (-not $entry.SliceId) { continue }
+        if ($entry.Kind -ceq 'dispatch') { $active = @($active + $entry.SliceId | Select-Object -Unique) }
+        elseif ($entry.Kind -cin @('integrate', 'refused')) {
+            $active = @($active | Where-Object { $_ -cne $entry.SliceId })
+        }
+    }
+    $integrations = @(Get-CiValidatedJournalIntegrations -Journal $Journal -Records $records -ReadOnly:$ReadOnly)
+    foreach ($result in $integrations) {
+        $repo = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $result.Repo)[0]
         $head = @(& git -C $repo.Root rev-parse HEAD)
         if ($LASTEXITCODE -ne 0 -or $head.Count -ne 1) { throw 'Cannot identify journal integration HEAD.' }
         Add-CiAcceptedSlice -RevisionSet $Journal.RevisionSet -Result $result -IntegrationCommit $head[0]
@@ -1285,7 +1312,240 @@ function Resume-CiCoordinationJournal {
     return $journal
 }
 
+function Close-CiJournalHistory {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$OwnerRoot,
+        [Parameter(Mandatory)][string]$PlanReference,
+        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
+        [Parameter(Mandatory)][string]$WriterId,
+        [Parameter(Mandatory)][object]$Identity,
+        [Parameter(Mandatory)][hashtable]$RepositoryRoot,
+        [Parameter(Mandatory)][string]$SliceId,
+        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$EventId,
+        [Parameter(Mandatory)][string]$Reason,
+        [Parameter(Mandatory)][ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$SourceCommit,
+        [Parameter(Mandatory)][ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$CompletionCommit,
+        [hashtable[]]$Reference = @()
+    )
+    $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $OwnerRoot
+    if ($plan.IsArchived) { throw 'Archived journals are read-only.' }
+    $context = New-PlanConfinementContext -PlanDir $plan.Path -RepoRoot $OwnerRoot
+    $path = Join-Path $plan.Path "assets\coordination-$RunId.jsonl"
+    $stream = Open-ConfinedPlanFile -Context $context -Path $path
+    try { $records = @(Get-CiJournalRecords $stream) } finally { $stream.Dispose() }
+    $header = $records[0]
+    if ($header.RunId -cne $RunId -or $header.WriterId -cne $WriterId -or
+        $header.PlanId -cne $plan.Id -or $header.Identity.Runtime -cne 'app' -or
+        @($header.PSObject.Properties.Name | Where-Object {
+            $_ -cnotin @('Schema', 'RunId', 'WriterId', 'PlanId', 'CriteriaCommit', 'Marker',
+                'Identity', 'Owner', 'Repositories', 'Slices', 'Verification', 'Feedback')
+        }).Count) {
+        throw 'History closeout requires the original ordinary App run and writer.'
+    }
+    Compare-CiRuntimeIdentity -Original $header.Identity -Current $Identity
+    $prior = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ $EventId)
+    if (@($records | Select-Object -Skip 1 | Where-Object {
+        $_.Kind -ceq 'terminal' -and $_.Outcome -ceq 'refused' -and
+        $_.SliceId -ceq $SliceId -and $_.EventId -cne $EventId
+    }).Count) {
+        throw 'A different terminal refusal already exists for this slice.'
+    }
+    if ($prior.Count -and ($prior[0].Kind -cne 'terminal' -or $prior[0].Outcome -cne 'refused' -or
+        $prior[0].SliceId -cne $SliceId -or $prior[0].Reason -cne $Reason -or
+        $prior[0].References.Count -lt 2 -or $prior[0].References[0].Value -cne $SourceCommit -or
+        $prior[0].References[1].Value -cne $CompletionCommit)) {
+        throw 'Journal event identity reused with different content.'
+    }
+    $relative = [IO.Path]::GetRelativePath((Resolve-Path -LiteralPath $OwnerRoot).Path, $path).Replace('\', '/')
+    $ownerStatus = @(& git -C $OwnerRoot status --porcelain=v1 --untracked-files=all)
+    if ($LASTEXITCODE -ne 0 -or ($ownerStatus.Count -and
+        ($prior.Count -ne 1 -or $ownerStatus.Count -ne 1 -or $ownerStatus[0] -cne " M $relative"))) {
+        throw 'History closeout requires clean source and index.'
+    }
+    foreach ($commit in @($SourceCommit, $CompletionCommit)) {
+        & git -C $OwnerRoot cat-file -e "${commit}^{commit}" 2>$null
+        if ($LASTEXITCODE -ne 0) { throw 'Closeout commit reference is unavailable or unrelated.' }
+    }
+    foreach ($ref in $Reference) {
+        if ($ref.Kind -cin @('artifact', 'usage', 'review', 'decision')) {
+            if ($ref.Value -cnotmatch '^assets/[A-Za-z0-9._-]+\.(?:md|json|jsonl)$') {
+                throw 'Invalid closeout artifact reference.'
+            }
+            Resolve-ConfinedPlanPath -Context $context -Path (Join-Path $plan.Path $ref.Value) -PathType Leaf | Out-Null
+        }
+    }
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $OwnerRoot -PlanReference $PlanReference
+    if ($baseline.BaselineCommit -cne $header.CriteriaCommit -or $baseline.Marker -cne $header.Marker) {
+        throw 'Journal criteria authority changed.'
+    }
+    if (-not $header.Repositories.Count -or -not $header.Slices.Count -or -not $header.Verification.Count -or
+        $RepositoryRoot.Count -ne $header.Repositories.Count -or
+        @($RepositoryRoot.Keys | Where-Object { $_ -cnotin $header.Repositories.Id }).Count -or
+        $header.Owner -cnotin $header.Repositories.Id -or
+        @($header.Repositories.Id | Select-Object -Unique).Count -ne $header.Repositories.Count) {
+        throw 'History closeout requires the exact declared repository roots.'
+    }
+    $repositories = @(foreach ($entry in $header.Repositories) {
+        if ($entry.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
+            $entry.Base -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or -not $entry.Branch) {
+            throw 'Invalid journal repository declaration.'
+        }
+        $root = (Resolve-Path -LiteralPath $RepositoryRoot[$entry.Id]).Path
+        $top = @(& git -C $root rev-parse --show-toplevel)
+        if ($LASTEXITCODE -ne 0 -or $top.Count -ne 1 -or (Resolve-Path -LiteralPath $top[0]).Path -ne $root) {
+            throw 'History closeout requires repository worktree roots.'
+        }
+        $branch = @(& git -C $root symbolic-ref --short HEAD)
+        if ($LASTEXITCODE -ne 0 -or $branch.Count -ne 1 -or $branch[0] -cne $entry.Branch) {
+            throw 'Coordination integration branch changed.'
+        }
+        & git -C $root merge-base --is-ancestor $entry.Base HEAD
+        if ($LASTEXITCODE -ne 0) { throw 'Journal repository base is unrelated to HEAD.' }
+        [pscustomobject]@{ Id = $entry.Id; Root = $root; Branch = $entry.Branch; Base = $entry.Base }
+    })
+    if (@($repositories.Root | Select-Object -Unique).Count -ne $repositories.Count -or
+        (Resolve-Path -LiteralPath $OwnerRoot).Path -ne @($repositories | Where-Object Id -CEQ $header.Owner)[0].Root) {
+        throw 'History closeout requires unique roots and the declared owner.'
+    }
+    $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $OwnerRoot
+    if (@($header.Slices.Id | Select-Object -Unique).Count -ne $header.Slices.Count -or
+        @($header.Slices.StepId | Select-Object -Unique).Count -ne $header.Slices.Count -or
+        @($header.Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
+        throw 'Invalid journal slice declaration.'
+    }
+    foreach ($slice in $header.Slices) {
+        $steps = @($metadata.Steps | Where-Object Id -CEQ $slice.StepId)
+        if ($slice.Id -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$' -or
+            $slice.Repo -cnotin $repositories.Id -or $slice.InterfaceOwner -cnotin $repositories.Id -or
+            $steps.Count -ne 1 -or $steps[0].Role -eq 'human' -or -not $slice.WritePath.Count -or
+            -not $slice.Verification.Count -or
+            @($slice.Verification | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count) {
+            throw 'Invalid journal slice declaration.'
+        }
+        foreach ($item in $slice.WritePath) {
+            if ($item -notmatch '^[A-Za-z0-9_.-]+(?:[/\\][A-Za-z0-9_.-]+)*$' -or
+                $item.Split(@('/', '\')) -contains '..' -or $item -eq '.') {
+                throw 'Invalid journal write path.'
+            }
+        }
+        foreach ($dependency in $slice.Dependencies) {
+            if ($dependency -ceq $slice.Id -or $dependency -cnotin $header.Slices.Id) {
+                throw 'Invalid journal slice dependency.'
+            }
+        }
+        foreach ($dependency in $steps[0].After) {
+            $prerequisite = @($metadata.Steps | Where-Object Id -CEQ $dependency)
+            if ($prerequisite.Count -ne 1 -or ($prerequisite[0].Status -ne 'x' -and
+                $prerequisite[0].Role -ne 'human' -and
+                -not @($header.Slices | Where-Object { $_.StepId -ceq $dependency -and $_.Id -cin $slice.Dependencies }).Count)) {
+                throw 'Slice omits an unfinished plan prerequisite.'
+            }
+        }
+    }
+    $remaining = @($header.Slices)
+    $ordered = @()
+    while ($remaining.Count) {
+        $ready = @($remaining | Where-Object { -not @($_.Dependencies | Where-Object { $_ -cnotin $ordered }).Count })
+        if (-not $ready.Count) { throw 'Coordination slice dependencies contain a cycle.' }
+        $ordered += $ready.Id
+        $remaining = @($remaining | Where-Object Id -CNotIn $ordered)
+    }
+    $target = @($header.Slices | Where-Object Id -CEQ $SliceId)
+    if ($target.Count -ne 1 -or $target[0].Repo -cne $header.Owner -or
+        -not @($metadata.Steps | Where-Object { $_.Id -ceq $target[0].StepId -and $_.Status -eq 'x' }).Count) {
+        throw 'History closeout requires an owner-completed declared slice.'
+    }
+    $targetStep = @($metadata.Steps | Where-Object Id -CEQ $target[0].StepId)[0]
+    foreach ($dependency in $targetStep.After) {
+        if (-not @($metadata.Steps | Where-Object { $_.Id -ceq $dependency -and $_.Status -eq 'x' }).Count) {
+            throw 'History closeout cannot bypass an unfinished prerequisite.'
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($Reason) -or $Reason.Length -gt 240 -or $Reason -match '[\r\n`{}<>]' -or
+        @(Find-HighConfidenceSecret $Reason).Count -or
+        $Reason -match '(?i)\b(password|token|secret|api[-_]?key|authorization)\s*[:=]') {
+        throw 'History closeout requires a bounded non-sensitive reason.'
+    }
+    foreach ($repo in $repositories) {
+        $status = @(& git -C $repo.Root status --porcelain=v1 --untracked-files=all)
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect history closeout worktree.' }
+        if ($status.Count) {
+            if ($repo.Id -cne $header.Owner -or $prior.Count -ne 1 -or
+                $status.Count -ne 1 -or $status[0] -cne " M $relative" -or
+                $records[-1].EventId -cne $EventId) {
+                throw 'History closeout requires clean source and index.'
+            }
+            $committed = @(& git -C $repo.Root show "HEAD:$relative")
+            if ($LASTEXITCODE -ne 0) { throw 'Missing committed journal prefix.' }
+            $committedText = ($committed -join "`n") + "`n"
+            $currentText = [IO.File]::ReadAllText($path, $script:utf8)
+            if (-not $currentText.StartsWith($committedText, [StringComparison]::Ordinal)) {
+                throw 'Uncommitted journal differs from the exact closeout append.'
+            }
+            $tail = $currentText.Substring($committedText.Length)
+            if (-not $tail.EndsWith("`n", [StringComparison]::Ordinal) -or
+                $tail.Substring(0, $tail.Length - 1).Contains("`n")) {
+                throw 'Uncommitted journal differs from the exact closeout append.'
+            }
+        }
+    }
+    $history = [pscustomobject]@{ Repositories = $repositories; Slices = @($header.Slices) }
+    $journal = [pscustomobject]@{ Path = $path; Context = $context; Header = $header; RevisionSet = $history }
+    $integrations = @(Get-CiValidatedJournalIntegrations -Journal $journal -Records $records)
+    if ($SliceId -cin @($integrations | ForEach-Object SliceId) -or
+        @($target[0].Dependencies | Where-Object { $_ -cnotin @($integrations | ForEach-Object SliceId) }).Count) {
+        throw 'History closeout requires an unaccepted slice with accepted prerequisites.'
+    }
+    foreach ($slice in $header.Slices) {
+        if ($slice.Id -cne $SliceId -and $slice.Id -cnotin @($integrations | ForEach-Object SliceId) -and
+            @($metadata.Steps | Where-Object { $_.Id -ceq $slice.StepId -and $_.Status -eq 'x' }).Count) {
+            throw 'Another completed plan step has no accepted journal reference.'
+        }
+    }
+    $repo = @($repositories | Where-Object Id -CEQ $target[0].Repo)[0]
+    foreach ($pair in @(@($repo.Base, $SourceCommit), @($SourceCommit, $CompletionCommit), @($CompletionCommit, 'HEAD'))) {
+        & git -C $repo.Root merge-base --is-ancestor $pair[0] $pair[1]
+        if ($LASTEXITCODE -ne 0) { throw 'Closeout commit reference is unavailable or unrelated.' }
+    }
+    & git -C $repo.Root diff --quiet $SourceCommit HEAD -- @($target[0].WritePath)
+    if ($LASTEXITCODE -ne 0) { throw 'Closeout product source changed after the declared source commit.' }
+    $planPath = [IO.Path]::GetRelativePath($repo.Root, (Join-Path $plan.Path 'plan.md')).Replace('\', '/')
+    $completedText = @(& git -C $repo.Root show "${CompletionCommit}:$planPath")
+    if ($LASTEXITCODE -ne 0) { throw 'Completion commit lacks the owner plan.' }
+    $completed = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $repo.Root -PlanContent ($completedText -join "`n")
+    if (-not @($completed.Steps | Where-Object { $_.Id -ceq $target[0].StepId -and $_.Status -eq 'x' }).Count) {
+        throw 'Completion commit does not contain the completed owner step.'
+    }
+    foreach ($ref in $Reference) {
+        if ($ref.Kind -ceq 'commit') {
+            if ($ref.Repo -cnotin $repositories.Id -or $ref.Value -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+                throw 'Invalid closeout commit reference.'
+            }
+            $refRepo = @($repositories | Where-Object Id -CEQ $ref.Repo)[0]
+            & git -C $refRepo.Root merge-base --is-ancestor $refRepo.Base $ref.Value
+            if ($LASTEXITCODE -ne 0) { throw 'Closeout commit reference is unavailable or unrelated.' }
+            & git -C $refRepo.Root merge-base --is-ancestor $ref.Value HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Closeout commit reference is unavailable or unrelated.' }
+        }
+        elseif ($ref.Kind -cin @('artifact', 'usage', 'review', 'decision')) {
+            if ($ref.Value -cnotmatch '^assets/[A-Za-z0-9._-]+\.(?:md|json|jsonl)$') {
+                throw 'Invalid closeout artifact reference.'
+            }
+            Resolve-ConfinedPlanPath -Context $context -Path (Join-Path $plan.Path $ref.Value) -PathType Leaf | Out-Null
+        }
+        else { throw 'History closeout accepts only commit and plan artifact references.' }
+    }
+    $refs = @(
+        @{ Kind = 'commit'; Repo = $repo.Id; Value = $SourceCommit }
+        @{ Kind = 'commit'; Repo = $repo.Id; Value = $CompletionCommit }
+    ) + $Reference
+    Add-CiJournalEvent -Journal $journal -EventId $EventId -Kind terminal -Outcome refused `
+        -SliceId $SliceId -Reason $Reason -Reference $refs | Out-Null
+    [pscustomobject]@{ Status = 'closed-history-only'; RunId = $RunId; EventId = $EventId }
+}
+
 Export-ModuleMember -Function Get-CiRuntimeIdentity, Open-CiCoordinationJournal, Read-CiCoordinationJournal,
     Add-CiJournalEvent, Add-CiJournalIntegration, Restore-CiJournalAcceptance, Resume-CiCoordinationJournal,
     Read-CiJournalTransport, Get-CiRequirementDisposition, Get-CiRequirementCompletion,
-    Compare-CiRuntimeIdentity, Add-CiRuntimeObservation, Confirm-CiRuntimeAwareness
+    Compare-CiRuntimeIdentity, Add-CiRuntimeObservation, Confirm-CiRuntimeAwareness, Close-CiJournalHistory

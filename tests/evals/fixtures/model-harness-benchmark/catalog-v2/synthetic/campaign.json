@@ -1,0 +1,7 @@
+{
+  "id": "catalog-synthetic-demo",
+  "origin": "synthetic",
+  "startedTrials": [{ "id": "control", "status": "completed" }, { "id": "current", "status": "completed" }],
+  "usageComplete": false,
+  "usage": []
+}

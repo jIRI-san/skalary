@@ -888,3 +888,62 @@ the confirmed agreement. No trial was started by this confirmation.
   record remain uncommitted in the trial workspace. The owner reported no corrective
   worker or product changes. The correction stopped without retry, substitution or
   third trial. Original results and the finding remain intact.
+
+## 2026-12-15 - Confirmed bounded catalog replacement (DEC-17)
+
+- Source: operator in the Safe benchmark task planning conversation. Selected wording:
+  "devise a small safe plan which we can run the benchamrk and trials on";
+  "this should be automated benchmark, not assignement for the operator".
+- The original rejection's exact trigger is unknown. The shared deeply nested serialization
+  defect is established in the retained history, not proven to have caused the rejection.
+  The replacement is ordinary benign catalog work, not a bypass or a promise of no refusals.
+- The operator selected `Keep full CIP/CI lifecycle` rather than the proposed automated
+  draft-and-build alternative. Interpretation: preserve actual planning confirmations, trust
+  and permission gates; automate fixture preparation, tests, grading and evidence/reporting
+  through the existing benchmark owner rather than assign that work to the operator.
+- The operator then selected `Confirm bounded catalog task (Recommended)`: at most 100 flat
+  synthetic products, in-memory filtering/sorting/totals, complete public acceptance tests,
+  no recursive processing, file import/export, network, credentials, installation or deployment.
+  Ordinary declared workspace writes/local tests remain needed. A refusal stops the affected
+  attempt without retry/substitution; zero interruptions are not guaranteed.
+- Final review showed the exact caller shape/bounds as planner-added precision, affected
+  REQ-2/4/7/8/13 with outcomes and proof, DEC-17, RISK-18/19, project limits, local-only
+  scope, 3-6 hour planning estimate and complexity 3/10.
+- The operator selected `Confirm all five as Must`. Disposition: confirmed scoped agreement
+  for offline steps 7.1/7.2; each affected requirement is Must with no omission branch.
+  The helper-owned confirmation marker and committed Git baseline admit implementation.
+- No live campaign, paid call, new allowance, Phase 6 redispatch, stopped-correction resume,
+  installation, publication or deployment is granted. Preserve both original starts/results.
+  A future catalog trial needs its existing live owner/operator's explicit admission and a
+  fresh baseline; it is not tracker v1's remaining adaptation slot. No open planning choice
+  remains for this offline scope.
+
+### Confirmed proof-mapping correction during CI admission
+
+The execution owner found that mapping reporting/review REQ-7/13 to 7.1 made their final
+proof a prerequisite for dispatching report-building step 7.2. The operator selected
+`Confirm proof-mapping correction (Recommended)` in this original planning conversation.
+Disposition: 7.1 proves REQ-2 with CatalogFixture/CatalogBoundary; REQ-7/13 map to 7.2.
+Every outcome, test, Must priority and human/safety limit remains unchanged. Refresh the
+existing marker and commit the corrected baseline before implementation. This is not
+permission to omit evidence or start a benchmark.
+
+### Catalog report recovery planning
+
+- Source/date: operator in this planning conversation, 2026-12-15. Actual selected wording:
+  `Plan a compliant recovery (Recommended)`. Interpretation: draft a narrow handoff recovery;
+  not permission to change CI helpers, install plugins, waive proof or complete 7.2.
+- Observed basis: 7.1 is accepted. Report source
+  `d290087ef0f724b5976b6adc65e10311ed131c07` is recoverable only. The worker refused separate
+  progress because its contract requires atomic source/progress and its own live review;
+  the owner had assigned review to itself. Normal step-result acceptance rejects the unmarked
+  source. The existing execution log retains the exact attempts and boundaries.
+- Proposal: the RFC's one-time owner recovery completes only 7.2 through exact source/scope
+  checks, current focused tests, file proof and the owner's actual live CR. Ordinary worker
+  acceptance remains refused; no helper is changed and no passed slice barrier is fabricated.
+- Disposition: the operator then selected
+  `Confirm owner recovery and resume 7.2 (Recommended)` after the rendered exception,
+  unchanged proof/safety gates and general-repair alternative. The existing owner execution
+  log records that actual answer. Resume only this recovery; a general CI repair remains
+  deferred. Existing REQ-2/4/7/8/13 priorities and DEC-17 limits stay effective.
+  No protected asset, marker or checklist changed through this execution decision.

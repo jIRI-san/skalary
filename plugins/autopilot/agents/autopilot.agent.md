@@ -83,8 +83,13 @@ using the CI journal helper's `-AppPluginRoot` route. Stop with `42` if they can
 do not match kickoff; retained snapshot workers verify the original tuple instead. Local development
 workers also repeat the admitted local source checks without claiming host origin. Execute only its one named
 dependency-ready AI step and declared write paths, regardless of phase number; never borrow an
-approval or unfinished dependency from another worker. Commit source plus that step's progress
-atomically and report exact commits/evidence or blocker. No sibling integration, human checklist
+approval or unfinished dependency from another worker. Required same-context review ownership and
+permitted report paths must be named before dispatch; never borrow the owner's live review. If
+required review and atomic source/progress cannot both be satisfied, stop before dispatch for a
+scoped decision. Commit source plus that step's progress atomically; source-only results are refused.
+Paired `-EvidenceTestId` and confined ignored temporary `-EvidenceResultPath` output is current test
+data, not an authority receipt; inspect and remove the exact output. Report exact commits/evidence
+or blocker. No sibling integration, human checklist
 marks, PR, delegation or finalization. The coordinator checks `Test-AppCiWorkerResult -StepId`
 against the dispatch base and current integration head, then owns combined evidence and integration.
 
