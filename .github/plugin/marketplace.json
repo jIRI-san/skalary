@@ -136,7 +136,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.5"
+      "version": "1.0.6"
     },
     {
       "description": "Operator-controlled repository survey, drift, dead-code, and improvement proposals.",

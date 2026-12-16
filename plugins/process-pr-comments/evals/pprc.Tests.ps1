@@ -39,6 +39,12 @@ Describe 'pprc structural evals' {
         Test-BodySection -ArtifactType 'skill' -Path $script:artifactPath | Should -BeTrue
     }
 
+    It 'requires a fix proposal after fetch and previews replies before publishing' {
+        $skill = Get-Content -LiteralPath $script:artifactPath -Raw
+        $skill | Should -Match '(?s)Fetch review items:.*?continue to analysis and a fix proposal.*?approval of the named fixes before editing'
+        $skill | Should -Match '(?s)Keep the fixes uncommitted.*?Before creating any commit.*?full proposed body.*?After explicit release approval.*?Invoke-PrPush.*?Add-PrReply'
+    }
+
     It 'requires the referenced GitHubPr module to exist in plugin payload' {
         $resolved = Test-ReferencedFile -BasePath $script:pluginRoot -RelativePath ([string]$script:assetEntry.src)
         [string]$resolved.Replace('\', '/') | Should -Match '/plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1$'
