@@ -30,10 +30,8 @@ is offline reporting only, not a live result, hidden-test coverage or generaliza
 Read-only inspection on 2026-12-11: Copilot App `1.7.0`, split runtime
 `copilot-runtime.exe` / `runtime.node` version binding `1.0.124-3`, and native catalog revision
 `5d99a26ab00fa34be5a3c59140f581797d47bb8b` (CI, autopilot, CIP, CR and DR).
-The [App coordinator's local kickoff](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#admission-and-kickoff)
-requests Fusion High (`auto` / `hydrafusion`, separate high reasoning and default context).
-This is a request, not observed effective routing or a fixed-model claim.
-That remains the ordinary default. The DEC-16 descriptive pilot uses the explicit
+Ordinary App kickoffs use the configured alias profile; their settings are not measurements.
+The DEC-16 descriptive pilot uses the explicit
 [benchmark-only request path](#offline-model-request-construction)
 for Sol 6.1 and Sol 6.2, with the selected candidate project skills/agents. The separate benchmark
 grader is fixed independently. Requested models and project selectors are not proof of effective
@@ -45,7 +43,7 @@ Host precautions below are procedural and do not provide filesystem or credentia
 
 | Prerequisite | What the inspected App surface establishes | Qualification result |
 |---|---|---|
-| Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper now constructs both direct-model requests, omitting App `auto_tier` only on the explicit route. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection or Fusion is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
+| Explicit models for every measured role | The native App `create_session` kickoff accepts a concrete `model`, separate `reasoning_effort`/`context_tier` and registered agent. Native tasks accept a model and role settings. The existing CI helper constructs both direct-model requests. | **Offline construction covered; live handling unqualified.** Main, delegated workers and internal reviews must share the admitted model; parent-only selection is not a proxy. Preserve each role's settings and distinguish requested/observed/unknown handling. |
 | Same candidate project inputs in both arms | Stage the same candidate skill and agent files into both dedicated synthetic no-remote fixtures. Request project skills/helpers by their project paths and project agents by plain selectors. Candidate revision and selected paths are retained as intended inputs; they do not prove App discovery, loading or execution. | **Descriptive route; no source qualification required.** Do not require a payload digest, origin, helper hash or canary. Record available observations and unknowns. The separate strict `BenchmarkSource` route below retains its qualification requirements. Ordinary native distribution stays unchanged; no installation, global-cache surgery or repository-wide App setting change is authorized. |
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Host write and credential risk | A local worktree provides Git separation, not a filesystem or credential boundary. | **Accepted as procedural host risk, not qualified containment.** Use declared fixture write paths, synthetic no-remote data, normal trust/tool approvals and active monitoring. Do not perform provider/deploy actions or read/copy host credentials. These precautions do not make other host paths inaccessible. |

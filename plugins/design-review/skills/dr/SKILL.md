@@ -8,17 +8,6 @@ context: fork
 
 # Design Review
 
-**VS Code Fusion (best effort)**
-
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
-
 Bind `<dr-root>` to this loaded skill's admitted base and use its `scripts` for helpers.
 For explicitly approved local development, follow the CI companion's **Local development sources**.
 
@@ -41,7 +30,7 @@ Delegated prompts attach at most three artifacts, target 400 words, and must be 
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
+Read the current model bindings from the admitted alias policy. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.

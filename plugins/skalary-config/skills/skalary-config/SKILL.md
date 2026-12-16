@@ -12,8 +12,8 @@ Bind `<config-root>` to this loaded native skill's base and `<autopilot-root>` t
 autopilot companion plugin at the same publisher revision. Pass `-AutopilotRoot` for autopilot
 configuration/auth operations; absent native resources stop instead of reading consumer copies.
 
-Read [the configuration catalog](./assets/catalog.md) to identify the accepted category. The catalog is
-descriptive; it does not authorize paths or define executable behavior.
+Use the requested category. Consult [the configuration catalog](./assets/catalog.md) if the category
+or owner is unclear; the catalog does not authorize writes.
 
 Run the installed read-only command directly, with one category:
 
@@ -25,31 +25,11 @@ Available read-only actions are `show`, `validate`, `diff`, and `preview`. For r
 the closed command below with only `autopilot`, `local-review-standards`, or `models-reviews`. It accepts
 no arbitrary path and writes only after an in-memory preview digest is supplied to `apply`.
 
-For `show models-reviews` and `show autopilot`, `EffectiveValues` retains its existing shape but
-`EffectiveValuesScope` labels it as checkout canonical configuration, not effective runtime routing.
-`ModelSettings` separates desired checkout tasks/tiers/role effort and direct Waza bindings from
-explicit caller-supplied `-AdmittedSource` request evidence. Without admission or mode evidence,
-request values are unknown. Do not derive them from checkout policy or the native example.
-
-`-AdmittedSource` is an in-memory hashtable, not a new settings source. Supply `Source`, full
-`Revision`, and `Requests`; each request carries `Task`, `Runtime`, `Mode`, matching `SourceRevision`,
-and already-overridden `Model`, `FusionTier` (`standard`/`high` for Fusion), `ReasoningEffort`,
-`Context`, `FallbackModel` and `Qualification` (`request-evidenced`, `direct-retained`, `unqualified`
-or `unsupported`). Missing individual settings stay unknown; mismatched request revisions or
-missing modes make the request settings unknown. This reader neither authenticates admission nor
-recomputes launcher overrides. Live effective model/tier, effort/context and provider fallback remain unknown.
-
-`ModelSettings.DesiredCheckout.AppKickoffs` reports the configured role, alias, model, effort and
-context for new coordinated App sessions. It reads `AppKickoffRoles` and alias `AppKickoff`
-profiles from the canonical policy; this skill does not choose bindings or switch an existing session.
-Retained App Auto requests remain readable with `Runtime = 'app-created-worker'`,
-`Mode = 'app-worker'`, `AutoTier = 'standard'` or `'hydrafusion'`, and `high`/`default`.
-Neither request proves effective routing. Don't infer a request from checkout policy or probe the host.
-
-VS Code recommendations are separate from unknown UI selection and effective tier. An optional
-`UIObservation` in the same caller evidence can supply `Source`, `ObservedAt` and `Selection`
-(`standard`/`high`); it changes only the displayed UI observation, never the effective tier.
-Do not inspect installed caches, UI, credentials or runtime state to fill unknowns.
+`show models-reviews` and `show autopilot` report checkout policy, including configured
+`ModelSettings.DesiredCheckout.AppKickoffs`, separately from actual request evidence. Read the
+[request evidence format](./assets/catalog.md#model-request-evidence) only for supplied `-AdmittedSource`
+data. Without matching evidence, leave request settings unknown. Do not infer live routing or
+fill gaps from installed caches, UI, credentials, or runtime probes.
 
 ```powershell
 <config-root>/scripts/Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot . -AutopilotRoot <autopilot-root>

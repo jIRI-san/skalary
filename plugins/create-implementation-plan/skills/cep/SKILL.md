@@ -8,17 +8,6 @@ context: fork
 
 # Create Epic Plan
 
-**VS Code Fusion (best effort)**
-
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
-
 Bind `<cep-root>` to this loaded skill's native base. Own helpers are `<cep-root>/scripts`;
 shared assets live in its native sibling `../cip/assets`. Missing assets stop, never use consumer copies.
 
@@ -27,8 +16,9 @@ filtered index or explicit IDs; load at most three selected current Markdown art
 `<cep-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Preserve confinement, secret
 screening, untrusted framing, accepted-only provenance, and current-intent/contract precedence.
 
-Before drafting, follow the shared planning protocol installed at
-`<cep-root>/../cip/assets/decision-protocol.md`. It defines host-equivalent complex choices and the
+Before drafting, read the intent and language sections of
+`<cep-root>/../cip/assets/decision-protocol.md`; load other sections only as needed. It defines
+host-equivalent complex choices and the
 absolute/fuzzy language confirmation gate. Do not draft an unconfirmed absolute or an unobservable fuzzy
 requirement. Catch consequential interpretation ambiguity before decomposition. Capture epic intent in
 the existing `epic.md` Goal and Decomposition notes, and reconcile relevant plan/epic history through the
@@ -55,6 +45,9 @@ interface boundaries, and dependency rationale. Route each discovered edge case 
 as a requirement candidate, risk, or explicit non-goal rather than leaving it implicit. Child decisions
 and references remain explicit; do not duplicate detailed implementation instructions at epic level.
 The later `/cip` confirmation owns each child's current intent, requirements, risks, and decisions.
+
+With the installed `New-Epic.ps1`, scaffold with `-Title` and `-Slug`, then attach any existing
+child with `-Epic` and `-ChildPlan` in a separate call. The scaffold call does not accept children.
 
 For code-backed cuts, use available, permitted definition/implementation lookup to locate owners;
 otherwise inspect scoped entrypoints and callers. Record unverified dependencies instead of inferring

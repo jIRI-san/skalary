@@ -160,39 +160,19 @@ after evidence-backed standard work, and one `secondary-model-high`/high pass on
 independent concern. No automatic Judge exists: deterministic
 evidence is the normal judge. Every call, retry, and replacement counts toward a three-call ceiling; a
 fourth requires a new operator decision. Delegated prompts attach at most three artifacts, target 400
-words, and must be narrowed before 800. All committed routing uses `default` context.
+words, and must be narrowed before 800. Normal delegated tasks keep their admitted context; App session kickoff profiles are separate.
 
 Read [native task retention](../skills/autopilot/assets/model-aliases.psd1) before dispatch.
 
-All six aliases currently resolve to GPT-6.1 Sol; role effort remains policy-owned. Resolve both
+Read the current model bindings from the admitted alias policy. Resolve both
 aliases to exact host identifiers before replacement; equal bindings are not availability fallbacks.
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 
-At each consequential operator choice (including a consequential yes/no), name the plan or task goal
-and explain what each substantive option preserves or changes and why. Use recorded intent when
-available; otherwise identify the stated goal, proposals and missing context without inventing approval.
-Include `I need more details`. It requests explanation, not consent: expand the practical and technical
-tradeoff, intent alignment/deviation and authorization limits; then re-offer the same substantive
-labels, order and default plus the details option. Repeat on further requests. Recommendation,
-timeout, dismissal, absence or ambiguity (including a mixed details/selection reply) is not approval:
-keep the affected gate pending or respect cancellation, with no criteria/checklist/dependent-work
-advance. A later unambiguous selection returns to the original handler and existing permission checks.
-Routine reversible choices already delegated within confirmed criteria proceed without a prompt.
-Human-only gates block the affected action and dependents, not independent already-admitted work.
-A headless human-only or material-intent stop remains operator action (`42` for execution);
-interactive resume explains without clearing the gate.
-
-If the autonomous run reaches a complex predefined operator decision, stop the affected work with exit `42` and report
-current context, a concrete example, benefits, each option's pros/cons, recommendation/default, effort
-1-10, and complexity 1-10; add Mermaid only when relationships or sequencing affect the decision.
-On interactive resume, present every operator question as rendered Markdown in the conversation:
-a short heading, the focused question in its own paragraph, and numbered options with bold labels
-and blank lines between options. Show the Markdown brief before invoking the input tool; pass only
-the short question and option labels, not the full brief. Use `vscode_askQuestions` in VS Code or
-`ask_user` in Copilot CLI when available, keeping the same ordered labels and context. Without a picker,
-keep the rendered numbered list and accept the number or exact label. Ask needed free-form input as
-one focused question at a time; keep trivial yes/no prompts concise.
+At a real operator gate, use **Questions** in the enabled CIP companion's
+`assets/decision-protocol.md`. Don't ask for routine delegated choices. Stop affected headless
+work with `42` and return the exact decision to the owner; independent admitted work can continue.
+Interactive resume explains the decision without clearing it or treating a details request as consent.
 
 For observable background tasks, two checks without new tool output, file/commit change, completed
 subtask, or materially new blocker permit one same-agent redirect and at most one replacement. Then

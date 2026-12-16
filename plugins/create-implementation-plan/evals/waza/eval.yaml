@@ -6,8 +6,8 @@ version: "1.0"
 
 config:
   executor: copilot-sdk
-  model: gpt-6.1-sol
-  judge_model: gpt-6.1-sol
+  model: gpt-6.2-sol
+  judge_model: gpt-6.2-sol
   trials_per_task: 2
   timeout_seconds: 300
   parallel: false

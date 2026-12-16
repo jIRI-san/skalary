@@ -82,11 +82,11 @@ Standalone `/dr` remains unchanged.
 | Delegated calls | 0 direct; 1 for a concrete unresolved concern; 3 maximum including retries/replacements |
 | Supporting artifacts | At most 3 |
 | Prompt | 400-word target; 800-word hard cap |
-| Context | Committed routing uses `default`; `long_context` is explicit opt-in |
-| Models per role | GPT-6.1 Sol in every alias; Routine medium, other roles high |
+| Review context | Default unless explicitly selected |
+| Models per role | Direct bindings use GPT-6.2 Sol. Native task effort is Routine medium, other roles high |
 
-Replacement slots preserve public aliases and call budgets, not a model panel. All six aliases
-currently resolve to GPT-6.1 Sol (`gpt-6.1-sol` for CLI/app, `GPT-6.1 Sol (copilot)` for VS Code).
+Replacement slots preserve public aliases and call budgets, not a model panel. For any one host,
+the aliases resolve to the same runtime model ID.
 If that model is unavailable, stop visibly; switching to an equal resolved alias is not an
 availability fallback. Independent review means a fresh context, not model diversity.
 [`tools/model-allowlist.psd1`](../../tools/model-allowlist.psd1) owns alias roles and exact host-specific

@@ -96,6 +96,7 @@ assume a fork or another session inherits this conversation.
 Check that the create-implementation-plan plugin is available. Only start `/cip` when the operator
 requests that transition. CIP must verify the selected identity, stop on mismatch for operator
 confirmation, reconfirm current intent, and treat the prototype/handoff as redesignable draft input,
-not confirmed criteria or completed production work. CIP's normal review and confirmation gates
-remain in force. If CIP is unavailable or the identity does not match, stop and report the next
+not confirmed criteria or completed production work. CIP confirms the plan and may select an
+independent review for a named unresolved risk or an operator request. If CIP is
+unavailable or the identity does not match, stop and report the next
 operator action.

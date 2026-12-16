@@ -4,18 +4,17 @@
     Validates every committed agent model declaration against the closed model allowlist.
 .DESCRIPTION
     Model aliases resolve through tools/model-allowlist.psd1. Host-facing agent bindings retain
-    the exact qualified VS Code name or bare CLI slug, while operator-facing autopilot configs
+    a shared Copilot runtime ID, while operator-facing autopilot configs
     and dispatch guidance use stable aliases. Agent host is selected from the closed map and
     is never inferred from folder layout.
 
     Checks performed:
       * every `*.agent.md` declares a frontmatter `name`, and that name is mapped to a host;
-      * a declared `model:` is a member of that host's list (so a qualified name on a CLI
-        agent, or a bare slug on a VS Code agent, fails loud);
+      * a declared `model:` is a member of that host's list;
       * no agent file references a denied model/vendor anywhere in its text;
       * every `.autopilot.json` / `.autopilot.json.example` `model` is a known alias;
-      * desired Fusion tiers match alias levels without replacing host bindings;
-      * App kickoff roles resolve to direct model, effort and context profiles;
+      * an explicitly configured CLI tier matches its alias level;
+      * each alias defines valid effort and context; App kickoff roles resolve to direct aliases;
       * the alias map and fallback aliases are self-consistent.
 .EXAMPLE
     pwsh -NoProfile -File scripts/skalary/Test-ModelAllowlist.ps1
@@ -109,19 +108,12 @@ foreach ($key in @('Aliases', 'AppKickoffRoles', 'Roles', 'AgentHosts', 'Fallbac
 }
 
 $aliases = $allowlist.Aliases
-$modelsByHost = @{}
-foreach ($hostKey in @('VSCode', 'Cli')) {
-    $modelsByHost[$hostKey] = @(
-        $aliases.Values |
-            ForEach-Object { [string]$_[$hostKey] } |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
-            Sort-Object -Unique
-    )
-}
+$modelIds = @($aliases.Values | ForEach-Object { [string]$_['Model'] } | Sort-Object -Unique)
+$hostKeys = @('VSCode', 'Cli')
 $agentHosts = $allowlist.AgentHosts
 $deniedPatterns = @($allowlist.DeniedPatterns)
 
-# Manifest self-consistency: all six stable aliases have desired tiers, both host bindings and fallbacks
+# Manifest self-consistency: each stable alias has one model binding, and fallbacks
 # point to aliases rather than duplicating concrete provider names.
 $requiredAliases = @(
     'primary-model-low'
@@ -136,14 +128,20 @@ foreach ($alias in $requiredAliases) {
         $violations.Add("allowlist: missing required model alias '$alias'.")
         continue
     }
-    foreach ($hostKey in @('VSCode', 'Cli')) {
-        if ([string]::IsNullOrWhiteSpace([string]$aliases[$alias][$hostKey])) {
-            $violations.Add("allowlist: alias '$alias' has no $hostKey binding.")
-        }
+    if ([string]$aliases[$alias]['Model'] -cnotmatch '^[a-z0-9][a-z0-9.-]*$') {
+        $violations.Add("allowlist: alias '$alias' must declare a runtime model ID.")
+    }
+    if ($aliases[$alias].ContainsKey('Cli') -or $aliases[$alias].ContainsKey('VSCode')) {
+        $violations.Add("allowlist: alias '$alias' must use Model instead of per-host model fields.")
+    }
+    if ($aliases[$alias]['ReasoningEffort'] -cnotin @('low', 'medium', 'high', 'xhigh', 'max') -or
+        $aliases[$alias]['Context'] -cnotin @('default', 'long_context')) {
+        $violations.Add("allowlist: alias '$alias' must declare valid ReasoningEffort and Context.")
     }
     $expectedTier = if ($alias.EndsWith('-low', [StringComparison]::Ordinal)) { 'standard' } else { 'high' }
-    if ([string]$aliases[$alias]['DesiredFusionTier'] -cne $expectedTier) {
-        $violations.Add("allowlist: alias '$alias' must declare DesiredFusionTier '$expectedTier'; this is separate from its host binding and reasoning effort.")
+    if ($aliases[$alias].ContainsKey('DesiredFusionTier') -and
+        [string]$aliases[$alias]['DesiredFusionTier'] -cne $expectedTier) {
+        $violations.Add("allowlist: when set, alias '$alias' must use DesiredFusionTier '$expectedTier'.")
     }
 }
 foreach ($alias in @($aliases.Keys)) {
@@ -157,13 +155,8 @@ foreach ($roleName in @('Implementor', 'Coordinator', 'Finalizer')) {
         $violations.Add("allowlist: App kickoff role '$roleName' must reference a known alias.")
         continue
     }
-    $profile = $aliases[$alias]['AppKickoff']
-    if ($profile -isnot [hashtable] -or $profile.Count -ne 3 -or
-        $profile['model'] -cnotmatch '^[a-z0-9][a-z0-9.-]*$' -or
-        $profile['model'] -in @('auto', 'fusion', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence', 'none') -or
-        $profile['reasoning_effort'] -cnotin @('low', 'medium', 'high', 'xhigh', 'max') -or
-        $profile['context_tier'] -cnotin @('default', 'long_context')) {
-        $violations.Add("allowlist: App kickoff alias '$alias' must declare a direct model, reasoning_effort and context_tier only.")
+    if ($aliases[$alias]['Model'] -in @('auto', 'fusion', 'hydrafusion', 'hydrafusion-max', 'efficiency', 'balance', 'intelligence', 'none')) {
+        $violations.Add("allowlist: App kickoff alias '$alias' must declare a direct model.")
     }
 }
 foreach ($roleName in @('Routine', 'Standard', 'Deep', 'Independent')) {
@@ -189,7 +182,7 @@ foreach ($roleName in @('WazaExecutor', 'WazaJudge')) {
     }
 }
 foreach ($hostKey in @($allowlist.Fallback.Keys)) {
-    if (-not $modelsByHost.ContainsKey($hostKey)) {
+    if ($hostKey -cnotin $hostKeys) {
         $violations.Add("allowlist: Fallback declares unknown host '$hostKey' (expected 'VSCode' or 'Cli').")
         continue
     }
@@ -201,7 +194,7 @@ foreach ($hostKey in @($allowlist.Fallback.Keys)) {
 
 foreach ($mappedAgent in @($agentHosts.Keys)) {
     $mappedHost = [string]$agentHosts[$mappedAgent]
-    if (-not $modelsByHost.ContainsKey($mappedHost)) {
+    if ($mappedHost -cnotin $hostKeys) {
         $violations.Add("allowlist: AgentHosts['$mappedAgent'] = '$mappedHost' is not a known host (expected 'VSCode' or 'Cli').")
     }
 }
@@ -241,7 +234,7 @@ foreach ($file in $agentFiles) {
     }
 
     $agentHost = [string]$agentHosts[$agentName]
-    if (-not $modelsByHost.ContainsKey($agentHost)) {
+    if ($agentHost -cnotin $hostKeys) {
         # Already reported as an allowlist violation above; skip the per-file cascade.
         continue
     }
@@ -253,15 +246,15 @@ foreach ($file in $agentFiles) {
         continue
     }
 
-    if ($modelsByHost[$agentHost] -contains $model) { continue }
+    if ($model -cin $modelIds) { continue }
 
     $detail = "$relative declares model '$model', which is not in the $agentHost allowlist."
     $looksQualified = $model -match '^.+\s\([^)]+\)$'
     if ($agentHost -eq 'Cli' -and $looksQualified) {
         $detail += " CLI-hosted agents take a bare slug, never a qualified 'Model Name (vendor)'."
     }
-    elseif ($agentHost -eq 'VSCode' -and -not $looksQualified) {
-        $detail += " VS Code-hosted agents take the qualified 'Model Name (vendor)' form."
+    elseif ($agentHost -eq 'VSCode' -and $looksQualified) {
+        $detail += " The VS Code Copilot harness takes a runtime model ID, not a Local harness display name."
     }
     $violations.Add($detail)
 }

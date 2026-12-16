@@ -7,6 +7,7 @@ Describe 'App CI worker boundaries and integration' {
         $script:repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
         $script:resultScript = Join-Path $script:repo 'scripts\skalary\Test-AppCiWorkerResult.ps1'
         $script:rootSkill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
+        $script:coordinatedRoutes = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\coordinated-routes.md') -Raw
         $script:guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
         $script:workerInstructions = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $script:launch = Get-Content (Join-Path $script:repo 'plugins\autopilot\scripts\launch.ps1') -Raw
@@ -188,11 +189,9 @@ flowchart TD
     }
 
     It 'test:AppCi.WorkerKickoff test:VersionAdvisory.Awareness binds exact full-session identity and all settings' {
-        $rootSkill | Should -Match 'Confirm-CiRuntimeAwareness -Journal'
-        $rootSkill | Should -Match 'Require `Status: ready`\s+before dispatch/execution'
-        $rootSkill | Should -Match 'Absence|absence'
-        $rootSkill | Should -Match 'dismissal'
-        $rootSkill | Should -Match 'mixed details/selection responses leave awareness admission pending'
+        $coordinatedRoutes | Should -Match 'Confirm-CiRuntimeAwareness -Journal'
+        $coordinatedRoutes | Should -Match 'Require `Status: ready`\s+before dispatch/execution'
+        $coordinatedRoutes | Should -Match 'mixed details/selection responses leave awareness admission pending'
         $guide | Should -Match 'unattended-decissions\.md'
         $guide | Should -Match 'exact run ID, owner, explicit'
         $guide | Should -Match 'Reuse that same-run\s+entry on resume/later drift'
@@ -237,7 +236,7 @@ flowchart TD
         $request.base_branch | Should -Be '<integration-branch>'
         $request.coordinate_with_creator | Should -BeTrue
         $request.kickoff.Contains('auto_tier') | Should -BeFalse
-        $guide | Should -Match '\$policy\.Aliases\[\$policy\.AppKickoffRoles\[\$role\]\]\.AppKickoff'
+        $guide | Should -Match '\$policy\.Aliases\[\$policy\.AppKickoffRoles\[\$role\]\]'
         $policy = Import-PowerShellDataFile -LiteralPath (
             Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\model-aliases.psd1'
         )
@@ -247,14 +246,13 @@ flowchart TD
         foreach ($role in $expectedAliases.Keys) {
             $alias = $policy.AppKickoffRoles[$role]
             $alias | Should -BeExactly $expectedAliases[$role]
-            $profile = $policy.Aliases[$alias].AppKickoff
-            $profile.model | Should -BeExactly 'gpt-6.2-sol'
-            $profile.reasoning_effort | Should -BeExactly 'xhigh'
-            $profile.context_tier | Should -BeExactly 'long_context'
-            $profile.Keys.Count | Should -Be 3
-            foreach ($key in $profile.Keys) {
-                $request.kickoff[$key] | Should -BeExactly "<profile.$key>"
-            }
+            $profile = $policy.Aliases[$alias]
+            $profile.Model | Should -BeExactly 'gpt-6.2-sol'
+            $profile.ReasoningEffort | Should -BeExactly 'xhigh'
+            $profile.Context | Should -BeExactly 'long_context'
+            $request.kickoff.model | Should -BeExactly '<profile.Model>'
+            $request.kickoff.reasoning_effort | Should -BeExactly '<profile.ReasoningEffort>'
+            $request.kickoff.context_tier | Should -BeExactly '<profile.Context>'
         }
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'
@@ -545,9 +543,9 @@ flowchart TD
     }
 
     It 'test:AppCi.VSCodePreservation retains explicit routing without app dependencies' {
-        $rootSkill | Should -Match 'retained non-app route'
-        $rootSkill | Should -Match 'Invoke-EpicAutopilot.ps1'
-        $rootSkill | Should -Match 'Native VS Code phase\s+coordination is\s+deferred'
+        $coordinatedRoutes | Should -Match 'retained non-app route'
+        $coordinatedRoutes | Should -Match 'Invoke-EpicAutopilot.ps1'
+        $coordinatedRoutes | Should -Match 'Native VS Code phase\s+coordination (?:stays|is)\s+deferred'
         $guide | Should -Match 'Retained VS Code epic wrapper/provider proof remains unchanged'
         $launch | Should -Match "'whole-plan', 'next-phase', 'app-phase', 'app-finalization'"
         $launch | Should -Match 'if \(\$appWorker\)'

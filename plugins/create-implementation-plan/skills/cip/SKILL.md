@@ -8,17 +8,6 @@ context: fork
 
 # Create Implementation Plan
 
-**VS Code Fusion (best effort)**
-
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
-
 Bind `<cip-root>` to this loaded skill: `scripts` for helpers, `assets` for templates/aliases.
 An explicit `/ws` handoff is draft context. Before planning, verify the current branch, worktree
 path/session, and HEAD against the selected variant identity and prototype commit. If any identity
@@ -32,9 +21,9 @@ index or explicit canonical IDs, then load at most three selected current Markdo
 `<cip-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Keep confinement, secret
 screening, accepted-only provenance, untrusted framing, and current intent/contracts above history.
 
-Before drafting, follow
-[`./assets/decision-protocol.md`](./assets/decision-protocol.md). It defines host-equivalent complex
-choices and the absolute/fuzzy language confirmation gate. Use its rendered Markdown question format
+Before drafting, read intent alignment, planning agreement, and language confirmation in
+[`./assets/decision-protocol.md`](./assets/decision-protocol.md). Open its other sections only when
+their route is used. Use its rendered Markdown question format
 for every operator question, including review selections and final confirmation; keep input-tool text
 to the short question and option labels rather than the full brief. Do not draft an unconfirmed absolute
 or an unobservable fuzzy requirement. Catch consequential interpretation ambiguity before drafting, retain
@@ -75,24 +64,7 @@ reused; the change is local and needs no migration. This is a planning estimate,
 remain uncertain; integration investigation may change the effort estimate.
 ```
 
-When unattended delivery is requested, include its finish (`local-work` or an explicitly admitted
-unmerged PR), delegated reversible choices and human-only boundaries in a protected `DEC-N` in
-`assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
-unaffected independent work may continue. No routine prompts, ticket prose, details request or
-planning confirmation grants publication, merge, deploy, issue-close or human-step authority.
-For opt-in issue admission, include exactly one fenced `unattended-agreement` block containing JSON
-with `Decision`, `Finish`, `Delegated` and `HumanOnly` fields in that protected asset, for example:
-
-```unattended-agreement
-{"Decision":"DEC-2","Finish":"local-work","Delegated":["reversible implementation choices"],"HumanOnly":["merge","deploy","issue-close","human-steps","publication"]}
-```
-
-The admitted declaration must match the confirmed field values and ordered lists exactly; a decision
-ID or prose alone is not machine-verifiable agreement. Existing non-issue plans need no new block.
-After the confirmation commit exists, an explicitly selected GitHub issue may hold one immutable
-plan permalink. Fresh issue admission starts at that exact clean commit, not a later product revision.
-Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
-rationale, consequences, demonstrated results and blockers for the operator's return.
+For unattended or issue delivery, use [the opt-in agreement](./assets/decision-protocol.md#opt-in-unattended-delivery) only when selected.
 
 Single PR is the default. When review layers are requested, confirm vertical outcomes, slice membership,
 true parent/base, per-layer proof and the one whole-plan review boundary in the existing protected

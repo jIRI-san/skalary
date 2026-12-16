@@ -244,7 +244,7 @@ observable prose are excluded.
 | Judge | Deterministic tests, parsers, and repository evidence; no automatic model call |
 | DR | One direct risk-selected review only for concrete unresolved design risk |
 | Calls | 0 for direct work; 1 for a concrete unresolved concern; 3 maximum including retries and replacements |
-| Models | All aliases use GPT-6.1 Sol; `primary-model-low`/medium routine; `primary-model-mid`/high standard; `primary-model-high`/high deep; `secondary-model-high`/high independent |
+| Models | Resolve aliases from the model policy: `primary-model-low`/medium routine; `primary-model-mid`/high standard; `primary-model-high`/high deep; `secondary-model-high`/high independent |
 | Context | Committed routing uses `default`; `long_context` is explicit opt-in; at most 3 supporting historical artifacts |
 | Prompt | 400-word target, 800-word hard cap |
 

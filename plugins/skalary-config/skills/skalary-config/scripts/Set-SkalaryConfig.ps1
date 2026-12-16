@@ -131,7 +131,14 @@ function Update-Autopilot {
     $requested = if ($Operation -eq 'reset') { if (-not $Key) { throw 'reset requires -Key.' }; @{$Key = $defaults[$Key]} } else { $Changes }
     foreach ($entry in $requested.GetEnumerator()) {
         if ($entry.Key -notin $allowed) { throw "Unsupported autopilot key: $($entry.Key)" }
-        if ($Operation -eq 'reset' -and -not $defaults.ContainsKey($entry.Key)) { throw "No shipped default exists for '$($entry.Key)'." }
+        if ($Operation -eq 'reset' -and -not $defaults.ContainsKey($entry.Key)) {
+            if ($entry.Key -notin @('context', 'reasoningEffort')) { throw "No shipped default exists for '$($entry.Key)'." }
+            if ($entry.Key -eq 'context' -and $config.ContainsKey($entry.Key) -and -not $AcknowledgeLongContextCost) {
+                throw 'The alias context may cost more. Re-run with -AcknowledgeLongContextCost.'
+            }
+            [void]$config.Remove($entry.Key)
+            continue
+        }
         if ($entry.Key -in @('runtime', 'build', 'test', 'dockerfileExtensions') -and -not $AcknowledgeExecutableSettings) {
             throw "Changing '$($entry.Key)' can execute code. Re-run with -AcknowledgeExecutableSettings."
         }
@@ -188,16 +195,25 @@ function Update-ModelPolicy {
     foreach ($entry in $requested.GetEnumerator()) {
         $parts = $entry.Key -split '\.'
         $value = $entry.Value
-        if ($parts.Count -eq 3 -and $parts[0] -eq 'Aliases' -and $policy.Aliases.ContainsKey($parts[1]) -and $parts[2] -in @('Cli', 'VSCode')) {
+        if ($parts.Count -eq 3 -and $parts[0] -eq 'Aliases' -and $policy.Aliases.ContainsKey($parts[1]) -and
+            $parts[2] -in @('Model', 'ReasoningEffort', 'Context')) {
             if ($Operation -eq 'reset') { $value = $defaults.Aliases[$parts[1]][$parts[2]] }
-            $binding = [string]$value
-            $validBinding = if ($parts[2] -eq 'Cli') {
-                $binding -match '^[a-z0-9][a-z0-9.-]*$'
+            switch ($parts[2]) {
+                ReasoningEffort {
+                    if ($value -cnotin @('low', 'medium', 'high', 'xhigh', 'max')) { throw "Invalid reasoning effort for '$($entry.Key)'." }
+                }
+                Context {
+                    if ($value -cnotin @('default', 'long_context')) { throw "Invalid context for '$($entry.Key)'." }
+                    if ($value -ceq 'long_context' -and -not $AcknowledgeLongContextCost) {
+                        throw 'long_context costs more. Re-run with -AcknowledgeLongContextCost.'
+                    }
+                }
+                default {
+                    if ([string]$value -cnotmatch '^[a-z0-9][a-z0-9.-]*$') {
+                        throw "Model binding '$($entry.Key)' has an invalid host-specific format; use a Copilot runtime model ID."
+                    }
+                }
             }
-            else {
-                $binding -match '^[^\r\n()]+\s\([^\r\n()]+\)$'
-            }
-            if (-not $validBinding) { throw "Model binding '$($entry.Key)' has an invalid host-specific format." }
         }
         elseif ($parts.Count -eq 3 -and $parts[0] -eq 'Roles' -and $parts[1] -in @('Routine', 'Standard', 'Deep', 'Independent') -and $parts[2] -in @('Primary', 'Fallback', 'ReasoningEffort')) {
             if ($Operation -eq 'reset') { $value = $defaults.Roles[$parts[1]][$parts[2]] }

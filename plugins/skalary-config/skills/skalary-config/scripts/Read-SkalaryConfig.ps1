@@ -414,42 +414,56 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
             $role = $policy.Roles[$task]
             $binding = $policy.Aliases[$role.Primary]
             $fallback = $policy.Aliases[$role.Fallback]
+            $model = if ($binding.ContainsKey('Model')) { $binding.Model } else { $binding.Cli }
+            $vsCodeModel = if ($binding.ContainsKey('Model')) { $model } else { $binding.VSCode }
+            $fallbackModel = if ($fallback.ContainsKey('Model')) { $fallback.Model } else { $fallback.Cli }
             $desired.Tasks += [ordered]@{
                 Task = $task
                 Alias = $role.Primary
-                RecommendedTier = if ($binding['DesiredFusionTier']) { $binding['DesiredFusionTier'] } else { 'unknown' }
+                CliTier = if ($binding['DesiredFusionTier']) { $binding['DesiredFusionTier'] } else { 'none' }
+                CliReasoningEffort = if ($binding['ReasoningEffort']) { $binding['ReasoningEffort'] } else { 'unknown' }
+                CliContext = if ($binding['Context']) { $binding['Context'] } else { 'unknown' }
                 ReasoningEffort = $role.ReasoningEffort
                 Context = 'caller-owned; not inferred from role'
-                NativeTaskModel = $binding.Cli
-                VSCodeModel = $binding.VSCode
+                NativeTaskModel = $model
+                VSCodeModel = $vsCodeModel
                 FallbackAlias = $role.Fallback
-                FallbackModel = $fallback.Cli
-                AvailabilityFallback = $binding.Cli -cne $fallback.Cli
+                FallbackModel = $fallbackModel
+                AvailabilityFallback = $model -cne $fallbackModel
             }
         }
         if ($policy.ContainsKey('AppKickoffRoles')) {
             $desired.AppKickoffs = @(foreach ($roleName in @('Implementor', 'Coordinator', 'Finalizer')) {
                 $alias = [string]$policy.AppKickoffRoles[$roleName]
-                if (-not $policy.Aliases.ContainsKey($alias) -or -not $policy.Aliases[$alias]['AppKickoff']) {
+                if (-not $policy.Aliases.ContainsKey($alias)) {
                     throw "Model policy is missing the App kickoff profile for '$roleName'."
                 }
-                $profile = $policy.Aliases[$alias].AppKickoff
+                $binding = $policy.Aliases[$alias]
+                $profile = $binding['AppKickoff']
+                if (-not $profile) {
+                    $model = if ($binding.ContainsKey('Model')) { $binding.Model } else { $binding.Cli }
+                    if (-not $model -or -not $binding['ReasoningEffort'] -or -not $binding['Context']) {
+                        throw "Model policy has an incomplete App kickoff profile for '$roleName'."
+                    }
+                    $profile = @{
+                        model = $model; reasoning_effort = $binding.ReasoningEffort; context_tier = $binding.Context
+                    }
+                }
                 [ordered]@{
                     Role = $roleName; Alias = $alias; Model = $profile.model
                     ReasoningEffort = $profile.reasoning_effort; Context = $profile.context_tier
                 }
             })
         }
+        $executor = $policy.Aliases[$policy.Roles.WazaExecutor]
+        $judge = $policy.Aliases[$policy.Roles.WazaJudge]
         $desired.Waza = [ordered]@{
             Selection = 'direct'
-            ExecutorModel = $policy.Aliases[$policy.Roles.WazaExecutor].Cli
-            JudgeModel = $policy.Aliases[$policy.Roles.WazaJudge].Cli
+            ExecutorModel = if ($executor.ContainsKey('Model')) { $executor.Model } else { $executor.Cli }
+            JudgeModel = if ($judge.ContainsKey('Model')) { $judge.Model } else { $judge.Cli }
         }
     }
     $vsCode = [ordered]@{
-        RecommendedTiers = @($desired.Tasks | ForEach-Object {
-            [ordered]@{ Task = $_.Task; Tier = $_.RecommendedTier }
-        })
         UISelection = 'unknown'
         UIObservationSource = 'unknown'
         UIObservedAt = 'unknown'
@@ -473,11 +487,11 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
         VSCode = $vsCode
         Limitations = @(
             'Caller-supplied requests must already include mode overrides; no admission, source or runtime discovery is performed.'
-            'CLI requests can select Fusion; ordinary launches own configured effort/context, ci-plan and retained CLI App modes own high/default.'
+            'Ordinary CLI launches use alias effort/context unless overridden; ci-plan and retained CLI App modes own high/default.'
             'DesiredCheckout.AppKickoffs reports the source policy for new coordinated local sessions. In-context Autopilot keeps the current App session settings. Retained App Auto request evidence can still report its historical tier and effort/context.'
-            'Native tasks retain direct alias bindings; old admitted App worker direct requests remain direct, not rewritten from checkout policy or CLI Fusion selection.'
-            'Known App incompatibility, rejection or reported tier fallback stops dispatch without changed fields, model or runtime; silent host behavior remains unknown.'
-            'VS Code recommendations and sourced UI observations do not establish agent routing, effective tier or per-step effort.'
+            'Native task and admitted App requests are not rewritten from checkout launcher policy.'
+            'Known App incompatibility, rejection or reported substitution stops dispatch; silent host behavior remains unknown.'
+            'A sourced UI observation does not establish routing or per-step effort.'
             'Waza stays direct. Equal aliases are not availability fallbacks; direct retention is not failure-time substitution.'
             'Live effective model/tier, effort/context, delegation and provider fallback remain unknown.'
         )

@@ -18,9 +18,12 @@ Read the argument that follows `/design-notes` and run exactly one workflow:
 
 | Argument | Workflow |
 |---|---|
-| `init`, `bootstrap`, empty, or unrecognized | **Init** — scaffold `docs/design-notes/` from the bundled templates |
+| `init`, `bootstrap`, or empty | **Init** — scaffold `docs/design-notes/` from the bundled templates |
 | `create <name>` | **Create** — add a new design note named `<name>` |
 | `update` | **Update** — reflect this session's changes into existing notes |
+
+An unrecognized argument does not scaffold anything. Show the supported operations and ask which
+one was intended.
 
 `create` and `update` both depend on the scaffold existing; each runs **Init** first when
 [docs/design-notes/.design-notes.md](../../../docs/design-notes/.design-notes.md) is missing.
@@ -31,7 +34,7 @@ establish and leave unverified callers or behavior explicit.
 
 ## Init — scaffold the design-notes structure
 
-Run the bundled owner through an argument array:
+Run the bundled owner directly:
 
 ```powershell
 <loaded-skill-base>/scripts/Initialize-DesignNotes.ps1 -RepoRoot (Get-Location)

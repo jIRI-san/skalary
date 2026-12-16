@@ -56,7 +56,7 @@ Describe 'design-notes structural evals' {
 
     It 'keeps init, create and update in the native skill without shortcut aliases' {
         $raw = Get-Content -LiteralPath (Join-Path $script:pluginRoot 'skills/design-notes/SKILL.md') -Raw
-        $raw | Should -Match 'init.*,.*bootstrap.*, empty, or unrecognized'
+        $raw | Should -Match 'An unrecognized argument does not scaffold anything'
         $raw | Should -Match 'create <name>'
         $raw | Should -Match '`update` \| \*\*Update'
         $raw | Should -Match 'each runs \*\*Init\*\* first'

@@ -79,7 +79,7 @@ credential reads/copies. These precautions are not filesystem or credential isol
 `CiCoordination.psm1` constructs the run-scoped model exception; `CoordinationJournal.psm1` retains
 it and refuses missing/changed expected context on resume. The separate grader stays fixed and outside
 that override. `ModelHarnessBenchmark.ModelRouting` captures both arms, nested/internal review,
-ordinary Fusion/direct requests, grader exclusion and resume failures without model calls.
+ordinary requests, grader exclusion and resume failures without model calls.
 Step 3.1 proves offline construction only. Step 4.2's strict `BenchmarkSource` route retains its
 source qualification protocol. DEC-16's descriptive route does not require that qualification;
 unknown loading, effective routing and isolation remain unknown. Step 6.1 owns human admission and

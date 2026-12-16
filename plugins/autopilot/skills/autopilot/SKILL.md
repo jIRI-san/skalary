@@ -6,16 +6,9 @@ user-invocable: false
 
 # Autopilot
 
-**VS Code Fusion (best effort)**
-
-In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
-Deep/high: Fusion High; Independent/high: Fusion High. Levels refer to the existing role aliases,
-not reasoning effort. Manual Copilot UI selection is a fallback when needed, not a prerequisite.
-Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider
-fallback; these remain unknown without runtime evidence. Existing direct Sol alias bindings can
-take precedence. Preserve agent `model`, `reasoning-effort`, and `context` fields, including absence;
-do not infer per-step effort or add an unqualified machine binding. Do not recommend Fusion Max.
-This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
+Ordinary In-context Autopilot runs `/ci` directly in the current App session and worktree. It
+does not dispatch a coordinator, start a launcher, or require coordinated-run acknowledgment.
+Use the rest of this skill only for coordinated assignments or retained launches.
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 
@@ -37,8 +30,8 @@ waive capability/model, criteria/product-source or journal integrity checks.
 For explicitly approved local development, follow the CI companion's **Local development sources**
 protocol before work, dispatch or resume.
 
-Accept `/ci`'s two-mode contract: in context delegates plan ownership to the app coordinator;
-container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
+Accept `/ci`'s two-mode contract. For explicitly coordinated App work, follow the admitted owner assignment.
+Container uses the installed CI whole-container guide and qualified-image `ci-plan` launcher, with
 execution and the sole terminal review inside one CLI parent. Missing qualification stops with `42`. Do not present another
 menu or invoke a host/per-phase fallback. Explicit legacy worker/epic/factory calls retain their
 launcher, auth, offline-package, branch and exit-code contracts; they are not public `/ci` choices.
@@ -65,9 +58,9 @@ cannot both be satisfied, stop for a scoped decision. Source-only results are re
 `-EvidenceTestId` and confined ignored temporary `-EvidenceResultPath` output is test data, not an
 authority receipt; inspect and remove the exact output.
 
-Autonomous execution defaults to zero delegated calls and uses policy-owned role effort, direct
-evidence, risk-selected non-terminal review, one terminal `primary-model-mid` review, and the three-call ceiling
-described by the autopilot agent. It has no automatic Judge or auxiliary review receipts.
+Retained launches default to zero delegates, direct evidence and risk-selected non-terminal review.
+Only a route requiring archival runs the terminal `primary-model-mid` review. Keep the agent's
+three-call ceiling, with no automatic Judge or auxiliary review receipts.
 Delegated prompts attach at most three artifacts, target 400 words, and must
 be narrowed before 800. If the run needs a complex operator
 decision, the agent stops with `42` and returns the

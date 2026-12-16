@@ -474,7 +474,7 @@ flowchart TD
 ## Native work, progress, and recovery
 
 Workers and retained direct execution perform ordinary implementation with no delegated call.
-All six aliases resolve to GPT-6.1 Sol. Routine bounded work
+All six aliases resolve to GPT-6.2 Sol. Routine bounded work
 uses `primary-model-low`/medium with `secondary-model-low` as replacement. Use one `primary-model-mid`/high
 Designer/Validator with `secondary-model-mid` as replacement only for an unresolved design/acceptance
 choice. Use `primary-model-high`/high only after unresolved standard evidence, and one

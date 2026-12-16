@@ -167,8 +167,31 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         } | Should -Throw '*known alias*'
         {
             & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
-                -ChangesJson '{"Aliases.primary-model-low.Cli":"bad''; injected = ''value"}' | Out-Null
+                -ChangesJson '{"Aliases.primary-model-low.Model":"bad''; injected = ''value"}' | Out-Null
         } | Should -Throw '*invalid host-specific format*'
+    }
+
+    It 'previews the shared Copilot model ID without accepting the legacy Local display name' {
+        $preview = & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
+            -ChangesJson '{"Aliases.primary-model-low.Model":"gpt-6.1-sol"}' | ConvertFrom-Json
+        $preview.Diff | Should -Match "Model\s+= 'gpt-6.1-sol'"
+        {
+            & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
+                -ChangesJson '{"Aliases.primary-model-low.Model":"GPT-6.2 Sol (copilot)"}' | Out-Null
+        } | Should -Throw '*Copilot runtime model ID*'
+    }
+
+    It 'previews alias effort and context without changing the model binding' {
+        $preview = & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
+            -ChangesJson '{"Aliases.primary-model-low.ReasoningEffort":"high","Aliases.primary-model-low.Context":"default"}' |
+            ConvertFrom-Json
+        $preview.Diff | Should -Match "ReasoningEffort\s+= 'high'"
+        $preview.Diff | Should -Match "Context\s+= 'default'"
+        $preview.Diff | Should -Not -Match '(?m)^\+\s+Model\s*='
+        {
+            & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
+                -ChangesJson '{"Aliases.primary-model-low.Context":"long_context"}' | Out-Null
+        } | Should -Throw '*AcknowledgeLongContextCost*'
     }
 
     It 'test:SkalaryConfig.ModelSynchronization applies a no-op model proposal through the owned sync and validator' {
@@ -365,11 +388,13 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             foreach ($expected in $script:oldPolicy.Tasks) {
                 $desired = $settings.DesiredCheckout.Tasks | Where-Object Task -eq $expected.Task
                 $request = $settings.AdmittedRequests.Requests | Where-Object Task -eq $expected.Task
-                $desired.RecommendedTier | Should -Be $expected.Tier
+                $desired.CliTier | Should -Be 'none'
                 $desired.ReasoningEffort | Should -Be $expected.Effort
                 $desired.Context | Should -Match 'not inferred'
-                $desired.NativeTaskModel | Should -Be 'gpt-6.1-sol'
-                $desired.VSCodeModel | Should -Be 'GPT-6.1 Sol (copilot)'
+                $desired.NativeTaskModel | Should -Be 'gpt-6.2-sol'
+                $desired.CliReasoningEffort | Should -Be 'xhigh'
+                $desired.CliContext | Should -Be 'long_context'
+                $desired.VSCodeModel | Should -Be 'gpt-6.2-sol'
                 $desired.AvailabilityFallback | Should -BeFalse
                 $request.Selection | Should -Be 'direct'
                 $request.Model | Should -Be 'gpt-6.1-sol'
@@ -486,8 +511,8 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                 (New-ModelRequest -Runtime app-created-worker -Mode app-worker -Task Standard -Effort high -Context default -Qualification unqualified)
                 $waza
             )
-            $result.ModelSettings.DesiredCheckout.Waza.ExecutorModel | Should -Be 'gpt-6.1-sol'
-            $result.ModelSettings.DesiredCheckout.Waza.JudgeModel | Should -Be 'gpt-6.1-sol'
+            $result.ModelSettings.DesiredCheckout.Waza.ExecutorModel | Should -Be 'gpt-6.2-sol'
+            $result.ModelSettings.DesiredCheckout.Waza.JudgeModel | Should -Be 'gpt-6.2-sol'
             foreach ($request in $result.ModelSettings.AdmittedRequests.Requests) {
                 $request.Selection | Should -Be 'direct'
                 $request.FusionTier | Should -Be 'none'
@@ -499,7 +524,6 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $result.ModelSettings.AdmittedRequests.Requests[1].ReasoningEffort | Should -Be 'high'
             $result.ModelSettings.AdmittedRequests.Requests[1].Context | Should -Be 'default'
             $result.ModelSettings.AdmittedRequests.Requests[2].ReasoningEffort | Should -Be 'unknown'
-            $result.ModelSettings.Limitations -join ' ' | Should -Match 'old admitted App worker direct requests remain direct'
         }
 
         It 'test:ModelRouting.EffectiveSettings shows matching App Standard and retained High requests without claiming effective settings' {
@@ -578,9 +602,9 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             }
         }
 
-        It 'test:ModelRouting.EffectiveSettings separates VS Code recommendations, sourced UI selection and unknown effective tier' {
+        It 'test:ModelRouting.EffectiveSettings keeps a sourced UI selection separate from effective settings' {
             $result = Read-ModelSettings -Requests @()
-            $result.ModelSettings.VSCode.RecommendedTiers.Tier | Should -Be @('standard', 'high', 'high', 'high')
+            $result.ModelSettings.VSCode.PSObject.Properties.Name | Should -Not -Contain 'RecommendedTiers'
             $result.ModelSettings.VSCode.UISelection | Should -Be 'unknown'
             $result.ModelSettings.VSCode.EffectiveTier | Should -Be 'unknown'
             $observed = @{

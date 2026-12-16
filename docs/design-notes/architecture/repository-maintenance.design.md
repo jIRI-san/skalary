@@ -65,6 +65,8 @@ clean. A full documentation/reference sweep, dependency/security audit, network 
 and premium eval are separate requests. Structural checks protect guidance, including the ownership boundary; they do not measure
 semantic audit quality. Scope selection is instruction-led, not a new filesystem scanner or ownership
 database. Helpers remain usable as tools without making their installed internals survey targets.
+Corrective handoffs keep CIP's own confirmation rules and never make an optional independent review
+mandatory.
 
 ## Focused validation
 

@@ -5,19 +5,49 @@ This is an advisory record. Current source and current gates remain authoritativ
 ## Source and scope
 
 <!-- rcs:source:start -->
-Source commit: a412a5de4811467a982cda7418985978a6f40e62
-Dirty worktree paths: none
+Source commit: e84b1625ee59c08351575c6508ff2a2fa7e7a86d
+Dirty worktree paths: .github/plugin/marketplace.json; docs/design-notes/architecture/process-pr-comments.design.md; plugins/process-pr-comments/evals/pprc.Tests.ps1; plugins/process-pr-comments/plugin.json; plugins/process-pr-comments/skills/process-pr-comments/SKILL.md; plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1; tests/pprc/GitHubPr.Tests.ps1
 <!-- rcs:source:end -->
 
 ## Survey
 
 <!-- rcs:survey:start -->
+### 2026-12-16: Publisher instruction optimization
+
+Inspected all 15 publisher manifests, all 16 skill entry points, the three packaged agents and the canvas-only plugin handoff. Traced the relevant routes into existing guides and helper contracts. The index has 64 plan directories, five active. The existing local PR-comment reader and approval-flow work was preserved and is excluded from before/after measurements.
+
+`/ci` fell from 22,012 to 11,610 bytes and `/cip` from 13,383 to 11,392. The existing cap remains 12,000 bytes. Across 15 comparable skill files, entry text fell from 128,374 to 112,389 bytes (12.5%). These are instruction bytes, not measured token use, latency, or live adherence. Coordinated and opt-in instructions remain available to their owners.
+
+### Earlier journal and plugin survey (2026-12-15)
 Outcome-first review of Skalary's publisher checkout, clean at the audited revision. Surveyed all 15 plugin manifests and 16 skill entry points, tracing `/cip`, `/ci`, autopilot, CR/DR, and their observer and delivery handoffs. The index found 63 plan directories, including an active/archive duplicate for `b9df62`; all 61 on-disk coordination journals across 13 plans were parsed (425 events). The two immediate source corrections are direct Sol for new ordinary local App CI kickoffs and result-only review for ordinary exact-source App archives. Broader simplification below is proposed, not implemented.
 <!-- rcs:survey:end -->
 
 ## Coverage
 
 <!-- rcs:coverage:start -->
+### 2026-12-16: Plugin-by-plugin disposition
+
+| Plugin | Result |
+|---|---|
+| `continue-implementation` | Move coordinated awareness, branched evidence, retained launches and archival to one on-demand, declared asset. Ordinary local work remains direct. |
+| `autopilot` | Correct the ordinary App route to the current session; read the CIP choice protocol only at an actual gate. Keep exit 42 and worker ownership. |
+| `create-implementation-plan` | Defer opt-in unattended/issue detail and scope protocol reads. Document separate epic scaffold and attach calls. |
+| `code-review` | Remove duplicate model advice from CR. The separate review-pr handoff retains exact endpoints and provider/desktop access limits. |
+| `design-review` | Read shared VS Code model guidance only during model selection. Keep the read-only, scope and verdict guards. |
+| `architecture-notes` | Review reports a missing index without scaffolding; only requested harvest requires a finalized plan. Keep human lock promotion. |
+| `design-notes` | Unknown command asks for intent instead of bootstrapping files. Explicit init and create/update bootstrap behavior stay intact. |
+| `factory-loop` | Only read the selected route's guide. Loopback demos do not load live provider contracts; merge and production gates stay intact. |
+| `planning-execution-canvas` | No skill entry to trim. Plan-first read-only presentation already separates live observations from history. |
+| `process-pr-comments` | Separate preexisting local reader and two-approval workflow fix preserved. No installation or posting during this pass. |
+| `repository-maintenance` | Remove wording that makes independent review sound obligatory for CIP handoffs; explicit archive and disposition gates stay intact. |
+| `skalary-config` | Move optional admitted-request schema into its existing catalog. Routine reads do not ask for effective settings. |
+| `unatended` | Load the visit guide when scheduling, observing or accepting a result, not for simple plan admission. Retain owner and finite-visit boundaries. |
+| `work-hierarchy-sync` | Reuse supplied scope and ask only for missing values using the active host. Keep exact-digest approval for remote writes. |
+| `workshop` | Prototype handoff does not invent an independent review gate. Preserve isolated worktrees and operator selection. |
+
+Scope was entry instructions, selected guides and affected contracts, not all implementation internals. Installed consumer payloads, premium evaluations, live App behavior and provider effects were not audited or exercised. Existing epic rollup cases call `New-Epic.ps1` with scaffold and attachment arguments together and fail parameter binding. The script was untouched; the targeted retained-route instruction test passes. Coordinated environment acknowledgment remains a separate policy choice. The `9d02b9` recovery defects and confirmed review are separate from this pass.
+
+### Earlier plan-journal coverage
 | Journaled plan | What the record supports | What to keep or change |
 |---|---|---|
 | `f98613` (13) | Two missing publisher write closures caused redispatch; strict host proof blocked offline progress; later review caught actual candidate-helper/guide mismatch. | Keep benchmark qualification opt-in and separate from delivery; put generated outputs in the initial slice scope. |
@@ -159,6 +189,74 @@ Journal summaries are not live evidence or exhaustive timing. Relevant local and
 **Tradeoffs:** Record reconciliation requires owner confirmation when files differ.
 **Effort:** 2/10
 **Complexity:** 2/10
+
+<!-- rcs-finding: RCS-Skill-EntryCap -->
+### RCS-Skill-EntryCap - Common entry points exceeded the existing skill cap
+**Category:** drift
+**Subject:** Common entry points exceeded the existing skill cap
+**Scope:** CI and CIP entry instructions and their packaged reference owners
+**Citations:** scripts/skalary/Test-SkillSize.ps1:36; plugins/continue-implementation/skills/ci/SKILL.md:71; plugins/create-implementation-plan/skills/cip/SKILL.md:78
+**Expectation or rationale:** Load only rules for the selected route and keep entry points within 12000 bytes.
+**Current behavior / reachability:** At the audited revision CI loaded 22012 bytes and CIP 13383 bytes before selecting opt-in handling.
+**Impact:** Routine visits carried retained-run and issue permissions unrelated to the requested work and failed the size gate.
+**Exceptions / counter-evidence:** The constraints still apply to the separately coordinated or retained routes.
+**Uncertainty and coverage limits:** Byte counts do not measure live tokens, cost or adherence.
+**Recommended action:** Keep ordinary paths at the top and load route-specific procedures only on demand; reduced in this worktree without changing the cap.
+**Benefits:** Less default context and fewer irrelevant gates.
+**Tradeoffs:** Selected non-default runs still need the corresponding packaged reference.
+**Effort:** 4/10
+**Complexity:** 4/10
+
+<!-- rcs-finding: RCS-Skill-DirectOwnerCollision -->
+### RCS-Skill-DirectOwnerCollision - Autopilot instructions contradicted the ordinary local CI owner
+**Category:** drift
+**Subject:** Autopilot instructions contradicted the ordinary local CI owner
+**Scope:** App In-context Autopilot and retained coordinator kickoff
+**Citations:** plugins/continue-implementation/skills/ci/SKILL.md:13; plugins/autopilot/skills/autopilot/SKILL.md:40
+**Expectation or rationale:** Ordinary In-context Autopilot keeps the current App worktree and session.
+**Current behavior / reachability:** CI used the existing session as writer, but the Autopilot companion said in-context execution delegates ownership to an App coordinator.
+**Impact:** An ordinary task could start an avoidable new owner or enter unrelated launch requirements.
+**Exceptions / counter-evidence:** Explicitly coordinated runs retain their own ownership and worker rules.
+**Uncertainty and coverage limits:** Source text establishes the contradiction, not observed live host behavior.
+**Recommended action:** Point ordinary Autopilot back to direct CI and scope launch requirements to retained or coordinated routes; corrected in this worktree.
+**Benefits:** Keeps ordinary delivery with the existing owner.
+**Tradeoffs:** No change to the path when an operator explicitly selects coordination.
+**Effort:** 2/10
+**Complexity:** 2/10
+
+<!-- rcs-finding: RCS-Skill-ScaffoldCollision -->
+### RCS-Skill-ScaffoldCollision - Read-only or unrecognized commands could scaffold files
+**Category:** drift
+**Subject:** Read-only or unrecognized commands could scaffold files
+**Scope:** Architecture review, ADR harvest and design-notes argument dispatch
+**Citations:** plugins/architecture-notes/skills/architecture-notes/SKILL.md:52; plugins/architecture-notes/skills/architecture-notes/SKILL.md:99; plugins/design-notes/skills/design-notes/SKILL.md:21
+**Expectation or rationale:** Read-only review reports missing inputs; unfamiliar commands do not mutate a worktree.
+**Current behavior / reachability:** Review inherited missing-index scaffolding despite its report-only contract, and design-notes sent unrecognized arguments to bootstrap. The harvest prerequisite was not clearly scoped.
+**Impact:** Read-only or mistyped requests could mutate files, while unrelated architecture operations could be made to prove plan finalization.
+**Exceptions / counter-evidence:** Create and explicit bootstrap may still scaffold. ADR harvest still checks the exact finalized plan, and locks remain human-only.
+**Uncertainty and coverage limits:** This checks instructions and helper contracts, not live model compliance.
+**Recommended action:** Scope scaffolding, harvest preflight and unknown argument handling to their intended operations; corrected in this worktree.
+**Benefits:** No surprise scaffolds or irrelevant finalization blockers.
+**Tradeoffs:** An unknown design-note command needs clarification rather than silently creating files.
+**Effort:** 2/10
+**Complexity:** 2/10
+
+<!-- rcs-finding: RCS-Skill-EpicParameterContract -->
+### RCS-Skill-EpicParameterContract - Epic rollup fixtures use incompatible scaffold and attachment arguments
+**Category:** drift
+**Subject:** Epic rollup fixtures use incompatible scaffold and attachment arguments
+**Scope:** Retained epic selection fixtures and CEP command authoring guidance
+**Citations:** scripts/skalary/New-Epic.ps1:20; tests/skalary/Epic.Tests.ps1:589; plugins/create-implementation-plan/skills/cep/SKILL.md:49
+**Expectation or rationale:** Use the documented Scaffold and Attach parameter sets in separate invocations.
+**Current behavior / reachability:** The existing rollup fixture passes scaffold arguments and ChildPlan together, failing parameter binding before rollup.
+**Impact:** Eight selected fixture cases stop before asserting actual dependency behavior.
+**Exceptions / counter-evidence:** CEP now states the two calls explicitly; the affected instruction check passes. The production scripts were not changed.
+**Uncertainty and coverage limits:** Fixture failures do not establish a production rollup defect.
+**Recommended action:** Update the stale fixtures separately to scaffold first, then attach children; keep the two parameter sets.
+**Benefits:** Restores signal from existing dependency cases without weakening script admission.
+**Tradeoffs:** Fixture work is deferred to keep this pass focused on shipped instructions.
+**Effort:** 2/10
+**Complexity:** 1/10
 ## Operator decisions
 
 No operator decisions recorded.

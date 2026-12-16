@@ -21,7 +21,8 @@ context: fork
 
 ## Inputs
 
-Collect these values with `vscode_askQuestions`:
+Use values the operator already supplied. Ask only for missing values using the current host's
+question tool or the numbered-list fallback:
 
 - canonical epic reference;
 - GitHub repository in `owner/name` form;

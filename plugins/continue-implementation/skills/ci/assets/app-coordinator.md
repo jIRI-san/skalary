@@ -11,13 +11,15 @@ choices or evidence for whole-container support. Do not use new coordination to 
 ## Admission and kickoff
 
 Resolve `<ci-root>/scripts/Get-PlanState.ps1 -Reference <id> -RepoRoot <root>`.
-Check the Git criteria baseline before every mutation. Use `Resolve-CiExecutionMode -App` from the
+Check the Git criteria baseline before mutating work and recheck on resume or a changed source
+binding. Use `Resolve-CiExecutionMode -App` from the
 admitted module; resolve a missing runtime choice once, never phase/whole-plan or another mode menu.
 Legacy `host-autopilot` means in context; bounded old scope needs explicit operator reconciliation.
 In unattended mode exhaust admitted AI work, but never authorize human steps. Do not change VS Code's
 retained launcher settings or user config.
 
-Apply the root skill's **Run environment awareness** before dispatch. In the existing
+Apply [run environment awareness](./coordinated-routes.md#run-environment-awareness-for-coordinated-and-retained-routes)
+before dispatch. In the existing
 `assets/unattended-decissions.md` admission entry retain the exact run ID, owner, explicit
 **Acknowledge and proceed (Recommended)** answer and warning-only meaning. Reuse that same-run
 entry on resume/later drift; legacy runs obtain missing awareness once and new runs need their
@@ -37,7 +39,8 @@ selects dependency-ready AI work across phases, excludes active IDs and serializ
 writers. Missing write scopes serialize; they never justify guessed parallelism. Reconcile known
 session activity and exact result commits before removing an active ID or redispatching.
 
-Apply the root skill's **Confirmed agreement decisions** to worker tradeoffs. This existing CI
+Apply [confirmed agreement decisions](./coordinated-routes.md#confirmed-agreement-decisions)
+to worker tradeoffs. This existing CI
 orchestrator owns Should decisions, not the slice implementor or an added reviewer; Must stays with
 the operator and Could with the implementor within the agreement. Return the applicable protected
 REQ/DEC and bounded choice to the worker, not a new grant or criteria rewrite. Use the existing
@@ -124,8 +127,9 @@ kickoff fields stops with `42` before dispatch; never simulate a full session wi
 
 For new local sessions created by this guide, load the admitted `assets/model-aliases.psd1`.
 Use `AppKickoffRoles` to look up the alias for `Implementor`, `Coordinator`, or `Finalizer`,
-then copy exactly the alias's `AppKickoff` fields into `kickoff`. The ordinary native role
-bindings do not apply here. Stop with `42` if the mapping is missing or incomplete.
+then send its `Model`, `ReasoningEffort`, and `Context` as `model`, `reasoning_effort`, and
+`context_tier`. These are the same defaults used by ordinary CLI launches, not native task role
+overrides. Stop with `42` if the mapping is missing or incomplete.
 Running sessions and previously admitted kickoffs keep their settings.
 In-context Autopilot runs `/ci` in the current App worktree with its current settings and does
 not use this kickoff.
@@ -133,7 +137,7 @@ not use this kickoff.
 ```powershell
 $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')
 $role = 'Implementor'
-$profile = $policy.Aliases[$policy.AppKickoffRoles[$role]].AppKickoff
+$profile = $policy.Aliases[$policy.AppKickoffRoles[$role]]
 ```
 
 Use the current project, `workspace_type: "worktree"`, and `base_branch` explicitly set to the
@@ -148,9 +152,9 @@ select project agents separately. The implementation slice example starts from t
   "base_branch": "<integration-branch>",
   "coordinate_with_creator": true,
   "kickoff": {
-    "model": "<profile.model>",
-    "reasoning_effort": "<profile.reasoning_effort>",
-    "context_tier": "<profile.context_tier>",
+    "model": "<profile.Model>",
+    "reasoning_effort": "<profile.ReasoningEffort>",
+    "context_tier": "<profile.Context>",
     "agent": "autopilot:autopilot",
     "mode": "interactive",
     "prompt": "<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>"
@@ -346,7 +350,7 @@ Invoke `<autopilot-root>/scripts/launch.ps1` directly with `-PlanSlug <folder>`,
 The publisher is the explicit local Git materialization of the native catalog, not an inferred
 consumer/authoring path. Enable every named companion from that revision; the launcher archives
 that exact source, checks its own bytes, and carries the same roots into Podman/Sandbox.
-These modes request Fusion High when the admitted policy declares that tier; older admitted
+These modes use the admitted primary-high launcher policy; older admitted
 policies without a tier retain direct Sol. Both request high effort and default context in memory
 without changing saved config.
 One invocation executes one target, never a whole-plan loop or worker PR.

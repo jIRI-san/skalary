@@ -33,7 +33,7 @@ Inventory/rollup is discovery, not current acceptance or a complete cross-worktr
 
 | Resolved kind | Route |
 |---|---|
-| `plan` | Load [the plan-run guide](./assets/plan-run.md) and [coordination visits](./assets/coordination.md), check current protected criteria, then drive only that plan through ordinary `/ci` and autopilot. No synthetic epic, unrelated second plan or new slice-worker quota. |
+| `plan` | Load [the plan-run guide](./assets/plan-run.md) at admission; load [coordination visits](./assets/coordination.md) when scheduling, observing or accepting a result. Check current protected criteria and drive only that plan. No synthetic epic, unrelated second plan or new slice-worker quota. |
 | `epic` | Load [coordination visits](./assets/coordination.md); reuse/create the epic owner and up to two eligible plan owners, each driving ordinary plan `/ci`. Do not select `NextChild` as execution authority, call serial app-epic `/ci` or the retained host-only epic wrapper. |
 
 Before any run mutation, use installed CI `DirectWorkflow.psm1`
@@ -69,7 +69,8 @@ labels/order/default. Absence, dismissal, ambiguity or a mixed details/selection
 approval: keep the gate pending. Do not ask again for a runtime, finish or permission already bound
 to this run unless new facts conflict.
 
-Follow CI's **Run environment awareness**: reuse the same-run acknowledgment on resume and warn
+Follow **Run environment awareness** in the enabled CI companion's `assets/coordinated-routes.md`:
+reuse the same-run acknowledgment on resume and warn
 about later drift without asking again. A legacy resumed run obtains missing awareness once;
 a new run requires its own acknowledgment. Absence, dismissal and details-only replies leave only
 awareness admission pending, never demand matching versions or grant effects. Give the CI owner

@@ -10,8 +10,6 @@
     "gitProvider",
     "gitAuth",
     "model",
-    "context",
-    "reasoningEffort",
     "git",
     "maxIterationsPerStep",
     "build",
@@ -53,7 +51,7 @@
         "default",
         "long_context"
       ],
-      "description": "Copilot CLI context window tier. Shipped configurations use default; long_context is explicit operator opt-in."
+      "description": "Optional override of the selected model alias's context window tier."
     },
     "reasoningEffort": {
       "type": "string",
@@ -64,7 +62,7 @@
         "xhigh",
         "max"
       ],
-      "description": "Copilot CLI reasoning effort level."
+      "description": "Optional override of the selected model alias's reasoning effort."
     },
     "git": {
       "type": "object",

@@ -14,7 +14,7 @@ Describe 'model allowlist validator' {
         $script:validator = Join-Path $script:repoRoot 'scripts/skalary/Test-ModelAllowlist.ps1'
         $script:allowlistPath = Join-Path $script:repoRoot 'tools/model-allowlist.psd1'
         $script:modelPolicy = Import-PowerShellDataFile -LiteralPath $script:allowlistPath
-        $script:vsIndependentModel = [string]$modelPolicy.Aliases['secondary-model-high'].VSCode
+        $script:agentModel = [string]$modelPolicy.Aliases['secondary-model-high'].Model
 
         $script:newFixtureRoot = {
             $path = Join-Path ([System.IO.Path]::GetTempPath()) ('model-allowlist-' + [System.Guid]::NewGuid().ToString('N'))
@@ -65,7 +65,7 @@ Describe 'model allowlist validator' {
     }
 
     Context 'allowlist manifest shape' {
-        It 'carries six aliases with separate host bindings plus a closed agent-to-host map' {
+        It 'carries six aliases with one model ID each plus a closed agent-to-host map' {
             $allowlist = Import-PowerShellDataFile -LiteralPath $script:allowlistPath
 
             @($allowlist.Aliases.Keys).Count | Should -Be 6
@@ -75,22 +75,25 @@ Describe 'model allowlist validator' {
             $allowlist.Roles.Independent.Primary | Should -Be 'secondary-model-high'
 
             foreach ($binding in @($allowlist.Aliases.Values)) {
-                $binding.VSCode | Should -Match '^.+\s\([^)]+\)$'
-                $binding.Cli | Should -Not -Match '\)$'
+                $binding.Model | Should -Match '^[a-z0-9][a-z0-9.-]*$'
+                $binding.Keys | Should -Not -Contain 'Cli'
+                $binding.Keys | Should -Not -Contain 'VSCode'
             }
 
             $allowlist.AgentHosts['autopilot'] | Should -Be 'Cli'
             $allowlist.Fallback.VSCode | Should -Be 'secondary-model-mid'
         }
 
-        It 'test:ModelAllowlist.Sol61Bindings maps every public alias to exact Sol host identifiers' {
+        It 'test:ModelAllowlist.Sol61Bindings uses the shared Sol 6.2 defaults and preserves the retained CLI policy' {
             foreach ($alias in @(
                     'primary-model-low', 'primary-model-mid', 'primary-model-high',
                     'secondary-model-low', 'secondary-model-mid', 'secondary-model-high'
                 )) {
-                $modelPolicy.Aliases[$alias].Cli | Should -BeExactly 'gpt-6.1-sol'
-                $modelPolicy.Aliases[$alias].VSCode | Should -BeExactly 'GPT-6.1 Sol (copilot)'
+                $modelPolicy.Aliases[$alias].Model | Should -BeExactly 'gpt-6.2-sol'
+                $modelPolicy.Aliases[$alias].ReasoningEffort | Should -BeExactly 'xhigh'
+                $modelPolicy.Aliases[$alias].Context | Should -BeExactly 'long_context'
             }
+            $modelPolicy.RetainedCliModel | Should -BeExactly 'gpt-6.1-sol'
         }
 
         It 'test:ModelAllowlist.RoleEffort retains role aliases and initial effort levels' {
@@ -112,26 +115,32 @@ Describe 'model allowlist validator' {
             $modelPolicy.Roles.WazaJudge | Should -BeExactly 'primary-model-mid'
         }
 
-        It 'test:ModelRouting.FusionTierBindings separates all six desired tiers from retained host bindings' {
+        It 'test:ModelRouting.FusionTierBindings ships direct host bindings without an implicit tier opt-in' {
             foreach ($alias in $modelPolicy.Aliases.Keys) {
-                $expected = if ($alias.EndsWith('-low', [StringComparison]::Ordinal)) { 'standard' } else { 'high' }
-                $modelPolicy.Aliases[$alias].DesiredFusionTier | Should -BeExactly $expected -Because $alias
-                $modelPolicy.Aliases[$alias].Cli | Should -BeExactly 'gpt-6.1-sol' -Because $alias
-                $modelPolicy.Aliases[$alias].VSCode | Should -BeExactly 'GPT-6.1 Sol (copilot)' -Because $alias
+                $modelPolicy.Aliases[$alias].ContainsKey('DesiredFusionTier') | Should -BeFalse -Because $alias
+                $modelPolicy.Aliases[$alias].Model | Should -BeExactly 'gpt-6.2-sol' -Because $alias
             }
         }
 
-        It 'test:ModelRouting.FusionTierBindings rejects Max, wrong-level and missing desired tiers' {
+        It 'test:ModelRouting.FusionTierBindings accepts explicit primary tiers and refuses invalid or wrong-level tiers' {
             $root = & $script:newFixtureRoot
             try {
                 $policyPath = Join-Path $root 'model-policy.psd1'
                 $content = [System.IO.File]::ReadAllText($script:allowlistPath)
-                $tierField = [regex]::new("(?m)^\s*DesiredFusionTier = 'standard'\r?\n")
-                foreach ($replacement in @("            DesiredFusionTier = 'max'`n", "            DesiredFusionTier = 'high'`n", '')) {
-                    [System.IO.File]::WriteAllText($policyPath, $tierField.Replace($content, $replacement, 1))
+                $optIn = $content
+                foreach ($level in 'low', 'mid', 'high') {
+                    $alias = "'primary-model-$level' = @{"
+                    $tier = if ($level -eq 'low') { 'standard' } else { 'high' }
+                    $optIn = $optIn.Replace($alias, "$alias`n            DesiredFusionTier = '$tier'")
+                }
+                [System.IO.File]::WriteAllText($policyPath, $optIn)
+                (& $script:invoke -Root $root -PolicyPath $policyPath).ExitCode | Should -Be 0
+                foreach ($tier in @('max', 'high', '')) {
+                    [System.IO.File]::WriteAllText($policyPath,
+                        $optIn.Replace("DesiredFusionTier = 'standard'", "DesiredFusionTier = '$tier'"))
                     $result = & $script:invoke -Root $root -PolicyPath $policyPath
                     $result.ExitCode | Should -Be 1
-                    $result.Output | Should -Match "alias 'primary-model-low' must declare DesiredFusionTier 'standard'"
+                    $result.Output | Should -Match "alias 'primary-model-low' must use DesiredFusionTier 'standard'"
                 }
             }
             finally {
@@ -144,7 +153,7 @@ Describe 'model allowlist validator' {
             New-Item -ItemType Directory -Path $root | Out-Null
             $path = Join-Path $root 'policy.psd1'
             $content = [IO.File]::ReadAllText($script:allowlistPath)
-            [IO.File]::WriteAllText($path, $content.Replace("'gpt-6.2-sol'", "'auto'"))
+            [IO.File]::WriteAllText($path, $content.Replace("Model           = 'gpt-6.2-sol'", "Model           = 'auto'"))
             $result = & $script:invoke -Root $root -PolicyPath $path
             $result.ExitCode | Should -Be 1
             $result.Output | Should -Match 'must declare a direct model'
@@ -172,20 +181,13 @@ Describe 'model allowlist validator' {
                 $content = [System.IO.File]::ReadAllText($assetPath) -replace '(?m)^\s*# ?', '' -replace '\s+', ' '
                 $bindings = Import-PowerShellDataFile -LiteralPath $assetPath
                 foreach ($boundary in @(
-                        'DesiredFusionTier expresses desired Standard for low aliases and High for mid/high aliases',
-                        'the observed native task API has no exact Standard/High tier pair',
-                        'For native task model, resolve the alias''s .Cli binding: gpt-6.1-sol',
-                        'desired Fusion is not applied on this route',
-                        'Preserve role-owned reasoning_effort and context_tier, including absence',
-                        'Do not send CLI-only fusion/--fusion-tier, invent fusion_tier, or reinterpret hydrafusion',
-                        'Retention is a compatibility decision, not a failure-time model substitution',
-                        'Effective routing remains unknown without runtime evidence',
-                        'App kickoff profiles are separate from native tasks and Waza'
+                        'Copilot hosts share Model. Ordinary CLI and new App kickoffs also use ReasoningEffort and Context',
+                        'Native tasks keep role-owned effort/context; VS Code and Waza use model IDs only'
                     )) {
                     $content | Should -Match ([regex]::Escape($boundary)) -Because $relative
                 }
                 foreach ($binding in $bindings.Aliases.Values) {
-                    $binding.Cli | Should -BeExactly 'gpt-6.1-sol' -Because $relative
+                    $binding.Model | Should -BeExactly 'gpt-6.2-sol' -Because $relative
                 }
             }
         }
@@ -200,46 +202,29 @@ Describe 'model allowlist validator' {
             }
         }
 
-        It 'test:ModelRouting.VSCodeInstructions recommends role tiers without claiming effective routing or changing agent fields' {
+        It 'test:ModelRouting.VSCodeInstructions keeps opt-in instructions out of normal skills and agents' {
             $instructions = @(
                 'plugins\autopilot\skills\autopilot\SKILL.md',
                 'plugins\continue-implementation\skills\ci\SKILL.md',
                 'plugins\create-implementation-plan\skills\cip\SKILL.md',
                 'plugins\create-implementation-plan\skills\cep\SKILL.md',
                 'plugins\code-review\skills\cr\SKILL.md',
-                'plugins\design-review\skills\dr\SKILL.md',
-                'docs\operator-guide\configuration.md'
+                'plugins\design-review\skills\dr\SKILL.md'
             )
             foreach ($relative in $instructions) {
                 $content = [System.IO.File]::ReadAllText((Join-Path $repoRoot $relative))
-                $content | Should -Match 'In VS Code only, recommend' -Because $relative
-                foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {
-                    $alias = $modelPolicy.Roles[$role].Primary
-                    $level = $alias.Split('-')[-1]
-                    $tier = if ($modelPolicy.Aliases[$alias].DesiredFusionTier -ceq 'standard') { 'Standard' } else { 'High' }
-                    $content | Should -Match "$role/$level`: Fusion $tier" -Because $relative
-                    foreach ($slot in @('Primary', 'Fallback')) {
-                        $slotLevel = $modelPolicy.Roles[$role][$slot].Split('-')[-1]
-                        $slotTier = if ($slotLevel -ceq 'low') { 'Standard' } else { 'High' }
-                        $slotTier | Should -BeExactly $tier -Because "$role $slot alias level"
-                    }
-                }
-                foreach ($boundary in @(
-                        'Manual Copilot UI selection is a fallback when needed, not a prerequisite',
-                        'Instructions and UI selection do not prove the effective tier, delegated inheritance, or provider fallback',
-                        'these remain unknown without runtime evidence',
-                        'Existing direct Sol alias bindings can take precedence',
-                        'including absence',
-                        'per-step effort',
-                        'Do not recommend Fusion Max',
-                        'This guidance does not change CLI, App, Autopilot launcher, or Waza routing'
-                    )) {
-                    ($content -replace '\s+', ' ') | Should -Match ([regex]::Escape($boundary)) -Because $relative
-                }
+                $link = [regex]::Match($content, '\[native task retention\]\((?<asset>[^)]+)\)')
+                $link.Success | Should -BeTrue -Because $relative
+                $assetPath = Join-Path (Split-Path (Join-Path $repoRoot $relative) -Parent) $link.Groups['asset'].Value
+                (Get-Content -LiteralPath $assetPath -Raw) | Should -Not -Match '(?i)fusion'
+                $content | Should -Not -Match '(?i)fusion'
                 $frontmatter = [regex]::Match($content, '\A---\r?\n(?<fields>.*?)\r?\n---', 'Singleline')
                 $frontmatter.Groups['fields'].Value |
                     Should -Not -Match '(?m)^(?:model|reasoning-effort|context-tier|fusion-tier):' -Because $relative
             }
+            $operatorGuide = Get-Content -LiteralPath (Join-Path $repoRoot 'docs\operator-guide\configuration.md') -Raw
+            [regex]::Matches($operatorGuide, '(?m)^### Optional Copilot Fusion\r?$').Count | Should -Be 1
+            $operatorGuide | Should -Match 'Remove `DesiredFusionTier` to return that alias to direct'
             foreach ($relative in @(
                     'plugins\autopilot\agents\autopilot.agent.md',
                     'plugins\code-review\agents\cr.agent.md',
@@ -256,13 +241,11 @@ Describe 'model allowlist validator' {
         }
 
         It 'test:ModelAllowlist.SameModelUnavailable forbids alias-switch availability retries in each instruction consumer' {
-            foreach ($hostKey in @('Cli', 'VSCode')) {
-                foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {
-                    $primary = $modelPolicy.Roles[$role].Primary
-                    $replacement = $modelPolicy.Roles[$role].Fallback
-                    $modelPolicy.Aliases[$primary][$hostKey] |
-                        Should -BeExactly $modelPolicy.Aliases[$replacement][$hostKey]
-                }
+            foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {
+                $primary = $modelPolicy.Roles[$role].Primary
+                $replacement = $modelPolicy.Roles[$role].Fallback
+                $modelPolicy.Aliases[$primary].Model |
+                    Should -BeExactly $modelPolicy.Aliases[$replacement].Model
             }
             foreach ($relative in @(
                     'plugins/autopilot/agents/autopilot.agent.md',
@@ -297,7 +280,7 @@ Describe 'model allowlist validator' {
             foreach ($file in $wazaFiles) {
                 $content = [System.IO.File]::ReadAllText($file.FullName)
                 foreach ($match in [regex]::Matches($content, '(?m)^\s+(?:model|judge_model):\s*(?<model>[^\r\n]+)$')) {
-                    $match.Groups['model'].Value.Trim() | Should -BeExactly 'gpt-6.1-sol' -Because $file.FullName
+                    $match.Groups['model'].Value.Trim() | Should -BeExactly 'gpt-6.2-sol' -Because $file.FullName
                     $bindingCount++
                 }
             }
@@ -309,7 +292,7 @@ Describe 'model allowlist validator' {
         It 'passes a mapped agent whose model matches its host list' {
             $root = & $script:newFixtureRoot
             try {
-                & $script:newAgent -Root $root -Name 'cr-security' -Model $script:vsIndependentModel | Out-Null
+                & $script:newAgent -Root $root -Name 'cr-security' -Model $script:agentModel | Out-Null
                 $result = & $script:invoke -Root $root
                 $result.ExitCode | Should -Be 0
             }
@@ -347,8 +330,7 @@ Describe 'model allowlist validator' {
         It 'test:model-allowlist-rejects-qualified-name-on-cli-agent fails when a CLI agent carries a qualified name' {
             $root = & $script:newFixtureRoot
             try {
-                # A valid qualified VS Code name is still broken for the CLI-hosted autopilot agent.
-                & $script:newAgent -Root $root -Name 'autopilot' -Model $script:vsIndependentModel | Out-Null
+                & $script:newAgent -Root $root -Name 'autopilot' -Model 'GPT-6.1 Sol (copilot)' | Out-Null
                 $result = & $script:invoke -Root $root
                 $result.ExitCode | Should -Be 1
                 $result.Output | Should -Match 'not in the Cli allowlist'
@@ -359,10 +341,19 @@ Describe 'model allowlist validator' {
             }
         }
 
+        It 'rejects a legacy Local display name for a VS Code Copilot agent' {
+            $root = Join-Path $TestDrive 'vscode-local-name'
+            New-Item -ItemType Directory -Path (Join-Path $root 'plugins/sample/agents') | Out-Null
+            & $script:newAgent -Root $root -Name 'cr-security' -Model 'GPT-6.2 Sol (copilot)' | Out-Null
+            $result = & $script:invoke -Root $root
+            $result.ExitCode | Should -Be 1
+            $result.Output | Should -Match 'VS Code Copilot harness takes a runtime model ID'
+        }
+
         It 'test:model-allowlist-fails-on-unmapped-agent refuses to infer a host' {
             $root = & $script:newFixtureRoot
             try {
-                & $script:newAgent -Root $root -Name 'cr-brand-new' -Model $script:vsIndependentModel | Out-Null
+                & $script:newAgent -Root $root -Name 'cr-brand-new' -Model $script:agentModel | Out-Null
                 $result = & $script:invoke -Root $root
                 $result.ExitCode | Should -Be 1
                 $result.Output | Should -Match "absent from the AgentHosts map"
@@ -429,7 +420,7 @@ Describe 'model allowlist validator' {
     Context 'committed autopilot binding' {
         It 'test:model-allowlist-covers-autopilot-config accepts the shipped alias binding unchanged' {
             $allowlist = Import-PowerShellDataFile -LiteralPath $script:allowlistPath
-            $allowlist.Aliases['primary-model-low'].Cli | Should -Not -BeNullOrEmpty
+            $allowlist.Aliases['primary-model-low'].Model | Should -Not -BeNullOrEmpty
 
             $root = Join-Path $script:repoRoot 'plugins/autopilot'
             Get-Content -LiteralPath (Join-Path $root 'agents/autopilot.agent.md') -Raw | Should -Not -Match '(?m)^model:'

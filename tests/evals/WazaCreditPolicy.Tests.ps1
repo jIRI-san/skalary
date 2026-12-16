@@ -19,8 +19,8 @@ Describe 'waza AI credit policy' {
         $script:modelPolicy = Import-PowerShellDataFile -LiteralPath (
             Join-Path $script:repoRoot 'tools/model-allowlist.psd1'
         )
-        $script:executorModel = [string]$modelPolicy.Aliases[[string]$modelPolicy.Roles.WazaExecutor].Cli
-        $script:judgeModel = [string]$modelPolicy.Aliases[[string]$modelPolicy.Roles.WazaJudge].Cli
+        $script:executorModel = [string]$modelPolicy.Aliases[[string]$modelPolicy.Roles.WazaExecutor].Model
+        $script:judgeModel = [string]$modelPolicy.Aliases[[string]$modelPolicy.Roles.WazaJudge].Model
     }
 
     It 'test:AiCreditBudget.WazaRouting classifies every active task' {

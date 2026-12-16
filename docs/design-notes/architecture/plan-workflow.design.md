@@ -11,15 +11,9 @@ globs:
 Human guidance lives in [`docs/operator-guide/README.md`](../../operator-guide/README.md); it is not auto-loaded
 and is excluded from design-note compaction.
 
-CEP/CIP/CI carry the VS Code-only best-effort Fusion instructions owned by
-[copilot-customizations.design.md](../project/copilot-customizations.design.md). Their deterministic
-instruction checks do not qualify a host request or prove effective routing; accepted VS Code
-unknowns do not clear another runtime's criteria or advance a dependent shared-policy step.
-
-The shared policy also carries `DesiredFusionTier` (low `standard`, mid/high `high`).
-CEP/CIP/CI native delegation explicitly retains `.Cli` direct Sol where the task API lacks an exact
-tier pair, with role effort/context unchanged. Desired policy, native retention, and effective routing
-are separate; local App-created workers use their separate role-scoped best-effort requests below.
+CEP/CIP/CI delegate using the admitted alias's direct host binding and the existing role effort and
+context. Local App kickoffs use their separate profiles below. Requested settings are not evidence
+of live routing, and unknown routing does not waive a genuine capability or acceptance gate.
 
 ## Planning
 
@@ -247,7 +241,10 @@ See [unattended.design.md](unattended.design.md) for choreography and remaining 
 live ready-for-human-merge and artifact-specific production approval stay human gates.
 
 CIP and CI share progress, follow-up and validation-budget guidance in CIP's packaged
-`assets/workflow-guidance.md`; CI reads it from the enabled companion at the admitted revision.
+`assets/workflow-guidance.md`; CI reads the relevant timing or follow-up section from the enabled
+companion only when needed. Coordinated admission, branched evidence, retained launches and archival
+live in the CI companion's `assets/coordinated-routes.md`, not the ordinary local work path. The
+operator choice contract stays in CIP's installed `assets/decision-protocol.md`.
 The CI owner retains explicit environment awareness once per run in its existing admission record.
 Installed manifest, skill/agent byte and provenance observations warn rather than gate dispatch or
 resume; worker kickoff inherits awareness. Missing awareness returns to the owner, not an identity

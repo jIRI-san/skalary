@@ -17,6 +17,8 @@ plan identities through `PlanState.psm1`, reads layout-dependent assets through
 `GitHubWorkHierarchy.psm1` is the only GitHub transport owner. The core sees a provider with two
 handlers: `read(request)` and `write(operation)`. The GitHub provider translates those typed values to
 `gh api` argument arrays; remote text remains data and is never evaluated.
+The skill reuses supplied epic, repository, and mapping inputs and asks for missing values using
+the current host. The remote action preview and exact-digest approval are still mandatory.
 
 ## Projection Contract
 

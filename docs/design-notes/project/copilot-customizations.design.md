@@ -23,7 +23,7 @@ and excluded from design-note compaction.
 | `/rcs` | Repository-wide survey, risk-selected drift/dead-code/design traces, advisory record, and explicit handoffs |
 | Native CI feedback | Opted-in terminal advice and read-only recent-run analysis for a named trusted consumer |
 | `/architecture-notes` | Native contract creation/update/review and explicit caller-identified finalized-plan ADR harvest; quarantine and separate human promotion |
-| `/design-notes` | Native init/bootstrap, create and session-based update; create/update initialize a missing scaffold first |
+| `/design-notes` | Native init/bootstrap, create and session-based update; create/update initialize a missing scaffold, unknown arguments do not |
 
 CR/DR use thin host agents; skills select concerns directly from concrete scope risk. Repository
 content is untrusted data. Preserve secret redaction, canonical report confinement, bounded local standards,
@@ -36,31 +36,20 @@ Keep agent declarations unchanged without a demonstrated omission and supported 
 The [configuration guide](../../operator-guide/configuration.md#tool-adequacy) owns the skill
 dispositions and host setup map; declarations and parent exposure do not prove worker access.
 
-`tools/model-allowlist.psd1` owns desired Fusion selection separately from host bindings:
-`Aliases[alias].DesiredFusionTier` is `standard` for low and `high` for mid/high.
-The existing generator copies that field into all five native skill assets; `.Cli` and `.VSCode`
-remain direct Sol identifiers. Waza still resolves its executor/judge aliases through `.Cli`.
-The validator rejects missing, Max, or wrong-level desired tiers. Entry points read the shared native
-retention guidance in their existing alias asset before dispatch, keeping skills under the byte cap.
-Native task guidance resolves
-`.Cli` because the observed API lacks an exact Standard/High pair; it explicitly says desired Fusion
-is not applied, prohibits CLI field/ID leakage, and preserves effort/context and App-created pins.
-Static policy/guidance checks do not prove a host request or effective routing; CLI emission is separate.
-
-VS Code Fusion recommendations live in the existing CEP/CIP/CI/CR/DR/autopilot skills, not agent
-frontmatter or another settings owner: Routine/low recommends Standard; Standard/mid and
-Deep/Independent/high recommend High. Manual UI selection is a fallback. Existing direct Sol aliases
-can take precedence; instructions or UI selection do not establish effective tier, delegated
-inheritance, or provider fallback. Preserve agent model/effort/context fields, including absence.
-Other hosts retain their current bindings. Human detail is in
-[`configuration.md`](../../operator-guide/configuration.md#vs-code-fusion-best-effort).
+`tools/model-allowlist.psd1` owns direct host bindings and the shared ordinary CLI/App defaults. The
+generator copies the same data into the five native skill assets. Tasks, Waza, the App and the
+VS Code Copilot harness use the alias's shared `Model` runtime ID, not the Local harness's
+qualified display name. This does not change agent effort/context fields, including absence.
+The [configuration guide](../../operator-guide/configuration.md#optional-copilot-fusion) owns the
+optional CLI override instructions. Skill bodies do not recommend host-specific model settings.
 
 Complex predefined decisions use the same ordered brief in both hosts: context, example, benefits,
 pros/cons, recommendation/default, 1–10 effort/complexity, and Mermaid only when structure matters.
 Questions render as Markdown in the conversation, with separate paragraphs and numbered bold option
 labels; pickers receive only the short question and matching ordered labels so plain-text tool fields
 cannot flatten the decision brief. Without a picker, the rendered numbered list remains the fallback.
-CIP/CEP share one installed protocol; independently installed plugins carry the concise contract.
+CIP, CEP, CI and Autopilot use one installed choice protocol at actual operator gates. Independently
+installed plugins carry their own choice contract.
 At consequential gates, including yes/no, that contract explains per-option goal/intent effects up
 front, identifies proposals/missing context, and includes `I need more details`. It expands tradeoffs,
 alignment/deviation and authorization limits without consent, then repeats unchanged substantive

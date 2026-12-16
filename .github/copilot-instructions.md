@@ -15,6 +15,12 @@ operator explicitly approves temporary installation of local copies in the workt
 plugin development. Do not commit local copies. The exception does not waive workflow admission or
 evidence requirements. Keep repository instructions and `.github/plugin/marketplace.json`.
 
+## Model policy
+
+When changing a model, effort, or context default, update `tools/model-allowlist.psd1` first.
+Run `scripts/skalary/Sync-ModelBindings.ps1` to refresh native alias assets and Waza pins; do not
+hardcode their values in skills or duplicate defaults in consumer configuration.
+
 ## "Update Docs" Command
 
 When the user says **"update docs"**:

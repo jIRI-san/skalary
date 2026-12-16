@@ -8,6 +8,7 @@ Describe 'ci direct structural evals' {
         $plugin = Join-Path $root 'plugins/continue-implementation'
         $script:manifest = Get-Content (Join-Path $plugin 'plugin.json') -Raw | ConvertFrom-Json
         $script:skill = Get-Content (Join-Path $plugin 'skills/ci/SKILL.md') -Raw
+        $script:routes = Get-Content (Join-Path $plugin 'skills/ci/assets/coordinated-routes.md') -Raw
     }
 
     It 'eval:DirectWorkflow.CI.ConsumerContract protects criteria and evaluates current evidence directly' {
@@ -15,7 +16,9 @@ Describe 'ci direct structural evals' {
         $script:skill | Should -Match 'Test-PlanCriteriaBaseline'
         $script:skill | Should -Match 'Invoke-DirectEvidence'
         $script:skill | Should -Match 'terminal phase skips post-phase review'
-        $script:skill | Should -Match 'Archive-Plan\.ps1'
+        $script:skill | Should -Match 'assets/coordinated-routes\.md'
+        $script:routes | Should -Match 'Archive-Plan\.ps1'
+        $script:manifest.files.src | Should -Contain 'skills/ci/assets/coordinated-routes.md'
     }
 
     It 'ships no scheduler receipt or repair payload' {

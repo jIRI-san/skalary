@@ -90,9 +90,7 @@ Describe 'Decision-ready questions and active policy language' {
         foreach ($path in @(
                 '.github/copilot-instructions.md',
                 'plugins/code-review/skills/cr/SKILL.md',
-                'plugins/design-review/skills/dr/SKILL.md',
-                'plugins/continue-implementation/skills/ci/SKILL.md',
-                'plugins/autopilot/agents/autopilot.agent.md'
+                'plugins/design-review/skills/dr/SKILL.md'
             )) {
             $text = Read-RepoText $path
             foreach ($expected in @($fixture.orderedLabels)) {
@@ -139,10 +137,8 @@ Describe 'Decision-ready questions and active policy language' {
     It 'test:DecisionDetails.ScopeAndHosts preserves shipped host parity and delegated work boundaries' {
         $surfaces = @(
             '.github/copilot-instructions.md'
-            'plugins/continue-implementation/skills/ci/SKILL.md'
             'plugins/code-review/skills/cr/SKILL.md'
             'plugins/design-review/skills/dr/SKILL.md'
-            'plugins/autopilot/agents/autopilot.agent.md'
         )
         foreach ($surface in $surfaces) {
             $text = (Read-RepoText $surface) -replace '\s+', ' '
@@ -174,6 +170,14 @@ Describe 'Decision-ready questions and active policy language' {
                 )) {
                 $text | Should -Match $pattern -Because "$surface must retain the choice and authority boundary"
             }
+        }
+        foreach ($surface in @(
+                'plugins/continue-implementation/skills/ci/SKILL.md'
+                'plugins/autopilot/agents/autopilot.agent.md'
+            )) {
+            $text = Read-RepoText $surface
+            $text | Should -Match '(?s)\*\*Questions\*\*.*?assets/decision-protocol\.md'
+            $text | Should -Match 'routine delegated choices'
         }
     }
 

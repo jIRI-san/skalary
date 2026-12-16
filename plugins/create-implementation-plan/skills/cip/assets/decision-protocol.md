@@ -179,6 +179,27 @@ unchanged resolution, follow the decision link and verify its baseline, not the 
 The revisited changed-promise answer stays proposed until normal scoped reconfirmation; it cannot
 silently supersede DEC-1.
 
+## Opt-in unattended delivery
+
+When unattended delivery is requested, include its finish (`local-work` or an explicitly admitted
+unmerged PR), delegated reversible choices and human-only boundaries in a protected `DEC-N` in
+`assets/decisions.md`, within the normal final confirmation. Name material resolve-or-stop conditions;
+unaffected independent work may continue. No routine prompts, ticket prose, details request or
+planning confirmation grants publication, merge, deploy, issue-close or human-step authority.
+For opt-in issue admission, include exactly one fenced `unattended-agreement` block containing JSON
+with `Decision`, `Finish`, `Delegated` and `HumanOnly` fields in that protected asset, for example:
+
+```unattended-agreement
+{"Decision":"DEC-2","Finish":"local-work","Delegated":["reversible implementation choices"],"HumanOnly":["merge","deploy","issue-close","human-steps","publication"]}
+```
+
+The admitted declaration must match the confirmed field values and ordered lists exactly; a decision
+ID or prose alone is not machine-verifiable agreement. Existing non-issue plans need no new block.
+After the confirmation commit exists, an explicitly selected GitHub issue may hold one immutable
+plan permalink. Fresh issue admission starts at that exact clean commit, not a later product revision.
+Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
+rationale, consequences, demonstrated results and blockers for the operator's return.
+
 ## Opt-in reviewable delivery
 
 Keep one PR unless the operator chooses a vertical cut. In the normal final confirmation, include one

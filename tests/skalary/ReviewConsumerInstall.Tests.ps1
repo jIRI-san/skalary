@@ -214,7 +214,7 @@ Describe 'isolated direct-workflow consumer installs' {
         $notes = Get-Content -LiteralPath (
             Join-Path $script:fixtureRoot 'design-notes\skills\design-notes\SKILL.md'
         ) -Raw
-        $notes | Should -Match 'init.*,.*bootstrap.*, empty, or unrecognized'
+        $notes | Should -Match 'An unrecognized argument does not scaffold anything'
         $notes | Should -Match 'create <name>'
         $notes | Should -Match '`update` \| \*\*Update'
         $notes | Should -Match 'each runs \*\*Init\*\* first'
