@@ -496,6 +496,65 @@ No phase/child PR, recursive coordinator or whole-plan loop. A slice never final
 worktrees; shared writers and dependents wait. Attach at most three artifacts; target 400 words and
 narrow before 800. Explicit bootstrap phase/finalization visits retain their named contracts.
 
+For a cooperative In-context checkpoint, name a coordinator-named small proof tied to the assigned
+outcome before each batch. When that proof is reached, or a blocker would require a changed approach
+or materially wider work, the worker returns the proof result or blocker, exact source commit,
+evidence location and proposed next action, then ends its turn before starting another batch. This
+is a cooperative turn boundary, not a timer, poll, per-tool gate or interruption of opaque work.
+After the turn returns, verify authoritative session metadata shows the same assigned worker idle,
+then inspect the actual evidence and source at that exact commit. Missing, stale or mismatched
+evidence withholds continuation. Append the inspected proof reference, source, worker and assignment
+bindings, criteria baseline and correction usage to the existing owner record before continuation.
+For a file proof, include its content digest.
+Append an existing journal `verification`/`success` event for that slice, referencing the worker
+session, source commit and owner decision record. Stop if a required reference is withheld or missing.
+Only after inspection, explicitly continue the same worker session with the next bounded action;
+reuse existing messages and plan context, with no new schema or session.
+A checkpoint does not mark the step or replace final-result acceptance or integration.
+
+Judge the inspected proof against the confirmed outcome, acceptable alternatives and constraints.
+Demonstrated outcome improvement or a verified narrowing of a relevant blocker counts as progress;
+a failed experiment can count when it rules out an approach and changes the justified next action.
+File churn, repeated failures or passing tests for an unnecessary subsystem are not progress by
+themselves. For example, do not add real-time status plumbing when the agreement accepts delayed
+status and the proposed work does not advance another confirmed outcome.
+
+If a checkpoint shows no useful progress or a low-value tangent, withhold that direction and give
+the same worker at most one goal-aligned correction. Append its use to the existing owner record
+and append a slice `decision`/`started` event referencing that record, worker session and source
+before sending it. Stop if a required reference is withheld or missing. Inspect its actual result
+against the same agreement; if it still shows no useful progress, preserve the work and pause only
+that slice. Independent admitted work may continue. A successful correction permits normal
+continuation; it does not grant a new correction for an unresolved tangent. Apply the existing
+requirement-disposition rules to authorized omissions: an omission is neither failed progress nor
+delivered proof, and missing proof is not an omission. For legacy plans, do not infer priorities or
+omission authority.
+Neither correction nor omission changes a confirmed limit or replaces final acceptance.
+
+After interruption, use the existing owner journal and decision record to reconcile the same run,
+owner, worker session, assignment, criteria baseline, source, acknowledged proof and correction
+usage. Reinspect the actual proof and source; conversation history or a reported result alone is
+not authority. Before a resume operation that requires clean Git, verify the criteria baseline and
+commit only the existing owner records as needed; this does not change the worker source or accept
+the checkpoint. An acknowledged proof with no recorded continuation intent may receive its first
+continuation after reconciliation. Append the continuation intent to the existing owner record
+and append a slice `decision`/`started` event referencing that record, worker session and latest
+acknowledged source before sending it. Give each event a distinct identity and identify its purpose
+in the existing reason and decision record. Include that identity and the acknowledged proof
+reference in each appended record; link an observed effect to its intent event. Stop before sending
+if either record cannot be persisted or a required reference is withheld. Record an observed
+continuation effect in the same owner record and a separate slice `decision`/`success` event; queue
+admission alone is not that effect. Treat recorded intent without a known outcome as an unknown
+effect, even if the send may not have happened. Do not send it again: queue admission, an idle
+session or unchanged HEAD does not establish whether it ran.
+
+Missing or changed bindings, an unacknowledged proof, or unknown correction usage pause the affected
+slice and preserve its work. A missing event does not establish an unsent action if the old owner
+record or protocol cannot establish that all attempts were recorded. A known used correction stays
+used; it does not prevent a valid continuation after verified progress. Independent admitted slices
+remain eligible. Reuse existing journal events and references; do not treat the runner's command
+cursor as an App acknowledgement, create a second journal, or treat a checkpoint as final acceptance.
+
 ## Opt-in review-layer delivery
 
 `Get-CiDeliveryPlan -RepoRoot <owner> -PlanReference <id>` reads the protected `review-layers`
@@ -722,6 +781,24 @@ On resume reconcile known activity, ancestry and checklist state first. If the k
 an ancestor of integration HEAD, do not integrate or dispatch it again. A new phase visit starts from
 the accepted current HEAD. Divergence, dirty state or unknown active ownership stops; never stash,
 reset, force-push or silently resolve conflicts.
+
+### Operator-requested non-terminal review recovery
+
+When a non-terminal review's live result is lost, its advisory report is not evidence. An explicit
+operator request permits one fresh review of that same scope; a general continuation, dismissal or
+unattended resume does not. Record the request, lost reviewed commit and affected gate in the existing
+owner record. Reconcile the original reviewer and worker first; never repeat an unknown action or
+replace a still-active review. The request does not relax criteria, evidence, budget or source guards.
+
+Review the exact committed candidate at the point of acceptance, after the assigned worker has
+stopped. The coordinator retains the actual fresh review result and in one live process requests
+`Write-DirectReviewReport -ResultOnly`, validates the result and current focused evidence, and checks
+the clean worker and integration identities before integrating that exact candidate. Keep the
+result live through acceptance; a saved report, transcript or serialized object cannot restore it.
+After acceptance, write the normal advisory report from that actual result and commit it with owner
+metadata before the next worker interval. If the result is lost, source moves, evidence fails or a
+merge is not safe, preserve the work and stop; do not silently retry. This exception does not authorize
+a repeat terminal review, a changed scope or finalization.
 
 ## Readiness, decisions and completion
 

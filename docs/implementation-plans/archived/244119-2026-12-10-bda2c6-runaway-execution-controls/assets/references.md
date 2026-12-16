@@ -3,7 +3,7 @@
 <!-- Design notes, architecture contracts, and prior plans consulted while drafting. -->
 
 - [244119 - skill-evolution](../../epics/2026-12-10-244119-skill-evolution/epic.md): Goal, cut and accepted historical-reader provenance.
-- [7f4904 - planning-agreement](../../244119-2026-12-10-7f4904-planning-agreement/plan.md): required priority/constraint interface.
+- [7f4904 - planning-agreement](../../archived/244119-2026-12-10-7f4904-planning-agreement/plan.md): required priority/constraint interface and delivered consumer implementation.
 - [Autopilot execution](../../../design-notes/architecture/autopilot-execution.design.md): opt-in intent checkpoints, enforcement limits and recovery.
 - [Direct workflow contract](../../../architecture-notes/arch-direct-workflow.md): current criteria, host and owner boundaries.
 - Source/test touchpoints: `scripts/skalary/Invoke-CiIntentRunner.ps1`,

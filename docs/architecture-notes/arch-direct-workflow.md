@@ -72,7 +72,8 @@ globs:
   snapshot is not an equality gate for installed versions, instruction/launcher bytes or provenance.
 - Environment versions and fingerprints are advisory observations, not compatibility or evidence.
   The owner records explicit awareness once per run; workers inherit it. Later drift or unavailable
-  observations do not rewrite or replace the original journal/run binding. Actual capability and
+  observations do not rewrite or replace the original journal/run binding. An App host absent from
+  the collector's process ancestry is an unavailable observation, not an admission failure. Actual capability and
   resource failures, criteria/product-source drift and journal integrity failures remain blocking.
 - Plan execution compares confirmed intent, requirements, risks, and decisions in both the Git index
   and worktree with the unique commit that introduced the current confirmation marker through Git clean
@@ -130,6 +131,9 @@ globs:
   and complexity.
 - Current test, file, and active in-memory review results are evidence. Persisted reports are advisory
   history and cannot satisfy a current evidence marker.
+- An operator may explicitly request one fresh same-scope non-terminal App review after live authority
+  is lost. The owner retains the fresh result through exact-source acceptance; this neither restores
+  historical authority nor authorizes automatic retries or replacement terminal reviews.
 - Classified requirements may explicitly confirm delivered/alternative/omitted acceptance branches.
   Route-owned dispositions bind exact requirement, step, branch, deciding role, reason and consequence;
   ordinary App keeps its existing decision log, selected-issue/container runs their owner journal.

@@ -8,6 +8,7 @@ Describe 'App CI worker boundaries and integration' {
         $script:resultScript = Join-Path $script:repo 'scripts\skalary\Test-AppCiWorkerResult.ps1'
         $script:rootSkill = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\SKILL.md') -Raw
         $script:guide = Get-Content (Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\app-coordinator.md') -Raw
+        $script:workerInstructions = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $script:launch = Get-Content (Join-Path $script:repo 'plugins\autopilot\scripts\launch.ps1') -Raw
         Import-Module (Join-Path $script:repo 'scripts\skalary\PlanState.psm1') -Force -DisableNameChecking
         function Invoke-FixtureGit([string]$Root, [string[]]$Argument) {
@@ -255,6 +256,55 @@ flowchart TD
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'
         $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'
+    }
+    It 'test:AppCi.ProofCheckpoint yields before another batch and requires same-session owner verification' {
+        foreach ($instructions in @($guide, $workerInstructions)) {
+            $normalized = [regex]::Replace($instructions, '\s+', ' ')
+            $normalized | Should -Match 'coordinator-named small proof'
+            $normalized | Should -Match '(?:ends its turn|end your turn) before starting another batch'
+            $normalized | Should -Match 'blocker'
+            $normalized | Should -Match 'exact source commit'
+            $normalized | Should -Match 'evidence location'
+            $normalized | Should -Match 'Missing, stale or mismatched evidence'
+            $normalized | Should -Match 'does not mark the step or replace final-result acceptance or integration'
+            $idleIndex = $normalized.IndexOf('idle', [StringComparison]::OrdinalIgnoreCase)
+            $evidenceIndex = $normalized.IndexOf('inspect the actual evidence', [StringComparison]::OrdinalIgnoreCase)
+            $continuationIndex = [regex]::Match($normalized, 'explicitly continu(?:e|ing) the same worker session').Index
+            ($idleIndex -ge 0 -and $idleIndex -lt $evidenceIndex -and $evidenceIndex -lt $continuationIndex) |
+                Should -BeTrue
+        }
+        $normalizedGuide = [regex]::Replace($guide, '\s+', ' ')
+        $normalizedGuide | Should -Match 'tied to the assigned outcome'
+        $normalizedGuide | Should -Match 'reuse existing messages and plan context, with no new schema'
+        $normalizedGuide | Should -Match 'not a timer, poll'
+    }
+    It 'test:AppCi.CheckpointIntervention specifies cooperative owner judgment' {
+        $normalized = [regex]::Replace($guide, '\s+', ' ')
+        $normalized | Should -Match 'confirmed outcome, acceptable alternatives and constraints'
+        $normalized | Should -Match 'verified narrowing of a relevant blocker counts as progress'
+        $normalized | Should -Match 'failed experiment can count when it rules out an approach'
+        $normalized | Should -Match 'File churn, repeated failures or passing tests for an unnecessary subsystem are not progress'
+        $normalized | Should -Match 'at most one goal-aligned correction'
+        $normalized | Should -Match 'preserve the work and pause only that slice'
+        $normalized | Should -Match 'Independent admitted work may continue'
+        $normalized | Should -Match 'omission is neither failed progress nor delivered proof'
+        $normalized | Should -Match 'missing proof is not an omission'
+        $normalized | Should -Match 'legacy plans, do not infer priorities or omission authority'
+        $normalized | Should -Match 'Neither correction nor omission changes a confirmed limit'
+    }
+    It 'test:AppCi.CheckpointRecovery specifies same-worker reconciliation without replay' {
+        $normalized = [regex]::Replace($guide, '\s+', ' ')
+        $normalized | Should -Match 'same run, owner, worker session, assignment, criteria baseline, source, acknowledged proof and correction usage'
+        $normalized | Should -Match 'Reinspect the actual proof and source'
+        $normalized | Should -Match 'no recorded continuation intent may receive its first continuation'
+        $normalized | Should -Match 'Append the continuation intent to the existing owner record and append a slice `decision`/`started` event referencing that record, worker session and latest acknowledged source before sending it'
+        $normalized | Should -Match 'Treat recorded intent without a known outcome as an unknown effect'
+        $normalized | Should -Match 'Append its use to the existing owner record and append a slice `decision`/`started` event referencing that record, worker session and source before sending it'
+        $normalized | Should -Match 'missing event does not establish an unsent action'
+        $normalized | Should -Match 'queue admission, an idle session or unchanged HEAD does not establish whether it ran'
+        $normalized | Should -Match 'unknown correction usage pause the affected slice'
+        $normalized | Should -Match 'known used correction stays used'
+        $normalized | Should -Match "runner's command cursor as an App acknowledgement"
     }
     It 'test:CiRouting.TwoModes maps old defaults explicitly and refuses unsupported paths' {
         foreach ($mode in @('in-context', 'manual', 'host-autopilot')) {
@@ -650,6 +700,69 @@ flowchart TD
         { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
             -PlanReference abc123 -ExpectedStartCommit $start -Finalization -ReviewedSourceCommit $start } |
             Should -Throw '*exact reviewed source and run identity*'
+    }
+    It 'test:AppCi.NonTerminalReviewRecovery retains fresh candidate evidence through clean acceptance' {
+        $rootSkill | Should -Match '(?s)explicitly requested replacement of a lost\s+non-terminal App review'
+        $guide | Should -Match '(?s)explicit\s+operator request permits one fresh review'
+        $guide | Should -Match '(?s)one live process.*?Write-DirectReviewReport -ResultOnly'
+        $guide | Should -Match 'does not authorize\s+a repeat terminal review'
+        Complete-Step '1.1'
+        Commit-Worker
+        $candidate = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Import-Module (Join-Path $repo 'scripts\skalary\DirectWorkflow.psm1') -Force -DisableNameChecking
+        $scope = @('fixture source')
+        $task = @([pscustomobject]@{ Name = 'fixture review'; Status = 'complete' })
+        $review = Write-DirectReviewReport -RepoRoot $worker -PlanReference abc123 `
+            -Stage phase-1 -ReviewType dr -Source $candidate -Scope $scope -Task $task `
+            -Verdict clean -ResultOnly
+        $review.ReportPath | Should -BeNullOrEmpty
+        $evidenceArgs = @{
+            RepoRoot = $worker; Marker = @('review:dr'); ActiveReviewResult = $review
+            CurrentSource = $candidate; RequestedScope = $scope
+        }
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 0
+        $evidenceArgs.CurrentSource = $start
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 1
+        $evidenceArgs.CurrentSource = $candidate
+        $evidenceArgs.ActiveReviewResult = $null
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 1
+        $evidenceArgs.ActiveReviewResult = $review
+        $evidenceArgs.RequestedScope = @('different scope')
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 1
+        $checked = & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -ExpectedIntegrationCommit $start `
+            -StepId '1.1' -WritePath @("docs/implementation-plans/$folder/plan.md")
+        $checked.WorkerCommit | Should -BeExactly $candidate
+        Invoke-FixtureGit $integration @('merge', '--ff-only', $candidate) | Out-Null
+        (Invoke-FixtureGit $integration @('rev-parse', 'HEAD')) | Should -BeExactly $candidate
+        $evidenceArgs.RepoRoot = $integration
+        $evidenceArgs.RequestedScope = $scope
+        @(Invoke-DirectEvidence @evidenceArgs | Where-Object { -not $_.Success }).Count | Should -Be 0
+        $report = Write-DirectReviewReport -RepoRoot $integration -PlanReference abc123 `
+            -Stage phase-1 -ReviewType dr -Source $review.Source -Scope $review.Scope `
+            -Task $review.Tasks -Finding $review.Findings -Verdict $review.Verdict
+        Test-Path -LiteralPath $report.ReportPath | Should -BeTrue
+    }
+    It 'test:AppCi.NonTerminalReviewRecovery refuses changed candidate source' {
+        Complete-Step '1.1'
+        Commit-Worker
+        $candidate = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        Import-Module (Join-Path $repo 'scripts\skalary\DirectWorkflow.psm1') -Force -DisableNameChecking
+        $scope = @('fixture source')
+        $review = Write-DirectReviewReport -RepoRoot $worker -PlanReference abc123 `
+            -Stage phase-1 -ReviewType dr -Source $candidate -Scope $scope `
+            -Task @([pscustomobject]@{ Name = 'fixture review'; Status = 'complete' }) `
+            -Verdict clean -ResultOnly
+        Set-Content (Join-Path $worker 'unreviewed.txt') 'Unreviewed source.'
+        Commit-Worker
+        $changed = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        $evidence = Invoke-DirectEvidence -RepoRoot $worker -Marker @('review:dr') `
+            -ActiveReviewResult $review -CurrentSource $changed -RequestedScope $scope
+        $evidence.Success | Should -BeFalse
+        { & $resultScript -IntegrationRoot $integration -WorkerRoot $worker `
+            -PlanReference abc123 -ExpectedStartCommit $start -ExpectedIntegrationCommit $start `
+            -StepId '1.1' -WritePath @("docs/implementation-plans/$folder/plan.md") } |
+            Should -Throw '*outside its declared write scope*'
     }
     It 'test:AppCi.CoordinatorReview binds lifecycle acceptance to the original clean result' {
         Prepare-Finalization

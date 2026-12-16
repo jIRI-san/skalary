@@ -30,7 +30,10 @@ function ConvertFrom-CiCliVersion {
 function Get-CiAppRuntimeHash {
     param([IO.FileInfo]$Cli, $Process)
     while ($null -ne $Process -and $Process.Path -ine $Cli.FullName) { $Process = $Process.Parent }
-    if ($null -eq $Process) { throw 'Journal App runtime host is not in the executing process ancestry.' }
+    if ($null -eq $Process) {
+        Write-Warning 'App runtime host was not observed in the executing process ancestry.'
+        return [pscustomobject]@{ HostObserved = $false; Hash = $null }
+    }
     $modulePath = Join-Path $Cli.DirectoryName 'runtime.node'
     $loaded = @($Process.Modules | Where-Object { $_.ModuleName -ieq 'runtime.node' })
     if ($loaded.Count -ne 1 -or $loaded[0].FileName -ine $modulePath) {
@@ -46,9 +49,12 @@ function Get-CiAppRuntimeHash {
         }
     } catch {
         Write-Warning 'App runtime fingerprint could not be read.'
-        return $null
+        return [pscustomobject]@{ HostObserved = $true; Hash = $null }
     }
-    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($hashes -join ':'))).ToLowerInvariant()
+    [pscustomobject]@{
+        HostObserved = $true
+        Hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($script:utf8.GetBytes($hashes -join ':'))).ToLowerInvariant()
+    }
 }
 
 function Get-CiRuntimeIdentity {
@@ -146,10 +152,18 @@ function Get-CiRuntimeIdentity {
     }
     if ($Runtime -ceq 'app' -and $IsWindows -and $cli.Name -ieq 'copilot-runtime.exe') {
         # The SDK host loads its engine in-process and does not implement --version.
-        $cliHash = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID)
-        if ($null -eq $cliHash) { $unavailable.CliSha256 = 'App runtime fingerprint could not be read.' }
-        $output = @($cli.VersionInfo.ProductVersion)
-        $versionExit = 0
+        $observation = Get-CiAppRuntimeHash -Cli $cli -Process (Get-Process -Id $PID)
+        $cliHash = $observation.Hash
+        if ($observation.HostObserved) {
+            if ($null -eq $cliHash) { $unavailable.CliSha256 = 'App runtime fingerprint could not be read.' }
+            $output = @($cli.VersionInfo.ProductVersion)
+            $versionExit = 0
+        } else {
+            $unavailable.CliSha256 = 'App runtime host was not observed in the executing process ancestry.'
+            $unavailable.CliVersion = 'App runtime host was not observed in the executing process ancestry.'
+            $output = @()
+            $versionExit = 1
+        }
     } else {
         try {
             $output = @(& $cli.FullName --version 2>&1 | ForEach-Object { [string]$_ })
@@ -167,7 +181,9 @@ function Get-CiRuntimeIdentity {
     try { $version = ConvertFrom-CiCliVersion -Output $output -ExitCode $versionExit }
     catch {
         $version = $null
-        $unavailable.CliVersion = 'CLI version response failed, was missing, ambiguous or unfamiliar.'
+        if (-not $unavailable.Contains('CliVersion')) {
+            $unavailable.CliVersion = 'CLI version response failed, was missing, ambiguous or unfamiliar.'
+        }
     }
     $payload = foreach ($companion in $(if ($project) { @() } else { $NativeCompanions })) {
         if ($companion -cnotmatch '^[a-z0-9][a-z0-9-]*$') { throw 'Invalid native companion identity.' }

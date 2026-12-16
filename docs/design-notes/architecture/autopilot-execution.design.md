@@ -68,6 +68,29 @@ account availability or an unobserved container/Sandbox executable.
 
 ## App-first coordination
 
+For a cooperative In-context checkpoint, the coordinator names a small proof tied to the assigned
+outcome before a batch. The worker reports that proof or a relevant blocker, its exact source commit
+and evidence location, then ends its turn before another batch. The coordinator verifies the same
+worker is idle and inspects the actual evidence and source at that commit before explicitly continuing
+that session. Missing or stale proof withholds continuation. This reuses existing messages; it adds
+no polling, schema or interruption of opaque work. A checkpoint does not replace final-result
+acceptance or integration. Instruction tests verify this contract, not live App behavior; the
+candidate-matched local-dogfood App trial in DEC-8 remains a separate acceptance requirement.
+
+The In-context coordinator judges each proof against the confirmed outcome and tolerances, not
+activity alone. Verified blocker narrowing can justify continuation; a low-value tangent gets at
+most one goal-aligned correction before the affected slice pauses. Existing agreement disposition
+and legacy-plan rules remain authoritative. These are cooperative instructions, not an automatic
+classifier or interruption of opaque work.
+
+On interruption, the App owner reconciles the existing journal and decision record against the
+same worker, assignment, criteria, source, acknowledged proof and correction usage. It records
+continuation intent before sending and never repeats a continuation whose effect is unknown. A
+used correction stays used, while verified progress can still permit continuation. Missing bindings
+pause only the affected slice; the local runner's command cursor is not an App acknowledgement.
+Resume's clean-checkout requirement may require a criteria-checked commit of owner records; that
+commit neither changes the worker source nor accepts its checkpoint.
+
 An explicitly admitted native App benchmark is the only run-scoped model exception. Canonical
 `scripts/skalary/CiCoordination.psm1` owns `Get-CiModelRequest`: compare the run context's optional
 `BenchmarkModel` with the independently retained expected selection, copy the ordinary request,
@@ -198,6 +221,11 @@ accepted work, not a successful barrier. Interface semantics remain protected by
 and coordinator inspection, not an extra checksum/approval framework. Repo integration stays serial
 and separate from remote publication. Two-repo tests are development evidence, not live qualification.
 
+For a lost non-terminal App review, one explicitly operator-requested same-scope replacement is
+reviewed at the exact committed candidate. The owner keeps the fresh result, current evidence and
+worker-result check together through integration, then records the advisory report. No report or
+transcript restores lost authority; terminal-review recovery is unchanged.
+
 `CoordinationJournal.psm1` appends one consumer-plan-local `assets/coordination-<run-id>.jsonl`.
 New local in-context App runs hash the enabled companion directories from the loaded installation
 parent, not a publisher materialization. The coordinator and workers establish loaded roots; the
@@ -209,9 +237,9 @@ actual CLI version/executable hash, observed host/runtime, native revision/compa
 and exact Podman image ID where applicable. CLI version parsing accepts the bounded observed
 Copilot banner/update notice and stores only its single canonical version; failed, absent,
 ambiguous or unknown output records a null observation with a bounded `UnavailableReasons` entry.
-Missing provenance is not a fabricated revision. App collection requires the executing host's
-process ancestry and actual loaded, regular unlinked `runtime.node`; only fingerprint reads
-become unavailable observations, not failures of those resource checks.
+Missing provenance is not a fabricated revision. If the App host is absent from the executing
+process ancestry, its version and fingerprint are unavailable observations rather than blockers.
+When the host is observed, collection still checks its actual loaded, regular unlinked `runtime.node`.
 Actual missing/linked executables or companion
 resources, invalid roots and execution-mode changes still fail. The header omits local roots. One coordinator owns stable
 run/writer/event IDs; exclusive file access orders appends and identical events reconcile once.

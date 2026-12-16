@@ -8,10 +8,10 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:50d214b286930a71`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:51d214b286930a71`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v3` once when this
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v7` once when this
 skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
@@ -250,7 +250,9 @@ means completed, operator-action stops retain `42`, and other failures are nonze
 For concrete changed-scope risk, non-terminal review may use one `primary-model-mid`/high event
 and at most one corrective replacement. The terminal phase skips post-phase review; finalization runs one
 `primary-model-mid`/high whole-plan direct CR. Do not rerun unchanged scope. Exhausted calls or
-unresolved/incomplete review stops non-clean.
+unresolved/incomplete review stops non-clean. For an explicitly requested replacement of a lost
+non-terminal App review, use the bounded recovery in `assets/app-coordinator.md`; never retry it
+automatically or reconstruct live authority from a report.
 During finalization, invoke `<autopilot-root>/skills/autopilot/assets/design-note-compaction.md` once when
 `Get-DesignNoteCompactionContext.ps1` reports edited `docs/design-notes/**`; other docs do not trigger it.
 For App and whole-container completion, follow the coordinator guides' journal/source-integrity lifecycle and

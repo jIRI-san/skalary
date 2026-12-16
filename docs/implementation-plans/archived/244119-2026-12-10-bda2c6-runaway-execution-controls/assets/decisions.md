@@ -128,11 +128,23 @@
 
 - Source: operator in the bda2c6 planning interview, 2026-12-11; selected
   "Require one bounded App trial (Recommended)".
-- During implementation, use one disposable App worktree and the actual In-context CI worker
+- Original selection: during implementation, use one disposable App worktree and the actual In-context CI worker
   kickoff with scratch artifacts. Observe the worker yield, coordinator inspection of current
   evidence before continuation, and continuation in the same worker session. Keep correction and
   recovery edge cases in focused local checks; the trial need not replay them.
-- If the exact kickoff or required observation is unavailable, leave that proof open and report
+- Original stop: if the exact kickoff or required observation is unavailable, leave that proof open and report
   the gap. Do not substitute the generic POC, repeat the trial automatically, replay the Klikety
   incident, or use live Container.
 - Status: selected verification scope; whole-plan confirmation and execution remain pending.
+
+- Scoped reconfirmation, 2026-12-14: the operator selected "Adapt the plan for local dogfooding
+  (Recommended)" and confirmed the scoped change. Supersede the original exact native-plugin kickoff proof
+  with one new disposable App dogfood trial using operator-approved, untracked local candidate
+  skill and agent copies. Verify their bytes against one named candidate revision, and observe
+  their startup instruction markers without providing the expected markers or yield procedure in
+  the kickoff prompt. The owner names a small proof, inspects it at the expected source while the
+  same worker is idle, confirms the second artifact is absent, then explicitly continues that worker
+  and inspects the second artifact. Preserve the earlier attempt only as partial evidence.
+- The marker is a self-report, not host attestation or proof of native-plugin loading. Local-copy
+  approval does not waive workflow admission. If the workflow cannot admit this route, or a required
+  observation is unavailable, stop and leave the proof open; do not retry automatically.

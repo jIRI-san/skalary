@@ -43,8 +43,8 @@ The operator selected both public App `/ci` modes (DEC-6), but their owners diff
 
 | Route | Current owner/worker boundary found in source | POC coverage |
 |---|---|---|
-| In context | App coordinator creates isolated native worker sessions/worktrees, checks returned exact-source results and accepts/integrates them. | The session POC demonstrates a cooperative yield/inspect/continue using existing App session tools, but not the exact CI worker agent/settings or result gate. |
-| Container | One retained whole-container Copilot CLI parent owns the run/journal and uses native CLI task delegates in distinct worktrees. It has separate container recovery/transport and whole-run review; the host does not act as an in-flight App-session observer. Its owner may explicitly route commands through the existing `Invoke-CiIntentRunner.ps1 -Journal` gate, but that controls only submitted commands, not every native delegate action or opaque command. | None. The session POC is not container evidence. Existing local container fixtures are development evidence, not live Podman/runtime qualification. |
+| In context | App coordinator uses `create_session` to create isolated native worker sessions/worktrees, checks returned exact-source results and accepts/integrates them. | The session POC demonstrates a cooperative yield/inspect/continue using existing App session tools, but not the exact CI worker agent/settings or result gate. |
+| Container | The host invokes autopilot `scripts/launch.ps1 -Mode ci-plan -Runtime container`. One retained whole-container Copilot CLI parent owns the run/journal and uses native CLI task delegates in distinct worktrees. It has separate container recovery/transport and whole-run review; the host does not act as an in-flight App-session observer. Its owner may explicitly route commands through the existing `Invoke-CiIntentRunner.ps1 -Journal` gate, but that controls only submitted commands, not every native delegate action or opaque command. | None. The session POC is not container evidence. Existing local container fixtures are development evidence, not live Podman/runtime qualification. |
 
 Use each route's existing owner. Do not introduce App sessions into the container route, use a container
 result to qualify in-context behavior, or claim the host can inspect work while an opaque whole-container
@@ -53,12 +53,48 @@ coarser coverage if intermediate delegate yields cannot be demonstrated within i
 then state its exact observed boundary and residual risk. Missing proof is not an inferred pass or
 permission for fallback. No live container qualification is authorized here.
 
+## Baseline safeguard inventory (step 1.1)
+
+This inventory describes the execution baseline before the cooperative checkpoint implementation.
+The current coordinator and worker instructions now specify proof-sized yields, inspection and
+same-worker continuation. The bounded local App trial is not host-origin attestation or universal
+runtime qualification; the missing incident and Container limitations below remain unchanged.
+
+- **In context:** the existing coordinator dispatches isolated native sessions/worktrees, observes
+  session status and messages, and validates returned work against the assigned step, exact source,
+  scope and current evidence. These are dispatch/final-acceptance safeguards; the checked-in worker
+  kickoff does not yet require the selected proof-sized yield, coordinator inspection and same-worker
+  continuation. Shared CI/worker instructions already allow one redirect and one replacement after
+  two observation checks without new output, file/commit changes, completed subtasks or blockers,
+  then require a visible stop. This is activity-based rather than proof-based—churn counts—and an
+  opaque synchronous call is not interrupted. The earlier synthetic/default-agent POC proves only
+  that the underlying session turn can yield and resume.
+- **Opt-in local runner:** the existing owner can submit commands through `Invoke-CiIntentRunner.ps1`
+  and observe a named proof at its scheduled boundaries. It supports one correction followed by a
+  scoped pause, but controls only those submitted commands—not ordinary App activity, opaque command
+  internals or arbitrary delegate actions. Its command completion is not final plan acceptance.
+- **Container:** a retained whole-container CLI parent owns native task delegates, the owner journal,
+  integration and whole-run review. It selects dependency-ready slices, checks each delegate's
+  source and scope, and integrates serially with current interface and combined evidence.
+  Recovery retains the same container, journal and source binding; dirty exports are unaccepted,
+  and missing or changed recovery state stops rather than authorizing a replacement or replay.
+  The optional runner can control only explicitly routed commands. Host-side observations do not
+  make an in-flight container transparent; fixtures are not live Podman qualification.
+- **Recovery:** the existing coordinator journal retains source/assignment, accepted results and
+  outstanding work. The runner has additional command-cursor checkpoints. Neither establishes an
+  App message acknowledgement or proves the effect of an interrupted same-worker continuation;
+  that state must be reconciled or the slice paused, never replayed by assumption.
+- **Evidence boundary:** repository tests and disposable fixtures demonstrate their tested local
+  contracts only. The original Klikety trace remains unavailable, and no existing fixture or POC
+  demonstrates the new protocol on the actual In-context CI kickoff or qualifies Container behavior.
+
 **Planning consequence:** session yield/inspection/continuation feasibility passed in the observed
 route. After reviewing this narrower result, the operator selected intermediate cooperative
 checkpoints on 2026-12-11 (DEC-3). DEC-2 supplies the selected one-correction/pause response.
 Neither selection turns the POC into proof of CI integration or confirmed whole-plan criteria.
 This draft reflects DEC-1 through DEC-8 and consumes the confirmed `7f4904 - planning-agreement`
-interface pinned in the intent asset. The dependency's runtime integration is not delivered.
+interface pinned in the intent asset. Its consumer code is present on the execution baseline; this
+does not itself establish that the current In-context flow uses it or prove its runtime behavior.
 
 ## Outcome and proposed behavior
 
@@ -201,20 +237,20 @@ Before completing the draft:
   qualification is not authorized here.
 - Verify the existing recovery record can distinguish an unsent continuation from one with unknown
   effect. Exercise reconstruction from actual owner records, not pre-reconciled inputs.
-- Map the focused proof cases to exact draft criteria and selectors. DEC-8 selects one scratch-only
-  In-context trial during implementation; do not substitute the default-agent POC for it.
+- Map the focused proof cases to exact criteria and selectors. The reconfirmed DEC-8 selects one
+  new scratch-only local-dogfood App trial; do not substitute the default-agent POC for it.
 
 ## Candidate proof cases
 
 Pair the synthetic delayed-status tangent and useful blocker-narrowing counterexample on immutable
 baseline and candidate protocol revisions. Hold assigned source, scenario, outcome/tolerance and
 route scope constant; record what each owner would admit or withhold. This is local comparison
-evidence, not a second live trial or model-compliance evidence. Bind DEC-8's one live scratch trial
-to the candidate's actual kickoff and checkpoint protocol revision.
+evidence, not live model-compliance evidence. Bind DEC-8's new scratch trial to one candidate
+checkpoint protocol revision and matching local copies; marker self-reports are not host attestation.
 
 | Scope | Case | What to observe during implementation |
 |---|---|---|
-| In context | First usable slice: useful proof and continuation (DEC-3/DEC-4/DEC-8) | In one disposable App worktree with the actual CI worker kickoff, the coordinator names one scratch proof. The worker produces it and yields. The coordinator observes idle and reads the artifact at the expected source before sending continuation. The second artifact is absent before continuation and appears after it in the same worker's worktree. In a separate local check, a failed experiment can earn continuation when it rules out a relevant approach. |
+| In context | First usable slice: useful proof and continuation (DEC-3/DEC-4/DEC-8) | In one newly authorized disposable App dogfood trial, use candidate-matching temporary local skill/agent copies. Observe startup markers without placing their expected values or the yield procedure in the kickoff prompt. The coordinator names one scratch proof; the worker produces it and yields. The coordinator observes idle and reads the artifact at the expected source before sending continuation. The second artifact is absent before continuation and appears after it in the same worker's worktree. In a separate local check, a failed experiment can earn continuation when it rules out a relevant approach. This does not establish native-plugin loading. |
 | In context | Tangent and unsuccessful correction (DEC-1/DEC-2) | With a synthetic outcome that explicitly tolerates delayed status, a proposal for real-time plumbing doesn't earn continuation on its own. After one unsuccessful correction, the affected assignment remains open, its work is preserved, and separately admitted independent work can keep going. Neither a worker report nor a checkpoint counts as final acceptance. |
 | In context | Restart and source reconciliation (DEC-5) | At an acknowledged checkpoint, compare the existing record and actual worktree before sending the next authorized action to the same worker. In negative cases (changed source, missing acknowledgement, mismatched worker or unknown correction state), do not redispatch and leave the affected slice open. A known used correction is not reset; it prevents another correction, not valid continuation after verified progress. |
 | Container | Retained-owner boundary (DEC-6/DEC-7) | Trace the parent, delegate and journal/result entrypoints. Use bounded existing development fixtures to corroborate the paths they exercise, including recovery or refusal at the retained owner boundary. If intermediate delegate yielding is not established, report the coarser supported boundary and the work it leaves opaque. Neither local fixtures nor an opt-in runner command qualify all delegate work or live Podman. |

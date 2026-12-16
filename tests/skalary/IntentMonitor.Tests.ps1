@@ -227,7 +227,7 @@ Describe 'Opt-in local implementation boundary' {
         $independent.Paused | Should -BeTrue
     }
 
-    It 'does not release continued bookkeeping churn on the same failed proof' {
+    It 'test:AppCi.CheckpointIntervention exercises the supporting local gate without claiming App enforcement' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'churn')
         $gate = New-IntentFixtureGate $fixture
         $file = Join-Path $fixture.Worker 'implementation.txt'
@@ -242,5 +242,19 @@ Describe 'Opt-in local implementation boundary' {
         $results.Progress | Should -Be @($false, $false, $false, $false)
         @((Get-Content -LiteralPath $file) | Where-Object { $_ -eq 'bookkeeping only' }).Count | Should -Be 2
         $gate.Paused | Should -BeTrue
+        $independent = New-CiIntentGate -RevisionSet $fixture.Set -SliceId independent -WorkRoot $fixture.Root `
+            -ExpectedStartCommit $fixture.Base -NextProof 'local proof'
+        (Invoke-CiControlledBatch -Gate $independent -Actor worker -ActionId independent -Proof 'local proof' `
+            -Run { 'independent' }).Executed | Should -BeTrue
+        $narrowing = New-CiIntentGate -RevisionSet $fixture.Set -SliceId gate -WorkRoot $fixture.Root `
+            -ExpectedStartCommit $fixture.Base -NextProof 'local proof'
+        $first = Invoke-CiControlledBatch -Gate $narrowing -Actor worker -ActionId inspect -Proof 'local proof' `
+            -Observe { @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'two obligations'
+                    Remaining = @('first', 'second'); Reference = 'check:first' } } -Run { 'observed' }
+        $next = Invoke-CiControlledBatch -Gate $narrowing -Actor worker -ActionId inspect -Proof 'local proof' `
+            -Observe { @{ Proof = 'local proof'; Status = 'failed'; Blocker = 'one obligation'
+                    Remaining = @('second'); Reference = 'check:narrowed' } } -Run { 'observed' }
+        $next.Progress | Should -BeTrue
+        $next.Observation.SourceDigest | Should -Be $first.Observation.SourceDigest
     }
 }
