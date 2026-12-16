@@ -169,11 +169,14 @@ owner, original run/criteria binding and admitted finish; do not construct an ep
 |---|---|
 | Native idle/status, queued message, success prose, timeout or partial checklist | Activity/progress only. None is accepted whole-plan completion or permission to release a successor. |
 | Exact worker result accepted by CI | Only its assigned slice. Passing slice checks or an exhausted AI wave does not complete a plan with remaining tests, review, human gates or finalization. |
+| Fresh single-repository App `local-work` finish | CI accepted the exact locally integrated result, required checks and human steps. This route needs no archive or new terminal review. |
 | Existing CI owner establishes the requested whole-plan finish | Required steps/tests, the applicable exact-source whole-plan review and finalization are complete, including human gates. A human-blocked plan remains incomplete. |
 | Archive directory or committed archive move | History only unless the existing owner verifies its original accepted source/run and supported finalization. An archive without supported acceptance cannot release dependencies. |
 | Explicit scoped integration permission | Authority for that named effect/target only, independent of evidence. It cannot waive a stronger human/host/factory boundary or grant remote merge/publication. |
 
 Ask the existing CI owner for its supported current acceptance/finalization, not another review.
+For ordinary App local work, use the accepted commit and outcome from `assets/local-implementor.md`
+in the enabled CI companion; do not require a separate worker review or archive.
 Use installed CI `Test-AppCiWorkerResult.ps1` / `Test-CiSliceResult` for exact assignment/source facts
 and `Test-CiRevisionSet` for current required or combined evidence. These checks do not certify model
 obedience, grant permission or establish whole-plan finish by themselves. CI retains its original

@@ -152,12 +152,13 @@ maps old defaults explicitly; old bounded scope requires reconciliation and unsu
 Whole-container ownership uses the qualified-image `ci-plan` route; missing image, credential
 qualification or live result stops, with no per-phase/host escape. Live qualification remains deferred.
 
-Ordinary local App CI uses the current owner directly, including when the operator selects App
-Autopilot mode in that worktree, and stops at accepted implementation,
-without starting an autopilot worker for implementation or cleanup. The Autopilot skill points
-ordinary local work back to that path; coordinated runs, workers and explicit archival keep their
-separate native routes. At a consequential choice, the worker uses the shared CIP protocol and
-returns a headless stop to the owner rather than running its own approval flow.
+Ordinary local App CI retains the current coordinator and creates one persistent implementor for
+the plan run. The implementor keeps its worktree, dependency setup and test environment when it
+takes the next ready step. App Autopilot only changes handling of reversible decisions. Native
+support agents stay in that environment under the role budget; the implementor remains the sole
+product writer. It reports an unchecked committed candidate, and the coordinator accepts and
+marks it independently of archive or finalization. A lost session preserves its worktree and
+commits without automatic replacement. The retained routes below do not change.
 
 App local slice workers are full native sessions/worktrees with the plugin-qualified
 `autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.

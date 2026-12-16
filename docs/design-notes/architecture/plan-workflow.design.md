@@ -397,15 +397,15 @@ explicit dependents, plan dependencies and criteria remain blocking. App epics u
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 
-Ordinary local App CI implements ready steps in the current owning worktree. To run it autonomously,
-select App Autopilot for that session; this adds no runtime choice or worker. It respects committed
-criteria and human dependencies, commits accepted progress, and hands back the usable result, exact
-source and focused evidence. It does not open a new run, prompt for advisory runtime facts, or dispatch
-a finalizer. Review is selected for a named risk, an explicit request or confirmed evidence.
-Reuse evidence with compatible source and scope; completed checklist state alone never reconstructs
-missing proof. A historical journal does not admit recovery or finalization for fresh work. The
-plan template does not scaffold a closeout phase. Archive and compaction are
-separate work unless the plan or separately admitted delivery requires them.
+Ordinary local App CI keeps the current coordinator and reuses one implementor session and worktree
+for the run. App Autopilot changes the decision posture, not the execution route. The implementor
+can save a committed candidate with checklist unchanged. `Test-AppCiWorkerResult.ps1 -CandidateCommit`
+checks its exact HEAD, unchanged integration base, same-repository worktree, ready AI step and
+declared scope, without granting acceptance. After one relevant proof, the coordinator fast-forwards
+the exact candidate and commits the AI mark; the same implementor then advances to that accepted base.
+Required live review has one owner. Reuse compatible proof, not a saved report that reconstructs
+missing authority. Archived history cannot admit fresh work. No automatic finalizer or archive
+follows acceptance. Use `assets/local-implementor.md` in the enabled CI companion.
 
 Workers and retained non-app ordinary work are direct and use no delegated call. One combined `primary-model-mid` Designer/Validator is
 available for a concrete unresolved concern; deterministic evidence is the normal Judge. `primary-model-high`

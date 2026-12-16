@@ -173,14 +173,15 @@ globs:
   human-checklist-only host commits may advance human authority, with original bases/criteria unchanged.
   Accepted slices are reconciled, not redispatched. Lost container/live review stays incomplete;
   arbitrary new heads require normal reconfirmation, not a worker permission grant.
-- Ordinary local App CI has one writer in the current worktree. Selecting App Autopilot keeps
-  that worktree, session and model; it does not select another `/ci` runtime. It delivers dependency-ready
-  work when the confirmed outcome and acceptance evidence hold, and hands back the exact commit
-  without a separate finalizer or environment acknowledgment. Review is for a named risk, request,
-  or confirmed obligation. Completion grants no archive, compaction, qualification, or publication.
-  Existing coordinated, retained, and explicitly admitted delivery or archival routes keep their
-  acceptance, ownership and permission rules.
-- Coordinated in-context CI has one integration writer and disjoint dependency-ready native worktrees with
+- Ordinary local App CI keeps the current coordinator and one persistent implementor session and
+  worktree. Interactive and App Autopilot use the same path; Autopilot handles reversible in-bounds
+  decisions, not human or external-effect gates. The implementor can use bounded same-worktree
+  agents without adding writers. A candidate commit is recoverable source, not checklist authority.
+  The coordinator accepts the exact candidate once with current required proof, then owns local
+  integration and the AI mark. Head drift or unknown ownership stops acceptance, not independent
+  admitted work. No automatic replacement, finalizer, archive, qualification or publication.
+  The same local-work contract applies when a fresh single-plan `/unattended` admits this route.
+- Retained coordinated in-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
   New local coordinated kickoffs resolve `AppKickoffRoles` in the canonical model policy:
   `primary-model-mid` for implementors, `primary-model-high` for coordinators and finalizers.
@@ -203,7 +204,7 @@ globs:
   never credit unchecked AI or human work. Integration is serial per branch, not an atomic
   remote merge. Whole-container execution uses the same accepted revision set; native dispatch is separate from
   review/escalation budgets.
-- Before App slice dispatch, assign required same-context review ownership and permitted report paths.
+- Before retained App slice dispatch, assign required same-context review ownership and permitted report paths.
   Live review cannot transfer between owner and worker. If review and atomic source/progress cannot
   both be satisfied, stop for a scoped decision; source-only results remain refused. Confined paired
   temporary test outputs are not authority receipts.

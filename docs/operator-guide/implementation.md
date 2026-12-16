@@ -60,10 +60,14 @@ is added by this read contract.
 There are exactly two public choices: **In context** and **Container**, without an extent/host/Sandbox
 or second autonomous menu. Runtime choice does not change the approved outcome or grant permissions.
 For In-context Autopilot, select **Autopilot** in your current App session and invoke `/ci` there.
-It uses the same worktree and selected model, with the same plan and human approval boundaries.
-Ordinary local work ends at the accepted result; it does not dispatch a new worker or finalizer.
+Both interactive and Autopilot modes reuse your current session as coordinator and use
+[one persistent implementor](../../plugins/continue-implementation/skills/ci/assets/local-implementor.md)
+for a fresh single-repository local run. The implementor reuses its worktree and setup. Autopilot
+handles routine choices without asking and stops for real intent, permission or human decisions.
+A candidate may be committed without completing a checklist step; the coordinator accepts it once
+with the agreed proof. Local delivery ends at the accepted result, not a separate finalizer.
 
-An explicitly coordinated App run uses one coordinator and isolated, dependency-ready workers.
+Retained coordinated App runs still use isolated dependency-ready slice workers.
 Automatic plugin-worker kickoff remains unavailable until a clean kickoff reaches its first turn;
 manual agent selection is not that proof. The validated factory route is Podman.
 Container requires a running Podman engine, the exact qualified native image on that connection,
@@ -85,7 +89,7 @@ failures still stop. Acknowledgment does not pass a check or authorize effects.
 
 | Mode | Worker | Explicit settings |
 |---|---|---|
-| In context | Current App worktree; separate worktrees only for explicitly coordinated runs | Current session settings for direct work; the configured alias profile for a new coordinated session |
+| In context | Current coordinator with one reusable implementor worktree for an ordinary local run | Coordinator keeps its settings; implementor uses its configured kickoff profile |
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
 
 New coordinated implementors use `primary-model-mid`; new coordinators and finalizers use
@@ -97,7 +101,7 @@ existing host/toolchain/auth/feed setup and explicit Git transport permission. A
 are explicit kickoff/in-memory overrides, not edits to saved configuration. Missing capabilities,
 wrong source/isolation or ambiguous active ownership stop without a fallback.
 
-Each slice starts from an exact accepted full HEAD. Multiple disjoint slices may overlap in separate
+In retained coordinated runs, each slice starts from an exact accepted full HEAD. Multiple disjoint slices may overlap in separate
 worktrees; shared/unknown writers wait. The parent alone integrates serially, checking exact source,
 scope, criteria and current combined evidence before fast-forward or an ordinary local merge.
 A moved integration head invalidates stale acceptance: revalidate the exact combined candidate.

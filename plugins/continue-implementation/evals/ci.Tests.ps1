@@ -26,4 +26,9 @@ Describe 'ci direct structural evals' {
         $dest | Should -Match 'DirectWorkflow\.psm1'
         $dest | Should -Not -Match 'Fleet|Receipt|Harvest|Ledger|Repair|ReviewCycle'
     }
+
+    It 'ships ordinary App worker reuse as a separate path from retained dispatch' {
+        $script:skill | Should -Match 'assets/local-implementor\.md'
+        $script:manifest.files.src | Should -Contain 'skills/ci/assets/local-implementor.md'
+    }
 }

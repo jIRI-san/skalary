@@ -165,13 +165,17 @@ Describe 'Direct workflow skill contracts' {
     It 'test:local-ci-handback separates accepted implementation from archive and review lifecycle' {
         $skill = Get-SkillText 'plugins/continue-implementation/skills/ci/SKILL.md'
         $direct = [regex]::Match($skill, '(?sm)^## Ordinary local App work\s+(.*?)(?=^## Shared execution rules)').Groups[1].Value
-        $direct | Should -Match '(?s)current App worktree.*only writer.*Test-PlanCriteriaBaseline.*Invoke-DirectEvidence'
-        $direct | Should -Match '(?s)select \*\*Autopilot\*\* in the current App session.*?not a third runtime choice or a new worker'
-        $direct | Should -Match '(?s)Hand back what is usable, its exact commit and acceptance result.*Completion does not trigger a finalizer'
+        $direct | Should -Match '(?s)current session is the coordinator.*?create one implementor session and reuse its worktree'
+        $direct | Should -Match '(?s)Interactive and App Autopilot use the same.*?acceptance rules'
+        $direct | Should -Match 'Completion does not trigger a finalizer'
         $direct | Should -Not -Match 'Archive-Plan\.ps1|Confirm-CiRuntimeAwareness|create_session'
         $skill | Should -Match 'assets/coordinated-routes\.md'
         $autopilot = Get-SkillText 'plugins/autopilot/skills/autopilot/SKILL.md'
-        $autopilot | Should -Match '(?s)Ordinary In-context Autopilot runs `/ci` directly.*?does not dispatch a coordinator'
+        $autopilot | Should -Match '(?s)Ordinary In-context Autopilot runs the same `/ci` route.*?one persistent implementor'
+        $local = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/local-implementor.md'
+        $local | Should -Match '(?s)Create one local native `create_session` worktree.*?Reuse this same\s+session and worktree'
+        $local | Should -Match '(?s)CandidateCommit <head>.*?Verify the agreed behavior once.*?Only the coordinator marks'
+        $local | Should -Match 'Do not silently replace it'
         $guide = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
         $guide | Should -Match 'An unarchived plan alone is not a request for finalization'
     }

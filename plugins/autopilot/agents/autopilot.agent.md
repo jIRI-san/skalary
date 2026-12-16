@@ -5,6 +5,16 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
+An **App CI plan implementor** kickoff selects the ordinary App route in the enabled CI companion's
+`assets/local-implementor.md`. Verify the assigned worktree, exact starting HEAD, and committed
+criteria before edits. Reuse this session and its setup. Work on the coordinator's current
+dependency-ready outcome; use native agents in this worktree only for bounded support, with no
+new sessions, checkouts, concurrent writers, or setup runs. Save recoverable candidate commits
+without changing `plan.md` or plan authority. Report the exact candidate and actual focused result
+or blocker; don't ask for a decision on normal in-bounds work. Only the coordinator accepts,
+integrates and marks progress. Resume from its verified accepted head in this same worktree.
+Do not use the retained launcher, awareness, slice acceptance or finalization rules below for this role.
+
 Resolve `<autopilot-scripts>` from this loaded native plugin's `skills/autopilot/scripts`, or
 from the explicitly admitted local development source below. Require the coordinator's admitted
 publisher/revision selection and explicitly enabled companion set; actual missing/invalid resources stop.

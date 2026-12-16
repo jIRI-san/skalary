@@ -1,6 +1,6 @@
 {
   "name": "continue-implementation",
-  "version": "1.0.249",
+  "version": "1.0.250",
   "description": "Direct plan implementation workflow with Git criteria protection.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -19,6 +19,7 @@
     { "src": "skills/ci/SKILL.md", "dest": "skills/ci/SKILL.md" },
     { "src": "skills/ci/assets/model-aliases.psd1", "dest": "skills/ci/assets/model-aliases.psd1" },
     { "src": "skills/ci/assets/app-coordinator.md", "dest": "skills/ci/assets/app-coordinator.md" },
+    { "src": "skills/ci/assets/local-implementor.md", "dest": "skills/ci/assets/local-implementor.md" },
     { "src": "skills/ci/assets/container-coordinator.md", "dest": "skills/ci/assets/container-coordinator.md" },
     { "src": "skills/ci/assets/coordinated-routes.md", "dest": "skills/ci/assets/coordinated-routes.md" },
     { "src": "skills/ci/assets/terminal-feedback.md", "dest": "skills/ci/assets/terminal-feedback.md" },

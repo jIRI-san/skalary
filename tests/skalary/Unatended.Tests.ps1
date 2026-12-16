@@ -143,7 +143,7 @@ flowchart LR
                 'CI remains the execution owner')) {
             $script:guide | Should -Match ([regex]::Escape($contract))
         }
-        $script:guide | Should -Match 'CI.*owns\s+all slice subsessions'
+        $script:guide | Should -Match '(?s)assets\\local-implementor\.md.*?owns one persistent implementor'
         $script:guide | Should -Match 'do not inherit Auto/plan-mode defaults'
         $script:guide | Should -Match "CI App guide's coordinator kickoff settings"
         $script:guide | Should -Match 'Quote operator input only through a supported verified relay'

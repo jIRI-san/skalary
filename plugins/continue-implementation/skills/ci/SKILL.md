@@ -10,43 +10,21 @@ context: fork
 
 ## Ordinary local App work
 
-For a single plan in the current App worktree, use the existing session as the only writer. Resolve
-the plan with `Get-PlanState.ps1` and the selected mode and scope with `Resolve-CiExecutionMode -App`.
-For In-context Autopilot, select **Autopilot** in the current App session and run `/ci` there.
-It is the same in-context route, not a third runtime choice or a new worker. Keep the current
-session's model and the plan's human approval boundaries.
-Use this path only for in-context local work without a separate coordination or delivery contract.
-Active coordinated runs, worker assignments, branched acceptance needing a journal, epic orchestration,
-unattended, issue, feedback, publication, container and requested or plan-required archival
-retain their admitted routes below. A historical journal alone does not route fresh work into
-recovery or finalization. Don't switch an active run to escape a gate or reuse historical acceptance.
+For fresh single-repository App In-context work ending at local implementation, follow
+[one implementor per run](./assets/local-implementor.md). The current session is the coordinator;
+create one implementor session and reuse its worktree. Interactive and App Autopilot use the same
+route, model policy, and acceptance rules. Autopilot handles normal in-bounds decisions without
+prompting and brings real intent, permission, and human decisions back to the operator.
+An explicitly admitted single-plan `/unattended` with this finish uses the same CI route.
 
-1. Use the enabled native helpers. Before any mutation, verify the committed criteria with
-   `Test-PlanCriteriaBaseline` and inspect the intended branch, HEAD, worktree and current ownership.
-   Keep working on independent steps. Pause only the affected step if another writer overlaps it,
-   an actual capability is missing, or the work would change a confirmed promise. Unknown version
-   or model details are not blockers.
-2. Select the next dependency-ready AI step using `Get-PlanExecutionWave` and the existing
-   `Get-PhaseExecutionState.ps1 -DependencyReady` admission. Implement it directly. Respect confirmed
-   limits and branches; preserve human gates and their dependents. Do not start a child or a journal
-   for ordinary direct work.
-3. Demonstrate the confirmed outcome with the narrowest applicable checks. Use `Invoke-DirectEvidence`
-   for named `test:`, `file:`, or `review:` evidence. Review only for a named consequential risk,
-   an operator request, or a confirmed obligation. Use the live result (`Write-DirectReviewReport
-   -ResultOnly`) for required review evidence, not a tracked report. Normally commit the accepted
-   changes and AI checklist mark together. If review needs an exact commit first, leave the
-   candidate step unchecked, review that commit, then commit only the accepted checklist mark.
-   Continue independent ready work when another step is blocked.
-4. Hand back what is usable, its exact commit and acceptance result, or the remaining blocker.
-   Reuse results that still prove the same behavior on compatible source and scope; recheck only
-   affected or missing confirmed evidence. Report lost required live review without automatically
-   rerunning it. Completion does not trigger a finalizer, blanket
-   review, compaction, archive, or qualification run. Do not replay a completed plan on resume;
-   distinguish checklist state from evidence you can verify. Leave archiving and compaction to
-   separately requested work unless the confirmed plan or admitted finish explicitly requires them.
+Resolve the plan with `Get-PlanState.ps1` and runtime with `Resolve-CiExecutionMode -App`. Check
+`Test-PlanCriteriaBaseline` before changing anything. Adopt a candidate only after the outcome is
+proved; save but don't credit incomplete work. Completion does not trigger a finalizer, archive,
+compaction, qualification, or publication.
 
-Use the criteria, evidence, and permission rules below. Finish with the local commit and its
-acceptance result. Don't start a worker, ask for a new run acknowledgment, or publish anything.
+Existing admitted runs, special delivery or archival, issue-linked, cross-repository, epic,
+feedback, and container routes keep their own contracts. A historical journal alone does not
+route fresh work into recovery or finalization.
 
 ## Shared execution rules
 
@@ -116,11 +94,12 @@ for one qualified-image `ci-plan` run. Missing image, credential/delegation qual
 stops with `42`; no host/per-phase fallback.
 
 **App CI worker or App CI slice worker:** run only the assigned autopilot target. Never recursively coordinate.
-Coordinated App runs use [app-coordinator.md](./assets/app-coordinator.md). Require native full
+The retained coordinated App routes use [app-coordinator.md](./assets/app-coordinator.md). Require native full
 sessions/worktrees, kickoff, inspection and messaging; stop if unavailable. `create_session` alone cannot
 identify the client; ask before mutation if ambiguous.
 
-Workers/retained direct execution: zero delegates. App phase/finalization dispatch excludes role
+Retained slice/phase workers and retained direct execution: zero delegates. The ordinary App
+implementor may call bounded native agents in its own worktree. App phase/finalization dispatch excludes role
 budgets. Resolve [`model-aliases.psd1`](./assets/model-aliases.psd1):
 routine `primary-model-low`/medium with
 `secondary-model-low` replacement. For one unresolved design/acceptance choice: a combined

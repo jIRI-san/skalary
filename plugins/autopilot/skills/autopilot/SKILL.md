@@ -6,9 +6,10 @@ user-invocable: false
 
 # Autopilot
 
-Ordinary In-context Autopilot runs `/ci` directly in the current App session and worktree. It
-does not dispatch a coordinator, start a launcher, or require coordinated-run acknowledgment.
-Use the rest of this skill only for coordinated assignments or retained launches.
+Ordinary In-context Autopilot runs the same `/ci` route as interactive In context. The current
+App session coordinates one persistent implementor; Autopilot makes reversible in-bounds choices
+without prompting. Use the enabled CI companion's `assets/local-implementor.md` for this route,
+not the retained launcher or coordinated-run acknowledgment below.
 
 Read [native task retention](./assets/model-aliases.psd1) before dispatch.
 

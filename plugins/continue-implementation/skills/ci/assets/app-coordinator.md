@@ -1,7 +1,8 @@
 # App CI coordinator
 
-Use this guide for coordinated App runs and explicit archival, not ordinary direct local handback
-in the root skill. Retain its criteria, evidence, model and permission rules. Native App workers
+Use this guide for retained coordinated App runs and explicit archival. Fresh ordinary App runs
+use [one implementor per run](./local-implementor.md) and share only the local kickoff fields below.
+Retain criteria, evidence, model and permission rules. Native App workers
 are full isolated worktrees, not subagents. The public choices are
 **In context** and **Container**; container follows the installed CI whole-container guide with
 qualified image/grants and its sole in-container review, without a host or per-phase fallback.
@@ -121,6 +122,8 @@ GitHub adapter or issue #40 / `e1dc74` acceptance. Decision-details UX remains o
 replays exact starting-source, protected-boundary, reader-compatibility and real completed-archive cases
 (select one scenario value).
 
+### Local session kickoff
+
 Before local dispatch require available native `create_session`, `get_session`, session-status and
 messaging tools. Missing creation/observation or inability to bind/inspect exact source and requested
 kickoff fields stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
@@ -131,8 +134,8 @@ then send its `Model`, `ReasoningEffort`, and `Context` as `model`, `reasoning_e
 `context_tier`. These are the same defaults used by ordinary CLI launches, not native task role
 overrides. Stop with `42` if the mapping is missing or incomplete.
 Running sessions and previously admitted kickoffs keep their settings.
-In-context Autopilot runs `/ci` in the current App worktree with its current settings and does
-not use this kickoff.
+Interactive In context and App Autopilot use the same implementor kickoff and retain the current
+coordinator's session settings.
 
 ```powershell
 $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')

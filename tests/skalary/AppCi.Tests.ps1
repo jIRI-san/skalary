@@ -140,6 +140,78 @@ flowchart TD
         }
     }
 
+    It 'test:AppCi.LocalImplementor reuses the worktree across accepted unchecked candidates' {
+        $integrationPlan = Join-Path $script:integration "docs\implementation-plans\$script:folder\plan.md"
+        $exclude = Invoke-FixtureGit $script:worker @('rev-parse', '--path-format=absolute', '--git-path', 'info/exclude')
+        Add-Content -LiteralPath $exclude -Value 'setup-cache/'
+        $cache = Join-Path $script:worker 'setup-cache'
+        New-Item -ItemType Directory -Path $cache | Out-Null
+        $setup = Join-Path $cache 'restore.txt'
+        Set-Content -LiteralPath $setup 'already restored'
+        $base = $script:start
+        foreach ($step in @('1.1', '2.1')) {
+            Set-Content -LiteralPath (Join-Path $script:worker 'feature.txt') "usable $step"
+            Commit-Worker
+            $head = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+            $request = @{
+                IntegrationRoot = $script:integration; WorkerRoot = $script:worker; PlanReference = 'abc123'
+                ExpectedStartCommit = $base; ExpectedIntegrationCommit = $base; StepId = $step; WritePath = 'feature.txt'
+            }
+            if ($step -eq '1.1') {
+                { & $script:resultScript @request } | Should -Throw '*no newly completed AI step*'
+            }
+            $result = & $script:resultScript @request -CandidateCommit $head
+            $result.Status | Should -BeExactly 'candidate'
+            $result.WorkerCommit | Should -BeExactly $head
+            $result.CompletedSteps | Should -BeNullOrEmpty
+            $result.RequiresCurrentEvidenceAndScopeReview | Should -BeTrue
+            (Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')) | Should -BeExactly $base
+            Get-Content -LiteralPath $integrationPlan -Raw | Should -Match ([regex]::Escape("- [ ] $step "))
+
+            Invoke-FixtureGit $script:integration @('merge', '--ff-only', $head) | Out-Null
+            $progress = (Get-Content -LiteralPath $integrationPlan -Raw).Replace("- [ ] $step ", "- [x] $step ")
+            Set-Content -LiteralPath $integrationPlan -Value $progress -NoNewline
+            Invoke-FixtureGit $script:integration @('add', '--', $integrationPlan) | Out-Null
+            Invoke-FixtureGit $script:integration @('commit', '-qm', "accept $step") | Out-Null
+            $base = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+            Invoke-FixtureGit $script:worker @('merge', '--ff-only', $base) | Out-Null
+        }
+        Get-Content -LiteralPath $setup | Should -BeExactly 'already restored'
+        Get-Content -LiteralPath $integrationPlan -Raw | Should -Match '(?s)- \[x\] 1\.1.*- \[ \] 1\.2.*- \[ \] 1\.3.*- \[x\] 2\.1'
+        $worktrees = Invoke-FixtureGit $script:integration @('worktree', 'list', '--porcelain')
+        [regex]::Matches($worktrees, '(?m)^worktree ').Count | Should -Be 2
+    }
+
+    It 'test:AppCi.LocalImplementor refuses a moved candidate, out-of-scope change, or blocked assignment' {
+        Set-Content -LiteralPath (Join-Path $script:worker 'unrelated.txt') 'Not the declared outcome'
+        Commit-Worker
+        $head = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        $request = @{
+            IntegrationRoot = $script:integration; WorkerRoot = $script:worker; PlanReference = 'abc123'
+            ExpectedStartCommit = $script:start; ExpectedIntegrationCommit = $script:start
+            StepId = '1.1'; WritePath = 'feature.txt'
+        }
+        { & $script:resultScript @request -CandidateCommit $script:start } | Should -Throw '*exact reported worker HEAD*'
+        { & $script:resultScript @request -CandidateCommit $head } | Should -Throw '*outside its declared write scope*'
+        $request.StepId = '1.3'
+        { & $script:resultScript @request -CandidateCommit $head } | Should -Throw '*dependency-ready AI assignment*'
+        Set-Content -LiteralPath (Join-Path $script:integration 'owner-change.txt') 'New integration content'
+        Invoke-FixtureGit $script:integration @('add', '--', 'owner-change.txt') | Out-Null
+        Invoke-FixtureGit $script:integration @('commit', '-qm', 'owner changed the base') | Out-Null
+        $request.ExpectedIntegrationCommit = Invoke-FixtureGit $script:integration @('rev-parse', 'HEAD')
+        $request.StepId = '1.1'
+        { & $script:resultScript @request -CandidateCommit $head } | Should -Throw '*unchanged integration base*'
+    }
+
+    It 'test:AppCi.LocalImplementor refuses a candidate that attempts to mark its own progress' {
+        Complete-Step '1.1'
+        Commit-Worker
+        $head = Invoke-FixtureGit $script:worker @('rev-parse', 'HEAD')
+        { & $script:resultScript -IntegrationRoot $script:integration -WorkerRoot $script:worker `
+            -PlanReference abc123 -ExpectedStartCommit $script:start -ExpectedIntegrationCommit $script:start `
+            -StepId '1.1' -WritePath 'feature.txt' -CandidateCommit $head } | Should -Throw '*coordinator owns checklist progress*'
+    }
+
     It 'test:FactoryFeedback.TerminalReplay accepts app archival without learning and rejects post-review source restoration' {
         Set-Content $script:workerPlan ((Get-Content $script:workerPlan -Raw).Replace('- [ ]', '- [x]')) -NoNewline
         Commit-Worker
