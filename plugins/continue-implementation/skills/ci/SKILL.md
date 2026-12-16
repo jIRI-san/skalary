@@ -8,10 +8,10 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:51d214b286930a81`
+For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:51d214b286930a91`
 (or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
 
-For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v8` once when this
+For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v9` once when this
 skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
 say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
 Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
@@ -21,9 +21,10 @@ Rotate this marker when relevant instructions change. It is diagnostic, not host
 For a single plan in the current App worktree, use the existing session as the only writer. Resolve
 the plan with `Get-PlanState.ps1` and the selected mode and scope with `Resolve-CiExecutionMode -App`.
 Use this path only for in-context local work without a separate coordination or delivery contract.
-Existing run ownership, worker assignments, branched acceptance needing a journal, epic orchestration,
+Active coordinated runs, worker assignments, branched acceptance needing a journal, epic orchestration,
 unattended, issue, benchmark, feedback, publication, container and requested or plan-required archival
-retain their admitted routes below. Don't switch an active run to escape a gate.
+retain their admitted routes below. A historical journal alone does not route fresh work into
+recovery or finalization. Don't switch an active run to escape a gate or reuse historical acceptance.
 
 1. Use the enabled native helpers. Before any mutation, verify the committed criteria with
    `Test-PlanCriteriaBaseline` and inspect the intended branch, HEAD, worktree and current ownership.

@@ -404,7 +404,8 @@ criteria and human dependencies, commits accepted progress, and hands back the u
 source and focused evidence. It does not open a new run, prompt for advisory runtime facts, or dispatch
 a finalizer. Review is selected for a named risk, an explicit request or confirmed evidence.
 Reuse evidence with compatible source and scope; completed checklist state alone never reconstructs
-missing proof. The plan template does not scaffold a closeout phase. Archive and compaction are
+missing proof. A historical journal does not admit recovery or finalization for fresh work. The
+plan template does not scaffold a closeout phase. Archive and compaction are
 separate work unless the plan or separately admitted delivery requires them.
 
 Workers and retained non-app ordinary work are direct and use no delegated call. One combined `primary-model-mid` Designer/Validator is
