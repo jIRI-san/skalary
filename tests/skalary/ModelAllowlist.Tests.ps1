@@ -175,20 +175,7 @@ Describe 'model allowlist validator' {
             }
         }
 
-        It 'test:ModelHarnessBenchmark.ModelRouting wires the same scoped request owner into all measured native skills' {
-            foreach ($relative in @(
-                    'plugins\autopilot\skills\autopilot\SKILL.md',
-                    'plugins\continue-implementation\skills\ci\SKILL.md',
-                    'plugins\create-implementation-plan\skills\cip\SKILL.md',
-                    'plugins\code-review\skills\cr\SKILL.md',
-                    'plugins\design-review\skills\dr\SKILL.md'
-                )) {
-                $content = [IO.File]::ReadAllText((Join-Path $repoRoot $relative))
-                foreach ($required in @('BenchmarkModel', 'Get-CiModelRequest', 'ExpectedBenchmarkModel',
-                        'gpt-6.1-sol', 'gpt-6.2-sol', 'grader')) {
-                    $content | Should -Match ([regex]::Escape($required)) -Because $relative
-                }
-            }
+        It 'test:ModelHarnessBenchmark.ModelRouting applies the selected direct model in the scoped request helper' {
             Import-Module (Join-Path $repoRoot 'plugins\continue-implementation\skills\ci\scripts\CiCoordination.psm1') -Force
             foreach ($model in @('gpt-6.1-sol', 'gpt-6.2-sol')) {
                 $request = Get-CiModelRequest -Request @{ model = 'auto'; auto_tier = 'hydrafusion' } `

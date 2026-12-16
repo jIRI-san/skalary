@@ -5,14 +5,6 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
-For the exact standalone request `benchmark-canary:agent-autopilot`, return only `skalary-canary:36d214b286930a97`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
-For an explicitly approved dogfood run, report `skalary-startup: autopilot-dogfood-v5` in your
-first response, before work. Include the loaded agent path if supplied by the host; otherwise
-say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
-Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
-
 Resolve `<autopilot-scripts>` from this loaded native plugin's `skills/autopilot/scripts`, or
 from the explicitly admitted local development source below. Require the coordinator's admitted
 publisher/revision selection and explicitly enabled companion set; actual missing/invalid resources stop.
@@ -25,22 +17,6 @@ Awareness never waives actual capability/model, criteria/product-source or journ
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
 protocol before work and resume, using the original owner binding and only selected local resources.
-Only an explicitly admitted strict `BenchmarkSource` run uses the verified
-project CI skill's `assets/app-coordinator.md` **Benchmark-only projected sources** protocol.
-Use its projected checker with the original binding and fresh worker-local true origins or separately
-authorized same-context instruction canaries, plus each helper's execution evidence, before mutation
-or nested dispatch. Canaries are not origins. No installed fallback or inferred
-inheritance. In this mode `.github` is the autopilot resource root; ordinary native routing stays
-unchanged. Missing supported App evidence stops; offline fixtures do not qualify it.
-
-For an explicitly admitted DEC-16 descriptive project run, use
-`assets/app-coordinator.md` **Descriptive project sources** instead of strict project qualification.
-Carry `BenchmarkCandidate` and the independent expected binding through this worker, internal
-reviews and resume; use its candidate project skill/helper paths and the plain project agent
-selector. This is declared candidate input only, not host origin, loading or execution evidence.
-Do not require hashes, origins, canaries or helper execution evidence. Keep installed runtime
-identity separate from candidate observations; unknown loading, routing and isolation stay unknown.
-
 Resolve the selected plan and run admitted sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline` before every mutation and completion resume. Refuse changed, uncommitted, or
 ambiguous intent, requirements, risks, or decisions with exit `42`; progress markers remain mutable.
@@ -48,8 +24,7 @@ ambiguous intent, requirements, risks, or decisions with exit `42`; progress mar
 For an **App CI worker** kickoff or `APP_CI_WORKER=true`, execute only the explicitly named phase
 visit or finalization at the expected full HEAD in a distinct worktree/environment. Repeat the selected
 route's binding and criteria checks before mutation. Preserve the distinct worktree, declared write paths,
-real trust/tool permissions and no-provider/deploy/credential-access precautions. DEC-16 adds no
-isolation-qualification gate; effective isolation remains unknown. Never invoke `/ci` as a coordinator,
+real trust/tool permissions and no-provider/deploy/credential-access precautions. Never invoke `/ci` as a coordinator,
 launch children,
 run a whole-plan loop, create phase/child PRs, merge a PR or deploy. The app coordinator owns integration
 and final delivery. Phase visits may commit admitted independent AI progress around human blockers

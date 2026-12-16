@@ -8,9 +8,6 @@ context: fork
 
 # Code Review
 
-For the exact standalone request `benchmark-canary:skill-cr`, return only `skalary-canary:33d214b286930a94`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
@@ -24,36 +21,10 @@ This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<cr-root>` to this loaded skill's native base and `<cr-plugin-root>` to its plugin root.
 Own helpers are `<cr-root>/scripts`; the scope emitter is `<cr-plugin-root>/agents/scripts`.
-Use admitted native roots except for the explicit project routes below.
+Use admitted native roots except for explicitly approved local development.
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
-before work, dispatch or resume. An admitted `BenchmarkSource` permits its fixture's project origins.
-An admitted `BenchmarkSource` selects a strict benchmark route. Only on that route, follow the CI
-companion's `assets/app-coordinator.md` **Benchmark-only projected sources** before work, dispatch
-or resume.
-Then `<cr-plugin-root>` is the verified project `.github` root and `<cr-root>` its verified CR
-skill directory. Retain the binding, true origins or separately authorized same-context canaries,
-and each helper's execution evidence. Canaries are not origins; no installed fallback.
-
-For DEC-16 descriptive runs, follow CI's `assets/app-coordinator.md` **Descriptive project sources**.
-Carry `BenchmarkCandidate` and its independent expected binding through measured review, nested
-dispatch and resume. Candidate paths/selectors are inputs, not loading evidence; keep installed
-identity separate, leave unknown runtime behavior unknown, and do not apply strict-route proof gates.
-For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
-`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
-`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
-candidate-aware parameters from the installed native helper.
-
-An operator-admitted **native-source App benchmark** may supply `BenchmarkModel` and its expected selection
-(`gpt-6.1-sol` or `gpt-6.2-sol`) with the unchanged native admission. Follow the admitted CI companion's
-`assets/app-coordinator.md` benchmark section. Resolve ordinary roles, then call that companion's
-`scripts/CiCoordination.psm1` `Get-CiModelRequest -ExpectedBenchmarkModel <original-model>` with the
-retained run context before every measured internal-review/delegated dispatch. Forward the context
-through nested calls/resume; preserve effort/context, scope, read-only rules and budgets. Missing or
-conflicting expected context and known model fallback stop, never recover defaults. Omission retains
-ordinary routing. A separate benchmark grader is excluded and keeps its fixed request; an internal
-CR is measured, not that grader. Captured requests do not prove native loading or effective execution.
-
+before work, dispatch or resume.
 Resolve the requested Git scope with `<cr-plugin-root>/agents/scripts/Get-ReviewScope.ps1` and one full source
 commit. Load touched architecture/design notes, optional bounded `docs/review-standards.md`, and at most
 three explicitly selected historical artifacts through

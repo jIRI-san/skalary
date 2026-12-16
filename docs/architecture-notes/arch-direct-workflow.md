@@ -31,6 +31,8 @@ globs:
   must share the same fresh context. A host-created recipient is bound after the original request
   returns, using observed association and the actual workspace before task work. Typed evidence
   is constructed and consumed in one admission invocation, never restored across processes.
+  Normal skill and agent payloads contain no canary; retained fixtures can exercise that fallback,
+  while current unmodified payloads require genuine origins for strict claims.
   Typed canary evidence is never `ObservedOrigin` or persistent
   dispatch authority; reject stale/replayed, cross-context or known-fallback evidence. Each helper
   still requires independent actual projected-path/hash execution evidence. A marker proves only
@@ -63,7 +65,7 @@ globs:
 - Explicit operator approval permits temporary project-local resources for a named local App
   In-context development run. Bind the candidate commit and selected files separately from the
   installed runtime observation; verify copies before use and resume. Host selection may remain
-  unknown and markers are not attestation. This route does not weaken benchmark source qualification,
+  unknown. This route does not weaken benchmark source qualification,
   criteria, evidence, acceptance or publication gates.
 - Ordinary native execution resources are bound to the coordinator's explicit publisher materialization,
   full approved revision and declared companion set, independently of the consumer checkout.

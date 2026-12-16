@@ -8,9 +8,6 @@ context: fork
 
 # Create Implementation Plan
 
-For the exact standalone request `benchmark-canary:skill-cip`, return only `skalary-canary:42d214b286930a83`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
 **VS Code Fusion (best effort)**
 
 In VS Code only, recommend Routine/low: Fusion Standard; Standard/mid: Fusion High;
@@ -23,17 +20,6 @@ do not infer per-step effort or add an unqualified machine binding. Do not recom
 This guidance does not change CLI, App, Autopilot launcher, or Waza routing.
 
 Bind `<cip-root>` to this loaded skill: `scripts` for helpers, `assets` for templates/aliases.
-For project sources, follow CI's `assets/app-coordinator.md` before work/dispatch/resume. DEC-16's
-**Descriptive project sources** route carries `BenchmarkCandidate` and its independent expected
-binding through measured planning/resume; candidate paths are inputs, not loading evidence, and
-strict-route proof requirements do not apply. `BenchmarkSource` retains its separate qualification.
-For DEC-16, resolve the candidate project's CI-root-relative `scripts/CiCoordination.psm1` and
-`scripts/CoordinationJournal.psm1` from the declared candidate project paths. Use candidate
-`Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not resolve
-candidate-aware parameters from the installed native helper. For native-source
-`BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), use `Get-CiModelRequest -ExpectedBenchmarkModel`
-per that guide, retaining source/model expectations, role settings and separate grader exclusion.
-
 An explicit `/ws` handoff is draft context. Before planning, verify the current branch, worktree
 path/session, and HEAD against the selected variant identity and prototype commit. If any identity
 differs, stop for the operator to open the selected worktree or confirm a deliberate new starting
@@ -159,10 +145,11 @@ speculative prerequisites. Give that slice a distinct requirement and narrow pro
 later scope cannot accidentally become its acceptance gate. Later slices meet the full approved outcome;
 the first demo adds no approval gate.
 
-End the plan at the agreed usable outcome and its focused evidence. Include review, qualification,
-publication, or a human delivery step only when it serves a named risk, confirmed outcome, or explicit
-request. Don't add a default closeout phase for archive, compaction, or checking other checks.
-Name any required human action in the slice it gates.
+End the plan at the usable outcome and one focused way to demonstrate each confirmed requirement.
+Don't add a separate readiness check unless it proves a named condition for the requested outcome.
+For example, prove local behavior locally; require a live host walkthrough only when live host
+behavior is part of the promise. Keep required review and human action in the slice they gate,
+not in a default closeout phase.
 
 Review the draft directly against operator intent and the first usable slice. An independent
 pre-confirmation review is optional: select it only for a named consequential design risk that direct

@@ -499,7 +499,6 @@ flowchart TD
         $guide | Should -Match 'before use, dispatch,\s+resume and result acceptance'
         $guide | Should -Match 'not a machine-enforced origin or journal identity'
         $guide | Should -Match 'If the local agent is unavailable,\s+stop'
-        $guide | Should -Match 'benchmark.s stronger origin and fixture protocol remains unchanged'
 
         $source = Join-Path $script:integration 'plugins\fixture\skills\ci\SKILL.md'
         New-Item -ItemType Directory (Split-Path $source) -Force | Out-Null

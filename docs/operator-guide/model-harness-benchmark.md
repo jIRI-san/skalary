@@ -34,7 +34,7 @@ The [App coordinator's local kickoff](../../plugins/continue-implementation/skil
 requests Fusion High (`auto` / `hydrafusion`, separate high reasoning and default context).
 This is a request, not observed effective routing or a fixed-model claim.
 That remains the ordinary default. The DEC-16 descriptive pilot uses the explicit
-[benchmark-only request path](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-explicit-model)
+[benchmark-only request path](#offline-model-request-construction)
 for Sol 6.1 and Sol 6.2, with the selected candidate project skills/agents. The separate benchmark
 grader is fixed independently. Requested models and project selectors are not proof of effective
 routing or loaded instructions.
@@ -95,8 +95,9 @@ controlled baselines.
 
 ## Offline model request construction
 
-The existing CI owner carries one optional `BenchmarkModel`, exactly `gpt-6.1-sol` or `gpt-6.2-sol`,
-alongside the existing native admission. Both arms use the same enabling source. No report, fixture or
+The benchmark owner carries one optional `BenchmarkModel`, exactly `gpt-6.1-sol` or `gpt-6.2-sol`,
+alongside the existing native admission. Keep these instructions in the benchmark kickoff and
+measured handoff; ordinary skills are unchanged and contain no benchmark-only entry path. No report, fixture or
 worker result can admit an override. The source-owned helper is `scripts\skalary\CiCoordination.psm1`;
 native consumers use its publisher-generated CI companion copy, not the authoring checkout.
 
@@ -151,6 +152,11 @@ effective routing and isolation remain unknown. Candidate staging and request co
 qualify a controlled comparison. The strict comparator and strict project-source support remain
 unchanged and supplementary to descriptive per-attempt evidence.
 
+Use the declared candidate `CiCoordination.psm1` for `New-CiRevisionSet -BenchmarkCandidate` and
+`Get-CiModelRequest -ExpectedBenchmarkCandidate`, and its `CoordinationJournal.psm1` for
+open/resume. Do not select candidate-aware helpers from the installed plugin. Each measured
+handoff carries the original expected candidate and model separately from the request.
+
 ## Prepare and verify the offline companion projection
 
 From the Skalary publisher, invoke the benchmark-only preparation command with a full local
@@ -200,10 +206,11 @@ not containment.
 
 ## Strict route: bind projected sources; separate App qualification
 
-DEC-12 adds the fallback-only canary path to the strict source-qualified route; its live gate is **6.1**.
-Genuine instruction origins remain preferred. When unavailable, only the live
-human gate can authorize a marker-only bootstrap in the same fresh App context that will perform
-task work. No task prompt, file reads or tool calls belong in that responding turn. Unsupported
+Current normal skills and agents have no markers and require genuine instruction origins for
+strict qualification. The fallback below applies only to a separately admitted retained projection
+that already contains markers, or a synthetic offline fixture; don't add markers to ordinary skills.
+The live human gate can authorize a marker-only bootstrap in the same fresh App context that will
+perform task work. No task prompt, file reads or tool calls belong in that responding turn. Unsupported
 bootstrap isolation, context association or same-context continuation remains a live blocker.
 Offline construction does not establish any of these capabilities. This strict route is distinct
 from the DEC-16 descriptive project route above.
@@ -249,8 +256,7 @@ versions; missing/legacy/incompatible evidence cannot yield a controlled tie or 
 This sanitized summary is descriptive, never live dispatch authority. Keep real host contexts
 separate; retained synthetic examples prove only offline validation.
 
-The [project-source protocol](../../plugins/continue-implementation/skills/ci/assets/app-coordinator.md#benchmark-only-projected-sources)
-extends the existing CI admission, request and journal owners, not a new runner. Its independently
+The benchmark owner uses the existing CI admission, request, and journal helpers. Its independently
 admitted `BenchmarkSource` contains `LoadMode = 'benchmark-project'`, publisher `Revision`,
 `FixtureCommit` (complete frozen task/projection input), `PayloadSha256` and the five ordered
 `Companions`. Preserve a separate original expected binding through every measured handoff/resume.
@@ -278,6 +284,12 @@ handoff/compaction; never infer requirements from whichever observations are ava
 Missing/mixed/changed source stops rather
 than reloading installed components. Every fresh child checks its own source evidence before mutation;
 a parent's paths or prompt assertions cannot stand in for the child's observation.
+
+For a separately admitted observational pilot, carry `ObservationalPilot = $true` and use the same
+recipient's actual workspace, projection and used-helper path/hash/execution results with
+`New-CiObservationalPilotEvidence`. Never mix observational evidence with strict canary evidence
+or use it as strict source coverage. First-turn purity, exclusive loading, effective routing and
+isolation remain unknown.
 
 The strict route requires a separate human qualification decision on the actual intended App build:
 

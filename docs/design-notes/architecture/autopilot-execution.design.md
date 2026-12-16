@@ -12,10 +12,8 @@ globs:
 
 ## Native resource handoff
 
-Approved dogfood runs report separate CI skill and Autopilot agent instruction-version markers
-on activation/startup, before work. Keep expected markers out of kickoff prompts; report a
-host-supplied loaded path or `origin unavailable`, never infer loading from reading a file.
-These self-reports diagnose instruction loading; they do not waive admission or prove host routing.
+Use host-supplied loaded paths when reviewing a local development run. A missing origin is unknown;
+a file read or startup message does not establish host loading or routing.
 
 For an explicitly approved local App In-context development run, the coordinator records the
 candidate commit and selected untracked project copies in its existing owner record. It compares

@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 BeforeAll {
     function New-BenchmarkBindingPublisher {
-        param([string]$RepoRoot, [string]$Source, [string]$Publisher, [string[]]$Companions)
+        param([string]$RepoRoot, [string]$Source, [string]$Publisher, [string[]]$Companions, [switch]$CanaryFixtures)
         Import-Module (Join-Path $RepoRoot 'tests\NativePluginFixture.psm1') -Force
         # Projection cases retain the full closure. Admission needs entrypoints and the CI import closure.
         $selected = @{
@@ -17,6 +17,7 @@ BeforeAll {
             'code-review' = @('skills/cr/SKILL.md', 'agents/cr.agent.md', 'skills/cr/scripts/DirectWorkflow.psm1')
             'design-review' = @('skills/dr/SKILL.md', 'agents/dr.agent.md', 'skills/dr/scripts/DirectWorkflow.psm1')
         }
+        $marker = 0
         foreach ($name in $Companions) {
             $plugin = Join-Path $Source "plugins\$name"
             [void][IO.Directory]::CreateDirectory($plugin)
@@ -27,6 +28,15 @@ BeforeAll {
                 $target = Join-Path $plugin $relative
                 [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
                 [IO.File]::Copy((Join-Path $RepoRoot "plugins\$name\$relative"), $target)
+                if ($CanaryFixtures -and $relative -cmatch '^(?:skills/(?<skill>ci|cip|autopilot|cr|dr)/SKILL\.md|agents/(?<agent>autopilot|cr|dr)\.agent\.md)$') {
+                    $role = if ($Matches['skill']) { "skill-$($Matches['skill'])" } else { "agent-$($Matches['agent'])" }
+                    $marker++
+                    Add-Content -LiteralPath $target -Value @(
+                        ''
+                        ('For the exact standalone request `benchmark-canary:{0}`, return only `skalary-canary:{1:x16}`' -f $role, $marker)
+                        '(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.'
+                    )
+                }
             }
         }
         [void][IO.Directory]::CreateDirectory((Join-Path $Source '.github\plugin'))
@@ -505,7 +515,8 @@ Describe 'Model and harness benchmark canary and worker identity (offline)' {
         $companions = @('continue-implementation', 'autopilot', 'create-implementation-plan', 'code-review', 'design-review')
         $source = Join-Path $TestDrive 'canary-source'
         $publisher = Join-Path $TestDrive 'canary-publisher'
-        $revision = New-BenchmarkBindingPublisher -RepoRoot $repoRoot -Source $source -Publisher $publisher -Companions $companions
+        $revision = New-BenchmarkBindingPublisher -RepoRoot $repoRoot -Source $source -Publisher $publisher `
+            -Companions $companions -CanaryFixtures
         $canaryRoot = Join-Path $TestDrive 'canary-admission'
         $canaryProjection = & $prepare -Publisher $publisher -Revision $revision -Companions $companions -Destination $canaryRoot
         git -C $canaryRoot add -- .github .gitattributes benchmark-projection.json

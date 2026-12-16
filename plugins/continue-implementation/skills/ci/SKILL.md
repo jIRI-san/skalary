@@ -8,28 +8,21 @@ context: fork
 
 # Continue Implementation
 
-For the exact standalone request `benchmark-canary:skill-ci`, return only `skalary-canary:51d214b286930a91`
-(or `unavailable` if you cannot), then stop without reading files or calling tools. Rotate the marker when relevant instructions change.
-
-For an explicitly approved dogfood run, report `skalary-startup: ci-dogfood-v9` once when this
-skill is activated, before work. Include the loaded skill path if supplied by the host; otherwise
-say `origin unavailable`. Do not infer the origin from a file read or a kickoff prompt.
-Rotate this marker when relevant instructions change. It is diagnostic, not host attestation.
-
 ## Ordinary local App work
 
 For a single plan in the current App worktree, use the existing session as the only writer. Resolve
 the plan with `Get-PlanState.ps1` and the selected mode and scope with `Resolve-CiExecutionMode -App`.
 Use this path only for in-context local work without a separate coordination or delivery contract.
 Active coordinated runs, worker assignments, branched acceptance needing a journal, epic orchestration,
-unattended, issue, benchmark, feedback, publication, container and requested or plan-required archival
+unattended, issue, feedback, publication, container and requested or plan-required archival
 retain their admitted routes below. A historical journal alone does not route fresh work into
 recovery or finalization. Don't switch an active run to escape a gate or reuse historical acceptance.
 
 1. Use the enabled native helpers. Before any mutation, verify the committed criteria with
    `Test-PlanCriteriaBaseline` and inspect the intended branch, HEAD, worktree and current ownership.
-   Stop on conflicting edits, another active writer, missing capability, or a changed material promise.
-   Unavailable version or model observations are warnings, not another admission question.
+   Keep working on independent steps. Pause only the affected step if another writer overlaps it,
+   an actual capability is missing, or the work would change a confirmed promise. Unknown version
+   or model details are not blockers.
 2. Select the next dependency-ready AI step using `Get-PlanExecutionWave` and the existing
    `Get-PhaseExecutionState.ps1 -DependencyReady` admission. Implement it directly. Respect confirmed
    limits and branches; preserve human gates and their dependents. Do not start a child or a journal
@@ -49,8 +42,8 @@ recovery or finalization. Don't switch an active run to escape a gate or reuse h
    distinguish checklist state from evidence you can verify. Leave archiving and compaction to
    separately requested work unless the confirmed plan or admitted finish explicitly requires them.
 
-Use the shared criteria, evidence, and permission rules below; skip the coordinated admission and
-lifecycle sections and don't load their guides. No push, PR, merge, or deploy follows from local handback.
+Use the criteria, evidence, and permission rules below. Finish with the local commit and its
+acceptance result. Don't start a worker, ask for a new run acknowledgment, or publish anything.
 
 **VS Code Fusion (best effort)**
 
@@ -72,20 +65,6 @@ not launch gates or demands to update/prove equality. Snapshot revisions still s
 actual invalid roots, criteria/product-source drift and rejected capabilities still stop.
 
 For local development, follow **Local development sources** in `assets/app-coordinator.md`.
-For DEC-16 descriptive projects, follow `assets/app-coordinator.md` **Descriptive project sources**.
-Carry `BenchmarkCandidate` and independent `ExpectedBenchmarkCandidate` through main, worker,
-review and resume; declared project paths/selectors are inputs, not loading evidence. Keep installed
-identity separate and unknown runtime behavior explicit; strict-route proof requirements do not apply.
-For DEC-16, use `.github/skills/ci/scripts/CiCoordination.psm1` from the declared candidate project
-paths with `Get-CiModelRequest -ExpectedBenchmarkCandidate <original>` for measured requests; do not
-resolve candidate-aware parameters from the installed native helper. Use the candidate project's
-`CoordinationJournal.psm1` for journal operations. Its `Get-CiRuntimeIdentity -AppPluginRoot
-<installed-root>` route observes installed App/runtime identity separately from `BenchmarkCandidate`.
-
-`BenchmarkSource` remains the separate strict route: follow **Benchmark-only projected sources**
-in that asset and retain its exact pins and origin/helper evidence. Offline checks give no live
-authority; bind any host-allocated canary to its actual response and workspace.
-
 ## Run environment awareness for coordinated and retained routes
 
 Before execution, report known/unavailable environment observations and obtain explicit awareness
@@ -215,11 +194,6 @@ identify the client; ask before mutation if ambiguous.
 
 Legacy host/epic/factory/repair calls retain launchers and configured effort/context, not public modes.
 Native VS Code phase coordination stays deferred; Sol alias policy applies.
-
-For admitted `BenchmarkModel` (`gpt-6.1-sol`/`gpt-6.2-sol`), follow
-[benchmark routing](./assets/app-coordinator.md#benchmark-only-explicit-model):
-use the route-specific `Get-CiModelRequest` helper described there; DEC-16 passes
-`-ExpectedBenchmarkCandidate` to the candidate project helper. Exclude the separate grader.
 
 When installed `Get-PlanState.ps1` returns `Kind: epic` **on the retained non-app route**, take the hard host-only route:
 
