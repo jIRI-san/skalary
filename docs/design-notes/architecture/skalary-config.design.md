@@ -32,6 +32,11 @@ receive `-AutopilotRoot` from the admitted source set; defaults/schema/auth help
 consumer checkout. Missing roots/resources stop visibly. Only writable `.autopilot.json` remains
 consumer-owned; previews bind both current config and native example bytes.
 
+The `planning-canvas` category previews and applies one personal Boolean, `autoOpen`. Its sole
+owner file is `skalary-canvas.json` in the user's Copilot configuration directory outside Git.
+Missing file defaults on; invalid data does not turn auto-open on. The canvas reads it only for
+workflow-triggered opens. An approved edit does not touch the plan-to-session binding or plan files.
+
 The remaining category routes are read-only owner handoffs. Terminal approval discovery parses JSONC
 and lists only exact approved `Get`/`Find`/`Test`/`Validate` skill scripts before naming
 the VS Code workspace settings owner. Eval discovery reports credential target names and Waza model/judge bindings
@@ -83,7 +88,7 @@ provides the category's direct recovery command.
 
 ## Distribution
 
-The plugin ships its skill, catalog, and three local scripts through the ordinary manifest. Its
+The plugin ships its skill, catalog, and local scripts through the ordinary manifest. Its
 `stable` manifest state and Copilot CLI marketplace entry converge in this order:
 `Sync-PluginScripts.ps1`, then `Build-Marketplace.ps1`. There is no project-local mirror.
 The human-facing configuration guide links to the installed facade and direct subsystem owners; it

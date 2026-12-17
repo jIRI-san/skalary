@@ -6,7 +6,7 @@ param(
     [string]$Action,
 
     [Parameter(Mandatory)]
-    [ValidateSet('autopilot', 'local-review-standards', 'models-reviews')]
+    [ValidateSet('autopilot', 'local-review-standards', 'models-reviews', 'planning-canvas')]
     [string]$Category,
 
     [string]$RepoRoot = (Get-Location).Path,
@@ -68,6 +68,38 @@ function Get-ChangeMap {
     if ($null -eq $map) { return @{} }
     return $map
 }
+
+if ($Category -eq 'planning-canvas') {
+    if ($Action -eq 'cancel') {
+        @{ Action = $Action; Category = $Category; Result = 'Cancelled. No files changed.' } | ConvertTo-Json
+        return
+    }
+    Import-Module (Join-Path $PSScriptRoot 'CanvasAutoOpen.psm1') -DisableNameChecking
+    $operation = if ($Action -eq 'apply') { $ProposedAction } else { $Action }
+    $changes = Get-ChangeMap
+    if ($operation -eq 'reset' -and $Key -ceq 'autoOpen' -and $changes.Count -eq 0) { $enabled = $true }
+    elseif ($operation -in @('preview', 'edit') -and $ChangesJson.TrimStart().StartsWith('{') -and
+        $changes -is [System.Collections.IDictionary] -and
+        $changes.Count -eq 1 -and @($changes.Keys)[0] -ceq 'autoOpen' -and $changes['autoOpen'] -is [bool]) {
+        $enabled = $changes['autoOpen']
+    }
+    else { throw 'Use a Boolean autoOpen change or reset -Key autoOpen. No bootstrap is required.' }
+    $state = Get-CanvasAutoOpenState
+    if ($Action -eq 'apply') {
+        if (-not $ExpectedDigest) { throw 'Apply requires the SourceDigest returned by preview.' }
+        Set-CanvasAutoOpenState -Enabled $enabled -ExpectedDigest $ExpectedDigest
+    }
+    [ordered]@{
+        Action = $Action
+        Category = $Category
+        SourceDigest = $state.SourceDigest
+        Before = @{ autoOpen = $state.AutoOpen }
+        After = @{ autoOpen = $enabled }
+        Result = if ($Action -eq 'apply') { 'Applied personal canvas preference.' } else { 'Preview only. No files changed.' }
+    } | ConvertTo-Json -Depth 4
+    return
+}
+
 function Get-TextDiff {
     param([string]$Path, [string]$Before, [string]$After)
     if ($Before -ceq $After) { return 'No changes.' }

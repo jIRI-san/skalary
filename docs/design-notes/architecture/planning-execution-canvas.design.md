@@ -13,13 +13,15 @@ globs:
 
 | Input | Read boundary |
 |---|---|
-| Omitted, null or empty Open input | Resolve the runtime working directory to its current Git worktree, then list only its normal active/archived plan inventory. Require explicit ID-and-slug selection even for one candidate. No alternate locations or file picker. |
+| Omitted, null or empty Open input | Resolve the runtime working directory to its current Git worktree, then list only its normal active/archived plan inventory. A recorded workflow link may prefill a unique match for the same App session and worktree; otherwise require explicit selection even for one candidate. No alternate locations or file picker. |
 | Explicit repository root and canonical plan ID | `Read-PlanningCanvas.ps1` resolves the selected plan and confined assets. `Get-PlanMetadata`, `Get-PlanHeaderMarkers` and `Get-PlanProgress` provide structure; `Test-PlanCriteriaBaseline` alone verifies protected criteria. RFC, diagrams and Capture remain contextual. |
+| Workflow-triggered `autoOpen` | The owning local App workflow passes its resolved root and plan ID only after successful `/cip` confirmation or `/ci` admission. The provider checks the personal `skalary-canvas.json` Boolean, matches the current worktree and unique inventory entry, and prefills the plan without dropping the selector. It can remember the link in the session workspace's `files` directory. No run is selected. Missing plugin, opt-out or failure does not gate workflow work. |
 | Optional known run via `show_execution` | `Read-CanvasExecution.ps1` checks plan, criteria, run, writer, repository roots and source commit. Ordinary runs use the owner's existing read-only result; issue runs use the explicit recorded `Get-CiIssueHandback` path. A plan alone maps to no run. |
 | Optional matched observations | Worker activity and pending-input status require an exact assignment and source match. Podman status requires the exact run, engine, connection and container, not the image or an attempt. Observations never supply acceptance. Recovered acceptance and recorded blockers remain history. |
 | Explicit recorded-run selection | List `assets/coordination-*.jsonl` identities only, then validate the selected confined bytes through `Read-CiJournalTransport`. Project history and latest dispatch mappings; never recover current acceptance or choose the newest run. |
 | Ordinary App decision history | Read the selected plan's `assets/unattended-decissions.md` through `Open-ConfinedPlanFile`, independently of journal/owner input. Display its existing Markdown as plan-level history, with no inferred run attribution, acceptance or current status. |
-| Runtime observations | `ctx.session.rpc` reads current conversation usage/activity/tasks. The offered App `get_session` tool runs through `tools.execute`, only for unique UUID session references in an App journal. Worker checklist reads require a distinct linked worktree in the selected Git repository. |
+| App session overview | Open and refresh read one bounded, offered `get_sessions_status` snapshot through `ctx.session.rpc.tools.execute`, without plan or run selection. Require a unique row matching `ctx.session.sessionId`; traverse descendants only along exact, unique `coordinating_creator_session_id` edges. |
+| Runtime observations | `ctx.session.rpc` reads current conversation usage/activity/tasks for the overview, with or without a plan. The offered App `get_session` tool runs separately through `tools.execute`, only for unique UUID session references in an App journal. Worker checklist reads require a distinct linked worktree in the selected Git repository. |
 
 ## Design decisions
 
@@ -52,8 +54,9 @@ globs:
   `show_execution` replaces the selected run before reading it; a superseded request cannot restore
   the old run. Rehydrate reads the open input again and cannot restore transfers. Provider
   availability does not establish source freshness.
-- Bare-open rehydrate returns to the selector; it does not persist the in-panel choice or owner run.
-  Incomplete explicit input is rejected rather than silently entering discovery.
+- Bare-open rehydrate uses the owner workflow link if it remains valid, or returns to the selector.
+  The in-panel choice and owner run are not persisted. Incomplete explicit input is rejected rather
+  than silently entering discovery.
 - The compact picker button opens a searchable dropdown with a bounded, scrolling list.
   Search matches ID or name, ignoring case and surrounding whitespace. The picker defaults to
   Active, with Archived and All filters applied to the existing inventory.
@@ -92,7 +95,14 @@ globs:
   is the current busy period, not lifetime active time. Latest recorded activity/results come from
   the journal; runtime subagent intent/activity and active time come from `tasks.list/getProgress`
   and are separately labeled, without inferred step links. Timelines show the latest 20 events.
-- Ordinary App decision history has its own disclosure outside journal events and session status.
+- The overview holds only scoped display fields: escaped names, activity, fixed attention labels,
+  reported busy seconds, and nesting depth. Omit detached, ambiguous and orphaned chains; a cycle
+  through the viewing session makes the snapshot unavailable. Within each sibling group, put
+  attention first. Never retain the bulk snapshot, pending questions, or raw status errors.
+  Session and plan reads refresh independently inside the same non-overlapping request; each shows
+  its own result. Session observation time is separate from plan freshness. A provider transport
+  failure hides earlier status rows and explicitly labels the overview stale.
+- Ordinary App decision history has its own drawer view outside journal events and session status.
   Preserve the existing Markdown log rather than inventing entry identities or a second ledger.
   Use the owner's 64 KiB bound, strict text decoding and existing secret guard; existing
   `requirement-disposition` fences must be complete JSON objects. Missing, unreadable, empty,
@@ -106,6 +116,21 @@ globs:
   premium-request conversion, account-wide attribution or double-counted plan total.
   Configured-agent credit groups are shown separately across invocations, already included in the
   session total; completeness follows their per-model billing availability.
+- The overview keeps plan identity and refresh controls in the sticky header, with attention separate
+  from session activity. The first dependency-ready human checklist step is labeled structural,
+  not execution admission. Child navigation uses the offered App `navigate_to` only for an
+  explicit click on a freshly revalidated descendant; it sends no prompts. The transient
+  `show_child_progress` action accepts bounded, explicit reports scoped to verified descendants.
+  Child titles, status and attention badges lead; optional branch and mode come from bulk status.
+  Nest the child lists, not the tiles. The runtime empty and unavailable states use one compact tile.
+  Runtime agent identity, status and a short activity excerpt stay inside the current-session tile,
+  with reported model, active duration, error and
+  bounded longer fields under one disclosure per task. Disclosure state follows the task ID across
+  refresh. Configured usage is separately labeled in the viewing-session details, not App child or
+  individual task billing. Switching plan/run does not reattribute the viewing-session snapshot.
+  Run history and plan decision summaries open in the native dialog drawer, separate from the
+  document side reader. Esc, Close, and a backdrop click return focus. Both views keep raw data inert;
+  structured decision rows present summaries first, while their reasons and criteria stay on demand.
 - Observations use only the live-qualified App tool name/schema, no guessed host aliases. Up to 16
   unique journal-assigned App sessions and 20 runtime tasks are read, with two concurrent detail
   reads. Each RPC observation times out at 10 seconds; a pending RPC is not duplicated. PowerShell
@@ -144,6 +169,11 @@ The App session RPC probe qualified `metadata.activity`, `tasks.list`, `usage.ge
 `get_session` execution from a session-scoped canvas against the installed SDK/runtime. Child credit
 and lifetime-active-time APIs were not available through App inspection. This is capability evidence,
 not by itself completion of `559ac3 — planning-and-execution-canvas` human App qualification.
+`CanvasSessionOverviewOpen` and `CanvasSessionOverviewScope` cover packaged open, refresh, scoped
+nesting, and independent failures with a fixture App status response. `CanvasSessionOverviewAgentCards`
+covers visible card summaries, per-task disclosures, credit attribution and plan reader preservation
+with fixture runtime observations. The earlier parent probe qualified the offered bulk call, not the
+packaged overview.
 The source preview also exercised actual journal selection, App child inspection, worker/parent
 checklists and one real 60-second refresh in Edge, preserving document selection, scroll and
 disclosures. Desktop/mobile rendering remained within the viewport. This does not qualify an

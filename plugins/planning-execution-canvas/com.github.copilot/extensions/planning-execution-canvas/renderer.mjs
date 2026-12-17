@@ -1,7 +1,7 @@
 import { Marked, Renderer } from "./vendor/marked.mjs";
 
 // Marked 15.0.12 (MIT), bundled locally; artifact content never supplies active HTML or URLs.
-function markdownDocument(text, prefix) {
+function markdownDocument(text, prefix, decisionHistory = false) {
     const headings = [];
     const markdown = new Marked({
         gfm: true,
@@ -17,6 +17,10 @@ function markdownDocument(text, prefix) {
             image({ text }) { return escapeHtml(text); },
             table(token) {
                 return Renderer.prototype.table.call(this, token).replace("<table>", '<table tabindex="0" aria-label="Document table">');
+            },
+            code(token) {
+                if (decisionHistory && token.lang?.trim() === "requirement-disposition") return renderDecisionEntry(token.text);
+                return Renderer.prototype.code.call(this, token);
             },
             heading({ tokens, depth }) {
                 const level = Math.min(depth + 2, 6);
@@ -34,6 +38,33 @@ export function renderMarkdown(text) {
     return markdownDocument(text).html;
 }
 
+function renderDecisionEntry(text) {
+    let record;
+    try { record = JSON.parse(text); }
+    catch { return '<p class="observation-error">A saved decision could not be read.</p>'; }
+    const outcome = new Map([
+        ["delivered", "Delivered"], ["alternative", "Alternative used"], ["omitted", "Omitted"],
+    ]).get(record?.Outcome) ?? "Recorded decision";
+    if (typeof record?.StepId !== "string" || typeof record.RequirementId !== "string") {
+        return '<p class="observation-error">A saved decision is missing its step or requirement.</p>';
+    }
+    const value = key => typeof record[key] === "string" ? record[key].trim() : "";
+    const summary = value("Consequence") || value("Reason");
+    const role = new Map([["orchestrator", "Coordinator"], ["implementor", "Implementer"], ["operator", "Operator"]])
+        .get(value("Role") || value("DecidingRole")) ?? (value("Role") || value("DecidingRole"));
+    const details = [
+        ["Recorded by", role],
+        ["Reason", summary !== value("Reason") ? value("Reason") : ""],
+        ["Selected criteria", value("Branch")],
+    ].filter(([, detail]) => detail);
+    return `<article class="decision-entry">
+<header class="overview-heading"><h3>Step ${escapeHtml(record.StepId)} <span class="tile-source">${escapeHtml(record.RequirementId)}</span></h3>${overviewBadge(outcome)}</header>
+<p>${escapeHtml(summary || "No summary recorded.")}</p>
+${details.length ? `<details><summary>Decision details</summary><dl>${details.map(([label, detail]) =>
+        `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(detail)}</dd>`).join("")}</dl></details>` : ""}
+</article>`;
+}
+
 export function planLabel(plan) {
     return `${plan.PlanId} \u2014 ${plan.Slug}`;
 }
@@ -42,25 +73,70 @@ export function planLabel(plan) {
 export const refreshScript = `let planFilter = "active";
 let planSearch = "";
 let selectedArtifact = null;
-function showArtifact(id, focus = false) {
+let selectedTrigger = null;
+let historyBackdropPressed = false;
+function currentReader() {
+    const drawer = document.getElementById("canvas-history-drawer");
+    return drawer?.open ? drawer : document.getElementById("canvas-reader");
+}
+function showArtifact(id, focus = false, triggerId = null) {
     const reader = document.getElementById("canvas-reader");
     if (!reader) return;
+    const drawer = document.getElementById("canvas-history-drawer");
     let selected = null;
     for (const panel of document.querySelectorAll("[data-artifact-panel]")) {
         panel.hidden = panel.id !== id;
         if (!panel.hidden) selected = panel;
     }
     selectedArtifact = selected ? id : null;
-    reader.hidden = !selected;
+    if (!selected || focus) selectedTrigger = selected ? triggerId : null;
+    const inDrawer = selected && drawer?.contains(selected);
+    reader.hidden = !selected || inDrawer;
+    if (inDrawer && !drawer.open) drawer.showModal();
+    else if (!inDrawer && drawer?.open) drawer.close();
     for (const tile of document.querySelectorAll("button[data-artifact-id]")) {
         tile.setAttribute("aria-pressed", String(tile.dataset.artifactId === selectedArtifact));
     }
     if (focus && selected) {
-        reader.scrollTop = 0;
+        currentReader().scrollTop = 0;
         selected.querySelector("h2").focus({ preventScroll: true });
-        reader.scrollIntoView({ block: "nearest" });
+        if (!inDrawer) reader.scrollIntoView({ block: "nearest" });
     }
 }
+function closeArtifact() {
+    if (!selectedArtifact) return;
+    const previous = selectedArtifact;
+    const origin = selectedTrigger && document.getElementById(selectedTrigger);
+    showArtifact(null);
+    const trigger = document.querySelector('button[data-artifact-id="' + previous + '"]');
+    (origin || trigger || document.getElementById("canvas-run"))?.focus();
+}
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && selectedArtifact && !event.defaultPrevented && !event.target.closest?.("select")) {
+        event.preventDefault();
+        closeArtifact();
+    }
+});
+document.addEventListener("cancel", event => {
+    if (event.target.id !== "canvas-history-drawer") return;
+    event.preventDefault();
+    closeArtifact();
+}, true);
+function historyBackdrop(event) {
+    if (event.target.id !== "canvas-history-drawer") return false;
+    const rect = event.target.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom;
+}
+document.addEventListener("pointerdown", event => {
+    historyBackdropPressed = historyBackdrop(event);
+});
+document.addEventListener("toggle", event => {
+    if (event.newState !== "open" || !event.target.matches?.(".cockpit-actions details")) return;
+    for (const other of document.querySelectorAll(".cockpit-actions details[open]")) {
+        if (other !== event.target) other.open = false;
+    }
+}, true);
 function applyPlanFilter() {
     const filter = document.getElementById("canvas-plan-filter");
     if (!filter) return;
@@ -75,37 +151,49 @@ function applyPlanFilter() {
     document.getElementById("canvas-filter-empty").hidden = visible !== 0;
 }
 function updateView(focusPlan = false) {
+    const picker = document.querySelector("#canvas-snapshot > .plan-picker");
+    if (picker) document.getElementById("canvas-plan-control").replaceChildren(picker);
     applyPlanFilter();
     showArtifact(selectedArtifact);
     const title = document.getElementById("canvas-plan-title");
     const heading = document.querySelector("h1");
-    heading.textContent = title ? title.textContent : "Choose a plan";
-    document.title = title ? title.textContent : "Choose a plan";
+    heading.textContent = title?.dataset.title || title?.textContent || "Planning and execution";
+    document.title = title?.textContent || "Planning and execution";
+    document.getElementById("canvas-plan-summary").textContent =
+        document.getElementById("canvas-plan-summary-data")?.textContent ?? "";
+    const stamp = document.getElementById("canvas-app-observed")?.dateTime;
+    document.getElementById("canvas-last-checked").textContent = stamp ?
+        "Sessions checked " + new Date(stamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     if (focusPlan && title) {
         heading.focus();
         heading.scrollIntoView({ block: "start" });
     }
 }
-document.getElementById("canvas-snapshot").addEventListener("change", async event => {
+document.getElementById("canvas-main").addEventListener("change", async event => {
     if (event.target.id === "canvas-plan-filter") {
         planFilter = event.target.value;
         applyPlanFilter();
     } else if (event.target.id === "canvas-run") {
-        await refreshView("./run/" + encodeURIComponent(event.target.value), "X-Skalary-Canvas-Run");
+        const runId = event.target.value;
+        if (selectedArtifact === "canvas-run-journal") showArtifact(null);
+        const accepted = await refreshView("./run/" + encodeURIComponent(runId), "X-Skalary-Canvas-Run");
+        if (accepted && runId && document.getElementById("canvas-run")?.value === runId) {
+            showArtifact("canvas-run-journal", true);
+        }
     }
 });
-document.getElementById("canvas-snapshot").addEventListener("input", event => {
+document.getElementById("canvas-main").addEventListener("input", event => {
     if (event.target.id !== "canvas-plan-search") return;
     planSearch = event.target.value;
     applyPlanFilter();
 });
-applyPlanFilter();
+updateView();
 function viewState() {
     return {
         details: Array.from(document.querySelectorAll("details")).map(node => ({
             key: node.id || node.querySelector("summary")?.textContent, open: node.open,
         })),
-        reader: document.getElementById("canvas-reader")?.scrollTop ?? 0,
+        reader: currentReader()?.scrollTop ?? 0,
         scroll: globalThis.scrollY ?? 0, focus: document.activeElement?.id,
     };
 }
@@ -115,7 +203,7 @@ function restoreView(state) {
         const saved = state.details.find(item => item.key === key);
         if (saved) node.open = saved.open;
     }
-    const reader = document.getElementById("canvas-reader");
+    const reader = currentReader();
     if (reader) reader.scrollTop = state.reader;
     if (state.focus) document.getElementById(state.focus)?.focus({ preventScroll: true });
     globalThis.scrollTo?.(0, state.scroll);
@@ -149,14 +237,23 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         if (snapshot.innerHTML !== html) snapshot.innerHTML = html;
         updateView();
         restoreView(state);
-        status.textContent = response.status === 200 ? "Last checked " + new Date().toLocaleTimeString() + "." :
+        status.textContent = response.status === 200 ? "" :
             response.status === 409 ? "Another read took priority. Try Refresh again." : "Refresh failed.";
+        return response.status === 200;
     } catch {
         status.textContent = "Canvas provider unavailable. Displayed snapshot is stale / unverified. Reconnect before relying on it.";
+        document.getElementById("canvas-last-checked").textContent = "";
+        const attention = document.getElementById("canvas-needs-attention");
+        if (attention) attention.hidden = true;
+        if (selectedArtifact === "canvas-run-journal" || selectedArtifact === "canvas-plan-decisions") closeArtifact();
         const execution = document.getElementById("canvas-execution");
         if (execution) execution.hidden = true;
         const activity = document.getElementById("canvas-activity-data");
         if (activity) activity.hidden = true;
+        const overview = document.getElementById("canvas-session-status-data");
+        if (overview) overview.hidden = true;
+        const stale = document.getElementById("canvas-session-status-stale");
+        if (stale) stale.hidden = false;
     } finally {
         button.disabled = false;
         const run = document.getElementById("canvas-run");
@@ -176,16 +273,38 @@ function scheduleAutoRefresh() {
 autoRefreshToggle.addEventListener("change", scheduleAutoRefresh);
 refreshInterval.addEventListener("change", scheduleAutoRefresh);
 scheduleAutoRefresh();
-document.getElementById("canvas-snapshot").addEventListener("click", async event => {
-    const artifact = event.target.closest("button[data-artifact-id]");
-    if (artifact) {
-        showArtifact(artifact.dataset.artifactId, true);
+document.getElementById("canvas-main").addEventListener("click", async event => {
+    const dismissHistory = historyBackdropPressed && historyBackdrop(event);
+    historyBackdropPressed = false;
+    if (dismissHistory) {
+        closeArtifact();
         return;
     }
-    if (event.target.closest("#canvas-reader-close")) {
-        const previous = selectedArtifact;
-        showArtifact(null);
-        document.querySelector('button[data-artifact-id="' + previous + '"]')?.focus();
+    const focusButton = event.target.closest("button[data-session-focus]");
+    if (focusButton) {
+        const status = document.getElementById("canvas-refresh-status");
+        focusButton.disabled = true;
+        status.textContent = "Opening session...";
+        try {
+            const response = await fetch("./focus/" + encodeURIComponent(focusButton.dataset.sessionFocus), {
+                method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
+                headers: { "X-Skalary-Canvas-Focus": "1" },
+            });
+            status.textContent = response.status === 204 ? "Session opened in Copilot." : "Could not open session. Refresh and try again.";
+        } catch {
+            status.textContent = "Could not reach the canvas. Reopen the preview and try again.";
+        } finally {
+            focusButton.disabled = false;
+        }
+        return;
+    }
+    const artifact = event.target.closest("button[data-artifact-id]");
+    if (artifact) {
+        showArtifact(artifact.dataset.artifactId, true, artifact.id || null);
+        return;
+    }
+    if (event.target.closest("#canvas-reader-close, #canvas-history-close")) {
+        closeArtifact();
         return;
     }
     const button = event.target.closest("button[data-plan-id]");
@@ -313,11 +432,15 @@ function duration(ms) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m ${Math.floor(ms / 1000) % 60}s`;
 }
 
+function fact(label, value) {
+    return `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+}
+
 export function renderActivity(plan) {
     const observation = plan.Observation;
     const run = plan.Run;
+    if (!run) return "";
     const mark = step => !step ? "Unknown" : step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending";
-    const fact = (label, value) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
     const workers = observation?.Workers ?? [];
     const lastEvent = run?.Events?.at(-1);
     const rows = (run?.Assignments ?? []).map(assignment => {
@@ -345,44 +468,57 @@ ${assignment.SessionId && !worker ? '<p class="muted">Session details not observ
 </article>`;
     }).join("");
     return `<section class="activity-section" aria-labelledby="activity-heading">
-<h2 id="activity-heading">Execution at a glance</h2>
-<label for="canvas-run">Recorded run</label>
-<select id="canvas-run"><option value="">Choose a run - no automatic selection</option>
-${(plan.Runs ?? []).map(item => `<option value="${escapeHtml(item.RunId)}"${item.RunId === run?.RunId ? " selected" : ""}>${escapeHtml(item.RunId)}</option>`).join("")}</select>
-${plan.RunError ? `<p class="observation-error" role="status">${escapeHtml(plan.RunError)}</p>` : ""}
-${!plan.Runs?.length ? '<p class="muted">No coordination journals recorded for this plan.</p>' : ""}
-<details id="canvas-app-decision-history"><summary>Ordinary App decision history</summary>
-<p class="muted">Source: <code>${escapeHtml(plan.AppDecisionHistory?.Source ?? "assets/unattended-decissions.md")}</code>.
-Plan-level history only: no exact run identity binding. Not attributed to the selected run; not acceptance, current status or a live question.</p>
-${plan.AppDecisionHistory?.Error || !plan.AppDecisionHistory?.Text
-        ? `<p class="observation-error" role="status">${escapeHtml(plan.AppDecisionHistory?.Error ?? "Ordinary App decision history is unavailable.")}</p>`
-        : renderMarkdown(plan.AppDecisionHistory.Text)}
-</details>
+<h2 id="activity-heading">Recorded assignments</h2>
 <div id="canvas-activity-data">
-${run ? `<p class="muted">Writer ${escapeHtml(run.WriterId)} &middot; ${run.CriteriaMatches ? "Matches the selected criteria baseline" : "Different or unverified criteria baseline - historical context only"}.</p>
+<p class="muted">Writer ${escapeHtml(run.WriterId)} &middot; ${run.CriteriaMatches ? "Matches the selected criteria baseline" : "Different or unverified criteria baseline - historical context only"}.</p>
 <p class="activity-summary"><strong>${run.Assignments?.length ?? 0}</strong> recorded assignments &middot; <strong>${workers.filter(w => !w.Error).length} / ${observation?.WorkerCount ?? 0}</strong> sessions observed &middot; <strong>${workers.filter(w => w.Status === "busy").length}</strong> observed busy &middot; <strong>${workers.filter(w => w.Attention?.length).length}</strong> observed attention flags</p>
 <p class="muted">Current session activity may include later work. Idle is not done. Worker checklist marks are observations, not accepted integration.</p>
 ${lastEvent ? `<p><strong>Last run record: ${escapeHtml(lastEvent.Kind)} / ${escapeHtml(lastEvent.Outcome)}</strong> &mdash; ${escapeHtml(lastEvent.Reason)} <span class="muted">(historical)</span></p>` : ""}
 ${rows || '<p class="muted">No step assignments recorded in this run.</p>'}
-<details id="canvas-journal-timeline"><summary>Journal activity (${run.EventCount} events; latest ${run.Events?.length ?? 0})</summary>
-<ol class="journal-timeline">${[...(run.Events ?? [])].reverse().map(event => `<li><span class="muted">${escapeHtml(event.TimeUtc)}</span> <strong>${escapeHtml(event.Kind)} / ${escapeHtml(event.Outcome)}</strong>${event.SliceId ? ` &middot; ${escapeHtml(event.SliceId)}` : ""}<p>${escapeHtml(event.Reason)}</p></li>`).join("")}</ol>
-</details>` : '<p class="muted">Choose a recorded run for step assignments, worker checklists and journal activity. This does not resume it.</p>'}
-${observation ? `<details id="canvas-session-details"><summary>Viewing session: ${escapeHtml(observation.Status)} &middot; ${escapeHtml(creditsLabel(observation.Credits))}</summary>
-<p class="muted">Session ${escapeHtml(observation.SessionId)}. Session-wide usage includes other plans and runtime subagents; it is not this plan\'s total. Child-worktree sessions are billed separately and their credits are not exposed by App session inspection. No estimates or double-counted totals.</p>
-<p class="muted">Observed ${escapeHtml(observation.ObservedAt)}. At most 16 assigned App sessions and 20 runtime tasks per refresh.</p>
-${observation.CreditError || observation.ActivityError ? `<p class="observation-error">${escapeHtml(observation.CreditError || observation.ActivityError)}</p>` : ""}
-${observation.AgentUsage?.length ? `<h3>Credits by configured agent</h3><p class="muted">Across all invocations in this viewing session; already included in its total, not separate child sessions.</p>
-<dl class="work-facts">${observation.AgentUsage.map(group => fact(group.Name,
-        `${creditsLabel(group.Credits)}${Number.isInteger(group.Invocations) ? ` across ${group.Invocations} invocations` : ""}`)).join("")}</dl>` : ""}
-<h3>Runtime subagents (${observation.TaskCount})</h3>
-<p class="muted">Tasks exposed by this conversation, not separately hosted App sessions or inferred step assignments. Name-level usage cannot identify a particular invocation.</p>
-${observation.TaskError ? `<p class="observation-error">${escapeHtml(observation.TaskError)}</p>` : ""}
-${(observation.Tasks ?? []).map(task => `<article class="worker-row"><h4>${escapeHtml(task.Name || task.Id)} &middot; ${escapeHtml(task.Status)}</h4>
-<dl class="work-facts">${fact("Latest activity", task.Activity || "Unavailable")}${fact("Active time", duration(task.ActiveMs))}${fact("Model", task.Model || "Unavailable")}${fact("Invocation AI credits", "Unavailable")}</dl>
-${task.Result ? `<details><summary>Latest response / result</summary><p>${escapeHtml(task.Result)}</p></details>` : ""}
-${task.Error ? `<p class="observation-error">${escapeHtml(task.Error)}</p>` : ""}</article>`).join("")}
-</details>` : '<p class="observation-error">Session observations unavailable.</p>'}
 </div>
+</section>`;
+}
+
+function renderHistory(plan) {
+    return `<section class="plan-history" aria-labelledby="history-heading">
+<h2 id="history-heading">History</h2>
+<div class="history-tools">
+<button type="button" class="history-link" data-artifact-id="canvas-plan-decisions" aria-controls="canvas-plan-decisions" aria-pressed="false">Plan decision history <span aria-hidden="true">&rarr;</span></button>
+${plan.Runs?.length ? `<div class="history-run"><label for="canvas-run">Run journal</label>
+<select id="canvas-run"><option value="">Choose a run</option>
+${plan.Runs.map(item => `<option value="${escapeHtml(item.RunId)}"${item.RunId === plan.Run?.RunId ? " selected" : ""}>${escapeHtml(item.RunId)}</option>`).join("")}</select>
+${plan.Run ? '<button id="canvas-journal-timeline" type="button" class="history-link" data-artifact-id="canvas-run-journal" aria-controls="canvas-run-journal" aria-pressed="false">Open journal <span aria-hidden="true">&rarr;</span></button>' : ""}
+</div>` : '<span class="tile-source">No runs recorded for this plan.</span>'}
+</div>
+${plan.RunError ? `<p class="observation-error" role="status">${escapeHtml(plan.RunError)}</p>` : ""}
+</section>`;
+}
+
+function renderRunJournal(run) {
+    if (!run) return "";
+    const events = run.Events ?? [];
+    return `<section id="canvas-run-journal" class="artifact" data-artifact-panel hidden>
+<h2 id="canvas-run-journal-heading" tabindex="-1">Recorded run journal</h2>
+<p><code>${escapeHtml(run.RunId)}</code></p>
+<p class="muted">Read-only history. Showing ${events.length} of ${escapeHtml(run.EventCount)} events, newest first. These entries are not current status or acceptance.</p>
+${events.length ? `<ol class="journal-timeline">${[...events].reverse().map(event =>
+        `<li><span class="muted">${escapeHtml(event.TimeUtc)}</span> <strong>${escapeHtml(event.Kind)} / ${escapeHtml(event.Outcome)}</strong>${event.SliceId ? ` &middot; ${escapeHtml(event.SliceId)}` : ""}<p>${escapeHtml(event.Reason)}</p></li>`).join("")}</ol>` :
+        '<p>No journal entries are available.</p>'}
+</section>`;
+}
+
+function renderPlanDecisions(history) {
+    const text = history?.Text?.replace(/^\s*# Ordinary App decision history[ \t]*\r?\n/, "");
+    return `<section id="canvas-plan-decisions" class="artifact" data-artifact-panel hidden>
+<h2 id="canvas-plan-decisions-heading" tabindex="-1">Plan decision history</h2>
+<p class="muted">Decisions saved for this plan, not live status or approvals.</p>
+${history?.Error || !text?.trim()
+        ? `<p>${history?.Error ? "Decision history is unavailable." : "No decisions recorded."}</p>`
+        : markdownDocument(text, "canvas-plan-decisions", true).html}
+<details class="source-details"><summary>Source details</summary>
+<p><code>${escapeHtml(history?.Source ?? "assets/unattended-decissions.md")}</code></p>
+${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p>` : ""}
+</details>
 </section>`;
 }
 
@@ -418,27 +554,14 @@ export function renderSnapshot(plan, freshness) {
     ];
     const phases = plan.Phases ?? [];
     const completedPhases = phases.filter(phase => phase.Total > 0 && phase.Completed === phase.Total).length;
-    const tile = (id, title, subtitle, state = "Read document") => `<button type="button" data-artifact-id="${id}" aria-controls="${id}" aria-pressed="false" class="artifact-tile"><strong>${escapeHtml(title)}</strong><span class="tile-source">${escapeHtml(subtitle)}</span><span class="tile-state">${escapeHtml(state)} <span aria-hidden="true">&rarr;</span></span></button>`;
-    return `<h2 id="canvas-plan-title" tabindex="-1">${escapeHtml(planLabel(plan))}</h2>
-<section class="status" aria-label="Criteria verification">
-<strong>${criteria}</strong>
-<details><summary>Verification details</summary>
-<p>${escapeHtml(detail)}</p>
-<p class="muted">${freshnessLabel}</p>
-</details>
-</section>
+    const tile = (id, title, subtitle, state = "Read document") => `<button id="${id}-trigger" type="button" data-artifact-id="${id}" aria-controls="${id}" aria-pressed="false" class="artifact-tile"><strong>${escapeHtml(title)}</strong><span class="tile-source">${escapeHtml(subtitle)}</span><span class="tile-state">${escapeHtml(state)} <span aria-hidden="true">&rarr;</span></span></button>`;
+    const identity = planLabel(plan);
+    const heading = planning?.Plan?.Text?.match(/^#\s+([^\r\n]+)/)?.[1];
+    const title = heading?.startsWith(plan.PlanId + ": ") ? heading.slice(plan.PlanId.length + 2) : identity;
+    return `<h2 id="canvas-plan-title" data-title="${escapeHtml(title)}" tabindex="-1">${escapeHtml(identity)}</h2>
+<span id="canvas-plan-summary-data" hidden>${escapeHtml(plan.PlanId)} &middot; ${escapeHtml(plan.Progress.Completed)} of ${escapeHtml(plan.Progress.Total)} checklist steps marked${stale ? " (stale)" : ""}${plan.IsArchived ? " &middot; Archived" : ""}</span>
 <div class="workspace-layout">
 <div class="plan-overview">
-<section class="progress-section" aria-labelledby="progress-heading">
-<h2 id="progress-heading">Plan progress</h2>
-<p class="progress-summary"><strong>${completedPhases} / ${phases.length}</strong> phases complete
-<span aria-hidden="true">&middot;</span> <strong>${escapeHtml(plan.Progress.Completed)} / ${escapeHtml(plan.Progress.Total)}</strong> steps done</p>
-${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" value="${Number(plan.Progress.Completed)}" aria-label="Checklist steps complete"></progress>` : ""}
-<p class="muted">Checklist marks only, not accepted work.</p>
-<div class="phase-list">${phases.map(phase => `<details class="phase"><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
-<ul>${(plan.Steps ?? []).filter(step => step.Phase === phase.Title).map(step => `<li><span class="step-state">${step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending"}</span> <strong>${escapeHtml(step.Id)}</strong> ${escapeHtml(step.Body)}</li>`).join("") || "<li>No steps recorded.</li>"}</ul></details>`).join("") || '<p class="muted">No structural phases recorded.</p>'}</div>
-</section>
-${renderActivity(plan)}
 <section aria-labelledby="artifacts-heading">
 <h2 id="artifacts-heading">Plan documents</h2>
 <p class="muted">Choose a document to read beside this overview.</p>
@@ -449,7 +572,18 @@ ${tile("artifact-return", "Return to planning", "Copyable /cip references", "Vie
 ${tile("canvas-execution", "Execution snapshot", "Owner-bound results, separate from checklist marks", plan.Execution?.Status ?? "No run supplied")}
 </div>
 </section>
+${renderHistory(plan)}
+${renderActivity(plan)}
+<details class="progress-section" id="canvas-checklist-details"><summary><strong>Checklist details</strong> <span class="tile-source">${completedPhases} of ${phases.length} phases marked complete</span></summary>
+${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" value="${Number(plan.Progress.Completed)}" aria-label="Checklist steps complete"></progress>` : ""}
+<p class="muted">Checklist marks only, not accepted work.</p>
+<div class="phase-list">${phases.map(phase => `<details class="phase"><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
+<ul>${(plan.Steps ?? []).filter(step => step.Phase === phase.Title).map(step => `<li><span class="step-state">${step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending"}</span> <strong>${escapeHtml(step.Id)}</strong> ${escapeHtml(step.Body)}</li>`).join("") || "<li>No steps recorded.</li>"}</ul></details>`).join("") || '<p class="muted">No structural phases recorded.</p>'}</div>
+</details>
 <details class="source-details"><summary>Source and checklist details</summary>
+<p><strong>${criteria}</strong></p>
+<p>${escapeHtml(detail)}</p>
+<p class="muted">${freshnessLabel}</p>
 <dl>
 <dt>Workspace</dt><dd><code>${escapeHtml(plan.Root)}</code></dd>
 <dt>Plan folder</dt><dd><code>${escapeHtml(plan.FolderName)}</code></dd>
@@ -461,14 +595,19 @@ ${tile("canvas-execution", "Execution snapshot", "Owner-bound results, separate 
 </details>
 </div>
 <aside id="canvas-reader" class="document-reader" aria-label="Document reader" hidden>
-<div class="reader-toolbar"><span>Read-only document</span><button id="canvas-reader-close" type="button">Close document</button></div>
+<div class="reader-toolbar"><span>Read-only viewer</span><button id="canvas-reader-close" type="button">Close</button></div>
 ${artifacts.map(([id, title, record, note]) => renderRecord(`artifact-${id}`, title, record, note,
         id === "capture" ? "No capture record is present. Pending questions are unknown, not assumed resolved. Consult any follow-ups recorded in intent or decisions." :
             `No ${title.toLowerCase()} document is recorded for this plan.`)).join("")}
 ${renderReturn(plan)}
 ${renderExecution(plan)}
 </aside>
-</div>`;
+</div>
+<dialog id="canvas-history-drawer" class="history-drawer" aria-label="Plan history">
+<div class="reader-toolbar"><span>Read-only history</span><button id="canvas-history-close" type="button">Close</button></div>
+${renderRunJournal(plan.Run)}
+${renderPlanDecisions(plan.AppDecisionHistory)}
+</dialog>`;
 }
 
 export function renderSelector(inventory) {
@@ -477,6 +616,7 @@ export function renderSelector(inventory) {
 <input id="canvas-plan-search" type="search" placeholder="Search by ID or name" autocomplete="off">
 <p class="muted">Choose a plan explicitly, even when only one is listed. Archived plans are historical.
 No alternate folders are discovered. A recorded run requires its own explicit selection.</p>
+${inventory.LinkWarning ? `<p class="observation-error" role="status">${escapeHtml(inventory.LinkWarning)}</p>` : ""}
 <p role="status"><strong>${escapeHtml(inventory.Status)}</strong>: ${escapeHtml(inventory.Detail)}</p>
 <label for="canvas-plan-filter">Show plans</label>
 <select id="canvas-plan-filter">
@@ -489,14 +629,148 @@ No alternate folders are discovered. A recorded run requires its own explicit se
 </section>`;
 }
 
-export function renderView(plan, freshness, inventory) {
-    const selector = inventory ? renderSelector(inventory) : "";
-    const failed = inventory && !["ready", "empty"].includes(inventory.Status);
-    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderSnapshot(plan, freshness) : ""}`;
+function renderRuntimeAgents(runtime) {
+    if (runtime.TaskError || !runtime.Tasks.length) {
+        return `<section class="runtime-agents runtime-agents-empty overview-heading" aria-labelledby="canvas-runtime-agents-heading">
+<h4 id="canvas-runtime-agents-heading">Runtime subagents</h4>
+${runtime.TaskError ? '<span class="observation-error">Status unavailable</span>' :
+        '<span class="tile-source">None reported</span>'}
+</section>`;
+    }
+    const tasks = runtime.Tasks.map(task => {
+        const activity = task.Activity.replace(/\s+/g, " ").trim();
+        const shortActivity = activity.length > 120 ? `${activity.slice(0, 120).trimEnd()}...` : activity;
+        const key = Buffer.from(task.Id).toString("base64url");
+        return `<li class="runtime-agent">
+<header class="overview-heading"><h5>${escapeHtml(task.Name || task.Id)}</h5>${overviewBadge(task.Status || "Status unavailable", task.Status === "running" ? "working" : "")}</header>
+<p class="tile-source">Latest activity: ${escapeHtml(shortActivity || "Unavailable")}</p>
+<details id="canvas-agent-details-${key}"><summary>Agent details</summary>
+<dl class="work-facts">${fact("Active time", duration(task.ActiveMs))}${fact("Model", task.Model || "Unavailable")}${fact("Invocation AI credits", "Unavailable")}</dl>
+${task.Activity && task.Activity !== shortActivity ? `<h6>Full reported activity</h6><p>${escapeHtml(task.Activity)}</p>` : ""}
+${task.Result ? `<h6>Latest response / result</h6><pre>${escapeHtml(task.Result)}</pre>` : ""}
+${task.Error ? `<h6>Error</h6><pre class="observation-error">${escapeHtml(task.Error)}</pre>` : ""}
+</details></li>`;
+    });
+    return `<section class="runtime-agents" aria-labelledby="canvas-runtime-agents-heading">
+<h4 id="canvas-runtime-agents-heading">Runtime subagents <span class="overview-count">${runtime.TaskCount}</span></h4>
+<ul class="runtime-agent-list" role="list">${tasks.join("")}</ul>
+${runtime.TaskCount > tasks.length ? `<p class="muted">Showing the latest ${tasks.length} runtime agents.</p>` : ""}
+</section>`;
 }
 
-export function renderPlan(plan, freshness, inventory) {
-    const label = plan ? escapeHtml(planLabel(plan)) : "Choose a plan";
+function overviewBadge(label, tone = "") {
+    return `<span class="overview-badge${tone ? ` ${tone}` : ""}">${escapeHtml(label)}</span>`;
+}
+
+function sessionTileTitle(session) {
+    const status = { busy: "Working", idle: "Idle", offline: "Offline", reconnecting: "Reconnecting" }[session.Status];
+    const mode = { interactive: "Interactive", plan: "Plan", autopilot: "Autopilot" }[session.Mode];
+    const metadata = [
+        session.Branch ? `Branch: <code>${escapeHtml(session.Branch)}</code>` : "",
+        mode ? `Mode: ${mode}` : "",
+        session.BusySeconds == null ? "" : `Current busy period: ${duration(session.BusySeconds * 1000)}`,
+    ].filter(Boolean);
+    return `<header class="overview-heading"><h4>${escapeHtml(session.Name || "Unnamed session")}</h4>
+${overviewBadge(status ?? "Status unknown", session.Status === "busy" ? "working" : "")}</header>
+${session.Attention.length ? `<div class="overview-badges">${session.Attention.map(flag => overviewBadge(flag, "needs-attention")).join("")}</div>` : ""}
+${metadata.length ? `<p class="tile-source overview-meta">${metadata.map(item => `<span>${item}</span>`).join("")}</p>` : ""}`;
+}
+
+const assignmentIcon = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 3H4a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-1.5M5.5 2h5v3h-5zM5.5 8h5m-5 3h3"/></svg>`;
+const reportIcon = `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 13 11.5H7l-4 3v-3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5Zm2 3.5h6M5 8.5h4"/></svg>`;
+
+function childCanFocus(child, app) {
+    return app.CanFocus && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(child.Id);
+}
+
+function renderAttention(plan, freshness, app) {
+    const live = !app || app.Unavailable ? [] :
+        [app.Current, ...app.Descendants].filter(session => session?.Attention?.length);
+    const steps = plan?.Steps ?? [];
+    const next = steps.find(step => step.Status !== "x");
+    const checked = new Set(steps.filter(step => step.Status === "x").map(step => step.Id));
+    const human = freshness !== "stale" && !plan?.IsArchived && plan?.Baseline?.Status === "ready" &&
+        next?.Role === "human" && (next.After ?? []).every(id => checked.has(id)) ? next : null;
+    if (!live.length && !human) return "";
+    const humanTitle = human?.Body?.replace(/\s+`[SML]`\s*$/, "")
+        .replace(/\s+@human\s*$/, "")
+        .replace(/\s+\[after:[^\]]+\]\s*$/, "")
+        .replace(/\s+\((?:REQ|RISK)-\d+(?:,\s*(?:REQ|RISK)-\d+)*\)\s*$/, "");
+    return `<section id="canvas-needs-attention" aria-labelledby="canvas-attention-heading">
+<h2 id="canvas-attention-heading">Needs attention</h2>
+<ul class="attention-list" role="list">
+${live.map(session => `<li><div><strong>${escapeHtml(session.Name || "Current session")}</strong>
+<p class="attention-kind">${escapeHtml(session.Attention.join(" · "))}</p></div>
+${childCanFocus(session, app) ? `<button type="button" data-session-focus="${escapeHtml(session.Id)}"
+aria-label="Open session: ${escapeHtml(session.Name || "Unnamed session")}">Open session</button>` : ""}</li>`).join("")}
+${human ? `<li><div><strong>${escapeHtml(humanTitle || `Step ${human.Id}`)}</strong>
+<p class="attention-kind">Human checklist step &middot; ${escapeHtml(human.Id)}</p></div>
+<button id="canvas-view-human-step" type="button" data-artifact-id="artifact-plan" aria-controls="artifact-plan" aria-pressed="false">View plan</button></li>` : ""}
+</ul>
+</section>`;
+}
+
+function renderSessionOverview(overview) {
+    if (!overview) return "";
+    const { App: app, Runtime: runtime } = overview;
+    const descendants = app.Descendants ?? [];
+    const tree = [];
+    let depth = 0;
+    for (const child of descendants) {
+        // The preordered rows descend one level at a time; ascend by closing the intervening lists.
+        if (child.Depth > depth) tree.push('<ul class="artifact-grid session-tree" role="list">');
+        else tree.push("</li>", "</ul></li>".repeat(depth - child.Depth));
+        const focus = childCanFocus(child, app)
+            ? `<button type="button" class="session-focus" data-session-focus="${escapeHtml(child.Id)}" aria-label="Open session: ${escapeHtml(child.Name || "Unnamed session")}">Open session <span aria-hidden="true">&rarr;</span></button>`
+            : "";
+        const progress = overview.ChildProgress?.get(child.Id);
+        const assignment = progress?.assignment ? `<p class="child-assignment">${assignmentIcon}<span><span class="child-field-label">Assigned: </span>${escapeHtml(progress.assignment)}</span></p>` : "";
+        const report = progress?.report;
+        const update = report ? `<p class="child-report">${reportIcon}<span><span class="child-field-label">Latest reported update: </span>${escapeHtml(report.text)}<br>
+<time class="tile-source child-report-time" datetime="${escapeHtml(report.reportedAt)}">${escapeHtml(report.reportedAt.replace("T", " ").slice(0, 19))} UTC</time></span></p>` : "";
+        tree.push(`<li><article class="overview-card">${sessionTileTitle(child)}${assignment}${update}${focus}</article>`);
+        depth = child.Depth;
+    }
+    if (depth) tree.push("</li></ul>".repeat(depth));
+    return `<section id="canvas-session-overview" aria-labelledby="canvas-session-overview-heading">
+<h2 id="canvas-session-overview-heading">Sessions</h2>
+${app.ObservedAt ? `<time id="canvas-app-observed" datetime="${escapeHtml(app.ObservedAt)}" hidden></time>` : ""}
+<p id="canvas-session-status-stale" class="observation-error" role="status" hidden>Session and agent observations are stale / unverified.</p>
+<div id="canvas-session-status-data">
+<article class="overview-card" aria-labelledby="canvas-current-session-heading">
+<h3 id="canvas-current-session-heading">Current session</h3>
+${app.Unavailable ? `<p class="observation-error" role="status">${escapeHtml(app.Unavailable)}</p>` : sessionTileTitle(app.Current)}
+<p class="tile-source">Viewing-session credits: <strong>${escapeHtml(creditsLabel(runtime.Credits))}</strong></p>
+<details id="canvas-session-details"><summary>Viewing session details</summary>
+<p class="muted">Session ${escapeHtml(runtime.SessionId)}. Credits cover this conversation, including runtime subagents, not the current plan or separate App child sessions. Per-invocation credits are unavailable.</p>
+<p class="muted">Runtime activity: ${escapeHtml(runtime.Status)}. Observed ${escapeHtml(runtime.ObservedAt)}.</p>
+${[runtime.CreditError, runtime.ActivityError, runtime.TaskError].filter(Boolean).map(error =>
+        `<p class="observation-error">${escapeHtml(error)}</p>`).join("")}
+<h4>Credits by configured agent</h4>
+${runtime.AgentUsage.length ? `<p class="muted">Across invocations in this session, already included in the total. Not App child sessions or individual invocations.</p>
+<dl class="work-facts">${runtime.AgentUsage.map(group => fact(group.Name,
+        `${creditsLabel(group.Credits)}${Number.isInteger(group.Invocations) ? ` across ${group.Invocations} invocations` : ""}`)).join("")}</dl>` :
+        `<p class="muted">${runtime.CreditError ? "Configured-agent usage unavailable." : "No configured-agent usage reported."}</p>`}
+</details>
+${renderRuntimeAgents(runtime)}
+</article>
+${app.Unavailable ? "" : `<section aria-labelledby="canvas-coordinated-sessions-heading">
+<h3 id="canvas-coordinated-sessions-heading">Coordinated sessions <span class="overview-count">${descendants.length}</span></h3>
+${tree.length ? tree.join("") : '<p class="overview-card tile-source">No visible coordinated sessions.</p>'}
+<p class="tile-source">Idle does not mean work is done.</p>
+</section>`}
+</div>
+</section>`;
+}
+
+export function renderView(plan, freshness, inventory, overview) {
+    const selector = inventory ? renderSelector(inventory) : "";
+    const failed = inventory && (inventory.LinkWarning || !["ready", "empty"].includes(inventory.Status));
+    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${renderAttention(plan, freshness, overview?.App)}${renderSessionOverview(overview)}${plan ? renderSnapshot(plan, freshness) : ""}`;
+}
+
+export function renderPlan(plan, freshness, inventory, overview) {
+    const label = plan ? escapeHtml(planLabel(plan)) : "Planning and execution";
     return `<!doctype html>
 <html lang="en">
 <head>
@@ -513,6 +787,74 @@ body {
 }
 main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
+.cockpit-header {
+    position: sticky; top: 0; z-index: 3; margin: -24px -24px 20px; padding: 14px 24px;
+    background: var(--background-color-default, #ffffff); border-bottom: 1px solid var(--border-color-default, #d1d9e0);
+    display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 20px;
+}
+.cockpit-header h1 { margin: 0; font-size: 20px; }
+.cockpit-header p { margin: 2px 0 0; }
+.cockpit-header p:empty { display: none; }
+.cockpit-heading { flex: 1 1 16rem; min-width: 0; }
+.cockpit-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.cockpit-actions details { position: relative; margin: 0; }
+.cockpit-actions details > summary, .cockpit-actions > button {
+    padding: 3px 10px; line-height: 24px; white-space: nowrap;
+}
+.cockpit-actions details > section {
+    position: absolute; z-index: 1; inset-block-start: calc(100% + 6px); inset-inline-end: 0;
+    box-sizing: border-box; inline-size: min(24rem, calc(100vw - 32px)); max-block-size: 66dvh;
+    overflow-y: auto; padding: 0 12px 12px; border: 1px solid var(--border-color-default, #d1d9e0);
+    border-radius: 6px; background: var(--background-color-default, #ffffff);
+}
+.cockpit-actions #canvas-last-checked { flex-basis: 100%; }
+.cockpit-actions details:has(#canvas-refresh-interval) { border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
+.cockpit-header #canvas-refresh-status { flex-basis: 100%; }
+.attention-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border-color-default, #d1d9e0); }
+.attention-list > li {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+    padding-block: 8px; border-bottom: 1px solid var(--border-color-default, #d1d9e0);
+}
+.attention-kind { color: var(--true-color-red, #b42318); margin: 2px 0 0; font-size: 12px; }
+#canvas-session-overview { margin-block-end: 28px; }
+#canvas-session-status-data { display: grid; gap: 16px; }
+#canvas-session-status-data h3 { margin: 0 0 8px; font-size: 15px; }
+.overview-card { min-width: 0; margin: 0; }
+.overview-card > :last-child { margin-block-end: 0; }
+.overview-card details > summary { color: var(--text-color-muted, #59636e); }
+.overview-heading, .overview-badges, .overview-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.overview-heading { justify-content: space-between; }
+.overview-heading h4 { margin: 0; font-size: 16px; }
+.overview-badges { margin-block-start: 6px; }
+.overview-meta { column-gap: 12px; }
+.overview-badge, .overview-count {
+    display: inline-block; padding: 0 8px; border: 1px solid var(--border-color-default, #d1d9e0);
+    border-radius: 12px; font-size: 12px; font-weight: normal;
+}
+.overview-count { margin-inline-start: 4px; color: var(--text-color-muted, #59636e); }
+.overview-badge.working { background: var(--true-color-blue-muted, #ddf4ff); color: var(--text-color-default, #1f2328); }
+.overview-badge.needs-attention { background: var(--true-color-red-muted, #ffebe9); color: var(--text-color-default, #1f2328); }
+.runtime-agents { margin-block-start: 10px; padding-block-start: 12px; border-block-start: 1px solid var(--border-color-default, #d1d9e0); }
+.runtime-agents h4, .runtime-agent h5 { margin: 0; font-size: 14px; }
+.runtime-agent-list { margin: 4px 0 0; padding: 0; list-style: none; }
+.runtime-agent { padding-block-start: 8px; }
+.runtime-agent + .runtime-agent { margin-block-start: 8px; border-block-start: 1px solid var(--border-color-default, #d1d9e0); }
+.runtime-agent details h6 { margin: 12px 0 4px; font-size: 13px; }
+.session-tree { list-style: none; padding: 0; margin: 0; }
+.session-tree > li { min-width: 0; }
+.session-tree .overview-card { position: relative; }
+.session-focus { padding: 4px 0 0; border: 0; background: transparent; color: var(--text-color-muted, #59636e); font-size: 12px; cursor: pointer; }
+.session-focus::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.session-tree .overview-card:has(.session-focus:hover) { border-color: var(--text-color-default, #1f2328); }
+.session-focus:focus-visible::after { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+.child-assignment, .child-report { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 8px; font-size: 13px; }
+.child-assignment svg, .child-report svg { width: 16px; height: 16px; margin-block-start: 2px; color: var(--text-color-muted, #59636e); fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; }
+.child-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.child-report { padding-block-start: 8px; border-block-start: 1px solid var(--border-color-default, #d1d9e0); }
+.child-report-time { font-variant-numeric: tabular-nums; }
+.session-tree > li:has(> .session-tree) { grid-column: 1 / -1; }
+.session-tree .session-tree { margin-block-start: 8px; padding-inline-start: 12px; border-inline-start: 1px solid var(--border-color-default, #d1d9e0); }
+.session-tree .session-tree .session-tree .session-tree { padding-inline-start: 0; border-inline-start: 0; }
 #canvas-plan-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .workspace-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 .workspace-layout:has(.document-reader:not([hidden])) { grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); }
@@ -532,11 +874,20 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .observation-error, .needs-attention { color: var(--true-color-red, #b42318); }
 .journal-timeline { padding-left: 20px; }
 .journal-timeline li { padding-block: 8px; }
-.refresh-toolbar { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-.refresh-toolbar label { margin: 0; }
-.progress-section { margin-bottom: 32px; }
-.progress-summary { font-size: 16px; }
-.progress-summary > span { margin-inline: 8px; }
+.decision-entry { margin-block: 12px; padding: 12px 16px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
+.decision-entry h3 { margin: 0; font-size: 15px; }
+.decision-entry h3 > span { margin-inline-start: 4px; font-weight: normal; }
+.decision-entry > p { margin-block: 8px 0; }
+.decision-entry dl { display: block; margin-block: 4px 8px; }
+.decision-entry dt { margin-block-start: 8px; font-size: 12px; }
+.decision-entry dd { white-space: pre-wrap; }
+.plan-history { margin-block: 24px 16px; }
+.history-tools, .history-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.history-run label { margin: 0; }
+.history-run select { max-inline-size: 100%; }
+.history-link[aria-pressed="true"], .attention-list button[aria-pressed="true"] { border-color: var(--color-focus-outline, #0969da); }
+.progress-section { margin-block: 16px; }
+.progress-section > summary span { margin-inline-start: 4px; }
 progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; accent-color: var(--text-color-default, #1f2328); }
 .phase { border-bottom: 1px solid var(--border-color-default, #d1d9e0); }
 .phase summary { padding-block: 12px; }
@@ -545,7 +896,8 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .phase li { margin-block: 12px; }
 .step-state { display: inline-block; min-width: 5em; color: var(--text-color-muted, #59636e); font-size: 0.9em; }
 .artifact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
-.artifact-tile { display: flex; flex-direction: column; align-items: start; gap: 8px; text-align: left; padding: 16px; min-height: 132px; cursor: pointer; }
+.artifact-tile, .overview-card { padding: 16px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
+.artifact-tile { display: flex; flex-direction: column; align-items: start; gap: 8px; text-align: left; min-height: 132px; cursor: pointer; }
 .artifact-tile strong { font-size: 16px; }
 .tile-source { color: var(--text-color-muted, #59636e); font-size: 12px; overflow-wrap: anywhere; }
 .tile-state { margin-top: auto; font-size: 12px; }
@@ -553,6 +905,14 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .artifact-tile:hover { border-color: var(--text-color-default, #1f2328); }
 .artifact-tile[aria-pressed="true"] { border-color: var(--color-focus-outline, #0969da); background: var(--true-color-blue-muted, #ddf4ff); }
 .document-reader { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; min-width: 0; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; }
+.history-drawer {
+    position: fixed; inset-block: 0; inset-inline: auto 0; margin: 0; box-sizing: border-box;
+    inline-size: 80%; block-size: 100%; max-inline-size: none; max-block-size: none;
+    padding: 0; overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-inline-start: 1px solid var(--border-color-default, #d1d9e0);
+    background: var(--background-color-default, #ffffff); color: inherit;
+}
+.history-drawer::backdrop { background: rgb(0 0 0 / 35%); }
 .reader-toolbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-color-default, #d1d9e0); background: var(--background-color-default, #ffffff); z-index: 1; font-size: 12px; }
 .reader-toolbar button { cursor: pointer; white-space: nowrap; }
 .artifact { padding: 24px; max-width: 75ch; margin-inline: auto; }
@@ -565,6 +925,7 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .document-toc .nested-heading { padding-left: 16px; }
 .markdown [id] { scroll-margin-top: 80px; }
 .source-details { margin-block: 16px 28px; }
+.canvas-footer { border-block-start: 1px solid var(--border-color-default, #d1d9e0); margin-block-start: 24px; padding-block-start: 12px; }
 .markdown h3 { font-size: 1.25em; margin: 24px 0 8px; }
 .markdown h4, .markdown h5, .markdown h6 { font-size: 1em; margin: 20px 0 8px; }
 .markdown ul, .markdown ol { padding-left: 24px; }
@@ -603,6 +964,11 @@ button:disabled { opacity: 0.6; }
 button[data-plan-id] { margin-block: 4px; text-align: start; overflow-wrap: anywhere; max-width: 100%; }
 summary { cursor: pointer; padding-block: 8px; }
 textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, table:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+@media (max-width: 520px) {
+    .history-drawer { inline-size: calc(100% - 24px); }
+    .cockpit-actions details { position: static; }
+    .cockpit-actions details > section { inset-inline: 16px; inline-size: auto; }
+}
 @media (max-width: 760px) {
     .work-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .worker-heading { display: block; }
@@ -610,17 +976,32 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focu
     .document-reader { position: relative; top: 0; max-height: 80vh; grid-row: 1; }
     .artifact { padding: 16px; }
 }
-@media (max-width: 420px) { body { padding: 16px; } dl { grid-template-columns: 1fr; gap: 2px; } dd { margin-bottom: 10px; } }
+@media (max-width: 420px) {
+    body { padding: 16px; }
+    .cockpit-header { margin: -16px -16px 16px; padding-inline: 16px; }
+    dl { grid-template-columns: 1fr; gap: 2px; }
+    dd { margin-bottom: 10px; }
+}
 </style>
 </head>
 <body>
-<main>
-<h1 tabindex="-1">${label}</h1>
-<div class="refresh-toolbar"><button id="canvas-refresh" type="button">Refresh</button>
+<main id="canvas-main">
+<header class="cockpit-header">
+<div class="cockpit-heading"><h1 tabindex="-1">${label}</h1><p id="canvas-plan-summary" class="tile-source"></p></div>
+<div class="cockpit-actions"><div id="canvas-plan-control"></div><button id="canvas-refresh" type="button">Refresh</button>
+<details id="canvas-refresh-settings"><summary>Refresh settings</summary><section aria-label="Refresh settings">
 <label title="Re-read at the selected interval while this page is visible. No overlapping reads."><input id="canvas-auto-refresh" type="checkbox" role="switch" checked> Auto-refresh</label>
-<select id="canvas-refresh-interval" aria-label="Auto-refresh interval"><option value="1" selected>1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></div>
+<select id="canvas-refresh-interval" aria-label="Auto-refresh interval"><option value="1" selected>1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select>
+</section></details>
+<p id="canvas-last-checked" class="tile-source"></p></div>
 <p id="canvas-refresh-status" role="status" class="muted"></p>
-<div id="canvas-snapshot">${renderView(plan, freshness, inventory)}</div>
+</header>
+<div id="canvas-snapshot">${renderView(plan, freshness, inventory, overview)}</div>
+<footer class="canvas-footer tile-source" aria-label="Canvas auto-open settings">
+<strong>Auto-open this canvas</strong>
+<p>Disable: <code>/skalary-config disable planning canvas auto-open</code><br>
+Enable: <code>/skalary-config enable planning canvas auto-open</code></p>
+</footer>
 </main>
 <script>${refreshScript}</script>
 </body>

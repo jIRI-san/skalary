@@ -1,16 +1,102 @@
 import { createServer } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { execFile } from "node:child_process";
-import { isAbsolute } from "node:path";
+import { lstat, mkdir, open, rename, unlink, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { isAbsolute, join, parse, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
 import { refreshScript, renderPlan, renderView, planLabel } from "./renderer.mjs";
-import { createObserver } from "./observations.mjs";
+import { appSessionId, createWorkerObserver, createSessionOverviewReader } from "./observations.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
 ));
 const scriptHash = createHash("sha256").update(refreshScript).digest("base64");
+
+async function optionalStat(file) {
+    try { return await lstat(file); }
+    catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        return null;
+    }
+}
+
+async function readLocalJson(path, limit) {
+    const info = await optionalStat(path);
+    if (!info) return undefined;
+    if (!info.isFile() || info.size > limit) throw new Error("Unexpected canvas state file.");
+    const file = await open(path, "r");
+    try {
+        const bytes = Buffer.alloc(limit + 1);
+        const { bytesRead } = await file.read(bytes);
+        if (bytesRead > limit) throw new Error("Canvas state file is too large.");
+        return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, bytesRead)));
+    } finally { await file.close(); }
+}
+
+async function autoOpenEnabled() {
+    const home = process.env.COPILOT_HOME || join(homedir(), ".copilot");
+    if (!isAbsolute(home) || (process.platform === "win32" && parse(home).root.length === 1)) {
+        throw new Error("COPILOT_HOME must be absolute.");
+    }
+    const folder = await optionalStat(home);
+    if (folder && !folder.isDirectory()) throw new Error("Invalid Copilot configuration directory.");
+    const value = await readLocalJson(join(home, "skalary-canvas.json"), 1024);
+    if (value === undefined) return true;
+    if (!value || Object.keys(value).length !== 1 || typeof value.autoOpen !== "boolean") {
+        throw new Error("Skalary canvas preference must contain one Boolean autoOpen field.");
+    }
+    return value.autoOpen;
+}
+
+function sameWorktree(left, right) {
+    const key = value => process.platform === "win32" ? resolve(value).toLowerCase() : resolve(value);
+    return key(left) === key(right);
+}
+
+async function sessionLinkPath(session, create = false) {
+    const workspace = session.workspacePath;
+    if (!workspace || !isAbsolute(workspace)) return null;
+    if (!(await optionalStat(workspace))?.isDirectory()) throw new Error("Session workspace is unavailable.");
+    const files = join(workspace, "files");
+    let folder = await optionalStat(files);
+    if (!folder && create) {
+        await mkdir(files).catch(error => { if (error.code !== "EEXIST") throw error; });
+        folder = await optionalStat(files);
+    }
+    if (!folder) return null;
+    if (!folder.isDirectory()) throw new Error("Session files directory is not available.");
+    return join(files, "skalary-linked-plan.json");
+}
+
+async function linkedPlanId(session, root) {
+    const path = await sessionLinkPath(session);
+    if (!path) return null;
+    const record = await readLocalJson(path, 2048);
+    if (record === undefined) return null;
+    if (!record || record.sessionId !== session.sessionId || typeof record.root !== "string" || !isAbsolute(record.root) ||
+        typeof record.planId !== "string" || !/^[0-9a-f]{6}$/.test(record.planId)) {
+        throw new Error("Invalid plan link for this session.");
+    }
+    return sameWorktree(record.root, root) ? record.planId : null;
+}
+
+async function rememberLinkedPlan(session, root, selection) {
+    const path = await sessionLinkPath(session, true);
+    if (!path) return;
+    const info = await optionalStat(path);
+    if (info && !info.isFile()) throw new Error("The session plan link is not a regular file.");
+    const temporary = `${path}.${randomBytes(8).toString("hex")}.tmp`;
+    const text = JSON.stringify({ sessionId: session.sessionId, root, planId: selection.planId,
+        workflow: selection.workflow, linkedAt: new Date().toISOString() });
+    await writeFile(temporary, text, { encoding: "utf8", flag: "wx" });
+    try { await rename(temporary, path); }
+    catch (error) {
+        await unlink(temporary);
+        throw error;
+    }
+}
 
 export async function readPlan(selection, workingDirectory, execution, reason = "supply") {
     const input = execution ? JSON.stringify({
@@ -48,7 +134,7 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
 }
 
 // Derived from the native canvas scaffold: one loopback server per panel, closed on onClose.
-export function createPlanCanvas(createCanvas, load = readPlan, observer = createObserver) {
+export function createPlanCanvas(createCanvas, load = readPlan, observer = createWorkerObserver) {
     const servers = new Map();
     const [declaration] = manifest.canvases;
 
@@ -63,9 +149,45 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
         });
     }
 
-    async function refresh(entry) {
-        if (entry.read) return 409;
+    function discardUnscopedProgress(entry, app) {
+        if (!app.Descendants) return;
+        const visible = new Set(app.Descendants.map(child => child.Id));
+        for (const id of entry.childProgress.keys()) {
+            if (!visible.has(id)) entry.childProgress.delete(id);
+        }
+    }
+
+    async function showChildProgress({ instanceId, input }) {
+        const entry = servers.get(instanceId);
+        if (!entry || entry.read) throw new Error("Open the canvas and wait for any active read before supplying progress.");
         const read = entry.read = Symbol();
+        try {
+            const app = await entry.readApp();
+            if (entry.read !== read || !app.Descendants?.some(child => child.Id === input.sessionId)) {
+                throw new Error("The session is not a verified coordinated child of this canvas.");
+            }
+            const previous = entry.childProgress.get(input.sessionId);
+            const assignment = input.assignment?.trim() ?? previous?.assignment;
+            let report = assignment === previous?.assignment ? previous?.report : undefined;
+            if (input.report) {
+                const time = Date.parse(input.report.reportedAt);
+                if (!input.report.text.trim() || !Number.isFinite(time) || time > Date.now() ||
+                    (report && time < Date.parse(report.reportedAt))) {
+                    throw new Error("The report must have text and a valid timestamp no older than the displayed report.");
+                }
+                report = { text: input.report.text.trim(), reportedAt: new Date(time).toISOString() };
+            }
+            if (!assignment && !report) throw new Error("No non-empty assignment or report was supplied.");
+            discardUnscopedProgress(entry, app);
+            entry.childProgress.set(input.sessionId, { assignment, report });
+            entry.sessionOverview = { ...entry.sessionOverview, App: app };
+            return { displayed: true };
+        } finally {
+            if (entry.read === read) entry.read = null;
+        }
+    }
+
+    async function refreshPlan(entry, read, overview) {
         try {
             if (!entry.selection) {
                 if (!entry.root) return 503;
@@ -75,6 +197,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 return entry.inventory.Status === "ready" || entry.inventory.Status === "empty" ? 200 : 503;
             }
             const snapshot = await load(entry.selection, entry.workingDirectory, entry.execution, "refresh");
+            // Keep the existing two-detail-read limit across runtime agents and run workers.
+            await overview;
             if (entry.read !== read) return 409;
             snapshot.Observation = await entry.observe(snapshot);
             if (entry.read !== read) return 409;
@@ -97,6 +221,19 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
             };
             entry.freshness = "stale";
             return 503;
+        }
+    }
+
+    async function refresh(entry) {
+        if (entry.read) return 409;
+        const read = entry.read = Symbol();
+        try {
+            const observation = entry.readSessionOverview();
+            const [status, overview] = await Promise.all([refreshPlan(entry, read, observation), observation]);
+            if (entry.read !== read) return 409;
+            discardUnscopedProgress(entry, overview.App);
+            entry.sessionOverview = overview;
+            return status;
         } finally {
             if (entry.read === read) entry.read = null;
         }
@@ -137,7 +274,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
 
     return createCanvas({
         ...declaration,
-        actions: declaration.actions.map(action => ({
+        actions: declaration.actions.map(action => action.name === "show_child_progress" ? { ...action, handler: showChildProgress } : ({
             ...action,
             handler: async ctx => {
                 const entry = servers.get(ctx.instanceId);
@@ -174,31 +311,65 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
             if (!ctx.session?.sessionId || !ctx.workingDirectory) {
                 throw new Error("The canvas needs the current session and its working directory.");
             }
-            // Rehydrate from the supplied source, never from a previous panel's snapshot.
-            await close(ctx.instanceId);
             const bare = ctx.input == null || (typeof ctx.input === "object" &&
                 !Array.isArray(ctx.input) && Object.keys(ctx.input).length === 0);
-            const selection = bare ? null : ctx.input;
+            let selection = bare ? null : ctx.input;
+            const automatic = selection?.autoOpen === true;
             if (!bare && (!selection || !isAbsolute(selection.root ?? "") ||
                 !/^[0-9a-f]{6}$/.test(selection.planId ?? ""))) {
                 throw new Error("Select an authorized absolute repository root and canonical six-character plan ID.");
             }
+            if (automatic && !await autoOpenEnabled()) throw new Error("Skalary canvas auto-open is disabled.");
+            const existing = servers.get(ctx.instanceId);
+            if (automatic && existing?.automaticPlanId === selection.planId && sameWorktree(selection.root, existing.root)) {
+                return { title: existing.snapshot ? planLabel(existing.snapshot) : "Choose a plan", url: existing.url };
+            }
+            await close(ctx.instanceId);
             const observe = observer(ctx.session, load);
-            const snapshot = selection ? await load(selection, ctx.workingDirectory) : null;
-            if (snapshot) snapshot.Observation = await observe(snapshot);
+            const { readApp, readSnapshot: readSessionOverview } = createSessionOverviewReader(ctx.session);
+            const overview = readSessionOverview();
+            let snapshot = selection && !automatic ? await load(selection, ctx.workingDirectory) : null;
             let root = snapshot?.Root;
             let inventory;
-            if (bare) {
+            if (bare || automatic) {
                 try {
                     root = await new Promise((resolve, reject) => execFile("git",
                         ["-C", ctx.workingDirectory, "rev-parse", "--show-toplevel"],
                         { windowsHide: true, timeout: 10000 },
                         (error, output) => error ? reject(new Error("No current Git worktree is available.")) : resolve(output.trim())));
+                    if (automatic && !sameWorktree(root, selection.root)) {
+                        throw new Error("Auto-open requires the current Git worktree.");
+                    }
                     inventory = await load({ root }, ctx.workingDirectory);
                 } catch (error) {
+                    if (automatic) throw error;
                     inventory = { Status: root ? "inaccessible" : "no-workspace", Detail: error.message, Plans: [] };
                 }
             }
+            if (automatic || (bare && inventory.Status === "ready")) {
+                try {
+                    const planId = automatic ? selection.planId : await linkedPlanId(ctx.session, root);
+                    if (planId) {
+                        const matches = (inventory.Plans ?? []).filter(plan => plan.PlanId === planId);
+                        if (inventory.Status !== "ready" || matches.length !== 1 || !matches[0].Identity) {
+                            throw new Error("The linked plan is not a unique selectable plan in this worktree.");
+                        }
+                        snapshot = await load({ root, planId, identity: matches[0].Identity }, ctx.workingDirectory);
+                        selection = { ...selection, root, planId };
+                    }
+                } catch (error) {
+                    if (automatic) throw error;
+                    inventory = { ...inventory, LinkWarning: "Could not load the linked plan. Choose a plan below." };
+                }
+                if (automatic) {
+                    try { await rememberLinkedPlan(ctx.session, root, selection); }
+                    catch {
+                        inventory = { ...inventory, LinkWarning: "The plan opened, but its session link could not be saved." };
+                    }
+                }
+            }
+            const sessionOverview = await overview;
+            if (snapshot) snapshot.Observation = await observe(snapshot);
             const route = `/${randomBytes(24).toString("hex")}/`;
             const server = createServer(async (request, response) => {
                 response.setHeader("Cache-Control", "no-store");
@@ -221,9 +392,41 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                     request.headers["x-skalary-canvas-run"] === "1" &&
                     !request.headers["transfer-encoding"] &&
                     (request.headers["content-length"] ?? "0") === "0";
-                if ((!get && !reread && !choose && !chooseRun) || request.headers.host !== new URL(entry.url).host) {
+                const focusId = request.url?.startsWith(`${route}focus/`) ? request.url.slice(`${route}focus/`.length) : "";
+                const focus = request.method === "POST" && appSessionId.test(focusId) &&
+                    request.headers["x-skalary-canvas-focus"] === "1" &&
+                    !request.headers["transfer-encoding"] &&
+                    (request.headers["content-length"] ?? "0") === "0";
+                if ((!get && !reread && !choose && !chooseRun && !focus) || request.headers.host !== new URL(entry.url).host) {
                     response.writeHead(404);
                     response.end("Not found");
+                    return;
+                }
+                if (focus) {
+                    if (entry.read) { response.writeHead(409).end("A read is in progress. Try again."); return; }
+                    const shown = entry.sessionOverview.App;
+                    if (!shown.CanFocus || !shown.Descendants?.some(child => child.Id === focusId)) {
+                        response.writeHead(404).end("This session is not available in the overview.");
+                        return;
+                    }
+                    const read = entry.read = Symbol();
+                    try {
+                        const fresh = await readApp();
+                        if (entry.read !== read || !fresh.CanFocus || !fresh.Descendants?.some(child => child.Id === focusId)) {
+                            response.writeHead(409).end("The session is no longer available for navigation. Refresh and try again.");
+                            return;
+                        }
+                        const result = await ctx.session.rpc.tools.execute({ name: "navigate_to", arguments: { id: focusId } });
+                        if (typeof result !== "string" && result?.resultType !== "success") {
+                            response.writeHead(503).end("The Copilot App could not open this session.");
+                            return;
+                        }
+                        response.writeHead(204).end();
+                    } catch {
+                        response.writeHead(503).end("The Copilot App could not open this session.");
+                    } finally {
+                        if (entry.read === read) entry.read = null;
+                    }
                     return;
                 }
                 if (chooseRun) {
@@ -244,8 +447,9 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 if (response.destroyed) return;
                 response.setHeader("Content-Type", "text/html; charset=utf-8");
                 response.writeHead(status);
-                response.end(get ? renderPlan(entry.snapshot, entry.freshness, entry.inventory) :
-                    renderView(entry.snapshot, entry.freshness, entry.inventory));
+                const overview = { ...entry.sessionOverview, ChildProgress: entry.childProgress };
+                response.end(get ? renderPlan(entry.snapshot, entry.freshness, entry.inventory, overview) :
+                    renderView(entry.snapshot, entry.freshness, entry.inventory, overview));
             });
             await new Promise((resolve, reject) => {
                 server.once("error", reject);
@@ -255,10 +459,11 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 server,
                 url: `http://127.0.0.1:${server.address().port}${route}`,
                 selection: selection ? { root: snapshot.Root, planId: selection.planId } : null,
+                automaticPlanId: automatic ? selection.planId : null,
                 root, inventory,
                 workingDirectory: ctx.workingDirectory,
                 snapshot, freshness: "initial", execution: null, read: null,
-                observe,
+                observe, readApp, readSessionOverview, sessionOverview, childProgress: new Map(),
             };
             servers.set(ctx.instanceId, entry);
             return {

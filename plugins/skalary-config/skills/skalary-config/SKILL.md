@@ -22,7 +22,7 @@ Run the installed read-only command directly, with one category:
 ```
 
 Available read-only actions are `show`, `validate`, `diff`, and `preview`. For routine mutation, use
-the closed command below with only `autopilot`, `local-review-standards`, or `models-reviews`. It accepts
+the closed command below with only `autopilot`, `local-review-standards`, `models-reviews`, or `planning-canvas`. It accepts
 no arbitrary path and writes only after an in-memory preview digest is supplied to `apply`.
 
 `show models-reviews` and `show autopilot` report checkout policy, including configured
@@ -54,8 +54,13 @@ After setup, validate availability without exposing the token:
 ```
 
 Accepted categories are `autopilot`, `models-reviews`, `local-review-standards`,
-`terminal-approvals`, `evals`, `design-architecture`, `plugin-distribution`, and
+`planning-canvas`, `terminal-approvals`, `evals`, `design-architecture`, `plugin-distribution`, and
 `repository-toolchain`. Unsupported surfaces are not guessed.
+
+For **enable/disable planning canvas auto-open**, use `planning-canvas` with `-ChangesJson
+'{"autoOpen":true}'` or `'{"autoOpen":false}'`. Show the preview before applying with its digest.
+No bootstrap or autopilot companion is required for this category. This is a personal preference
+across repositories, defaulting on. It affects workflow-triggered openings, not manual opens.
 
 The remaining categories are read-only routes to their existing owners. `show terminal-approvals`
 lists only exact read-only approval entries; change workspace approvals in VS Code settings.

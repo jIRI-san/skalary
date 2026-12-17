@@ -109,6 +109,15 @@ Describe 'Native planning canvas slice' {
             $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
             Write-Host ($output -join "`n")
         }
+        function Test-CanvasSessionOverview([string]$Mode) {
+            $fixture = New-IntentFixture -Root (Join-Path $TestDrive $Mode) -SourceOnly
+            $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
+                Join-Path $env:LOCALAPPDATA 'Programs\GitHub Copilot\copilot-sdk'
+            }
+            $output = & node $nodeFixture $Mode $package $fixture.Root $fixture.Plan $sdkRoot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+        }
     }
 
     It 'test:CanvasPodmanObservation exact scoped transfer projects only display fields, never acceptance' {
@@ -566,6 +575,22 @@ Describe 'Native planning canvas slice' {
         finally {
             Remove-Item -LiteralPath $assets -Force
         }
+    }
+
+    It 'test:CanvasSessionOverviewOpen scopes the bare and selected-plan status views and refreshes both' {
+        Test-CanvasSessionOverview session-overview-open
+    }
+
+    It 'test:CanvasSessionOverviewScope nests verified descendants and separates session and plan freshness' {
+        Test-CanvasSessionOverview session-overview-scope
+    }
+
+    It 'test:CanvasSessionOverviewAgentCards shows compact summaries, scoped credits, and focused agent details' {
+        Test-CanvasSessionOverview session-overview-agent-cards
+    }
+
+    It 'test:CanvasAutoOpen honors the personal preference and keeps plan selection' {
+        Test-CanvasSessionOverview auto-open
     }
 
     It 'test:CanvasActivity samples read-only APIs, reconciles marks and preserves auto-refresh state' {

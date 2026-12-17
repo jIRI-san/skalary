@@ -112,19 +112,44 @@
               }
             }
           }
+        },
+        {
+          "name": "show_child_progress",
+          "description": "Show a known coordinated child assignment or explicit timestamped report. Does not read transcripts or change workflow state.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sessionId"],
+            "anyOf": [{ "required": ["assignment"] }, { "required": ["report"] }],
+            "properties": {
+              "sessionId": { "type": "string", "pattern": "^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$" },
+              "assignment": { "type": "string", "minLength": 1, "maxLength": 160 },
+              "report": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["text", "reportedAt"],
+                "properties": {
+                  "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+                  "reportedAt": { "type": "string", "maxLength": 24, "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$" }
+                }
+              }
+            }
+          }
         }
       ],
       "inputSchema": {
         "type": ["object", "null"],
         "additionalProperties": false,
-        "dependencies": { "root": ["planId"], "planId": ["root"] },
+        "dependencies": { "root": ["planId"], "planId": ["root"], "autoOpen": ["root", "planId"], "workflow": ["autoOpen"] },
         "properties": {
           "root": {
             "type": "string",
             "minLength": 1,
             "description": "Explicitly authorized absolute repository root; the plan ID never selects a workspace."
           },
-          "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" }
+          "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+          "autoOpen": { "const": true, "description": "Workflow-triggered open in the current worktree; honors the personal preference and keeps Change plan." },
+          "workflow": { "enum": ["cip", "ci"], "description": "The workflow that resolved this plan, when known." }
         }
       }
     }

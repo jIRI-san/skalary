@@ -144,6 +144,14 @@ Show changed caller-visible
 promises and their criterion references in this same final confirmation, not a second approval gate.
 A later material deviation reopens only the affected promise/criteria through scoped `/cip`
 reconfirmation and its confirmation commit; unchanged boundaries need no re-pin.
+
+After committing and verifying a successful confirmation, the owning local Copilot App session
+offers the confirmed plan to the installed `planning-execution-canvas`. Only if its declared
+open input supports `autoOpen`, call `open_canvas` with `{root, planId, autoOpen: true, workflow: "cip"}` using
+the current verified worktree root and canonical plan ID, and `instanceId: skalary-plan-<planId>`.
+The provider enforces the personal preference and keeps the plan selector. An absent, disabled,
+unsupported or failed canvas does not block the confirmation; do not install or retry it.
+
 Typed evidence remains exactly
 `test:`, `file:`, and `review:`. Retain script-owned validation/stage mutations.
 Record consequential edge cases as requirements or risks; defer the rest without expanding the

@@ -17,7 +17,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
     It 'test:SkalaryConfig.Catalog provides every accepted category and catalog boundary' {
         Test-Path -LiteralPath (Join-Path $script:pluginRoot 'plugin.json') -PathType Leaf | Should -BeTrue
         foreach ($category in @(
-                'Autopilot', 'Models and reviews', 'Local review standards', 'Terminal approvals',
+                'Autopilot', 'Models and reviews', 'Local review standards', 'Terminal approvals', 'Planning canvas',
                 'Evals', 'Design and architecture', 'Plugin distribution', 'Repository and toolchain'
             )) {
             $catalog | Should -Match ([regex]::Escape($category))
@@ -92,6 +92,37 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $writerText | Should -Not -Match "ValidateSet\([^)]*terminal-approvals"
         $catalog | Should -Match 'never values or a generic spec editor'
         $skill | Should -Match 'advanced, source-only owner controls'
+    }
+
+    It 'test:SkalaryConfig.CanvasAutoOpen previews and applies the personal preference without a repository file' {
+        $previousHome = $env:COPILOT_HOME
+        $env:COPILOT_HOME = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'copilot-home')).FullName
+        $userFile = Join-Path $env:COPILOT_HOME 'skalary-canvas.json'
+        $otherRepo = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'other-repo')).FullName
+        $disable = '{"autoOpen":false}'
+        try {
+            $default = & $script:reader -Action show -Category planning-canvas | ConvertFrom-Json
+            $default.EffectiveValues.autoOpen | Should -BeTrue
+            $default.IsDefault | Should -BeTrue
+            $preview = & $script:writer -Action preview -Category planning-canvas -ChangesJson $disable | ConvertFrom-Json
+            $preview.After.autoOpen | Should -BeFalse
+            Test-Path -LiteralPath $userFile | Should -BeFalse
+            & $script:writer -Action apply -Category planning-canvas -ChangesJson $disable `
+                -ExpectedDigest $preview.SourceDigest | Out-Null
+            $other = & $script:reader -Action show -Category planning-canvas -RepoRoot $otherRepo | ConvertFrom-Json
+            $other.EffectiveValues.autoOpen | Should -BeFalse
+            Test-Path -LiteralPath (Join-Path $otherRepo 'skalary-canvas.json') | Should -BeFalse
+            { & $script:writer -Action apply -Category planning-canvas -ChangesJson '{"autoOpen":true}' `
+                    -ExpectedDigest $preview.SourceDigest } | Should -Throw '*SourceChanged*'
+            { & $script:writer -Action preview -Category planning-canvas -ChangesJson '{"autoOpen":"false"}' } |
+                Should -Throw '*Boolean autoOpen*'
+            $reset = & $script:writer -Action reset -Category planning-canvas -Key autoOpen | ConvertFrom-Json
+            & $script:writer -Action apply -ProposedAction reset -Category planning-canvas -Key autoOpen `
+                -ExpectedDigest $reset.SourceDigest | Out-Null
+            (& $script:reader -Action show -Category planning-canvas | ConvertFrom-Json).EffectiveValues.autoOpen |
+                Should -BeTrue
+        }
+        finally { $env:COPILOT_HOME = $previousHome }
     }
 
     It 'test:SkalaryConfig.Mutation previews, applies, and preserves unrelated autopilot JSON' {
