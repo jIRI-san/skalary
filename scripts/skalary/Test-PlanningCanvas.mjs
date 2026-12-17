@@ -262,6 +262,78 @@ if (mode === "activity") {
             assert.doesNotMatch(page.snapshot.innerHTML, /recorded assignments/);
         } finally { await canvas.onClose(context); }
     });
+} else if (mode === "session-overview-open") {
+    const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("bare and selected-plan refresh observe only the current App session and direct children", async () => {
+        const viewer = "10000000-0000-4000-8000-000000000001";
+        const rows = [
+            { id: viewer, name: "Fixture parent", activity: { status: "idle" } },
+            { id: "10000000-0000-4000-8000-000000000002", name: "Build <child>",
+                coordinating_creator_session_id: viewer, activity: { status: "busy", busy_for_seconds: 12 } },
+            { id: "10000000-0000-4000-8000-000000000003", name: "Input child",
+                coordinating_creator_session_id: viewer, activity: { status: "idle" }, awaiting_user_input: true,
+                awaiting_input: { questions: [{ question: "Private fixture prompt" }] } },
+            { id: "10000000-0000-4000-8000-000000000004", name: "Unrelated session",
+                creator_session_id: viewer, activity: { status: "busy" } },
+            { name: "Unidentified session", coordinating_creator_session_id: viewer },
+        ];
+        let sessions = rows;
+        const calls = [];
+        const rpc = {
+            usage: { getMetrics: async () => ({}) },
+            metadata: { activity: async () => ({ hasActiveWork: false }) },
+            tasks: { list: async () => ({ tasks: [] }) },
+            tools: {
+                getCurrentMetadata: async () => ({ tools: [{ name: "get_sessions_status" }] }),
+                execute: async args => {
+                    calls.push(args);
+                    return { resultType: "success", textResultForLlm: JSON.stringify({ sessions }) };
+                },
+            },
+        };
+        const ctx = { instanceId: "session-overview", session: { sessionId: viewer, rpc }, workingDirectory: consumerRoot };
+        const canvas = createPlanCanvas(createCanvas);
+        const excludesUnscopedData = html => assert.doesNotMatch(html,
+            /Unrelated session|Unidentified session|Private fixture prompt|New private fixture prompt/);
+        try {
+            const opened = await canvas.open(ctx);
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.match(page.snapshot.innerHTML, /Session overview/);
+            assert.match(page.snapshot.innerHTML, /Current session: <strong>Fixture parent<\/strong> &middot; Idle/);
+            assert.match(page.snapshot.innerHTML, /Build &lt;child&gt;<\/strong> &middot; Working &middot; Current busy period: 0m 12s/);
+            assert.match(page.snapshot.innerHTML, /Input child<\/strong> &middot; Idle &middot; <strong class="needs-attention">Needs input/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /id="canvas-plan-title"|id="canvas-run"/);
+            excludesUnscopedData(page.snapshot.innerHTML);
+            assert.deepEqual(calls, [{ name: "get_sessions_status", arguments: {} }]);
+
+            rows[1].activity.busy_for_seconds = 37;
+            rows[1].awaiting_input = { questions: [{ question: "New private fixture prompt" }] };
+            await page.click();
+            assert.match(page.status.textContent, /Last checked/);
+            assert.match(page.snapshot.innerHTML, /Build &lt;child&gt;<\/strong> &middot; Working &middot; <strong class="needs-attention">Needs input<\/strong> &middot; Current busy period: 0m 37s/);
+            excludesUnscopedData(page.snapshot.innerHTML);
+
+            await page.choose("abc123");
+            assert.match(page.snapshot.innerHTML, /id="canvas-plan-title"[^>]*>abc123/);
+            assert.match(page.snapshot.innerHTML, /Choose a run - no automatic selection/);
+            assert.match(page.snapshot.innerHTML, /Fixture parent/);
+            rows[1].activity = { status: "idle" };
+            delete rows[1].awaiting_input;
+            await page.click();
+            assert.match(page.snapshot.innerHTML, /Build &lt;child&gt;<\/strong> &middot; Idle<\/li>/);
+            assert.match(page.snapshot.innerHTML, /Input child<\/strong> &middot; Idle &middot; <strong class="needs-attention">Needs input/);
+            assert.match(page.snapshot.innerHTML, /Choose a recorded run for step assignments/);
+            excludesUnscopedData(page.snapshot.innerHTML);
+            assert.deepEqual(calls, Array.from({ length: 3 }, () => ({ name: "get_sessions_status", arguments: {} })));
+
+            sessions = rows.slice(1);
+            await page.click();
+            assert.match(page.snapshot.innerHTML, /The current session could not be verified in App status/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /Fixture parent|Build &lt;child&gt;|Input child/);
+            assert.match(page.snapshot.innerHTML, /id="canvas-plan-title"[^>]*>abc123/);
+        } finally { await canvas.onClose(ctx); }
+    });
 } else if (mode === "references") {
     test("Markdown renders structure without active content; every contents link resolves", () => {
         const text = `# Overview

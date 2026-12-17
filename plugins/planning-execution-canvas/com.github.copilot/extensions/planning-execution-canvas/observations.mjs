@@ -29,10 +29,10 @@ async function mapLimited(items, action) {
     return results;
 }
 
-// One observer per panel. Timed-out RPCs remain in flight; refresh never duplicates them.
-export function createObserver(session, load) {
+// Timed-out RPCs remain in flight; refresh never duplicates them.
+function createBoundedReader() {
     const pending = new Map();
-    async function read(key, action, timeout = 10000) {
+    return async (key, action, timeout = 10000) => {
         if (pending.has(key)) return { Error: "Previous observation is still pending." };
         const operation = Promise.resolve().then(action).then(value => {
             if (!value || typeof value !== "object") throw new Error("Runtime observation returned no object.");
@@ -46,7 +46,55 @@ export function createObserver(session, load) {
                 timer = setTimeout(() => resolve({ Error: "Observation timed out; status is unknown." }), timeout);
             })]);
         } finally { clearTimeout(timer); }
-    }
+    };
+}
+
+export function createSessionOverviewReader(session) {
+    const read = createBoundedReader();
+    return async () => {
+        const overview = await read("session-overview", async () => {
+            const rpc = session.rpc;
+            const offered = await rpc.tools.getCurrentMetadata();
+            if (!offered?.tools?.some(tool => tool.name === "get_sessions_status")) {
+                return { Unavailable: "App session status is not offered by this host." };
+            }
+            const result = await rpc.tools.execute({ name: "get_sessions_status", arguments: {} });
+            const sessions = toolData(result)?.sessions;
+            if (!Array.isArray(sessions)) {
+                return { Unavailable: "App session status returned an invalid snapshot." };
+            }
+            const counts = new Map();
+            for (const row of sessions) {
+                const id = row?.id;
+                if (typeof id === "string" && id && id === id.trim()) {
+                    counts.set(id, (counts.get(id) ?? 0) + 1);
+                }
+            }
+            const sessionId = session.sessionId;
+            if (counts.get(sessionId) !== 1) {
+                return { Unavailable: "The current session could not be verified in App status." };
+            }
+            const projectRow = row => ({
+                Name: text(row.name),
+                Status: ["busy", "idle", "offline", "reconnecting"].includes(row.activity?.status)
+                    ? row.activity.status : "unknown",
+                NeedsInput: row.awaiting_user_input === true || Boolean(row.awaiting_input),
+                BusySeconds: row.activity?.status === "busy" && nonnegative(row.activity.busy_for_seconds)
+                    ? row.activity.busy_for_seconds : null,
+            });
+            return {
+                Current: projectRow(sessions.find(row => row?.id === sessionId)),
+                Children: sessions.filter(row => counts.get(row?.id) === 1 && row.id !== sessionId &&
+                    row.coordinating_creator_session_id === sessionId).map(projectRow),
+                ObservedAt: new Date().toISOString(),
+            };
+        });
+        return overview.Error ? { Unavailable: "App session status could not be read." } : overview;
+    };
+}
+
+export function createObserver(session, load) {
+    const read = createBoundedReader();
     return async plan => {
         const rpc = session?.rpc;
         const [usage, activity, taskList] = await Promise.all([

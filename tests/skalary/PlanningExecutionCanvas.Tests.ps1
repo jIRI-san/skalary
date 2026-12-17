@@ -568,6 +568,16 @@ Describe 'Native planning canvas slice' {
         }
     }
 
+    It 'test:CanvasSessionOverviewOpen scopes the bare and selected-plan status views and refreshes both' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'session-overview') -SourceOnly
+        $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
+            Join-Path $env:LOCALAPPDATA 'Programs\GitHub Copilot\copilot-sdk'
+        }
+        $output = & node $nodeFixture session-overview-open $package $fixture.Root $sdkRoot 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
     It 'test:CanvasActivity samples read-only APIs, reconciles marks and preserves auto-refresh state' {
         $output = & node $nodeFixture activity $package $TestDrive 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")

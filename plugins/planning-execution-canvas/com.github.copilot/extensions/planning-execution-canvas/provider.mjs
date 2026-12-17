@@ -5,7 +5,7 @@ import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
 import { refreshScript, renderPlan, renderView, planLabel } from "./renderer.mjs";
-import { createObserver } from "./observations.mjs";
+import { createObserver, createSessionOverviewReader } from "./observations.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
@@ -63,9 +63,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
         });
     }
 
-    async function refresh(entry) {
-        if (entry.read) return 409;
-        const read = entry.read = Symbol();
+    async function refreshPlan(entry, read) {
         try {
             if (!entry.selection) {
                 if (!entry.root) return 503;
@@ -97,6 +95,17 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
             };
             entry.freshness = "stale";
             return 503;
+        }
+    }
+
+    async function refresh(entry) {
+        if (entry.read) return 409;
+        const read = entry.read = Symbol();
+        try {
+            const [status, overview] = await Promise.all([refreshPlan(entry, read), entry.readSessionOverview()]);
+            if (entry.read !== read) return 409;
+            entry.sessionOverview = overview;
+            return status;
         } finally {
             if (entry.read === read) entry.read = null;
         }
@@ -184,6 +193,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 throw new Error("Select an authorized absolute repository root and canonical six-character plan ID.");
             }
             const observe = observer(ctx.session, load);
+            const readSessionOverview = createSessionOverviewReader(ctx.session);
+            const overview = readSessionOverview();
             const snapshot = selection ? await load(selection, ctx.workingDirectory) : null;
             if (snapshot) snapshot.Observation = await observe(snapshot);
             let root = snapshot?.Root;
@@ -199,6 +210,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                     inventory = { Status: root ? "inaccessible" : "no-workspace", Detail: error.message, Plans: [] };
                 }
             }
+            const sessionOverview = await overview;
             const route = `/${randomBytes(24).toString("hex")}/`;
             const server = createServer(async (request, response) => {
                 response.setHeader("Cache-Control", "no-store");
@@ -244,8 +256,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 if (response.destroyed) return;
                 response.setHeader("Content-Type", "text/html; charset=utf-8");
                 response.writeHead(status);
-                response.end(get ? renderPlan(entry.snapshot, entry.freshness, entry.inventory) :
-                    renderView(entry.snapshot, entry.freshness, entry.inventory));
+                response.end(get ? renderPlan(entry.snapshot, entry.freshness, entry.inventory, entry.sessionOverview) :
+                    renderView(entry.snapshot, entry.freshness, entry.inventory, entry.sessionOverview));
             });
             await new Promise((resolve, reject) => {
                 server.once("error", reject);
@@ -258,7 +270,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 root, inventory,
                 workingDirectory: ctx.workingDirectory,
                 snapshot, freshness: "initial", execution: null, read: null,
-                observe,
+                observe, readSessionOverview, sessionOverview,
             };
             servers.set(ctx.instanceId, entry);
             return {

@@ -1,8 +1,9 @@
 # Planning and execution canvas
 
-The optional native `planning-execution-canvas` plugin is a read-only viewer for a selected plan in
-the local Windows Copilot App. It does not start `/ci`, confirm criteria, answer questions, or edit
-owner records. Native package `1.0.7` was human-qualified on local Windows Copilot App `1.7.0`;
+The optional native `planning-execution-canvas` plugin is a read-only viewer for App session status
+and selected plans in the local Windows Copilot App. It does not start `/ci`, confirm criteria,
+answer questions, or edit owner records. Native package `1.0.7` was human-qualified on local Windows
+Copilot App `1.7.0`;
 see the [exact revision, observations and limits](implementation-plans/archived/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12).
 That record does not qualify a different installed package or a live worker/container path.
 
@@ -26,8 +27,8 @@ That record does not qualify a different installed package or a live worker/cont
    `planning-execution-canvas`; for example, select **abc123 — intent** with
    `{"root":"C:\\work\\consumer","planId":"abc123"}`. A plan alone selects no run. Check its
    Git baseline status separately from its recorded stage, RFC, Capture and checklist.
-3. Use **Refresh** in the open panel after the owner changes a selected source. The panel re-reads
-   the selected plan and explicitly selected recorded run, plus available session observations.
+3. Use **Refresh** to update **Session overview**, with or without a plan. The panel also re-reads
+   any selected plan and explicitly selected recorded run, plus their available observations.
    **Auto-refresh** starts enabled at **1 minute**. Use the adjacent picker for **1, 2, 5 or 10 minutes**,
    or turn the switch off for manual updates. It runs only while the page is visible, skips overlapping
    reads, and resets to enabled at one minute on reconnect. Refresh retains the open document,
@@ -46,6 +47,15 @@ That record does not qualify a different installed package or a live worker/cont
    Re-enabling the plugin can leave its request-activated provider dormant and an existing panel
    showing the stale/unverified warning. Open the canvas again to activate the provider and reconnect;
    enabling alone is not proof that the retained page is usable.
+
+## Session overview
+
+The overview shows the App session hosting the canvas and its directly coordinated children
+before you choose a plan and after selecting a plan without a run. It shows reported activity,
+**Needs input** without the question text, and the current busy period where supplied.
+Idle does not mean work is done. If the host's read-only status call cannot verify the
+current session, the overview shows unavailable status instead of guessing from the plan,
+journal, or repository.
 
 ## Reading artifacts
 

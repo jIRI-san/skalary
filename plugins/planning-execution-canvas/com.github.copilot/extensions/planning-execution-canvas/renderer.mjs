@@ -157,6 +157,8 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         if (execution) execution.hidden = true;
         const activity = document.getElementById("canvas-activity-data");
         if (activity) activity.hidden = true;
+        const overview = document.getElementById("canvas-session-overview");
+        if (overview) overview.hidden = true;
     } finally {
         button.disabled = false;
         const run = document.getElementById("canvas-run");
@@ -489,13 +491,32 @@ No alternate folders are discovered. A recorded run requires its own explicit se
 </section>`;
 }
 
-export function renderView(plan, freshness, inventory) {
-    const selector = inventory ? renderSelector(inventory) : "";
-    const failed = inventory && !["ready", "empty"].includes(inventory.Status);
-    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderSnapshot(plan, freshness) : ""}`;
+function renderSessionOverview(overview) {
+    if (!overview) return "";
+    const row = session => {
+        const status = { busy: "Working", idle: "Idle", offline: "Offline", reconnecting: "Reconnecting" }[session.Status];
+        return `<strong>${escapeHtml(session.Name || "Unnamed session")}</strong> &middot; ${status ?? "Status unknown"}${
+            session.NeedsInput ? ' &middot; <strong class="needs-attention">Needs input</strong>' : ""}${
+            session.BusySeconds == null ? "" : ` &middot; Current busy period: ${duration(session.BusySeconds * 1000)}`}`;
+    };
+    return `<section id="canvas-session-overview" aria-labelledby="canvas-session-overview-heading">
+<h2 id="canvas-session-overview-heading">Session overview</h2>
+${overview.Unavailable ? `<p class="observation-error" role="status">${escapeHtml(overview.Unavailable)}</p>` : `
+<p>Current session: ${row(overview.Current)}</p>
+${overview.Children.length ? `<h3>Directly coordinated sessions</h3>
+<ul>${overview.Children.map(child => `<li>${row(child)}</li>`).join("")}</ul>` :
+        '<p>No visible directly coordinated sessions.</p>'}
+<p class="muted">Observed ${escapeHtml(overview.ObservedAt)}. Idle is not done.</p>`}
+</section>`;
 }
 
-export function renderPlan(plan, freshness, inventory) {
+export function renderView(plan, freshness, inventory, overview) {
+    const selector = inventory ? renderSelector(inventory) : "";
+    const failed = inventory && !["ready", "empty"].includes(inventory.Status);
+    return `${renderSessionOverview(overview)}${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderSnapshot(plan, freshness) : ""}`;
+}
+
+export function renderPlan(plan, freshness, inventory, overview) {
     const label = plan ? escapeHtml(planLabel(plan)) : "Choose a plan";
     return `<!doctype html>
 <html lang="en">
@@ -620,7 +641,7 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focu
 <label title="Re-read at the selected interval while this page is visible. No overlapping reads."><input id="canvas-auto-refresh" type="checkbox" role="switch" checked> Auto-refresh</label>
 <select id="canvas-refresh-interval" aria-label="Auto-refresh interval"><option value="1" selected>1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select></div>
 <p id="canvas-refresh-status" role="status" class="muted"></p>
-<div id="canvas-snapshot">${renderView(plan, freshness, inventory)}</div>
+<div id="canvas-snapshot">${renderView(plan, freshness, inventory, overview)}</div>
 </main>
 <script>${refreshScript}</script>
 </body>
