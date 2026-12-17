@@ -893,7 +893,10 @@ const value = "<script>";
     test("packaged provider opens the selected fixture through the real SDK canvas callback", async () => {
         const canvas = createPlanCanvas(createCanvas);
         assert.equal(canvas.declaration.id, "planning-execution-canvas");
-        assert.deepEqual(canvas.declaration.inputSchema.dependencies, { root: ["planId"], planId: ["root"] });
+        assert.deepEqual(canvas.declaration.inputSchema.dependencies, {
+            root: ["planId"], planId: ["root"], autoOpen: ["root", "planId"], workflow: ["autoOpen"],
+        });
+        assert.deepEqual(canvas.declaration.actions.map(action => action.name), ["show_execution", "show_child_progress"]);
         const ctx = {
             instanceId: "fixture-plan", session: { sessionId: "disposable-fixture" },
             workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" },
