@@ -22,6 +22,13 @@ Resolve the plan with `Get-PlanState.ps1` and runtime with `Resolve-CiExecutionM
 proved; save but don't credit incomplete work. Completion does not trigger a finalizer, archive,
 compaction, qualification, or publication.
 
+When starting an admitted plan in the owning local Copilot App session, before dispatch, open
+or focus the installed `planning-execution-canvas` only if its declared open input supports
+`autoOpen`. Call `open_canvas` with `{root, planId, autoOpen: true, workflow: "ci"}` using the current verified
+worktree and canonical plan ID, and `instanceId: skalary-plan-<planId>`. The provider enforces
+the user's setting. Skip workers, read-only visits and unsupported hosts; missing, disabled or
+failed canvas is non-blocking. Do not install or retry it, infer a run, or affect admission.
+
 Existing admitted runs, special delivery or archival, issue-linked, cross-repository, epic,
 feedback, and container routes keep their own contracts. A historical journal alone does not
 route fresh work into recovery or finalization.

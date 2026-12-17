@@ -10,6 +10,7 @@ param(
         'autopilot',
         'models-reviews',
         'local-review-standards',
+        'planning-canvas',
         'terminal-approvals',
         'evals',
         'design-architecture',
@@ -26,6 +27,24 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($Category -eq 'planning-canvas') {
+    Import-Module (Join-Path $PSScriptRoot 'CanvasAutoOpen.psm1') -DisableNameChecking
+    $state = Get-CanvasAutoOpenState
+    if ($ExpectedDigest -and $ExpectedDigest -cne $state.SourceDigest) {
+        throw 'SourceChanged: Canvas preference changed; preview again before Apply.'
+    }
+    [ordered]@{
+        Action = $Action
+        Category = $Category
+        EffectiveValuesScope = 'Current user, across repositories; never stored in Git.'
+        EffectiveValues = @{ autoOpen = $state.AutoOpen }
+        Default = @{ autoOpen = $true }
+        IsDefault = $state.IsDefault
+        SourceDigest = $state.SourceDigest
+    } | ConvertTo-Json -Depth 4
+    return
+}
 
 $root = [System.IO.Path]::GetFullPath($RepoRoot)
 if (-not (Test-Path -LiteralPath $root -PathType Container)) {

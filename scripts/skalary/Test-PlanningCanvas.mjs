@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
 const [mode, packageRoot, consumerRoot, sdkRoot, canvasSdkRoot] = process.argv.slice(2);
@@ -16,12 +16,20 @@ function assertReadOnlyHtml(html) {
     assert.deepEqual([...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)].map(match => match[0]),
         [`<script>${refreshScript}</script>`]);
     for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
-        assert.match(button, /^<button (?:id="canvas-(?:refresh|reader-close)" type="button"|type="button" data-plan-id="[0-9a-f]{6}"|type="button" data-artifact-id="(?:artifact-[a-z]+|canvas-execution)" aria-controls="(?:artifact-[a-z]+|canvas-execution)" aria-pressed="false" class="artifact-tile")>$/);
+        assert.ok([
+            /^<button id="canvas-(?:refresh|reader-close|history-close)" type="button">$/,
+            /^<button type="button" data-plan-id="[0-9a-f]{6}">$/,
+            /^<button id="(?:artifact-[a-z]+|canvas-execution)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
+            /^<button (?:id="canvas-journal-timeline" )?type="button" class="history-link" data-artifact-id="(canvas-plan-decisions|canvas-run-journal)" aria-controls="\1" aria-pressed="false">$/,
+            /^<button id="canvas-view-human-step" type="button" data-artifact-id="artifact-plan" aria-controls="artifact-plan" aria-pressed="false">$/,
+            /^<button type="button"(?: class="session-focus")? data-session-focus="[a-f\d-]{36}"\s+aria-label="Open session: [^"<>]+">$/,
+        ].some(pattern => pattern.test(button)), button);
     }
     for (const [anchor] of html.matchAll(/<a\b[^>]*>/gi)) {
         assert.match(anchor, /^<a href="#artifact-(?:plan|intent|domain|decisions|requirements|risks|design|references|capture)-heading-\d+"(?: class="nested-heading")?>$/);
     }
-    assert.doesNotMatch(html, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
+    const withoutIcons = html.replace(/<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="[MmHhVvLlZzAa0-9 .-]+"\/><\/svg>/g, "");
+    assert.doesNotMatch(withoutIcons, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
 }
 
 function mountRefresh(html, url) {
@@ -40,6 +48,9 @@ function mountRefresh(html, url) {
     let panels = [];
     let tiles = [];
     let reader;
+    let drawer;
+    let summary;
+    let observed;
     let sessionData;
     let sessionStale;
     let documentFocus;
@@ -64,9 +75,11 @@ function mountRefresh(html, url) {
             filter = value.includes('id="canvas-plan-filter"') ? { value: "active" } : null;
             search = filter ? { value: "" } : null;
             empty = filter ? { hidden: false } : null;
-            const label = value.match(/<h2 id="canvas-plan-title" tabindex="-1">([^<]+)<\/h2>/)?.[1];
-            title = label ? { textContent: label, focus: () => { focused = true; },
+            const label = value.match(/<h2 id="canvas-plan-title" data-title="([^"]*)" tabindex="-1">([^<]+)<\/h2>/);
+            title = label ? { textContent: label[2], dataset: { title: label[1] }, focus: () => { focused = true; },
                 scrollIntoView: () => { scrolled = true; } } : null;
+            summary = value.match(/<span id="canvas-plan-summary-data" hidden>([^<]*)<\/span>/)?.[1];
+            observed = value.match(/<time id="canvas-app-observed" datetime="([^"]+)"/)?.[1];
             panels = [...value.matchAll(/<section id="([^"]+)" class="artifact" data-artifact-panel hidden>/g)]
                 .map(match => ({ id: match[1], hidden: true, querySelector: () => ({
                     focus: () => { documentFocus = match[1]; },
@@ -75,6 +88,10 @@ function mountRefresh(html, url) {
                 setAttribute(name, value) { this[name] = value; },
                 focus: () => { tileFocus = panel.id; } }));
             reader = panels.length ? { hidden: true, scrollIntoView() {} } : null;
+            drawer = panels.length ? {
+                open: false, contains: panel => ["canvas-run-journal", "canvas-plan-decisions"].includes(panel.id),
+                showModal() { this.open = true; }, close() { this.open = false; },
+            } : null;
             sessionData = value.includes('id="canvas-session-status-data"') ? { hidden: false } : null;
             sessionStale = value.includes('id="canvas-session-status-stale"') ? { hidden: true } : null;
             details = [...value.matchAll(/<details\b([^>]*)><summary>([^<]+)<\/summary>/g)].map(match => ({
@@ -88,13 +105,14 @@ function mountRefresh(html, url) {
             onSelect = handler;
         },
     };
-    snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n<\/main>/)[1];
+    snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n(?:<footer|<\/main>)/)[1];
     const status = {};
     const execution = {};
     const requests = [];
     const elements = {
         "canvas-refresh": button, "canvas-refresh-status": status,
-        "canvas-snapshot": snapshot, "canvas-execution": execution,
+        "canvas-main": snapshot, "canvas-snapshot": snapshot, "canvas-execution": execution,
+        "canvas-plan-control": { replaceChildren() {} }, "canvas-plan-summary": {}, "canvas-last-checked": {},
         "canvas-auto-refresh": { checked: /id="canvas-auto-refresh"[^>]* checked/.test(html),
             addEventListener: (_type, handler) => { onAuto = handler; } },
         "canvas-refresh-interval": { value: html.match(/id="canvas-refresh-interval"[^>]*><option value="(\d+)" selected/)?.[1],
@@ -102,10 +120,13 @@ function mountRefresh(html, url) {
     };
     const document = {
             hidden: false,
+            addEventListener() {},
             getElementById: id => id === "canvas-plan-filter" ? filter :
                 id === "canvas-plan-search" ? search :
                 id === "canvas-filter-empty" ? empty : id === "canvas-plan-title" ? title :
                 id === "canvas-reader" ? reader : id === "canvas-session-status-data" ? sessionData :
+                id === "canvas-history-drawer" ? drawer : id === "canvas-plan-summary-data" ? { textContent: summary } :
+                id === "canvas-app-observed" && observed ? { dateTime: observed } :
                 id === "canvas-session-status-stale" ? sessionStale : elements[id],
             querySelector: selector => selector === "h1" ? heading :
                 tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
@@ -128,7 +149,7 @@ function mountRefresh(html, url) {
     return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }),
         choose: id => onSelect({ target: { closest: selector => selector === "button[data-plan-id]" ? { dataset: { planId: id } } : null } }),
         openDocument: id => onSelect({ target: { closest: selector => selector === "button[data-artifact-id]" ? { dataset: { artifactId: id } } : null } }),
-        closeDocument: () => onSelect({ target: { closest: selector => selector === "#canvas-reader-close" ? {} : null } }),
+        closeDocument: () => onSelect({ target: { closest: selector => selector.includes("#canvas-reader-close") ? {} : null } }),
         document: () => ({ selected: panels.filter(panel => !panel.hidden).map(panel => panel.id),
             hidden: reader?.hidden, documentFocus, tileFocus }),
         filter: value => onFilter({ target: { id: "canvas-plan-filter", value } }),
@@ -140,6 +161,7 @@ function mountRefresh(html, url) {
         reading: () => ({ reader, details }),
         sessionStatus: () => ({ dataHidden: sessionData?.hidden, staleHidden: sessionStale?.hidden }),
         busy: value => { button.disabled = value; },
+        lastChecked: () => elements["canvas-last-checked"].textContent,
         search: value => onSearch({ target: { id: "canvas-plan-search", value } }),
         visible: () => rows.filter(row => !row.hidden).map(row => row.dataset.planState),
         empty: () => empty.hidden === false,
@@ -163,6 +185,11 @@ function appStatusRpc(calls, getStatus) {
 }
 
 const appStatusResult = sessions => ({ resultType: "success", textResultForLlm: JSON.stringify({ sessions }) });
+
+function overviewCard(html, heading) {
+    return [...html.matchAll(/<article class="overview-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g)]
+        .map(match => match[1]).find(card => card.includes(heading));
+}
 
 if (mode === "activity") {
     const { createWorkerObserver, reportedCredits } = await import(pathToFileURL(join(extensionRoot, "observations.mjs")));
@@ -247,7 +274,7 @@ if (mode === "activity") {
             assert.deepEqual(page.document().selected, ["artifact-plan"]);
             await page.run("run-1");
             assert.equal(reads.at(-1), "run-1");
-            assert.match(page.snapshot.innerHTML, /recorded assignments/);
+            assert.match(page.snapshot.innerHTML, /Recorded assignments/);
             await page.tick();
             assert.equal(reads.at(-1), "run-1");
             assert.match(page.snapshot.innerHTML, /value="run-1" selected/);
@@ -265,25 +292,78 @@ if (mode === "activity") {
             await page.click();
             assert.equal(page.cadence(), 300000);
             page.auto(false);
-            assert.match(page.status.textContent, /Last checked/);
+            assert.equal(page.status.textContent, "");
             readError = "Plan reader exceeded the 30-second limit.";
             await page.click();
             assert.match(page.snapshot.innerHTML, /Plan reader exceeded the 30-second limit/);
-            assert.doesNotMatch(page.snapshot.innerHTML, /recorded assignments/);
+            assert.doesNotMatch(page.snapshot.innerHTML, /Recorded assignments/);
         } finally { await canvas.onClose(context); }
     });
-} else if (mode === "session-overview-open") {
+} else if (mode === "auto-open") {
     const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
+    const { createPlanCanvas, readPlan } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("workflow auto-open honors the preference, keeps Change plan and never selects a run", async () => {
+        const home = join(consumerRoot, "fixture-copilot-home");
+        await mkdir(home);
+        const config = join(home, "skalary-canvas.json");
+        const previousHome = process.env.COPILOT_HOME;
+        process.env.COPILOT_HOME = home;
+        const id = "10000000-0000-4000-8000-000000000001";
+        const rpc = appStatusRpc([], () => appStatusResult([{ id, name: "Current session" }]));
+        const ctx = { instanceId: "auto-open", session: { sessionId: id, rpc, workspacePath: home },
+            workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123", autoOpen: true, workflow: "ci" } };
+        const [inventory, plan] = await Promise.all([
+            readPlan({ root: consumerRoot }, consumerRoot),
+            readPlan({ root: consumerRoot, planId: "abc123" }, consumerRoot),
+        ]);
+        const canvas = createPlanCanvas(createCanvas, async selection => ({
+            ...(selection.planId ? plan : inventory),
+        }));
+        try {
+            const opened = await canvas.open(ctx);
+            const html = await (await fetch(opened.url)).text();
+            assert.match(html, /id="canvas-plan-title"[^>]*>abc123/);
+            assert.match(html, /<summary>Change plan<\/summary>/);
+            assert.match(html, /No runs recorded for this plan/);
+            assert.match(html, /<footer[\s\S]*\/skalary-config disable planning canvas auto-open[\s\S]*\/skalary-config enable planning canvas auto-open/);
+            assert.equal((await canvas.open(ctx)).url, opened.url);
+            const link = JSON.parse(await readFile(join(home, "files", "skalary-linked-plan.json"), "utf8"));
+            assert.equal(link.planId, "abc123");
+            assert.equal(link.workflow, "ci");
+            const linked = { ...ctx, instanceId: "linked", input: {} };
+            const reopened = await canvas.open(linked);
+            try {
+                assert.match(await (await fetch(reopened.url)).text(), /<summary>Change plan<\/summary>/);
+            } finally { await canvas.onClose(linked); }
+            await writeFile(config, '{"autoOpen":false}');
+            await assert.rejects(canvas.open(ctx), /auto-open is disabled/);
+            assert.equal((await fetch(opened.url)).status, 200);
+            await writeFile(config, '{"autoOpen":"false"}');
+            await assert.rejects(canvas.open(ctx), /Boolean autoOpen field/);
+            const manual = await canvas.open({ ...ctx, input: { root: consumerRoot, planId: "abc123" } });
+            assert.match(await (await fetch(manual.url)).text(), /id="canvas-plan-title"[^>]*>abc123/);
+            await writeFile(config, '{"autoOpen":true}');
+            await assert.rejects(canvas.open({ ...ctx, input: { ...ctx.input, root: home } }), /current Git worktree/);
+            const reenabled = await canvas.open(ctx);
+            assert.match(await (await fetch(reenabled.url)).text(), /<summary>Change plan<\/summary>/);
+        } finally {
+            if (previousHome === undefined) delete process.env.COPILOT_HOME;
+            else process.env.COPILOT_HOME = previousHome;
+            await canvas.onClose(ctx);
+        }
+    });
+} else if (mode === "session-overview-open") {
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     test("bare and selected-plan refresh observe only the current App session and direct children", async () => {
         const viewer = "10000000-0000-4000-8000-000000000001";
         const rows = [
             { id: viewer, name: "Fixture parent", activity: { status: "idle" } },
             { id: "10000000-0000-4000-8000-000000000002", name: "Build <child>",
-                coordinating_creator_session_id: viewer, activity: { status: "busy", busy_for_seconds: 12 } },
+                coordinating_creator_session_id: viewer, activity: { status: "busy", busy_for_seconds: 12 },
+                branch: "fixture/<build>", mode: "autopilot" },
             { id: "10000000-0000-4000-8000-000000000003", name: "Input child",
                 coordinating_creator_session_id: viewer, activity: { status: "idle" }, awaiting_user_input: true,
-                awaiting_input: { questions: [{ question: "Private fixture prompt" }] } },
+                awaiting_input: { questions: [{ question: "Private fixture prompt" }] }, mode: "Unsupported mode" },
             { id: "10000000-0000-4000-8000-000000000004", name: "Unrelated session",
                 creator_session_id: viewer, activity: { status: "busy" } },
             { name: "Unidentified session", coordinating_creator_session_id: viewer },
@@ -292,37 +372,43 @@ if (mode === "activity") {
         const calls = [];
         const rpc = appStatusRpc(calls, () => appStatusResult(sessions));
         const ctx = { instanceId: "session-overview", session: { sessionId: viewer, rpc }, workingDirectory: consumerRoot };
-        const canvas = createPlanCanvas(createCanvas);
+        const canvas = createPlanCanvas(o => o);
         const excludesUnscopedData = html => assert.doesNotMatch(html,
             /Unrelated session|Unidentified session|Private fixture prompt|New private fixture prompt/);
         try {
             const opened = await canvas.open(ctx);
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
-            assert.match(page.snapshot.innerHTML, /Session overview/);
-            assert.match(page.snapshot.innerHTML, /Current session: <strong>Fixture parent<\/strong> &middot; Idle/);
-            assert.match(page.snapshot.innerHTML, /Build &lt;child&gt;<\/strong> &middot; Working &middot; Current busy period: 0m 12s/);
-            assert.match(page.snapshot.innerHTML, /Input child<\/strong> &middot; Idle &middot; <strong class="needs-attention">Needs input/);
-            assert.doesNotMatch(page.snapshot.innerHTML, /id="canvas-plan-title"|id="canvas-run"/);
-            excludesUnscopedData(page.snapshot.innerHTML);
+            const html = () => page.snapshot.innerHTML;
+            const build = () => overviewCard(html(), "<h4>Build &lt;child&gt;</h4>");
+            const input = () => overviewCard(html(), "<h4>Input child</h4>");
+            assert.match(html(), /id="canvas-session-overview-heading">Sessions/);
+            assert.match(overviewCard(html(), ">Current session</h3>"), /Fixture parent<\/h4>\s*<span[^>]*>Idle/);
+            assert.match(build(), /Working[\s\S]*Branch: <code>fixture\/&lt;build&gt;<\/code>[\s\S]*Mode: Autopilot[\s\S]*Current busy period: 0m 12s/);
+            assert.match(input(), /Idle[\s\S]*Needs input/);
+            assert.doesNotMatch(input(), /Branch:|Unsupported mode|Current busy period/);
+            assert.match(overviewCard(html(), ">Current session</h3>"), /Runtime subagents[\s\S]*None reported/);
+            assert.doesNotMatch(html(), /id="canvas-plan-title"|id="canvas-run"/);
+            excludesUnscopedData(html());
             assert.deepEqual(calls, [{ name: "get_sessions_status", arguments: {} }]);
 
             rows[1].activity.busy_for_seconds = 37;
             rows[1].awaiting_input = { questions: [{ question: "New private fixture prompt" }] };
             await page.click();
-            assert.match(page.status.textContent, /Last checked/);
-            assert.match(page.snapshot.innerHTML, /Build &lt;child&gt;<\/strong> &middot; Working &middot; <strong class="needs-attention">Needs input<\/strong> &middot; Current busy period: 0m 37s/);
+            assert.match(page.lastChecked(), /Sessions checked/);
+            assert.match(build(), /Working[\s\S]*Needs input[\s\S]*Current busy period: 0m 37s/);
             excludesUnscopedData(page.snapshot.innerHTML);
 
             await page.choose("abc123");
             assert.match(page.snapshot.innerHTML, /id="canvas-plan-title"[^>]*>abc123/);
-            assert.match(page.snapshot.innerHTML, /Choose a run - no automatic selection/);
+            assert.match(page.snapshot.innerHTML, /No runs recorded for this plan/);
             assert.match(page.snapshot.innerHTML, /Fixture parent/);
             rows[1].activity = { status: "idle" };
             delete rows[1].awaiting_input;
             await page.click();
-            assert.match(page.snapshot.innerHTML, /Build &lt;child&gt;<\/strong> &middot; Idle<\/li>/);
-            assert.match(page.snapshot.innerHTML, /Input child<\/strong> &middot; Idle &middot; <strong class="needs-attention">Needs input/);
-            assert.match(page.snapshot.innerHTML, /Choose a recorded run for step assignments/);
+            assert.match(build(), />Idle</);
+            assert.doesNotMatch(build(), /Needs input|Current busy period/);
+            assert.match(input(), /Idle[\s\S]*Needs input/);
+            assert.match(page.snapshot.innerHTML, /No runs recorded for this plan/);
             excludesUnscopedData(page.snapshot.innerHTML);
             assert.deepEqual(calls, Array.from({ length: 3 }, () => ({ name: "get_sessions_status", arguments: {} })));
 
@@ -331,6 +417,50 @@ if (mode === "activity") {
             assert.match(page.snapshot.innerHTML, /The current session could not be verified in App status/);
             assert.doesNotMatch(page.snapshot.innerHTML, /Fixture parent|Build &lt;child&gt;|Input child/);
             assert.match(page.snapshot.innerHTML, /id="canvas-plan-title"[^>]*>abc123/);
+        } finally { await canvas.onClose(ctx); }
+    });
+    test("only freshly scoped children can be focused and retain explicit reports", async () => {
+        const current = "10000000-0000-4000-8000-000000000001";
+        const childId = "10000000-0000-4000-8000-000000000002";
+        const unrelated = "10000000-0000-4000-8000-000000000003";
+        const rows = [{ id: current, name: "Parent" },
+            { id: childId, name: "Child", coordinating_creator_session_id: current },
+            { id: unrelated, name: "Unrelated" }];
+        let sessions = rows;
+        const rpc = appStatusRpc([], () => appStatusResult(sessions));
+        const statusRead = rpc.tools.execute;
+        const focused = [];
+        rpc.tools.getCurrentMetadata = async () => ({ tools: [{ name: "get_sessions_status" }, { name: "navigate_to" }] });
+        rpc.tools.execute = async args => {
+            if (args.name !== "navigate_to") return statusRead(args);
+            focused.push(args.arguments.id);
+            return { resultType: "success" };
+        };
+        const ctx = { instanceId: "child-focus", session: { sessionId: current, rpc }, workingDirectory: consumerRoot };
+        const canvas = createPlanCanvas(o => o, async () => ({ Status: "ready", Plans: [] }));
+        const opened = await canvas.open(ctx);
+        try {
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            const focusChild = id => fetch(new URL(`focus/${id}`, opened.url), {
+                method: "POST", headers: { "X-Skalary-Canvas-Focus": "1" },
+            });
+            const action = canvas.actions.find(item => item.name === "show_child_progress");
+            const progress = input => action.handler({ ...ctx, input });
+            await assert.rejects(progress({ sessionId: unrelated, assignment: "Not coordinated" }), /not a verified/);
+            await progress({ sessionId: childId, assignment: "Step 1.1", report: {
+                text: "Checked <fixture>", reportedAt: "2026-01-03T02:05:00Z",
+            } });
+            const annotated = overviewCard(await (await fetch(opened.url)).text(), "<h4>Child</h4>");
+            assert.match(annotated, /Assigned:[\s\S]*Step 1.1[\s\S]*Checked &lt;fixture&gt;[\s\S]*2026-01-03 02:05:00 UTC/);
+            assert.equal((await focusChild(unrelated)).status, 404);
+            assert.equal((await focusChild(childId)).status, 204);
+            sessions = rows.filter(row => row.id !== childId);
+            assert.equal((await focusChild(childId)).status, 409);
+            assert.deepEqual(focused, [childId]);
+            await page.click();
+            sessions = rows;
+            await page.click();
+            assert.doesNotMatch(overviewCard(page.snapshot.innerHTML, "<h4>Child</h4>"), /Checked &lt;fixture&gt;/);
         } finally { await canvas.onClose(ctx); }
     });
 } else if (mode === "session-overview-scope") {
@@ -375,17 +505,18 @@ if (mode === "activity") {
             const opened = await canvas.open(ctx);
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             const html = () => page.snapshot.innerHTML;
-            assert.match(html(), /<ul><li><strong>Approval child<\/strong> &middot; Idle &middot; <strong class="needs-attention">Plan approval pending<\/strong><ul><li><strong>Attention grandchild/);
-            assert.match(html(), /<li><strong>Quiet grandchild<\/strong> &middot; Idle<\/li><\/ul><\/li><li><strong>Quiet child<\/strong> &middot; Idle<\/li><\/ul>/);
-            assert.match(html(), /Attention grandchild<\/strong> &middot; Idle &middot; <strong class="needs-attention">Needs input/);
-            assert.match(html(), /Repository trust decision<\/strong> &middot; <strong class="needs-attention">Interrupted<\/strong> &middot; <strong class="needs-attention">Session error/);
-            assert.match(html(), /Observed \d{4}-\d\d-\d\dT[^<]+\. Idle is not done/);
+            assert.match(html(), /<h4>Approval child<\/h4>[\s\S]*?<\/article><ul[^>]*><li><article[^>]*>\s*<header[^>]*><h4>Attention grandchild/);
+            assert.match(html(), /<h4>Quiet grandchild<\/h4>[\s\S]*?<\/article><\/li><\/ul><\/li><li><article[^>]*>\s*<header[^>]*><h4>Quiet child/);
+            assert.match(overviewCard(html(), "<h4>Approval child</h4>"), /Plan approval pending/);
+            assert.match(overviewCard(html(), "<h4>Attention grandchild</h4>"), /Idle[\s\S]*Needs input[\s\S]*Repository trust decision[\s\S]*Interrupted[\s\S]*Session error/);
+            assert.match(html(), /id="canvas-app-observed" datetime="\d{4}-\d\d-\d\dT/);
+            assert.match(html(), /Idle does not mean work is done/);
             assert.doesNotMatch(html(), /Excluded |PRIVATE STATUS/);
 
             result = appStatusResult([current]);
             await page.click();
-            assert.match(html(), /Current session: <strong>Fixture parent<\/strong>/);
-            assert.match(html(), /<p>No visible coordinated sessions\.<\/p>/);
+            assert.match(overviewCard(html(), ">Current session</h3>"), /Fixture parent/);
+            assert.match(html(), /class="overview-card tile-source">No visible coordinated sessions\.<\/p>/);
             assert.doesNotMatch(html(), /Approval child|Attention grandchild|App session status could not be read/);
 
             result = { resultType: "failure", error: "PRIVATE STATUS refusal detail" };
@@ -403,7 +534,8 @@ if (mode === "activity") {
             await rename(planPath, moved);
             try {
                 await page.click();
-                assert.match(html(), /Fresh child during plan failure<\/strong> &middot; Working &middot; Current busy period: 0m 24s/);
+                assert.match(overviewCard(html(), "<h4>Fresh child during plan failure</h4>"),
+                    /Working[\s\S]*Current busy period: 0m 24s/);
                 assert.match(html(), /Stale \/ unverified snapshot/);
                 assert.match(html(), /Independent plan update/);
                 assert.doesNotMatch(html(), /App session status could not be read/);
@@ -444,20 +576,20 @@ if (mode === "activity") {
         rpc.tasks.getProgress = async ({ id }) => id === "review" ? { progress: { latestIntent: longActivity } } : {};
         const ctx = { instanceId: "agent-cards", session: { sessionId: current.id, rpc }, workingDirectory: consumerRoot };
         const canvas = createPlanCanvas(createCanvas);
-        const cards = html => [...html.matchAll(/<article class="overview-card">([\s\S]*?)<\/article>/g)].map(match => match[1]);
+        const cards = html => [...html.matchAll(/<li class="runtime-agent">([\s\S]*?)<\/li>/g)].map(match => match[1]);
         try {
             const opened = await canvas.open(ctx);
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             const html = () => page.snapshot.innerHTML;
-            assert.match(html(), /Current session: <strong>Fixture parent<\/strong> &middot; Working/);
+            assert.match(overviewCard(html(), ">Current session</h3>"), /Fixture parent<\/h4>[\s\S]*>Working</);
             assert.match(html(), /Viewing-session credits: <strong>2 AI credits<\/strong>/);
             assert.match(html(), /Credits by configured agent[\s\S]+reviewer<\/dt><dd>1 AI credits \(reported subtotal\) across 2 invocations/);
-            assert.match(html(), /Coordinated sessions<\/h3>\n<ul><li><strong>App child<\/strong> &middot; Idle<\/li><\/ul>/);
+            assert.match(overviewCard(html(), "<h4>App child</h4>"), />Idle</);
             assert.doesNotMatch(html(), /id="canvas-plan-title"|id="canvas-run"|Unrelated runtime task|<script>|<img|not retained/);
             const [review, pending] = cards(html());
             assert.equal(cards(html()).length, 2);
             const [visibleReview, details] = review.split("<details");
-            assert.match(visibleReview, /Runtime reviewer<\/h4><strong>completed/);
+            assert.match(visibleReview, /Runtime reviewer<\/h5><span class="overview-badge">completed/);
             assert.match(visibleReview, /Latest activity: Inspect &lt;script&gt; markup .+\.\.\.<\/p>/);
             assert.doesNotMatch(visibleReview, /last activity detail|fixture-model|fixture result|Fixture agent error|Active time/);
             assert.match(details, /^ id="canvas-agent-details-[\w-]+"><summary>Agent details<\/summary>/);
@@ -467,14 +599,14 @@ if (mode === "activity") {
             assert.match(details, /last activity detail/);
             assert.match(details, /&lt;img src=x&gt; Latest fixture result/);
             assert.match(details, /Fixture agent error &lt;b&gt;/);
-            assert.match(pending, /Pending agent<\/h4><strong>idle/);
+            assert.match(pending, /Pending agent<\/h5><span class="overview-badge">idle/);
             assert.match(pending, /Latest activity: Unavailable/);
             assert.match(pending, /Active time<\/dt><dd>Unavailable[\s\S]+Model<\/dt><dd>Unavailable/);
             assert.doesNotMatch(review + pending, /[12] AI credits/);
 
             await page.choose("abc123");
-            assert.match(html(), /Choose a run - no automatic selection/);
-            assert.doesNotMatch(html().slice(html().indexOf('id="canvas-activity-data"')), /Runtime subagents|Viewing-session credits/);
+            assert.match(html(), /No runs recorded for this plan/);
+            assert.match(overviewCard(html(), ">Current session</h3>"), /Runtime subagents/);
             await page.openDocument("artifact-plan");
             const agentDetails = () => page.reading().details.filter(detail => detail.id?.startsWith("canvas-agent-details-"));
             const [first, second] = agentDetails();
@@ -569,7 +701,7 @@ const value = "<script>";
         assert.match(html, /DEC-1: Trust the local worker; only host publishes/);
         assert.match(html, /Verified criteria baseline/);
         assert.match(html, /<strong>1 \/ 3<\/strong> phases complete/);
-        assert.match(html, /<strong>2 \/ 4<\/strong> steps done/);
+        assert.match(html, /2 of 4 checklist steps marked/);
         assert.match(html, /class="phase-count">1 \/ 3 done/);
         assert.match(html, /class="phase-count">0 \/ 0 done/);
         assert.match(html, /not execution acceptance or current RFC\/capture prose/);
@@ -623,22 +755,24 @@ const value = "<script>";
         const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
         const before = JSON.stringify(plan);
         const html = renderPlan(plan);
-        const history = html.match(/<details id="canvas-app-decision-history">([\s\S]*?)<\/details>/)?.[1];
+        const history = html.match(/<section id="canvas-plan-decisions"[^>]*>([\s\S]*?)<\/section>/)?.[1];
         assert.ok(history);
-        assert.match(history, /Ordinary App decision history/);
+        assert.match(history, /Plan decision history/);
         assert.match(history, /assets\/unattended-decissions\.md/);
-        assert.match(history, /no exact run identity binding/);
-        assert.match(history, /Not attributed to the selected run; not acceptance, current status or a live question/);
+        assert.match(history, /not live status or approvals/);
         assert.match(history, /LOG-ONLY DECISION/);
         assert.match(history, /Use the existing confined reader/);
+        assert.match(history, /History only/);
+        assert.match(history, /Decision details/);
+        assert.doesNotMatch(history, /"RequirementId"/);
         assert.doesNotMatch(history, /REQ-1 needs operator clarification/);
         assert.match(html, /REQ-1 needs operator clarification/);
         assert.doesNotMatch(html.match(/<ol class="journal-timeline">([\s\S]*?)<\/ol>/)?.[1] ?? "", /LOG-ONLY DECISION/);
         assertReadOnlyHtml(html);
         assert.equal(JSON.stringify(plan), before);
-        const noRun = renderActivity({ ...plan, Run: null, Execution: null });
+        const noRun = renderPlan({ ...plan, Run: null, Execution: null });
         assert.match(noRun, /LOG-ONLY DECISION/);
-        assert.match(noRun, /Choose a recorded run/);
+        assert.match(noRun, /Choose a run/);
         for (const error of ["Missing history", "Read denied", "Malformed history"]) {
             const failed = renderPlan({ ...plan, AppDecisionHistory: { ...plan.AppDecisionHistory, Text: null, Error: error } });
             assert.match(failed, new RegExp(error));

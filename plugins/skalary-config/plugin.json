@@ -25,6 +25,10 @@
       "dest": "skills/skalary-config/scripts/Read-SkalaryConfig.ps1"
     },
     {
+      "src": "skills/skalary-config/scripts/CanvasAutoOpen.psm1",
+      "dest": "skills/skalary-config/scripts/CanvasAutoOpen.psm1"
+    },
+    {
       "src": "skills/skalary-config/scripts/Set-SkalaryConfig.ps1",
       "dest": "skills/skalary-config/scripts/Set-SkalaryConfig.ps1"
     },

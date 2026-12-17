@@ -9,6 +9,16 @@ That record does not qualify a different installed package or a live worker/cont
 
 ## Open and refresh
 
+After `/cip` confirms a plan or the owning local App session starts an admitted `/ci` plan, the
+workflows can open or focus an installed canvas that supports auto-open. The resolved plan is
+the initial selection; **Change plan** remains available and no run is selected. If auto-open
+is off, or the plugin is missing or unavailable, the workflow proceeds normally. A manual open
+is unaffected by the preference. Where Copilot supplies a session workspace, a successful
+workflow open remembers the plan privately for the next manual open in that session and worktree.
+Changing the plan in the picker does not change the workflow link. In the canvas footer, use
+`/skalary-config disable planning canvas auto-open` or
+`/skalary-config enable planning canvas auto-open` to preview and apply the personal preference.
+
 1. In a disposable local worktree, select the intended Skalary catalog revision in the normal
    native client and install/enable `planning-execution-canvas` when authorized. Verify version
    `1.0.1` or later in **Customize → Installed** in the App; the CLI profile can differ. Version
@@ -16,20 +26,21 @@ That record does not qualify a different installed package or a live worker/cont
    extension directory. The package bundles its readers and uses the App SDK; do not install an
    SDK package or copy an extension into the consumer's `.github/`.
 2. With version `1.0.3` or later, **Open** without input lists plans from the current Git worktree's
-   `docs/implementation-plans`, including archived history. Choose an ID-and-slug button even when
-   only one plan is listed. Starting with `1.0.5`, open **Choose a plan** and search by ID or name.
+   `docs/implementation-plans`, including archived history. If there is no valid session link,
+   choose an ID-and-slug button even when only one plan is listed. Open **Choose a plan** or
+   **Change plan** and search by ID or name.
    The filter starts at **Active**; choose **Archived** or **All** to view
    history. After selection, the picker collapses under **Change plan** and the loaded plan receives
-   focus. No contents or run are selected automatically; there is no file picker
+   focus. No document or run is selected automatically; there is no file picker
    or alternate-folder search. Missing worktree/corpus, empty inventory, inaccessible or unsafe
    sources are shown separately. Refresh the list and choose again if a candidate changed or moved.
    Explicit callers can still supply an absolute authorized `root` and canonical `planId` to
    `planning-execution-canvas`; for example, select **abc123 — intent** with
    `{"root":"C:\\work\\consumer","planId":"abc123"}`. A plan alone selects no run. Check its
    Git baseline status separately from its recorded stage, RFC, Capture and checklist.
-3. Use **Refresh** to update **Session overview**, with or without a plan. The panel also re-reads
+3. Use **Refresh** to update **Sessions**, with or without a plan. The panel also re-reads
    any selected plan and explicitly selected recorded run, plus their available observations.
-   **Auto-refresh** starts enabled at **1 minute**. Use the adjacent picker for **1, 2, 5 or 10 minutes**,
+   **Auto-refresh** starts enabled at **1 minute**. Use **Refresh settings** for **1, 2, 5 or 10 minutes**,
    or turn the switch off for manual updates. It runs only while the page is visible, skips overlapping
    reads, and resets to enabled at one minute on reconnect. Refresh retains the open document,
    reader/page position, disclosures, search and filter. Displayed data is a timestamped observation,
@@ -39,7 +50,7 @@ That record does not qualify a different installed package or a live worker/cont
    explicit-input panel or a different root, close the panel and open the new selection. Focusing
    the same instance does not change its open input.
 4. On reconnect, the provider re-resolves the open plan input. A former owner transfer or live
-   observation is not restored. Bare-open panels return to the list and require another choice.
+   observation is not restored. Bare-open panels reuse a valid workflow link, otherwise they return to the list.
    If the provider is disabled, unavailable or unsupported, continue
    with the normal `/cip` or `/ci` conversation. Use the original owner picker if it exists; otherwise
    copy the selectable `/cip` reference and submit it yourself. A reference does not open a picker or
@@ -50,17 +61,24 @@ That record does not qualify a different installed package or a live worker/cont
 
 ## Session overview
 
-The viewing-session card shows App activity and reported AI credits before or after selecting a
-plan or run. Visible coordinated descendants are listed separately, nested by coordinator.
-Within each group, sessions with an attention label such as **Needs input** appear first. App
-status shows current busy time without exposing questions or error text. Idle does not mean work
-is done.
+The sticky header keeps the plan picker, checklist count, and refresh controls available.
+**Needs attention** lists reported session blockers and can point to the next human checklist
+step without declaring the run blocked or complete. The viewing-session tile shows App
+activity and reported AI credits before or after selecting a plan or run. Visible coordinated
+descendants get their own tiles, nested by coordinator.
+Within each group, sessions with an attention badge such as **Needs input** appear first. Tiles
+show branch, mode and current busy time when reported, without exposing questions or error text.
+Idle does not mean work is done.
 
 **Runtime subagents** are tasks in this conversation, not separate App sessions or plan-step
 assignments. Each card shows the agent name, status, and a short activity excerpt. Open
 **Agent details** for reported active time, model, longer activity, latest result, and errors.
-Cards stack in a narrow panel. **Credits by configured agent** aggregates invocations by name and
-is already included in the viewing-session total. Partial billing is labeled as a reported
+The runtime subagent section is inside the current-session tile and distinguishes no reported
+agents from unavailable status. Click a child tile to focus its session when the App offers
+navigation. An explicit assignment or timestamped report supplied by the coordinator appears
+on that child tile, not as inferred activity or a transcript excerpt. Under **Viewing session details**,
+**Credits by configured agent** aggregates
+invocations by name and is already included in the viewing-session total. Partial billing is labeled as a reported
 subtotal; unavailable billing is not zero. App child-session and runtime invocation credits are
 unavailable; the viewing-session total is not an estimate of plan cost.
 
@@ -88,17 +106,20 @@ remain code. Only the viewer's generated contents links navigate.
 
 ## Execution at a glance
 
-Choose **Recorded run** to inspect one journal in the selected plan's `assets` directory. Even a
+Under **History**, choose a run to inspect its journal in the selected plan's `assets` directory. Even a
 single journal needs an explicit choice; no newest-run guess is made. This does not resume the run.
 The last run record and recent journal timeline expose dispatch, decisions, waits, verification,
 integration and terminal outcomes as history, not new approvals or current gates.
 
-**Ordinary App decision history** separately shows the selected plan's existing
+**Plan decision history** separately shows the selected plan's existing
 `assets/unattended-decissions.md`, even without a selected run. Its entries have no exact run
 identity binding and are not attributed to the selected journal. They do not establish acceptance,
 current status or a live question. Missing, unreadable or malformed history shows an error in that
 section; valid plan documents and journal history remain available. Refresh re-reads this source
 without changing it or creating a log.
+Both histories open in the full-height right drawer; **Esc**, **Close**, or a click on the dimmed
+area dismisses it. Decision summaries are readable on open, with the original selected criteria
+and rationale under **Decision details**. Plan documents still open beside the overview.
 
 Each recorded assignment shows its step and App session, observed status/attention flags, worker
 and parent checklist marks, current busy-period duration, latest journal activity and recorded result.

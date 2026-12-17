@@ -1,6 +1,7 @@
 const text = value => typeof value === "string" ? value.slice(0, 500) : "";
 const nonnegative = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const statusFlag = value => value === true || (value !== null && typeof value === "object" && !Array.isArray(value));
+export const appSessionId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 export function reportedCredits(metrics) {
     const status = metrics?.aiCreditsStatus;
@@ -87,6 +88,8 @@ export function createSessionOverviewReader(session) {
             }
             const projectRow = row => ({
                 Name: text(row.name),
+                Branch: text(row.branch),
+                Mode: ["interactive", "plan", "autopilot"].includes(row.mode) ? row.mode : null,
                 Status: ["busy", "idle", "offline", "reconnecting"].includes(row.activity?.status)
                     ? row.activity.status : "unknown",
                 Attention: [
@@ -109,20 +112,22 @@ export function createSessionOverviewReader(session) {
             };
             enqueue(sessionId, 1);
             while (pending.length) {
-                const { Id, ...descendant } = pending.pop();
+                const descendant = pending.pop();
                 // With a unique ID and one parent per row, a reachable cycle must return to the root.
-                if (Id === sessionId) return { Unavailable: "The current session has cyclic coordination ancestry." };
+                if (descendant.Id === sessionId) return { Unavailable: "The current session has cyclic coordination ancestry." };
                 descendants.push(descendant);
-                enqueue(Id, descendant.Depth + 1);
+                enqueue(descendant.Id, descendant.Depth + 1);
             }
-            return { Current: projectRow(current), Descendants: descendants, ObservedAt: new Date().toISOString() };
+            const CanFocus = offered.tools.some(tool => tool.name === "navigate_to");
+            return { Current: projectRow(current), Descendants: descendants, CanFocus, ObservedAt: new Date().toISOString() };
         });
         return overview.Error ? { Unavailable: "App session status could not be read." } : overview;
     }
-    return async () => {
+    async function readSnapshot() {
         const [App, Runtime] = await Promise.all([readApp(), readRuntime()]);
         return { App, Runtime };
-    };
+    }
+    return { readApp, readSnapshot };
 }
 
 function createRuntimeObserver(session) {

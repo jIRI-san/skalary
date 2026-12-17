@@ -589,6 +589,10 @@ Describe 'Native planning canvas slice' {
         Test-CanvasSessionOverview session-overview-agent-cards
     }
 
+    It 'test:CanvasAutoOpen honors the personal preference and keeps plan selection' {
+        Test-CanvasSessionOverview auto-open
+    }
+
     It 'test:CanvasActivity samples read-only APIs, reconciles marks and preserves auto-refresh state' {
         $output = & node $nodeFixture activity $package $TestDrive 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
