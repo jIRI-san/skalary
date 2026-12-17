@@ -66,7 +66,7 @@
 
 ## Phase 2: Scannable session and agent cards
 
-- [ ] 2.1 Replace the text-heavy agent expander and update the canvas guide (REQ-3, RISK-3, RISK-4) [after: 1.2] `M`
+- [x] 2.1 Replace the text-heavy agent expander and update the canvas guide (REQ-3, RISK-3, RISK-4) [after: 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The current session and runtime agents have compact at-a-glance summaries, with
