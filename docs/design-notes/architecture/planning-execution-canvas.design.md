@@ -19,7 +19,7 @@ globs:
 | Optional matched observations | Worker activity and pending-input status require an exact assignment and source match. Podman status requires the exact run, engine, connection and container, not the image or an attempt. Observations never supply acceptance. Recovered acceptance and recorded blockers remain history. |
 | Explicit recorded-run selection | List `assets/coordination-*.jsonl` identities only, then validate the selected confined bytes through `Read-CiJournalTransport`. Project history and latest dispatch mappings; never recover current acceptance or choose the newest run. |
 | Ordinary App decision history | Read the selected plan's `assets/unattended-decissions.md` through `Open-ConfinedPlanFile`, independently of journal/owner input. Display its existing Markdown as plan-level history, with no inferred run attribution, acceptance or current status. |
-| App session overview | Open and refresh read one offered `get_sessions_status` snapshot through `ctx.session.rpc.tools.execute`, without plan or run selection. Require a unique row matching `ctx.session.sessionId`; include direct children only by exact `coordinating_creator_session_id`. |
+| App session overview | Open and refresh read one bounded, offered `get_sessions_status` snapshot through `ctx.session.rpc.tools.execute`, without plan or run selection. Require a unique row matching `ctx.session.sessionId`; traverse descendants only along exact, unique `coordinating_creator_session_id` edges. |
 | Runtime observations | `ctx.session.rpc` reads current conversation usage/activity/tasks. The offered App `get_session` tool runs through `tools.execute`, only for unique UUID session references in an App journal. Worker checklist reads require a distinct linked worktree in the selected Git repository. |
 
 ## Design decisions
@@ -93,10 +93,13 @@ globs:
   is the current busy period, not lifetime active time. Latest recorded activity/results come from
   the journal; runtime subagent intent/activity and active time come from `tasks.list/getProgress`
   and are separately labeled, without inferred step links. Timelines show the latest 20 events.
-- The overview holds only the scoped display fields: escaped names, activity, an input-needed flag
-  and reported busy seconds. Drop ambiguous identities and never retain the bulk snapshot, pending
-  questions, or raw status errors. Neither the overview nor its absence implies anything about
-  the independently selected plan or run.
+- The overview holds only scoped display fields: escaped names, activity, fixed attention labels,
+  reported busy seconds, and nesting depth. Omit detached, ambiguous and orphaned chains; a cycle
+  through the viewing session makes the snapshot unavailable. Within each sibling group, put
+  attention first. Never retain the bulk snapshot, pending questions, or raw status errors.
+  Session and plan reads refresh independently inside the same non-overlapping request; each shows
+  its own result. Session observation time is separate from plan freshness. A provider transport
+  failure hides earlier status rows and explicitly labels the overview stale.
 - Ordinary App decision history has its own disclosure outside journal events and session status.
   Preserve the existing Markdown log rather than inventing entry identities or a second ledger.
   Use the owner's 64 KiB bound, strict text decoding and existing secret guard; existing
@@ -149,8 +152,9 @@ The App session RPC probe qualified `metadata.activity`, `tasks.list`, `usage.ge
 `get_session` execution from a session-scoped canvas against the installed SDK/runtime. Child credit
 and lifetime-active-time APIs were not available through App inspection. This is capability evidence,
 not by itself completion of `559ac3 — planning-and-execution-canvas` human App qualification.
-`CanvasSessionOverviewOpen` covers packaged bare and selected-plan refresh with a fixture App status
-response. The earlier parent probe qualified the offered bulk call, not the packaged overview.
+`CanvasSessionOverviewOpen` and `CanvasSessionOverviewScope` cover packaged open, refresh, scoped
+nesting, and independent failures with a fixture App status response. The earlier parent probe
+qualified the offered bulk call, not the packaged overview.
 The source preview also exercised actual journal selection, App child inspection, worker/parent
 checklists and one real 60-second refresh in Edge, preserving document selection, scroll and
 disclosures. Desktop/mobile rendering remained within the viewport. This does not qualify an

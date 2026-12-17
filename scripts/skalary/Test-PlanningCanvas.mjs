@@ -40,6 +40,8 @@ function mountRefresh(html, url) {
     let panels = [];
     let tiles = [];
     let reader;
+    let sessionData;
+    let sessionStale;
     let documentFocus;
     let tileFocus;
     let onAuto;
@@ -73,6 +75,8 @@ function mountRefresh(html, url) {
                 setAttribute(name, value) { this[name] = value; },
                 focus: () => { tileFocus = panel.id; } }));
             reader = panels.length ? { hidden: true, scrollIntoView() {} } : null;
+            sessionData = value.includes('id="canvas-session-status-data"') ? { hidden: false } : null;
+            sessionStale = value.includes('id="canvas-session-status-stale"') ? { hidden: true } : null;
             details = [...value.matchAll(/<details[^>]*><summary>([^<]+)<\/summary>/g)].map(match => ({
                 open: false, querySelector: () => ({ textContent: match[1] }),
             }));
@@ -101,7 +105,8 @@ function mountRefresh(html, url) {
             getElementById: id => id === "canvas-plan-filter" ? filter :
                 id === "canvas-plan-search" ? search :
                 id === "canvas-filter-empty" ? empty : id === "canvas-plan-title" ? title :
-                id === "canvas-reader" ? reader : elements[id],
+                id === "canvas-reader" ? reader : id === "canvas-session-status-data" ? sessionData :
+                id === "canvas-session-status-stale" ? sessionStale : elements[id],
             querySelector: selector => selector === "h1" ? heading :
                 tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
             querySelectorAll: selector => selector === "[data-plan-state]" ? rows :
@@ -133,6 +138,7 @@ function mountRefresh(html, url) {
         tick: () => interval?.handler(), cadence: () => interval?.delay,
         hidden: value => { document.hidden = value; },
         reading: () => ({ reader, details }),
+        sessionStatus: () => ({ dataHidden: sessionData?.hidden, staleHidden: sessionStale?.hidden }),
         busy: value => { button.disabled = value; },
         search: value => onSearch({ target: { id: "canvas-plan-search", value } }),
         visible: () => rows.filter(row => !row.hidden).map(row => row.dataset.planState),
@@ -140,6 +146,23 @@ function mountRefresh(html, url) {
         focused: () => focused && scrolled,
         heading };
 }
+
+function appStatusRpc(calls, getStatus) {
+    return {
+        usage: { getMetrics: async () => ({}) },
+        metadata: { activity: async () => ({ hasActiveWork: false }) },
+        tasks: { list: async () => ({ tasks: [] }) },
+        tools: {
+            getCurrentMetadata: async () => ({ tools: [{ name: "get_sessions_status" }] }),
+            execute: async args => {
+                calls.push(args);
+                return getStatus();
+            },
+        },
+    };
+}
+
+const appStatusResult = sessions => ({ resultType: "success", textResultForLlm: JSON.stringify({ sessions }) });
 
 if (mode === "activity") {
     const { createObserver, reportedCredits } = await import(pathToFileURL(join(extensionRoot, "observations.mjs")));
@@ -263,7 +286,7 @@ if (mode === "activity") {
         } finally { await canvas.onClose(context); }
     });
 } else if (mode === "session-overview-open") {
-    const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
+    const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     test("bare and selected-plan refresh observe only the current App session and direct children", async () => {
         const viewer = "10000000-0000-4000-8000-000000000001";
@@ -280,18 +303,7 @@ if (mode === "activity") {
         ];
         let sessions = rows;
         const calls = [];
-        const rpc = {
-            usage: { getMetrics: async () => ({}) },
-            metadata: { activity: async () => ({ hasActiveWork: false }) },
-            tasks: { list: async () => ({ tasks: [] }) },
-            tools: {
-                getCurrentMetadata: async () => ({ tools: [{ name: "get_sessions_status" }] }),
-                execute: async args => {
-                    calls.push(args);
-                    return { resultType: "success", textResultForLlm: JSON.stringify({ sessions }) };
-                },
-            },
-        };
+        const rpc = appStatusRpc(calls, () => appStatusResult(sessions));
         const ctx = { instanceId: "session-overview", session: { sessionId: viewer, rpc }, workingDirectory: consumerRoot };
         const canvas = createPlanCanvas(createCanvas);
         const excludesUnscopedData = html => assert.doesNotMatch(html,
@@ -332,6 +344,89 @@ if (mode === "activity") {
             assert.match(page.snapshot.innerHTML, /The current session could not be verified in App status/);
             assert.doesNotMatch(page.snapshot.innerHTML, /Fixture parent|Build &lt;child&gt;|Input child/);
             assert.match(page.snapshot.innerHTML, /id="canvas-plan-title"[^>]*>abc123/);
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "session-overview-scope") {
+    const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("verified descendants are nested with attention first and plan and session failures stay separate", async () => {
+        const id = n => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+        const row = (n, name, parent, fields) => ({
+            id: id(n), name, activity: { status: "idle" },
+            ...(parent ? { coordinating_creator_session_id: id(parent) } : {}), ...fields,
+        });
+        const current = row(1, "Fixture parent");
+        const rows = [
+            row(3, "Quiet child", 1),
+            row(5, "Quiet grandchild", 2),
+            row(2, "Approval child", 1, { awaiting_plan_approval: true,
+                pending_plan: { summary: "PRIVATE STATUS plan summary" } }),
+            row(4, "Attention grandchild", 2, { awaiting_user_input: true,
+                awaiting_input: { questions: [{ question: "PRIVATE STATUS question" }] },
+                repository_trust: { reason: "PRIVATE STATUS trust reason" }, was_interrupted: true,
+                last_error: { message: "PRIVATE STATUS runtime error" } }),
+            current,
+            row(6, "Excluded detached", null, { creator_session_id: id(1) }),
+            row(7, "Excluded unrelated peer"),
+            row(8, "Excluded orphan", 99),
+            row(9, "Excluded cycle one", 10),
+            row(10, "Excluded cycle two", 9),
+            row(11, "Excluded ambiguous parent", 1),
+            row(11, "Excluded other parent", 7),
+            row(12, "Excluded descendant of duplicate", 11),
+            { name: "Excluded invalid identity", id: 13, coordinating_creator_session_id: id(1) },
+        ];
+        let result = appStatusResult(rows);
+        const calls = [];
+        const rpc = appStatusRpc(calls, () => result);
+        const ctx = { instanceId: "session-overview-scope", session: { sessionId: current.id, rpc },
+            workingDirectory: consumerRoot, input: { root: consumerRoot, planId: "abc123" } };
+        const canvas = createPlanCanvas(createCanvas);
+        const planPath = join(sdkRoot, "plan.md");
+        const designPath = join(sdkRoot, "assets", "design.md");
+        try {
+            const opened = await canvas.open(ctx);
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            const html = () => page.snapshot.innerHTML;
+            assert.match(html(), /<ul><li><strong>Approval child<\/strong> &middot; Idle &middot; <strong class="needs-attention">Plan approval pending<\/strong><ul><li><strong>Attention grandchild/);
+            assert.match(html(), /<li><strong>Quiet grandchild<\/strong> &middot; Idle<\/li><\/ul><\/li><li><strong>Quiet child<\/strong> &middot; Idle<\/li><\/ul>/);
+            assert.match(html(), /Attention grandchild<\/strong> &middot; Idle &middot; <strong class="needs-attention">Needs input/);
+            assert.match(html(), /Repository trust decision<\/strong> &middot; <strong class="needs-attention">Interrupted<\/strong> &middot; <strong class="needs-attention">Session error/);
+            assert.match(html(), /Observed \d{4}-\d\d-\d\dT[^<]+\. Idle is not done/);
+            assert.doesNotMatch(html(), /Excluded |PRIVATE STATUS/);
+
+            result = appStatusResult([current]);
+            await page.click();
+            assert.match(html(), /Current session: <strong>Fixture parent<\/strong>.*\n<p>No visible coordinated sessions\.<\/p>/);
+            assert.doesNotMatch(html(), /Approval child|Attention grandchild|App session status could not be read/);
+
+            result = { resultType: "failure", error: "PRIVATE STATUS refusal detail" };
+            await writeFile(designPath, "# Independent plan update\n", { encoding: "utf8", flag: "wx" });
+            await page.click();
+            assert.match(html(), /App session status could not be read/);
+            assert.doesNotMatch(html(), /No visible coordinated sessions|Fixture parent|PRIVATE STATUS/);
+            assert.match(html(), /Independent plan update/);
+            assert.match(html(), /Verified criteria baseline/);
+
+            result = appStatusResult([current, row(14, "Fresh child during plan failure", 1, {
+                activity: { status: "busy", busy_for_seconds: 24 },
+            })]);
+            const moved = `${planPath}.hidden`;
+            await rename(planPath, moved);
+            try {
+                await page.click();
+                assert.match(html(), /Fresh child during plan failure<\/strong> &middot; Working &middot; Current busy period: 0m 24s/);
+                assert.match(html(), /Stale \/ unverified snapshot/);
+                assert.match(html(), /Independent plan update/);
+                assert.doesNotMatch(html(), /App session status could not be read/);
+            } finally { await rename(moved, planPath); }
+            assert.deepEqual(calls, Array.from({ length: 4 }, () => ({ name: "get_sessions_status", arguments: {} })));
+            assert.deepEqual(page.sessionStatus(), { dataHidden: false, staleHidden: true });
+
+            await canvas.onClose(ctx);
+            await page.click();
+            assert.match(page.status.textContent, /provider unavailable/i);
+            assert.deepEqual(page.sessionStatus(), { dataHidden: true, staleHidden: false });
         } finally { await canvas.onClose(ctx); }
     });
 } else if (mode === "references") {

@@ -157,8 +157,10 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         if (execution) execution.hidden = true;
         const activity = document.getElementById("canvas-activity-data");
         if (activity) activity.hidden = true;
-        const overview = document.getElementById("canvas-session-overview");
+        const overview = document.getElementById("canvas-session-status-data");
         if (overview) overview.hidden = true;
+        const stale = document.getElementById("canvas-session-status-stale");
+        if (stale) stale.hidden = false;
     } finally {
         button.disabled = false;
         const run = document.getElementById("canvas-run");
@@ -496,17 +498,28 @@ function renderSessionOverview(overview) {
     const row = session => {
         const status = { busy: "Working", idle: "Idle", offline: "Offline", reconnecting: "Reconnecting" }[session.Status];
         return `<strong>${escapeHtml(session.Name || "Unnamed session")}</strong> &middot; ${status ?? "Status unknown"}${
-            session.NeedsInput ? ' &middot; <strong class="needs-attention">Needs input</strong>' : ""}${
+            session.Attention.map(flag => ` &middot; <strong class="needs-attention">${escapeHtml(flag)}</strong>`).join("")}${
             session.BusySeconds == null ? "" : ` &middot; Current busy period: ${duration(session.BusySeconds * 1000)}`}`;
     };
+    const tree = [];
+    let depth = 0;
+    for (const child of overview.Descendants ?? []) {
+        // The preordered rows descend one level at a time; ascend by closing the intervening lists.
+        if (child.Depth > depth) tree.push("<ul>");
+        else tree.push("</li>", "</ul></li>".repeat(depth - child.Depth));
+        tree.push(`<li>${row(child)}`);
+        depth = child.Depth;
+    }
+    if (depth) tree.push("</li></ul>".repeat(depth));
     return `<section id="canvas-session-overview" aria-labelledby="canvas-session-overview-heading">
 <h2 id="canvas-session-overview-heading">Session overview</h2>
+<p id="canvas-session-status-stale" class="observation-error" role="status" hidden>App session status is stale / unverified.</p>
+<div id="canvas-session-status-data">
 ${overview.Unavailable ? `<p class="observation-error" role="status">${escapeHtml(overview.Unavailable)}</p>` : `
 <p>Current session: ${row(overview.Current)}</p>
-${overview.Children.length ? `<h3>Directly coordinated sessions</h3>
-<ul>${overview.Children.map(child => `<li>${row(child)}</li>`).join("")}</ul>` :
-        '<p>No visible directly coordinated sessions.</p>'}
+${tree.length ? `<h3>Coordinated sessions</h3>\n${tree.join("")}` : '<p>No visible coordinated sessions.</p>'}
 <p class="muted">Observed ${escapeHtml(overview.ObservedAt)}. Idle is not done.</p>`}
+</div>
 </section>`;
 }
 
@@ -534,6 +547,7 @@ body {
 }
 main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
+#canvas-session-overview ul { padding-inline-start: 1.15em; }
 #canvas-plan-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .workspace-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 .workspace-layout:has(.document-reader:not([hidden])) { grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); }

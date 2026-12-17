@@ -1,5 +1,6 @@
 const text = value => typeof value === "string" ? value.slice(0, 500) : "";
 const nonnegative = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const statusFlag = value => value === true || (value !== null && typeof value === "object" && !Array.isArray(value));
 
 export function reportedCredits(metrics) {
     const status = metrics?.aiCreditsStatus;
@@ -63,31 +64,57 @@ export function createSessionOverviewReader(session) {
             if (!Array.isArray(sessions)) {
                 return { Unavailable: "App session status returned an invalid snapshot." };
             }
-            const counts = new Map();
+            const byId = new Map();
             for (const row of sessions) {
                 const id = row?.id;
                 if (typeof id === "string" && id && id === id.trim()) {
-                    counts.set(id, (counts.get(id) ?? 0) + 1);
+                    byId.set(id, byId.has(id) ? null : row);
                 }
             }
             const sessionId = session.sessionId;
-            if (counts.get(sessionId) !== 1) {
+            const current = byId.get(sessionId);
+            if (!current) {
                 return { Unavailable: "The current session could not be verified in App status." };
+            }
+            const childrenByParent = new Map();
+            for (const row of byId.values()) {
+                if (!row) continue;
+                const parentId = row.coordinating_creator_session_id;
+                if (!byId.get(parentId)) continue;
+                if (!childrenByParent.has(parentId)) childrenByParent.set(parentId, []);
+                childrenByParent.get(parentId).push(row);
             }
             const projectRow = row => ({
                 Name: text(row.name),
                 Status: ["busy", "idle", "offline", "reconnecting"].includes(row.activity?.status)
                     ? row.activity.status : "unknown",
-                NeedsInput: row.awaiting_user_input === true || Boolean(row.awaiting_input),
+                Attention: [
+                    row.awaiting_user_input === true || statusFlag(row.awaiting_input) ? "Needs input" : "",
+                    row.awaiting_plan_approval === true || statusFlag(row.pending_plan) ? "Plan approval pending" : "",
+                    statusFlag(row.repository_trust) ? "Repository trust decision" : "",
+                    row.was_interrupted === true ? "Interrupted" : "",
+                    statusFlag(row.last_error) ? "Session error" : "",
+                ].filter(Boolean),
                 BusySeconds: row.activity?.status === "busy" && nonnegative(row.activity.busy_for_seconds)
                     ? row.activity.busy_for_seconds : null,
             });
-            return {
-                Current: projectRow(sessions.find(row => row?.id === sessionId)),
-                Children: sessions.filter(row => counts.get(row?.id) === 1 && row.id !== sessionId &&
-                    row.coordinating_creator_session_id === sessionId).map(projectRow),
-                ObservedAt: new Date().toISOString(),
+            const descendants = [];
+            const pending = [];
+            const enqueue = (parentId, depth) => {
+                const siblings = (childrenByParent.get(parentId) ?? []).map(row =>
+                    ({ Id: row.id, Depth: depth, ...projectRow(row) }));
+                siblings.sort((a, b) => Number(b.Attention.length > 0) - Number(a.Attention.length > 0));
+                for (let i = siblings.length - 1; i >= 0; i--) pending.push(siblings[i]);
             };
+            enqueue(sessionId, 1);
+            while (pending.length) {
+                const { Id, ...descendant } = pending.pop();
+                // With a unique ID and one parent per row, a reachable cycle must return to the root.
+                if (Id === sessionId) return { Unavailable: "The current session has cyclic coordination ancestry." };
+                descendants.push(descendant);
+                enqueue(Id, descendant.Depth + 1);
+            }
+            return { Current: projectRow(current), Descendants: descendants, ObservedAt: new Date().toISOString() };
         });
         return overview.Error ? { Unavailable: "App session status could not be read." } : overview;
     };

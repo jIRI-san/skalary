@@ -50,12 +50,16 @@ That record does not qualify a different installed package or a live worker/cont
 
 ## Session overview
 
-The overview shows the App session hosting the canvas and its directly coordinated children
-before you choose a plan and after selecting a plan without a run. It shows reported activity,
-**Needs input** without the question text, and the current busy period where supplied.
-Idle does not mean work is done. If the host's read-only status call cannot verify the
-current session, the overview shows unavailable status instead of guessing from the plan,
-journal, or repository.
+The overview shows the App session hosting the canvas and its visible coordinated descendants,
+nested by coordinator, before or after selecting a plan or run. Within each group, sessions with
+an attention label such as **Needs input** appear first. It shows reported activity and current
+busy time without exposing questions or error details. Idle does not mean work is done.
+
+The session observation has its own timestamp. **No visible coordinated sessions** means the
+status read succeeded; unavailable or stale status does not mean there are no descendants. The
+canvas does not guess missing relationships from the plan, journal, or repository. A failed
+plan read does not hide a successful session observation, and unavailable session status does
+not discard a successful plan read.
 
 ## Reading artifacts
 
