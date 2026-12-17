@@ -39,7 +39,7 @@
 
   </details>
 
-- [ ] 1.2 Show coordinated descendants and handle independent refresh failures (REQ-2, RISK-1, RISK-2, RISK-3) [after: 1.1] `M`
+- [x] 1.2 Show coordinated descendants and handle independent refresh failures (REQ-2, RISK-1, RISK-2, RISK-3) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The overview includes all descendants visible through intact coordinating-parent
