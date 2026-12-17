@@ -71,6 +71,7 @@ clean
             & git -C $root commit -qm initial
             [pscustomobject]@{
                 Root = $root
+                Assets = $assets
             }
         }
     }
@@ -122,6 +123,78 @@ clean
             ([regex]::Matches($result.untrustedInput, '<UNTRUSTED_INPUT_')).Count | Should -Be 1
             $result.untrustedInput | Should -Not -Match '"receipt"'
         }
+    }
+
+    It 'returns the exact selected section and line range without sibling content' {
+        $fixture = New-DirectConsumerFixture
+        $content = @(
+            '# Intent', '<!--', '## Goal [local]', '-->', '~~~~markdown', '## Goal [local]',
+            '~~~', '## Goal [local]', '~~~~', '## Goal [local] ##', 'Selected goal.',
+            '### Constraint', 'Keep the nested constraint.', '', '## Goal [local] extended', 'Sibling.'
+        ) -join "`r`n"
+        [IO.File]::WriteAllText((Join-Path $fixture.Assets 'intent.md'), $content)
+
+        foreach ($adapterPath in @($script:adapter, $script:installedAdapter)) {
+            $result = & $adapterPath -PlanId abc123 -ArtifactKind Intent -Relationship reuses `
+                -RepoRoot $fixture.Root -Section 'goal [local]'
+            $result.accepted | Should -HaveCount 1
+            $result.provenance[0].startLine | Should -Be 10
+            $result.provenance[0].endLine | Should -Be 13
+            $payload = ($result.untrustedInput -split "`n")[1] | ConvertFrom-Json
+            $payload.content | Should -BeExactly "## Goal [local] ##`r`nSelected goal.`r`n### Constraint`r`nKeep the nested constraint.`r`n"
+            $payload.authority | Should -Be 'historical-context-only'
+        }
+    }
+
+    It 'selects decision list entries and heading blocks by exact ID' {
+        $fixture = New-DirectConsumerFixture
+        Set-Content -LiteralPath (Join-Path $fixture.Assets 'decisions.md') -Encoding utf8NoBOM -Value @'
+# Decisions
+
+- **DEC-10:** A different decision.
+- **Proposed DEC-1:** Keep this distinction.
+  Include this continuation.
+
+Separate prose mentioning DEC-1 is not part of the decision.
+
+## DEC-2: Heading decision
+- Its rationale is part of the decision.
+
+## Other section
+Not decision text.
+'@
+
+        $argsByKind = @{ PlanId = 'abc123'; ArtifactKind = 'Decisions'; Relationship = 'reuses'; RepoRoot = $fixture.Root }
+        $bullet = & $script:adapter @argsByKind -DecisionId DEC-1 -Format Json | ConvertFrom-Json
+        $bullet.provenance[0].startLine | Should -Be 4
+        $bullet.provenance[0].endLine | Should -Be 5
+        $bullet.untrustedInput | Should -Match 'Proposed DEC-1.*Include this continuation'
+        $bullet.untrustedInput | Should -Not -Match 'different decision|Separate prose'
+
+        $heading = & $script:adapter @argsByKind -DecisionId DEC-2
+        $heading.provenance[0].startLine | Should -Be 9
+        $heading.provenance[0].endLine | Should -Be 10
+        $heading.untrustedInput | Should -Match 'Its rationale is part'
+        $heading.untrustedInput | Should -Not -Match 'Not decision text'
+    }
+
+    It 'reports missing and ambiguous selectors without loading the entire artifact' {
+        $fixture = New-DirectConsumerFixture
+        $intent = Join-Path $fixture.Assets 'intent.md'
+        Set-Content -LiteralPath $intent -Encoding utf8NoBOM -Value "## Goal`nOne.`n## Goal`nTwo."
+        $arguments = @{ PlanId = 'abc123'; ArtifactKind = 'Intent'; Relationship = 'reuses'; RepoRoot = $fixture.Root }
+        foreach ($case in @(@{ Section = 'Goal'; Status = 'ambiguous' }, @{ Section = 'Non-goals'; Status = 'missing' })) {
+            $result = & $script:adapter @arguments -Section $case.Section
+            $result.diagnostics[0].status | Should -Be $case.Status
+            $result.accepted | Should -HaveCount 0
+            $result.untrustedInput | Should -BeNullOrEmpty
+        }
+
+        $token = 'ghp_' + ('a' * 36)
+        Set-Content -LiteralPath $intent -Encoding utf8NoBOM -Value "## Goal`nSafe text.`n## Other`n$token"
+        $result = & $script:adapter @arguments -Section 'Goal'
+        $result.diagnostics[0].status | Should -Be 'refused'
+        $result.untrustedInput | Should -BeNullOrEmpty
     }
 
     It 'test:intentalignment-history-reader reads selected epic intent as one of at most three confined historical artifacts' {

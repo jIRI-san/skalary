@@ -13,7 +13,8 @@ shared assets live in its native sibling `../cip/assets`. Missing assets stop, n
 
 Keep the epic an index of independently executable sibling plans. Discover prior work only through a
 filtered index or explicit IDs; load at most three selected current Markdown artifacts through
-`<cep-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Preserve confinement, secret
+`<cep-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Prefer exact `-Section` or
+`-DecisionId` for a known heading or decision. Preserve confinement, secret
 screening, untrusted framing, accepted-only provenance, and current-intent/contract precedence.
 
 Before drafting, read the intent and language sections of

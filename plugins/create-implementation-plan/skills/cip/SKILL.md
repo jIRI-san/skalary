@@ -18,7 +18,8 @@ shortcuts, and checks are not confirmed criteria or completed plan steps; redesi
 
 Resolve/scaffold the plan with existing deterministic scripts. Discover prior work only from a filtered
 index or explicit canonical IDs, then load at most three selected current Markdown artifacts through
-`<cip-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Keep confinement, secret
+`<cip-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1`. Prefer exact `-Section` or
+`-DecisionId` for a known heading or decision. Keep confinement, secret
 screening, accepted-only provenance, untrusted framing, and current intent/contracts above history.
 
 Before drafting, read intent alignment, planning agreement, and language confirmation in

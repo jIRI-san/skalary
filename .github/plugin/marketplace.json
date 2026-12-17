@@ -45,7 +45,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.114"
+      "version": "1.0.115"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.149"
+      "version": "1.0.150"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -96,7 +96,7 @@
         "design-review",
         "skill"
       ],
-      "version": "1.0.115"
+      "version": "1.0.116"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
@@ -149,7 +149,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.19"
+      "version": "1.0.20"
     },
     {
       "description": "Discover source-qualified Skalary model settings and safely preview category-scoped changes.",

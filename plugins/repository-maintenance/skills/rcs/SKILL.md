@@ -35,7 +35,8 @@ is directly under that base. Never substitute paths from the consumer checkout.
    active plan states with `<rcs-root>/scripts/Get-PlanState.ps1 <id> -RepoRoot . -Json`;
    distinguish incomplete, complete, archived, unknown, and blocked. Use installed
    `<rcs-root>/scripts/Get-DirectPlanArtifactConsumerContext.ps1` only for relevant, operator-selected historical
-   Markdown, at most three artifacts total for this request. Keep its provenance and untrusted
+   Markdown, at most three artifacts total for this request. Prefer exact `-Section` or `-DecisionId`
+   for a known heading or decision. Keep its provenance and untrusted
    framing intact; never frame an already-framed result a second time.
 3. Discover subsystem boundaries from current indexes, repository-owned manifests, script/command entry
    points, project/build files, and repository layout. Identify coding standards, applicable

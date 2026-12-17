@@ -14,6 +14,14 @@ The adapter imports only `PlanState.psm1`, `SecretGuard.psm1`, and `DirectWorkfl
 three confined Markdown artifacts (plan or selected epic intent), screens secrets, and frames accepted content once. It has no retired
 receipt, review-run, ledger, or harvest path.
 
+For one selected single-file artifact, `-Section` matches a unique, case-insensitive Markdown ATX
+heading and returns its subtree. `-DecisionId` with `-ArtifactKind Decisions` selects a heading or
+list entry beginning with that ID (including a `Proposed` prefix and indented continuations).
+Fenced code and block comments are not selector matches. Excerpt provenance includes the inclusive
+1-based source line range. An absent or ambiguous selector returns a diagnostic, never the whole
+artifact. Confinement, source-size and whole-file secret screening happen before extraction; the
+aggregate byte limit applies to returned content. Without a selector, full-artifact reads are unchanged.
+
 Plan inventory includes only folders containing `plan.md`; retained transcript-only directories from an
 archive move are artifacts, not duplicate plan identities.
 
@@ -27,6 +35,16 @@ archive move are artifacts, not duplicate plan identities.
 | `Resolve-DirectReviewStandards` | Parses optional bounded local Markdown against caller-supplied base rules. |
 | `ConvertTo-UntrustedReviewBlock` | Redacts high-confidence secrets and applies collision-safe framing. |
 | `Get-DesignNoteCompactionContext.ps1` | Requires the canonical repository root, then uses Git paths and the active index to trigger finalization and batch candidates at five maximum. |
+
+Filtered `Get-PlanIndex.ps1` calls cache the archived plan projections (structured records plus
+searchable intent lines), not final results for a particular filter. One replaceable cache per
+physical worktree lives under `skalary/plan-index` in the user's local data directory (or
+`XDG_CACHE_HOME`). The fingerprint covers the layout inputs and source bytes, including dirty
+changes, plus the parser bundle. Linked archive inputs bypass reuse. Missing, stale, or unreadable
+cache data falls back to Markdown; records with parse failures or secret matches are not persisted.
+Active plans, epic intent, full inventory calls, and all criteria and evidence reads stay live.
+Live intent search reuses the call's corpus confinement context. The plan layout selects the intent
+path, its parent is validated even if the asset is missing, and the stable open validates the file.
 
 Each criteria check reuses its freshly resolved plan confinement and batches baseline tree, index-stage, and
 Git-filtered worktree blob reads. No result survives the call: marker history, confinement,

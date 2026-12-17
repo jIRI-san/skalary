@@ -98,6 +98,15 @@ Describe 'Get-PlanIndex' {
         }.GetNewClosure()
     }
 
+    BeforeEach {
+        $previousCacheHome = $env:XDG_CACHE_HOME
+        $env:XDG_CACHE_HOME = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+    }
+
+    AfterEach {
+        $env:XDG_CACHE_HOME = $previousCacheHome
+    }
+
     Context 'corpus coverage' {
         It 'test:planindex-covers-archived indexes archived and active plans across both layouts' {
             $root = & $newCorpus
@@ -221,7 +230,7 @@ Describe 'Get-PlanIndex' {
                 ) -join "`n")
                 & $newAssetsPlan (Join-Path $root 'docs/implementation-plans/2026-08-03-ee11bb-missing-intent') `
                     'ee11bb' 'Migration intent marker without an intent asset' 'charlie'
-                $secretPlan = Join-Path $root 'docs/implementation-plans/2026-08-04-ee22ff-secret-intent'
+                $secretPlan = Join-Path $root 'docs/implementation-plans/archived/2026-08-04-ee22ff-secret-intent'
                 & $newAssetsPlan $secretPlan 'ee22ff' 'Unrelated secret fixture' 'delta'
                 Set-Content -LiteralPath (Join-Path $secretPlan 'assets/intent.md') -Encoding utf8NoBOM `
                     -Value "# Intent`n`n## Goal`nMigration intent marker ghp_$('a' * 36)"
@@ -255,8 +264,13 @@ Describe 'Get-PlanIndex' {
                     'Unrelated.'
                 ) -join "`n")
 
-                $index = & $indexScript -RepoRoot $root -Format Json -Filter 'migration intent marker' |
-                    ConvertFrom-Json
+                $first = & $indexScript -RepoRoot $root -Format Json -Filter 'migration intent marker'
+                $second = & $indexScript -RepoRoot $root -Format Json -Filter 'migration intent marker'
+                $second | Should -BeExactly $first
+                $cache = @(Get-ChildItem -LiteralPath (Join-Path $env:XDG_CACHE_HOME 'skalary/plan-index') -File)
+                $cache.Count | Should -Be 1
+                (Get-Content -LiteralPath $cache[0].FullName -Raw) | Should -Not -Match 'ghp_'
+                $index = $second | ConvertFrom-Json
                 $candidates = @($index.intentCandidates)
                 $candidates.Count | Should -Be 6
                 $activePlan = $candidates | Where-Object { $_.kind -eq 'plan' -and $_.id -eq 'ff00aa' }
@@ -284,6 +298,87 @@ Describe 'Get-PlanIndex' {
                 $epicCandidates[1].isArchived | Should -BeTrue
                 ($epicCandidates | ForEach-Object snippets | Out-String) |
                     Should -Not -Match 'Child plans'
+            }
+            finally {
+                Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    Context 'filtered archive cache' {
+        It 'reuses archived results across filters while active results stay live' {
+            $root = & $newCorpus
+            try {
+                $null = & $indexScript -RepoRoot $root -Format Json -Filter 'alpha'
+                $livePath = Join-Path $root 'docs/implementation-plans/2026-07-31-ff00aa-active-fixture/assets/requirements.md'
+                $edited = (Get-Content -LiteralPath $livePath -Raw).Replace('alpha', 'delta')
+                Set-Content -LiteralPath $livePath -Value $edited -NoNewline
+
+                $warm = & $indexScript -RepoRoot $root -Format Json -Filter 'bravo|delta' -Verbose 4>&1
+                @($warm | Where-Object { $_ -is [Management.Automation.VerboseRecord] }).Message |
+                    Should -Contain 'Reusing 1 cached archived plan records.'
+                $index = ($warm | Where-Object { $_ -is [string] }) | ConvertFrom-Json
+                @($index.plans | ForEach-Object { $_.requirements[0].text }) |
+                    Should -Be @('Legacy requirement about bravo', 'Asset requirement about delta')
+
+                $cache = @(Get-ChildItem -LiteralPath (Join-Path $env:XDG_CACHE_HOME 'skalary/plan-index') -File)
+                Set-Content -LiteralPath $cache[0].FullName -Value '<broken'
+                $output = & $indexScript -RepoRoot $root -Format Json -Filter 'bravo|delta' 3>&1
+                @($output | Where-Object { $_ -is [Management.Automation.WarningRecord] }).Message |
+                    Should -Match 'Unable to read the archived plan cache'
+                ($output | Where-Object { $_ -is [string] }) |
+                    Should -BeExactly ($warm | Where-Object { $_ -is [string] })
+            }
+            finally {
+                Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        Context 'intent confinement' {
+            It 'reports linked intent directories instead of treating absent intent as safe' {
+                $root = & $newCorpus
+                try {
+                    $plan = Join-Path $root 'docs/implementation-plans/2026-07-31-ff00aa-active-fixture'
+                    $assets = Join-Path $plan 'assets'
+                    $target = Join-Path $plan 'asset-target'
+                    Move-Item -LiteralPath $assets -Destination $target
+                    $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+                    New-Item -ItemType $linkType -Path $assets -Target $target | Out-Null
+
+                    $index = & $indexScript -RepoRoot $root -Format Json -Filter 'Active fixture plan' | ConvertFrom-Json
+                    $index.plans.Count | Should -Be 0
+                    $index.intentCandidates.Count | Should -Be 0
+                    $index.errors | Should -HaveCount 1
+                    $index.errors[0] | Should -Match 'ff00aa-active-fixture'
+                }
+                finally {
+                    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+
+        It 'invalidates on archive bytes and removed intent assets, not just timestamps' {
+            $root = & $newCorpus
+            try {
+                $dir = Join-Path $root 'docs/implementation-plans/archived/2026-07-31-aa11bb-archived-assets'
+                & $newAssetsPlan $dir 'aa11bb' 'Archived assets' 'cider'
+                $intentPath = Join-Path $dir 'assets/intent.md'
+                Set-Content -LiteralPath $intentPath -Value "## Goal`nFind an archived marker."
+                $null = & $indexScript -RepoRoot $root -Format Json -Filter 'cider'
+
+                $reqPath = Join-Path $dir 'assets/requirements.md'
+                $time = [IO.File]::GetLastWriteTimeUtc($reqPath)
+                $content = [IO.File]::ReadAllText($reqPath).Replace('cider', 'lemon')
+                [IO.File]::WriteAllText($reqPath, $content)
+                [IO.File]::SetLastWriteTimeUtc($reqPath, $time)
+                $index = & $indexScript -RepoRoot $root -Format Json -Filter 'cider|lemon|archived marker' |
+                    ConvertFrom-Json
+                $index.plans[0].requirements[0].text | Should -Be 'Asset requirement about lemon'
+                $index.intentCandidates[0].snippets[0] | Should -Be 'Find an archived marker.'
+
+                Remove-Item -LiteralPath $intentPath
+                $index = & $indexScript -RepoRoot $root -Format Json -Filter 'archived marker' | ConvertFrom-Json
+                $index.intentCandidates.Count | Should -Be 0
             }
             finally {
                 Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
