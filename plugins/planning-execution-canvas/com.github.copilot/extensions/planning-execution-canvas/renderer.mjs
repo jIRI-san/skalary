@@ -467,7 +467,7 @@ ${worker?.Steps && !child ? '<p class="observation-error">Worker checklist struc
 ${assignment.SessionId && !worker ? '<p class="muted">Session details not observed in this refresh.</p>' : ""}
 </article>`;
     }).join("");
-    return `<section class="activity-section" aria-labelledby="activity-heading">
+    return `<section class="activity-section canvas-section" aria-labelledby="activity-heading">
 <h2 id="activity-heading">Recorded assignments</h2>
 <div id="canvas-activity-data">
 <p class="muted">Writer ${escapeHtml(run.WriterId)} &middot; ${run.CriteriaMatches ? "Matches the selected criteria baseline" : "Different or unverified criteria baseline - historical context only"}.</p>
@@ -480,7 +480,7 @@ ${rows || '<p class="muted">No step assignments recorded in this run.</p>'}
 }
 
 function renderHistory(plan) {
-    return `<section class="plan-history" aria-labelledby="history-heading">
+    return `<section class="canvas-section" aria-labelledby="history-heading">
 <h2 id="history-heading">History</h2>
 <div class="history-tools">
 <button type="button" class="history-link" data-artifact-id="canvas-plan-decisions" aria-controls="canvas-plan-decisions" aria-pressed="false">Plan decision history <span aria-hidden="true">&rarr;</span></button>
@@ -522,6 +522,17 @@ ${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p
 </section>`;
 }
 
+function renderChecklist(plan) {
+    const phases = plan.Phases ?? [];
+    const completedPhases = phases.filter(phase => phase.Total > 0 && phase.Completed === phase.Total).length;
+    return `<details class="canvas-section" id="canvas-checklist-details"><summary><strong>Checklist details</strong> <span class="tile-source">${completedPhases} of ${phases.length} phases marked complete</span></summary>
+${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" value="${Number(plan.Progress.Completed)}" aria-label="Checklist steps complete"></progress>` : ""}
+<p class="muted">Checklist marks only, not accepted work.</p>
+<div class="phase-list">${phases.map(phase => `<details class="phase"><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
+<ul>${(plan.Steps ?? []).filter(step => step.Phase === phase.Title).map(step => `<li><span class="step-state">${step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending"}</span> <strong>${escapeHtml(step.Id)}</strong> ${escapeHtml(step.Body)}</li>`).join("") || "<li>No steps recorded.</li>"}</ul></details>`).join("") || '<p class="muted">No structural phases recorded.</p>'}</div>
+</details>`;
+}
+
 export function renderSnapshot(plan, freshness) {
     const stale = freshness === "stale";
     const wasVerified = plan.Baseline?.Status === "ready";
@@ -552,20 +563,18 @@ export function renderSnapshot(plan, freshness) {
         ["capture", "Captured follow-ups", planning?.Capture,
             "Context only, not baseline-protected criteria. Pending questions, later answers and dispositions remain as recorded; this is not a live picker or approval."],
     ];
-    const phases = plan.Phases ?? [];
-    const completedPhases = phases.filter(phase => phase.Total > 0 && phase.Completed === phase.Total).length;
     const tile = (id, title, subtitle, state = "Read document") => `<button id="${id}-trigger" type="button" data-artifact-id="${id}" aria-controls="${id}" aria-pressed="false" class="artifact-tile"><strong>${escapeHtml(title)}</strong><span class="tile-source">${escapeHtml(subtitle)}</span><span class="tile-state">${escapeHtml(state)} <span aria-hidden="true">&rarr;</span></span></button>`;
     const identity = planLabel(plan);
     const heading = planning?.Plan?.Text?.match(/^#\s+([^\r\n]+)/)?.[1];
     const title = heading?.startsWith(plan.PlanId + ": ") ? heading.slice(plan.PlanId.length + 2) : identity;
     return `<h2 id="canvas-plan-title" data-title="${escapeHtml(title)}" tabindex="-1">${escapeHtml(identity)}</h2>
 <span id="canvas-plan-summary-data" hidden>${escapeHtml(plan.PlanId)} &middot; ${escapeHtml(plan.Progress.Completed)} of ${escapeHtml(plan.Progress.Total)} checklist steps marked${stale ? " (stale)" : ""}${plan.IsArchived ? " &middot; Archived" : ""}</span>
-<div class="workspace-layout">
+<div class="workspace-layout canvas-section">
 <div class="plan-overview">
-<section aria-labelledby="artifacts-heading">
+<section class="canvas-section" aria-labelledby="artifacts-heading">
 <h2 id="artifacts-heading">Plan documents</h2>
 <p class="muted">Choose a document to read beside this overview.</p>
-<div class="artifact-grid">
+<div class="artifact-grid plan-document-grid">
 ${artifacts.map(([id, title, record]) => tile(`artifact-${id}`, title, record?.Source ?? "No source recorded",
         record?.Error ? "Read error" : record?.Text != null ? "Read document" : "Not recorded")).join("")}
 ${tile("artifact-return", "Return to planning", "Copyable /cip references", "View references")}
@@ -574,13 +583,7 @@ ${tile("canvas-execution", "Execution snapshot", "Owner-bound results, separate 
 </section>
 ${renderHistory(plan)}
 ${renderActivity(plan)}
-<details class="progress-section" id="canvas-checklist-details"><summary><strong>Checklist details</strong> <span class="tile-source">${completedPhases} of ${phases.length} phases marked complete</span></summary>
-${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" value="${Number(plan.Progress.Completed)}" aria-label="Checklist steps complete"></progress>` : ""}
-<p class="muted">Checklist marks only, not accepted work.</p>
-<div class="phase-list">${phases.map(phase => `<details class="phase"><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
-<ul>${(plan.Steps ?? []).filter(step => step.Phase === phase.Title).map(step => `<li><span class="step-state">${step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending"}</span> <strong>${escapeHtml(step.Id)}</strong> ${escapeHtml(step.Body)}</li>`).join("") || "<li>No steps recorded.</li>"}</ul></details>`).join("") || '<p class="muted">No structural phases recorded.</p>'}</div>
-</details>
-<details class="source-details"><summary>Source and checklist details</summary>
+<details class="canvas-section"><summary>Source and checklist details</summary>
 <p><strong>${criteria}</strong></p>
 <p>${escapeHtml(detail)}</p>
 <p class="muted">${freshnessLabel}</p>
@@ -696,7 +699,7 @@ function renderAttention(plan, freshness, app) {
         .replace(/\s+@human\s*$/, "")
         .replace(/\s+\[after:[^\]]+\]\s*$/, "")
         .replace(/\s+\((?:REQ|RISK)-\d+(?:,\s*(?:REQ|RISK)-\d+)*\)\s*$/, "");
-    return `<section id="canvas-needs-attention" aria-labelledby="canvas-attention-heading">
+    return `<section id="canvas-needs-attention" class="canvas-section" aria-labelledby="canvas-attention-heading">
 <h2 id="canvas-attention-heading">Needs attention</h2>
 <ul class="attention-list" role="list">
 ${live.map(session => `<li><div><strong>${escapeHtml(session.Name || "Current session")}</strong>
@@ -732,7 +735,7 @@ function renderSessionOverview(overview) {
         depth = child.Depth;
     }
     if (depth) tree.push("</li></ul>".repeat(depth));
-    return `<section id="canvas-session-overview" aria-labelledby="canvas-session-overview-heading">
+    return `<section id="canvas-session-overview" class="canvas-section" aria-labelledby="canvas-session-overview-heading">
 <h2 id="canvas-session-overview-heading">Sessions</h2>
 ${app.ObservedAt ? `<time id="canvas-app-observed" datetime="${escapeHtml(app.ObservedAt)}" hidden></time>` : ""}
 <p id="canvas-session-status-stale" class="observation-error" role="status" hidden>Session and agent observations are stale / unverified.</p>
@@ -754,11 +757,11 @@ ${runtime.AgentUsage.length ? `<p class="muted">Across invocations in this sessi
 </details>
 ${renderRuntimeAgents(runtime)}
 </article>
-${app.Unavailable ? "" : `<section aria-labelledby="canvas-coordinated-sessions-heading">
-<h3 id="canvas-coordinated-sessions-heading">Coordinated sessions <span class="overview-count">${descendants.length}</span></h3>
+${app.Unavailable ? "" : `<details id="canvas-coordinated-sessions" open>
+<summary><h3>Coordinated sessions <span class="overview-count">${descendants.length}</span></h3></summary>
 ${tree.length ? tree.join("") : '<p class="overview-card tile-source">No visible coordinated sessions.</p>'}
 <p class="tile-source">Idle does not mean work is done.</p>
-</section>`}
+</details>`}
 </div>
 </section>`;
 }
@@ -766,7 +769,7 @@ ${tree.length ? tree.join("") : '<p class="overview-card tile-source">No visible
 export function renderView(plan, freshness, inventory, overview) {
     const selector = inventory ? renderSelector(inventory) : "";
     const failed = inventory && (inventory.LinkWarning || !["ready", "empty"].includes(inventory.Status));
-    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${renderAttention(plan, freshness, overview?.App)}${renderSessionOverview(overview)}${plan ? renderSnapshot(plan, freshness) : ""}`;
+    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderChecklist(plan) : ""}${renderAttention(plan, freshness, overview?.App)}${renderSessionOverview(overview)}${plan ? renderSnapshot(plan, freshness) : ""}`;
 }
 
 export function renderPlan(plan, freshness, inventory, overview) {
@@ -778,7 +781,10 @@ export function renderPlan(plan, freshness, inventory, overview) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${label}</title>
 <style>
-:root { --status-bar-color: var(--background-color-default, #ffffff); }
+:root {
+    --status-bar-color: var(--background-color-default, #ffffff);
+    --canvas-divider: color-mix(in srgb, var(--border-color-default, #d1d9e0) 70%, transparent);
+}
 body {
     margin: 0; padding: 24px; background: var(--background-color-default, #ffffff);
     color: var(--text-color-default, #1f2328);
@@ -810,15 +816,21 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .cockpit-actions #canvas-last-checked { flex-basis: 100%; }
 .cockpit-actions details:has(#canvas-refresh-interval) { border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
 .cockpit-header #canvas-refresh-status { flex-basis: 100%; }
+#canvas-snapshot > .canvas-section:not([hidden]) ~ .canvas-section,
+.plan-overview > .canvas-section + .canvas-section {
+    margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px solid var(--canvas-divider);
+}
+.canvas-section > h2 { margin-block-start: 0; }
 .attention-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--border-color-default, #d1d9e0); }
 .attention-list > li {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
     padding-block: 8px; border-bottom: 1px solid var(--border-color-default, #d1d9e0);
 }
 .attention-kind { color: var(--true-color-red, #b42318); margin: 2px 0 0; font-size: 12px; }
-#canvas-session-overview { margin-block-end: 28px; }
 #canvas-session-status-data { display: grid; gap: 16px; }
 #canvas-session-status-data h3 { margin: 0 0 8px; font-size: 15px; }
+#canvas-coordinated-sessions { border-block-start: 1px solid var(--canvas-divider); }
+#canvas-coordinated-sessions > summary h3 { display: inline; }
 .overview-card { min-width: 0; margin: 0; }
 .overview-card > :last-child { margin-block-end: 0; }
 .overview-card details > summary { color: var(--text-color-muted, #59636e); }
@@ -859,7 +871,6 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .workspace-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 .workspace-layout:has(.document-reader:not([hidden])) { grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); }
 .plan-overview { min-width: 0; }
-.activity-section { margin-block: 28px 32px; }
 .activity-section > select { max-width: 100%; }
 .activity-summary { margin-block: 16px; }
 .worker-row { border-top: 1px solid var(--border-color-default, #d1d9e0); padding-block: 16px; }
@@ -881,13 +892,11 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .decision-entry dl { display: block; margin-block: 4px 8px; }
 .decision-entry dt { margin-block-start: 8px; font-size: 12px; }
 .decision-entry dd { white-space: pre-wrap; }
-.plan-history { margin-block: 24px 16px; }
 .history-tools, .history-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .history-run label { margin: 0; }
 .history-run select { max-inline-size: 100%; }
 .history-link[aria-pressed="true"], .attention-list button[aria-pressed="true"] { border-color: var(--color-focus-outline, #0969da); }
-.progress-section { margin-block: 16px; }
-.progress-section > summary span { margin-inline-start: 4px; }
+#canvas-checklist-details > summary span { margin-inline-start: 4px; }
 progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; accent-color: var(--text-color-default, #1f2328); }
 .phase { border-bottom: 1px solid var(--border-color-default, #d1d9e0); }
 .phase summary { padding-block: 12px; }
@@ -896,8 +905,9 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .phase li { margin-block: 12px; }
 .step-state { display: inline-block; min-width: 5em; color: var(--text-color-muted, #59636e); font-size: 0.9em; }
 .artifact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+.plan-document-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); }
 .artifact-tile, .overview-card { padding: 16px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
-.artifact-tile { display: flex; flex-direction: column; align-items: start; gap: 8px; text-align: left; min-height: 132px; cursor: pointer; }
+.artifact-tile { display: flex; flex-direction: column; align-items: start; gap: 8px; text-align: left; min-height: 118.8px; cursor: pointer; }
 .artifact-tile strong { font-size: 16px; }
 .tile-source { color: var(--text-color-muted, #59636e); font-size: 12px; overflow-wrap: anywhere; }
 .tile-state { margin-top: auto; font-size: 12px; }
