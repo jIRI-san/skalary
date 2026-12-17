@@ -243,7 +243,10 @@ or implementation review layer is added; workers never publish.
   status and matched section, and show no more than three snippets of 240 characters per artifact.
   Missing or unindexed context stays explicit; do not imply that bounded search proves absence.
 - Load only operator-selected historical Markdown through the bounded reader (at most three artifacts
-  total). Compare its scope and date with current operator wording; history informs but does not veto. Record
+  total). For a known anchor, pass one plan ID and artifact kind with `-Section 'Goal'` or
+  `-ArtifactKind Decisions -DecisionId DEC-7`. Missing or ambiguous anchors are explicit; request
+  the full artifact only if its wider context is needed. Compare scope and date with current operator
+  wording; history informs but does not veto. Record
   an operator-approved supersession or explain why an apparent match is stale, different in scope, or not a
   conflict. Active contracts and dependencies still use their existing change process.
 

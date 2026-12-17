@@ -12,7 +12,8 @@ only bounded, provenance-bearing snippets.
 
 Coverage is the whole corpus: active *and* archived plans, in both the `plan.md` + `assets/` layout and
 the legacy in-`plan.md` layout. Layout resolution is delegated to `Get-PlanMetadata`/`Resolve-PlanSection`
-so the index sees exactly what the validator sees.
+so the index sees exactly what the validator sees. Filtered lookups reuse screened archived plan
+records in a local cache keyed by source bytes; active plans and epic intent are always read live.
 
 The output is deterministic by construction: plans and records are ordered by their own ids (ordinal, not
 culture-sensitive), paths are repo-relative with forward slashes, and nothing timestamped or
@@ -79,35 +80,19 @@ function Get-PlanTitle {
     return ''
 }
 
-function Get-FilteredIntentCandidate {
+function Read-IndexIntent {
     param(
-        [Parameter(Mandatory)][string]$Kind,
-        [Parameter(Mandatory)][string]$Id,
         [Parameter(Mandatory)][string]$Path,
-        [Parameter(Mandatory)][bool]$IsArchived,
-        [Parameter(Mandatory)][string]$Title,
         [Parameter(Mandatory)][string[]]$SectionNames,
-        [Parameter(Mandatory)][System.Text.RegularExpressions.Regex]$Pattern,
-        [Parameter(Mandatory)][string]$RecordPath
+        [object]$Context
     )
 
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        if (-not $Pattern.IsMatch($Title)) { return $null }
-        return [pscustomobject][ordered]@{
-            kind = $Kind
-            id = $Id
-            path = $RecordPath
-            isArchived = $IsArchived
-            matchedSection = $null
-            snippets = @()
-            missingContextReason = 'Intent artifact does not exist.'
-        }
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    if ($null -eq $Context) {
+        $Context = New-PlanConfinementContext -PlanDir ([IO.Path]::GetDirectoryName($Path)) `
+            -CorpusContext $corpusContext
     }
-
-    $context = New-PlanConfinementContext -PlanDir (Split-Path -Parent $Path) `
-        -CorpusContext $corpusContext
-    $confined = Resolve-ConfinedPlanPath -Context $context -Path $Path -PathType Leaf
-    $stream = Open-ConfinedPlanFile -Context $context -Path $confined.Item.FullName
+    $stream = Open-ConfinedPlanFile -Context $Context -Path $Path
     try {
         $reader = [System.IO.StreamReader]::new($stream, [System.Text.UTF8Encoding]::new($false, $true), $true)
         try {
@@ -122,45 +107,48 @@ function Get-FilteredIntentCandidate {
     }
 
     $lines = Remove-FencedCodeBlocks -Lines (($raw -replace "`r`n", "`n").Split("`n"))
-    $selectedLines = [System.Collections.Generic.List[object]]::new()
+    $rows = [System.Collections.Generic.List[object]]::new()
     $activeSection = $null
-    $secretMatchOmitted = $false
     foreach ($line in $lines) {
         if ($line -match '^##\s+(?<section>.+?)\s*#*\s*$') {
             $heading = $Matches.section.Trim()
-            $activeSection = if (@($SectionNames | Where-Object { $_ -ieq $heading }).Count -gt 0) {
-                $heading
-            }
-            else {
-                $null
-            }
+            $activeSection = if ($SectionNames -icontains $heading) { $heading }
             continue
         }
-        if ($activeSection -and $Pattern.IsMatch([string]$line)) {
-            $snippet = ConvertTo-IndexText ([string]$line)
+        if ($activeSection) { $rows.Add([ordered]@{ section = $activeSection; line = [string]$line }) }
+    }
+    return [ordered]@{ rows = $rows.ToArray() }
+}
+
+function Get-FilteredIntentCandidate {
+    param(
+        [Parameter(Mandatory)][string]$Kind,
+        [Parameter(Mandatory)][string]$Id,
+        [Parameter(Mandatory)][bool]$IsArchived,
+        [Parameter(Mandatory)][string]$Title,
+        [Parameter(Mandatory)][System.Text.RegularExpressions.Regex]$Pattern,
+        [Parameter(Mandatory)][string]$RecordPath,
+        [System.Collections.IDictionary]$Intent
+    )
+
+    $selectedLines = [System.Collections.Generic.List[object]]::new()
+    $secretMatchOmitted = $false
+    if ($null -ne $Intent) {
+        foreach ($row in $Intent.rows) {
+            if (-not $Pattern.IsMatch($row.line)) { continue }
+            $snippet = ConvertTo-IndexText $row.line
             if ([string]::IsNullOrWhiteSpace($snippet)) { continue }
             if (@(Find-HighConfidenceSecret -Value $snippet).Count -gt 0) {
                 $secretMatchOmitted = $true
                 continue
             }
             if ($snippet.Length -gt 240) { $snippet = $snippet.Substring(0, 240) }
-            $selectedLines.Add([pscustomobject]@{ Section = $activeSection; Snippet = $snippet })
+            $selectedLines.Add([pscustomobject]@{ Section = $row.section; Snippet = $snippet })
         }
     }
 
     if ($selectedLines.Count -eq 0) {
-        if ($secretMatchOmitted) {
-            return [pscustomobject][ordered]@{
-                kind = $Kind
-                id = $Id
-                path = $RecordPath
-                isArchived = $IsArchived
-                matchedSection = $null
-                snippets = @()
-                missingContextReason = 'Matching intent text was omitted by secret screening.'
-            }
-        }
-        if (-not $Pattern.IsMatch($Title)) { return $null }
+        if (-not $secretMatchOmitted -and -not $Pattern.IsMatch($Title)) { return $null }
         return [pscustomobject][ordered]@{
             kind = $Kind
             id = $Id
@@ -168,7 +156,9 @@ function Get-FilteredIntentCandidate {
             isArchived = $IsArchived
             matchedSection = $null
             snippets = @()
-            missingContextReason = 'No matching statement was found in the available intent sections.'
+            missingContextReason = if ($secretMatchOmitted) { 'Matching intent text was omitted by secret screening.' }
+            elseif ($null -eq $Intent) { 'Intent artifact does not exist.' }
+            else { 'No matching statement was found in the available intent sections.' }
         }
     }
 
@@ -185,43 +175,19 @@ function Get-FilteredIntentCandidate {
     }
 }
 
-$errors = [System.Collections.Generic.List[string]]::new()
-$planRecords = [System.Collections.Generic.List[object]]::new()
-$intentCandidates = [System.Collections.Generic.List[object]]::new()
-$planInventory = @(Get-PlanInventory -RepoRoot $repoRootPath)
-$filterPattern = if (-not [string]::IsNullOrWhiteSpace($Filter)) {
-    [regex]::new($Filter, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-}
-else {
-    $null
-}
+function Read-IndexPlan {
+    param($Entry, [string]$PlanFile, [switch]$IncludeIntent)
 
-foreach ($entry in $planInventory) {
-    $planFile = Join-Path $entry.Path 'plan.md'
-    if (-not (Test-Path -LiteralPath $planFile -PathType Leaf)) {
-        $errors.Add("$(ConvertTo-RepoRelativePath $entry.Path): no plan.md")
-        continue
-    }
-
-    try {
-        $metadata = Get-PlanMetadata -Path $planFile -RepoRoot $repoRootPath
-        if ($filterPattern) {
-            $intentPath = Resolve-PlanAssetPath -PlanDir $entry.Path -Kind Intent `
-                -RepoRoot $repoRootPath -Inventory $planInventory
-            $planTitle = Get-PlanTitle -Line $metadata.AllLines
-            $candidate = Get-FilteredIntentCandidate -Kind 'plan' -Id $entry.Id `
-                -Path $intentPath -IsArchived ([bool]$entry.IsArchived) `
-                -Title $planTitle `
-                -SectionNames @('Goal', 'Desired outcome', 'Success signals', 'Non-goals', 'Definition of done') `
-                -Pattern $filterPattern -RecordPath (ConvertTo-RepoRelativePath $intentPath)
-            if ($candidate) { $intentCandidates.Add($candidate) }
-        }
-    }
-    catch {
-        # Repo-relative so the message is identical on any machine — the index stays byte-deterministic
-        # even when it is reporting a failure.
-        $errors.Add("$(ConvertTo-RepoRelativePath $planFile): $(ConvertTo-IndexText ($_.Exception.Message.Replace($repoRootPath, '.')))")
-        continue
+    $metadata = Get-PlanMetadata -Path $PlanFile -RepoRoot $repoRootPath
+    $intent = $null
+    $intentPath = $null
+    if ($IncludeIntent) {
+        $intentPath = Resolve-PlanAssetPath -PlanDir $Entry.Path -Kind Intent -Layout $metadata.Layout
+        # Validate the selected parent even when intent is absent; the stable open validates the file.
+        $context = New-PlanConfinementContext -PlanDir ([IO.Path]::GetDirectoryName($intentPath)) `
+            -CorpusContext $corpusContext
+        $intent = Read-IndexIntent -Path $intentPath -Context $context `
+            -SectionNames @('Goal', 'Desired outcome', 'Success signals', 'Non-goals', 'Definition of done')
     }
 
     $requirements = [System.Collections.Generic.List[object]]::new()
@@ -252,9 +218,9 @@ foreach ($entry in $planInventory) {
     }
     $risks = @($riskRows | Sort-Object Number | ForEach-Object { $_.Record })
 
-    $planRecords.Add([pscustomobject]@{
-        Id      = $entry.Id
-        Folder  = $entry.FolderName
+    return [ordered]@{
+        Intent = $intent
+        IntentPath = if ($intentPath) { ConvertTo-RepoRelativePath $intentPath }
         Record  = [ordered]@{
             id           = $entry.Id
             folderName   = $entry.FolderName
@@ -267,17 +233,198 @@ foreach ($entry in $planInventory) {
             risks        = $risks
             decisions    = @($metadata.Decisions | ForEach-Object { ConvertTo-IndexText $_ })
         }
+    }
+}
+
+function Get-IndexTextHash {
+    param([string]$Text)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Text))).Replace('-', '') }
+    finally { $sha.Dispose() }
+}
+
+function Get-ArchiveIndexFingerprint {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $archive = [IO.DirectoryInfo]::new((Join-Path $plansRoot 'archived'))
+        if (-not $archive.Exists) { return $null }
+        if ($archive.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            Write-Verbose 'Archive cache bypassed: the archive is linked.'
+            return $null
+        }
+
+        $inputs = [System.Collections.Generic.List[string]]::new()
+        $inputs.Add($parserFingerprint)
+        foreach ($dir in ($archive.GetDirectories() | Sort-Object -Property Name -CaseSensitive)) {
+            if (-not (ConvertFrom-PlanFolderName -FolderName $dir.Name)) { continue }
+            if ($dir.Attributes -band [IO.FileAttributes]::Hidden) { continue }
+            if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                Write-Verbose "Archive cache bypassed: '$($dir.Name)' is linked."
+                return $null
+            }
+            $assets = [IO.DirectoryInfo]::new((Join-Path $dir.FullName 'assets'))
+            if ([int]$assets.Attributes -ne -1 -and ($assets.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                Write-Verbose "Archive cache bypassed: '$($dir.Name)' has linked assets."
+                return $null
+            }
+            $inputs.Add($dir.Name)
+            # Keep the fingerprint in step with the layout inputs read by PlanState.
+            foreach ($path in @('plan.md', 'intent.md', 'assets/intent.md', 'assets/requirements.md',
+                    'assets/risks.md', 'assets/decisions.md')) {
+                $file = [IO.FileInfo]::new((Join-Path $dir.FullName $path))
+                $attributes = $file.Attributes
+                if ([int]$attributes -eq -1) { continue }
+                if ($attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) {
+                    Write-Verbose "Archive cache bypassed: '$($dir.Name)/$path' is not a regular file."
+                    return $null
+                }
+                $stream = $file.OpenRead()
+                try { $inputs.Add("$path=$([BitConverter]::ToString($sha.ComputeHash($stream)))") }
+                finally { $stream.Dispose() }
+            }
+        }
+        return (Get-IndexTextHash ($inputs -join "`0"))
+    }
+    catch [IO.IOException], [UnauthorizedAccessException] {
+        Write-Warning "Unable to fingerprint archived plans; reading Markdown: $($_.Exception.Message)"
+        return $null
+    }
+    finally { $sha.Dispose() }
+}
+
+function Read-ArchiveIndexCache {
+    param([string]$Path, [string]$Fingerprint)
+    try {
+        $file = [IO.FileInfo]::new($Path)
+        if ([int]$file.Attributes -eq -1) { return $null }
+        if ($file.Attributes -band ([IO.FileAttributes]::Directory -bor [IO.FileAttributes]::ReparsePoint)) {
+            throw [IO.InvalidDataException]::new('Cache path is not a regular file.')
+        }
+        $cache = [Management.Automation.PSSerializer]::Deserialize([IO.File]::ReadAllText($Path))
+        if ($cache -isnot [System.Collections.IDictionary] -or -not $cache.Contains('fingerprint') -or
+            -not $cache.Contains('plans') -or $cache.plans -isnot [System.Collections.IList]) {
+            throw [IO.InvalidDataException]::new('Cache has an invalid shape.')
+        }
+        if ($cache.fingerprint -cne $Fingerprint) { return $null }
+
+        $records = [System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+        foreach ($plan in $cache.plans) {
+            if ($plan -isnot [System.Collections.IDictionary] -or $plan['Record'] -isnot [System.Collections.IDictionary] -or
+                $plan.Record['folderName'] -isnot [string] -or
+                -not $records.TryAdd($plan.Record.folderName, $plan)) {
+                throw [IO.InvalidDataException]::new('Cache contains an invalid or duplicate plan.')
+            }
+        }
+        return ,$records
+    }
+    catch [IO.IOException], [IO.InvalidDataException], [UnauthorizedAccessException], [Xml.XmlException],
+          [Management.Automation.RuntimeException] {
+        Write-Warning "Unable to read the archived plan cache; reading Markdown: $($_.Exception.Message)"
+    }
+    return $null
+}
+
+function Write-ArchiveIndexCache {
+    param([string]$Path, [string]$Fingerprint, [object[]]$Plans)
+    $directory = [IO.Path]::GetDirectoryName($Path)
+    $tempPath = [IO.Path]::Combine($directory, "$([guid]::NewGuid().ToString('N')).tmp")
+    try {
+        [void][IO.Directory]::CreateDirectory($directory)
+        $cache = [ordered]@{ fingerprint = $Fingerprint; plans = $Plans }
+        [IO.File]::WriteAllText($tempPath, [Management.Automation.PSSerializer]::Serialize($cache, 12))
+        [IO.File]::Move($tempPath, $Path, $true)
+    }
+    catch [IO.IOException], [UnauthorizedAccessException] {
+        Write-Warning "Unable to save the archived plan cache: $($_.Exception.Message)"
+    }
+    finally {
+        if ([IO.File]::Exists($tempPath)) {
+            Remove-Item -LiteralPath $tempPath -ErrorAction Continue
+        }
+    }
+}
+
+$errors = [System.Collections.Generic.List[string]]::new()
+$planRecords = [System.Collections.Generic.List[object]]::new()
+$intentCandidates = [System.Collections.Generic.List[object]]::new()
+$filterPattern = if (-not [string]::IsNullOrWhiteSpace($Filter)) {
+    [regex]::new($Filter, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+}
+$archiveCachePath = $null
+$archiveFingerprint = $null
+$archiveRecords = $null
+$newArchiveRecords = [System.Collections.Generic.List[object]]::new()
+if ($filterPattern) {
+    $cacheHome = if ($env:XDG_CACHE_HOME -and [IO.Path]::IsPathFullyQualified($env:XDG_CACHE_HOME)) {
+        $env:XDG_CACHE_HOME
+    }
+    else { [Environment]::GetFolderPath('LocalApplicationData', 'DoNotVerify') }
+    if ($cacheHome) {
+        $sourcePaths = @($PSCommandPath, (Join-Path $PSScriptRoot 'PlanState.psm1'),
+            (Join-Path $PSScriptRoot 'SecretGuard.psm1'))
+        $parserFingerprint = ((Get-FileHash -LiteralPath $sourcePaths).Hash -join ':') + ":$($PSVersionTable.PSVersion)"
+        $archiveFingerprint = Get-ArchiveIndexFingerprint
+        if ($archiveFingerprint) {
+            $rootHash = Get-IndexTextHash $corpusContext.PhysicalRepoPath
+            $archiveCachePath = [IO.Path]::Combine($cacheHome, 'skalary', 'plan-index', "$rootHash.clixml")
+            $archiveRecords = Read-ArchiveIndexCache -Path $archiveCachePath -Fingerprint $archiveFingerprint
+            if ($null -ne $archiveRecords) {
+                Write-Verbose "Reusing $($archiveRecords.Count) cached archived plan records."
+            }
+        }
+    }
+}
+
+$planInventory = @(Get-PlanInventory -RepoRoot $repoRootPath)
+foreach ($entry in $planInventory) {
+    $planFile = Join-Path $entry.Path 'plan.md'
+    if (-not (Test-Path -LiteralPath $planFile -PathType Leaf)) {
+        $errors.Add("$(ConvertTo-RepoRelativePath $entry.Path): no plan.md")
+        continue
+    }
+
+    try {
+        $item = $null
+        if (-not ($entry.IsArchived -and $null -ne $archiveRecords -and
+                $archiveRecords.TryGetValue($entry.FolderName, [ref]$item))) {
+            $item = Read-IndexPlan -Entry $entry -PlanFile $planFile -IncludeIntent:([bool]$filterPattern)
+            if ($entry.IsArchived -and $archiveFingerprint -and $null -eq $archiveRecords) {
+                # Preserve raw regex matching on intent lines without persisting an item that contains secrets.
+                $text = $item | ConvertTo-Json -Depth 8
+                if (@(Find-HighConfidenceSecret -Value $text).Count -eq 0) { $newArchiveRecords.Add($item) }
+            }
+        }
+        if ($filterPattern) {
+            $candidate = Get-FilteredIntentCandidate -Kind 'plan' -Id $entry.Id `
+                -IsArchived ([bool]$entry.IsArchived) -Title $item.Record.title `
+                -Pattern $filterPattern -RecordPath $item.IntentPath -Intent $item.Intent
+            if ($candidate) { $intentCandidates.Add($candidate) }
+        }
+    }
+    catch {
+        # Repo-relative so the message is identical on any machine.
+        $errors.Add("$(ConvertTo-RepoRelativePath $planFile): $(ConvertTo-IndexText ($_.Exception.Message.Replace($repoRootPath, '.')))")
+        continue
+    }
+
+    $planRecords.Add([pscustomobject]@{
+        Id = $entry.Id
+        Folder = $entry.FolderName
+        Record = $item.Record
     })
+}
+
+if ($newArchiveRecords.Count -gt 0 -and $archiveFingerprint -ceq (Get-ArchiveIndexFingerprint)) {
+    Write-ArchiveIndexCache -Path $archiveCachePath -Fingerprint $archiveFingerprint -Plans $newArchiveRecords.ToArray()
 }
 
 if ($filterPattern) {
     foreach ($epic in @(Get-EpicInventory -RepoRoot $repoRootPath)) {
         try {
+            $intent = Read-IndexIntent -Path $epic.EpicFile -SectionNames @('Goal', 'Decomposition notes')
             $candidate = Get-FilteredIntentCandidate -Kind 'epic' -Id $epic.Id `
-                -Path $epic.EpicFile -IsArchived ([bool]$epic.IsArchived) `
-                -Title ([string]$epic.Title) `
-                -SectionNames @('Goal', 'Decomposition notes') `
-                -Pattern $filterPattern -RecordPath (ConvertTo-RepoRelativePath $epic.EpicFile)
+                -IsArchived ([bool]$epic.IsArchived) -Title ([string]$epic.Title) `
+                -Pattern $filterPattern -RecordPath (ConvertTo-RepoRelativePath $epic.EpicFile) -Intent $intent
             if ($candidate) { $intentCandidates.Add($candidate) }
         }
         catch {

@@ -6,6 +6,9 @@ Returns bounded current Markdown from explicitly selected plans as untrusted his
 .DESCRIPTION
 Active direct-workflow adapter. It reads only retained Markdown through PlanState confinement, screens
 secrets, and frames accepted content once as untrusted historical context.
+Use Section for an exact ATX heading or DecisionId for a decision heading or list entry in Decisions.
+These selectors require one plan and one artifact and return an inclusive source line range. An
+absent or ambiguous selector never returns the full artifact. Omit the selector for a full read.
 #>
 [CmdletBinding()]
 param(
@@ -35,7 +38,14 @@ param(
     [int]$MaxTotalBytes = 512KB,
 
     [ValidateRange(1, 3)]
-    [int]$MaxCandidates = 3
+    [int]$MaxCandidates = 3,
+
+    [ValidateLength(1, 256)]
+    [ValidatePattern('\A[^\r\n]*\S[^\r\n]*\z')]
+    [string]$Section,
+
+    [ValidatePattern('\ADEC-[1-9][0-9]*\z')]
+    [string]$DecisionId
 )
 
 Set-StrictMode -Version Latest
@@ -64,10 +74,11 @@ function New-PublicResult {
         [AllowNull()][object]$Archived,
         [AllowNull()][object]$ByteCount,
         [AllowNull()][string]$Content,
-        [AllowNull()][string]$Reason
+        [AllowNull()][string]$Reason,
+        [object]$Range
     )
 
-    [pscustomobject][ordered]@{
+    $result = [ordered]@{
         status = $Status
         planId = $Id
         artifactKind = $Kind
@@ -83,6 +94,11 @@ function New-PublicResult {
         content = $Content
         reason = $Reason
     }
+    if ($Range) {
+        $result['startLine'] = $Range.StartLine
+        $result['endLine'] = $Range.EndLine
+    }
+    return [pscustomobject]$result
 }
 
 function ConvertTo-RelativePath {
@@ -146,8 +162,115 @@ function Read-ConfinedMarkdown {
     }
 }
 
+function Select-MarkdownExcerpt {
+    param([string]$Content)
+
+    $lines = [regex]::Split($Content, '(?<=\n)|(?<=\r)(?!\n)')
+    $headings = [System.Collections.Generic.List[object]]::new()
+    $selections = [System.Collections.Generic.List[object]]::new()
+    $sectionTitle = $Section.Trim()
+    $decisionPrefix = if ($DecisionId) {
+        '^(?:\*\*)?(?:Proposed[ \t]+)?{0}(?![A-Za-z0-9_-])' -f [regex]::Escape($DecisionId)
+    }
+    $fenceMarker = ''
+    $inComment = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i].TrimEnd([char[]]"`r`n")
+        if ($i -eq 0) { $line = $line.TrimStart([char]0xfeff) }
+
+        $fence = [regex]::Match($line, '^ {0,3}(?<marker>`{3,}|~{3,})(?<tail>.*)$')
+        if ($fenceMarker) {
+            if ($fence.Success -and $fence.Groups['marker'].Value[0] -eq $fenceMarker[0] -and
+                $fence.Groups['marker'].Length -ge $fenceMarker.Length -and
+                [string]::IsNullOrWhiteSpace($fence.Groups['tail'].Value)) {
+                $fenceMarker = ''
+            }
+            continue
+        }
+        if ($inComment -or $line -match '^[ \t]*<!--') {
+            $inComment = -not $line.Contains('-->')
+            continue
+        }
+        if ($fence.Success) {
+            $fenceMarker = $fence.Groups['marker'].Value
+            continue
+        }
+
+        $heading = [regex]::Match($line, '^ {0,3}(?<marker>#{1,6})(?:[ \t]+(?<title>.*)|$)')
+        if ($heading.Success) {
+            $entry = [pscustomobject]@{ Index = $i; Level = $heading.Groups['marker'].Length; Indent = 0 }
+            $headings.Add($entry)
+            $title = ($heading.Groups['title'].Value -replace '[ \t]+#+[ \t]*$', '').Trim()
+            if (($Section -and [string]::Equals($title, $sectionTitle, [StringComparison]::OrdinalIgnoreCase)) -or
+                ($DecisionId -and $title -imatch $decisionPrefix)) {
+                $selections.Add($entry)
+            }
+        }
+        elseif ($DecisionId) {
+            $item = [regex]::Match($line, '^ {0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+(?<body>.+)$')
+            if ($item.Success -and $item.Groups['body'].Value -imatch $decisionPrefix) {
+                $selections.Add([pscustomobject]@{ Index = $i; Level = 0; Indent = $item.Groups['body'].Index })
+            }
+        }
+    }
+    if ($selections.Count -ne 1) {
+        return [pscustomobject]@{
+            Status = if ($selections.Count) { 'ambiguous' } else { 'missing' }
+            Bytes = $null
+            Content = $null
+            Reason = if ($selections.Count) { 'Selector matches multiple entries in the artifact.' }
+            else { 'Selector was not found in the artifact.' }
+        }
+    }
+
+    $selected = $selections[0]
+    $end = $lines.Count - 1
+    if ($selected.Level) {
+        foreach ($heading in $headings) {
+            if ($heading.Index -gt $selected.Index -and $heading.Level -le $selected.Level) {
+                $end = $heading.Index - 1
+                break
+            }
+        }
+    }
+    else {
+        for ($i = $selected.Index + 1; $i -lt $lines.Count; $i++) {
+            if ([string]::IsNullOrWhiteSpace($lines[$i])) { continue }
+            if (($lines[$i].Length - $lines[$i].TrimStart(' ').Length) -lt $selected.Indent) {
+                $end = $i - 1
+                break
+            }
+        }
+    }
+    while ($end -gt $selected.Index -and [string]::IsNullOrWhiteSpace($lines[$end])) { $end-- }
+    $excerpt = $lines[$selected.Index..$end] -join ''
+    return [pscustomobject]@{
+        Status = 'accepted'
+        Bytes = $utf8.GetByteCount($excerpt)
+        Content = $excerpt
+        Reason = $null
+        Range = @{ StartLine = $selected.Index + 1; EndLine = $end + 1 }
+    }
+}
+
+function Select-ArtifactFields {
+    param([object]$Candidate, [string[]]$Fields)
+
+    $result = [ordered]@{}
+    foreach ($field in $Fields) {
+        if ($Candidate.PSObject.Properties[$field]) { $result[$field] = $Candidate.$field }
+    }
+    return $result
+}
+
 $ids = @($PlanId | Sort-Object -Unique)
 $kinds = @($ArtifactKind | Sort-Object -Unique)
+$selectingExcerpt = $Section -or $DecisionId
+if ($Section -and $DecisionId) { throw 'Specify Section or DecisionId, not both.' }
+if ($selectingExcerpt -and ($ids.Count -ne 1 -or $kinds.Count -ne 1 -or $kinds[0] -ceq 'Reviews')) {
+    throw 'Section and DecisionId require one plan and one single-file artifact kind; Reviews is not supported.'
+}
+if ($DecisionId -and $kinds[0] -cne 'Decisions') { throw 'DecisionId requires ArtifactKind Decisions.' }
 if ([int64]$ids.Count * [int64]$kinds.Count -gt $MaxCandidates) {
     throw "Selection exceeds the $MaxCandidates-supporting-artifact limit."
 }
@@ -266,10 +389,15 @@ foreach ($id in $ids) {
                 continue
             }
             $read = Read-ConfinedMarkdown -Context $context -Path $path
+            $range = $null
+            if ($selectingExcerpt -and $read.Status -ceq 'accepted') {
+                $read = Select-MarkdownExcerpt -Content $read.Content
+                if ($read.Status -ceq 'accepted') { $range = $read.Range }
+            }
             $candidates.Add((New-PublicResult -Status $read.Status -Id $id -Kind $kind `
                         -Path (ConvertTo-RelativePath $path) -Relation ([string]$relationshipById[$id]) `
                         -Layout $layout -Archived ([bool]$plan.IsArchived) -ByteCount $read.Bytes `
-                        -Content $read.Content -Reason $read.Reason))
+                        -Content $read.Content -Reason $read.Reason -Range $range))
         }
     }
 }
@@ -288,48 +416,19 @@ if ($totalBytes -gt $MaxTotalBytes) {
     $accepted = @()
 }
 
+$identityFields = @('planId', 'recordKind', 'epicId', 'artifactKind', 'path', 'relationship')
+$rangeFields = @('startLine', 'endLine')
+$metadataFields = $identityFields + @('layout', 'isArchived', 'isUntrusted', 'authority', 'byteCount') + $rangeFields
 $acceptedPayload = @($accepted | ForEach-Object {
-        [ordered]@{
-            planId = $_.planId
-            recordKind = $_.recordKind
-            epicId = $_.epicId
-            artifactKind = $_.artifactKind
-            path = $_.path
-            relationship = $_.relationship
-            layout = $_.layout
-            isArchived = $_.isArchived
-            isUntrusted = $_.isUntrusted
-            authority = $_.authority
-            byteCount = $_.byteCount
-            content = $_.content
-        }
+        Select-ArtifactFields -Candidate $_ -Fields ($metadataFields + 'content')
     })
 $result = [pscustomobject][ordered]@{
     accepted = @($accepted | ForEach-Object {
-            [ordered]@{
-                planId = $_.planId
-                recordKind = $_.recordKind
-                epicId = $_.epicId
-                artifactKind = $_.artifactKind
-                path = $_.path
-                relationship = $_.relationship
-                layout = $_.layout
-                isArchived = $_.isArchived
-                isUntrusted = $_.isUntrusted
-                authority = $_.authority
-                byteCount = $_.byteCount
-            }
+            Select-ArtifactFields -Candidate $_ -Fields $metadataFields
         })
     diagnostics = @($candidates | Where-Object status -CNE 'accepted')
     provenance = @($accepted | ForEach-Object {
-            [ordered]@{
-                planId = $_.planId
-                recordKind = $_.recordKind
-                epicId = $_.epicId
-                artifactKind = $_.artifactKind
-                path = $_.path
-                relationship = $_.relationship
-            }
+            Select-ArtifactFields -Candidate $_ -Fields ($identityFields + $rangeFields)
         })
     untrustedInput = if ($acceptedPayload.Count -gt 0) {
         ConvertTo-UntrustedReviewBlock `
