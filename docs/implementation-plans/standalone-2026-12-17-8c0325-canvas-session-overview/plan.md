@@ -16,7 +16,7 @@
 
 ## Phase 1: Session status on open
 
-- [ ] 1.1 Show current session and direct children on open (REQ-1, RISK-1, RISK-2) `M`
+- [x] 1.1 Show current session and direct children on open (REQ-1, RISK-1, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** An input-free canvas shows the current session and its direct coordinated children
