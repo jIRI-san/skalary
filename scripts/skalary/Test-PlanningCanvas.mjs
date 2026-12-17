@@ -77,8 +77,8 @@ function mountRefresh(html, url) {
             reader = panels.length ? { hidden: true, scrollIntoView() {} } : null;
             sessionData = value.includes('id="canvas-session-status-data"') ? { hidden: false } : null;
             sessionStale = value.includes('id="canvas-session-status-stale"') ? { hidden: true } : null;
-            details = [...value.matchAll(/<details[^>]*><summary>([^<]+)<\/summary>/g)].map(match => ({
-                open: false, querySelector: () => ({ textContent: match[1] }),
+            details = [...value.matchAll(/<details\b([^>]*)><summary>([^<]+)<\/summary>/g)].map(match => ({
+                id: match[1].match(/\bid="([^"]+)"/)?.[1], open: false, querySelector: () => ({ textContent: match[2] }),
             }));
         },
         addEventListener(type, handler) {
@@ -165,7 +165,7 @@ function appStatusRpc(calls, getStatus) {
 const appStatusResult = sessions => ({ resultType: "success", textResultForLlm: JSON.stringify({ sessions }) });
 
 if (mode === "activity") {
-    const { createObserver, reportedCredits } = await import(pathToFileURL(join(extensionRoot, "observations.mjs")));
+    const { createWorkerObserver, reportedCredits } = await import(pathToFileURL(join(extensionRoot, "observations.mjs")));
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     const step = { Id: "1.1", Body: "Build it", Phase: "Phase 1", Status: " " };
     const plan = { PlanId: "abc123", Slug: "activity", Root: consumerRoot, Steps: [step],
@@ -181,22 +181,15 @@ if (mode === "activity") {
         assert.deepEqual(reportedCredits({ totalNanoAiu: 12e9, aiCreditsStatus: "partial" }), { Status: "partial", Value: 12 });
         assert.deepEqual(reportedCredits({ totalNanoAiu: -1, aiCreditsStatus: "complete" }), { Status: "unavailable" });
     });
-    test("read-only App inspection separates worker marks, parent marks, current tasks and credits", async () => {
+    test("read-only App inspection separates worker marks and parent marks", async () => {
         const calls = [];
         const rpc = {
-            usage: { getMetrics: async () => ({ aiCreditsStatus: "complete", totalNanoAiu: 2e9,
-                agentMetrics: { reviewer: { totalNanoAiu: 1e9, invocationCount: 2,
-                    modelMetrics: { first: { aiCreditsStatus: "complete" }, second: { aiCreditsStatus: "unavailable" } } } } }) },
-            metadata: { activity: async () => ({ hasActiveWork: true }) },
-            tasks: { list: async () => ({ tasks: [{ type: "agent", id: "task", status: "idle",
-                activeTimeMs: 60000, result: "<img src=x>", description: "Review" }] }),
-                getProgress: async () => ({ progress: { latestIntent: "Inspect <script> markup" } }) },
             tools: { getCurrentMetadata: async () => ({ tools: [{ name: "get_session" }] }),
                 execute: async args => { calls.push(args); return JSON.stringify({ id: "worker",
                     name: "Child", session_type: "worktree", path: consumerRoot,
                     awaiting_user_input: true, activity: { status: "idle" } }); } },
         };
-        const observe = createObserver({ sessionId: "viewer", rpc }, async selection => {
+        const observe = createWorkerObserver({ sessionId: "viewer", rpc }, async selection => {
             assert.equal(selection.workerOwnerRoot, consumerRoot);
             return { PlanId: "abc123", Steps: [{ ...step, Status: "x" }] };
         });
@@ -209,18 +202,12 @@ if (mode === "activity") {
         assert.match(html, /Done - not reflected in parent/);
         assert.match(html, /Parent checklist<\/dt><dd>Pending/);
         assert.match(html, /Needs input/);
-        assert.match(html, /2 AI credits/);
-        assert.match(html, /1 AI credits \(reported subtotal\) across 2 invocations/);
         assert.match(html, /Session AI credits<\/dt><dd>Unavailable/);
-        assert.match(html, /&lt;img src=x&gt;/);
-        assert.doesNotMatch(html, /<script>|<img/);
         rpc.tools.execute = async () => JSON.stringify({ id: "different", path: consumerRoot });
         assert.match((await observe(plan)).Workers[0].Error, /different identity/);
         rpc.tools.getCurrentMetadata = async () => ({ tools: [{ name: "host_get_session" }] });
         assert.match((await observe(plan)).Workers[0].Error, /not offered/);
-        const unavailable = await createObserver({ sessionId: "offline" }, async () => assert.fail())(plan);
-        assert.equal(unavailable.Credits.Status, "unavailable");
-        assert.equal(unavailable.Status, "unknown");
+        const unavailable = await createWorkerObserver({ sessionId: "offline" }, async () => assert.fail())(plan);
         assert.ok(unavailable.Workers[0].Error);
     });
     test("default-on configurable refresh preserves run and reader state without overlap or hidden reads", async () => {
@@ -232,7 +219,7 @@ if (mode === "activity") {
             reads.push(selection.runId);
             if (readError) throw new Error(readError);
             return { ...plan, Run: selection.runId ? plan.Run : null };
-        }, () => async () => ({ Status: "idle", Workers: [], Tasks: [], Credits: { Status: "unavailable" } }));
+        }, () => async () => ({ Workers: [] }));
         const opened = await canvas.open(context);
         try {
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
@@ -397,7 +384,8 @@ if (mode === "activity") {
 
             result = appStatusResult([current]);
             await page.click();
-            assert.match(html(), /Current session: <strong>Fixture parent<\/strong>.*\n<p>No visible coordinated sessions\.<\/p>/);
+            assert.match(html(), /Current session: <strong>Fixture parent<\/strong>/);
+            assert.match(html(), /<p>No visible coordinated sessions\.<\/p>/);
             assert.doesNotMatch(html(), /Approval child|Attention grandchild|App session status could not be read/);
 
             result = { resultType: "failure", error: "PRIVATE STATUS refusal detail" };
@@ -427,6 +415,81 @@ if (mode === "activity") {
             await page.click();
             assert.match(page.status.textContent, /provider unavailable/i);
             assert.deepEqual(page.sessionStatus(), { dataHidden: true, staleHidden: false });
+        } finally { await canvas.onClose(ctx); }
+    });
+} else if (mode === "session-overview-agent-cards") {
+    const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("session and runtime cards surface summaries before plan selection and keep reported details on demand", async () => {
+        const current = { id: "10000000-0000-4000-8000-000000000001", name: "Fixture parent", activity: { status: "busy" } };
+        const child = { id: "10000000-0000-4000-8000-000000000002", name: "App child", activity: { status: "idle" },
+            coordinating_creator_session_id: current.id };
+        const longActivity = `Inspect <script> markup ${"while checking evidence ".repeat(10)}last activity detail`;
+        const calls = [];
+        let usageReads = 0;
+        let taskReads = 0;
+        let metrics = { aiCreditsStatus: "complete", totalNanoAiu: 2e9,
+            agentMetrics: { reviewer: { totalNanoAiu: 1e9, invocationCount: 2,
+                modelMetrics: { first: { aiCreditsStatus: "complete" }, second: { aiCreditsStatus: "unavailable" } } } } };
+        const tasks = [
+            { id: "review", type: "agent", displayName: "Runtime reviewer", status: "completed", resolvedModel: "fixture-model",
+                activeTimeMs: 64000, result: `<img src=x> Latest fixture result ${"x".repeat(530)}not retained`,
+                error: "Fixture agent error <b>" },
+            { id: "pending", type: "agent", description: "Pending agent", status: "idle" },
+            { id: "shell", type: "shell", description: "Unrelated runtime task" },
+        ];
+        const rpc = appStatusRpc(calls, () => appStatusResult([current, child]));
+        rpc.usage.getMetrics = async () => { usageReads++; return metrics; };
+        rpc.tasks.list = async () => { taskReads++; return { tasks }; };
+        rpc.tasks.getProgress = async ({ id }) => id === "review" ? { progress: { latestIntent: longActivity } } : {};
+        const ctx = { instanceId: "agent-cards", session: { sessionId: current.id, rpc }, workingDirectory: consumerRoot };
+        const canvas = createPlanCanvas(createCanvas);
+        const cards = html => [...html.matchAll(/<article class="overview-card">([\s\S]*?)<\/article>/g)].map(match => match[1]);
+        try {
+            const opened = await canvas.open(ctx);
+            const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            const html = () => page.snapshot.innerHTML;
+            assert.match(html(), /Current session: <strong>Fixture parent<\/strong> &middot; Working/);
+            assert.match(html(), /Viewing-session credits: <strong>2 AI credits<\/strong>/);
+            assert.match(html(), /Credits by configured agent[\s\S]+reviewer<\/dt><dd>1 AI credits \(reported subtotal\) across 2 invocations/);
+            assert.match(html(), /Coordinated sessions<\/h3>\n<ul><li><strong>App child<\/strong> &middot; Idle<\/li><\/ul>/);
+            assert.doesNotMatch(html(), /id="canvas-plan-title"|id="canvas-run"|Unrelated runtime task|<script>|<img|not retained/);
+            const [review, pending] = cards(html());
+            assert.equal(cards(html()).length, 2);
+            const [visibleReview, details] = review.split("<details");
+            assert.match(visibleReview, /Runtime reviewer<\/h4><strong>completed/);
+            assert.match(visibleReview, /Latest activity: Inspect &lt;script&gt; markup .+\.\.\.<\/p>/);
+            assert.doesNotMatch(visibleReview, /last activity detail|fixture-model|fixture result|Fixture agent error|Active time/);
+            assert.match(details, /^ id="canvas-agent-details-[\w-]+"><summary>Agent details<\/summary>/);
+            assert.match(details, /Active time<\/dt><dd>1m 4s/);
+            assert.match(details, /Model<\/dt><dd>fixture-model/);
+            assert.match(details, /Invocation AI credits<\/dt><dd>Unavailable/);
+            assert.match(details, /last activity detail/);
+            assert.match(details, /&lt;img src=x&gt; Latest fixture result/);
+            assert.match(details, /Fixture agent error &lt;b&gt;/);
+            assert.match(pending, /Pending agent<\/h4><strong>idle/);
+            assert.match(pending, /Latest activity: Unavailable/);
+            assert.match(pending, /Active time<\/dt><dd>Unavailable[\s\S]+Model<\/dt><dd>Unavailable/);
+            assert.doesNotMatch(review + pending, /[12] AI credits/);
+
+            await page.choose("abc123");
+            assert.match(html(), /Choose a run - no automatic selection/);
+            assert.doesNotMatch(html().slice(html().indexOf('id="canvas-activity-data"')), /Runtime subagents|Viewing-session credits/);
+            await page.openDocument("artifact-plan");
+            const agentDetails = () => page.reading().details.filter(detail => detail.id?.startsWith("canvas-agent-details-"));
+            const [first, second] = agentDetails();
+            first.open = true;
+            assert.deepEqual([usageReads, taskReads, calls.length], [1, 1, 1]);
+            assert.equal(second.open, false);
+
+            metrics = { totalNanoAiu: 9e9, totalPremiumRequestCost: 17 };
+            await page.click();
+            assert.match(html(), /Viewing-session credits: <strong>Unavailable<\/strong>/);
+            assert.match(html(), /No configured-agent usage reported/);
+            assert.doesNotMatch(html(), /9 AI credits|17 AI credits/);
+            assert.deepEqual([usageReads, taskReads, calls.length], [2, 2, 2]);
+            assert.deepEqual(agentDetails().map(detail => detail.open), [true, false]);
+            assert.deepEqual(page.document().selected, ["artifact-plan"]);
         } finally { await canvas.onClose(ctx); }
     });
 } else if (mode === "references") {

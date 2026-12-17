@@ -52,7 +52,8 @@ function createBoundedReader() {
 
 export function createSessionOverviewReader(session) {
     const read = createBoundedReader();
-    return async () => {
+    const readRuntime = createRuntimeObserver(session);
+    async function readApp() {
         const overview = await read("session-overview", async () => {
             const rpc = session.rpc;
             const offered = await rpc.tools.getCurrentMetadata();
@@ -117,33 +118,58 @@ export function createSessionOverviewReader(session) {
             return { Current: projectRow(current), Descendants: descendants, ObservedAt: new Date().toISOString() };
         });
         return overview.Error ? { Unavailable: "App session status could not be read." } : overview;
+    }
+    return async () => {
+        const [App, Runtime] = await Promise.all([readApp(), readRuntime()]);
+        return { App, Runtime };
     };
 }
 
-export function createObserver(session, load) {
+function createRuntimeObserver(session) {
     const read = createBoundedReader();
-    return async plan => {
+    return async () => {
         const rpc = session?.rpc;
         const [usage, activity, taskList] = await Promise.all([
             read("usage", () => rpc.usage.getMetrics()),
             read("activity", () => rpc.metadata.activity()),
             read("tasks", () => rpc.tasks.list()),
         ]);
-        const allTasks = Array.isArray(taskList.tasks) ? taskList.tasks.filter(t => t.type === "agent") : [];
+        const allTasks = Array.isArray(taskList.tasks)
+            ? taskList.tasks.filter(t => t?.type === "agent" && typeof t.id === "string" && t.id) : [];
         const tasks = await mapLimited(allTasks.slice(-20), async task => {
             const progress = await read(`task:${task.id}`, () => rpc.tasks.getProgress({ id: task.id }));
             const recent = progress.progress?.recentActivity?.at(-1);
             let activeMs = nonnegative(task.activeTimeMs) ? task.activeTimeMs : null;
-            const started = Date.parse(task.activeStartedAt);
+            const started = typeof task.activeStartedAt === "string" ? Date.parse(task.activeStartedAt) : NaN;
             if (activeMs !== null && task.status === "running" && Number.isFinite(started)) {
                 activeMs += Math.max(0, Date.now() - started);
             }
-            return { Id: task.id, Name: text(task.displayName || task.description), Status: task.status,
+            return { Id: task.id, Name: text(task.displayName || task.description), Status: text(task.status),
                 Activity: text(progress.progress?.latestIntent || recent?.message),
                 ActivityAt: recent?.timestamp, ActiveMs: activeMs,
                 Result: text(task.result || task.latestResponse), Error: text(task.error || progress.Error),
-                Model: text(task.resolvedModel), Credits: { Status: "unavailable" } };
+                Model: text(task.resolvedModel) };
         });
+        const agentUsage = Object.entries(usage.agentMetrics ?? {}).filter(([, metric]) => metric).map(([name, metric]) => {
+            const statuses = Object.values(metric.modelMetrics ?? {}).map(model => model?.aiCreditsStatus);
+            const status = statuses.length && statuses.every(s => s === "complete") ? "complete" :
+                statuses.some(s => s === "complete" || s === "partial") ? "partial" : "unavailable";
+            return { Name: text(name), Invocations: metric.invocationCount,
+                Credits: reportedCredits({ aiCreditsStatus: status, totalNanoAiu: metric.totalNanoAiu }) };
+        });
+        return {
+            ObservedAt: new Date().toISOString(), SessionId: session?.sessionId,
+            Status: activity.Error || typeof activity.hasActiveWork !== "boolean" ? "unknown" : activity.hasActiveWork ? "busy" : "idle",
+            Credits: reportedCredits(usage), CreditError: usage.Error, ActivityError: activity.Error,
+            Tasks: tasks, TaskError: taskList.Error, TaskCount: allTasks.length, AgentUsage: agentUsage,
+        };
+    };
+}
+
+export function createWorkerObserver(session, load) {
+    const read = createBoundedReader();
+    return async plan => {
+        const rpc = session?.rpc;
         const ids = [...new Set((plan.Run?.Assignments ?? []).map(a => a.SessionId).filter(Boolean))];
         const offered = ids.length ? await read("tools", () => rpc.tools.getCurrentMetadata()) : {};
         // This App tool's ID/schema were live-qualified. Never guess a host alias or cross providers.
@@ -177,20 +203,6 @@ export function createObserver(session, load) {
             else worker.Steps = checklist.Steps;
             return worker;
         });
-        const agentUsage = Object.entries(usage.agentMetrics ?? {}).filter(([, metric]) => metric).map(([name, metric]) => {
-            const statuses = Object.values(metric.modelMetrics ?? {}).map(model => model?.aiCreditsStatus);
-            const status = statuses.length && statuses.every(s => s === "complete") ? "complete" :
-                statuses.some(s => s === "complete" || s === "partial") ? "partial" : "unavailable";
-            return { Name: text(name), Invocations: metric.invocationCount,
-                Credits: reportedCredits({ aiCreditsStatus: status, totalNanoAiu: metric.totalNanoAiu }) };
-        });
-        return {
-            ObservedAt: new Date().toISOString(), SessionId: session?.sessionId,
-            Status: activity.Error || typeof activity.hasActiveWork !== "boolean" ? "unknown" : activity.hasActiveWork ? "busy" : "idle",
-            Credits: reportedCredits(usage), CreditError: usage.Error, ActivityError: activity.Error,
-            SessionStart: usage.sessionStartTime, Tasks: tasks, TaskError: taskList.Error,
-            TaskCount: allTasks.length, Workers: workers, WorkerCount: ids.length,
-            AgentUsage: agentUsage,
-        };
+        return { Workers: workers, WorkerCount: ids.length };
     };
 }

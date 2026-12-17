@@ -317,11 +317,14 @@ function duration(ms) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m ${Math.floor(ms / 1000) % 60}s`;
 }
 
+function fact(label, value) {
+    return `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
+}
+
 export function renderActivity(plan) {
     const observation = plan.Observation;
     const run = plan.Run;
     const mark = step => !step ? "Unknown" : step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending";
-    const fact = (label, value) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`;
     const workers = observation?.Workers ?? [];
     const lastEvent = run?.Events?.at(-1);
     const rows = (run?.Assignments ?? []).map(assignment => {
@@ -371,21 +374,6 @@ ${rows || '<p class="muted">No step assignments recorded in this run.</p>'}
 <details id="canvas-journal-timeline"><summary>Journal activity (${run.EventCount} events; latest ${run.Events?.length ?? 0})</summary>
 <ol class="journal-timeline">${[...(run.Events ?? [])].reverse().map(event => `<li><span class="muted">${escapeHtml(event.TimeUtc)}</span> <strong>${escapeHtml(event.Kind)} / ${escapeHtml(event.Outcome)}</strong>${event.SliceId ? ` &middot; ${escapeHtml(event.SliceId)}` : ""}<p>${escapeHtml(event.Reason)}</p></li>`).join("")}</ol>
 </details>` : '<p class="muted">Choose a recorded run for step assignments, worker checklists and journal activity. This does not resume it.</p>'}
-${observation ? `<details id="canvas-session-details"><summary>Viewing session: ${escapeHtml(observation.Status)} &middot; ${escapeHtml(creditsLabel(observation.Credits))}</summary>
-<p class="muted">Session ${escapeHtml(observation.SessionId)}. Session-wide usage includes other plans and runtime subagents; it is not this plan\'s total. Child-worktree sessions are billed separately and their credits are not exposed by App session inspection. No estimates or double-counted totals.</p>
-<p class="muted">Observed ${escapeHtml(observation.ObservedAt)}. At most 16 assigned App sessions and 20 runtime tasks per refresh.</p>
-${observation.CreditError || observation.ActivityError ? `<p class="observation-error">${escapeHtml(observation.CreditError || observation.ActivityError)}</p>` : ""}
-${observation.AgentUsage?.length ? `<h3>Credits by configured agent</h3><p class="muted">Across all invocations in this viewing session; already included in its total, not separate child sessions.</p>
-<dl class="work-facts">${observation.AgentUsage.map(group => fact(group.Name,
-        `${creditsLabel(group.Credits)}${Number.isInteger(group.Invocations) ? ` across ${group.Invocations} invocations` : ""}`)).join("")}</dl>` : ""}
-<h3>Runtime subagents (${observation.TaskCount})</h3>
-<p class="muted">Tasks exposed by this conversation, not separately hosted App sessions or inferred step assignments. Name-level usage cannot identify a particular invocation.</p>
-${observation.TaskError ? `<p class="observation-error">${escapeHtml(observation.TaskError)}</p>` : ""}
-${(observation.Tasks ?? []).map(task => `<article class="worker-row"><h4>${escapeHtml(task.Name || task.Id)} &middot; ${escapeHtml(task.Status)}</h4>
-<dl class="work-facts">${fact("Latest activity", task.Activity || "Unavailable")}${fact("Active time", duration(task.ActiveMs))}${fact("Model", task.Model || "Unavailable")}${fact("Invocation AI credits", "Unavailable")}</dl>
-${task.Result ? `<details><summary>Latest response / result</summary><p>${escapeHtml(task.Result)}</p></details>` : ""}
-${task.Error ? `<p class="observation-error">${escapeHtml(task.Error)}</p>` : ""}</article>`).join("")}
-</details>` : '<p class="observation-error">Session observations unavailable.</p>'}
 </div>
 </section>`;
 }
@@ -493,8 +481,39 @@ No alternate folders are discovered. A recorded run requires its own explicit se
 </section>`;
 }
 
+function renderAgentCards(runtime) {
+    const tasks = runtime.Tasks.map(task => {
+        const activity = task.Activity.replace(/\s+/g, " ").trim();
+        const shortActivity = activity.length > 120 ? `${activity.slice(0, 120).trimEnd()}...` : activity;
+        const key = Buffer.from(task.Id).toString("base64url");
+        return `<article class="overview-card">
+<header class="agent-heading"><h4>${escapeHtml(task.Name || task.Id)}</h4><strong>${escapeHtml(task.Status || "Status unavailable")}</strong></header>
+<p>Latest activity: ${escapeHtml(shortActivity || "Unavailable")}</p>
+<details id="canvas-agent-details-${key}"><summary>Agent details</summary>
+<dl class="work-facts">${fact("Active time", duration(task.ActiveMs))}${fact("Model", task.Model || "Unavailable")}${fact("Invocation AI credits", "Unavailable")}</dl>
+${task.Activity && task.Activity !== shortActivity ? `<h5>Full reported activity</h5><p>${escapeHtml(task.Activity)}</p>` : ""}
+${task.Result ? `<h5>Latest response / result</h5><pre>${escapeHtml(task.Result)}</pre>` : ""}
+${task.Error ? `<h5>Error</h5><pre class="observation-error">${escapeHtml(task.Error)}</pre>` : ""}
+</details></article>`;
+    });
+    return `<section aria-labelledby="canvas-runtime-agents-heading">
+<h3 id="canvas-runtime-agents-heading">Runtime subagents${runtime.TaskError ? "" : ` (${runtime.TaskCount})`}</h3>
+${runtime.TaskError ? '<p class="observation-error">Runtime agent status unavailable.</p>' :
+        tasks.length ? `<div class="agent-grid">${tasks.join("")}</div>` : '<p class="muted">No runtime agents reported.</p>'}
+${runtime.TaskCount > tasks.length ? `<p class="muted">Showing the latest ${tasks.length} runtime agents.</p>` : ""}
+</section>
+<section aria-labelledby="canvas-configured-agents-heading">
+<h3 id="canvas-configured-agents-heading">Credits by configured agent</h3>
+<p class="muted">Across invocations in this viewing session, already included in its total. Not App child sessions or individual invocations.</p>
+${runtime.AgentUsage.length ? `<dl class="work-facts">${runtime.AgentUsage.map(group => fact(group.Name,
+        `${creditsLabel(group.Credits)}${Number.isInteger(group.Invocations) ? ` across ${group.Invocations} invocations` : ""}`)).join("")}</dl>` :
+        `<p class="muted">${runtime.CreditError ? "Configured-agent usage unavailable." : "No configured-agent usage reported."}</p>`}
+</section>`;
+}
+
 function renderSessionOverview(overview) {
     if (!overview) return "";
+    const { App: app, Runtime: runtime } = overview;
     const row = session => {
         const status = { busy: "Working", idle: "Idle", offline: "Offline", reconnecting: "Reconnecting" }[session.Status];
         return `<strong>${escapeHtml(session.Name || "Unnamed session")}</strong> &middot; ${status ?? "Status unknown"}${
@@ -503,7 +522,7 @@ function renderSessionOverview(overview) {
     };
     const tree = [];
     let depth = 0;
-    for (const child of overview.Descendants ?? []) {
+    for (const child of app.Descendants ?? []) {
         // The preordered rows descend one level at a time; ascend by closing the intervening lists.
         if (child.Depth > depth) tree.push("<ul>");
         else tree.push("</li>", "</ul></li>".repeat(depth - child.Depth));
@@ -513,12 +532,21 @@ function renderSessionOverview(overview) {
     if (depth) tree.push("</li></ul>".repeat(depth));
     return `<section id="canvas-session-overview" aria-labelledby="canvas-session-overview-heading">
 <h2 id="canvas-session-overview-heading">Session overview</h2>
-<p id="canvas-session-status-stale" class="observation-error" role="status" hidden>App session status is stale / unverified.</p>
+<p id="canvas-session-status-stale" class="observation-error" role="status" hidden>Session and agent observations are stale / unverified.</p>
 <div id="canvas-session-status-data">
-${overview.Unavailable ? `<p class="observation-error" role="status">${escapeHtml(overview.Unavailable)}</p>` : `
-<p>Current session: ${row(overview.Current)}</p>
-${tree.length ? `<h3>Coordinated sessions</h3>\n${tree.join("")}` : '<p>No visible coordinated sessions.</p>'}
-<p class="muted">Observed ${escapeHtml(overview.ObservedAt)}. Idle is not done.</p>`}
+<article class="overview-card" aria-label="Viewing session">
+${app.Unavailable ? `<p class="observation-error" role="status">${escapeHtml(app.Unavailable)}</p>` : `<p>Current session: ${row(app.Current)}</p>`}
+<p>Viewing-session credits: <strong>${escapeHtml(creditsLabel(runtime.Credits))}</strong></p>
+<details id="canvas-session-details"><summary>Viewing session details</summary>
+<p class="muted">Session ${escapeHtml(runtime.SessionId)}. Credits cover this conversation, including runtime subagents, not the current plan or separate App child sessions. Per-invocation credits are unavailable.</p>
+<p class="muted">Runtime activity: ${escapeHtml(runtime.Status)}. Observed ${escapeHtml(runtime.ObservedAt)}.</p>
+${[runtime.CreditError, runtime.ActivityError, runtime.TaskError].filter(Boolean).map(error =>
+        `<p class="observation-error">${escapeHtml(error)}</p>`).join("")}
+</details>
+</article>
+${app.Unavailable ? "" : `${tree.length ? `<h3>Coordinated sessions</h3>\n${tree.join("")}` : '<p>No visible coordinated sessions.</p>'}
+<p class="muted">Observed ${escapeHtml(app.ObservedAt)}. Idle is not done.</p>`}
+${renderAgentCards(runtime)}
 </div>
 </section>`;
 }
@@ -526,7 +554,7 @@ ${tree.length ? `<h3>Coordinated sessions</h3>\n${tree.join("")}` : '<p>No visib
 export function renderView(plan, freshness, inventory, overview) {
     const selector = inventory ? renderSelector(inventory) : "";
     const failed = inventory && !["ready", "empty"].includes(inventory.Status);
-    return `${renderSessionOverview(overview)}${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderSnapshot(plan, freshness) : ""}`;
+    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${renderSessionOverview(overview)}${plan ? renderSnapshot(plan, freshness) : ""}`;
 }
 
 export function renderPlan(plan, freshness, inventory, overview) {
@@ -548,6 +576,11 @@ body {
 main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 #canvas-session-overview ul { padding-inline-start: 1.15em; }
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; align-items: start; }
+.overview-card { min-width: 0; padding: 12px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; }
+.overview-card > p:first-child, .agent-heading h4 { margin: 0; }
+.overview-card summary, .agent-heading strong { color: var(--text-color-muted, #59636e); }
+.agent-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 #canvas-plan-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .workspace-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
 .workspace-layout:has(.document-reader:not([hidden])) { grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.6fr); }

@@ -5,7 +5,7 @@ import { isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
 import { refreshScript, renderPlan, renderView, planLabel } from "./renderer.mjs";
-import { createObserver, createSessionOverviewReader } from "./observations.mjs";
+import { createWorkerObserver, createSessionOverviewReader } from "./observations.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
@@ -48,7 +48,7 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
 }
 
 // Derived from the native canvas scaffold: one loopback server per panel, closed on onClose.
-export function createPlanCanvas(createCanvas, load = readPlan, observer = createObserver) {
+export function createPlanCanvas(createCanvas, load = readPlan, observer = createWorkerObserver) {
     const servers = new Map();
     const [declaration] = manifest.canvases;
 
@@ -63,7 +63,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
         });
     }
 
-    async function refreshPlan(entry, read) {
+    async function refreshPlan(entry, read, overview) {
         try {
             if (!entry.selection) {
                 if (!entry.root) return 503;
@@ -73,6 +73,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 return entry.inventory.Status === "ready" || entry.inventory.Status === "empty" ? 200 : 503;
             }
             const snapshot = await load(entry.selection, entry.workingDirectory, entry.execution, "refresh");
+            // Keep the existing two-detail-read limit across runtime agents and run workers.
+            await overview;
             if (entry.read !== read) return 409;
             snapshot.Observation = await entry.observe(snapshot);
             if (entry.read !== read) return 409;
@@ -102,7 +104,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
         if (entry.read) return 409;
         const read = entry.read = Symbol();
         try {
-            const [status, overview] = await Promise.all([refreshPlan(entry, read), entry.readSessionOverview()]);
+            const observation = entry.readSessionOverview();
+            const [status, overview] = await Promise.all([refreshPlan(entry, read, observation), observation]);
             if (entry.read !== read) return 409;
             entry.sessionOverview = overview;
             return status;
@@ -196,7 +199,6 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
             const readSessionOverview = createSessionOverviewReader(ctx.session);
             const overview = readSessionOverview();
             const snapshot = selection ? await load(selection, ctx.workingDirectory) : null;
-            if (snapshot) snapshot.Observation = await observe(snapshot);
             let root = snapshot?.Root;
             let inventory;
             if (bare) {
@@ -211,6 +213,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 }
             }
             const sessionOverview = await overview;
+            if (snapshot) snapshot.Observation = await observe(snapshot);
             const route = `/${randomBytes(24).toString("hex")}/`;
             const server = createServer(async (request, response) => {
                 response.setHeader("Cache-Control", "no-store");

@@ -50,10 +50,19 @@ That record does not qualify a different installed package or a live worker/cont
 
 ## Session overview
 
-The overview shows the App session hosting the canvas and its visible coordinated descendants,
-nested by coordinator, before or after selecting a plan or run. Within each group, sessions with
-an attention label such as **Needs input** appear first. It shows reported activity and current
-busy time without exposing questions or error details. Idle does not mean work is done.
+The viewing-session card shows App activity and reported AI credits before or after selecting a
+plan or run. Visible coordinated descendants are listed separately, nested by coordinator.
+Within each group, sessions with an attention label such as **Needs input** appear first. App
+status shows current busy time without exposing questions or error text. Idle does not mean work
+is done.
+
+**Runtime subagents** are tasks in this conversation, not separate App sessions or plan-step
+assignments. Each card shows the agent name, status, and a short activity excerpt. Open
+**Agent details** for reported active time, model, longer activity, latest result, and errors.
+Cards stack in a narrow panel. **Credits by configured agent** aggregates invocations by name and
+is already included in the viewing-session total. Partial billing is labeled as a reported
+subtotal; unavailable billing is not zero. App child-session and runtime invocation credits are
+unavailable; the viewing-session total is not an estimate of plan cost.
 
 The session observation has its own timestamp. **No visible coordinated sessions** means the
 status read succeeded; unavailable or stale status does not mean there are no descendants. The
@@ -99,20 +108,10 @@ It does not mean the result was accepted. The coordinator still owns evidence ch
 An idle session is not necessarily finished, and its present activity may concern later work.
 Unavailable sessions, changed checklist structures and inaccessible worktrees remain explicit.
 
-**Viewing session**, a collapsed row near the bottom of **Execution at a glance** in the main
-overview, shows actual reported AI credits for the conversation hosting the canvas. It is not inside
-the **Execution snapshot** document.
-Partial billing remains a reported subtotal; unavailable billing is not zero. This is session-wide,
-not plan-specific: it includes runtime subagents and unrelated work in the same conversation.
-The configured-agent breakdown combines invocations by name and is already included in that total.
-App child-session credit totals and lifetime active time are not exposed by the inspected status API.
-Child credit rows therefore show **Unavailable**, not token-based estimates. No plan cost is invented.
-The separate runtime-subagent list shows supplied intent/activity, active time, model and a bounded
-latest response/result; these tasks are not automatically mapped to plan steps.
-
-Refresh samples up to 16 uniquely assigned App sessions and 20 runtime tasks, two detail reads at a
-time. RPC observation calls have a 10-second timeout and pending requests are not duplicated. Worker
-checklists use the existing bounded reader, never the primary checkout or another repository.
+Refresh samples up to 16 uniquely assigned App sessions for a selected run and up to 20 runtime
+agents for the viewing-session overview, two detail reads at a time. RPC observation calls have a
+10-second timeout and pending requests are not duplicated. Worker checklists use the existing
+bounded reader, never the primary checkout or another repository.
 Hosts without the offered App `get_session` tool keep session details unavailable; no fallback starts
 or reconnects another session. Session reads use the normal native tool permission pipeline.
 
