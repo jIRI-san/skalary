@@ -44,7 +44,10 @@ test('starter preserves the list regression but leaves selection unimplemented',
 for (const [mistake, outcome] of [
   ['ordering', 'price-id-order'],
   ['totals', 'selected-totals'],
-  ['mutation', 'input-preservation']
+  ['mutation', 'input-preservation'],
+  ['record-shape', 'price-id-order'],
+  ['filtered-record-shape', 'category-filter'],
+  ['record-mutation', 'price-id-order']
 ]) {
   test(`public suite rejects ${mistake}`, () => {
     const result = runSuite('./seeded-bad.mjs', mistake);

@@ -5,7 +5,6 @@ import * as catalog from './catalog.mjs';
 
 const facts = JSON.parse(readFileSync(new URL('./facts.json', import.meta.url), 'utf8'));
 const fresh = () => structuredClone(facts);
-const ids = result => result.products.map(product => product.id);
 
 test('list-regression', () => {
   const products = fresh();
@@ -15,24 +14,27 @@ test('list-regression', () => {
 });
 
 test('category-filter', () => {
-  assert.deepEqual(ids(catalog.selectProducts(fresh(), { category: 'books' })), ['a-2', 'b-2']);
-  assert.deepEqual(ids(catalog.selectProducts(fresh(), { category: 'games' })), ['A-1', 'a-1']);
+  assert.deepEqual(catalog.selectProducts(fresh(), { category: 'books' }).products, [facts[1], facts[0]]);
+  assert.deepEqual(catalog.selectProducts(fresh(), { category: 'games' }).products, [facts[2], facts[3]]);
 });
 
 test('stock-filter', () => {
-  assert.deepEqual(ids(catalog.selectProducts(fresh(), { inStockOnly: true })), ['a-1', 'a-2', 'b-2']);
+  assert.deepEqual(catalog.selectProducts(fresh(), { inStockOnly: true }).products,
+    [facts[3], facts[1], facts[0]]);
 });
 
 test('combined-filters', () => {
-  assert.deepEqual(ids(catalog.selectProducts(fresh(), { category: 'games', inStockOnly: true })), ['a-1']);
+  assert.deepEqual(catalog.selectProducts(fresh(), { category: 'games', inStockOnly: true }).products,
+    [facts[3]]);
   const result = catalog.selectProducts(fresh(), { category: 'books', inStockOnly: true });
-  assert.deepEqual(ids(result), ['a-2', 'b-2']);
+  assert.deepEqual(result.products, [facts[1], facts[0]]);
   assert.equal(result.totalCents, 400);
   assert.deepEqual(result.countsByCategory, { books: 2 });
 });
 
 test('price-id-order', () => {
-  assert.deepEqual(ids(catalog.selectProducts(fresh())), ['A-1', 'a-1', 'a-2', 'b-2']);
+  assert.deepEqual(catalog.selectProducts(fresh()).products,
+    [facts[2], facts[3], facts[1], facts[0]]);
 });
 
 test('selected-totals', () => {

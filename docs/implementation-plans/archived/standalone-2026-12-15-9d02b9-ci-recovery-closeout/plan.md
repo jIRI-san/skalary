@@ -12,6 +12,18 @@
 <!-- Offline package bundling (autonomous container/sandbox plans): list expected new third-party packages so they can be batched and the offline rebundle round-trip fires at most once. Use `none` when the plan adds no packages. -->
 <!-- expected-packages: none -->
 
+## Archival disposition
+
+Archived as unfinished on 2026-12-18 at the operator's explicit selection of
+**Archive as unfinished (Recommended)**. This removes the plan from active work;
+it does not claim successful finalization or resolution of the two findings in
+[the final review](assets/reviews/final.md).
+
+Outstanding findings: valid owner checklist progress can block history closeout,
+and history validation does not enforce the accepted slice's repository binding.
+Preserve the completed-step marks, protected criteria, review and journal as history.
+No fixes, renewed review, execution acceptance or publication are authorized by this archival.
+
 ## Assets
 
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
