@@ -114,3 +114,11 @@ existing 60-second timeout without a completed result. The runner gives evidence
 precedence over names; the final named-only selection avoids that expansion. All four final
 bounded selections above completed with no failed/skipped/inconclusive selected cases. No deadline,
 test or acceptance criterion changed, and timed-out selections are not passing evidence.
+
+The additional [ordinary native-routing result](offline-native-dispatch.json) records three
+passing cases for `ModelRouting.NativeDispatch` and `ModelRouting.FusionTierBindings` at
+`05a0bf814b2a2408baeece2a1be3059094041df9`. These two existing REQ-9 markers complete
+the current thirteen-marker proof set; they do not prove effective routing in historical trials.
+After explicitly authorized lost-review replacement, the owner consumed fresh exact-source
+CR/DR and current proof live, then verified 21/21 checked steps with no unresolved requirement
+outcomes. The owning plan's `assets/logs/capture.md` records that acceptance and its limits.

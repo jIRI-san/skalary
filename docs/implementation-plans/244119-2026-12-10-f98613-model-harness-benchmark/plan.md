@@ -583,7 +583,7 @@ not authorize probes or trials.
   results and already incurred usage without attempting to undo unrelated host changes.
   </details>
 
-- [ ] 6.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-3, REQ-5, REQ-6, REQ-9, REQ-10, REQ-11, RISK-3, RISK-5, RISK-8, RISK-9, RISK-12, RISK-15, RISK-16) [after: 6.1] `M`
+- [x] 6.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-3, REQ-5, REQ-6, REQ-9, REQ-10, REQ-11, RISK-3, RISK-5, RISK-8, RISK-9, RISK-12, RISK-15, RISK-16) [after: 6.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Two real App planning-to-implementation attempts with the same frozen synthetic
@@ -602,7 +602,7 @@ not authorize probes or trials.
   current evidence. The strict comparator is supplementary and unchanged. Missing/partial
   evidence stays explicit; unknown usage is not zero or remaining headroom.
   </details>
-- [ ] 6.3 Select a regression-led adaptation or leave the slot unused (REQ-6, RISK-4, RISK-8) [after: 6.2] @human `S`
+- [x] 6.3 Select a regression-led adaptation or leave the slot unused (REQ-6, RISK-4, RISK-8) [after: 6.2] @human `S`
   <details><summary>Human adaptation choice</summary>
 
   **Steps:**
@@ -621,7 +621,7 @@ not authorize probes or trials.
   or model-binding change follows from this choice.
   </details>
 
-- [ ] 6.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-5, REQ-6, REQ-10, REQ-11, RISK-3, RISK-4, RISK-8, RISK-9, RISK-12, RISK-15) [after: 6.3] `M`
+- [x] 6.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-5, REQ-6, REQ-10, REQ-11, RISK-3, RISK-4, RISK-8, RISK-9, RISK-12, RISK-15) [after: 6.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** if selected and admissible, one disposable candidate revision and its final host App trial;

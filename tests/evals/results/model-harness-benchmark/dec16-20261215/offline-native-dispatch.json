@@ -1,0 +1,28 @@
+{
+  "schema": "skalary/evidence-test-results@1",
+  "selectedCount": 2,
+  "executedCount": 3.0,
+  "results": [
+    {
+      "marker": "test:ModelRouting.NativeDispatch",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Passed"
+      ],
+      "message": ""
+    },
+    {
+      "marker": "test:ModelRouting.FusionTierBindings",
+      "status": "passed",
+      "selectedCount": 2,
+      "executedCount": 2,
+      "outcomes": [
+        "Passed",
+        "Passed"
+      ],
+      "message": ""
+    }
+  ]
+}

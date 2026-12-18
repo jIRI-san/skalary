@@ -1,5 +1,37 @@
 # Planning follow-ups
 
+## 2026-12-18 - Accepted evidence-only completion
+
+- The operator explicitly selected `Replace lost reviews and finish (Recommended)` after
+  the earlier acceptance command failed on two missing ordinary-routing markers and lost
+  its live review objects. That command did not accept completion. The lost reviewed source
+  was `05a0bf814b2a2408baeece2a1be3059094041df9`; affected gates were 6.2/6.4.
+  The original direct reviewer was this session, its shell had exited, and no reviewer or
+  measured worker remained active. No saved result or report restored live authority.
+- Ran only `ModelRouting.NativeDispatch` and `ModelRouting.FusionTierBindings` in
+  `tests/skalary/ModelAllowlist.Tests.ps1`: three selected cases passed, none failed,
+  skipped or inconclusive. The sanitized result is retained in the campaign snapshot.
+  Existing benchmark proof supplied the other eleven markers; no live trial was run.
+- The authorized single replacement direct CR and DR reviewed that exact committed source
+  and ordered 60-file Git scope from `299d4b3a0ea3cba81526f12fca0a8c8117badb4a`.
+  Both completed clean. The native scope emitter was supplemented with the literal patches,
+  TAP and JSONL files. Checks included original product/test blob equality, parsed external
+  formats, private-prefix/secret screening, confirmed mappings and the bounded handback.
+  Historical code remained inert; no independent model or delegated review was requested.
+- Both actual fresh results remained live in one acceptance process. Direct evidence passed
+  all thirteen test markers, the operator-guide file marker, CR and separately checked DR.
+  All 58 mapped requirement/step outcomes resolved before progress changed.
+- Accepted 6.2 as the two actual descriptive attempts, including the stopped second result;
+  accepted 6.3 using the actual unused-slot selection; accepted 6.4 as that explicit handback.
+  The same live process then verified all 21 steps complete and zero unresolved outcomes,
+  and wrote `assets/reviews/phase-6.md` as advisory history from its actual CR result.
+  Protected criteria still verify against DEC-18's committed baseline.
+- Subsequent edits are checklist, advisory review and proof-account metadata only. Both
+  historical snapshots and all runtime/product code stay unchanged. Trial 2 remains stopped;
+  shared defect, uneven grading and unknown loading/routing/spend remain explicit. No repair,
+  retest, controlled ranking, third start, new allowance, catalog admission, promotion, push,
+  publication or archive occurred. Historical refused journal bookkeeping remains refused.
+
 ## 2026-12-18 - Read-only completion reconciliation and portable retention
 
 - Installed `/ci` resolved one active f98613 plan, 18/21 checked steps, with 6.2-6.4
