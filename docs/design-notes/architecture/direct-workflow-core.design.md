@@ -28,7 +28,7 @@ archive move are artifacts, not duplicate plan identities.
 | Primitive | Contract |
 |---|---|
 | `Get-PlanIndex.ps1` | Keeps requirement/risk/decision discovery and adds case-insensitive filtered active/archived plan/epic intent candidates with provenance and at most three 240-character snippets per artifact. |
-| `Test-PlanCriteriaBaseline` | Finds the unique Git commit introducing the current confirmation marker across active and archived plan paths, rejects staged marker drift, and compares both index and worktree intent, requirements, risks, and decisions by Git-filtered blob identity. |
+| `Test-PlanCriteriaBaseline` | Requires one protected-criteria blob set across historical confirmation-marker copies, rejects staged marker drift, and compares both index and worktree intent, requirements, risks, and decisions by Git-filtered blob identity. |
 | `Write-DirectReviewReport` | Validates source/tasks/findings and atomically writes a confined report by default; opt-in `-ResultOnly` returns the same normalized live result without creating directories or files. |
 | `Invoke-DirectEvidence` | Evaluates supplied current tests/files and the active exact-scope review without persisted authority. Test IDs may include colon-delimited namespaces (for example `test:eval:RCS.AlignmentContract`); the full ID after `test:` must match a live supplied result. |
 | `Test-PlanRequirementDisposition` / `Get-DirectPlanCompletion` | Validate exact confirmed priority/branch/step and owner, then distinguish delivered, alternative and omitted outcomes from current typed evidence. An omission does not pass failed functional evidence or release a functional dependent. |
@@ -49,6 +49,12 @@ path, its parent is validated even if the asset is missing, and the stable open 
 Each criteria check reuses its freshly resolved plan confinement and batches baseline tree, index-stage, and
 Git-filtered worktree blob reads. No result survives the call: marker history, confinement,
 unmerged-index refusal, and every protected asset comparison remain current on each invocation.
+Marker pickaxe history includes copy/deletion events, not only approval introductions. Inspect every
+matching plan path in those trees, including trees with multiple copies; require all four protected
+blobs to exist and agree by plan-relative asset path. Identical sets are one approval even when progress,
+archive location or marker count differs. Conflicting or incomplete historical copies refuse even if
+later deleted. Reverse topological traversal retains the first equivalent commit as `BaselineCommit`,
+not as a shortcut around comparison; live duplicate plan identities still refuse during resolution.
 When a refusal names a resolved plan, the diagnostic pairs its canonical ID and readable slug;
 the successful result still returns the machine `PlanId` unchanged.
 

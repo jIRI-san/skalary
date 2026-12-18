@@ -3,6 +3,24 @@
 Use `/cep` when one goal needs several independently executable sibling plans. Use `/cip` for one
 implementation-ready plan, including a child selected from an epic.
 
+## Start with approaches
+
+New `/cip` planning starts with discussion, not a detailed interview about one assumed solution.
+After grounding the goal in the codebase, the agent presents two or three feasible approaches
+(or explains why only one is viable), including the smallest useful change. Compare benefits,
+limitations, drawbacks, change size, rough effort and complexity. Relevant API shapes, entities,
+UI impact and structure/sequence diagrams appear in the conversation, not only in the saved RFC.
+
+Explain what you like, dislike or want changed; use **Revise approaches** or give free-form feedback.
+**I need more details** expands the same choice without selecting it. The agent revises the comparison
+before you select a direction or explicitly delegate the choice. Only then does it prepare detailed
+criteria and implementation steps. The evolving comparison lives in `assets/design.md`; it is not
+a second plan or approval lifecycle. Selecting an approach does not confirm the finished plan.
+
+Use `/ws` only when runnable PoCs would help you judge the options in practice. It is not required
+for `/cip`. An explicit current selection or verified workshop handoff is reused; resumed planning
+continues open choices, and scoped replanning revisits only affected decisions.
+
 ## End-to-end flow
 
 ```mermaid
@@ -17,7 +35,9 @@ sequenceDiagram
     CEP->>Operator: Confirm intent and epic cut
     CEP->>Git: Scaffold epic and preliminary child context
     Operator->>CIP: Plan reference
-    CIP->>Operator: Confirm current intent and language meanings
+    CIP->>Operator: Compare feasible approaches, sketches and tradeoffs
+    Operator-->>CIP: Likes, dislikes, revisions, then direction/delegation
+    CIP->>Operator: Refine intent, language meanings and detailed criteria
     CIP->>Reviewer: One read-only design review
     Reviewer-->>CIP: All findings or explicitly none after complete review
     opt Review has findings
@@ -52,6 +72,7 @@ and [`/cip` skill](../../plugins/create-implementation-plan/skills/cip/SKILL.md)
 
 | Stage | What the operator confirms | Result |
 |---|---|---|
+| Approach discussion | Compare alternatives; express preferences; select or delegate direction | Evolving RFC, not final plan approval |
 | Intent | Goal, non-goals, success, constraints, users | Planning direction |
 | Domain | Important entities, terms, relationships, and ownership | `assets/domain.md` |
 | Design | Boundaries, data/control flow, alternatives, tradeoffs | `assets/design.md` and decisions |

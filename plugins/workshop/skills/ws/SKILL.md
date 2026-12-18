@@ -8,8 +8,11 @@ context: fork
 
 # Workshop
 
-Use `/ws` to learn the shape of the target codebase while comparing implementation concepts. This
-is exploration, not production delivery. It does not run `/cip`, `/ci`, autopilot, CR, DR, a Judge,
+Use `/ws` for quick runnable PoCs when inspecting code in practice will help choose a direction.
+Discussion-only approach exploration belongs at the start of `/cip`; `/ws` is optional, not its
+prerequisite. Reuse goals, preferences and proposed concepts from that discussion when supplied,
+then confirm only the prototype set and demo scope still needed; do not repeat a settled interview.
+This is exploration, not production delivery. It does not run `/cip`, `/ci`, autopilot, CR, DR, a Judge,
 planning reviews, or formal plan validators. Do not create review reports, evidence bundles,
 acceptance matrices, formal plans, or confirmation markers for prototypes. Ordinary repository
 safety and active architecture contracts still apply; surface a conflict instead of bypassing it.
