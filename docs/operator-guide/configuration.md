@@ -103,14 +103,16 @@ semantic index.
 
 ## Direct owners remain available
 
-`tools/model-allowlist.psd1` owns model IDs, ordinary kickoff effort, and context. Shipped aliases
-resolve to GPT-6.2 Sol with `xhigh` and `default` context. `AppCoordinatorContext` keeps
+`tools/model-allowlist.psd1` owns model IDs, ordinary kickoff effort, and context. The low aliases use
+GPT-6 Luna, `secondary-model-mid` uses MAI Code 2, and the remaining aliases use GPT-6.2 Sol.
+Shipped alias defaults are `xhigh` and `default` context.
+Native delegation uses `xhigh`; Waza inherits only the model ID. `AppCoordinatorContext` keeps
 `long_context` only for new dedicated App coordinators. Change those settings in the allowlist and
 regenerate the native assets and Waza pins with
 `scripts\skalary\Sync-ModelBindings.ps1`. Consumer `.autopilot.json` files should omit
 `reasoningEffort` and `context` unless overriding the alias. Native task effort remains role-owned;
 VS Code and Waza model bindings do not set effort or context. Retained isolated CLI targets preserve
-their separately admitted high/default envelope.
+their separately admitted `RetainedCliModel` binding (GPT-6.2 Sol) with high/default.
 Equal primary/secondary bindings provide no availability fallback or model diversity; separate review
 contexts remain. Skalary stops visibly when a requested direct model is unavailable; this is not
 proof that the VS Code provider fails closed.

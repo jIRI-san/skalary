@@ -29,7 +29,7 @@ Describe 'AI credit budget contracts' {
         }
     }
 
-    It 'test:AiCreditBudget.ModelRouting keeps the cheap-first alias ladder explicit' {
+    It 'test:AiCreditBudget.ModelRouting keeps the bounded delegation ladder explicit' {
         $policy = $script:delegationPolicies | ForEach-Object { Read-RepoText $_ }
         $joined = $policy -join "`n"
 
@@ -39,10 +39,13 @@ Describe 'AI credit budget contracts' {
             )) {
             $joined | Should -Match ([regex]::Escape($model))
         }
-        $joined | Should -Match 'primary-model-low`?/medium'
-        $joined | Should -Match 'primary-model-mid`?/high'
-        $joined | Should -Match 'primary-model-high`?/high'
-        $joined | Should -Match 'secondary-model-high`?/high'
+        foreach ($path in @(
+                'plugins/continue-implementation/skills/ci/SKILL.md',
+                'plugins/autopilot/agents/autopilot.agent.md'
+            )) {
+            (Read-RepoText $path) | Should -Match '(?s)`Roles\.Routine`.*?`ReasoningEffort`' -Because $path
+        }
+        $joined | Should -Not -Match '(?:primary-model-(?:mid|high)|secondary-model-high)`?/(?:high|xhigh)'
     }
 
     It 'test:AiCreditBudget.DelegationLimits defaults direct and removes the automatic Judge' {
@@ -62,8 +65,8 @@ Describe 'AI credit budget contracts' {
                 'plugins/design-review/skills/dr/SKILL.md'
             )) {
             $content = Read-RepoText $path
-            $content | Should -Match '(?i)(?:One combined|Standard delegation is one)\s+`?primary-model-mid`?/high\s+review'
-            $content | Should -Match '(?i)one\s+`?secondary-model-high`?/high\s+independent pass only for\s+a\s+named'
+            $content | Should -Match '(?i)(?:One combined|Standard delegation is one)\s+`primary-model-mid`\s+review'
+            $content | Should -Match '(?i)one\s+`secondary-model-high`\s+independent pass only for\s+a\s+named'
             $content | Should -Match 'security,\s*concurrency,\s*destructive,\s*correctness,\s*or architecture risk'
             $content | Should -Match 'No\s+automatic Judge,\s*model panel,\s*or unchanged-scope rerun'
         }

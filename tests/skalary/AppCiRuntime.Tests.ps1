@@ -28,15 +28,19 @@ Describe 'App CI retained runtime contracts' {
         $sandbox | Should -Match 'runExitCode = 43'
     }
     It 'refuses altered settings before starting Podman or Windows Sandbox' {
-        $config = [pscustomobject]@{ model = 'wrong'; context = 'default'; reasoningEffort = 'high' }
         $source = [pscustomobject]@{
             Root = Join-Path $TestDrive 'native-source'
             Companions = @('autopilot', 'continue-implementation')
         }
         foreach ($name in @('launch-container.ps1', 'launch-sandbox.ps1')) {
-            { & (Join-Path $script:repo "plugins\autopilot\scripts\$name") `
-                -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -NativeSource $source -Token fixture `
-                -ExpectedStartCommit ('a' * 40) } | Should -Throw '*high/default*'
+            foreach ($config in @(
+                    [pscustomobject]@{ model = 'gpt-6.1-sol'; context = 'default'; reasoningEffort = 'high' },
+                    [pscustomobject]@{ model = 'gpt-6.2-sol'; context = 'default'; reasoningEffort = 'xhigh' }
+                )) {
+                { & (Join-Path $script:repo "plugins\autopilot\scripts\$name") `
+                    -PlanSlug fixture -Mode app-phase -Phase 1 -Config $config -NativeSource $source -Token fixture `
+                    -ExpectedStartCommit ('a' * 40) } | Should -Throw '*high/default*'
+            }
         }
     }
     It 'test:AppCi.IsolatedLifecycle skips duplicate review only on isolated app finalization' {
@@ -138,7 +142,7 @@ Describe 'App CI retained runtime contracts' {
         }, $true)
         $assignment | Should -Not -BeNullOrEmpty
         $Config = [pscustomobject]@{
-            model = 'gpt-6.1-sol'; context = 'default'; reasoningEffort = 'high'
+            model = 'gpt-6.2-sol'; context = 'default'; reasoningEffort = 'high'
             git = [pscustomobject]@{ name = 'Fixture'; email = 'fixture@example.invalid' }
         }
         $PlanSlug = 'standalone-2026-01-01-abc123-fixture'

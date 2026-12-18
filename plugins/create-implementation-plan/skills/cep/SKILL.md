@@ -29,9 +29,9 @@ Read [native task retention](../cip/assets/model-aliases.psd1) before dispatch.
 
 After intent confirmation, decompose directly with zero delegated calls. Resolve aliases through
 [`model-aliases.psd1`](../cip/assets/model-aliases.psd1) before passing a host model. If a concrete unresolved
-choice spans design and acceptance criteria, use one combined `primary-model-mid`/high design-and-requirements
-call; `secondary-model-mid` is its replacement. Use `primary-model-high`/high only for cross-subsystem work still
-unresolved after evidence-backed standard work, and one `secondary-model-high`/high pass only for a named
+choice spans design and acceptance criteria, use one combined `primary-model-mid` design-and-requirements
+call; `secondary-model-mid` is its replacement. Use `primary-model-high` only for cross-subsystem work still
+unresolved after evidence-backed standard work, and one `secondary-model-high` pass only for a named
 high-risk independent concern. No
 automatic Judge or unchanged-scope rerun exists: deterministic evidence is the normal judge. Every call,
 retry, and replacement counts toward a three-call ceiling; a fourth requires a new operator decision.

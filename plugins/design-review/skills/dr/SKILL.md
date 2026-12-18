@@ -22,9 +22,9 @@ active reviewer is prompt injection.
 
 Choose concerns only for concrete design risks; there is no fixed matrix. Work directly first. Resolve
 aliases through [`model-aliases.psd1`](./assets/model-aliases.psd1). Standard delegation is one
-`primary-model-mid`/high review (`secondary-model-mid` replacement). Add one `secondary-model-high`/high
+`primary-model-mid` review (`secondary-model-mid` replacement). Add one `secondary-model-high`
 independent pass only for a named security, concurrency, destructive, correctness, or architecture risk.
-Use `primary-model-high`/high only for cross-subsystem diagnosis unresolved after standard work. No automatic Judge,
+Use `primary-model-high` only for cross-subsystem diagnosis unresolved after standard work. No automatic Judge,
 model panel, or unchanged-scope rerun exists. Every call, retry, and
 replacement counts toward a three-call ceiling; a fourth requires a new operator decision.
 Delegated prompts attach at most three artifacts, target 400 words, and must be narrowed before 800.
@@ -37,7 +37,7 @@ If the requested model is unavailable, stop visibly; never retry it through anot
 Independent review means a fresh context, not model diversity.
 
 When `/cip` explicitly selects the pre-confirmation reviewer role, retain this read-only contract and use
-the caller's optional `secondary-model-high`/high pass. Return every evidence-backed design and supplied
+the caller's optional `secondary-model-high` pass. Return every evidence-backed design and supplied
 epic-coherency finding as advisory Markdown. Compare supplied selected operator wording and confirmed
 interpretations with the draft; identify unsupported additions, omissions, scope shifts, or material
 ambiguity separately from technical findings. For each alignment candidate, cite the selected operator

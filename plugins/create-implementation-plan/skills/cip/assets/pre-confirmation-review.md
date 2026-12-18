@@ -5,9 +5,10 @@ named consequential design risk. Review that risk, not the entire plan by defaul
 advice, not a new approval gate, report, receipt or review lifecycle. Do not review after
 `planning-confirmed`.
 
-Use one focused `secondary-model-high`/high call within the existing three-call ceiling; a fourth
-requires a new operator decision. Do not add a Judge, applicability evaluator, panel or post-edit
-rerun. Describe the requested scope and report what was actually examined, findings and limitations.
+Use one focused `secondary-model-high` call with the Independent role's `ReasoningEffort` within the
+existing three-call ceiling; a fourth requires a new operator decision. Do not add a Judge,
+applicability evaluator, panel or post-edit rerun. Describe the requested scope and report what was
+actually examined, findings and limitations.
 Do not present incomplete or unavailable review as clean or as evidence that work was examined.
 The planner assesses findings directly using Simplicity First; no second model call is required.
 

@@ -167,11 +167,12 @@ inspect scoped search hits and source. Report denials without routing around the
 if text search cannot prove the required references. Keep mandatory helpers and evidence unchanged.
 
 Execute the admitted step directly with zero delegated calls by default. Resolve model aliases through
-`../skills/autopilot/assets/model-aliases.psd1` before invoking a host. Routine bounded work uses
-`primary-model-low` with `secondary-model-low` replacement and medium reasoning. A concrete unresolved
-design or acceptance concern permits one combined `primary-model-mid`/high Designer/Validator with
-`secondary-model-mid` replacement. Use `primary-model-high`/high only for cross-subsystem work still unresolved
-after evidence-backed standard work, and one `secondary-model-high`/high pass only for a named high-risk
+`../skills/autopilot/assets/model-aliases.psd1` before invoking a host. For routine bounded work, use
+`Roles.Routine`: `primary-model-low`, `secondary-model-low` replacement, and the role's `ReasoningEffort`.
+Use the selected alias's `Context` unless the caller has already admitted a context. A concrete unresolved
+design or acceptance concern permits one combined `primary-model-mid` Designer/Validator with
+`secondary-model-mid` replacement. Use `primary-model-high` only for cross-subsystem work still unresolved
+after evidence-backed standard work, and one `secondary-model-high` pass only for a named high-risk
 independent concern. No automatic Judge exists: deterministic
 evidence is the normal judge. Every call, retry, and replacement counts toward a three-call ceiling; a
 fourth requires a new operator decision. Delegated prompts attach at most three artifacts, target 400

@@ -254,9 +254,8 @@ if ($appWorker) {
         throw 'App worker branch must be a valid distinct Git branch.'
     }
     $Config.modelAlias = 'primary-model-high'
-    $Config.model = if ($ModelPolicy.ContainsKey('RetainedCliModel')) { [string]$ModelPolicy.RetainedCliModel }
-        else { [string]$ModelPolicy.Aliases['primary-model-high'].Cli }
-    if ($Config.model -cne 'gpt-6.1-sol') { throw 'App worker requires the exact GPT-6.1 Sol binding.' }
+    $Config.model = [string]$ModelPolicy['RetainedCliModel']
+    if ($Config.model -cnotmatch '^gpt-6\.[12]-sol$') { throw 'App worker requires an admitted retained Sol binding.' }
     $Config.fusionTier = ''
     if ($ModelPolicy.Aliases['primary-model-high'].ContainsKey('DesiredFusionTier')) {
         if ($ModelPolicy.Aliases['primary-model-high'].DesiredFusionTier -cne 'high') {
