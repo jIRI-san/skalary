@@ -24,6 +24,20 @@
 - Human adaptation/unused-slot choice, current required review and final handback acceptance
   remain pending. No checklist, protected criterion, historical journal or admission changed.
 
+### Operator-selected evidence-only closeout
+
+- Actual direct App answer in Benchmark completion on 2026-12-18:
+  `Close v1 with unused slot (Recommended)`. The rendered alternative was
+  `Keep completion pending`, with `I need more details` available.
+- The selected option authorizes the existing 6.3/6.4 unused-slot handback, after required
+  current reviews and evidence acceptance. Preserve both original attempts, the shared defect,
+  trial 2's stopped correction, unknown routing/spend and the inconclusive descriptive result.
+  No adaptation/candidate edit, third start, stopped-correction resume, catalog campaign,
+  publication or archive was authorized. DEC-17's live-work hold remains in force.
+- This is the existing confirmed unused-slot alternative, not a changed criterion, omission
+  of a Must or successful non-regression claim. Do not mark the human/dependent steps until
+  the preceding two-attempt evidence is accepted.
+
 ## 2026-12-11 - Model-upgrade comparison, not skill-free control
 
 **Source:** direct operator clarification in the original f98613 planning conversation.

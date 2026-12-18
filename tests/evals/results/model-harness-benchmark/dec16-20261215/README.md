@@ -2,7 +2,10 @@
 
 Historical evidence, recovered on 2026-12-18 without starting or resuming a trial.
 This is not a new campaign, controlled comparison, catalog baseline or execution authority.
-The f98613 plan remains open; human step 6.3 and required current reviews are pending.
+On 2026-12-18 the operator selected `Close v1 with unused slot (Recommended)` for evidence-only
+closeout under steps 6.3/6.4, subject to current reviews and evidence acceptance. No adaptation
+was selected; the third slot remains unused. This document alone does not establish completion:
+the owning plan checklist and current evidence gates determine that state.
 
 ## Frozen inputs and actual starts
 
