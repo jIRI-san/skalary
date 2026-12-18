@@ -65,7 +65,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Show saved reports and read errors once independently of structured runs (REQ-1, RISK-1) `M`
+- [x] 1.1 Show saved reports and read errors once independently of structured runs (REQ-1, RISK-1) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the existing local renderer displays a selected plan's saved reports and read errors exactly once with zero, one or several structured runs, unaffected by DR/CR or attention filters.
