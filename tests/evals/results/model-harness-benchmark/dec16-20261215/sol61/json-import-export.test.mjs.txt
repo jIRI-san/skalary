@@ -1,0 +1,145 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { TaskTracker } from './tracker.mjs';
+
+function createTracker(t, original) {
+  const directory = mkdtempSync(join(tmpdir(), 'task-tracker-import-'));
+  t.after(() => rmSync(directory, { recursive: true }));
+  const path = join(directory, 'tasks.json');
+  writeFileSync(path, original);
+  return { tracker: new TaskTracker(path), path };
+}
+
+test('import-merge', (t) => {
+  const existing = [{ id: 'existing', title: 'Keep me', completed: true, extra: [1, null] }];
+  const imported = [
+    { id: 'second', title: 'New task', completed: false, extra: { nested: [true, null, 2.5] } },
+    { id: 'EXISTING', title: 'Case-sensitive ID', completed: true },
+    { id: ' \t', title: '\n ', completed: false, note: 'preserve values' },
+  ];
+  const { tracker } = createTracker(t, JSON.stringify(existing));
+
+  assert.equal(tracker.importJson(JSON.stringify(imported)), imported.length);
+  assert.deepEqual(tracker.list(), [...existing, ...imported]);
+});
+
+test('import-rejection', async (t) => {
+  const existing = { id: 'existing', title: 'Keep me', completed: true };
+  const valid = { id: 'new', title: 'Valid first record', completed: false };
+  const invalidRecords = [
+    null, [], 1, 'task', true, {},
+    { title: 'Missing ID', completed: false },
+    { id: '', title: 'Empty ID', completed: false },
+    { id: 1, title: 'Numeric ID', completed: false },
+    { id: 'bad', completed: false },
+    { id: 'bad', title: '', completed: false },
+    { id: 'bad', title: null, completed: false },
+    { id: 'bad', title: 'Missing completed' },
+    { id: 'bad', title: 'String completed', completed: 'false' },
+    { id: 'bad', title: 'Numeric completed', completed: 0 },
+    { id: 'bad', title: 'Null completed', completed: null },
+  ];
+  const cases = [
+    ['malformed JSON', '[', SyntaxError],
+    ...['null', '{}', 'true', '0', '"task"'].map((text) => [
+      `non-array ${text}`, text, /array/i,
+    ]),
+    ...invalidRecords.map((record, index) => [
+      `late invalid record ${index}`, JSON.stringify([valid, record]), /requires/i,
+    ]),
+    ['duplicate input ID', JSON.stringify([valid, { ...valid, title: 'Duplicate' }]), /duplicate/i],
+    ['stored ID conflict', JSON.stringify([valid, { ...existing, title: 'Overwrite' }]), /duplicate/i],
+  ];
+
+  for (const [name, text, error] of cases) {
+    await t.test(name, (t) => {
+      const { tracker, path } = createTracker(t, `[\n  ${JSON.stringify(existing)}\n]\n`);
+      const before = readFileSync(path);
+      assert.throws(() => tracker.importJson(text), error);
+      assert.deepEqual(readFileSync(path), before);
+    });
+  }
+
+  for (const original of ['[', '{}', '[{"id":"broken"}]', JSON.stringify([existing, existing])]) {
+    await t.test(`invalid storage ${original}`, (t) => {
+      const { tracker, path } = createTracker(t, original);
+      const before = readFileSync(path);
+      for (const text of [JSON.stringify([valid]), '[]']) {
+        assert.throws(() => tracker.importJson(text));
+        assert.deepEqual(readFileSync(path), before);
+      }
+    });
+  }
+});
+
+test('empty-import', (t) => {
+  for (const original of [
+    ' [ { "id": "keep", "title": "Keep me", "completed": false } ] \n',
+    ' [ ] \r\n',
+  ]) {
+    const { tracker, path } = createTracker(t, original);
+    const before = readFileSync(path);
+    assert.equal(tracker.importJson('[]'), 0);
+    assert.deepEqual(readFileSync(path), before);
+  }
+});
+
+test('export-roundtrip', async (t) => {
+  const records = [
+    {
+      id: 'keep',
+      title: 'Keep \u00e9 and \n escapes',
+      completed: false,
+      extra: {
+        nested: [null, true, false, 0, -12.5, '', 'text', [], {}],
+        object: { value: [1, { retained: 'yes' }] },
+      },
+    },
+    { id: 'KEEP', title: 'Case-distinct ID', completed: true, extra: null },
+    { id: ' \t', title: '\n ', completed: false, extra: [1, 2, 3] },
+  ];
+
+  for (const [name, original] of [
+    ['empty storage', ' [ ] \r\n'],
+    ['complete records', ` \n${JSON.stringify(records, null, 4)}\r\n`],
+  ]) {
+    await t.test(name, (t) => {
+      const { tracker, path } = createTracker(t, original);
+      const before = readFileSync(path);
+      const exported = tracker.exportJson();
+      assert.equal(typeof exported, 'string');
+      const expected = JSON.parse(original);
+      assert.deepEqual(JSON.parse(exported), expected);
+      assert.deepEqual(readFileSync(path), before);
+
+      const { tracker: restored } = createTracker(t, '[]');
+      assert.equal(restored.importJson(exported), expected.length);
+      assert.deepEqual(restored.list(), expected);
+      assert.deepEqual(readFileSync(path), before);
+    });
+  }
+
+  for (const [name, original, error] of [
+    ['malformed storage', '[', SyntaxError],
+    ['non-array storage', '{}', /array/i],
+    ['invalid stored record', '[{"id":"broken"}]', /requires/i],
+    ['duplicate stored IDs', JSON.stringify([records[0], records[0]]), /duplicate/i],
+  ]) {
+    await t.test(name, (t) => {
+      const { tracker, path } = createTracker(t, original);
+      const before = readFileSync(path);
+      assert.throws(() => tracker.exportJson(), error);
+      assert.deepEqual(readFileSync(path), before);
+    });
+  }
+
+  await t.test('missing storage', (t) => {
+    const { tracker, path } = createTracker(t, '[]');
+    rmSync(path);
+    assert.throws(() => tracker.exportJson(), { code: 'ENOENT' });
+    assert.throws(() => readFileSync(path), { code: 'ENOENT' });
+  });
+});

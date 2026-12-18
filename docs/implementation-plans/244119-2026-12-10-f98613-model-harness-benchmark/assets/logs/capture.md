@@ -1,5 +1,29 @@
 # Planning follow-ups
 
+## 2026-12-18 - Read-only completion reconciliation and portable retention
+
+- Installed `/ci` resolved one active f98613 plan, 18/21 checked steps, with 6.2-6.4
+  pending. `Test-PlanCriteriaBaseline` returned ready at criteria commit
+  `5b7b80a75765bf3751edd067c733973f577e783c`; no archived duplicate was found.
+- Both original measured attempts already exist. Their removed App worktrees do not justify
+  redispatch: the original fixture Git repository retains exact result commits
+  `c7e2778c27806f059223958f4ae0411f27a44759` and
+  `c204ec0d83c8d10f869264c21adfe8eca1facc83`.
+- Recovered sanitized generated plans/assets, original product/test blobs and diffs into
+  `tests/evals/results/model-harness-benchmark/dec16-20261215/`, alongside copies of the
+  original grades, nine-outcome TAP and shared-defect reproduction. The snapshot README
+  maps citations, pins source revisions and states limitations. No historical code was
+  executed, trial resumed, review authority reconstructed or live result fabricated.
+- Later history from the Sol 6.2 session reports ordinary maintenance commit
+  `e6281944583656ffe617c312322c716c871b8b49`, present in the original fixture repository.
+  It explicitly excludes benchmark artifacts and leaves trial 2 stopped; it is not
+  measured correction/retest evidence and is not included in the original result snapshots.
+- DEC-17 still holds Phase 6 live/correction work. Both fixed suites passed but missed the
+  shared defect; grader contexts differ, and routing/loading/isolation/spend remain unknown.
+  The remaining v1 slot is conditional and unused, not authority for a catalog campaign.
+- Human adaptation/unused-slot choice, current required review and final handback acceptance
+  remain pending. No checklist, protected criterion, historical journal or admission changed.
+
 ## 2026-12-11 - Model-upgrade comparison, not skill-free control
 
 **Source:** direct operator clarification in the original f98613 planning conversation.

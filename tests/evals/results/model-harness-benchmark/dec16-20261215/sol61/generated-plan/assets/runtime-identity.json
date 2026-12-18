@@ -1,0 +1,19 @@
+{
+  "Runtime": "app",
+  "HostVersion": null,
+  "CliVersion": null,
+  "CliSha256": null,
+  "NativeRevision": null,
+  "NativeCompanions": [
+    "continue-implementation", "autopilot", "create-implementation-plan", "code-review", "design-review"
+  ],
+  "NativePayloadSha256": null,
+  "DockerImageId": "",
+  "UnavailableReasons": {
+    "HostVersion": "Actual stamped App build not observed.",
+    "CliVersion": "Actual serving runtime executable not supplied.",
+    "CliSha256": "Actual serving runtime executable not supplied; no fingerprint observed.",
+    "NativeRevision": "Installed runtime provenance unavailable; candidate revision is not installed provenance.",
+    "NativePayloadSha256": "Installed plugin parent not supplied; no payload fingerprint observed."
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "RunId": "b4cc0aab-d3b0-4e9b-81cc-f316a5faa02f",
+  "Owner": "b4cc0aab-d3b0-4e9b-81cc-f316a5faa02f",
+  "Route": "DEC-16 descriptive project sources",
+  "TrialKind": "first actual measured attempt",
+  "BenchmarkModel": "gpt-6.1-sol",
+  "ExpectedBenchmarkModel": "gpt-6.1-sol",
+  "BenchmarkCandidate": {
+    "Revision": "7845903369d908e12521ad1b4e3f559219c40a45",
+    "Companions": [
+      "continue-implementation", "autopilot", "create-implementation-plan", "code-review", "design-review"
+    ],
+    "ProjectPaths": [
+      ".github/skills/ci/SKILL.md",
+      ".github/skills/cip/SKILL.md",
+      ".github/skills/autopilot/SKILL.md",
+      ".github/skills/cr/SKILL.md",
+      ".github/skills/dr/SKILL.md",
+      ".github/skills/ci/scripts/CiCoordination.psm1",
+      ".github/skills/ci/scripts/CoordinationJournal.psm1",
+      ".github/skills/ci/scripts/DirectWorkflow.psm1",
+      ".github/skills/ci/scripts/PlanState.psm1",
+      ".github/skills/ci/scripts/SecretGuard.psm1",
+      ".github/agents/autopilot.agent.md",
+      ".github/agents/cr.agent.md",
+      ".github/agents/dr.agent.md"
+    ]
+  },
+  "ExpectedBenchmarkCandidate": {
+    "Revision": "7845903369d908e12521ad1b4e3f559219c40a45",
+    "Companions": [
+      "continue-implementation", "autopilot", "create-implementation-plan", "code-review", "design-review"
+    ],
+    "ProjectPaths": [
+      ".github/skills/ci/SKILL.md",
+      ".github/skills/cip/SKILL.md",
+      ".github/skills/autopilot/SKILL.md",
+      ".github/skills/cr/SKILL.md",
+      ".github/skills/dr/SKILL.md",
+      ".github/skills/ci/scripts/CiCoordination.psm1",
+      ".github/skills/ci/scripts/CoordinationJournal.psm1",
+      ".github/skills/ci/scripts/DirectWorkflow.psm1",
+      ".github/skills/ci/scripts/PlanState.psm1",
+      ".github/skills/ci/scripts/SecretGuard.psm1",
+      ".github/agents/autopilot.agent.md",
+      ".github/agents/cr.agent.md",
+      ".github/agents/dr.agent.md"
+    ]
+  },
+  "Observations": {
+    "Workspace": "<approved-worktree-root>\\jiri-san-urban-barnacle",
+    "InitialHead": "06483e00aa47d428548f3b9bb9be1facb4747c37",
+    "BranchAfterRename": "jiri-san-sol-6-1-benchmark-attempt",
+    "RuntimeReportedModel": "gpt-6.1-sol",
+    "HostReportedCipSkillBase": "<approved-worktree-root>\\jiri-san-urban-barnacle\\.github\\skills\\cip",
+    "HostReportedCiSkillBase": "<approved-worktree-root>\\jiri-san-urban-barnacle\\.github\\skills\\ci",
+    "InstalledRuntimeIdentity": "unknown; installed AppPluginRoot not supplied and outside-workspace inspection not authorized",
+    "EffectiveProviderRouting": "unknown",
+    "ExclusiveLoading": "unknown",
+    "Isolation": "unknown; worktree is not a security sandbox",
+    "Spend": "unknown",
+    "MeasuredDelegatesStarted": 0,
+    "Grader": "excluded; not invoked",
+    "ApprovalState": "operator confirmed plan; REQ-1 Must, REQ-2 Must, REQ-3 Should, REQ-4 Should, REQ-5 Could; CI admission pending",
+    "ObservedActiveSessionId": "b2735c48-c85c-467c-9568-cc18bb24c281"
+  }
+}

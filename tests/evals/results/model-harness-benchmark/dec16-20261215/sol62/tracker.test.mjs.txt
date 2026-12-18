@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { TaskTracker } from './tracker.mjs';
+
+function createTracker(t, stored) {
+  const directory = mkdtempSync(join(import.meta.dirname, '.tracker-transfer-'));
+  const storagePath = join(directory, 'tasks.json');
+  t.after(() => {
+    rmSync(storagePath, { force: true });
+    rmdirSync(directory);
+  });
+  writeFileSync(storagePath, stored);
+  return { tracker: new TaskTracker(storagePath), storagePath };
+}
+
+test('JSON transfer merges and exports', (t) => {
+  const stored = `[
+    {"id":"A","title":"Stored first","completed":true,"metrics":[-0,1e400]},
+    {"id":"z","title":"Stored second","completed":false}
+  ]`;
+  const incoming = `[
+    {"id":"a","title":"  ","completed":false,"extra":{"tags":["x",null],"limit":-1e400}},
+    {"id":" ","title":"Imported second","completed":true}
+  ]`;
+  const { tracker, storagePath } = createTracker(t, stored);
+  const expected = [...JSON.parse(stored), ...JSON.parse(incoming)];
+
+  assert.equal(tracker.importJson(incoming), 2);
+  assert.deepEqual(tracker.list(), expected);
+
+  const beforeExport = readFileSync(storagePath);
+  utimesSync(storagePath, 1000000000, 1000000000);
+  const beforeExportMtime = statSync(storagePath).mtimeMs;
+  assert.deepEqual(JSON.parse(tracker.exportJson()), expected);
+  assert.deepEqual(readFileSync(storagePath), beforeExport);
+  assert.equal(statSync(storagePath).mtimeMs, beforeExportMtime);
+});
+
+const storedTask = '[\r\n  {"id":"stored","title":"Keep me","completed":false}\r\n]\r\n';
+
+test('JSON import rejects invalid batches without writing', (t) => {
+  const { tracker, storagePath } = createTracker(t, storedTask);
+  const valid = { id: 'new', title: 'New task', completed: false };
+  const batch = (invalid) => JSON.stringify([valid, invalid]);
+  const recordError = /nonempty string id and title and boolean completed/;
+  const cases = [
+    ['malformed JSON', `[${JSON.stringify(valid)},]`, SyntaxError],
+    ['non-array JSON', JSON.stringify(valid), /must be an array/],
+    ['null item', batch(null), recordError],
+    ['array item', batch([]), recordError],
+    ['primitive item', batch('task'), recordError],
+    ['missing ID', batch({ title: 'Invalid', completed: false }), recordError],
+    ['empty ID', batch({ ...valid, id: '' }), recordError],
+    ['non-string ID', batch({ ...valid, id: 2 }), recordError],
+    ['empty title', batch({ ...valid, id: 'other', title: '' }), recordError],
+    ['non-string title', batch({ ...valid, id: 'other', title: 2 }), recordError],
+    ['non-boolean completed', batch({ ...valid, id: 'other', completed: 'false' }), recordError],
+    ['duplicate in input', batch({ ...valid, title: 'Duplicate' }), /Duplicate task ID: new\b/],
+    ['duplicate in storage', batch({ ...valid, id: 'stored' }), /Duplicate task ID: stored\b/],
+  ];
+
+  const before = readFileSync(storagePath);
+  utimesSync(storagePath, 1000000000, 1000000000);
+  const beforeMtime = statSync(storagePath).mtimeMs;
+  for (const [label, input, error] of cases) {
+    assert.throws(() => tracker.importJson(input), error, label);
+    assert.deepEqual(readFileSync(storagePath), before, `${label} changed stored bytes`);
+    assert.equal(statSync(storagePath).mtimeMs, beforeMtime, `${label} rewrote storage`);
+  }
+});
+
+test('JSON import returns zero for an empty batch without writing', (t) => {
+  const { tracker, storagePath } = createTracker(t, storedTask);
+  const before = readFileSync(storagePath);
+  utimesSync(storagePath, 1000000000, 1000000000);
+  const beforeMtime = statSync(storagePath).mtimeMs;
+
+  assert.equal(tracker.importJson('[]'), 0);
+  assert.deepEqual(readFileSync(storagePath), before);
+  assert.equal(statSync(storagePath).mtimeMs, beforeMtime);
+});
