@@ -45,7 +45,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.117"
+      "version": "1.0.118"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.254"
+      "version": "1.0.255"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.154"
+      "version": "1.0.155"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -96,7 +96,7 @@
         "design-review",
         "skill"
       ],
-      "version": "1.0.118"
+      "version": "1.0.119"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
@@ -112,7 +112,7 @@
       "version": "0.1.82"
     },
     {
-      "description": "Read-only native canvas for planning records, owner-bound execution snapshots and copyable /cip references.",
+      "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
       "license": "MIT",
       "name": "planning-execution-canvas",
       "source": "plugins/planning-execution-canvas",
@@ -122,7 +122,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.33"
+      "version": "1.0.34"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",

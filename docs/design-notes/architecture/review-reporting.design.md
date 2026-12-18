@@ -2,6 +2,7 @@
 description: Risk-selected CR/DR advisory Markdown and proportional security boundaries.
 globs:
   - scripts/skalary/DirectWorkflow.psm1
+  - scripts/skalary/ReviewHistory.ps1
   - plugins/{code-review,design-review}/**
   - tests/skalary/{DirectWorkflow*.Tests.ps1,ReviewConsumerInstall.Tests.ps1}
 ---
@@ -89,6 +90,26 @@ failed/incomplete selected security work forces `incomplete`.
 
 Persisted reports are history, not evidence. Callers pass the active result, full current source, and
 exact scope to `Invoke-DirectEvidence`; unchanged scope is not rerun and unresolved work stops non-clean.
+
+## Review and disposition history
+
+Every new CR/DR invocation records a start, full advisory result and all findings through the native
+`record_review_history` tool or the bundled `ReviewHistory.ps1` helper. This includes generic chat-only,
+delegated, CIP pre-confirmation and live `-ResultOnly` work. The caller passes a started ID to avoid
+duplicates; CIP records its read-only reviewer's result. The deciding owner records every finding's
+accepted/rejected/deferred/fixed/needs-operator disposition, actor, concise evidence-backed reason,
+and optional actual choice/evidence reference. Later dispositions append without erasing earlier reasons.
+An operator decision requires an explicit answer; an escalation and silence never supply one.
+
+This local user-owned history is outside the reviewed Git tree, including exact-source archives.
+It is not a canonical plan report, current evidence, a new gate, a transcript or private reasoning.
+Unfinished starts and failed logging stay explicit; neither causes a rerun or grants acceptance.
+The [canvas note](planning-execution-canvas.design.md) owns storage and projection details.
+Container-local records do not become host-visible automatically: the reviewing owner hands back the
+start metadata, advisory result, findings and chronological dispositions for host recording with the
+same ID, never transferred live authority. A missing host start is recorded with its exact returned
+source/scope; its timestamp is import time, not the original invocation time.
+Existing reports remain viewable but missing past decisions are not inferred.
 
 ## Observed specialist invocation
 

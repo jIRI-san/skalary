@@ -35,6 +35,9 @@ if ($WorkerOwnerRoot) {
 # Preflight their entire shallow corpus before any reader can consume candidate metadata.
 $identities = @{}
 $workerInventoryIds = @()
+$reviews = if (-not $WorkerOwnerRoot) {
+    & (Join-Path $PSScriptRoot 'ReviewHistory.ps1') -RepoRoot $root -ReadOnly
+}
 try {
     $corpus = New-PlanCorpusConfinementContext -RepoRoot $root
     $archiveContext = $null
@@ -75,8 +78,8 @@ catch {
         $exception -is [IO.IOException]) { 'inaccessible' }
         elseif ($_.CategoryInfo.Category -eq 'ObjectNotFound') { 'missing' }
         else { 'unsafe' }
-    [ordered]@{ Root = $root; Status = $status; Detail = $_.Exception.Message; Plans = @() } |
-        ConvertTo-Json -Depth 4 -EscapeHandling EscapeNonAscii
+    [ordered]@{ Root = $root; Status = $status; Detail = $_.Exception.Message; Plans = @(); Reviews = $reviews } |
+        ConvertTo-Json -Depth 14 -EscapeHandling EscapeNonAscii
     return
 }
 $inventory = @(if ($WorkerOwnerRoot) {
@@ -86,6 +89,7 @@ else { Get-PlanInventory -RepoRoot $root })
 if ($ListPlans) {
     [ordered]@{
         Root = $root
+        Reviews = $reviews
         Status = if ($inventory.Count) { 'ready' } else { 'empty' }
         Detail = if ($inventory.Count) { 'Choose a plan to read its contents. No run is selected.' }
             else { 'No plans were found in docs/implementation-plans.' }
@@ -93,7 +97,7 @@ if ($ListPlans) {
             [ordered]@{ PlanId = $_.Id; Slug = $_.Slug; FolderName = $_.FolderName
                 IsArchived = $_.IsArchived; Identity = "$($_.FolderName):$($identities[$_.Path])" }
         })
-    } | ConvertTo-Json -Depth 4 -EscapeHandling EscapeNonAscii
+    } | ConvertTo-Json -Depth 14 -EscapeHandling EscapeNonAscii
     return
 }
 if (-not $PlanId) { throw 'Select a canonical plan ID.' }
@@ -125,6 +129,37 @@ foreach ($kind in 'Intent', 'Domain', 'Design', 'Requirements', 'Risks', 'Decisi
     }
 }
 $intent = if ($assets.ContainsKey('Intent')) { Read-CanvasText $assets.Intent } else { $null }
+$savedReviews = @()
+$savedReviewsError = $null
+if (-not $WorkerOwnerRoot) {
+    try {
+        $reviewsPath = Resolve-PlanAssetPath -PlanDir $plan.Path -Layout $layout -Kind Reviews
+        if (Test-Path -LiteralPath $reviewsPath) {
+            $null = Resolve-ConfinedPlanPath -Context $context -Path $reviewsPath -PathType Container
+            $reviewBytes = 0
+            foreach ($file in (Get-ChildItem -LiteralPath $reviewsPath -Filter '*.md' -File -Force -ErrorAction Stop | Sort-Object Name)) {
+                $stream = Open-ConfinedPlanFile -Context $context -Path $file.FullName
+                try {
+                    $reviewBytes += $stream.Length
+                    if ($stream.Length -gt 65536 -or $reviewBytes -gt 1MB) { throw 'Saved reviews exceed the 64 KiB document or 1 MiB total limit.' }
+                    $reviewReader = [IO.StreamReader]::new($stream, [Text.UTF8Encoding]::new($false, $true))
+                    try { $text = $reviewReader.ReadToEnd() }
+                    finally { $reviewReader.Dispose() }
+                }
+                finally { $stream.Dispose() }
+                if (@(Find-HighConfidenceSecret -Value $text).Count) { throw 'Sensitive saved review content was withheld.' }
+                $savedReviews += [ordered]@{
+                    Source = [IO.Path]::GetRelativePath($plan.Path, $file.FullName).Replace('\', '/')
+                    Text = $text
+                }
+            }
+        }
+    }
+    catch {
+        $savedReviews = @()
+        $savedReviewsError = "Saved plan reviews unavailable: $($_.Exception.Message)"
+    }
+}
 $metadata = Get-PlanMetadata -Path $planFile -RepoRoot $root -PlanContent $content
 if ($WorkerOwnerRoot) {
     [ordered]@{
@@ -317,5 +352,8 @@ if ($ExecutionInput) {
     Run = $run
     RunError = $runError
     AppDecisionHistory = $appDecisionHistory
+    Reviews = $reviews
+    SavedReviews = $savedReviews
+    SavedReviewsError = $savedReviewsError
     Execution = $execution
 } | ConvertTo-Json -Depth 10 -EscapeHandling EscapeNonAscii

@@ -74,6 +74,8 @@ export const refreshScript = `let planFilter = "active";
 let planSearch = "";
 let selectedArtifact = null;
 let selectedTrigger = null;
+let reviewKind = "all";
+let reviewFocus = "all";
 let historyBackdropPressed = false;
 function currentReader() {
     const drawer = document.getElementById("canvas-history-drawer");
@@ -81,7 +83,6 @@ function currentReader() {
 }
 function showArtifact(id, focus = false, triggerId = null) {
     const reader = document.getElementById("canvas-reader");
-    if (!reader) return;
     const drawer = document.getElementById("canvas-history-drawer");
     let selected = null;
     for (const panel of document.querySelectorAll("[data-artifact-panel]")) {
@@ -91,7 +92,7 @@ function showArtifact(id, focus = false, triggerId = null) {
     selectedArtifact = selected ? id : null;
     if (!selected || focus) selectedTrigger = selected ? triggerId : null;
     const inDrawer = selected && drawer?.contains(selected);
-    reader.hidden = !selected || inDrawer;
+    if (reader) reader.hidden = !selected || inDrawer;
     if (inDrawer && !drawer.open) drawer.showModal();
     else if (!inDrawer && drawer?.open) drawer.close();
     for (const tile of document.querySelectorAll("button[data-artifact-id]")) {
@@ -154,6 +155,7 @@ function updateView(focusPlan = false) {
     const picker = document.querySelector("#canvas-snapshot > .plan-picker");
     if (picker) document.getElementById("canvas-plan-control").replaceChildren(picker);
     applyPlanFilter();
+    applyReviewFilter();
     showArtifact(selectedArtifact);
     const title = document.getElementById("canvas-plan-title");
     const heading = document.querySelector("h1");
@@ -170,7 +172,11 @@ function updateView(focusPlan = false) {
     }
 }
 document.getElementById("canvas-main").addEventListener("change", async event => {
-    if (event.target.id === "canvas-plan-filter") {
+    if (event.target.id === "canvas-review-kind" || event.target.id === "canvas-review-focus") {
+        if (event.target.id === "canvas-review-kind") reviewKind = event.target.value;
+        else reviewFocus = event.target.value;
+        applyReviewFilter();
+    } else if (event.target.id === "canvas-plan-filter") {
         planFilter = event.target.value;
         applyPlanFilter();
     } else if (event.target.id === "canvas-run") {
@@ -182,6 +188,19 @@ document.getElementById("canvas-main").addEventListener("change", async event =>
         }
     }
 });
+function applyReviewFilter() {
+    const kind = document.getElementById("canvas-review-kind");
+    if (!kind) return;
+    kind.value = reviewKind;
+    document.getElementById("canvas-review-focus").value = reviewFocus;
+    let visible = 0;
+    for (const row of document.querySelectorAll("[data-review-kind]")) {
+        row.hidden = (reviewKind !== "all" && row.dataset.reviewKind !== reviewKind) ||
+            (reviewFocus === "attention" && row.dataset.reviewAttention !== "true");
+        if (!row.hidden) visible++;
+    }
+    document.getElementById("canvas-review-empty").hidden = visible !== 0;
+}
 document.getElementById("canvas-main").addEventListener("input", event => {
     if (event.target.id !== "canvas-plan-search") return;
     planSearch = event.target.value;
@@ -606,11 +625,66 @@ ${renderReturn(plan)}
 ${renderExecution(plan)}
 </aside>
 </div>
-<dialog id="canvas-history-drawer" class="history-drawer" aria-label="Plan history">
-<div class="reader-toolbar"><span>Read-only history</span><button id="canvas-history-close" type="button">Close</button></div>
-${renderRunJournal(plan.Run)}
-${renderPlanDecisions(plan.AppDecisionHistory)}
-</dialog>`;
+`;
+}
+
+function reviewPending(run, finding) {
+    const decisions = (run.Decisions ?? []).filter(decision => decision.FindingId === finding.Id);
+    return !decisions.length || decisions.at(-1).Outcome === "needs-operator";
+}
+
+function renderReviews(history, plan) {
+    const runs = history?.Runs ?? [];
+    return `<section id="canvas-review-history" class="artifact" data-artifact-panel hidden>
+<h2 tabindex="-1">Reviews and decisions</h2>
+<p class="muted">Repository-wide DR/CR history across linked worktrees and sessions. Recorded reasons, not private reasoning, live approvals or execution evidence. Saving history never answers a question.</p>
+${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p>` : ""}
+<label for="canvas-review-kind">Review type</label>
+<select id="canvas-review-kind"><option value="all">DR and CR</option><option value="dr">Design review (DR)</option><option value="cr">Code review (CR)</option></select>
+<label for="canvas-review-focus">Show</label>
+<select id="canvas-review-focus"><option value="all">All runs</option><option value="attention">Needs decision / unfinished runs</option></select>
+<p id="canvas-review-empty"${runs.length ? " hidden" : ""}>No matching recorded reviews. Earlier chat-only runs and their decisions cannot be reconstructed from missing records.</p>
+${runs.map(run => {
+        const pending = (run.Findings ?? []).filter(finding => reviewPending(run, finding)).length;
+        return `<details id="review-${escapeHtml(run.Id)}" class="review-run" data-review-kind="${escapeHtml(run.Kind)}" data-review-attention="${pending > 0 || run.Status !== "complete"}">
+<summary><strong>${escapeHtml(run.Kind.toUpperCase())}: ${escapeHtml(run.Title)}</strong> ${overviewBadge(run.Verdict ?? run.Status)}${pending ? ` ${overviewBadge(`${pending} awaiting decision`)}` : ""}</summary>
+<dl><dt>Start recorded</dt><dd>${escapeHtml(run.StartedAt)}</dd><dt>Plan</dt><dd>${escapeHtml(run.PlanId || "No plan associated")}</dd>
+<dt>Scope</dt><dd>${escapeHtml(run.Scope)}</dd><dt>Reviewed source</dt><dd><code>${escapeHtml(run.Source)}</code></dd>
+<dt>Session</dt><dd>${escapeHtml(run.SessionId || "Not recorded")}</dd>
+${run.ReportReference ? `<dt>Report reference</dt><dd>${escapeHtml(run.ReportReference)}</dd>` : ""}</dl>
+${run.Report ? `<details id="review-${escapeHtml(run.Id)}-report"><summary>Open full review report</summary><div class="markdown">${renderMarkdown(run.Report)}</div></details>` :
+            '<p class="muted">No result recorded. The review may still be running or may have been interrupted; no clean result is inferred.</p>'}
+<h3>Findings and decisions</h3>
+${!run.Findings?.length ? '<p class="muted">No findings recorded.</p>' : run.Findings.map((finding, index) => {
+            const decisions = (run.Decisions ?? []).filter(decision => decision.FindingId === finding.Id);
+            const latest = decisions.at(-1);
+            return `<article class="review-finding"><h4>${escapeHtml(finding.Id)} ${overviewBadge(latest?.Outcome ?? "Not assessed")}</h4>
+<div class="markdown">${renderMarkdown(finding.Text)}</div>
+${latest ? `<p><strong>${escapeHtml(latest.Actor)}:</strong> ${escapeHtml(latest.Reason)}</p>` :
+                '<p class="muted">No decision recorded. This does not imply acceptance or operator approval.</p>'}
+${decisions.length ? `<details id="review-${escapeHtml(run.Id)}-decision-${index}"><summary>Decision trail (${decisions.length})</summary>${decisions.map(decision =>
+                `<dl><dt>${escapeHtml(decision.RecordedAt)} — ${escapeHtml(decision.Actor)} / ${escapeHtml(decision.Outcome)}</dt>
+<dd>${escapeHtml(decision.Reason)}${decision.Reference ? `<p class="muted">Reference: ${escapeHtml(decision.Reference)}</p>` : ""}</dd></dl>`).join("")}</details>` : ""}
+</article>`;
+        }).join("")}
+${plan?.SavedReviews?.length || plan?.SavedReviewsError ? `<details><summary>Saved plan reports (${plan.SavedReviews?.length ?? 0})</summary>
+<p class="muted">Earlier reports may not record review type or finding dispositions. No decisions are inferred.</p>
+${plan.SavedReviewsError ? `<p class="observation-error">${escapeHtml(plan.SavedReviewsError)}</p>` : ""}
+${(plan.SavedReviews ?? []).map(report => `<details><summary>${escapeHtml(report.Source)}</summary><div class="markdown">${renderMarkdown(report.Text)}</div></details>`).join("")}</details>` : ""}
+</details>`;
+    }).join("")}
+${history?.Directory ? `<p class="tile-source">Saved locally: <code>${escapeHtml(history.Directory)}</code>. History is advisory; it does not restore a review's live evidence.</p>` : ""}
+</section>`;
+}
+
+function renderReviewTile(history) {
+    const runs = history?.Runs ?? [];
+    const unresolved = runs.reduce((count, run) => count + (run.Findings ?? []).filter(finding => reviewPending(run, finding)).length, 0);
+    return `<section class="canvas-section" aria-label="Reviews">
+<button id="canvas-review-history-trigger" type="button" data-artifact-id="canvas-review-history" aria-controls="canvas-review-history" aria-pressed="false" class="artifact-tile">
+<strong>Reviews</strong><span class="tile-source">DR / CR reports, findings and decision trails</span>
+<span class="tile-state">${history?.Error ? "History unavailable" : `${runs.length} runs · ${unresolved} awaiting decision`} <span aria-hidden="true">&rarr;</span></span></button>
+</section>`;
 }
 
 export function renderSelector(inventory) {
@@ -769,7 +843,14 @@ ${tree.length ? tree.join("") : '<p class="overview-card tile-source">No visible
 export function renderView(plan, freshness, inventory, overview) {
     const selector = inventory ? renderSelector(inventory) : "";
     const failed = inventory && (inventory.LinkWarning || !["ready", "empty"].includes(inventory.Status));
-    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderChecklist(plan) : ""}${renderAttention(plan, freshness, overview?.App)}${renderSessionOverview(overview)}${plan ? renderSnapshot(plan, freshness) : ""}`;
+    const reviews = plan?.Reviews ?? inventory?.Reviews;
+    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderChecklist(plan) : ""}${renderAttention(plan, freshness, overview?.App)}${renderSessionOverview(overview)}${renderReviewTile(reviews)}${plan ? renderSnapshot(plan, freshness) : ""}
+<dialog id="canvas-history-drawer" class="history-drawer" aria-label="Review and plan history">
+<div class="reader-toolbar"><span>Read-only history</span><button id="canvas-history-close" type="button">Close</button></div>
+${renderReviews(reviews, plan)}
+${renderRunJournal(plan?.Run)}
+${renderPlanDecisions(plan?.AppDecisionHistory)}
+</dialog>`;
 }
 
 export function renderPlan(plan, freshness, inventory, overview) {
@@ -909,6 +990,9 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .artifact-tile, .overview-card { padding: 16px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
 .artifact-tile { display: flex; flex-direction: column; align-items: start; gap: 8px; text-align: left; min-height: 118.8px; cursor: pointer; }
 .artifact-tile strong { font-size: 16px; }
+.review-run { border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; padding: 12px; margin-block: 12px; }
+.review-run > summary { cursor: pointer; }
+.review-finding { border-top: 1px solid var(--border-color-default, #d1d9e0); margin-top: 16px; padding-top: 8px; }
 .tile-source { color: var(--text-color-muted, #59636e); font-size: 12px; overflow-wrap: anywhere; }
 .tile-state { margin-top: auto; font-size: 12px; }
 .tile-state > span { margin-left: 4px; }

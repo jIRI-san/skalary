@@ -5,6 +5,7 @@ globs:
   - scripts/skalary/{Read-PlanningCanvas.ps1,Read-CanvasExecution.ps1,Test-PlanningCanvas.mjs}
   - tests/skalary/PlanningExecutionCanvas.Tests.ps1
   - docs/planning-execution-canvas.md
+  - scripts/skalary/ReviewHistory.ps1
 ---
 
 # Planning and execution canvas
@@ -22,8 +23,33 @@ globs:
 | Ordinary App decision history | Read the selected plan's `assets/unattended-decissions.md` through `Open-ConfinedPlanFile`, independently of journal/owner input. Display its existing Markdown as plan-level history, with no inferred run attribution, acceptance or current status. |
 | App session overview | Open and refresh read one bounded, offered `get_sessions_status` snapshot through `ctx.session.rpc.tools.execute`, without plan or run selection. Require a unique row matching `ctx.session.sessionId`; traverse descendants only along exact, unique `coordinating_creator_session_id` edges. |
 | Runtime observations | `ctx.session.rpc` reads current conversation usage/activity/tasks for the overview, with or without a plan. The offered App `get_session` tool runs separately through `tools.execute`, only for unique UUID session references in an App journal. Worker checklist reads require a distinct linked worktree in the selected Git repository. |
+| Review history | `ReviewHistory.ps1 -ReadOnly` reads local, repository-scoped DR/CR records independently of plan/run selection. The offered `record_review_history` tool is a separate advisory writer, never an iframe endpoint. Existing selected-plan Markdown reviews remain confined and secret-screened. |
 
 ## Design decisions
+
+- One **Reviews** tile opens the existing history drawer, rather than adding a tile per invocation.
+  DR/CR and needs-decision/unfinished filters narrow collapsed run cards. Each card exposes source,
+  scope, plan/session references, a collapsed full report, all findings, the latest recorded disposition
+  and its complete reason trail. A decision is not a fix or execution acceptance. Unassessed findings
+  and `needs-operator` are labeled as awaiting a decision; no missing choice becomes approval.
+  Filters, run disclosures and the open drawer survive refresh. With no selected plan, the drawer
+  still works. Existing plan reports are a separate collapsed group; unknown review type and absent
+  historical reasons are not fabricated.
+- The reviewer/calling owner starts every invocation before dispatch, records the complete result,
+  then the deciding owner appends all finding dispositions, including routine rejected/deferred advice.
+  Native tool and bundled script use the same writer. CIP's read-only reviewer returns advice to
+  its recording planner; live CI results retain their original evidence owner.
+  This is explicit workflow recording, not transcript scraping or automatic recovery of old runs.
+  A stopped start is unfinished; logging failure is visible but adds no workflow gate.
+- Local review records live under `$COPILOT_HOME/extensions/planning-execution-canvas/artifacts/reviews/`
+  (default `~/.copilot`), keyed by a SHA-256 of the normalized Git common-directory path.
+  Linked worktrees/sessions therefore share history without tracked writes at exact-source review.
+  Moving the repository changes the key; records are machine-local, not synced or committed.
+  Each run is one atomically replaced JSON file; its result cannot be replaced and its decisions append.
+  Reader/writer screen secrets, refuse linked storage descendants/files, and bound a run to 1 MiB and
+  the read projection to 8 MiB. Reads fail visibly without hiding independent plan/session sources.
+  Saved plan Markdown is bounded to 64 KiB per document and 1 MiB total. The provider allows 32 MiB
+  reader output for escaped JSON. The shared drawer retains only generated controls and inert Markdown.
 
 - The native provider holds one transient selection and snapshot per open panel. A focus reads the
   cached loopback page; **Refresh** posts only to its private route, without a body or selectors.

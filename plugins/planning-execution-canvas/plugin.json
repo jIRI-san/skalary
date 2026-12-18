@@ -1,7 +1,7 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.33",
-  "description": "Read-only native canvas for planning records, owner-bound execution snapshots and copyable /cip references.",
+  "version": "1.0.34",
+  "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": ["canvas", "planning", "skalary"],
@@ -40,6 +40,10 @@
     {
       "src": "skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1",
       "dest": "skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1"
+    },
+    {
+      "src": "skills/planning-execution-canvas/scripts/ReviewHistory.ps1",
+      "dest": "skills/planning-execution-canvas/scripts/ReviewHistory.ps1"
     },
     {
       "src": "skills/planning-execution-canvas/scripts/Get-PlanState.ps1",

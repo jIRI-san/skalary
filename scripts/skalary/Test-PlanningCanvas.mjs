@@ -19,7 +19,7 @@ function assertReadOnlyHtml(html) {
         assert.ok([
             /^<button id="canvas-(?:refresh|reader-close|history-close)" type="button">$/,
             /^<button type="button" data-plan-id="[0-9a-f]{6}">$/,
-            /^<button id="(?:artifact-[a-z]+|canvas-execution)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
+            /^<button id="(?:artifact-[a-z]+|canvas-execution|canvas-review-history)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution|canvas-review-history)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
             /^<button (?:id="canvas-journal-timeline" )?type="button" class="history-link" data-artifact-id="(canvas-plan-decisions|canvas-run-journal)" aria-controls="\1" aria-pressed="false">$/,
             /^<button id="canvas-view-human-step" type="button" data-artifact-id="artifact-plan" aria-controls="artifact-plan" aria-pressed="false">$/,
             /^<button type="button"(?: class="session-focus")? data-session-focus="[a-f\d-]{36}"\s+aria-label="Open session: [^"<>]+">$/,
@@ -59,6 +59,10 @@ function mountRefresh(html, url) {
     let onInterval;
     let interval;
     let details = [];
+    let reviewRows = [];
+    let reviewKind;
+    let reviewFocus;
+    let reviewEmpty;
     const heading = { focus: () => { focused = true; }, scrollIntoView: () => { scrolled = true; } };
     const button = {
         addEventListener(type, handler) {
@@ -89,7 +93,7 @@ function mountRefresh(html, url) {
                 focus: () => { tileFocus = panel.id; } }));
             reader = panels.length ? { hidden: true, scrollIntoView() {} } : null;
             drawer = panels.length ? {
-                open: false, contains: panel => ["canvas-run-journal", "canvas-plan-decisions"].includes(panel.id),
+                open: false, contains: panel => ["canvas-run-journal", "canvas-plan-decisions", "canvas-review-history"].includes(panel.id),
                 showModal() { this.open = true; }, close() { this.open = false; },
             } : null;
             sessionData = value.includes('id="canvas-session-status-data"') ? { hidden: false } : null;
@@ -99,6 +103,11 @@ function mountRefresh(html, url) {
                 open: /(?:^|\s)open(?:\s|$)/.test(match[1]),
                 querySelector: () => ({ textContent: match[2].replace(/<[^>]*>/g, "") }),
             }));
+            reviewKind = value.includes('id="canvas-review-kind"') ? { value: "all" } : null;
+            reviewFocus = reviewKind ? { value: "all" } : null;
+            reviewEmpty = reviewKind ? { hidden: false } : null;
+            reviewRows = [...value.matchAll(/id="review-([^"]+)" class="review-run" data-review-kind="(dr|cr)" data-review-attention="(true|false)"/g)]
+                .map(match => ({ id: match[1], dataset: { reviewKind: match[2], reviewAttention: match[3] }, hidden: false }));
         },
         addEventListener(type, handler) {
             if (type === "change") { onFilter = handler; return; }
@@ -124,6 +133,8 @@ function mountRefresh(html, url) {
             hidden: false,
             addEventListener() {},
             getElementById: id => id === "canvas-plan-filter" ? filter :
+                id === "canvas-review-kind" ? reviewKind : id === "canvas-review-focus" ? reviewFocus :
+                id === "canvas-review-empty" ? reviewEmpty :
                 id === "canvas-plan-search" ? search :
                 id === "canvas-filter-empty" ? empty : id === "canvas-plan-title" ? title :
                 id === "canvas-reader" ? reader : id === "canvas-session-status-data" ? sessionData :
@@ -133,6 +144,7 @@ function mountRefresh(html, url) {
             querySelector: selector => selector === "h1" ? heading :
                 tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
             querySelectorAll: selector => selector === "[data-plan-state]" ? rows :
+                selector === "[data-review-kind]" ? reviewRows :
                 selector === "[data-artifact-panel]" ? panels : selector === "details" ? details : tiles,
     };
     runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
@@ -155,6 +167,8 @@ function mountRefresh(html, url) {
         document: () => ({ selected: panels.filter(panel => !panel.hidden).map(panel => panel.id),
             hidden: reader?.hidden, documentFocus, tileFocus }),
         filter: value => onFilter({ target: { id: "canvas-plan-filter", value } }),
+        reviewFilter: (id, value) => onFilter({ target: { id: "canvas-review-" + id, value } }),
+        visibleReviews: () => reviewRows.filter(row => !row.hidden).map(row => row.id),
         run: value => onFilter({ target: { id: "canvas-run", value } }),
         auto: checked => { elements["canvas-auto-refresh"].checked = checked; return onAuto(); },
         interval: minutes => { elements["canvas-refresh-interval"].value = String(minutes); return onInterval(); },
@@ -697,6 +711,64 @@ const value = "<script>";
         assertReadOnlyHtml(html);
         assert.match(html, /Freshness is unverified/);
         assert.match(html, /not accepted work/);
+    });
+} else if (mode === "review-history") {
+    test("one review entry point opens complete reports and all disposition trails with scoped filters", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const html = renderPlan(plan);
+        assertReadOnlyHtml(html);
+        assert.equal([...html.matchAll(/id="canvas-review-history-trigger"/g)].length, 1);
+        const outsideDrawer = html.slice(0, html.indexOf('<dialog id="canvas-history-drawer"'));
+        assert.doesNotMatch(outsideDrawer, /DR: Design boundaries|Earlier agent reason|FULL DR RESULT/);
+        assert.match(html, /DR: Design boundaries/);
+        assert.match(html, /FULL DR RESULT/);
+        assert.match(html, /Rejected finding retained/);
+        assert.match(html, /Earlier agent reason/);
+        assert.match(html, /Later explicit operator choice/);
+        assert.match(html, /Decision trail \(2\)/);
+        assert.match(html, /needs-operator/);
+        assert.match(html, /No decision recorded/);
+        assert.match(html, /Saved plan reports \(1\)/);
+        assert.match(html, /LEGACY SAVED REPORT/);
+        assert.match(html, /&lt;script&gt;/);
+        assert.doesNotMatch(html, /href="(?:https:|command:|javascript:)/);
+        const page = mountRefresh(html, "http://127.0.0.1:1/");
+        await page.openDocument("canvas-review-history");
+        assert.deepEqual(page.document().selected, ["canvas-review-history"]);
+        await page.reviewFilter("kind", "dr");
+        assert.deepEqual(page.visibleReviews(), ["design-one"]);
+        await page.reviewFilter("kind", "cr");
+        assert.deepEqual(page.visibleReviews().sort(), ["code-clean", "code-unfinished"]);
+        await page.reviewFilter("focus", "attention");
+        assert.deepEqual(page.visibleReviews(), ["code-unfinished"]);
+        const bare = renderPlan(null, "initial", { Status: "ready", Plans: [], Reviews: plan.Reviews });
+        const noPlan = mountRefresh(bare, "http://127.0.0.1:1/");
+        await noPlan.openDocument("canvas-review-history");
+        assert.deepEqual(noPlan.document().selected, ["canvas-review-history"]);
+        assert.match(bare, /FULL DR RESULT/);
+        const failed = renderPlan(null, "initial", { Status: "empty", Plans: [], Reviews: { Runs: [], Error: "Unreadable history" } });
+        assert.match(failed, /History unavailable/);
+        assert.match(failed, /Unreadable history/);
+        assert.doesNotMatch(failed, /FULL DR RESULT/);
+        const { createReviewHistoryTool } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+        const tool = createReviewHistoryTool();
+        const record = async entry => {
+            const result = await tool.handler({ root: plan.Root, planId: plan.PlanId, entry },
+                { sessionId: "00000000-0000-0000-0000-000000000001" });
+            assert.equal(result.resultType, "success");
+            return JSON.parse(result.textResultForLlm);
+        };
+        const started = await record({ Action: "start", Kind: "cr", Title: "Native tool fixture", Scope: "Selected source", Source: plan.Baseline.BaselineCommit });
+        const report = "Large report \u2014 Unicode remains intact.\n".repeat(2000);
+        await record({ Action: "result", Id: started.Id, Verdict: "findings", Report: report,
+            Findings: [{ Id: "F1", Text: "Native input is bounded and not a command argument." }] });
+        await record({ Action: "decision", Id: started.Id, FindingId: "F1", Actor: "agent", Outcome: "fixed", Reason: "The tool uses stdin." });
+        const persisted = JSON.parse(await readFile(started.Path, "utf8"));
+        assert.equal(persisted.Report, report);
+        assert.equal(persisted.PlanId, plan.PlanId);
+        assert.equal(persisted.Decisions[0].Reason, "The tool uses stdin.");
+        await assert.rejects(record({ Action: "result", Id: started.Id, Verdict: "clean", Report: "Overwrite", Findings: [] }),
+            /cannot be replaced/);
     });
 } else if (mode === "planning") {
     test("owner records preserve pending and disposed wording, with contextual inert RFC/capture", async () => {

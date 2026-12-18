@@ -92,6 +92,25 @@ not discard a successful plan read.
 
 ## Reading artifacts
 
+**Reviews** is one compact tile, not a row of cards for every review. Open it for repository-wide
+DR/CR history, then filter by review type or **Needs decision / unfinished runs**. Expand a run to
+read its scope/source, full report, all findings, and the agent's or operator's recorded decisions
+and reasons. **Decision trail** preserves earlier dispositions when a choice changes. It records
+routine accepted/rejected/deferred advice too, not only findings raised to you. Nothing in this
+drawer answers a pending question or grants approval.
+
+New review workflows record starts and results even for chat-only and live CI reviews. A start
+without a result stays unfinished; missing history never means a clean review. Earlier saved plan
+reports are available separately under **Saved plan reports**; old chat-only reviews and unrecorded
+reasons cannot be reconstructed. This requires the updated canvas and review/workflow plugins.
+Refresh re-reads the history while keeping the open review, filters and disclosures.
+
+History is saved locally outside Git under
+`$COPILOT_HOME/extensions/planning-execution-canvas/artifacts/reviews/` (default `~/.copilot`).
+Linked worktrees share it through their Git common-directory identity. It survives sessions but is
+not synced to another machine; moving the repository changes that identity. Logging failures are
+shown and reported, without blocking review or execution. Saved history never restores live evidence.
+
 Version `1.0.5` adds document tiles and a phase/step overview. Expand a phase to see its steps and
 pending, in-progress or done marks. Counts reflect the recorded checklist, not execution acceptance;
 empty phases are not counted as complete.

@@ -1,6 +1,7 @@
 import { joinSession, createCanvas } from "@microsoft/copilot-sdk/extension";
-import { createPlanCanvas } from "./provider.mjs";
+import { createPlanCanvas, createReviewHistoryTool } from "./provider.mjs";
 
 await joinSession({
     canvases: { definitions: [createPlanCanvas(createCanvas)] },
+    tools: { definitions: [createReviewHistoryTool()] },
 });

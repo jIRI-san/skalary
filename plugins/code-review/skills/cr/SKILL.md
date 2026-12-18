@@ -63,10 +63,33 @@ when available, keeping the same ordered labels and context. Without a picker, k
 numbered list and accept the number or exact label. Ask free-form input one focused question at a time;
 keep trivial yes/no prompts concise.
 
-Reviewers are read-only. They may not edit reviewed code, plans, manifests, or policy. The orchestrator's
-only write is a plan-associated report through the installed sibling `DirectWorkflow.psm1` function
+Reviewers are read-only. They may not edit reviewed code, plans, manifests, or policy. Apart from the
+local advisory history below, the orchestrator's only write is a plan-associated report through the installed sibling `DirectWorkflow.psm1` function
 `Write-DirectReviewReport`; generic reviews return chat output unless explicitly saved. Resolve local
 standards with `Resolve-DirectReviewStandards`.
+
+## Review history
+
+Record every CR invocation, including chat-only, delegated and `-ResultOnly` work, outside the reviewed
+worktree. Prefer the offered `record_review_history` tool; otherwise invoke the installed
+`<cr-root>/scripts/ReviewHistory.ps1 -RepoRoot <absolute-root> -EntryJson <json>` directly, with `-PlanId` and
+`-SessionId` when known. Before reviewing, send `Action: start`, `Kind: cr`, `Title`, exact `Scope`
+and `Source` (full commit plus any uncommitted/draft scope). Retain the returned `Id`; a caller-supplied
+ID means that invocation is already started, not permission to start a duplicate. Each distinct
+delegated review gets its own ID. At completion send `Action: result`, `Id`, `Verdict`, the full
+advisory Markdown as `Report`, and every finding as `Findings: [{Id, Text}]`, including findings
+rejected or escalated by the caller. Use `incomplete` with the failure/limitations for unavailable,
+failed or interrupted work; never fabricate clean. An interrupted start remains unfinished.
+
+The deciding owner appends `Action: decision`, `Id`, `FindingId`, `Outcome` (`accepted`, `rejected`,
+`deferred`, `fixed`, `needs-operator`), `Actor` (`agent` or `operator`), and a concise evidence-backed
+`Reason`; include a `Reference` to the actual choice, correction or evidence when available. Record
+routine agent decisions as well as operator choices. An escalation is `needs-operator`, not approval;
+record an operator decision only after an explicit answer. Later decisions append; never erase earlier
+reasons. Retain the ID in the handoff so the caller can record dispositions without rerunning review.
+History is advisory, never live evidence or a substitute for an unanswered gate. A logging failure
+must be reported, but does not add a review/acceptance gate or justify a retry of the review itself.
+Without a Git repository, report history unavailable rather than attributing it to another repository.
 
 Each selected task ends `complete`, `failed`, `interrupted`, or `stuck`. Collate source, exact scope,
 completed tasks, findings, and verdict. Apply the review-reporting design note's **Proportional security

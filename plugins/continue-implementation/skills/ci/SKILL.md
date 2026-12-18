@@ -127,6 +127,24 @@ Resolve both aliases before replacement; equal bindings are not availability fal
 If the requested model is unavailable, stop visibly; never retry it through another alias.
 Independent review means a fresh context, not model diversity.
 
+Keep every DR/CR run and its finding dispositions available in the planning canvas, including
+`-ResultOnly`, recovery and terminal/archive reviews. Use the reviewer's returned history `Id`; if the
+caller owns dispatch, start it before dispatch and pass the ID to avoid duplicates. Record via the
+offered `record_review_history` tool or installed `<ci-root>/scripts/ReviewHistory.ps1 -RepoRoot <absolute-root>
+-PlanId <id> -EntryJson <json>`. `start` supplies `Kind`, `Title`, exact `Scope` and `Source`; `result`
+supplies `Id`, `Verdict`, full Markdown `Report` and all `Findings: [{Id, Text}]`, not only escalations.
+The deciding owner records each `decision` with `Id`, `FindingId`, `Actor` (`agent` or `operator`),
+`Outcome` (`accepted`, `rejected`, `deferred`, `fixed`, `needs-operator`) and an evidence-backed `Reason`,
+plus an actual choice/evidence `Reference` when available. Append routine decisions and later changes;
+never infer operator approval from an escalation, silence or a record. Retain history IDs in handoffs.
+This local history is outside the reviewed Git tree, including exact-source routes, and is never
+passed as `ActiveReviewResult` or accepted evidence. Report logging failure without gating admitted
+work or rerunning a review. Container-local history is not host-visible: return the ID, original
+start metadata, full report, findings and chronological dispositions. The host owner reuses its
+already-started ID, or records a start with that ID and exact returned source/scope before recording
+the result and dispositions. An imported start records import time, not the original invocation time.
+Do not transfer live evidence or rerun review to populate history.
+
 Run focused validation and call `Invoke-DirectEvidence` for only `test:`, `file:`, and `review:`.
 Supply the active in-memory review result, current source, and requested scope; persisted
 Markdown is not authority. Keep completed/refused/blocked/stuck/interrupted outcomes distinct. Exit `0`

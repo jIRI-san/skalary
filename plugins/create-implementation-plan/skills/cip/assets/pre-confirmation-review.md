@@ -11,6 +11,19 @@ rerun. Describe the requested scope and report what was actually examined, findi
 Do not present incomplete or unavailable review as clean or as evidence that work was examined.
 The planner assesses findings directly using Simplicity First; no second model call is required.
 
+The planner records this DR invocation and every finding disposition using the offered
+`record_review_history` tool or installed `<cip-root>/scripts/ReviewHistory.ps1 -RepoRoot <absolute-root>
+-PlanId <id> -EntryJson <json>`. Before dispatch record `Action: start`, `Kind: dr`, `Title`, exact
+`Scope`, and `Source` describing the commit and current draft. Pass the returned history `Id` to
+the reviewer. Save `Action: result`, `Id`, `Verdict`, full returned Markdown as `Report`, and all
+`Findings: [{Id, Text}]`, including rejected advice and incomplete/unavailable results. For every
+finding append `Action: decision`, `Id`, `FindingId`, `Actor`, `Outcome` and an evidence-backed
+`Reason`, with a `Reference` when available. Outcomes are `accepted`, `rejected`, `deferred`,
+`fixed` or `needs-operator`. Retain routine planner decisions as well as operator answers and changed
+dispositions; an unresolved question stays `needs-operator`, never presumed approval.
+This history is local and outside Git, not a plan report or live review authority. Report logging
+failure without adding a planning gate or rerunning the review. Do not recover missing reasons by guessing.
+
 Compare selected operator wording and confirmed interpretations with the affected draft. Identify
 unsupported additions, omissions, scope shifts and material ambiguity. Keep intent-alignment questions
 distinct from technical findings; bounded discretion, deferred work and intentional openness are not

@@ -1,6 +1,6 @@
 {
   "name": "create-implementation-plan",
-  "version": "1.0.154",
+  "version": "1.0.155",
   "description": "Direct implementation and epic plan creation.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -23,6 +23,7 @@
     { "src": "skills/cip/scripts/Get-PlanIndex.ps1", "dest": "skills/cip/scripts/Get-PlanIndex.ps1" },
     { "src": "skills/cip/scripts/New-Plan.ps1", "dest": "skills/cip/scripts/New-Plan.ps1" },
     { "src": "skills/cip/scripts/DirectWorkflow.psm1", "dest": "skills/cip/scripts/DirectWorkflow.psm1" },
+    { "src": "skills/cip/scripts/ReviewHistory.ps1", "dest": "skills/cip/scripts/ReviewHistory.ps1" },
     { "src": "skills/cip/scripts/Get-DirectPlanArtifactConsumerContext.ps1", "dest": "skills/cip/scripts/Get-DirectPlanArtifactConsumerContext.ps1" },
     { "src": "skills/cip/scripts/PlanState.psm1", "dest": "skills/cip/scripts/PlanState.psm1" },
     { "src": "skills/cip/scripts/SecretGuard.psm1", "dest": "skills/cip/scripts/SecretGuard.psm1" },

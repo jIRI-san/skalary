@@ -772,6 +772,129 @@ Describe 'Native planning canvas slice' {
         Write-Host ($output -join "`n")
     }
 
+    It 'test:CanvasReviewHistory retains every result and decision without changing reviewed source' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'reviews') -SourceOnly
+        $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'
+        $previousHome = $env:COPILOT_HOME
+        try {
+            $env:COPILOT_HOME = Join-Path $TestDrive 'review-home'
+            function Save-Review($Entry) {
+                & $historyScript -RepoRoot $fixture.Root -PlanId abc123 -SessionId fixture-session `
+                    -EntryJson ($Entry | ConvertTo-Json -Depth 10)
+            }
+            $saved = Join-Path $fixture.Plan 'assets\reviews'
+            [void](New-Item -ItemType Directory $saved)
+            Set-Content (Join-Path $saved 'phase-1.md') '# LEGACY SAVED REPORT'
+            $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
+            Save-Review @{ Action = 'start'; Id = 'design-one'; Kind = 'dr'; Title = 'Design boundaries'; Scope = 'Draft boundary'; Source = $fixture.Base } |
+                Select-Object -ExpandProperty Id | Should -BeExactly design-one
+            Save-Review @{
+                Action = 'result'; Id = 'design-one'; Verdict = 'findings'
+                Report = "# FULL DR RESULT`n`n<script>unsafe()</script>`n[link](command:danger)"
+                Findings = @(
+                    @{ Id = 'F1'; Text = 'Choice changed over time' }
+                    @{ Id = 'F2'; Text = 'Rejected finding retained' }
+                    @{ Id = 'F3'; Text = 'Explicit operator choice needed' }
+                    @{ Id = 'F4'; Text = 'Not assessed yet' }
+                )
+            } | Out-Null
+            Save-Review @{ Action = 'decision'; Id = 'design-one'; FindingId = 'F1'; Actor = 'agent'; Outcome = 'deferred'; Reason = 'Earlier agent reason' } | Out-Null
+            Save-Review @{ Action = 'decision'; Id = 'design-one'; FindingId = 'F1'; Actor = 'operator'; Outcome = 'accepted'; Reason = 'Later explicit operator choice'; Reference = 'Fixture explicit answer' } | Out-Null
+            Save-Review @{ Action = 'decision'; Id = 'design-one'; FindingId = 'F2'; Actor = 'agent'; Outcome = 'rejected'; Reason = 'Existing guard disproves the trigger' } | Out-Null
+            Save-Review @{ Action = 'decision'; Id = 'design-one'; FindingId = 'F3'; Actor = 'agent'; Outcome = 'needs-operator'; Reason = 'Changes confirmed behavior' } | Out-Null
+            Save-Review @{ Action = 'start'; Id = 'code-clean'; Kind = 'cr'; Title = 'Code review'; Scope = 'Changed files'; Source = $fixture.Base } | Out-Null
+            Save-Review @{ Action = 'result'; Id = 'code-clean'; Verdict = 'clean'; Report = 'No findings in the selected scope.'; Findings = @() } | Out-Null
+            Save-Review @{ Action = 'start'; Id = 'code-unfinished'; Kind = 'cr'; Title = 'Interrupted review'; Scope = 'Another risk'; Source = $fixture.Base } | Out-Null
+            $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+            $result.Reviews.Error | Should -BeNullOrEmpty
+            $result.Reviews.Runs.Count | Should -Be 3
+            $design = $result.Reviews.Runs | Where-Object Id -EQ design-one
+            $design.Findings.Count | Should -Be 4
+            $design.Decisions.Count | Should -Be 4
+            $design.Decisions[0].Reason | Should -BeExactly 'Earlier agent reason'
+            $design.Decisions[1].Actor | Should -BeExactly operator
+            ($result.Reviews.Runs | Where-Object Id -EQ code-unfinished).Status | Should -BeExactly running
+            $inventory = & $reader -RepoRoot $fixture.Root -ListPlans | ConvertFrom-Json
+            $inventory.Reviews.Runs.Count | Should -Be 3
+            $inventory.Reviews.Runs.Findings.Text | Should -Contain 'Rejected finding retained'
+            $snapshot = Join-Path $TestDrive 'reviews.json'
+            $result | ConvertTo-Json -Depth 14 | Set-Content $snapshot
+            $output = & node $nodeFixture review-history $package $snapshot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+            (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before
+        }
+        finally { $env:COPILOT_HOME = $previousHome }
+    }
+
+    It 'test:CanvasReviewHistory refuses invalid updates and exposes corrupt history separately' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'review-errors') -SourceOnly
+        $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'
+        $previousHome = $env:COPILOT_HOME
+        try {
+            $env:COPILOT_HOME = Join-Path $TestDrive 'review-errors-home'
+            $start = & $historyScript -RepoRoot $fixture.Root -EntryJson (@{
+                Action = 'start'; Kind = 'cr'; Title = 'Boundary check'; Scope = 'Local change'; Source = $fixture.Base
+            } | ConvertTo-Json)
+            $before = (Get-FileHash $start.Path).Hash
+            { & $historyScript -RepoRoot $fixture.Root -EntryJson (@{
+                Action = 'result'; Id = $start.Id; Verdict = 'clean'; Report = 'Contradictory result'
+                Findings = @(@{ Id = 'F1'; Text = 'An actual finding' })
+            } | ConvertTo-Json -Depth 5) } | Should -Throw '*verdict*'
+            { & $historyScript -RepoRoot $fixture.Root -EntryJson (@{
+                Action = 'decision'; Id = $start.Id; FindingId = 'missing'; Actor = 'operator'; Outcome = 'accepted'; Reason = 'No matching finding'
+            } | ConvertTo-Json) } | Should -Throw '*existing finding*'
+            { & $historyScript -RepoRoot $fixture.Root -EntryJson '{"Action":"start","Id":"../escape","Kind":"dr"}' } |
+                Should -Throw '*Invalid review ID*'
+            { & $historyScript -RepoRoot $fixture.Root -EntryJson (
+                '{"Action":"result","Id":"' + $start.Id + '","Verdict":"clean","Report":"\u0067hp_' +
+                ('a' * 36) + '","Findings":[]}') } | Should -Throw '*Sensitive review history*'
+            (Get-FileHash $start.Path).Hash | Should -BeExactly $before
+            & $historyScript -RepoRoot $fixture.Root -EntryJson (@{
+                Action = 'result'; Id = $start.Id; Verdict = 'incomplete'; Report = 'Reviewer unavailable'; Findings = @()
+            } | ConvertTo-Json) | Out-Null
+            { & $historyScript -RepoRoot $fixture.Root -EntryJson (@{
+                Action = 'result'; Id = $start.Id; Verdict = 'clean'; Report = 'Not a new review'; Findings = @()
+            } | ConvertTo-Json) } | Should -Throw '*cannot be replaced*'
+            Set-Content $start.Path '{broken'
+            $result = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+            $result.Reviews.Error | Should -Match 'Review history unavailable'
+            $result.Reviews.Runs.Count | Should -Be 0
+            $result.Planning.Plan.Text | Should -Match '#'
+        }
+        finally { $env:COPILOT_HOME = $previousHome }
+    }
+
+    It 'test:CanvasReviewHistory shares linked-worktree history but not another repository' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'review-sharing') -SourceOnly
+        $other = New-IntentFixture -Root (Join-Path $TestDrive 'review-other') -SourceOnly
+        $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'
+        $previousHome = $env:COPILOT_HOME
+        $worker = Join-Path $TestDrive 'review-linked-worktree'
+        try {
+            $env:COPILOT_HOME = Join-Path $TestDrive 'review-sharing-home'
+            $record = & $historyScript -RepoRoot $fixture.Root -EntryJson (@{
+                Action = 'start'; Kind = 'dr'; Title = 'Shared review'; Scope = 'Draft'; Source = $fixture.Base
+            } | ConvertTo-Json)
+            Invoke-IntentFixtureGit $fixture.Root @('worktree', 'add', '--detach', $worker, $fixture.Base) | Out-Null
+            $shared = & $historyScript -RepoRoot $worker -ReadOnly
+            $shared.Runs[0].Id | Should -BeExactly $record.Id
+            (& $historyScript -RepoRoot $other.Root -ReadOnly).Runs.Count | Should -Be 0
+            $bytes = [IO.File]::ReadAllBytes($record.Path)
+            try {
+                [IO.File]::WriteAllText($record.Path, ('{"token":"' + 'ghp_' + ('a' * 36) + '"}'))
+                (& $historyScript -RepoRoot $worker -ReadOnly).Error | Should -Match 'Sensitive review history'
+            }
+            finally { [IO.File]::WriteAllBytes($record.Path, $bytes) }
+        }
+        finally {
+            $env:COPILOT_HOME = $previousHome
+            if (Test-Path -LiteralPath $worker) {
+                Invoke-IntentFixtureGit $fixture.Root @('worktree', 'remove', '--force', $worker) | Out-Null
+            }
+        }
+    }
+
     It 'test:CanvasPlanningProjection shows recorded context without approving mutable RFC or capture' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'planning') -SourceOnly
         $logs = Join-Path $fixture.Plan 'assets\logs'

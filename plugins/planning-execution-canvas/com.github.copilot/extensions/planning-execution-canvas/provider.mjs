@@ -14,6 +14,29 @@ const reader = fileURLToPath(new URL(
 ));
 const scriptHash = createHash("sha256").update(refreshScript).digest("base64");
 
+export function createReviewHistoryTool() {
+    return {
+        ...manifest.tools[0],
+        handler: async (args, invocation) => {
+            const script = fileURLToPath(new URL(
+                "../../../skills/planning-execution-canvas/scripts/ReviewHistory.ps1", import.meta.url,
+            ));
+            const output = await new Promise((resolve, reject) => {
+                const child = execFile("pwsh", [
+                    "-NoLogo", "-NoProfile", "-NonInteractive", "-File", script,
+                    "-RepoRoot", args.root, "-EntryInput", "-AsJson",
+                    ...(args.planId ? ["-PlanId", args.planId] : []),
+                    "-SessionId", invocation.sessionId,
+                ], { windowsHide: true, timeout: 10000, maxBuffer: 1024 * 1024 },
+                (error, stdout) => error ? reject(error) : resolve(stdout));
+                child.stdin.on("error", reject);
+                child.stdin.end(JSON.stringify(args.entry));
+            });
+            return { resultType: "success", textResultForLlm: output };
+        },
+    };
+}
+
 async function optionalStat(file) {
     try { return await lstat(file); }
     catch (error) {
@@ -119,7 +142,7 @@ export async function readPlan(selection, workingDirectory, execution, reason = 
     const stdout = await new Promise((resolve, reject) => {
         const child = execFile("pwsh", args,
             { cwd: workingDirectory, env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
-                windowsHide: true, timeout: 30000, maxBuffer: 2 * 1024 * 1024 },
+                windowsHide: true, timeout: 30000, maxBuffer: 32 * 1024 * 1024 },
             (error, output) => error ? reject(error.killed
                 ? new Error("Plan reader exceeded the 30-second limit.", { cause: error })
                 : error) : resolve(output));
@@ -208,7 +231,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
         } catch (error) {
             if (entry.read !== read) return 409;
             if (!entry.selection) {
-                entry.inventory = { Status: "inaccessible", Detail: error.message, Plans: [] };
+                entry.inventory = { Status: "inaccessible", Detail: error.message, Plans: [],
+                    Reviews: { Runs: [], Error: "Review history could not be refreshed." } };
                 return 503;
             }
             const detail = `The selected sources could not be revalidated: ${String(error.message).slice(0, 1000)}`;
@@ -218,6 +242,8 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 Observation: null,
                 Run: null,
                 RunError: detail,
+                Reviews: { Runs: [], Error: "Review history could not be refreshed." },
+                SavedReviews: [], SavedReviewsError: "Saved plan reviews could not be refreshed.",
             };
             entry.freshness = "stale";
             return 503;

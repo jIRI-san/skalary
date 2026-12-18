@@ -3,6 +3,14 @@
 Read-only snapshots in the native Copilot App package. Open with an explicitly authorized absolute
 `root` and canonical `planId`. A plan alone selects no execution run.
 
+One **Reviews** tile opens a structured DR/CR drawer with type/attention filters and collapsed run
+cards. Each run links to its full report, all findings, and every recorded finding disposition with
+actor and reason. Existing selected-plan reports appear separately. Missing historical reasons are
+not inferred. Refresh retains filters and disclosures; review history also works without a selected plan.
+The offered `record_review_history` tool and bundled `ReviewHistory.ps1` write local advisory records
+outside Git, shared by linked worktrees and sessions on this machine. Logging never supplies approval,
+current evidence or a new gate. The canvas's HTTP controls remain read-only.
+
 The `show_execution` action receives one existing owner transfer, never an instruction to start
 or resume work. Its `source` binds `kind` (`ordinary` or `issue`), `runId`, `writerId`,
 `journalPath` and the exact `repositoryRoots` map. Ordinary input carries `ownerResult`:

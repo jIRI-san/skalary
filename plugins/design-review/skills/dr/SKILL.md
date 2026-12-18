@@ -47,6 +47,29 @@ findings, persist a report, or run another reviewer; `/cip` owns evaluation, ope
 current-plan mutation. The plan-associated report rule below does not apply to this caller role. This
 caller role does not alter standalone `/dr` routing.
 
+## Review history
+
+Record every DR invocation, including chat-only, delegated and live-result work, outside the reviewed
+worktree. Prefer the offered `record_review_history` tool; otherwise invoke the installed
+`<dr-root>/scripts/ReviewHistory.ps1 -RepoRoot <absolute-root> -EntryJson <json>` directly, with `-PlanId` and
+`-SessionId` when known. Before reviewing, send `Action: start`, `Kind: dr`, `Title`, exact `Scope`
+and `Source` (full commit plus any uncommitted/draft scope). Retain the returned `Id`; use an already
+started caller-supplied ID without duplicating that invocation. Each distinct delegated review gets
+its own ID. On completion send `Action: result`, `Id`, `Verdict`, full advisory Markdown as `Report`,
+and every finding as `Findings: [{Id, Text}]`, including findings the caller rejects or escalates.
+Unavailable, failed or interrupted work is `incomplete` with its limitations, never clean. An
+interrupted start remains unfinished. Return the ID with the advisory result.
+
+The deciding owner appends `Action: decision`, `Id`, `FindingId`, `Outcome` (`accepted`, `rejected`,
+`deferred`, `fixed`, `needs-operator`), `Actor` (`agent` or `operator`), and an evidence-backed `Reason`;
+include a `Reference` to the actual choice, correction or evidence when available. Record routine
+agent decisions too. An escalation is `needs-operator`, not approval; only an explicit operator answer
+permits recording an operator decision. Append changed decisions without erasing prior reasons.
+For CIP's pre-confirmation role the caller records the start, returned result and dispositions;
+the reviewer still only returns advice. This local history is not a tracked plan report, current
+evidence or a new approval gate. Report logging failures without blocking admitted work, rerunning
+review or inventing missing history. Without a Git repository, report history unavailable.
+
 At each consequential operator choice (including a consequential yes/no), name the plan or task goal
 and explain what each substantive option preserves or changes and why. Use recorded intent when
 available; otherwise identify the stated goal, proposals and missing context without inventing approval.

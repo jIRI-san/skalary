@@ -1,11 +1,54 @@
 {
   "schemaVersion": 1,
   "initialization": "module",
+  "tools": [
+    {
+      "name": "record_review_history",
+      "description": "Persist advisory DR/CR history outside the reviewed Git worktree. Start each run before reviewing; save its full result and every finding, then append agent/operator dispositions with reasons. Never grants approval or restores live evidence.",
+      "parameters": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["root", "entry"],
+        "properties": {
+          "root": { "type": "string", "minLength": 1, "description": "Absolute reviewed Git worktree root." },
+          "planId": { "type": "string", "pattern": "^[0-9a-f]{6}$" },
+          "entry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["Action"],
+            "properties": {
+              "Action": { "enum": ["start", "result", "decision"] },
+              "Id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,95}$", "description": "Returned by start; reuse for result and decisions. Omit on start to generate an ID." },
+              "Kind": { "enum": ["dr", "cr"] },
+              "Title": { "type": "string", "maxLength": 300 },
+              "Scope": { "type": "string", "maxLength": 8000 },
+              "Source": { "type": "string", "maxLength": 8000 },
+              "Verdict": { "enum": ["clean", "findings", "incomplete"] },
+              "Report": { "type": "string", "maxLength": 262144 },
+              "ReportReference": { "type": "string", "maxLength": 4096 },
+              "Findings": {
+                "type": "array", "maxItems": 256,
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["Id", "Text"],
+                  "properties": { "Id": { "type": "string", "minLength": 1, "maxLength": 96 }, "Text": { "type": "string", "minLength": 1, "maxLength": 16000 } }
+                }
+              },
+              "FindingId": { "type": "string", "maxLength": 96 },
+              "Outcome": { "enum": ["accepted", "rejected", "deferred", "fixed", "needs-operator"] },
+              "Actor": { "enum": ["agent", "operator"] },
+              "Reason": { "type": "string", "maxLength": 16000 },
+              "Reference": { "type": "string", "maxLength": 4096 }
+            }
+          }
+        }
+      }
+    }
+  ],
   "canvases": [
     {
       "id": "planning-execution-canvas",
       "displayName": "Planning and execution",
-      "description": "Read a selected plan's planning records and criteria baseline, with copyable /cip references and no workflow changes.",
+      "description": "Read plan records, session status and structured DR/CR review history with finding decisions; no workflow changes.",
       "actions": [
         {
           "name": "show_execution",
