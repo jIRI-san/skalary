@@ -32,7 +32,9 @@ test('combined-filters', () => {
 });
 
 test('price-id-order', () => {
-  assert.deepEqual(ids(catalog.selectProducts(fresh())), ['A-1', 'a-1', 'a-2', 'b-2']);
+  const products = fresh();
+  assert.deepEqual(catalog.selectProducts(products).products,
+    [products[2], products[3], products[1], products[0]]);
 });
 
 test('selected-totals', () => {

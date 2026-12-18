@@ -18,8 +18,9 @@ globs:
 
 The offline `catalog-v2` fixture supplies a bounded flat in-memory catalog starter,
 public facts and all nine public acceptance outcomes. Its Node built-in self-check
-runs the same suite against the reference and rejects ordering, totals and mutation
-mistakes. There is no withheld catalog coverage, scripted operator or live-trial
+runs the same suite against the reference and rejects ordering, totals, mutation and
+ID-only result mistakes. The public ordering outcome compares complete selected product
+records, not only IDs. There is no withheld catalog coverage, scripted operator or live-trial
 authority; tracker v1 remains unchanged. The existing offline comparison owner selects only
 `tracker-v1` (default) or `catalog-v2`; v2 has its own public truth and revision 2 six-dimension
 rubric. Catalog trials identify their task explicitly; mixed tasks, rubric revisions, foreign
@@ -59,14 +60,15 @@ Missing/failed evidence, separate scores/outcomes and unknown routing remain vis
 records prove reporting only; neither a live label nor a successful report proves provenance,
 hard-cap enforcement, a next paid action or promotion.
 
-DEC-16 currently authorizes the first two descriptive App starts on one setup: Sol 6.1, then Sol 6.2.
-The existing three-start ceiling permits a third slot for one regression-led Sol 6.2 adaptation under
-DEC-3/7, but only after the operator separately selects it before candidate edits; no third start is
-currently authorized. This slot needs no new campaign or increased limit. No automatic adaptation,
-replacement or reset. Observe the account-wide 237,226.492-credit
-best-effort target over the range beginning 2026-12-01 UTC; stop at the visible threshold. If the
-existing view is unavailable, record unknown without a budget-only block or workaround. Delayed or
-unattributed charges may exceed it, and trial spend/headroom must not be inferred.
+The DEC-16 tracker pilot is closed. Its two descriptive App starts requested Sol 6.1, then Sol 6.2;
+both starts were consumed and the operator left the third slot unused. The shared serialization
+defect, differing grading contexts, stopped correction and unknown routing/spend remain explicit
+in the retained handback. No retry, correction, adaptation, replacement or count reset is authorized.
+A future campaign requires its own live admission, allowance and compatible baseline; catalog trials
+need a fresh catalog baseline, not the unused v1 slot. The historical account-wide
+237,226.492-credit best-effort target over the range beginning 2026-12-01 UTC was not a hard cap:
+an unavailable view stayed unknown, and delayed/unattributed charges prevented inferred
+trial spend or headroom. It grants no future allowance.
 
 Both attempts use the same selected candidate project skills/agents, task and rubric. The
 `BenchmarkCandidate` revision, ordered companions and declared project paths are intended inputs,

@@ -13,6 +13,9 @@ export function selectProducts(products, options) {
     case 'mutation':
       products.reverse();
       break;
+    case 'record-shape':
+      result.products = result.products.map(({ id }) => ({ id }));
+      break;
     default:
       throw new Error('Unknown seeded mistake');
   }

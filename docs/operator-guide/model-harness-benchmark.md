@@ -7,6 +7,12 @@ below describe retained v1 history and do not authorize a catalog start or resum
 correction. A catalog campaign requires separate live admission, an allowance and a fresh catalog
 baseline. The two tracker starts and their evidence remain unchanged and cannot be catalog baselines.
 
+Tracker v1 is closed: both starts were consumed and the operator left the third slot unused.
+The [retained handback](../../tests/evals/results/model-harness-benchmark/dec16-20261215/README.md)
+records the shared serialization defect, uneven grading and unknown routing/spend. No tracker
+retry, correction or adaptation remains authorized. Historical procedures below are reference,
+not a live-work instruction or reusable allowance.
+
 The existing coordinator performs mechanical work: prepare identical fresh inputs, deliver the
 same complete brief and facts, run the public tests, invoke the fixed separate grader, collect
 sanitized evidence and generate the report. The operator is not assigned fixture preparation,
@@ -55,15 +61,13 @@ effective routing and isolation may remain unknown; strict source/role qualifica
 and no isolation proof is claimed. DEC-11 accepts the host route subject to explicit residual-risk
 acknowledgment and the precautions above. Admission still needs explicit model requests for all
 measured roles, upfront answers, real operator authorization and active manual monitoring. The
-DEC-16 currently authorizes the first two individual starts, including failures and interruptions.
-Under DEC-3/7, a regression may justify proposing one bounded Sol 6.2 adaptation for the existing
-third slot, but the operator must separately select it before candidate edits; no third start is
-currently authorized. This conditional slot does not require a new campaign or an increased limit.
-There is no automatic adaptation, replacement or count reset. Do not start again once the
-visible account total reaches 237,226.492 credits; stop active work through its supported owner if it
-reaches the target during a run. If the existing view is unavailable, mark the observation unknown
-and ignore this soft target. Unrelated activity consumes headroom, and delayed or unattributed
-charges may exceed it. The target is not a hard cap or campaign-attributed spend.
+DEC-16 authorized two individual starts, including failures and interruptions; both were consumed.
+The operator subsequently left the conditional third adaptation slot unused. No tracker start,
+correction, adaptation or count reset is authorized by that historical admission.
+The historical account-total target was 237,226.492 credits: at a visible threshold, no next
+start and an owner-directed stop of active work. An unavailable view was recorded as unknown,
+not zero or inferred headroom; unrelated activity and delayed charges prevented hard-cap or
+campaign-attributed spend claims. These historical controls grant no future allowance.
 
 No paid probe was used. The offline admission and budget examples test rejection rules only;
 they do not exercise or certify runtime controls. Independent fixture and synthetic report work
@@ -496,10 +500,13 @@ answers up front; do not inject later replies through App actions. Uncovered que
 real operator or stop. App permissions, trust, production plan approvals, publication and deployment
 remain human gates; neither the answer card nor matcher confers real authority.
 
-## DEC-16 descriptive pilot procedure (human admission required)
+## Historical DEC-16 descriptive pilot procedure
 
-This procedure records DEC-16's current two-start authorization; it does not itself authorize a start.
-The existing App owner retains admission, active monitoring and handback. No benchmark hash, origin,
+This procedure records the closed pilot's original two-start sequence. Both starts were consumed,
+the operator left the third slot unused, and the stopped correction remains stopped. Do not replay
+this procedure or resume that work. Any future campaign needs its own explicit admission, allowance
+and compatible baseline; the catalog needs a fresh catalog baseline.
+The original App owner retained admission, active monitoring and handback. No benchmark hash, origin,
 canary, helper-hash or purity qualification is required. Do not use global plugin edits, installed-cache
 surgery, a CLI/SDK substitute, another session, or a paid probe to work around missing support.
 
@@ -529,10 +536,10 @@ surgery, a CLI/SDK substitute, another session, or a paid probe to work around m
    quality dimension, task failure, regression, scope breach, defect-handling limit, observed
    routing, unknowns and available/unknown spend. The existing strict comparator is supplementary;
    descriptive observations do not claim controlled equivalence or satisfy strict source coverage.
-   Only the first two starts are currently authorized. A regression-led adaptation may use the
-   existing third slot only after the operator separately selects it under DEC-3/7; it does not
-   require a new campaign or an expanded limit. Never start automatically or reset the count. Failed
-   or interrupted starts consume slots; nested work consumes credits, not extra starts.
+   The original two-start allowance is consumed and the operator left the third slot unused.
+   No adaptation or retest occurred; later maintenance is not a measured repair. Preserve that
+   disposition without starting again or resetting the count. Failed or interrupted starts consume
+   slots; nested work consumes credits, not extra starts.
 
 Stop on real permission gates, uncovered questions, setup drift, unavailable requested models,
 unsupported project-agent selection, known fallback, observed prohibited host access/evaluator
@@ -543,20 +550,19 @@ from progress or treat unrelated account totals as exact campaign charges.
 
 ## Later model or harness comparison
 
-The DEC-16 pilot compares **two models on one App harness** with unchanged candidate project
-resources; the current admission authorizes its first two starts. The existing three-start ceiling
-reserves a possible third slot for one regression-led Sol 6.2 adaptation under DEC-3/7, but the
-operator must separately select it before candidate edits. No third start is currently authorized,
-and this conditional slot needs neither a new campaign nor an increased limit. Any other later
-campaign or harness requires compatible retained baseline evidence and its own explicit scope,
-budget and run decision. A new directory or campaign ID cannot reset existing spend or reuse
-DEC-16's authorization.
+The closed DEC-16 pilot requested **two models on one App harness** with unchanged candidate
+project resources. Both starts were consumed, the third slot was left unused and the stopped
+correction remains stopped. Unknown routing and differing grading contexts prevent a model-only
+regression or non-regression claim. Any later campaign or harness requires compatible retained
+baseline evidence and its own explicit scope, budget and run decision; catalog trials require a
+fresh catalog baseline. A new directory or campaign ID cannot reset spend or reuse DEC-16's
+authorization.
 
 Retain baseline A with exact versions and frozen inputs. Run candidate B with skills fixed and
 change only the model policy or only the harness where supported. A regression-led adaptation candidate C
-may use the current campaign's existing third slot only
-after the separate operator selection described above; do not infer that selection or start it
-automatically. If selected, hold B's setup fixed for C. Compare B against A for setup differences, C against B for
+requires explicit scope and allowance within that separately admitted future campaign, not the
+closed tracker pilot's unused slot. Do not infer selection or start automatically. If selected,
+hold B's setup fixed for C. Compare B against A for setup differences, C against B for
 skill differences, and C against A descriptively. If both model and harness change, label the
 transition `confounded`; do not attribute gains to one axis.
 Unavailable baseline versions or changed task/rubric/other instructions cannot silently become a
