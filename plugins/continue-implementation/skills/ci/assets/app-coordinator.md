@@ -130,9 +130,10 @@ kickoff fields stops with `42` before dispatch; never simulate a full session wi
 
 For new local sessions created by this guide, load the admitted `assets/model-aliases.psd1`.
 Use `AppKickoffRoles` to look up the alias for `Implementor`, `Coordinator`, or `Finalizer`,
-then send its `Model`, `ReasoningEffort`, and `Context` as `model`, `reasoning_effort`, and
-`context_tier`. These are the same defaults used by ordinary CLI launches, not native task role
-overrides. Stop with `42` if the mapping is missing or incomplete.
+then send its `Model` and `ReasoningEffort` as `model` and `reasoning_effort`. For `context_tier`,
+use `AppCoordinatorContext` when set and the role is `Coordinator`; otherwise use the alias
+`Context`, as ordinary CLI launches do. These settings are not native task role overrides.
+Stop with `42` if the mapping is missing or incomplete.
 Running sessions and previously admitted kickoffs keep their settings.
 Interactive In context and App Autopilot use the same implementor kickoff and retain the current
 coordinator's session settings.
@@ -141,6 +142,11 @@ coordinator's session settings.
 $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')
 $role = 'Implementor'
 $profile = $policy.Aliases[$policy.AppKickoffRoles[$role]]
+$kickoffContext = if ($role -ceq 'Coordinator' -and $policy.ContainsKey('AppCoordinatorContext')) {
+    $policy.AppCoordinatorContext
+} else {
+    $profile.Context
+}
 ```
 
 Use the current project, `workspace_type: "worktree"`, and `base_branch` explicitly set to the
@@ -157,7 +163,7 @@ select project agents separately. The implementation slice example starts from t
   "kickoff": {
     "model": "<profile.Model>",
     "reasoning_effort": "<profile.ReasoningEffort>",
-    "context_tier": "<profile.Context>",
+    "context_tier": "<kickoffContext>",
     "agent": "autopilot:autopilot",
     "mode": "interactive",
     "prompt": "<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>"

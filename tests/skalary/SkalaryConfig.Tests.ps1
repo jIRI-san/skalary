@@ -214,10 +214,11 @@ Describe 'Skalary configuration catalog and read-only adapter' {
 
     It 'previews alias effort and context without changing the model binding' {
         $preview = & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
-            -ChangesJson '{"Aliases.primary-model-low.ReasoningEffort":"high","Aliases.primary-model-low.Context":"default"}' |
+            -ChangesJson '{"Aliases.primary-model-low.ReasoningEffort":"high","Aliases.primary-model-low.Context":"long_context"}' `
+            -AcknowledgeLongContextCost |
             ConvertFrom-Json
         $preview.Diff | Should -Match "ReasoningEffort\s+= 'high'"
-        $preview.Diff | Should -Match "Context\s+= 'default'"
+        $preview.Diff | Should -Match "Context\s+= 'long_context'"
         $preview.Diff | Should -Not -Match '(?m)^\+\s+Model\s*='
         {
             & $script:writer -Action preview -Category models-reviews -RepoRoot $script:repoRoot `
@@ -424,7 +425,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                 $desired.Context | Should -Match 'not inferred'
                 $desired.NativeTaskModel | Should -Be 'gpt-6.2-sol'
                 $desired.CliReasoningEffort | Should -Be 'xhigh'
-                $desired.CliContext | Should -Be 'long_context'
+                $desired.CliContext | Should -Be 'default'
                 $desired.VSCodeModel | Should -Be 'gpt-6.2-sol'
                 $desired.AvailabilityFallback | Should -BeFalse
                 $request.Selection | Should -Be 'direct'
@@ -470,10 +471,10 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $rows = $result.ModelSettings.DesiredCheckout.AppKickoffs
             $rows.Role | Should -Be @('Implementor', 'Coordinator', 'Finalizer')
             $rows.Alias | Should -Be @('primary-model-mid', 'primary-model-high', 'primary-model-high')
+            $rows.Context | Should -Be @('default', 'long_context', 'default')
             foreach ($row in $rows) {
                 $row.Model | Should -BeExactly 'gpt-6.2-sol'
                 $row.ReasoningEffort | Should -BeExactly 'xhigh'
-                $row.Context | Should -BeExactly 'long_context'
             }
             $result.ModelSettings.AdmittedRequests.EffectiveModel | Should -BeExactly 'unknown'
         }

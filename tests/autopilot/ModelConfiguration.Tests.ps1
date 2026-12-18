@@ -180,7 +180,7 @@ copilot() { printf '%s\n' "$@"; return 23; }
             $config.PSObject.Properties['reasoningEffort'] | Should -BeNullOrEmpty
             $resolved = Resolve-LauncherModel ($config | ConvertTo-Json -Depth 10 | ConvertFrom-Json)
             $resolved.model | Should -BeExactly 'gpt-6.2-sol'
-            $resolved.context | Should -BeExactly 'long_context'
+            $resolved.context | Should -BeExactly 'default'
             $resolved.reasoningEffort | Should -BeExactly 'xhigh'
         }
         $agent | Should -Not -Match '(?m)^model:'
@@ -263,10 +263,10 @@ copilot() { printf '%s\n' "$@"; return 23; }
 
     It 'test:AiCreditBudget.LongContextOptIn preserves explicit effort and context overrides' {
         $config = Resolve-LauncherModel ([pscustomobject]@{
-            model = 'primary-model-mid'; context = 'default'; reasoningEffort = 'medium'
+            model = 'primary-model-mid'; context = 'long_context'; reasoningEffort = 'medium'
         })
         $config.model | Should -BeExactly 'gpt-6.2-sol'
-        $config.context | Should -BeExactly 'default'
+        $config.context | Should -BeExactly 'long_context'
         $config.reasoningEffort | Should -BeExactly 'medium'
     }
 
@@ -280,7 +280,7 @@ copilot() { printf '%s\n' "$@"; return 23; }
             $request.ArgumentList | Should -Contain $modelPolicy.Aliases[$alias].Model
             $request.ArgumentList | Should -Not -Contain '--fusion-tier'
             $request.ArgumentList[[Array]::IndexOf(@($request.ArgumentList), '--effort') + 1] | Should -BeExactly 'xhigh'
-            $request.ArgumentList[[Array]::IndexOf(@($request.ArgumentList), '--context') + 1] | Should -BeExactly 'long_context'
+            $request.ArgumentList[[Array]::IndexOf(@($request.ArgumentList), '--context') + 1] | Should -BeExactly 'default'
         }
         $worker = Resolve-LauncherModel ([pscustomobject]@{
             model = 'primary-model-low'; context = 'long_context'; reasoningEffort = 'medium'

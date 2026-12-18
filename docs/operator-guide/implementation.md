@@ -93,8 +93,9 @@ failures still stop. Acknowledgment does not pass a check or authorize effects.
 | Container | One Podman container for the uninterrupted plan, including its sole final review | `ci-plan`; stop `42` on missing admission, no fallback |
 
 New coordinated implementors use `primary-model-mid`; new coordinators and finalizers use
-`primary-model-high`. Both profiles currently request direct GPT-6.2 Sol with extra-high effort
-and long context. These requests do not change existing sessions or prove effective routing.
+`primary-model-high`. All request direct GPT-6.2 Sol with extra-high effort. Only new dedicated
+coordinators request long context; implementors and finalizers use default context. These requests
+do not change existing sessions or prove effective routing.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings
@@ -493,8 +494,9 @@ choice. Use `primary-model-high`/high only after unresolved standard evidence, a
 is the normal Judge. Every call,
 retry, and replacement counts toward the three-call ceiling; a fourth requires a new operator decision.
 App phase/finalization session dispatch is separate from that review/escalation budget.
-Committed routing uses `default` context. `long_context` is operator opt-in for work that cannot be
-decomposed safely. Use at most three supporting artifacts, a 400-word prompt target, and an 800-word cap.
+Shared model aliases use `default` context. Outside new dedicated coordinator kickoffs,
+`long_context` is operator opt-in for work that cannot be decomposed safely. Use at most three
+supporting artifacts, a 400-word prompt target, and an 800-word cap.
 
 For observable background work, meaningful progress is new tool output, a file or commit change, a
 completed subtask, or a materially new blocker. After two checks show no progress:

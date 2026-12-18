@@ -149,6 +149,10 @@ foreach ($alias in @($aliases.Keys)) {
         $violations.Add("allowlist: unexpected model alias '$alias'; the public alias set is closed.")
     }
 }
+if ($allowlist.ContainsKey('AppCoordinatorContext') -and
+    $allowlist.AppCoordinatorContext -cnotin @('default', 'long_context')) {
+    $violations.Add('allowlist: AppCoordinatorContext must be default or long_context.')
+}
 foreach ($roleName in @('Implementor', 'Coordinator', 'Finalizer')) {
     $alias = [string]$allowlist.AppKickoffRoles[$roleName]
     if (-not $aliases.ContainsKey($alias)) {

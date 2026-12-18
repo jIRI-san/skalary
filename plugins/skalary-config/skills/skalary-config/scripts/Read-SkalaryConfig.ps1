@@ -468,9 +468,14 @@ if ($Action -eq 'show' -and $Category -in @('models-reviews', 'autopilot')) {
                         model = $model; reasoning_effort = $binding.ReasoningEffort; context_tier = $binding.Context
                     }
                 }
+                $context = if ($roleName -ceq 'Coordinator' -and $policy.ContainsKey('AppCoordinatorContext')) {
+                    $policy.AppCoordinatorContext
+                } else {
+                    $profile.context_tier
+                }
                 [ordered]@{
                     Role = $roleName; Alias = $alias; Model = $profile.model
-                    ReasoningEffort = $profile.reasoning_effort; Context = $profile.context_tier
+                    ReasoningEffort = $profile.reasoning_effort; Context = $context
                 }
             })
         }

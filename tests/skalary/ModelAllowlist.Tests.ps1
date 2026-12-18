@@ -91,9 +91,25 @@ Describe 'model allowlist validator' {
                 )) {
                 $modelPolicy.Aliases[$alias].Model | Should -BeExactly 'gpt-6.2-sol'
                 $modelPolicy.Aliases[$alias].ReasoningEffort | Should -BeExactly 'xhigh'
-                $modelPolicy.Aliases[$alias].Context | Should -BeExactly 'long_context'
+                $modelPolicy.Aliases[$alias].Context | Should -BeExactly 'default'
             }
             $modelPolicy.RetainedCliModel | Should -BeExactly 'gpt-6.1-sol'
+        }
+
+        It 'rejects an invalid App coordinator context before dispatch' {
+            $root = & $script:newFixtureRoot
+            try {
+                $policyPath = Join-Path $root 'model-policy.psd1'
+                $content = [System.IO.File]::ReadAllText($script:allowlistPath)
+                [System.IO.File]::WriteAllText($policyPath, $content.Replace(
+                    "AppCoordinatorContext = 'long_context'", "AppCoordinatorContext = 'smaller'"))
+                $result = & $script:invoke -Root $root -PolicyPath $policyPath
+                $result.ExitCode | Should -Be 1
+                $result.Output | Should -Match 'AppCoordinatorContext must be default or long_context'
+            }
+            finally {
+                Remove-Item -LiteralPath $root -Recurse -Force
+            }
         }
 
         It 'test:ModelAllowlist.RoleEffort retains role aliases and initial effort levels' {
@@ -181,7 +197,7 @@ Describe 'model allowlist validator' {
                 $content = [System.IO.File]::ReadAllText($assetPath) -replace '(?m)^\s*# ?', '' -replace '\s+', ' '
                 $bindings = Import-PowerShellDataFile -LiteralPath $assetPath
                 foreach ($boundary in @(
-                        'Copilot hosts share Model. Ordinary CLI and new App kickoffs also use ReasoningEffort and Context',
+                        'Ordinary CLI and new App kickoffs use the alias effort and context by default',
                         'Native tasks keep role-owned effort/context; VS Code and Waza use model IDs only'
                     )) {
                     $content | Should -Match ([regex]::Escape($boundary)) -Because $relative
