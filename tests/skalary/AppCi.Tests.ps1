@@ -260,7 +260,7 @@ flowchart TD
             -RunId 'run-1' -Finalization } | Should -Throw '*Journal finalization source is not a completed active plan*'
     }
 
-    It 'test:AppCi.WorkerKickoff test:VersionAdvisory.Awareness binds exact full-session identity and all settings' {
+    It 'test:VersionAdvisory.Awareness requires current run awareness without waiving admission checks' {
         $coordinatedRoutes | Should -Match 'Confirm-CiRuntimeAwareness -Journal'
         $coordinatedRoutes | Should -Match 'Require `Status: ready`\s+before dispatch/execution'
         $coordinatedRoutes | Should -Match 'mixed details/selection responses leave awareness admission pending'
@@ -276,6 +276,10 @@ flowchart TD
         $agent | Should -Match 'never prompt or\s+self-acknowledge'
         $agent | Should -Match 'Resume/later drift only warn'
         $agent | Should -Match 'capability/model, criteria/product-source or journal integrity'
+    }
+
+    It 'test:AppCi.WorkerKickoff binds exact full-session identity and scopes the coordinator context override' {
+        $agent = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $autopilotSkill = Get-Content (Join-Path $script:repo 'plugins\autopilot\skills\autopilot\SKILL.md') -Raw
         foreach ($handoff in @($guide, $agent, $autopilotSkill)) {
             $handoff | Should -Match 'same-context review ownership'
@@ -309,6 +313,8 @@ flowchart TD
         $request.coordinate_with_creator | Should -BeTrue
         $request.kickoff.Contains('auto_tier') | Should -BeFalse
         $guide | Should -Match '\$policy\.Aliases\[\$policy\.AppKickoffRoles\[\$role\]\]'
+        $guide | Should -Match '\$role -ceq ''Coordinator'' -and \$policy\.ContainsKey\(''AppCoordinatorContext''\)'
+        $guide | Should -Match '\$policy\.AppCoordinatorContext\s+\}\s+else\s+\{\s+\$profile\.Context'
         $policy = Import-PowerShellDataFile -LiteralPath (
             Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\model-aliases.psd1'
         )
@@ -321,10 +327,10 @@ flowchart TD
             $profile = $policy.Aliases[$alias]
             $profile.Model | Should -BeExactly 'gpt-6.2-sol'
             $profile.ReasoningEffort | Should -BeExactly 'xhigh'
-            $profile.Context | Should -BeExactly 'long_context'
+            $profile.Context | Should -BeExactly 'default'
             $request.kickoff.model | Should -BeExactly '<profile.Model>'
             $request.kickoff.reasoning_effort | Should -BeExactly '<profile.ReasoningEffort>'
-            $request.kickoff.context_tier | Should -BeExactly '<profile.Context>'
+            $request.kickoff.context_tier | Should -BeExactly '<kickoffContext>'
         }
         $request.kickoff.agent | Should -Be 'autopilot:autopilot'
         $request.kickoff.mode | Should -Be 'interactive'

@@ -1,5 +1,5 @@
 @{
-    # Copilot hosts share Model. Ordinary CLI and new App kickoffs also use ReasoningEffort and Context.
+    # Copilot hosts share Model. Ordinary CLI and new App kickoffs use the alias effort and context by default.
     # Native tasks keep role-owned effort/context; VS Code and Waza use model IDs only.
 
     ManifestVersion = 3
@@ -8,32 +8,32 @@
         'primary-model-low' = @{
             Model           = 'gpt-6.2-sol'
             ReasoningEffort = 'xhigh'
-            Context         = 'long_context'
+            Context         = 'default'
         }
         'primary-model-mid' = @{
             Model           = 'gpt-6.2-sol'
             ReasoningEffort = 'xhigh'
-            Context         = 'long_context'
+            Context         = 'default'
         }
         'primary-model-high' = @{
             Model           = 'gpt-6.2-sol'
             ReasoningEffort = 'xhigh'
-            Context         = 'long_context'
+            Context         = 'default'
         }
         'secondary-model-low' = @{
             Model           = 'gpt-6.2-sol'
             ReasoningEffort = 'xhigh'
-            Context         = 'long_context'
+            Context         = 'default'
         }
         'secondary-model-mid' = @{
             Model           = 'gpt-6.2-sol'
             ReasoningEffort = 'xhigh'
-            Context         = 'long_context'
+            Context         = 'default'
         }
         'secondary-model-high' = @{
             Model           = 'gpt-6.2-sol'
             ReasoningEffort = 'xhigh'
-            Context         = 'long_context'
+            Context         = 'default'
         }
     }
 
@@ -45,6 +45,7 @@
         Coordinator = 'primary-model-high'
         Finalizer   = 'primary-model-high'
     }
+    AppCoordinatorContext = 'long_context'
 
     Roles = @{
         Routine = @{

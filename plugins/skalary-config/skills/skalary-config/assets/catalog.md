@@ -33,10 +33,11 @@ overrides. Missing admission/mode or mismatched revisions leave request settings
 Supply `Source`, full `Revision`, and `Requests`; each request carries `Task`, `Runtime`, `Mode`,
 `SourceRevision`, `Model`, `FusionTier`, `ReasoningEffort`, `Context`, `FallbackModel`, and
 `Qualification` (`request-evidenced`, `direct-retained`, `unqualified`, or `unsupported`).
-`DesiredCheckout.AppKickoffs` reads `AppKickoffRoles` and the shared CLI/App alias model, effort and context
-for new coordinated sessions. It displays the alias and resolved request settings, not live routing
-or the current App session's settings. Historical request tuples remain readable when supplied
-explicitly and are not rewritten from checkout policy. Equal bindings provide no availability fallback.
+`DesiredCheckout.AppKickoffs` resolves `AppKickoffRoles` against the shared CLI/App alias settings
+and uses `AppCoordinatorContext` for new coordinators only. It displays the alias and resolved
+request settings, not live routing or the current App session's settings. Historical request tuples
+remain readable when supplied explicitly and are not rewritten from checkout policy. Equal bindings
+provide no availability fallback.
 
 An optional sourced `UIObservation` (`Source`, `ObservedAt`, `Selection`) does not establish the
 effective tier. UI selection and effective settings default to unknown; no UI/cache/runtime discovery is

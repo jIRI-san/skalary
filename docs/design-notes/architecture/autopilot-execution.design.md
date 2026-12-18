@@ -170,9 +170,10 @@ App local slice workers are full native sessions/worktrees with the plugin-quali
 `autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
 New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:
 implementors use `primary-model-mid`; coordinators and finalizers use `primary-model-high`.
-The profile supplies the model, reasoning effort and context explicitly, without an Auto tier.
-Explicit benchmark
-requests and previously admitted settings are unchanged. Effective routing need not be observable;
+The profile supplies the direct model and effort explicitly, without an Auto tier. Only new
+coordinators use `AppCoordinatorContext` (`long_context`); implementors and finalizers keep the
+shared alias context (`default`). Explicit benchmark requests and previously admitted settings are
+unchanged. Effective routing need not be observable;
 known rejection or substitution stops with `42`, without a retry on another model/runtime.
 The App displays `autopilot`, but its unqualified
 name does not resolve at session creation. One parent declares ready
@@ -684,8 +685,9 @@ Before mutation `/ci` passes, and every mode repeats, `Test-PlanCriteriaBaseline
 current evidence, optional combined design/validation, no automatic Judge, native bounded roles, and one
 commit per completed step. Shipped CLI configs select an alias and inherit its effort and context.
 
-Native tasks and Waza use the direct `Model` binding. New App kickoffs use the same alias defaults
-as ordinary CLI launches. Effective routing is unknown without runtime evidence.
+Native tasks and Waza use the direct `Model` binding. Ordinary CLI launches and new App kickoffs
+share alias defaults except for the coordinator-only context override. Effective routing is unknown
+without runtime evidence.
 Routine role effort remains medium and
 Standard/Deep/Independent high; runtime configuration still explicitly owns worker effort/context.
 Equal resolved replacement bindings are not availability fallbacks. Unavailable Sol stops visibly;

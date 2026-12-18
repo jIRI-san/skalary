@@ -136,8 +136,10 @@ globs:
 - Ordinary App decision history has its own drawer view outside journal events and session status.
   Preserve the existing Markdown log rather than inventing entry identities or a second ledger.
   Use the owner's 64 KiB bound, strict text decoding and existing secret guard; existing
-  `requirement-disposition` fences must be complete JSON objects. Missing, unreadable, empty,
-  malformed or unsafe history has a source-specific error and no displayed history text.
+  `requirement-disposition` fences must be complete JSON objects. A missing history file is an
+  explicit empty state (`No assets/unattended-decissions.md found.`), not a read error.
+  Missing optional documents likewise show `No <document> found.`, including intent.
+  Unreadable, empty, malformed or unsafe history has a source-specific error and no displayed history text.
   Other valid plan/journal sources remain readable. The viewer never calls the disposition owner
   to infer slice/run identity or turn historical decisions into completion evidence.
 - Actual viewing-session credits use `usage.getMetrics().totalNanoAiu / 1e9`, retaining
@@ -196,8 +198,8 @@ verifies that owner files are not changed by the viewer. This is not App install
 or live observation qualification. See the [operator guide](../../planning-execution-canvas.md).
 Selector fixtures split omitted input, empty/null input, source switches, inventory errors and
 confinement into focused cases to stay within the existing 60-second command limit.
-Ordinary App history proof likewise runs its main read/render selector separately from read/parse
-errors, malformed/encoding cases and link/size refusal; combining their repeated owner reads exceeds
+Ordinary App history proof likewise runs its main read/render selector separately from missing-file
+empty states, read/parse errors, malformed/encoding cases and link/size refusal; combining their repeated owner reads exceeds
 that deadline. All use the same packaged reader, without a writer or inferred run identity.
 The App session RPC probe qualified `metadata.activity`, `tasks.list`, `usage.getMetrics` and offered
 `get_session` execution from a session-scoped canvas against the installed SDK/runtime. Child credit

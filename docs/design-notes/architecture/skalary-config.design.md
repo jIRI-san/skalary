@@ -61,9 +61,10 @@ overrides; the reader does not duplicate launcher resolution or validate admissi
 are labeled as requests, with supplied qualification status, never as live routed-model observations.
 Missing admission or mode evidence, or mismatched source revisions, makes request values unknown.
 Absent individual fields remain unknown; invalid tiers and contradictory request fields
-throw. `DesiredCheckout.AppKickoffs` shows the canonical role-to-alias map and shared CLI/App
-kickoff settings separately from native task/VS Code/Waza bindings. It stays unknown when the
-source policy lacks App routing and does not infer a live App setting.
+throw. `DesiredCheckout.AppKickoffs` shows the canonical role-to-alias map and resolved App
+kickoff settings, including the coordinator-only context override, separately from native task/VS
+Code/Waza bindings. It stays unknown when the source policy lacks App routing and does not infer
+a live App setting.
 Historical App request tuples stay readable and are not rewritten. Unsupported selector and fallback
 combinations remain invalid.
 Equal bindings have no availability alternative. Effective model/tier, reasoning effort, context and

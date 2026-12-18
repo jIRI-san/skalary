@@ -192,7 +192,8 @@ globs:
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.
   New local coordinated kickoffs resolve `AppKickoffRoles` in the canonical model policy:
   `primary-model-mid` for implementors, `primary-model-high` for coordinators and finalizers.
-  Copy the selected alias's direct request fields without an Auto tier. Existing sessions and
+  Copy the selected alias's direct request fields without an Auto tier, applying
+  `AppCoordinatorContext` only to new coordinator kickoffs. Existing sessions and
   admitted kickoffs keep their settings. These are requests, not verified effective settings. Known incompatibility,
   rejection or reported substitution stops without changed fields/model/runtime. Unknown effective
   routing is not a gate. Reporting uses matching supplied admission evidence, not checkout inference.

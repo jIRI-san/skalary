@@ -1,6 +1,6 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.36",
+  "version": "1.0.37",
   "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
   "author": "jIRI-san",
   "license": "MIT",

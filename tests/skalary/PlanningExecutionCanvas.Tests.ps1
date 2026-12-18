@@ -659,18 +659,29 @@ Describe 'Native planning canvas slice' {
             (Get-FileHash $historyPath).Hash | Should -BeExactly $before
             (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $journalBefore
             (Invoke-IntentFixtureGit $owner.Fixture.Root @('status', '--porcelain')) | Should -BeExactly $statusBefore
-
-            Remove-Item -LiteralPath $historyPath
-            $missing = & $reader -RepoRoot $owner.Fixture.Root -PlanId abc123 -RunId canvas | ConvertFrom-Json
-            $missing.AppDecisionHistory.Error | Should -Match 'unattended-decissions.md'
-            $missing.AppDecisionHistory.Text | Should -BeNullOrEmpty
-            $missing.Run.EventCount | Should -Be 3
-            $missing.Planning.Plan.Text | Should -Not -BeNullOrEmpty
-            (Get-FileHash $owner.Journal.Path).Hash | Should -BeExactly $journalBefore
         }
         finally {
             Invoke-IntentFixtureGit $owner.Fixture.Root @('worktree', 'remove', '--force', $owner.Fixture.Worker) | Out-Null
         }
+    }
+
+    It 'test:CanvasActivity shows missing optional files as empty states without read errors' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'missing-canvas-files') -SourceOnly
+        Remove-Item -LiteralPath (Join-Path $fixture.Plan 'assets\intent.md')
+        $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
+        $missing = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+        $missing.AppDecisionHistory.Missing | Should -BeTrue
+        $missing.AppDecisionHistory.Error | Should -BeNullOrEmpty
+        $missing.AppDecisionHistory.Text | Should -BeNullOrEmpty
+        $missing.Intent | Should -BeNullOrEmpty
+        $missing.IntentError | Should -BeNullOrEmpty
+        $missing.Planning.Plan.Text | Should -Not -BeNullOrEmpty
+        $snapshot = Join-Path $TestDrive 'missing-canvas-files.json'
+        $missing | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $snapshot
+        $output = & node $nodeFixture missing-optional-files $package $snapshot 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before
+        Test-Path -LiteralPath (Join-Path $fixture.Plan 'assets\unattended-decissions.md') | Should -BeFalse
     }
 
     It 'test:CanvasActivity preserves journal and plan sources on ordinary App history read and parse errors' {

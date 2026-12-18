@@ -400,7 +400,8 @@ actionable stops, not a competing public menu. Retained low-level launchers rema
 Local App CI uses scoped fresh worktrees, `autopilot:autopilot`, interactive mode, exact source/native
 binding and one integration writer. New coordinated kickoffs use the model policy's
 `AppKickoffRoles`: `primary-model-mid` for implementors and `primary-model-high` for coordinators
-and finalizers. Already admitted requests stay unchanged.
+and finalizers. Only new coordinators use `AppCoordinatorContext`; the other roles inherit the
+alias context. Already admitted requests stay unchanged.
 Missing effective routing evidence does not stop work. Known incompatibility, rejection or reported
 substitution stops dispatch without changing fields, model or runtime.
 `Get-PlanExecutionWave` selects dependency-ready AI steps

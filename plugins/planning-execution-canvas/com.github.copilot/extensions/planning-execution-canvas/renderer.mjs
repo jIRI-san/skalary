@@ -532,7 +532,8 @@ function renderPlanDecisions(history) {
 <h2 id="canvas-plan-decisions-heading" tabindex="-1">Plan decision history</h2>
 <p class="muted">Decisions saved for this plan, not live status or approvals.</p>
 ${history?.Error || !text?.trim()
-        ? `<p>${history?.Error ? "Decision history is unavailable." : "No decisions recorded."}</p>`
+        ? `<p>${history?.Error ? "Decision history is unavailable." : history?.Missing
+            ? `No ${escapeHtml(history.Source)} found.` : "No decisions recorded."}</p>`
         : markdownDocument(text, "canvas-plan-decisions", true).html}
 <details class="source-details"><summary>Source details</summary>
 <p><code>${escapeHtml(history?.Source ?? "assets/unattended-decissions.md")}</code></p>
@@ -619,8 +620,8 @@ ${renderActivity(plan)}
 <aside id="canvas-reader" class="document-reader" aria-label="Document reader" hidden>
 <div class="reader-toolbar"><span>Read-only viewer</span><button id="canvas-reader-close" type="button">Close</button></div>
 ${artifacts.map(([id, title, record, note]) => renderRecord(`artifact-${id}`, title, record, note,
-        id === "capture" ? "No capture record is present. Pending questions are unknown, not assumed resolved. Consult any follow-ups recorded in intent or decisions." :
-            `No ${title.toLowerCase()} document is recorded for this plan.`)).join("")}
+        id === "capture" ? "No captured follow-ups found. Pending questions are unknown, not assumed resolved. Consult any follow-ups recorded in intent or decisions." :
+            `No ${title.toLowerCase()} found.`)).join("")}
 ${renderReturn(plan)}
 ${renderExecution(plan)}
 </aside>

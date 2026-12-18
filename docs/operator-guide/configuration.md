@@ -92,8 +92,9 @@ after setup, run:
 ## Direct owners remain available
 
 `tools/model-allowlist.psd1` owns model IDs, ordinary kickoff effort, and context. Shipped aliases
-resolve to GPT-6.2 Sol with `xhigh` and `long_context` for ordinary CLI and new App kickoffs. Change
-those defaults in the allowlist and regenerate the native assets and Waza pins with
+resolve to GPT-6.2 Sol with `xhigh` and `default` context. `AppCoordinatorContext` keeps
+`long_context` only for new dedicated App coordinators. Change those settings in the allowlist and
+regenerate the native assets and Waza pins with
 `scripts\skalary\Sync-ModelBindings.ps1`. Consumer `.autopilot.json` files should omit
 `reasoningEffort` and `context` unless overriding the alias. Native task effort remains role-owned;
 VS Code and Waza model bindings do not set effort or context. Retained isolated CLI targets preserve
