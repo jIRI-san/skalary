@@ -756,6 +756,39 @@ const value = "<script>";
             }
         });
     }
+} else if (mode === "bounded-review-history") {
+    test("the drawer reports omissions without losing local access, saved reports or independent sources", async () => {
+        const { Untruncated, Over, Failed } = JSON.parse(await readFile(consumerRoot, "utf8"));
+        for (const Reviews of Untruncated) {
+            const html = renderPlan(null, "initial", { Status: "ready", Plans: [], Reviews });
+            assert.doesNotMatch(html, /older records omitted/);
+            assert.match(html, /Saved locally:/);
+        }
+        const notice = "Showing 8 of 10 review records by latest file update. 2 older records omitted; their contents were not checked.";
+        const html = renderPlan(Over);
+        const drawer = html.slice(html.indexOf('<dialog id="canvas-history-drawer"'));
+        assert.ok(drawer.includes(notice));
+        assert.ok(drawer.includes(`Saved locally: <code>${Over.Reviews.Directory}</code>`));
+        assert.match(drawer, /BOUNDED SAVED REPORT/);
+        const page = mountRefresh(html, "http://127.0.0.1:1/");
+        await page.openDocument("canvas-review-history");
+        assert.deepEqual(page.document().selected, ["canvas-review-history"]);
+        await page.reviewFilter("kind", "dr");
+        assert.deepEqual(page.visibleReviews(), ["tie-a"]);
+
+        const overview = {
+            App: { Unavailable: "Independent session fixture" },
+            Runtime: { AgentUsage: [], Tasks: [] },
+        };
+        for (const failed of Failed) {
+            const errorView = renderPlan(failed, "initial", null, overview);
+            assert.match(errorView, /Review history unavailable:/);
+            assert.match(errorView, /One running implementation/);
+            assert.match(errorView, /BOUNDED SAVED REPORT/);
+            assert.match(errorView, /Independent session fixture/);
+            assert.doesNotMatch(errorView, /older records omitted|Saved locally:/);
+        }
+    });
 } else if (mode === "review-history") {
     test("one review entry point opens complete reports and all disposition trails with scoped filters", async () => {
         const plan = JSON.parse(await readFile(consumerRoot, "utf8"));

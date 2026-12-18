@@ -45,7 +45,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.118"
+      "version": "1.0.119"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.255"
+      "version": "1.0.256"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.155"
+      "version": "1.0.156"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -96,7 +96,7 @@
         "design-review",
         "skill"
       ],
-      "version": "1.0.119"
+      "version": "1.0.120"
     },
     {
       "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
@@ -122,7 +122,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.35"
+      "version": "1.0.36"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",

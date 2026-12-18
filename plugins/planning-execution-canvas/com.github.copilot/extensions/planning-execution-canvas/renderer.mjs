@@ -635,10 +635,12 @@ function reviewPending(run, finding) {
 
 function renderReviews(history, plan) {
     const runs = history?.Runs ?? [];
+    const omitted = history?.OmittedCount ?? 0;
     return `<section id="canvas-review-history" class="artifact" data-artifact-panel hidden>
 <h2 tabindex="-1">Reviews and decisions</h2>
 <p class="muted">Repository-wide DR/CR history across linked worktrees and sessions. Recorded reasons, not private reasoning, live approvals or execution evidence. Saving history never answers a question.</p>
 ${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p>` : ""}
+${omitted > 0 ? `<p class="muted">Showing ${runs.length} of ${escapeHtml(history.TotalCount)} review records by latest file update. ${escapeHtml(omitted)} older ${omitted === 1 ? "record" : "records"} omitted; their contents were not checked.</p>` : ""}
 <label for="canvas-review-kind">Review type</label>
 <select id="canvas-review-kind"><option value="all">DR and CR</option><option value="dr">Design review (DR)</option><option value="cr">Code review (CR)</option></select>
 <label for="canvas-review-focus">Show</label>

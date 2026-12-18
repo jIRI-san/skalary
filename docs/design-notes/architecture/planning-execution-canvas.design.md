@@ -48,7 +48,11 @@ globs:
   Moving the repository changes the key; records are machine-local, not synced or committed.
   Each run is one atomically replaced JSON file; its result cannot be replaced and its decisions append.
   Reader/writer screen secrets, refuse linked storage descendants/files, and bound a run to 1 MiB and
-  the read projection to 8 MiB. Reads fail visibly without hiding independent plan/session sources.
+  the read projection to 8 MiB. The reader selects a newest-first prefix by file modification time
+  (ordinal filename breaks ties) before parsing any record. A disposition update can bring an old run
+  forward. Filters apply to this subset. The drawer reports the omitted count and local path;
+  omitted contents are not checked and every file is retained. A selected invalid record fails the
+  history read visibly without hiding independent plan/session sources.
   Saved plan Markdown is bounded to 64 KiB per document and 1 MiB total. The provider allows 32 MiB
   reader output for escaped JSON. The shared drawer retains only generated controls and inert Markdown.
 
