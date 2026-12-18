@@ -53,6 +53,8 @@ globs:
   forward. Filters apply to this subset. The drawer reports the omitted count and local path;
   omitted contents are not checked and every file is retained. A selected invalid record fails the
   history read visibly without hiding independent plan/session sources.
+  Selection still checks fit at zero remaining bytes: an empty record fits and must fail validation.
+  Total/omitted counts include file candidates, not directories; selected unsafe paths still fail.
   Saved plan Markdown is bounded to 64 KiB per document and 1 MiB total. The provider allows 32 MiB
   reader output for escaped JSON. The shared drawer retains only generated controls and inert Markdown.
 

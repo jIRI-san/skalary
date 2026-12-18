@@ -837,6 +837,22 @@ Describe 'Native planning canvas slice' {
             $exact.Runs.Count | Should -Be 8
             (Measure-ReviewBytes $exact) | Should -Be 8MB
 
+            $emptyPath = Join-Path $directory 'older-empty.json'
+            [IO.File]::WriteAllText($emptyPath, '')
+            [IO.File]::SetLastWriteTimeUtc($emptyPath, $time.AddMinutes(-1))
+            $empty = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $empty.Error | Should -Match '^Review history unavailable:'
+            $empty.Runs.Count | Should -Be 0
+            (Get-Item -LiteralPath $emptyPath).Length | Should -Be 0
+            [IO.File]::WriteAllText($emptyPath, ' ' * (1MB + 1))
+            [IO.File]::SetLastWriteTimeUtc($emptyPath, $time.AddMinutes(-1))
+            $oversizedOmitted = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $oversizedOmitted.Error | Should -BeNullOrEmpty
+            $oversizedOmitted.TotalCount | Should -Be 9
+            $oversizedOmitted.OmittedCount | Should -Be 1
+            (Measure-ReviewBytes $oversizedOmitted) | Should -Be 8MB
+            Remove-Item -LiteralPath $emptyPath
+
             Write-FullReview 'tie-a' dr $time
             $old = Save-BoundedReview @{
                 Action = 'start'; Id = 'old-run'; Kind = 'cr'; Title = 'Recently reassessed'; Scope = 'Local'; Source = $fixture.Base
@@ -848,6 +864,9 @@ Describe 'Native planning canvas slice' {
             [IO.File]::SetLastWriteTimeUtc($old.Path, $time.AddDays(-1))
             $saved = New-Item -ItemType Directory -Path (Join-Path $fixture.Plan 'assets\reviews')
             Set-Content -LiteralPath (Join-Path $saved.FullName 'phase-1.md') '# BOUNDED SAVED REPORT'
+            $omittedDirectory = Join-Path $directory 'older-directory.json'
+            [void](New-Item -ItemType Directory -Path $omittedDirectory)
+            [IO.Directory]::SetLastWriteTimeUtc($omittedDirectory, $time.AddDays(-2))
             $before = @(Get-ChildItem -LiteralPath $directory -File | Get-FileHash)
             $over = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
             $over.Reviews.Error | Should -BeNullOrEmpty
@@ -858,6 +877,8 @@ Describe 'Native planning canvas slice' {
             (Measure-ReviewBytes $over.Reviews) | Should -Be 8MB
             Compare-Object $before @(Get-ChildItem -LiteralPath $directory -File | Get-FileHash) -Property Path, Hash |
                 Should -BeNullOrEmpty
+            (Get-Item -LiteralPath $omittedDirectory).PSIsContainer | Should -BeTrue
+            Remove-Item -LiteralPath $omittedDirectory
 
             $omittedPath = Join-Path $directory 'tie-z.json'
             [IO.File]::WriteAllText($omittedPath, '{broken')

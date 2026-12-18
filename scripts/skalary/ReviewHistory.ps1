@@ -122,7 +122,7 @@ try {
         $totalCount = 0
         if (Test-Path -LiteralPath $directory) {
             [IO.FileSystemInfo[]]$files = @(Get-ChildItem -LiteralPath $directory -Filter '*.json' -Force -ErrorAction Stop)
-            $totalCount = $files.Count
+            $totalCount = @($files | Where-Object { -not $_.PSIsContainer }).Count
             [Array]::Sort($files, [Comparison[IO.FileSystemInfo]]{
                 param($left, $right)
                 $byUpdate = $right.LastWriteTimeUtc.CompareTo($left.LastWriteTimeUtc)
@@ -131,11 +131,10 @@ try {
             })
             $remaining = 8MB
             $selected = @(foreach ($file in $files) {
-                if ($remaining -eq 0) { break }
                 Assert-RegularHistoryPath $file.FullName
                 $length = $file.Length
-                if ($length -gt $recordByteLimit) { throw 'Review record exceeds the 1 MiB limit.' }
                 if ($length -gt $remaining) { break }
+                if ($length -gt $recordByteLimit) { throw 'Review record exceeds the 1 MiB limit.' }
                 $remaining -= $length
                 [pscustomobject]@{ Path = $file.FullName; Length = $length }
             })
