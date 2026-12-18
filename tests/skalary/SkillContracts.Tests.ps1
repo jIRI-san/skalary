@@ -173,7 +173,7 @@ Describe 'Direct workflow skill contracts' {
         $autopilot = Get-SkillText 'plugins/autopilot/skills/autopilot/SKILL.md'
         $autopilot | Should -Match '(?s)Ordinary In-context Autopilot runs the same `/ci` route.*?one persistent implementor'
         $local = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/local-implementor.md'
-        $local | Should -Match '(?s)Create one local native `create_session` worktree.*?Reuse this same\s+session and worktree'
+        $local | Should -Match '(?s)Create one local native\s+`create_session` worktree.*?Reuse this same\s+session and worktree'
         $local | Should -Match '(?s)CandidateCommit <head>.*?Verify the agreed behavior once.*?Only the coordinator marks'
         $local | Should -Match 'Do not silently replace it'
         $local | Should -Match '(?s)Before first dispatch.*?New-CiRevisionSet.*?Open-CiCoordinationJournal'
