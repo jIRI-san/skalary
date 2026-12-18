@@ -1,12 +1,29 @@
 ---
 name: skalary-config
-description: "Discover Skalary configuration surfaces, their authorities, and safe read-only state. Use to inspect effective settings, validation availability, current diffs, or a mutation preview."
-argument-hint: "Optional: show|validate|diff|preview|bootstrap|edit|reset|apply|cancel plus a category"
+description: "Inspect Skalary configuration, preview category-scoped changes, or set up archive search exclusions for a repository."
+argument-hint: "show|validate|diff|preview|bootstrap|edit|reset|apply|cancel plus a category, or setup archive-search"
 user-invocable: true
 context: fork
 ---
 
 # Skalary configuration
+
+## Archive search setup
+
+For `/skalary-config setup archive-search` or a request to exclude the Skalary plan archive from
+routine searches, use the [archive search recipe](./assets/catalog.md#archive-search-setup).
+Mention this opt-in route when explaining search configuration; never apply it on plugin install,
+ordinary inspection, or plan archival. This is a guided repository edit, not a script category.
+
+Inspect only the current repository's root `.ignore` and `.github/copilot-instructions.md`.
+Preserve existing content, skip equivalent rules, and report a no-op if both are already covered.
+Do not follow linked targets or parents. If existing rules conflict, surface the conflict rather
+than silently replacing them. Show the exact proposed edits (including any new file) and ask for
+explicit approval before writing. If either file changes after the preview, show a fresh preview.
+On approval, make only the reviewed edits and verify them. If edits are unavailable, show the
+manual recipe instead. Never stage or commit as part of setup.
+
+## Configuration commands
 
 Bind `<config-root>` to this loaded native skill's base and `<autopilot-root>` to the admitted
 autopilot companion plugin at the same publisher revision. Pass `-AutopilotRoot` for autopilot

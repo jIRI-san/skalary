@@ -1,5 +1,5 @@
 ---
-description: Unified read-only Skalary configuration catalog and bounded category discovery.
+description: Skalary configuration discovery, bounded previews, and opt-in setup.
 globs:
   - plugins/skalary-config/**
   - tests/skalary/SkalaryConfig.Tests.ps1
@@ -36,6 +36,11 @@ The `planning-canvas` category previews and applies one personal Boolean, `autoO
 owner file is `skalary-canvas.json` in the user's Copilot configuration directory outside Git.
 Missing file defaults on; invalid data does not turn auto-open on. The canvas reads it only for
 workflow-triggered opens. An approved edit does not touch the plan-to-session binding or plan files.
+
+`setup archive-search` offers a guided, opt-in edit to the current repository's `.ignore` and Copilot
+instructions. The installed catalog carries the copyable recipe. The skill previews and merges the
+two fixed edits only on approval; no script category, installer hook, or additional config state is
+needed. Search exclusions do not change the plan index or the remote semantic index.
 
 The remaining category routes are read-only owner handoffs. Terminal approval discovery parses JSONC
 and lists only exact approved `Get`/`Find`/`Test`/`Validate` skill scripts before naming

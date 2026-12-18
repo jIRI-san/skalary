@@ -80,6 +80,13 @@ When the user says **"update docs"**:
   may be pre-approved; mutating scripts remain explicit.
 - `/cr` treats violations of these cross-host choice and direct-command rules as findings.
 
+## Repository Search
+
+Exclude `docs/implementation-plans/archived/` from routine code and file searches. If semantic
+search cannot exclude that path, use scoped text search. For plan history, use
+`Get-PlanIndex.ps1 -Filter`. For a requested raw archive search, scope `rg --no-ignore-dot` to the
+archive (`--files` for filename lookup).
+
 ## Design Notes
 
 Detailed patterns and implementation guidance in `docs/design-notes/`. The root index file is always loaded first.

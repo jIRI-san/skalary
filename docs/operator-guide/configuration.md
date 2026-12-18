@@ -2,9 +2,9 @@
 
 ## Purpose
 
-`/skalary-config` is a read-only facade over existing Skalary configuration owners. It reports
-effective values, precedence, validation availability, and a bounded preview; it is not a central
-configuration store and does not replace direct subsystem commands.
+`/skalary-config` is a facade over existing Skalary configuration owners. Inspection is read-only:
+it reports effective values, precedence, validation availability, and a bounded preview. It is not
+a central configuration store and does not replace direct subsystem commands.
 
 ## Start with discovery
 
@@ -18,7 +18,7 @@ configuration paths; missing companions stop instead of reading old consumer cop
 <config-root>\scripts\Read-SkalaryConfig.ps1 -Action show -Category autopilot -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
 
-The supported categories are `autopilot`, `models-reviews`, `local-review-standards`,
+The supported categories are `autopilot`, `models-reviews`, `local-review-standards`, `planning-canvas`,
 `terminal-approvals`, `evals`, `design-architecture`, `plugin-distribution`, and
 `repository-toolchain`. `show`, `validate`, `diff`, and `preview` do not write files. Missing
 source-only categories report unavailable in an installed consumer rather than guessing.
@@ -67,8 +67,8 @@ validator availability, not a completed validation.
 
 ## Routine changes
 
-Only `autopilot`, `local-review-standards`, and `models-reviews` support facade mutations. Create a
-preview first, then apply the exact preview digest:
+The scripted writer supports `autopilot`, `local-review-standards`, `models-reviews`, and
+`planning-canvas`. Create a preview first, then apply the exact preview digest:
 
 ```powershell
 <config-root>\scripts\Set-SkalaryConfig.ps1 -Action preview -Category autopilot -ChangesJson '{"model":"primary-model-low"}' -RepoRoot . -AutopilotRoot <autopilot-root>
@@ -88,6 +88,18 @@ after setup, run:
 ```powershell
 <config-root>\scripts\Test-AutopilotAuth.ps1 -RepoRoot . -AutopilotRoot <autopilot-root>
 ```
+
+### Keep archived plans out of routine searches
+
+In the repository you want to configure, run `/skalary-config setup archive-search`. The skill
+shows the proposed `.ignore` rule and Copilot instruction, preserves existing entries, and waits
+for approval before editing. See the [manual recipe](../../plugins/skalary-config/skills/skalary-config/assets/catalog.md#archive-search-setup)
+to make the same changes yourself.
+
+Active plans stay searchable. For plan history, use `Get-PlanIndex.ps1 -Filter`; for a one-off raw
+search, use `rg --no-ignore-dot 'term' .\docs\implementation-plans\archived`. No VS Code settings or
+Git tracking change. The instruction guides Copilot's search choice; it does not change GitHub's
+semantic index.
 
 ## Direct owners remain available
 

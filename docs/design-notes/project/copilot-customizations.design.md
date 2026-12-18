@@ -2,6 +2,7 @@
 description: Repository Copilot customization inventory and source/distribution boundaries.
 globs:
   - .github/**
+  - .ignore
   - plugins/**
   - scripts/skalary/**
 ---
@@ -12,6 +13,10 @@ globs:
 higher architecture-contract index; after each, load only matching notes. Human guidance starts at
 [`docs/operator-guide/README.md`](../../operator-guide/README.md); it is absent from both auto-loaded indexes
 and excluded from design-note compaction.
+
+Root `.ignore` excludes archived plans from routine text search without changing Git tracking or
+GitHub's semantic index. The repository instructions handle tools that cannot exclude a path and
+keep explicit history lookups on the filtered plan index. No VS Code-specific setting is needed.
 
 | Surface | Responsibility |
 |---|---|

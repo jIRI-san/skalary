@@ -162,7 +162,7 @@
         "skalary",
         "skill"
       ],
-      "version": "1.0.16"
+      "version": "1.0.17"
     },
     {
       "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",
