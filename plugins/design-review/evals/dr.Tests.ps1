@@ -39,7 +39,7 @@ Describe 'dr direct structural evals' {
     It 'eval:PlanningReview.DR keeps the caller-selected planning role advisory and read-only' {
         foreach ($token in @(
                 'When `/cip` explicitly selects the pre-confirmation reviewer role',
-                'secondary-model-high`/high',
+                "the caller's optional ``secondary-model-high`` pass",
                 'Do not edit, require clean, choose applicability',
                 'caller role does not alter standalone `/dr` routing'
             )) {

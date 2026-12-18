@@ -104,9 +104,9 @@ contract, mandatory file or schema.
 
 Confirm intent; draft directly with zero delegates. Resolve
 [`model-aliases.psd1`](./assets/model-aliases.psd1) before host requests.
-A concrete unresolved design/acceptance choice permits one combined `primary-model-mid`/high call
-(`secondary-model-mid` replacement). Use `primary-model-high`/high only for cross-subsystem work
-unresolved after evidence-backed standard work; one `secondary-model-high`/high pass only for a named
+A concrete unresolved design/acceptance choice permits one combined `primary-model-mid` call
+(`secondary-model-mid` replacement). Use `primary-model-high` only for cross-subsystem work
+unresolved after evidence-backed standard work; one `secondary-model-high` pass only for a named
 high-risk independent concern.
 No automatic Judge or unchanged-scope rerun. Deterministic evidence judges. Calls/retries/replacements
 count toward the three-call ceiling; a fourth requires a new operator decision. Prompts target 400 words,

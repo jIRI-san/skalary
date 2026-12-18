@@ -83,12 +83,11 @@ Standalone `/dr` remains unchanged.
 | Supporting artifacts | At most 3 |
 | Prompt | 400-word target; 800-word hard cap |
 | Review context | Default unless explicitly selected |
-| Models per role | Direct bindings use GPT-6.2 Sol. Native task effort is Routine medium, other roles high |
+| Models per role | Routine: GPT-6 Luna; Standard/Deep/Independent: GPT-6.2 Sol. All use `xhigh`. |
 
-Replacement slots preserve public aliases and call budgets, not a model panel. For any one host,
-the aliases resolve to the same runtime model ID.
-If that model is unavailable, stop visibly; switching to an equal resolved alias is not an
-availability fallback. Independent review means a fresh context, not model diversity.
+`secondary-model-mid` uses MAI Code 2 at `xhigh` for permitted replacement calls. If the selected
+model is unavailable, stop visibly; a distinct replacement model does not authorize an automatic retry.
+Independent review means a fresh context, not model diversity.
 [`tools/model-allowlist.psd1`](../../tools/model-allowlist.psd1) owns alias roles and exact host-specific
 bindings. [`Sync-ModelBindings.ps1`](../../scripts/skalary/Sync-ModelBindings.ps1) regenerates Waza pins
 and the independently installable skill copies.

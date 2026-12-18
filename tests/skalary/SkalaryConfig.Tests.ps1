@@ -420,14 +420,18 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             foreach ($expected in $script:oldPolicy.Tasks) {
                 $desired = $settings.DesiredCheckout.Tasks | Where-Object Task -eq $expected.Task
                 $request = $settings.AdmittedRequests.Requests | Where-Object Task -eq $expected.Task
+                $desiredModel = if ($expected.Task -eq 'Routine') { 'gpt-6-luna' } else { 'gpt-6.2-sol' }
+                $distinctReplacement = $expected.Task -in @('Standard', 'Independent')
+                $desiredReplacement = if ($distinctReplacement) { 'mai-code-2' } else { $desiredModel }
                 $desired.CliTier | Should -Be 'none'
-                $desired.ReasoningEffort | Should -Be $expected.Effort
+                $desired.ReasoningEffort | Should -Be 'xhigh'
                 $desired.Context | Should -Match 'not inferred'
-                $desired.NativeTaskModel | Should -Be 'gpt-6.2-sol'
+                $desired.NativeTaskModel | Should -Be $desiredModel
                 $desired.CliReasoningEffort | Should -Be 'xhigh'
                 $desired.CliContext | Should -Be 'default'
-                $desired.VSCodeModel | Should -Be 'gpt-6.2-sol'
-                $desired.AvailabilityFallback | Should -BeFalse
+                $desired.VSCodeModel | Should -Be $desiredModel
+                $desired.FallbackModel | Should -Be $desiredReplacement
+                $desired.AvailabilityFallback | Should -Be $distinctReplacement
                 $request.Selection | Should -Be 'direct'
                 $request.Model | Should -Be 'gpt-6.1-sol'
                 $request.FusionTier | Should -Be 'none'
@@ -543,7 +547,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
                 (New-ModelRequest -Runtime app-created-worker -Mode app-worker -Task Standard -Effort high -Context default -Qualification unqualified)
                 $waza
             )
-            $result.ModelSettings.DesiredCheckout.Waza.ExecutorModel | Should -Be 'gpt-6.2-sol'
+            $result.ModelSettings.DesiredCheckout.Waza.ExecutorModel | Should -Be 'gpt-6-luna'
             $result.ModelSettings.DesiredCheckout.Waza.JudgeModel | Should -Be 'gpt-6.2-sol'
             foreach ($request in $result.ModelSettings.AdmittedRequests.Requests) {
                 $request.Selection | Should -Be 'direct'

@@ -286,7 +286,7 @@ copilot() { printf '%s\n' "$@"; return 23; }
             model = 'primary-model-low'; context = 'long_context'; reasoningEffort = 'medium'
         }) -Mode app-phase -Phase 2
         $worker.modelAlias | Should -BeExactly 'primary-model-high'
-        $worker.model | Should -BeExactly $modelPolicy.RetainedCliModel
+        $worker.model | Should -BeExactly 'gpt-6.2-sol'
         $worker.fusionTier | Should -BeExactly ''
         $worker.context | Should -BeExactly 'default'
         $worker.reasoningEffort | Should -BeExactly 'high'
@@ -439,7 +439,7 @@ copilot() { printf '%s\n' "$@"; return 23; }
     }
 
     It 'test:ModelRouting.AutopilotInvocation reads direct defaults and explicit High from the admitted whole-container policy' {
-        Get-WholeContainerSelection $modelPolicyPath | Should -BeExactly 'gpt-6.1-sol'
+        Get-WholeContainerSelection $modelPolicyPath | Should -BeExactly 'gpt-6.2-sol'
         $path = Join-Path $TestDrive 'whole-container-opt-in.psd1'
         $alias = "'primary-model-high' = @{"
         $policyText = (Get-Content -LiteralPath $modelPolicyPath -Raw).Replace(
@@ -447,6 +447,25 @@ copilot() { printf '%s\n' "$@"; return 23; }
         )
         Set-Content -LiteralPath $path -Value $policyText
         Get-WholeContainerSelection $path | Should -BeExactly 'fusion'
+    }
+
+    It 'retained App container accepts only the pinned direct model at high/default' {
+        $pin = Get-WholeContainerSelection $modelPolicyPath
+        $pin | Should -BeExactly 'gpt-6.2-sol'
+        & bash -c '
+            source "${1//\\//}"
+            export RETAINED_PIN="$2"
+            pwsh() { printf "%s\n" "$RETAINED_PIN"; }
+            export COPILOT_FUSION_TIER= COPILOT_CONTEXT=default COPILOT_REASONING_EFFORT=high
+            export COPILOT_MODEL="$RETAINED_PIN"
+            app_worker_model_is_admitted || exit 1
+            export COPILOT_MODEL=gpt-6.1-sol
+            if app_worker_model_is_admitted; then exit 1; fi
+            export COPILOT_MODEL="$RETAINED_PIN" COPILOT_REASONING_EFFORT=xhigh
+            if app_worker_model_is_admitted; then exit 1; fi
+            exit 0
+        ' -- (Join-Path $pluginRoot 'scripts\container-entrypoint.sh') $pin
+        $LASTEXITCODE | Should -Be 0
     }
 
     It 'test:ModelRouting.AutopilotInvocation emits explicit whole-container High with high/default ownership' {
@@ -470,10 +489,10 @@ copilot() { printf '%s\n' "$@"; return 23; }
         foreach ($binding in $policy.Aliases.Values) { $binding.Remove('DesiredFusionTier') }
         $warnings = @()
         $config = Resolve-LauncherModel ([pscustomobject]@{ model = 'primary-model-low' }) -Policy $policy -WarningVariable warnings
-        $config.model | Should -BeExactly 'gpt-6.2-sol'
+        $config.model | Should -BeExactly 'gpt-6-luna'
         $config.fusionTier | Should -BeExactly ''
         $warnings | Should -BeNullOrEmpty
-        (Invoke-ContainerModelRequest $config.model '').Output | Should -BeExactly @('--model', 'gpt-6.2-sol')
+        (Invoke-ContainerModelRequest $config.model '').Output | Should -BeExactly @('--model', 'gpt-6-luna')
         foreach ($tier in @('', 'max', 'invalid')) {
             (Invoke-ContainerModelRequest fusion $tier).ExitCode | Should -Be 2
         }
@@ -492,13 +511,13 @@ copilot() { printf '%s\n' "$@"; return 23; }
         }
         $output = & bash -c '
             source "${1//\\//}"
-            pwsh() { printf "gpt-6.1-sol\n"; }
+            pwsh() { printf "gpt-6.2-sol\n"; }
             ci_container_model_args
             pwsh() { return 23; }
             if ci_container_model_args; then exit 1; else [[ $? == 42 ]] || exit 1; fi
         ' -- $wholeEntrypoint 2>&1
         $LASTEXITCODE | Should -Be 0
-        ($output -join "`n") | Should -Match '--model\s+gpt-6.1-sol'
+        ($output -join "`n") | Should -Match '--model\s+gpt-6.2-sol\s+--context\s+default\s+--effort\s+high'
         ($output -join "`n") | Should -Match 'Whole-container model policy request failed'
         ($output -join "`n") | Should -Not -Match '--fusion-tier'
     }

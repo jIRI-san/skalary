@@ -84,16 +84,21 @@ Describe 'model allowlist validator' {
             $allowlist.Fallback.VSCode | Should -Be 'secondary-model-mid'
         }
 
-        It 'test:ModelAllowlist.Sol61Bindings uses the shared Sol 6.2 defaults and preserves the retained CLI policy' {
+        It 'test:ModelAllowlist.Sol61Bindings uses Luna for low, MAI Code 2 for secondary mid, and Sol 6.2 for retained CLI' {
             foreach ($alias in @(
                     'primary-model-low', 'primary-model-mid', 'primary-model-high',
                     'secondary-model-low', 'secondary-model-mid', 'secondary-model-high'
                 )) {
-                $modelPolicy.Aliases[$alias].Model | Should -BeExactly 'gpt-6.2-sol'
+                $expectedModel = switch -Wildcard ($alias) {
+                    '*-low' { 'gpt-6-luna' }
+                    'secondary-model-mid' { 'mai-code-2' }
+                    default { 'gpt-6.2-sol' }
+                }
+                $modelPolicy.Aliases[$alias].Model | Should -BeExactly $expectedModel -Because $alias
                 $modelPolicy.Aliases[$alias].ReasoningEffort | Should -BeExactly 'xhigh'
                 $modelPolicy.Aliases[$alias].Context | Should -BeExactly 'default'
             }
-            $modelPolicy.RetainedCliModel | Should -BeExactly 'gpt-6.1-sol'
+            $modelPolicy.RetainedCliModel | Should -BeExactly 'gpt-6.2-sol'
         }
 
         It 'rejects an invalid App coordinator context before dispatch' {
@@ -113,7 +118,7 @@ Describe 'model allowlist validator' {
         }
 
         It 'test:ModelAllowlist.RoleEffort retains role aliases and initial effort levels' {
-            $modelPolicy.Roles.Routine.ReasoningEffort | Should -BeExactly 'medium'
+            $modelPolicy.Roles.Routine.ReasoningEffort | Should -BeExactly 'xhigh'
             $expectedRoles = @{
                 Routine = @('primary-model-low', 'secondary-model-low')
                 Standard = @('primary-model-mid', 'secondary-model-mid')
@@ -125,7 +130,7 @@ Describe 'model allowlist validator' {
                 $modelPolicy.Roles[$role].Fallback | Should -BeExactly $expectedRoles[$role][1]
             }
             foreach ($role in @('Standard', 'Deep', 'Independent')) {
-                $modelPolicy.Roles[$role].ReasoningEffort | Should -BeExactly 'high'
+                $modelPolicy.Roles[$role].ReasoningEffort | Should -BeExactly 'xhigh'
             }
             $modelPolicy.Roles.WazaExecutor | Should -BeExactly 'primary-model-low'
             $modelPolicy.Roles.WazaJudge | Should -BeExactly 'primary-model-mid'
@@ -134,7 +139,7 @@ Describe 'model allowlist validator' {
         It 'test:ModelRouting.FusionTierBindings ships direct host bindings without an implicit tier opt-in' {
             foreach ($alias in $modelPolicy.Aliases.Keys) {
                 $modelPolicy.Aliases[$alias].ContainsKey('DesiredFusionTier') | Should -BeFalse -Because $alias
-                $modelPolicy.Aliases[$alias].Model | Should -BeExactly 'gpt-6.2-sol' -Because $alias
+                @('auto', 'fusion') | Should -Not -Contain $modelPolicy.Aliases[$alias].Model -Because $alias
             }
         }
 
@@ -198,12 +203,13 @@ Describe 'model allowlist validator' {
                 $bindings = Import-PowerShellDataFile -LiteralPath $assetPath
                 foreach ($boundary in @(
                         'Ordinary CLI and new App kickoffs use the alias effort and context by default',
-                        'Native tasks keep role-owned effort/context; VS Code and Waza use model IDs only'
+                        "Native tasks take effort from the selected role's ReasoningEffort in Roles and keep caller-owned context. VS Code and Waza use model IDs only.",
+                        "For native replacement calls using secondary-model-mid, use that alias's ReasoningEffort instead of the primary role's effort"
                     )) {
                     $content | Should -Match ([regex]::Escape($boundary)) -Because $relative
                 }
-                foreach ($binding in $bindings.Aliases.Values) {
-                    $binding.Model | Should -BeExactly 'gpt-6.2-sol' -Because $relative
+                foreach ($alias in $modelPolicy.Aliases.Keys) {
+                    $bindings.Aliases[$alias].Model | Should -BeExactly $modelPolicy.Aliases[$alias].Model -Because $relative
                 }
             }
         }
@@ -257,12 +263,6 @@ Describe 'model allowlist validator' {
         }
 
         It 'test:ModelAllowlist.SameModelUnavailable forbids alias-switch availability retries in each instruction consumer' {
-            foreach ($role in @('Routine', 'Standard', 'Deep', 'Independent')) {
-                $primary = $modelPolicy.Roles[$role].Primary
-                $replacement = $modelPolicy.Roles[$role].Fallback
-                $modelPolicy.Aliases[$primary].Model |
-                    Should -BeExactly $modelPolicy.Aliases[$replacement].Model
-            }
             foreach ($relative in @(
                     'plugins/autopilot/agents/autopilot.agent.md',
                     'plugins/code-review/skills/cr/SKILL.md',
@@ -272,7 +272,7 @@ Describe 'model allowlist validator' {
                 )) {
                 $content = [System.IO.File]::ReadAllText((Join-Path $repoRoot $relative))
                 $content | Should -Match 'equal bindings are not availability fallbacks' -Because $relative
-                $content | Should -Match 'If the requested model is unavailable, stop visibly; never retry it through another alias' -Because $relative
+                $content | Should -Match 'If the requested model is unavailable, stop (?:that call )?visibly; never retry it through another alias' -Because $relative
                 $content | Should -Match 'Independent review means a fresh context, not model diversity' -Because $relative
             }
         }
@@ -292,15 +292,24 @@ Describe 'model allowlist validator' {
             $wazaFiles = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'plugins') -Recurse -File -Filter '*.yaml' |
                 Where-Object { $_.FullName -match '[\\/]evals[\\/]waza[\\/]' })
             $wazaFiles.Count | Should -BeGreaterThan 0
-            $bindingCount = 0
+            $executor = $modelPolicy.Aliases[$modelPolicy.Roles.WazaExecutor].Model
+            $judge = $modelPolicy.Aliases[$modelPolicy.Roles.WazaJudge].Model
+            $executorCount = 0
+            $judgeCount = 0
             foreach ($file in $wazaFiles) {
                 $content = [System.IO.File]::ReadAllText($file.FullName)
-                foreach ($match in [regex]::Matches($content, '(?m)^\s+(?:model|judge_model):\s*(?<model>[^\r\n]+)$')) {
-                    $match.Groups['model'].Value.Trim() | Should -BeExactly 'gpt-6.2-sol' -Because $file.FullName
-                    $bindingCount++
+                if ($file.Name -ceq 'eval.yaml') {
+                    $binding = [regex]::Match($content, '(?m)^  model:[ \t]*(?<model>[^\r\n]+)')
+                    $binding.Groups['model'].Value.Trim() | Should -BeExactly $executor -Because $file.FullName
+                    $executorCount++
+                }
+                foreach ($match in [regex]::Matches($content, '(?m)^(?:  judge_model|      model):[ \t]*(?<model>[^\r\n]+)')) {
+                    $match.Groups['model'].Value.Trim() | Should -BeExactly $judge -Because $file.FullName
+                    $judgeCount++
                 }
             }
-            $bindingCount | Should -BeGreaterThan 0
+            $executorCount | Should -BeGreaterThan 0
+            $judgeCount | Should -BeGreaterThan 0
         }
     }
 

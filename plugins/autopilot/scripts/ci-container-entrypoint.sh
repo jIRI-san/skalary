@@ -19,8 +19,8 @@ ci_container_model_args() {
         $ErrorActionPreference = "Stop"
         $policy = Import-PowerShellDataFile /opt/skalary/plugins/autopilot/skills/autopilot/assets/model-aliases.psd1
         $binding = $policy.Aliases["primary-model-high"]
-        $direct = if ($policy.ContainsKey("RetainedCliModel")) { $policy.RetainedCliModel } else { $binding.Cli }
-        if ($direct -cne "gpt-6.1-sol") { throw "Whole-container requires its admitted direct binding." }
+        $direct = [string]$policy["RetainedCliModel"]
+        if ($direct -cnotmatch "^gpt-6\.[12]-sol$") { throw "Whole-container requires its admitted direct binding." }
         if ($binding.ContainsKey("DesiredFusionTier")) {
             if ($binding.DesiredFusionTier -cne "high") { throw "Whole-container requires Fusion High." }
             "fusion"
@@ -30,7 +30,7 @@ ci_container_model_args() {
     }
     case "$selection" in
         fusion) printf '%s\n' --model fusion --fusion-tier high ;;
-        gpt-6.1-sol) printf '%s\n' --model gpt-6.1-sol ;;
+        gpt-6.1-sol|gpt-6.2-sol) printf '%s\n' --model "$selection" ;;
         *) echo "ERROR: Invalid whole-container model selection." >&2; return 42 ;;
     esac
     printf '%s\n' --context default --effort high

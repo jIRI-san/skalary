@@ -61,9 +61,11 @@ $PowerShellVersion = '7.5.3'
 
 $RepoRoot = git rev-parse --show-toplevel
 if ($Mode -in @('app-phase', 'app-finalization')) {
+    $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '../skills/autopilot/assets/model-aliases.psd1')
+    $retainedModel = [string]$policy['RetainedCliModel']
     $fusionTier = if ($Config.PSObject.Properties.Name -contains 'fusionTier') { [string]$Config.fusionTier } else { '' }
     $admittedModel = ($Config.model -ceq 'fusion' -and $fusionTier -ceq 'high') -or
-        ($Config.model -ceq 'gpt-6.1-sol' -and -not $fusionTier)
+        ($retainedModel -cmatch '^gpt-6\.[12]-sol$' -and $Config.model -ceq $retainedModel -and -not $fusionTier)
     if ($ExpectedStartCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
         -not $admittedModel -or $Config.context -cne 'default' -or
         $Config.reasoningEffort -cne 'high' -or

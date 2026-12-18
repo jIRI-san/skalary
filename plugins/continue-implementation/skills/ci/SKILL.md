@@ -111,11 +111,12 @@ identify the client; ask before mutation if ambiguous.
 
 Retained slice/phase workers and retained direct execution: zero delegates. The ordinary App
 implementor may call bounded native agents in its own worktree. App phase/finalization dispatch excludes role
-budgets. Resolve [`model-aliases.psd1`](./assets/model-aliases.psd1):
-routine `primary-model-low`/medium with
-`secondary-model-low` replacement. For one unresolved design/acceptance choice: a combined
-`primary-model-mid`/high Designer/Validator with `secondary-model-mid` replacement. Use `primary-model-high`/high
-after unresolved standard work, and one `secondary-model-high`/high pass only for a named high-risk
+budgets. In [`model-aliases.psd1`](./assets/model-aliases.psd1), use `Roles.Routine` for bounded
+delegation: `primary-model-low`, `secondary-model-low` replacement, and the role's `ReasoningEffort`.
+Use the selected alias's `Context` unless the caller has already admitted a context. For one unresolved
+design/acceptance choice: a combined
+`primary-model-mid` Designer/Validator with `secondary-model-mid` replacement. Use `primary-model-high`
+after unresolved standard work, and one `secondary-model-high` pass only for a named high-risk
 concern. No automatic Judge. Deterministic evidence judges. Calls/retries/replacements count toward the
 three-call ceiling; a fourth requires a new operator decision. Two observable checks without
 new output, file/commit changes, completed subtasks or blockers permit one redirect and one replacement
@@ -150,9 +151,9 @@ Supply the active in-memory review result, current source, and requested scope; 
 Markdown is not authority. Keep completed/refused/blocked/stuck/interrupted outcomes distinct. Exit `0`
 means completed, operator-action stops retain `42`, and other failures are nonzero.
 
-For concrete changed-scope risk, review may use one `primary-model-mid`/high event and at most one
+For concrete changed-scope risk, review may use one `primary-model-mid` event and at most one
 corrective replacement. In admitted archival routes, the terminal phase skips post-phase review
-and finalization runs one `primary-model-mid`/high whole-plan direct CR.
+and finalization runs one `primary-model-mid` whole-plan direct CR.
 Do not rerun unchanged scope. Exhausted calls or unresolved/incomplete required review stops
 non-clean. For an explicitly requested replacement of a lost
 non-terminal App review, use the bounded recovery in `assets/app-coordinator.md`; never retry it

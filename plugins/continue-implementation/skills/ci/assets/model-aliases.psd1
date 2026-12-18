@@ -1,12 +1,15 @@
 @{
     # Copilot hosts share Model. Ordinary CLI and new App kickoffs use the alias effort and context by default.
-    # Native tasks keep role-owned effort/context; VS Code and Waza use model IDs only.
+    # Native tasks take effort from the selected role's ReasoningEffort in Roles and keep caller-owned
+    # context. VS Code and Waza use model IDs only.
+    # For native replacement calls using secondary-model-mid, use that alias's ReasoningEffort
+    # instead of the primary role's effort. Keep the caller's context and existing replacement gates.
 
     ManifestVersion = 3
 
     Aliases = @{
         'primary-model-low' = @{
-            Model           = 'gpt-6.2-sol'
+            Model           = 'gpt-6-luna'
             ReasoningEffort = 'xhigh'
             Context         = 'default'
         }
@@ -21,12 +24,12 @@
             Context         = 'default'
         }
         'secondary-model-low' = @{
-            Model           = 'gpt-6.2-sol'
+            Model           = 'gpt-6-luna'
             ReasoningEffort = 'xhigh'
             Context         = 'default'
         }
         'secondary-model-mid' = @{
-            Model           = 'gpt-6.2-sol'
+            Model           = 'mai-code-2'
             ReasoningEffort = 'xhigh'
             Context         = 'default'
         }
@@ -37,8 +40,8 @@
         }
     }
 
-    # Isolated launch modes keep their existing qualified high/default envelope.
-    RetainedCliModel = 'gpt-6.1-sol'
+    # Isolated launch modes use their separate model pin with high effort and default context.
+    RetainedCliModel = 'gpt-6.2-sol'
 
     AppKickoffRoles = @{
         Implementor = 'primary-model-mid'
@@ -51,22 +54,22 @@
         Routine = @{
             Primary         = 'primary-model-low'
             Fallback        = 'secondary-model-low'
-            ReasoningEffort = 'medium'
+            ReasoningEffort = 'xhigh'
         }
         Standard = @{
             Primary         = 'primary-model-mid'
             Fallback        = 'secondary-model-mid'
-            ReasoningEffort = 'high'
+            ReasoningEffort = 'xhigh'
         }
         Deep = @{
             Primary         = 'primary-model-high'
             Fallback        = 'primary-model-mid'
-            ReasoningEffort = 'high'
+            ReasoningEffort = 'xhigh'
         }
         Independent = @{
             Primary         = 'secondary-model-high'
             Fallback        = 'secondary-model-mid'
-            ReasoningEffort = 'high'
+            ReasoningEffort = 'xhigh'
         }
         WazaExecutor = 'primary-model-low'
         WazaJudge    = 'primary-model-mid'
@@ -99,7 +102,7 @@
     }
 
     # Replacement slots retain their public aliases. Equal resolved host bindings are
-    # not availability fallbacks: stop if Sol is unavailable, rather than retry by alias.
+    # not availability fallbacks: stop if the selected model is unavailable, rather than retry by alias.
     Fallback = @{
         VSCode = 'secondary-model-mid'
         Cli    = 'secondary-model-mid'

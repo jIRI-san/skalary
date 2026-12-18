@@ -18,8 +18,8 @@ uses zero calls; one unresolved concern normally uses one; three is the ceiling 
 replacements, and a fourth requires a new operator decision.
 
 CR/DR use the admitted direct binding for their native task or VS Code host. Preserve thin agent
-model/effort/context fields, including absence. Routine effort stays medium;
-Standard/Deep/Independent stay high. Separate-context review is independent evidence, not model
+model/effort/context fields, including absence. Native delegation takes its configured `xhigh` effort
+from policy. Separate-context review is independent evidence, not model
 diversity. Replacement slots remain stable aliases; equal host bindings cannot bypass model
 unavailability. Stop visibly instead of retrying unavailable Sol through another alias.
 
@@ -65,7 +65,7 @@ without a caller-supplied base standard; all other local entries must extend or 
 localizable base ID.
 
 `/cip` may explicitly select DR's pre-confirmation reviewer role after a complete draft. That one
-`secondary-model-high`/high call remains read-only and advisory: it returns evidence-backed findings
+`secondary-model-high` call uses Independent role effort and remains read-only and advisory: it returns evidence-backed findings
 within the selected risk or requested scope. `/cip` assesses findings directly and owns any
 operator choice and current-plan edits; no applicability call is required. No clean verdict,
 report, retry, rerun, finding state, or standalone `/dr` routing change follows from this caller mode.

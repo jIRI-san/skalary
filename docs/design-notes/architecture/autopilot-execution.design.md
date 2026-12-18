@@ -47,8 +47,9 @@ Noninteractive CLI launchers select `--agent autopilot:autopilot`: the bare name
 
 `launch.ps1` resolves the configured alias in the admitted generated policy. Ordinary host,
 container and Sandbox inherit the alias's direct model, effort and context; explicit config
-effort/context overrides still win. Retained CLI App phase/finalization and whole-container keep
-the qualified `RetainedCliModel` pin and high/default. Whole-container reads its own image policy, not a host override.
+effort/context overrides still win. Retained CLI App phase/finalization and whole-container use
+GPT-6.2 Sol from the admitted `RetainedCliModel` pin with high/default. Containers resolve the pin
+from their image policy, not a host override. A new image/publisher revision still needs live qualification.
 Existing admissions are not rewritten and failed requests are not retried on another model.
 Native tasks and local App kickoffs use their own bindings. Request captures do not establish
 effective routing or account availability.
@@ -688,11 +689,13 @@ commit per completed step. Shipped CLI configs select an alias and inherit its e
 Native tasks and Waza use the direct `Model` binding. Ordinary CLI launches and new App kickoffs
 share alias defaults except for the coordinator-only context override. Effective routing is unknown
 without runtime evidence.
-Routine role effort remains medium and
-Standard/Deep/Independent high; runtime configuration still explicitly owns worker effort/context.
-Equal resolved replacement bindings are not availability fallbacks. Unavailable Sol stops visibly;
-fresh review contexts do not provide cross-model diversity. Owner model sync also regenerates Waza
-executor/judge pins without adding effort fields.
+Both low aliases use GPT-6 Luna with `xhigh` effort and `default` context. Routine delegation takes
+effort from `Roles.Routine`; Standard/Deep/Independent also use `xhigh` from their roles. Explicit
+worker settings retain their precedence.
+Standard and Independent replacement calls use MAI Code 2 with the `secondary-model-mid` alias's effort,
+not the primary role's effort. An unavailable model still stops visibly. Independent review requires
+a fresh context, not a different model. Model sync regenerates Waza executor/judge pins without adding
+effort fields.
 
 Factory repair is an explicit host-mode option on this same launcher, not a second framework or a
 change to ordinary `/ci`. It is available only after normal initial admission and authorization for

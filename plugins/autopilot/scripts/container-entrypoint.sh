@@ -28,6 +28,22 @@ autopilot_model_args() {
     fi
 }
 
+app_worker_model_is_admitted() {
+    local model="${COPILOT_MODEL:-}" tier="${COPILOT_FUSION_TIER:-}" retained
+    [[ "${COPILOT_CONTEXT:-}" == default && "${COPILOT_REASONING_EFFORT:-}" == high ]] || return 2
+    if [[ "$model" == fusion ]]; then
+        [[ "$tier" == high ]] || return 2
+        return 0
+    fi
+    [[ -z "$tier" ]] || return 2
+    retained="$(pwsh -NoProfile -Command '
+        $ErrorActionPreference = "Stop"
+        $policy = Import-PowerShellDataFile /opt/skalary/plugins/autopilot/skills/autopilot/assets/model-aliases.psd1
+        $policy["RetainedCliModel"]
+    ')" || return 2
+    [[ "$retained" =~ ^gpt-6\.[12]-sol$ && "$model" == "$retained" ]]
+}
+
 native_plugin_args() {
     local source_root="$1" name names
     [ -f "${source_root}/native-source.json" ] || {
@@ -443,11 +459,8 @@ if [[ "${MODE}" == app-* ]]; then
     [ "${APP_CI_WORKER:-}" = "true" ] && [ -n "${EXPECTED_START_COMMIT:-}" ] || {
         echo "ERROR: App worker requires an explicit expected start." >&2; exit 2;
     }
-    { { [ "${COPILOT_MODEL:-}" = fusion ] && [ "${COPILOT_FUSION_TIER:-}" = high ]; } ||
-      { [ "${COPILOT_MODEL:-}" = gpt-6.1-sol ] && [ -z "${COPILOT_FUSION_TIER:-}" ]; }; } &&
-        [ "${COPILOT_CONTEXT:-}" = "default" ] &&
-        [ "${COPILOT_REASONING_EFFORT:-}" = "high" ] || {
-        echo "ERROR: App worker requires Fusion High (or retained Sol) high/default." >&2; exit 2;
+    app_worker_model_is_admitted || {
+        echo "ERROR: App worker requires Fusion High (or its admitted retained Sol) high/default." >&2; exit 2;
     }
     TARGET_OUTPUT=$(app_worker_target "${MODE}" "${APP_CI_PHASE:-}") || exit $?
 elif ! TARGET_OUTPUT=$(autopilot_execution_targets "${PLAN_PATH}" "${MODE}"); then
