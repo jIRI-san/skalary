@@ -65,7 +65,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Display a bounded recent subset with explicit omissions and retained files (REQ-1, RISK-1, RISK-2) `L`
+- [x] 1.1 Display a bounded recent subset with explicit omissions and retained files (REQ-1, RISK-1, RISK-2) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an over-budget valid repository history remains useful in the existing drawer: recently updated records fit within 8 MiB, omitted count and storage access are explicit, and every stored file is unchanged by reading.
