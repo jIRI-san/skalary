@@ -586,7 +586,8 @@ Describe 'Epic rollup for /ci' {
                 & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'api' -Done 1 | Out-Null
                 & $newChildPlan -Root $tmp -PlanId '333ccc' -Slug 'ui' -Done 0 | Out-Null
 
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '111aaa' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '111aaa' | Out-Null
                 & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' -DependsOn '111aaa' | Out-Null
                 & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '333ccc' -DependsOn '222bbb' | Out-Null
 
@@ -613,7 +614,8 @@ Describe 'Epic rollup for /ci' {
                 & $newChildPlan -Root $tmp -PlanId '111aaa' -Slug 'core' -Done 2 -Archived | Out-Null
                 & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'api' -Done 0 | Out-Null
 
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '111aaa' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '111aaa' | Out-Null
                 & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' -DependsOn '111aaa' | Out-Null
 
                 $rollup = Get-EpicRollup -EpicId 'ab12cd' -RepoRoot $tmp
@@ -633,7 +635,8 @@ Describe 'Epic rollup for /ci' {
                 & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'api' -Done 0 | Out-Null
                 & $newChildPlan -Root $tmp -PlanId '333ccc' -Slug 'ui' -Done 0 | Out-Null
 
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '222bbb' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' | Out-Null
                 # The first child in order is blocked; selection must walk past it, not stop at it.
                 & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '111aaa' -DependsOn '333ccc' | Out-Null
 
@@ -654,7 +657,8 @@ Describe 'Epic rollup for /ci' {
                 & $newChildPlan -Root $tmp -PlanId '999fff' -Slug 'outside' -Done 2 | Out-Null
                 & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'api' -Done 0 | Out-Null
 
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '222bbb' -DependsOn '999fff' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' -DependsOn '999fff' | Out-Null
 
                 $rollup = Get-EpicRollup -EpicId 'ab12cd' -RepoRoot $tmp
                 $child = @($rollup.Children | Where-Object { $_.Id -eq '222bbb' }) | Select-Object -First 1
@@ -672,7 +676,8 @@ Describe 'Epic rollup for /ci' {
             $tmp = & $newTempRoot
             try {
                 & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'payments-core' -Done 0 | Out-Null
-                & $newEpic -Title 'Payments rework' -Slug 'payments-rework' -RepoRoot $tmp -EpicId 'ab12cd' -Date '2026-08-01' -ChildPlan '222bbb' | Out-Null
+                & $newEpic -Title 'Payments rework' -Slug 'payments-rework' -RepoRoot $tmp -EpicId 'ab12cd' -Date '2026-08-01' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' | Out-Null
 
                 # A date or slug that both a plan and an epic answer to must keep resolving to the plan.
                 (& $planState '2026-08-01' -RepoRoot $tmp -HasUncommittedChanges:$false -Json | ConvertFrom-Json).Kind | Should -Be 'plan'
@@ -689,7 +694,8 @@ Describe 'Epic rollup for /ci' {
             $tmp = & $newTempRoot
             try {
                 $dir = & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'api' -Done 0
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '222bbb' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' | Out-Null
 
                 $planFile = Join-Path $dir 'plan.md'
                 $raw = Get-Content -LiteralPath $planFile -Raw
@@ -711,7 +717,8 @@ Describe 'Epic rollup for /ci' {
             try {
                 & $newChildPlan -Root $tmp -PlanId '111aaa' -Slug 'core' -Done 2 | Out-Null
                 & $newChildPlan -Root $tmp -PlanId '222bbb' -Slug 'api' -Done 0 | Out-Null
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '111aaa' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '111aaa' | Out-Null
                 & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '222bbb' -DependsOn '111aaa' | Out-Null
 
                 $state = & $planState 'ab12cd' -RepoRoot $tmp -Json | ConvertFrom-Json
@@ -742,7 +749,8 @@ Describe 'Epic rollup for /ci' {
             $tmp = & $newTempRoot
             try {
                 & $newChildPlan -Root $tmp -PlanId '111aaa' -Slug 'core' -Done 2 | Out-Null
-                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' -ChildPlan '111aaa' | Out-Null
+                & $newEpic -Title 'Rollup' -Slug 'rollup' -RepoRoot $tmp -EpicId 'ab12cd' | Out-Null
+                & $newEpic -Epic 'ab12cd' -RepoRoot $tmp -ChildPlan '111aaa' | Out-Null
 
                 $rollup = Get-EpicRollup -EpicId 'ab12cd' -RepoRoot $tmp
                 $rollup.IsComplete | Should -BeTrue
