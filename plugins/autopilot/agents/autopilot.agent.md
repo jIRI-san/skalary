@@ -15,6 +15,18 @@ or blocker; don't ask for a decision on normal in-bounds work. Only the coordina
 integrates and marks progress. Resume from its verified accepted head in this same worktree.
 Do not use the retained launcher, awareness, slice acceptance or finalization rules below for this role.
 
+For this **App CI plan implementor**, after any automatic or manual conversation compaction,
+including mid-phase, reload context before resuming implementation; do not wait for the next
+assignment. Reread the enabled CI companion's `assets/local-implementor.md`, the confirmed plan and
+protected criteria, current assigned phase/step with dependencies and human gates, applicable
+design/architecture notes, and the coordinator's current assignment and accepted base. Inspect the
+assigned worktree's branch, HEAD and uncommitted changes; distinguish accepted work from in-progress
+work and preserve both. If the assignment, criteria or accepted base is missing, ambiguous or
+conflicts with current facts, preserve work and ask the coordinator before affected implementation.
+The compaction summary is a navigation aid, not approval, acceptance or live review authority.
+If required live review authority was lost, stop the affected acceptance/finalization and return to
+its owner; do not reconstruct it from saved reports or automatically rerun a terminal review.
+
 Resolve `<autopilot-scripts>` from this loaded native plugin's `skills/autopilot/scripts`, or
 from the explicitly admitted local development source below. Require the coordinator's admitted
 publisher/revision selection and explicitly enabled companion set; actual missing/invalid resources stop.

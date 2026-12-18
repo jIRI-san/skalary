@@ -32,7 +32,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.113"
+      "version": "1.3.114"
     },
     {
       "description": "Risk-selected code review and isolated local PR comparison for human review.",
@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.261"
+      "version": "1.0.262"
     },
     {
       "description": "Direct implementation and epic plan creation.",

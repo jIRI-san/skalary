@@ -128,10 +128,22 @@ conversation history and does not block the next otherwise-admitted assignment.
 
 After native compaction or a context-refresh handoff, the next assignment tells the implementor to
 reread the binding plan/criteria, inspect current Git state and verify its assigned accepted base
-before editing. Recover from inspected current facts, not summary claims of completion, permission
-or acceptance. Never compact while required live review evidence awaits acceptance: compact before
+before editing. The implementor's standing agent instructions also require recovery after any
+automatic or manual conversation compaction, including mid-phase; do not wait for the next assignment.
+Reload this guide, the confirmed plan and protected criteria, current assigned phase/step with
+dependencies and human gates, applicable design/architecture notes, and the coordinator's current
+assignment and accepted base. Inspect branch, HEAD and uncommitted changes in the assigned worktree;
+distinguish accepted work from in-progress work and preserve both. If the assignment, criteria or
+accepted base is missing, ambiguous or conflicts with current facts, preserve work and ask the
+coordinator before affected implementation. This is instruction-driven recovery, not a guaranteed
+host callback or a command to trigger compaction.
+
+Recover from inspected current facts, not summary claims of completion, permission or acceptance.
+Never compact while required live review evidence awaits acceptance: compact before
 acquiring that evidence or after its owner has consumed it at the exact source and scope.
-A summary cannot restore live review authority.
+A summary cannot restore live review authority. If required live review authority was lost, stop the
+affected acceptance/finalization and return to its owner; do not reconstruct it from saved reports or
+automatically rerun a terminal review.
 
 ## Existing journal-free runs
 

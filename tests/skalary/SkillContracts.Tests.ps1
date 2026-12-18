@@ -206,6 +206,22 @@ Describe 'Direct workflow skill contracts' {
         $context | Should -Match 'summary cannot restore live review authority'
     }
 
+    It 'test:local-ci-post-compaction reloads current phase before resuming implementation' {
+        $agent = Get-SkillText 'plugins/autopilot/agents/autopilot.agent.md'
+        $local = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/local-implementor.md'
+        foreach ($text in @($agent, $local)) {
+            $text | Should -Match '(?s)automatic or manual conversation compaction.*?including mid-phase'
+            $text | Should -Match '(?s)do not wait for the next\s+assignment'
+            $text | Should -Match '(?s)confirmed plan and\s+protected criteria.*?current assigned phase/step.*?dependencies and human gates'
+            $text | Should -Match '(?s)applicable\s+design/architecture notes.*?coordinator''s current\s+assignment and accepted base'
+            $text | Should -Match '(?s)branch, HEAD and uncommitted changes.*?distinguish accepted work from in-progress\s+work and preserve both'
+            $text | Should -Match '(?s)assignment, criteria or\s+accepted base is missing, ambiguous or\s+conflicts with current facts.*?preserve work and ask the\s+coordinator before affected implementation'
+            $text | Should -Match '(?s)live review authority was lost, stop the\s+affected acceptance/finalization.*?do not reconstruct it from saved reports or\s+automatically rerun a terminal review'
+        }
+        $agent | Should -Match '(?s)App CI plan implementor.*?reload context before resuming implementation.*?assets/local-implementor\.md'
+        $local | Should -Match 'instruction-driven recovery, not a guaranteed\s+host callback'
+    }
+
     It 'test:review-direct-contract retains read-only and concrete threat guards' {
         foreach ($path in @(
                 'plugins/code-review/skills/cr/SKILL.md',

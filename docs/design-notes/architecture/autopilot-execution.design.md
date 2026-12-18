@@ -178,6 +178,15 @@ failed or uncertain compaction is reported and falls back to context refresh, no
 history or a dispatch prerequisite. Do not compact between required live review and its acceptance;
 summaries cannot restore live authority. This is separate from design-note finalization compaction.
 
+The App CI plan implementor's standing agent instructions also reload current phase context after
+any automatic/manual conversation compaction, including mid-phase, without waiting for another
+assignment. Reload the local guide, confirmed plan/protected criteria, assigned phase/step and
+dependencies/human gates, applicable design/architecture notes and coordinator assignment/accepted
+base. Inspect branch/HEAD/dirty work, preserving accepted and in-progress changes. Missing, ambiguous
+or conflicting bindings return to the coordinator before affected implementation. Lost live review
+authority stops affected acceptance/finalization; no summary/report reconstruction or automatic
+terminal-review rerun. This is instruction-driven recovery, not a guaranteed host callback.
+
 App local slice workers are full native sessions/worktrees with the plugin-qualified
 `autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
 New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:
