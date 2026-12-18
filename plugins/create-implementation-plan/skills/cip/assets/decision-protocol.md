@@ -3,6 +3,62 @@
 Use this protocol while confirming intent, requirements, risks, decisions, and relevant active policy.
 It is an authoring conversation, not a runtime policy checker.
 
+## Approach discussion before commitment
+
+For new `/cip` planning, begin with a discussion of possible implementations before a detailed
+requirements interview or plan decomposition. This section does not change `/cep`'s epic-cut flow.
+Resolve the goal, relevant existing behavior and sourced constraints from supplied context and
+focused repository reads. If the goal is too vague to compare useful approaches, ask one focused
+outcome question first; do not invent architectures for an unknown problem or front-load a questionnaire.
+Separate the needed result from optional improvements before proposing a stricter solution.
+
+Present the lightweight RFC material **in the conversation**, not only in a file or after drafting.
+Normally compare two or three materially different feasible approaches to the same goal, including
+the smallest useful change or reuse of existing behavior. Differences must affect implementation
+shape, behavior, ownership, integration or UX, not merely names or polish. If constraints leave only
+one useful approach, explain the constraint and its tradeoff instead of inventing a second.
+
+For each approach, show:
+
+- A concrete behavior/example, expected benefit, fit with current code, and what it preserves or changes.
+- Limitations, drawbacks, assumptions, open uncertainties and the main reason not to choose it.
+- Change size: likely components/touchpoints and migration or compatibility reach, distinct from
+  rough implementation effort (a time range with assumptions) and `effort: <1-10>`.
+  Give separate `complexity: <1-10>` with a reason; small code changes can have uncertain integration.
+- Relevant API shape and caller success/failure, entities/relationships or storage changes, and UI
+  impact (layout, navigation or interaction). Include only what distinguishes the options; do not
+  invent an API, entity, schema or UI change to fill a checklist.
+- Compact Mermaid diagrams when they clarify structure or flow: a component/data-flow sketch for
+  differing boundaries, a sequence diagram for meaningful ordering or failure interactions, or an
+  entity relationship sketch when relationships drive the choice. Label proposed shapes and unknowns;
+  sketches are not tested behavior or approved contracts.
+
+Recommend a direction against the stated goal and explain why, without treating it as selected.
+Use the Questions protocol below: one rendered ordered option list, matching picker labels and
+`I need more details`. Include `Revise approaches` so the operator can describe likes, dislikes,
+missing behavior or a different direction rather than being forced to pick the first proposal.
+Ask one focused preference question at a time; accept free-form feedback and reuse prior answers.
+Rework the affected comparison when feedback changes it. Combine aspects only when coherent and
+explicitly selected or delegated; expose the resulting tradeoff instead of silently constructing a hybrid.
+A details request expands the same choice without selecting it or advancing planning.
+
+Move into the existing intent/domain/design/criteria flow only after an explicit direction selection
+or bounded delegation. Reuse an explicit current selection, including a verified `/ws` handoff;
+summarize its rationale and remaining uncertainty rather than forcing another alternatives exercise.
+For a resumed draft, continue the unresolved choice; for scoped replanning, compare only affected
+options. Do not repeat the whole-plan discussion for unrelated confirmed work.
+
+Keep the evolving comparison and rationale in the existing `assets/design.md` tradeoffs/open choices;
+retain selected wording and likes/dislikes that constrain the result in `assets/intent.md`, and selected
+consequential choices in `assets/decisions.md`. Rejected options remain concise rationale, not requirements.
+Then prepare the actual plan from the selected direction and confirmed interpretation. Discussion
+selection is not final plan confirmation, execution permission or authority to change a project limit.
+No new schema, marker, mandatory RFC file, reviewer or approval lifecycle is introduced.
+
+`/cip` does not build prototypes during this discussion. If running code would resolve a named
+uncertainty, explain the optional `/ws` PoC route; do not invoke it or require it automatically.
+`/ws` owns approved quick runnable implementations, their comparison and explicit draft handoff.
+
 ## Intent alignment before drafting
 
 - Resolve facts from the repository and supplied context before asking the operator.

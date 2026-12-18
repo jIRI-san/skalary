@@ -17,6 +17,15 @@ of live routing, and unknown routing does not waive a genuine capability or acce
 
 ## Planning
 
+CIP starts new planning with an operator-visible approach discussion, before a solution-anchored
+interview or detailed criteria/steps. The decision protocol owns the comparison: normally two or
+three feasible shapes including the smallest useful change, with relevant sketches, limitations,
+change size, effort and complexity. Operator likes/dislikes refine the options before selection or
+bounded delegation. The existing RFC holds the evolving comparison; intent/decisions retain selected
+meaning. No new stage, authority or prototype work is added. Reuse a current explicit direction and
+resume only unresolved or affected choices rather than replaying settled discussion. `/ws` remains
+the optional runnable-PoC route, never a prerequisite for CIP.
+
 The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
 owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
 accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains
@@ -184,6 +193,10 @@ The command checks mechanical readiness, not review quality: CI/autopilot own cu
 successful whole-plan finalization before calling it after the committed learning handoff. Phase-only
 targets never archive. Commit the move; criteria and intent are preserved, not reconfirmed or rewritten.
 No extra lifecycle record is created.
+Historical active/archive copies with identical protected criteria share the same Git approval baseline;
+copy and stale-copy deletion commits do not require reconfirmation. Live duplicate plans still refuse
+unique resolution, and conflicting or missing criteria in historical marker copies fail closed.
+The [direct workflow core](direct-workflow-core.design.md) owns the comparison algorithm.
 
 Journal recovery of archived non-issue plans resolves each accepted dispatch/result revision against
 only the resolved folder's canonical active/archive paths, requiring one regular file and the same

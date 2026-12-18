@@ -307,6 +307,81 @@ Describe 'Dormant direct workflow core' {
         [IO.File]::ReadAllText((Join-Path $fixture.AssetsDir 'risks.md')) | Should -BeExactly $risksBefore
     }
 
+    It 'accepts identical historical archive copies and stale-copy deletion without changing baseline identity' {
+        $fixture = New-DirectWorkflowFixture -Id 'a1c130'
+        Invoke-DirectFixtureGit $fixture.Root @('switch', '-qc', 'delivery') | Out-Null
+        $archiveRoot = Join-Path $fixture.Root 'docs\implementation-plans\archived'
+        New-Item -ItemType Directory -Path $archiveRoot | Out-Null
+        $archive = Join-Path $archiveRoot (Split-Path $fixture.PlanDir -Leaf)
+        Copy-Item -LiteralPath $fixture.PlanDir -Destination $archive -Recurse
+        $archivedPlan = Join-Path $archive 'plan.md'
+        Set-Content -LiteralPath $archivedPlan -Value (
+            (Get-Content -LiteralPath $archivedPlan -Raw).Replace('- [ ] 1.1', '- [x] 1.1')
+        ) -Encoding utf8NoBOM -NoNewline
+        Invoke-DirectFixtureGit $fixture.Root @('add', '--', $archive) | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '-qm', 'copy completed archive') | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('switch', '-q', 'main') | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '--allow-empty', '-qm', 'independent main work') | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('merge', '--no-ff', '-qm', 'merge archived delivery', 'delivery') | Out-Null
+
+        { Test-PlanCriteriaBaseline $fixture.Root $fixture.PlanReference } |
+            Should -Throw '*ambiguous*'
+
+        Invoke-DirectFixtureGit $fixture.Root @('rm', '-r', '--', $fixture.PlanDir) | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '-qm', 'remove stale active copy') | Out-Null
+        $result = Test-PlanCriteriaBaseline $fixture.Root $fixture.PlanReference
+        $result.Status | Should -BeExactly 'ready'
+        $result.BaselineCommit | Should -BeExactly $fixture.Source
+
+        $intent = Join-Path $archive 'assets\intent.md'
+        $original = [IO.File]::ReadAllBytes($intent)
+        Add-Content -LiteralPath $intent -Value "`nchanged archived intent" -NoNewline
+        { Test-PlanCriteriaBaseline $fixture.Root $fixture.PlanReference } |
+            Should -Throw '*Confirmed intent differs from Git-filtered baseline*'
+        Invoke-DirectFixtureGit $fixture.Root @('add', '--', $intent) | Out-Null
+        [IO.File]::WriteAllBytes($intent, $original)
+        { Test-PlanCriteriaBaseline $fixture.Root $fixture.PlanReference } |
+            Should -Throw '*Confirmed intent differs from staged Git-filtered baseline*'
+    }
+
+    It 'refuses conflicting historical <Kind> even after the conflicting archive copy is deleted' -ForEach @(
+        @{ Kind = 'intent' }
+        @{ Kind = 'requirements' }
+        @{ Kind = 'risks' }
+        @{ Kind = 'decisions' }
+    ) {
+        $fixture = New-DirectWorkflowFixture -Id 'a1c131'
+        $archiveRoot = Join-Path $fixture.Root 'docs\implementation-plans\archived'
+        New-Item -ItemType Directory -Path $archiveRoot | Out-Null
+        $archive = Join-Path $archiveRoot (Split-Path $fixture.PlanDir -Leaf)
+        Copy-Item -LiteralPath $fixture.PlanDir -Destination $archive -Recurse
+        Add-Content -LiteralPath (Join-Path $archive "assets\$Kind.md") `
+            -Value "`nconflicting approval" -Encoding utf8NoBOM -NoNewline
+        Invoke-DirectFixtureGit $fixture.Root @('add', '--', $archive) | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '-qm', 'copy conflicting archive') | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('rm', '-r', '--', $archive) | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '-qm', 'remove conflicting archive') | Out-Null
+
+        { Test-PlanCriteriaBaseline $fixture.Root $fixture.PlanReference } |
+            Should -Throw "*ambiguous baseline: conflicting $Kind*"
+    }
+
+    It 'refuses incomplete historical copies rather than treating missing criteria as equivalent' {
+        $fixture = New-DirectWorkflowFixture -Id 'a1c132'
+        $archiveRoot = Join-Path $fixture.Root 'docs\implementation-plans\archived'
+        New-Item -ItemType Directory -Path $archiveRoot | Out-Null
+        $archive = Join-Path $archiveRoot (Split-Path $fixture.PlanDir -Leaf)
+        Copy-Item -LiteralPath $fixture.PlanDir -Destination $archive -Recurse
+        Remove-Item -LiteralPath (Join-Path $archive 'assets\risks.md')
+        Invoke-DirectFixtureGit $fixture.Root @('add', '--', $archive) | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '-qm', 'copy incomplete archive') | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('rm', '-r', '--', $archive) | Out-Null
+        Invoke-DirectFixtureGit $fixture.Root @('commit', '-qm', 'remove incomplete archive') | Out-Null
+
+        { Test-PlanCriteriaBaseline $fixture.Root $fixture.PlanReference } |
+            Should -Throw '*risks.md*is missing from baseline commit*'
+    }
+
     It 'test:SimpleWorkflow.CriteriaProtection refuses each protected criteria mutation independently' {
         foreach ($name in @('intent', 'requirements', 'risks', 'decisions')) {
             $fixture = New-DirectWorkflowFixture -Id (
@@ -407,7 +482,7 @@ Describe 'Dormant direct workflow core' {
         } | Should -Throw "*Plan 'a1c106 — direct-fixture' has a staged planning-confirmed marker change.*"
     }
 
-    It 'refuses missing, uncommitted, and ambiguous confirmation baselines' {
+    It 'refuses missing and uncommitted baselines but accepts identical marker restoration' {
         $headMissing = New-DirectWorkflowFixture -Id 'b1c100'
         Invoke-DirectFixtureGit -Root $headMissing.Root -Argument @(
             'rm', '--cached', '--', $headMissing.PlanPath
@@ -478,10 +553,10 @@ Describe 'Dormant direct workflow core' {
         Invoke-DirectFixtureGit -Root $ambiguous.Root -Argument @(
             'commit', '--quiet', '-m', 'restore same marker'
         ) | Out-Null
-        {
-            Test-PlanCriteriaBaseline -RepoRoot $ambiguous.Root `
-                -PlanReference $ambiguous.PlanReference
-        } | Should -Throw '*ambiguous baseline*'
+        $result = Test-PlanCriteriaBaseline -RepoRoot $ambiguous.Root `
+            -PlanReference $ambiguous.PlanReference
+        $result.Status | Should -BeExactly 'ready'
+        $result.BaselineCommit | Should -BeExactly $ambiguous.Source
     }
 
     It 'test:SimpleReview.MarkdownReports confines phase and final reports with the exact closed shape' {

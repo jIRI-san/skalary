@@ -78,8 +78,10 @@ globs:
   the collector's process ancestry is an unavailable observation, not an admission failure. Actual capability and
   resource failures, criteria/product-source drift and journal integrity failures remain blocking.
 - Plan execution compares confirmed intent, requirements, risks, and decisions in both the Git index
-  and worktree with the unique commit that introduced the current confirmation marker through Git clean
-  filters before mutation. Archive moves preserve that baseline by plan identity and relative asset path.
+  and worktree with the single protected-criteria blob set associated with the current confirmation
+  marker through Git clean filters before mutation. Identical historical copies, archive moves and
+  stale-copy deletions preserve that baseline by relative asset path; conflicting or incomplete
+  historical marker copies refuse. Current plan resolution remains unique.
   Staged marker changes are refused, mutable progress remains allowed, and checkout-only line-ending
   conversion is ignored.
 - Execution follows confirmed outcomes and explicitly bounded discretion. A newly exposed material
