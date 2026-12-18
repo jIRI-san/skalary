@@ -80,7 +80,8 @@ No bootstrap or autopilot companion is required for this category. This is a per
 across repositories, defaulting on. It affects workflow-triggered openings, not manual opens.
 
 The remaining categories are read-only routes to their existing owners. `show terminal-approvals`
-lists only exact read-only approval entries; change workspace approvals in VS Code settings.
+lists exact read-only legacy workspace entries, not active approvals. The Copilot harness uses
+VS Code User settings; the reader does not inspect them.
 `show evals` lists credential target *names* and
 per-plugin Waza model/judge bindings, never credential values; run
 `scripts/skalary/Resolve-EvalToken.ps1 -RepoRoot .` or

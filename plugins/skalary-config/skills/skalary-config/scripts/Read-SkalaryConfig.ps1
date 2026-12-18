@@ -89,10 +89,10 @@ $categories = @{
         Canonical = @('.vscode/settings.json')
         Default = 'No Skalary default.'
         Generated = @()
-        Precedence = 'VS Code workspace settings are authoritative.'
+        Precedence = 'The Copilot harness reads VS Code User settings. Only the legacy Local harness reads workspace approval rules.'
         Sensitivity = 'Read-only focused scripts only.'
         Bootstrap = 'No automatic bootstrap.'
-        Owner = 'VS Code workspace settings'
+        Owner = 'VS Code User settings (Copilot harness)'
         Validator = 'Read-SkalaryConfig.ps1 -Action show -Category terminal-approvals'
         Installed = $true
     }
@@ -547,7 +547,8 @@ if ($Action -eq 'show' -and $Category -eq 'models-reviews' -and $sourceLayout -a
 }
 if ($Action -eq 'show' -and $Category -eq 'terminal-approvals') {
     $result.EffectiveValues = Get-TerminalApprovalState
-    $result.OwnerCommand = 'Edit chat.tools.terminal.autoApprove in .vscode/settings.json (VS Code workspace settings).'
+    $result.EffectiveValuesScope = 'Legacy workspace settings only; User settings are not read and active approvals are unknown.'
+    $result.OwnerCommand = 'Manage chat.tools.terminal.autoApprove in VS Code User settings for the Copilot harness.'
 }
 if ($Action -eq 'show' -and $Category -eq 'evals') {
     $result.EffectiveValues = Get-EvalState

@@ -333,7 +333,11 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     @(
                         [pscustomobject]@{
                             number = 10
-                            head = [pscustomobject]@{ ref = 'feature/a'; repo = [pscustomobject]@{ full_name = 'contrib/r' } }
+                            head = [pscustomobject]@{
+                                ref = 'feature/a'
+                                repo = [pscustomobject]@{ full_name = 'contrib/r' }
+                                sha = 'a' * 40
+                            }
                             base = [pscustomobject]@{ repo = [pscustomobject]@{ full_name = 'o/r' } }
                             html_url = 'https://example/10'
                         }
@@ -341,6 +345,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                 }
                 $target = Resolve-TargetPr -Token 't'
                 $target.IsCrossRepository | Should -BeTrue
+                $target.HeadSha | Should -Be ('a' * 40)
 
                 Mock Invoke-GitHubRest {
                     @(
@@ -353,6 +358,19 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     )
                 }
                 { Resolve-TargetPr -Token 't' } | Should -Throw -ExpectedMessage '*no head repository metadata*'
+            }
+
+            It 'refuses a target without a valid remote head SHA' {
+                Mock Get-PprcCurrentBranchName { 'feature/a' }
+                Mock Get-RepoSlug { [pscustomobject]@{ Owner = 'o'; Repo = 'r'; FullName = 'o/r' } }
+                Mock Invoke-GitHubRest {
+                    [pscustomobject]@{
+                        number = 10
+                        head = [pscustomobject]@{ ref = 'feature/a'; repo = [pscustomobject]@{ full_name = 'o/r' } }
+                    }
+                }
+
+                { Resolve-TargetPr -Token 't' } | Should -Throw -ExpectedMessage '*no valid remote head SHA*'
             }
 
             It 'refuses branch mismatch and passes when branch matches' {
@@ -515,6 +533,95 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
             }
         }
 
+        Context 'Assert-PrPublicationSnapshot' {
+            BeforeEach {
+                $script:liveHead = 'a' * 40
+                $script:liveResolved = $false
+                $script:liveReply = ''
+                $script:liveReviewState = 'COMMENTED'
+                Mock Get-PprcCurrentBranchName { 'feature/a' }
+                Mock Get-RepoSlug { [pscustomobject]@{ Owner = 'o'; Repo = 'r'; FullName = 'o/r' } }
+                Mock Invoke-GitHubRest {
+                    switch ($Path) {
+                        '/repos/o/r/pulls' {
+                            [pscustomobject]@{
+                                number = 5
+                                head = [pscustomobject]@{
+                                    ref = 'feature/a'
+                                    repo = [pscustomobject]@{ full_name = 'o/r' }
+                                    sha = $script:liveHead
+                                }
+                                base = [pscustomobject]@{ repo = [pscustomobject]@{ full_name = 'o/r' } }
+                                html_url = 'https://github.com/o/r/pull/5'
+                            }
+                        }
+                        '/repos/o/r/pulls/5/comments' {
+                            [pscustomobject]@{
+                                id = 1001; path = 'src/a.ps1'; line = 10; body = 'root'
+                                user = [pscustomobject]@{ login = 'reviewer' }
+                            }
+                            if ($script:liveReply) {
+                                [pscustomobject]@{ id = 1002; in_reply_to_id = 1001; body = $script:liveReply }
+                            }
+                        }
+                        '/repos/o/r/pulls/5/reviews' {
+                            [pscustomobject]@{
+                                id = 55; state = $script:liveReviewState; body = 'summary'
+                                user = [pscustomobject]@{ login = 'reviewer' }
+                            }
+                        }
+                        default { throw "Unexpected provider path: $Path" }
+                    }
+                }
+                Mock Invoke-GitHubGraphQL {
+                    $nodes = @([pscustomobject]@{ databaseId = 1001 })
+                    if ($script:liveReply) { $nodes += [pscustomobject]@{ databaseId = 1002 } }
+                    [pscustomobject]@{
+                        reviewThreads = @([pscustomobject]@{
+                                id = 'thread-a'
+                                isResolved = $script:liveResolved
+                                comments = [pscustomobject]@{ nodes = $nodes }
+                            })
+                    }
+                }
+                $script:previewTarget = Resolve-TargetPr -Token 't'
+                $script:previewThreads = Get-PrReviewThreads -TargetPr $script:previewTarget -Token 't'
+            }
+
+            It 'passes an unchanged approved item despite an unrelated review change' {
+                $script:liveReviewState = 'DISMISSED'
+                { Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $script:previewThreads `
+                        -ThreadKeys '1001' -Token 't' } | Should -Not -Throw
+            }
+
+            It 'refuses a moved remote head even for a reply-only batch' {
+                $script:liveHead = 'b' * 40
+                { Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $script:previewThreads `
+                        -ThreadKeys 'summary-55' -Token 't' } | Should -Throw -ExpectedMessage '*remote head changed*'
+            }
+
+            It 'refuses publication after an approved item is <Change>' -TestCases @(
+                @{ Change = 'resolved'; Key = '1001' }
+                @{ Change = 'replied to'; Key = '1001' }
+                @{ Change = 'dismissed'; Key = 'summary-55' }
+            ) {
+                param($Change, $Key)
+                switch ($Change) {
+                    'resolved' { $script:liveResolved = $true }
+                    'replied to' { $script:liveReply = 'Another agent posted this after preview.' }
+                    'dismissed' { $script:liveReviewState = 'DISMISSED' }
+                }
+                { Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $script:previewThreads `
+                        -ThreadKeys $Key -Token 't' } | Should -Throw -ExpectedMessage '*no longer matches the preview*'
+            }
+
+            It 'stops when current thread state is unavailable' {
+                Mock Invoke-GitHubGraphQL { throw 'GitHub GraphQL rate limit reached.' }
+                { Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $script:previewThreads `
+                        -ThreadKeys '1001' -Token 't' } | Should -Throw -ExpectedMessage '*rate limit reached*'
+            }
+        }
+
         Context 'Invoke-PrPush and Add-PrReply behavior' {
             It 'uses explicit refspec, enforces remote matching and reports non-fast-forward' {
                 $targetPr = [pscustomobject]@{
@@ -552,7 +659,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     if ($Arguments[0] -eq 'push') { throw 'non-fast-forward update rejected' }
                     throw "Unexpected native call: $($Arguments -join ' ')"
                 }
-                { Invoke-PrPush -TargetPr $targetPr } | Should -Throw -ExpectedMessage "*git pull --rebase*"
+                { Invoke-PrPush -TargetPr $targetPr } | Should -Throw -ExpectedMessage '*Refresh the preview and obtain approval*'
             }
 
             It 'errors for zero and multiple matching push remotes' {

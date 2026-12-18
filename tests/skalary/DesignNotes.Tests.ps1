@@ -12,18 +12,17 @@ Describe 'design-notes index integrity' {
         $script:archNotesDoc = Join-Path $script:repoRoot 'docs/design-notes/architecture/architecture-notes.design.md'
     }
 
-    It 'DesignNotes-IndexRowsPresent: architecture notes remain indexed and both indexes auto-load' {
+    It 'DesignNotes-IndexRowsPresent: repository instructions link both indexes for explicit reading' {
         Test-Path -LiteralPath $script:archNotesDoc -PathType Leaf | Should -BeTrue
 
         # The note is discoverable from the root index (a note absent from the table is never loaded).
         $index = Get-Content -LiteralPath $script:indexPath -Raw
         $index | Should -Match 'architecture-notes\.design\.md'
 
-        # The two-index divergence is wired: copilot-instructions.md loads BOTH the design-note and
-        # the architecture-note index.
         $ci = Get-Content -LiteralPath $script:copilotInstructions -Raw
-        $ci | Should -Match 'docs/design-notes/\.design-notes\.md'
-        $ci | Should -Match 'docs/architecture-notes/\.architecture-notes\.md'
+        $ci | Should -Match '\[design-note index\]\(\.\./docs/design-notes/\.design-notes\.md\)'
+        $ci | Should -Match '\[architecture-note index\]\(\.\./docs/architecture-notes/\.architecture-notes\.md\)'
+        $ci | Should -Not -Match '<instruction>'
 
         $raw = Get-Content -LiteralPath $script:archNotesDoc -Raw
         $raw | Should -Match '(?s)^---\r?\n.*?description:.*?globs:.*?\r?\n---'

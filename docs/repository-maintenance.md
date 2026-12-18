@@ -5,13 +5,19 @@ This is an advisory record. Current source and current gates remain authoritativ
 ## Source and scope
 
 <!-- rcs:source:start -->
-Source commit: e84b1625ee59c08351575c6508ff2a2fa7e7a86d
-Dirty worktree paths: .github/plugin/marketplace.json; docs/design-notes/architecture/process-pr-comments.design.md; plugins/process-pr-comments/evals/pprc.Tests.ps1; plugins/process-pr-comments/plugin.json; plugins/process-pr-comments/skills/process-pr-comments/SKILL.md; plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1; tests/pprc/GitHubPr.Tests.ps1
+Source commit: 1baaaca0b844887dd9c384e228e135b29fd3d100
+Dirty worktree paths: none
 <!-- rcs:source:end -->
 
 ## Survey
 
 <!-- rcs:survey:start -->
+### 2026-12-18: Copilot harness compatibility
+
+Compared repository-wide instructions, VS Code workspace approvals, 16 skill declarations, three agent declarations, 15 publisher packages, one canvas registration, and selected interaction/PR ownership routes with native App, CLI, and VS Code behavior. The catalog has no declared hooks, MCP, LSP, rules, or commands competing with the host. No tracked project skill/agent/prompt mirror was found. Ordinary App CI already lets the host own the mode and the coordinator own one implementor; do not replace this with a second scheduler, generic orchestration layer, or copied plugins.
+
+Plan inventory: 64 archived plans, zero active plans, no index errors; five epics, four archived. Relevant unarchived epic `244119` is complete (five archived children, 39/39 steps), so it provides prior scope but not an active corrective plan. No plans or epics were changed.
+
 ### 2026-12-16: Publisher instruction optimization
 
 Inspected all 15 publisher manifests, all 16 skill entry points, the three packaged agents and the canvas-only plugin handoff. Traced the relevant routes into existing guides and helper contracts. The index has 64 plan directories, five active. The existing local PR-comment reader and approval-flow work was preserved and is excluded from before/after measurements.
@@ -25,6 +31,15 @@ Outcome-first review of Skalary's publisher checkout, clean at the audited revis
 ## Coverage
 
 <!-- rcs:coverage:start -->
+### 2026-12-18: Harness compatibility evidence
+
+- Source survey: `.github/copilot-instructions.md`, `.vscode/settings.json`, marketplace and publisher manifests, all skill/agent headers, relevant design and operator notes. Traces: command dispatch, context/approval handling, index loading, and PR write ownership. Only canonical publisher content was surveyed; installed payloads, cache, and retired consumer copies were excluded. Native registry metadata was read for registration and version provenance only.
+- Local CLI `1.0.126-4`: `copilot help commands`, `copilot skill list --json`, `copilot instruction list`, and `copilot plugin list --json`. Exact CLI name overlap: only `autopilot`, which is hidden from the skill picker by its declaration. The instructions list reports the root instructions; it does not prove reference expansion. Six enabled installations had a lower version than this publisher snapshot. No installations or settings were changed.
+- Copilot App `1.8.0`: app identity observed; App picker dispatch, forked skill identity, interactive approvals, Agent Merge races and canvas UI were not exercised. Current VS Code behavior is documentation-backed; no VS Code session ran. GitHub-hosted code review, other installed plugins, enterprise policy, consumer overrides and broad workflow/runtime qualification are unverified. No premium eval, tests, PR writes, or App automation runs were started.
+- Public references: [App slash commands](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/slash-commands), [App built-in skills](https://docs.github.com/en/copilot/reference/github-copilot-app-reference/built-in-skills), [Agent Merge](https://docs.github.com/en/copilot/how-tos/github-copilot-app/managing-issues-and-pull-requests#merging-a-pull-request), [CLI custom instructions](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions), [CLI plugin format](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference), [VS Code skill reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference), and [VS Code approvals](https://code.visualstudio.com/docs/agents/run/approvals).
+
+Each new item is pending. Scoped dispositions: correct through the owning skill/docs and existing `/cip` handoff if selected; accept intentional behavior or decline with explicit rationale; or defer for the named host evidence. No decisions were inferred or recorded.
+
 ### 2026-12-16: Plugin-by-plugin disposition
 
 | Plugin | Result |
@@ -257,6 +272,108 @@ Journal summaries are not live evidence or exhaustive timing. Relevant local and
 **Tradeoffs:** Fixture work is deferred to keep this pass focused on shipped instructions.
 **Effort:** 2/10
 **Complexity:** 1/10
+
+<!-- rcs-finding: RCS-Harness-ApprovalScope -->
+### RCS-Harness-ApprovalScope - VS Code workspace rules do not control Copilot shell approvals
+**Category:** drift
+**Subject:** VS Code workspace rules do not control Copilot shell approvals
+**Scope:** Tracked VS Code workspace terminal rules and documented native approval ownership
+**Citations:** .vscode/settings.json:2-17; docs/design-notes/project/dev-rules.design.md:16-19; docs/operator-guide/configuration.md:184-188; plugins/continue-implementation/skills/ci/SKILL.md:40-45
+**Expectation or rationale:** Use actual host permissions, and keep developer workflow intent separate from command permission.
+**Current behavior / reachability:** The only tracked editor settings configure workspace chat.tools.terminal.autoApprove. VS Code reads Copilot terminal rules from User settings, not Workspace; the deprecated Local harness still reads workspace rules. The allowlist includes git push, New-Epic.ps1, and a publisher checkout launch path rather than the installed launcher.
+**Impact:** Native Copilot runs can prompt despite tracked rules. Local sessions pick up broad write command approvals although project guidance says mutations remain explicit.
+**Exceptions / counter-evidence:** Local compatibility can be intentional. Shell eligibility is not permission to skip a Skalary workflow decision; runtime policy or a saved approval may independently affect prompts.
+**Uncertainty and coverage limits:** No VS Code permission prompt or user settings observed.
+**Recommended action:** Remove the stale workspace rules or label any temporary Local-only exception, and document narrowly scoped, user-owned approvals for routine checks. Do not migrate blanket write approvals.
+**Benefits:** Predictable host prompts and no false promise that repository policy grants terminal permission.
+**Tradeoffs:** Local users may lose saved convenience; the operator can retain a scoped exception with a clear removal date.
+**Effort:** 2/10
+**Complexity:** 2/10
+
+<!-- rcs-finding: RCS-Harness-ChoicePicker -->
+### RCS-Harness-ChoicePicker - Two skills bypass the native App/CLI question flow
+**Category:** drift
+**Subject:** Two skills bypass the native App/CLI question flow
+**Scope:** PR-comment and hierarchy-sync consequential choices, plus repository developer guidance
+**Citations:** .github/copilot-instructions.md:68-77; docs/design-notes/project/dev-rules.design.md:10-15; plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:10-16; plugins/work-hierarchy-sync/skills/work-hierarchy-sync/SKILL.md:11-17; plugins/work-hierarchy-sync/skills/work-hierarchy-sync/SKILL.md:51-62; plugins/create-implementation-plan/skills/cip/assets/decision-protocol.md:349-355
+**Expectation or rationale:** Render the full decision brief, then use the host picker when available; plain chat is the fallback. Keep the human approval bound to what was shown.
+**Current behavior / reachability:** Both skill headers and Dev Rules explicitly send CLI choices to chat even where ask_user exists. Hierarchy sync also asks for the host question tool when collecting missing inputs, giving it two conflicting rules.
+**Impact:** Operators get inconsistent approval UX; typed chat can replace a host-owned, structured choice, particularly visible on PR publication and hierarchy apply.
+**Exceptions / counter-evidence:** Plain chat remains necessary on clients without a picker. PR publication rechecks the preview and hierarchy apply rechecks the exact digest.
+**Uncertainty and coverage limits:** Source contradiction confirmed; no publication, live picker or approval path exercised.
+**Recommended action:** Match the existing CIP protocol in the two skill headers and dev rules: render then use the available native picker, fall back only when absent. Preserve the staged preview and exact digest gates.
+**Benefits:** Consistent prompts without another shared runtime, and no change to what approval permits.
+**Tradeoffs:** Keep a short repeated host contract in independently installed packages; do not add a cross-plugin dependency for this.
+**Effort:** 2/10
+**Complexity:** 2/10
+
+<!-- rcs-finding: RCS-Harness-ForkContext -->
+### RCS-Harness-ForkContext - Session-dependent skills declare an experimental fork
+**Category:** alignment-question
+**Subject:** Session-dependent skills declare an experimental fork
+**Scope:** Design Notes update and other decision- or coordinator-owning skill entry points
+**Citations:** plugins/design-notes/skills/design-notes/SKILL.md:2-6; plugins/design-notes/skills/design-notes/SKILL.md:86-97; plugins/continue-implementation/skills/ci/SKILL.md:2-16; plugins/create-implementation-plan/skills/cip/SKILL.md:2-9
+**Expectation or rationale:** A skill syncing the current conversation needs that conversation; the App CI coordinator needs to remain the owning session.
+**Current behavior / reachability:** Design Notes requests context: fork and then instructs itself to analyze the current chat. VS Code documents fork as an experimental dedicated subagent with only its final result returned, when enabled. CI and CIP also declare fork despite parent coordination or decision ownership.
+**Impact:** When the host honors fork, a session-sensitive skill can lack the original discussion or hand ownership to the wrong context. When it ignores fork, isolation cannot be assumed.
+**Exceptions / counter-evidence:** The default can be inline, and independent reviews can benefit from real isolation. No evidence says the App or CLI honors this flag.
+**Uncertainty and coverage limits:** Documented conditional behavior, not an observed loss. Live dispatch, history and question-tool inheritance need a short host-specific smoke.
+**Recommended action:** Keep session-dependent entry points inline unless a focused smoke establishes a safe reason to fork. Start with Design Notes update. Retain existing explicit review delegation; do not remove fork indiscriminately.
+**Benefits:** Preserves session history and native request ownership without wrapper agents.
+**Tradeoffs:** Inline tasks may leave more intermediate context in the parent; preserve bounded reading and fork only work that does not need parent state.
+**Effort:** 3/10
+**Complexity:** 4/10
+
+<!-- rcs-finding: RCS-Harness-SkillDispatch -->
+### RCS-Harness-SkillDispatch - Bare command examples do not describe VS Code plugin dispatch
+**Category:** drift
+**Subject:** Bare command examples do not describe VS Code plugin dispatch
+**Scope:** Cross-host user-facing invocation and native Autopilot name
+**Citations:** docs/operator-guide/configuration.md:231; docs/operator-guide/implementation.md:60-63; plugins/autopilot/skills/autopilot/SKILL.md:2-10; docs/design-notes/project/copilot-customizations.design.md:80-87
+**Expectation or rationale:** Document the command users can select from the host that installed the native plugin.
+**Current behavior / reachability:** VS Code automatically prefixes installed skills with the plugin name (e.g. /continue-implementation:ci or /code-review:review-pr); generic examples use /ci and /review-pr. App and CLI have a native /autopilot mode command; the Skalary skill of the same name is deliberately hidden, and the App guide already routes users to /ci in native mode.
+**Impact:** A VS Code operator can type a bare command and miss the built-in picker entry. Treating /autopilot as a work request rather than a native mode switch remains ambiguous if documented without qualification.
+**Exceptions / counter-evidence:** Existing App guide is correct, and no other exact CLI name overlap was found in the 16 skill names. The hidden skill need not be renamed.
+**Uncertainty and coverage limits:** VS Code names are documented, not confirmed in a live picker; do not assume App and CLI use VS Code syntax.
+**Recommended action:** Add one per-host syntax note near the operator command map; qualify VS Code examples, and keep /autopilot reserved for the host mode. Use the existing App CI entry for plans.
+**Benefits:** Right route on first use without changing package or agent identities.
+**Tradeoffs:** A few examples differ by host; no aliases or compatibility layer.
+**Effort:** 1/10
+**Complexity:** 2/10
+
+<!-- rcs-finding: RCS-Harness-IndexDiscovery -->
+### RCS-Harness-IndexDiscovery - Always-loaded index claims exceed verified host inclusion
+**Category:** coverage-gap
+**Subject:** Always-loaded index claims exceed verified host inclusion
+**Scope:** Repository instruction references to both design and architecture index files
+**Citations:** .github/copilot-instructions.md:90-105; docs/design-notes/.design-notes.md:5-10; docs/design-notes/project/copilot-customizations.design.md:11-14; docs/architecture-notes/.architecture-notes.md:5-15
+**Expectation or rationale:** Keep the deliberate two-index repository policy while being precise about what the host loads.
+**Current behavior / reachability:** The root uses XML-like instruction entries, while CLI docs specify at-sign relative includes. CLI discovery showed the root file, not proof of expanded indexes; the root prose itself can still prompt an agent to read them.
+**Impact:** Clients can see a request to load indexes without actually receiving their contents automatically. Calling this guaranteed obscures where agents need an explicit read.
+**Exceptions / counter-evidence:** Relevant workflows already have their own read steps, and a root discovery listing does not show inline expansion one way or the other.
+**Uncertainty and coverage limits:** No first-turn inclusion canary ran on App, CLI or VS Code; this is not a claim that the indexes are ignored.
+**Recommended action:** Use a short explicit linked read rule at the applicable entry; use the documented CLI include only if deterministic eager inclusion is intended and tested. Correct the automatic-loading claim, keep both indexes, and avoid duplicating their contents.
+**Benefits:** Portable guidance and a small check for real inclusion without increasing every turn by default.
+**Tradeoffs:** An explicit read costs a tool turn where necessary; eager includes load more context even on unrelated tasks.
+**Effort:** 2/10
+**Complexity:** 3/10
+
+<!-- rcs-finding: RCS-Harness-PrWriter -->
+### RCS-Harness-PrWriter - Native PR repair and Skalary can act on the same PR
+**Category:** design-architecture
+**Subject:** Native PR repair and Skalary can act on the same PR
+**Scope:** Agent Merge or native resolve-comments overlapping a Skalary PR-comment preview/publication
+**Citations:** plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:27-43; plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:66-89; plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1:946-972; plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1:1061-1083
+**Expectation or rationale:** One writer owns a PR branch and approved replies for an operation.
+**Current behavior / reachability:** PPRC snapshots threads before approval, later pushes that head and posts replies, and deduplicates its own authenticated marker. Native Agent Merge can update the same head and address feedback in the background; native resolve-comments is another manually started route.
+**Impact:** If native repair runs between review and release, the local push can be rejected or a thread can receive a stale or second reply outside the marker convention.
+**Exceptions / counter-evidence:** No force push, refusal after uncertain push and PPRC dedup reduce damage; Agent Merge is opt-in and concurrent use is avoidable.
+**Uncertainty and coverage limits:** Reachable only when both routes are active for one PR; no duplicate reply, live race, or Agent Merge setting change observed.
+**Recommended action:** Document a one-writer handoff: let native Agent Merge shepherd routine fixes or use PPRC for previewed fixes and replies, not both at once. If the head/thread changes, refresh the preview before publication. Do not toggle or replace native Agent Merge automatically.
+**Benefits:** Avoids branch churn and duplicated work while preserving the useful approval workflow.
+**Tradeoffs:** Manual coordination on the affected PR; a provider-wide lock would add machinery without a demonstrated requirement.
+**Effort:** 2/10
+**Complexity:** 3/10
 ## Operator decisions
 
 No operator decisions recorded.

@@ -25,6 +25,7 @@ Describe 'design-notes structural evals' {
         $frontmatter = Get-PluginFrontmatter -Path $artifactPath
         Test-RequiredFrontmatter -ArtifactType 'skill' -Frontmatter $frontmatter -Path $artifactPath | Should -BeTrue
         [string]$frontmatter.name | Should -Be 'design-notes'
+        [string]$frontmatter['context'] | Should -Not -Be 'fork' -Because 'update reads the current conversation'
 
         Test-BodySection -ArtifactType 'skill' -Path $artifactPath | Should -BeTrue
 

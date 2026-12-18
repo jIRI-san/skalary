@@ -221,7 +221,7 @@ Describe 'SimpleWorkflow.OperatorGuide' {
                 'docs/design-notes/project/copilot-customizations.design.md')) {
             $text = Get-Content -LiteralPath (Join-Path $script:repoRoot $note) -Raw
             $text | Should -Match 'docs/operator-guide/README\.md'
-            $text | Should -Match 'not auto-loaded|absent from both\s+auto-loaded indexes'
+            $text | Should -Match 'not auto-loaded|outside that discovery path'
             $text | Should -Match 'excluded from design-note compaction|never triggers or participates'
         }
     }

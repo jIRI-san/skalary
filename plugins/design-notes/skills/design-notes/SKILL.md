@@ -3,7 +3,6 @@ name: design-notes
 description: 'Design-notes toolkit — bootstrap the docs/design-notes/ scaffold, create a new design note, or update existing notes from the current session. Use when initializing design notes in a repo, capturing a new subsystem/decision as a design note, or reflecting freshly implemented changes back into the notes. Invoke with /design-notes init (scaffold), /design-notes create <name> (new note), or /design-notes update (sync notes from this chat).'
 argument-hint: 'init (or bootstrap) | create <name> | update'
 user-invocable: true
-context: fork
 ---
 
 # Design Notes
@@ -80,8 +79,8 @@ Convert the name to lowercase kebab-case and append `.design.md`. Examples:
    - A _Limitations / Trade-offs_ section for known constraints
 5. **Update `docs/design-notes/.design-notes.md`** — add a row to the Available Skills table for the new file.
 
-> No change to `.github/copilot-instructions.md` is required — it loads `.design-notes.md` as the single
-> discovery layer, so a new row in the Available Skills table is enough for the agent to find the note.
+> If the repository instructions already point to the design-note index, no edit to them is needed.
+> The new row is enough for the agent to find the note when it reads the index.
 
 ## Update — sync notes from this session
 

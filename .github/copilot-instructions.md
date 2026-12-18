@@ -72,7 +72,7 @@ When the user says **"update docs"**:
   lines with bold labels. Do not flatten the brief into one text block or wrap it in a code fence.
 - Build one ordered option list, keeping the same labels and context across hosts. Show the Markdown
   brief before invoking the input tool; pass only the short question and option labels to the tool,
-  not the full brief. Use `vscode_askQuestions` in VS Code or `ask_user` in Copilot CLI when available.
+  not the full brief. Use `vscode_askQuestions` in VS Code or `ask_user` in the Copilot App or Copilot CLI when available.
   Without a picker, keep the rendered numbered list and accept the number or exact label.
   For free-form input, ask one focused question at a time; no option list is needed.
 - Invoke installed scripts directly by stable repo-relative path with bound arguments. Never wrap
@@ -89,17 +89,10 @@ archive (`--files` for filename lookup).
 
 ## Design Notes
 
-Detailed patterns and implementation guidance in `docs/design-notes/`. The root index file is always loaded first.
-
-The **architecture-notes** tier (`docs/architecture-notes/`) is a deliberate second always-on index, sitting **above** design notes: interface-level, unbreakable contracts + active ADRs (the *what* and the boundaries), versus implementation-level design notes. Loading **both** indexes is an intentional, documented divergence from the single-index strategy — the per-run token cost is accepted because always-on architecture context materially improves reasoning over complex codebases. The architecture-notes tier is scaffolded on demand; its instruction is a no-op until the tier exists. See `docs/design-notes/project/copilot-customizations.design.md`.
-
-<instructions>
-<instruction>
-  <description>Always load first — root design-note index, governance rules, and directory of all available design notes with their scopes. Load before any implementation, documentation, or design work.</description>
-  <file>docs/design-notes/.design-notes.md</file>
-</instruction>
-<instruction>
-  <description>Architecture-notes tier index (interface-level contracts + active ADRs, above design notes). Load when it exists, before implementation or design work that touches architectural boundaries; a plan/change that violates a locked contract is an architectural finding.</description>
-  <file>docs/architecture-notes/.architecture-notes.md</file>
-</instruction>
-</instructions>
+Before implementation, documentation, or design work, read the
+[design-note index](../docs/design-notes/.design-notes.md) first, then the relevant notes.
+Before implementation or design work that touches an architectural boundary, also read the
+[architecture-note index](../docs/architecture-notes/.architecture-notes.md) when it exists.
+Its interface contracts and active ADRs sit above implementation notes; a plan or change that
+violates a locked contract is an architectural finding. Read these files explicitly rather than
+assuming the host includes them.
