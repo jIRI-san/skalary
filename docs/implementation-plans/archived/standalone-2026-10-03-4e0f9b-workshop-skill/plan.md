@@ -8,6 +8,17 @@
 <!-- phase-budget-points: 6 -->
 <!-- expected-packages: none -->
 
+## Archival disposition
+
+Archived as unfinished on 2026-12-18 at the operator's request. This removes the
+plan from active work without claiming the missing host verification passed.
+Step 2.2 remains unchecked: live runnable-slice walkthroughs in App, VS Code and
+post-approval CLI are outstanding. The [final review](assets/reviews/final.md)
+remains incomplete, with no findings.
+
+Preserve the protected criteria, checklist and review as history. This archival
+does not authorize further implementation, host walkthroughs or publication.
+
 ## Assets
 
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
