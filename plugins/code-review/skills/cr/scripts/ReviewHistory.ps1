@@ -14,6 +14,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'SecretGuard.psm1') -DisableNameChecking
 
+$recordByteLimit = 1MB
+
 function Write-HistoryOutput($Value) {
     if ($AsJson) { return $Value | ConvertTo-Json -Depth 14 -EscapeHandling EscapeNonAscii }
     return [pscustomobject]$Value
@@ -39,11 +41,12 @@ function Assert-RegularHistoryPath([string]$Path, [switch]$Directory) {
     }
 }
 
-function Read-HistoryRecord([string]$Path) {
+function Read-HistoryRecord([string]$Path, [long]$SelectedLength = $recordByteLimit) {
     Assert-RegularHistoryPath $Path
     $stream = [IO.File]::OpenRead($Path)
     try {
-        if ($stream.Length -gt 1MB) { throw 'Review record exceeds the 1 MiB limit.' }
+        if ($stream.Length -gt $recordByteLimit) { throw 'Review record exceeds the 1 MiB limit.' }
+        if ($stream.Length -gt $SelectedLength) { throw 'Review record grew during selection; refresh review history.' }
         $reader = [IO.StreamReader]::new($stream, [Text.UTF8Encoding]::new($false, $true))
         try { $text = $reader.ReadToEnd() }
         finally { $reader.Dispose() }
@@ -116,12 +119,31 @@ try {
     }
     if ($ReadOnly) {
         $runs = @()
+        $totalCount = 0
         if (Test-Path -LiteralPath $directory) {
-            $files = @(Get-ChildItem -LiteralPath $directory -Filter '*.json' -Force -ErrorAction Stop)
-            if (($files | Measure-Object Length -Sum).Sum -gt 8MB) { throw 'Review history exceeds the 8 MiB view limit.' }
-            $runs = @($files | ForEach-Object { Read-HistoryRecord $_.FullName } | Sort-Object StartedAt -Descending)
+            [IO.FileSystemInfo[]]$files = @(Get-ChildItem -LiteralPath $directory -Filter '*.json' -Force -ErrorAction Stop)
+            $totalCount = @($files | Where-Object { -not $_.PSIsContainer }).Count
+            [Array]::Sort($files, [Comparison[IO.FileSystemInfo]]{
+                param($left, $right)
+                $byUpdate = $right.LastWriteTimeUtc.CompareTo($left.LastWriteTimeUtc)
+                if ($byUpdate -ne 0) { return $byUpdate }
+                return [StringComparer]::Ordinal.Compare($left.Name, $right.Name)
+            })
+            $remaining = 8MB
+            $selected = @(foreach ($file in $files) {
+                Assert-RegularHistoryPath $file.FullName
+                $length = $file.Length
+                if ($length -gt $remaining) { break }
+                if ($length -gt $recordByteLimit) { throw 'Review record exceeds the 1 MiB limit.' }
+                $remaining -= $length
+                [pscustomobject]@{ Path = $file.FullName; Length = $length }
+            })
+            $runs = @($selected | ForEach-Object { Read-HistoryRecord $_.Path $_.Length })
         }
-        return Write-HistoryOutput ([ordered]@{ Runs = $runs; Error = $null; Directory = $directory })
+        return Write-HistoryOutput ([ordered]@{
+            Runs = $runs; Error = $null; Directory = $directory
+            TotalCount = $totalCount; OmittedCount = $totalCount - $runs.Count
+        })
     }
     if ($EntryInput) {
         $inputReader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false, $true))
@@ -186,7 +208,7 @@ try {
         $record.UpdatedAt = $now
     }
     $json = $record | ConvertTo-Json -Depth 12
-    if ([Text.Encoding]::UTF8.GetByteCount($json) -gt 1MB) { throw 'Review record exceeds the 1 MiB limit.' }
+    if ([Text.Encoding]::UTF8.GetByteCount($json) -gt $recordByteLimit) { throw 'Review record exceeds the 1 MiB limit.' }
     [void][IO.Directory]::CreateDirectory($directory)
     $temporary = Join-Path $directory ".$id.$([guid]::NewGuid().ToString('N')).tmp"
     try {

@@ -636,10 +636,12 @@ function reviewPending(run, finding) {
 
 function renderReviews(history, plan) {
     const runs = history?.Runs ?? [];
+    const omitted = history?.OmittedCount ?? 0;
     return `<section id="canvas-review-history" class="artifact" data-artifact-panel hidden>
 <h2 tabindex="-1">Reviews and decisions</h2>
 <p class="muted">Repository-wide DR/CR history across linked worktrees and sessions. Recorded reasons, not private reasoning, live approvals or execution evidence. Saving history never answers a question.</p>
 ${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p>` : ""}
+${omitted > 0 ? `<p class="muted">Showing ${runs.length} of ${escapeHtml(history.TotalCount)} review records by latest file update. ${escapeHtml(omitted)} older ${omitted === 1 ? "record" : "records"} omitted; their contents were not checked.</p>` : ""}
 <label for="canvas-review-kind">Review type</label>
 <select id="canvas-review-kind"><option value="all">DR and CR</option><option value="dr">Design review (DR)</option><option value="cr">Code review (CR)</option></select>
 <label for="canvas-review-focus">Show</label>
@@ -668,12 +670,12 @@ ${decisions.length ? `<details id="review-${escapeHtml(run.Id)}-decision-${index
 <dd>${escapeHtml(decision.Reason)}${decision.Reference ? `<p class="muted">Reference: ${escapeHtml(decision.Reference)}</p>` : ""}</dd></dl>`).join("")}</details>` : ""}
 </article>`;
         }).join("")}
+</details>`;
+    }).join("")}
 ${plan?.SavedReviews?.length || plan?.SavedReviewsError ? `<details><summary>Saved plan reports (${plan.SavedReviews?.length ?? 0})</summary>
 <p class="muted">Earlier reports may not record review type or finding dispositions. No decisions are inferred.</p>
 ${plan.SavedReviewsError ? `<p class="observation-error">${escapeHtml(plan.SavedReviewsError)}</p>` : ""}
 ${(plan.SavedReviews ?? []).map(report => `<details><summary>${escapeHtml(report.Source)}</summary><div class="markdown">${renderMarkdown(report.Text)}</div></details>`).join("")}</details>` : ""}
-</details>`;
-    }).join("")}
 ${history?.Directory ? `<p class="tile-source">Saved locally: <code>${escapeHtml(history.Directory)}</code>. History is advisory; it does not restore a review's live evidence.</p>` : ""}
 </section>`;
 }

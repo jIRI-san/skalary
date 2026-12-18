@@ -783,6 +783,150 @@ Describe 'Native planning canvas slice' {
         Write-Host ($output -join "`n")
     }
 
+    It 'test:CanvasSavedReviewsIndependent renders saved content once outside structured run filters' {
+        $output = & node $nodeFixture saved-reviews $package $TestDrive 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
+    It 'test:CanvasReviewHistoryBoundedView selects recent files within the existing byte budget' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'bounded-reviews') -SourceOnly
+        $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'
+        $previousHome = $env:COPILOT_HOME
+        try {
+            $env:COPILOT_HOME = Join-Path $TestDrive 'bounded-review-home'
+            function Save-BoundedReview($Entry) {
+                & $historyScript -RepoRoot $fixture.Root -EntryJson ($Entry | ConvertTo-Json -Depth 6)
+            }
+            $seed = Save-BoundedReview @{
+                Action = 'start'; Id = 'recent-01'; Kind = 'cr'; Title = 'Fixture'; Scope = 'Local'; Source = $fixture.Base
+            }
+            $directory = Split-Path -Parent $seed.Path
+            $time = [DateTime]::UtcNow.AddDays(-2)
+            $padding = ' ' * 1MB
+            function Write-FullReview($Id, $Kind, [DateTime]$FileUpdate) {
+                $json = [ordered]@{
+                    Version = 1; Id = $Id; Kind = $Kind; Title = $Id; Scope = 'Local'; Source = $fixture.Base
+                    StartedAt = '2000-01-01T00:00:00Z'; UpdatedAt = '2000-01-01T00:00:00Z'
+                    Status = 'running'; Verdict = $null; Report = $null; Findings = @(); Decisions = @()
+                } | ConvertTo-Json -Compress
+                $path = Join-Path $directory "$Id.json"
+                [IO.File]::WriteAllText($path, $json + $padding.Substring($json.Length))
+                [IO.File]::SetLastWriteTimeUtc($path, $FileUpdate)
+            }
+            function Measure-ReviewBytes($History) {
+                ($History.Runs | ForEach-Object { (Get-Item -LiteralPath (Join-Path $directory "$($_.Id).json")).Length } |
+                    Measure-Object -Sum).Sum
+            }
+            $recentIds = @(7..1 | ForEach-Object { 'recent-{0:00}' -f $_ })
+            for ($i = 1; $i -le 7; $i++) {
+                Write-FullReview ('recent-{0:00}' -f $i) cr $time.AddMinutes($i)
+            }
+            $below = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $below.Error | Should -BeNullOrEmpty
+            $below.TotalCount | Should -Be 7
+            $below.OmittedCount | Should -Be 0
+            ($below.Runs.Id -join ' ') | Should -BeExactly ($recentIds -join ' ')
+            (Measure-ReviewBytes $below) | Should -Be 7MB
+
+            Write-FullReview 'tie-z' cr $time
+            $exact = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $exact.Error | Should -BeNullOrEmpty
+            $exact.TotalCount | Should -Be 8
+            $exact.OmittedCount | Should -Be 0
+            $exact.Runs.Count | Should -Be 8
+            (Measure-ReviewBytes $exact) | Should -Be 8MB
+
+            $emptyPath = Join-Path $directory 'older-empty.json'
+            [IO.File]::WriteAllText($emptyPath, '')
+            [IO.File]::SetLastWriteTimeUtc($emptyPath, $time.AddMinutes(-1))
+            $empty = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $empty.Error | Should -Match '^Review history unavailable:'
+            $empty.Runs.Count | Should -Be 0
+            (Get-Item -LiteralPath $emptyPath).Length | Should -Be 0
+            [IO.File]::WriteAllText($emptyPath, ' ' * (1MB + 1))
+            [IO.File]::SetLastWriteTimeUtc($emptyPath, $time.AddMinutes(-1))
+            $oversizedOmitted = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $oversizedOmitted.Error | Should -BeNullOrEmpty
+            $oversizedOmitted.TotalCount | Should -Be 9
+            $oversizedOmitted.OmittedCount | Should -Be 1
+            (Measure-ReviewBytes $oversizedOmitted) | Should -Be 8MB
+            Remove-Item -LiteralPath $emptyPath
+
+            Write-FullReview 'tie-a' dr $time
+            $old = Save-BoundedReview @{
+                Action = 'start'; Id = 'old-run'; Kind = 'cr'; Title = 'Recently reassessed'; Scope = 'Local'; Source = $fixture.Base
+            }
+            Save-BoundedReview @{
+                Action = 'result'; Id = $old.Id; Verdict = 'findings'; Report = 'Original report'
+                Findings = @(@{ Id = 'F1'; Text = 'Old finding' })
+            } | Out-Null
+            [IO.File]::SetLastWriteTimeUtc($old.Path, $time.AddDays(-1))
+            $saved = New-Item -ItemType Directory -Path (Join-Path $fixture.Plan 'assets\reviews')
+            Set-Content -LiteralPath (Join-Path $saved.FullName 'phase-1.md') '# BOUNDED SAVED REPORT'
+            $omittedDirectory = Join-Path $directory 'older-directory.json'
+            [void](New-Item -ItemType Directory -Path $omittedDirectory)
+            [IO.Directory]::SetLastWriteTimeUtc($omittedDirectory, $time.AddDays(-2))
+            $before = @(Get-ChildItem -LiteralPath $directory -File | Get-FileHash)
+            $over = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+            $over.Reviews.Error | Should -BeNullOrEmpty
+            $over.Reviews.TotalCount | Should -Be 10
+            $over.Reviews.OmittedCount | Should -Be 2
+            $over.Reviews.Directory | Should -BeExactly $directory
+            ($over.Reviews.Runs.Id -join ' ') | Should -BeExactly (($recentIds + 'tie-a') -join ' ')
+            (Measure-ReviewBytes $over.Reviews) | Should -Be 8MB
+            Compare-Object $before @(Get-ChildItem -LiteralPath $directory -File | Get-FileHash) -Property Path, Hash |
+                Should -BeNullOrEmpty
+            (Get-Item -LiteralPath $omittedDirectory).PSIsContainer | Should -BeTrue
+            Remove-Item -LiteralPath $omittedDirectory
+
+            $omittedPath = Join-Path $directory 'tie-z.json'
+            [IO.File]::WriteAllText($omittedPath, '{broken')
+            [IO.File]::SetLastWriteTimeUtc($omittedPath, $time)
+            $omitted = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $omitted.Error | Should -BeNullOrEmpty
+            $omitted.OmittedCount | Should -Be 2
+            ($omitted.Runs.Id -join ' ') | Should -BeExactly ($over.Reviews.Runs.Id -join ' ')
+
+            Save-BoundedReview @{
+                Action = 'decision'; Id = $old.Id; FindingId = 'F1'; Actor = 'agent'; Outcome = 'fixed'; Reason = 'Follow-up proof'
+            } | Out-Null
+            $updated = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $updated.Error | Should -BeNullOrEmpty
+            $updated.OmittedCount | Should -Be 2
+            ($updated.Runs.Id -join ' ') | Should -BeExactly ((@('old-run') + $recentIds) -join ' ')
+            $updated.Runs[0].Decisions[0].Reason | Should -BeExactly 'Follow-up proof'
+            (Measure-ReviewBytes $updated) | Should -BeLessThan 8MB
+
+            # Move the omitted corrupt file to the front, then exercise the other selected-record guards.
+            [IO.File]::SetLastWriteTimeUtc($omittedPath, [DateTime]::UtcNow.AddHours(1))
+            $corrupt = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+            [IO.File]::WriteAllText($omittedPath, ('{"token":"\u0067hp_' + ('a' * 36) + '"}'))
+            [IO.File]::SetLastWriteTimeUtc($omittedPath, [DateTime]::UtcNow.AddHours(1))
+            $secret = & $historyScript -RepoRoot $fixture.Root -ReadOnly
+            $secret.Error | Should -Match 'Sensitive review history was withheld'
+            $secret.Runs.Count | Should -Be 0
+            Remove-Item -LiteralPath $omittedPath
+            [void](New-Item -ItemType Directory -Path $omittedPath)
+            [IO.Directory]::SetLastWriteTimeUtc($omittedPath, [DateTime]::UtcNow.AddHours(1))
+            $unsafe = & $reader -RepoRoot $fixture.Root -PlanId abc123 | ConvertFrom-Json
+            $unsafe.Reviews.Error | Should -Match 'regular files and directories'
+            foreach ($failed in $corrupt, $unsafe) {
+                $failed.Reviews.Error | Should -Match '^Review history unavailable:'
+                $failed.Reviews.Runs.Count | Should -Be 0
+                $failed.Planning.Plan.Text | Should -Match 'One running implementation'
+                $failed.SavedReviews[0].Text | Should -Match 'BOUNDED SAVED REPORT'
+            }
+            $snapshot = Join-Path $TestDrive 'bounded-reviews.json'
+            @{ Untruncated = @($below, $exact); Over = $over; Failed = @($corrupt, $unsafe) } |
+                ConvertTo-Json -Depth 14 | Set-Content -LiteralPath $snapshot
+            $output = & node $nodeFixture bounded-review-history $package $snapshot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+        }
+        finally { $env:COPILOT_HOME = $previousHome }
+    }
+
     It 'test:CanvasReviewHistory retains every result and decision without changing reviewed source' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'reviews') -SourceOnly
         $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'
@@ -831,6 +975,26 @@ Describe 'Native planning canvas slice' {
             $snapshot = Join-Path $TestDrive 'reviews.json'
             $result | ConvertTo-Json -Depth 14 | Set-Content $snapshot
             $output = & node $nodeFixture review-history $package $snapshot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+            (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before
+        }
+        finally { $env:COPILOT_HOME = $previousHome }
+    }
+
+    It 'test:CanvasReviewHistory native tool retains large reports and refuses replacement' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'review-tool') -SourceOnly
+        $previousHome = $env:COPILOT_HOME
+        try {
+            $env:COPILOT_HOME = Join-Path $TestDrive 'review-tool-home'
+            $snapshot = Join-Path $TestDrive 'review-tool.json'
+            @{
+                Root = $fixture.Root
+                PlanId = 'abc123'
+                Baseline = @{ BaselineCommit = $fixture.Base }
+            } | ConvertTo-Json -Depth 3 | Set-Content $snapshot
+            $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
+            $output = & node $nodeFixture review-history-tool $package $snapshot 2>&1
             $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
             Write-Host ($output -join "`n")
             (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before

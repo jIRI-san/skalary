@@ -33,8 +33,9 @@ globs:
   and its complete reason trail. A decision is not a fix or execution acceptance. Unassessed findings
   and `needs-operator` are labeled as awaiting a decision; no missing choice becomes approval.
   Filters, run disclosures and the open drawer survive refresh. With no selected plan, the drawer
-  still works. Existing plan reports are a separate collapsed group; unknown review type and absent
-  historical reasons are not fabricated.
+  still works. The selected plan's saved reports and read error share one collapsed group outside
+  the structured run cards, independent of run count and filters. No group appears when both are
+  absent. Unknown review type and absent historical reasons are not fabricated.
 - The reviewer/calling owner starts every invocation before dispatch, records the complete result,
   then the deciding owner appends all finding dispositions, including routine rejected/deferred advice.
   Native tool and bundled script use the same writer. CIP's read-only reviewer returns advice to
@@ -47,7 +48,13 @@ globs:
   Moving the repository changes the key; records are machine-local, not synced or committed.
   Each run is one atomically replaced JSON file; its result cannot be replaced and its decisions append.
   Reader/writer screen secrets, refuse linked storage descendants/files, and bound a run to 1 MiB and
-  the read projection to 8 MiB. Reads fail visibly without hiding independent plan/session sources.
+  the read projection to 8 MiB. The reader selects a newest-first prefix by file modification time
+  (ordinal filename breaks ties) before parsing any record. A disposition update can bring an old run
+  forward. Filters apply to this subset. The drawer reports the omitted count and local path;
+  omitted contents are not checked and every file is retained. A selected invalid record fails the
+  history read visibly without hiding independent plan/session sources.
+  Selection still checks fit at zero remaining bytes: an empty record fits and must fail validation.
+  Total/omitted counts include file candidates, not directories; selected unsafe paths still fail.
   Saved plan Markdown is bounded to 64 KiB per document and 1 MiB total. The provider allows 32 MiB
   reader output for escaped JSON. The shared drawer retains only generated controls and inert Markdown.
 
@@ -179,6 +186,10 @@ globs:
   that command rereads the corpus and computes execution admission the viewer never consumes.
 
 ## Qualification
+
+The history-retention reader/renderer case and native review-tool writer case are separately
+selectable `test:CanvasReviewHistory` checks. Each uses fresh repository and local-history state;
+run them separately to retain all assertions within the unchanged focused 60-second ceiling.
 
 The operator completed human qualification of native package **1.0.7**, publisher revision
 `0391e001783ee90a6d905479664c12c69ba43e8c`, on Windows Copilot App **1.7.0** on December 12, 2026.

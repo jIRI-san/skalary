@@ -104,7 +104,9 @@ An operator decision requires an explicit answer; an escalation and silence neve
 This local user-owned history is outside the reviewed Git tree, including exact-source archives.
 It is not a canonical plan report, current evidence, a new gate, a transcript or private reasoning.
 Unfinished starts and failed logging stay explicit; neither causes a rerun or grants acceptance.
-The [canvas note](planning-execution-canvas.design.md) owns storage and projection details.
+The [canvas note](planning-execution-canvas.design.md) owns storage and projection details. For
+over-budget history, the canvas shows a bounded recent subset and its omission count and local
+path. Omitted records stay on disk; their absence from the view implies no check or resolution.
 Container-local records do not become host-visible automatically: the reviewing owner hands back the
 start metadata, advisory result, findings and chronological dispositions for host recording with the
 same ID, never transferred live authority. A missing host start is recorded with its exact returned
