@@ -141,34 +141,33 @@ function Test-PlanCriteriaBaseline {
     $needle = "<!-- planning-confirmed: $marker -->"
     $planPathspec = ':(glob)docs/implementation-plans/**/plan.md'
     $history = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
-        'log', '--format=%H', "-S$needle", '--', $planPathspec
+        'log', '--reverse', '--topo-order', '--format=%H', "-S$needle", '--', $planPathspec
     )
-    $candidates = [System.Collections.Generic.List[string]]::new()
-    $candidatePlanPaths = @{}
+    $candidates = [System.Collections.Generic.List[object]]::new()
     foreach ($commit in @($history.Output | Where-Object { $_ -cmatch '^[0-9a-f]{40,64}$' })) {
         $markerPaths = Invoke-DirectGit -RepoRoot $resolved.RepoRoot -Argument @(
             'grep', '-l', '-F', $needle, $commit, '--', $planPathspec
         ) -AllowFailure
         $markerPathPrefix = "$commit`:"
-        if ($markerPaths.ExitCode -eq 0 -and $markerPaths.Output.Count -eq 1 -and
-            $markerPaths.Output[0].StartsWith(
-                $markerPathPrefix,
-                [System.StringComparison]::Ordinal
-            )) {
-            $candidates.Add($commit)
-            $candidatePlanPaths[$commit] = $markerPaths.Output[0].Substring(
-                $markerPathPrefix.Length
-            )
+        if ($markerPaths.ExitCode -eq 1) { continue }
+        if ($markerPaths.ExitCode -ne 0) {
+            throw "Unable to inspect planning-confirmed marker '$marker' at commit '$commit'."
+        }
+        foreach ($path in $markerPaths.Output) {
+            if (-not $path.StartsWith($markerPathPrefix, [System.StringComparison]::Ordinal)) {
+                throw "Unable to resolve planning-confirmed marker '$marker' at commit '$commit'."
+            }
+            $candidates.Add([pscustomobject]@{
+                Commit = $commit
+                PlanPath = $path.Substring($markerPathPrefix.Length)
+            })
         }
     }
     if ($candidates.Count -eq 0) {
         throw "No committed baseline introduces planning-confirmed marker '$marker'."
     }
-    if ($candidates.Count -ne 1) {
-        throw "Planning-confirmed marker '$marker' has an ambiguous baseline: $($candidates -join ', ')."
-    }
-    $baselineCommit = $candidates[0]
-    $baselinePlanPath = $candidatePlanPaths[$baselineCommit]
+    $baselineCommit = $candidates[0].Commit
+    $baselinePlanPath = $candidates[0].PlanPath
     $currentPlanDirectory = Split-Path -Path $planPath -Parent
     $baselinePlanDirectory = Split-Path -Path $baselinePlanPath -Parent
 
@@ -190,10 +189,35 @@ function Test-PlanCriteriaBaseline {
             $confined.Item.FullName
         ).Replace('\', '/')
         $baselineRelativePath = "$baselinePlanDirectory/$planRelativePath".Replace('\', '/')
-        [pscustomobject]@{ Kind = $entry.Key.ToLowerInvariant(); Path = $relativePath; BaselinePath = $baselineRelativePath }
+        [pscustomobject]@{
+            Kind = $entry.Key.ToLowerInvariant()
+            Path = $relativePath
+            PlanRelativePath = $planRelativePath
+            BaselinePath = $baselineRelativePath
+        }
     }
     $baselineBlobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot `
         -Revision $baselineCommit -RelativePath $files.BaselinePath
+    foreach ($file in $files) {
+        if (-not $baselineBlobs.ContainsKey($file.BaselinePath)) {
+            throw "Confirmed criteria file '$($file.BaselinePath)' is missing from baseline commit '$baselineCommit'."
+        }
+    }
+    # Copies and deletions can change marker counts without changing the approval.
+    foreach ($candidate in $candidates | Select-Object -Skip 1) {
+        $directory = Split-Path -Path $candidate.PlanPath -Parent
+        $paths = @($files | ForEach-Object { "$directory/$($_.PlanRelativePath)".Replace('\', '/') })
+        $blobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot `
+            -Revision $candidate.Commit -RelativePath $paths
+        for ($i = 0; $i -lt $files.Count; $i++) {
+            if (-not $blobs.ContainsKey($paths[$i])) {
+                throw "Confirmed criteria file '$($paths[$i])' is missing from baseline commit '$($candidate.Commit)'."
+            }
+            if ($blobs[$paths[$i]] -cne $baselineBlobs[$files[$i].BaselinePath]) {
+                throw "Planning-confirmed marker '$marker' has an ambiguous baseline: conflicting $($files[$i].Kind) at '$($candidate.Commit):$($candidate.PlanPath)' and '$baselineCommit`:$baselinePlanPath'."
+            }
+        }
+    }
     $indexBlobs = Get-GitCriteriaBlobs -RepoRoot $resolved.RepoRoot -RelativePath $files.Path
     $worktreeBlobs = Invoke-DirectGit -RepoRoot $resolved.RepoRoot `
         -Argument (@('hash-object', '--') + $files.Path)
@@ -203,9 +227,6 @@ function Test-PlanCriteriaBaseline {
     }
     for ($i = 0; $i -lt $files.Count; $i++) {
         $file = $files[$i]
-        if (-not $baselineBlobs.ContainsKey($file.BaselinePath)) {
-            throw "Confirmed criteria file '$($file.BaselinePath)' is missing from baseline commit '$baselineCommit'."
-        }
         $baselineBlob = $baselineBlobs[$file.BaselinePath]
         if (-not $indexBlobs.ContainsKey($file.Path) -or $indexBlobs[$file.Path] -cne $baselineBlob) {
             throw "Confirmed $($file.Kind) differs from staged Git-filtered baseline commit '$baselineCommit'. Return to /cip."

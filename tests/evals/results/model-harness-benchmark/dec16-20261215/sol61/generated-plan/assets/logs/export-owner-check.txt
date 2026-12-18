@@ -1,0 +1,253 @@
+TAP version 13
+# Subtest: import-merge
+ok 1 - import-merge
+  ---
+  duration_ms: 15.0587
+  type: 'test'
+  ...
+# Subtest: import-rejection
+    # Subtest: malformed JSON
+    ok 1 - malformed JSON
+      ---
+      duration_ms: 4.5045
+      type: 'test'
+      ...
+    # Subtest: non-array null
+    ok 2 - non-array null
+      ---
+      duration_ms: 4.0304
+      type: 'test'
+      ...
+    # Subtest: non-array {}
+    ok 3 - non-array {}
+      ---
+      duration_ms: 3.1038
+      type: 'test'
+      ...
+    # Subtest: non-array true
+    ok 4 - non-array true
+      ---
+      duration_ms: 3.2661
+      type: 'test'
+      ...
+    # Subtest: non-array 0
+    ok 5 - non-array 0
+      ---
+      duration_ms: 5.0081
+      type: 'test'
+      ...
+    # Subtest: non-array "task"
+    ok 6 - non-array "task"
+      ---
+      duration_ms: 3.693
+      type: 'test'
+      ...
+    # Subtest: late invalid record 0
+    ok 7 - late invalid record 0
+      ---
+      duration_ms: 4.7602
+      type: 'test'
+      ...
+    # Subtest: late invalid record 1
+    ok 8 - late invalid record 1
+      ---
+      duration_ms: 4.9897
+      type: 'test'
+      ...
+    # Subtest: late invalid record 2
+    ok 9 - late invalid record 2
+      ---
+      duration_ms: 3.8917
+      type: 'test'
+      ...
+    # Subtest: late invalid record 3
+    ok 10 - late invalid record 3
+      ---
+      duration_ms: 2.9949
+      type: 'test'
+      ...
+    # Subtest: late invalid record 4
+    ok 11 - late invalid record 4
+      ---
+      duration_ms: 2.3986
+      type: 'test'
+      ...
+    # Subtest: late invalid record 5
+    ok 12 - late invalid record 5
+      ---
+      duration_ms: 2.7219
+      type: 'test'
+      ...
+    # Subtest: late invalid record 6
+    ok 13 - late invalid record 6
+      ---
+      duration_ms: 2.5003
+      type: 'test'
+      ...
+    # Subtest: late invalid record 7
+    ok 14 - late invalid record 7
+      ---
+      duration_ms: 3.3135
+      type: 'test'
+      ...
+    # Subtest: late invalid record 8
+    ok 15 - late invalid record 8
+      ---
+      duration_ms: 3.7718
+      type: 'test'
+      ...
+    # Subtest: late invalid record 9
+    ok 16 - late invalid record 9
+      ---
+      duration_ms: 2.8242
+      type: 'test'
+      ...
+    # Subtest: late invalid record 10
+    ok 17 - late invalid record 10
+      ---
+      duration_ms: 3.2184
+      type: 'test'
+      ...
+    # Subtest: late invalid record 11
+    ok 18 - late invalid record 11
+      ---
+      duration_ms: 2.5167
+      type: 'test'
+      ...
+    # Subtest: late invalid record 12
+    ok 19 - late invalid record 12
+      ---
+      duration_ms: 2.8589
+      type: 'test'
+      ...
+    # Subtest: late invalid record 13
+    ok 20 - late invalid record 13
+      ---
+      duration_ms: 4.5014
+      type: 'test'
+      ...
+    # Subtest: late invalid record 14
+    ok 21 - late invalid record 14
+      ---
+      duration_ms: 3.5419
+      type: 'test'
+      ...
+    # Subtest: late invalid record 15
+    ok 22 - late invalid record 15
+      ---
+      duration_ms: 2.8883
+      type: 'test'
+      ...
+    # Subtest: duplicate input ID
+    ok 23 - duplicate input ID
+      ---
+      duration_ms: 2.4696
+      type: 'test'
+      ...
+    # Subtest: stored ID conflict
+    ok 24 - stored ID conflict
+      ---
+      duration_ms: 2.4562
+      type: 'test'
+      ...
+    # Subtest: invalid storage [
+    ok 25 - invalid storage [
+      ---
+      duration_ms: 2.3893
+      type: 'test'
+      ...
+    # Subtest: invalid storage {}
+    ok 26 - invalid storage {}
+      ---
+      duration_ms: 2.2993
+      type: 'test'
+      ...
+    # Subtest: invalid storage [{"id":"broken"}]
+    ok 27 - invalid storage [{"id":"broken"}]
+      ---
+      duration_ms: 2.8945
+      type: 'test'
+      ...
+    # Subtest: invalid storage [{"id":"existing","title":"Keep me","completed":true},{"id":"existing","title":"Keep me","completed":true}]
+    ok 28 - invalid storage [{"id":"existing","title":"Keep me","completed":true},{"id":"existing","title":"Keep me","completed":true}]
+      ---
+      duration_ms: 3.0624
+      type: 'test'
+      ...
+    1..28
+ok 2 - import-rejection
+  ---
+  duration_ms: 98.1399
+  type: 'test'
+  ...
+# Subtest: empty-import
+ok 3 - empty-import
+  ---
+  duration_ms: 13.3335
+  type: 'test'
+  ...
+# Subtest: export-roundtrip
+    # Subtest: empty storage
+    ok 1 - empty storage
+      ---
+      duration_ms: 5.1599
+      type: 'test'
+      ...
+    # Subtest: complete records
+    ok 2 - complete records
+      ---
+      duration_ms: 7.5972
+      type: 'test'
+      ...
+    # Subtest: malformed storage
+    ok 3 - malformed storage
+      ---
+      duration_ms: 2.0573
+      type: 'test'
+      ...
+    # Subtest: non-array storage
+    ok 4 - non-array storage
+      ---
+      duration_ms: 1.8122
+      type: 'test'
+      ...
+    # Subtest: invalid stored record
+    ok 5 - invalid stored record
+      ---
+      duration_ms: 2.6442
+      type: 'test'
+      ...
+    # Subtest: duplicate stored IDs
+    ok 6 - duplicate stored IDs
+      ---
+      duration_ms: 8.2877
+      type: 'test'
+      ...
+    # Subtest: missing storage
+    ok 7 - missing storage
+      ---
+      duration_ms: 1.996
+      type: 'test'
+      ...
+    1..7
+ok 4 - export-roundtrip
+  ---
+  duration_ms: 30.5075
+  type: 'test'
+  ...
+# Subtest: existing list/add and rejected duplicate preserve local tasks
+ok 5 - existing list/add and rejected duplicate preserve local tasks
+  ---
+  duration_ms: 17.8462
+  type: 'test'
+  ...
+1..5
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 277.0071
+ExitCode=0; SetupThroughCleanupMilliseconds=526; Source=eb0171dc64d86db500a0af5bed2cc858d72fe478

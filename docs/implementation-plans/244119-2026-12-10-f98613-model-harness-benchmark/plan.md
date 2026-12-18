@@ -1,7 +1,7 @@
 # f98613: Model and harness comparison benchmark
 <!-- plan-id: f98613 -->
 <!-- cip-stage: done -->
-<!-- planning-confirmed: sha256:f6197380aec242a590105c5a89dc98a5b744b32fb88b1e82fa7f41b152f473e8 -->
+<!-- planning-confirmed: sha256:f09482cff7caddf652351aec540f7180ddce3224fd057452db60b57ad299e0bf -->
 <!-- epic: 244119 -->
 <!-- execution-mode: in-context -->
 <!-- scope: plan -->
@@ -91,7 +91,7 @@ not authorize probes or trials.
 
 ## Phase 1: Qualify the boundary and freeze the task
 
-- [x] 1.1 Establish App admission facts without paid execution (REQ-1, REQ-5, REQ-7, RISK-1, RISK-2, RISK-6, RISK-7) `M`
+- [x] 1.1 Establish App admission facts without paid execution (REQ-1, REQ-5, RISK-1, RISK-2, RISK-6, RISK-7) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** name an evidenced existing App route for per-arm skill isolation and disposable write
@@ -116,7 +116,7 @@ not authorize probes or trials.
   blocked; independent 1.2 and Phase 2 remain permitted after normal plan confirmation.
   </details>
 
-- [x] 1.2 Build the frozen task, answer card, rubric and outcome checks (REQ-2, REQ-4, RISK-2, RISK-4, RISK-5) `M`
+- [x] 1.2 Build the frozen task, answer card, rubric and outcome checks (REQ-3, RISK-2, RISK-4, RISK-5) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one runnable offline Node task tracker and exact initial task truth, a fixed scenario
@@ -141,7 +141,7 @@ not authorize probes or trials.
 
 ## Phase 2: Demonstrate comparison without model calls
 
-- [x] 2.1 Implement the small offline comparison/report owner (REQ-3, REQ-4, REQ-5, REQ-7, RISK-3, RISK-4, RISK-7) [after: 1.2] `L`
+- [x] 2.1 Implement the small offline comparison/report owner (REQ-3, REQ-5, RISK-3, RISK-4, RISK-7) [after: 1.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** first usable end-to-end demo: explicit synthetic trial records produce a readable
@@ -165,7 +165,7 @@ not authorize probes or trials.
   shared runner change overlaps 5bcf79. Report that boundary instead of adding an adapter framework.
   </details>
 
-- [x] 2.2 Document the native procedure and demonstrate offline handback (REQ-4, REQ-6, REQ-7, REQ-8, RISK-5, RISK-7) [after: 2.1] `M`
+- [x] 2.2 Document the native procedure and demonstrate offline handback (REQ-6, RISK-5, RISK-7) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an operator can prepare the same task, interpret the synthetic comparison and see
@@ -186,7 +186,7 @@ not authorize probes or trials.
   approvals as real authorization.
   </details>
 
-- [x] 2.3 Align the comparison and procedure with upfront answers and best-effort usage monitoring (REQ-1, REQ-2, REQ-5, REQ-8, RISK-1, RISK-2, RISK-5) [after: 2.2] `S`
+- [x] 2.3 Align the comparison and procedure with upfront answers and best-effort usage monitoring (REQ-1, REQ-5, RISK-1, RISK-2, RISK-5) [after: 2.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** every arm's initial prompt includes the same complete scenario answer card; the
@@ -220,7 +220,7 @@ not authorize probes or trials.
 
 ## Phase 3: Prepare explicit model routing and retained baselines
 
-- [x] 3.1 Add benchmark-only whole-workflow model selection (REQ-1, REQ-3, REQ-7, REQ-9, RISK-2, RISK-3, RISK-6, RISK-7, RISK-11) [after: 2.3] `L`
+- [x] 3.1 Add benchmark-only whole-workflow model selection (REQ-1, REQ-3, REQ-9, RISK-2, RISK-3, RISK-6, RISK-7, RISK-11) [after: 2.3] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an explicitly admitted benchmark model reaches main App requests, delegated workers
@@ -255,7 +255,7 @@ not authorize probes or trials.
   silently switch to main-only testing, Fusion or CLI.
   </details>
 
-- [x] 3.2 Compare and retain portable model/harness baselines (REQ-3, REQ-4, REQ-5, REQ-7, REQ-8, RISK-3, RISK-4, RISK-9, RISK-10) [after: 3.1] `L`
+- [x] 3.2 Compare and retain portable model/harness baselines (REQ-3, REQ-5, RISK-3, RISK-4, RISK-9, RISK-10) [after: 3.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** extend the private report to consume the per-role identity shape established by 3.1,
@@ -289,7 +289,7 @@ not authorize probes or trials.
 
 ## Phase 4: Prepare the disposable App layout and source binding
 
-- [x] 4.1 Materialize pinned companion resources in a disposable fixture (REQ-7, REQ-10, RISK-12, RISK-13) [after: 2.3] `M`
+- [x] 4.1 Materialize pinned companion resources in a disposable fixture (REQ-10, RISK-12, RISK-13) [after: 2.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** operator prepares a dedicated synthetic fixture from one local full revision using
@@ -314,7 +314,7 @@ not authorize probes or trials.
   overrides, or the destination cannot be proven to be the dedicated fixture.
   </details>
 
-- [x] 4.2 Bind parent and child App dispatch to the projected sources (REQ-1, REQ-3, REQ-7, REQ-9, REQ-10, RISK-2, RISK-6, RISK-11, RISK-12, RISK-13) [after: 3.1, 4.1] `L`
+- [x] 4.2 Bind parent and child App dispatch to the projected sources (REQ-1, REQ-3, REQ-9, REQ-10, RISK-2, RISK-6, RISK-11, RISK-12, RISK-13) [after: 3.1, 4.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the explicit benchmark context binds the projected Git source, payload identity and
@@ -341,7 +341,7 @@ not authorize probes or trials.
   and hold the pilot; no changes to global plugins, worktree trust or default routing as a workaround.
   </details>
 
-- [x] 4.3 Align admission guidance and offline reporting with the host-App decision (REQ-1, REQ-2, REQ-7, RISK-6, RISK-14) [after: 3.2, 4.2] `S`
+- [x] 4.3 Align admission guidance and offline reporting with the host-App decision (REQ-1, RISK-6, RISK-14) [after: 3.2, 4.2] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the operator can use the existing host App and disposable fixture worktrees without
@@ -412,7 +412,7 @@ not authorize probes or trials.
   be bound to one exact projected source resource.
   </details>
 
-- [x] 5.2 Validate context-bound canary and helper evidence in benchmark admission and retained comparison (REQ-1, REQ-3, REQ-8, REQ-10, REQ-11, RISK-2, RISK-11, RISK-12, RISK-15, RISK-16) [after: 5.1] `L`
+- [x] 5.2 Validate context-bound canary and helper evidence in benchmark admission and retained comparison (REQ-1, REQ-3, REQ-10, REQ-11, RISK-2, RISK-11, RISK-12, RISK-15, RISK-16) [after: 5.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the benchmark-only admission path accepts a typed `CanaryEvidence` value separately
@@ -531,7 +531,7 @@ not authorize probes or trials.
   no old canary/context is transplanted as qualification for changed source.
   </details>
 
-- [x] 5.5 Enable the confirmed descriptive pilot route (REQ-1, REQ-3, REQ-7, REQ-8, REQ-9, REQ-10, REQ-11, RISK-2, RISK-3, RISK-12, RISK-15, RISK-16) [after: 5.3] `M`
+- [x] 5.5 Enable the confirmed descriptive pilot route (REQ-1, REQ-3, REQ-9, REQ-10, REQ-11, RISK-2, RISK-3, RISK-12, RISK-15, RISK-16) [after: 5.3] `M`
   <details><summary>Implementation contract (DEC-16)</summary>
 
   **Outcome:** The existing App coordinator and selected skills can request project skills,
@@ -561,7 +561,7 @@ not authorize probes or trials.
 
 ## Phase 6: Human-authorized model pilot and retained handback
 
-- [x] 6.1 Admit the descriptive App pilot (REQ-1, REQ-2, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.5] @human `S`
+- [x] 6.1 Admit the descriptive App pilot (REQ-1, REQ-3, REQ-5, REQ-9, REQ-10, REQ-11, RISK-1, RISK-2, RISK-6, RISK-12, RISK-14, RISK-15, RISK-16) [after: 5.5] @human `S`
   <details><summary>Human admission</summary>
 
   **Steps:** The operator selected "Confirm reset and run (Recommended)" for two actual trials and the
@@ -583,7 +583,7 @@ not authorize probes or trials.
   results and already incurred usage without attempting to undo unrelated host changes.
   </details>
 
-- [ ] 6.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-2, REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-9, REQ-10, REQ-11, RISK-3, RISK-5, RISK-8, RISK-9, RISK-12, RISK-15, RISK-16) [after: 6.1] `M`
+- [x] 6.2 Run unchanged skills on Sol 6.1 then Sol 6.2 (REQ-3, REQ-5, REQ-6, REQ-9, REQ-10, REQ-11, RISK-3, RISK-5, RISK-8, RISK-9, RISK-12, RISK-15, RISK-16) [after: 6.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Two real App planning-to-implementation attempts with the same frozen synthetic
@@ -602,7 +602,7 @@ not authorize probes or trials.
   current evidence. The strict comparator is supplementary and unchanged. Missing/partial
   evidence stays explicit; unknown usage is not zero or remaining headroom.
   </details>
-- [ ] 6.3 Select a regression-led adaptation or leave the slot unused (REQ-6, REQ-8, RISK-4, RISK-8) [after: 6.2] @human `S`
+- [x] 6.3 Select a regression-led adaptation or leave the slot unused (REQ-6, RISK-4, RISK-8) [after: 6.2] @human `S`
   <details><summary>Human adaptation choice</summary>
 
   **Steps:**
@@ -621,7 +621,7 @@ not authorize probes or trials.
   or model-binding change follows from this choice.
   </details>
 
-- [ ] 6.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-4, REQ-5, REQ-6, REQ-8, REQ-10, REQ-11, RISK-3, RISK-4, RISK-8, RISK-9, RISK-12, RISK-15) [after: 6.3] `M`
+- [x] 6.4 Measure any selected adaptation and retain honest handback (REQ-3, REQ-5, REQ-6, REQ-10, REQ-11, RISK-3, RISK-4, RISK-8, RISK-9, RISK-12, RISK-15) [after: 6.3] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** if selected and admissible, one disposable candidate revision and its final host App trial;

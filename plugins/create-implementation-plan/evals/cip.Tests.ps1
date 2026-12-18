@@ -31,6 +31,37 @@ Describe 'planning direct structural evals' {
         $dest | Should -Contain 'skills/cip/assets/pre-confirmation-review.md'
     }
 
+    It 'eval:ApproachDiscussion.CIP compares shapes before detailed planning without building prototypes' {
+        $script:cip | Should -Match '(?s)Start new planning.*?approach discussion.*?not a detailed interview'
+        $script:cip | Should -Match 'approach-discussion-before-commitment'
+        $script:cip | Should -Match '(?s)Do not draft detailed requirements or implementation steps until.*?selects a direction'
+        $discussion = ($script:decision -split '## Approach discussion before commitment\r?\n', 2)[1] `
+            -split '\r?\n## Intent alignment before drafting', 2 | Select-Object -First 1
+        $discussion | Should -Match 'two or three materially different feasible approaches'
+        $discussion | Should -Match 'smallest useful change'
+        $discussion | Should -Match 'only\s+one useful approach'
+        foreach ($topic in @('Change size', 'rough implementation effort', 'complexity: <1-10>',
+                'Limitations, drawbacks', 'API shape', 'entities/relationships', 'UI',
+                'sequence diagram', 'Revise approaches', 'likes, dislikes', 'I need more details')) {
+            $discussion | Should -Match ([regex]::Escape($topic))
+        }
+        $discussion | Should -Match '(?s)in the conversation.*?not only in a file or after drafting'
+        $discussion | Should -Match '(?s)Rework the affected comparison.*?feedback changes it'
+        $discussion | Should -Match '(?s)details request.*?without selecting it or advancing planning'
+        $discussion | Should -Match 'existing `assets/design.md`'
+        $discussion | Should -Match 'does not build prototypes'
+        $discussion | Should -Match 'do not invoke it or require it automatically'
+        $script:template | Should -Match 'before detailed criteria/steps'
+    }
+
+    It 'eval:ApproachDiscussion.Resume reuses selected direction and confines replanning to affected choices' {
+        $script:decision | Should -Match '(?s)Reuse an explicit current selection.*?verified `/ws` handoff'
+        $script:decision | Should -Match 'For a resumed draft, continue the unresolved choice'
+        $script:decision | Should -Match 'for scoped replanning, compare only affected'
+        $script:decision | Should -Match 'does not change `/cep`''s epic-cut flow'
+        $script:decision | Should -Match 'Discussion\s+selection is not final plan confirmation'
+    }
+
     It 'eval:VerticalSlice.CIP makes a working outcome the first acceptance boundary' {
         $script:cip | Should -Match '(?s)first runnable, usable end-to-end behavior.*?default acceptance boundary'
         $script:cip | Should -Match 'Meeting that boundary completes the slice, not the whole plan'

@@ -11,6 +11,8 @@ globs:
 
 `/ws` is an independent skill plugin. The skill owns the interview, whole-set approval, prototype
 scope, comparison, selection, and handoff; `assets/worktrees.md` owns host-specific isolation steps.
+Discussion-only exploration now starts in `/cip`; `/ws` focuses on quick runnable PoCs. Supplied CIP
+goals/preferences/concepts are reused, while prototype-set and demo-scope approval remain required.
 It adds no runtime scripts, review/planning dependency, wrapper, state store, or formal plan. Host
 conversation/session artifacts describe concepts and comparisons; Git branches/worktrees retain
 prototype code.

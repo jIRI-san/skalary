@@ -1,5 +1,22 @@
 # Intent
 
+## Confirmed closeout mapping clarification (2026-12-18)
+
+- Source: operator in Benchmark completion selected
+  `Close v1 with unused slot (Recommended)`. Confirmed interpretation: evidence-only
+  closeout through 6.3/6.4, preserving both original attempts, the stopped correction,
+  shared defect and unknowns. No third start, adaptation, retry or catalog admission.
+- Subsequently observed: 28 superseded catalog requirement references remain on earlier
+  steps despite DEC-17's explicit Phase 7 table. The completion helper cannot resolve these
+  associations; inventing delivery dispositions for unmapped steps would fail validation.
+- Confirmed interpretation/precision: align step headers with that table,
+  and map historical frozen-tracker step 1.2 to REQ-3's existing task/grader record.
+  No product promise, priority, outcome test, accepted history or live boundary changes.
+- Actual subsequent operator answer: `Confirm mapping correction and continue (Recommended)`,
+  after the affected REQ-2/3/4/7/8 outcomes, proof and unchanged Must priorities were shown.
+  This confirms only the mapping/baseline correction, not new live authority. The earlier
+  unused-slot answer remains a separate human closeout choice.
+
 ## Confirmed scoped replacement task (DEC-17, 2026-12-15)
 
 - Source/date: operator in the Safe benchmark task planning conversation, 2026-12-15.

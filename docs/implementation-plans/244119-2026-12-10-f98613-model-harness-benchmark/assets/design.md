@@ -1,5 +1,29 @@
 # Design
 
+## Confirmed closeout proof mapping (2026-12-18)
+
+The operator selected `Confirm mapping correction and continue (Recommended)`.
+
+The current completion helper collects requirements from both the table and step headers,
+but accepts a branch disposition only when both name the same association. DEC-17 left
+28 old references to REQ-2/4/7/8 outside their confirmed Phase 7 table, so whole-plan
+completion cannot resolve them. Do not change the helper or fabricate dispositions.
+
+Align those headers with the confirmed table. Historical frozen-tracker step 1.2 would
+otherwise lose its last requirement; associate it with REQ-3's existing frozen task/grader
+record and add 1.2 to that row. Preserve all detailed outcomes, proof markers, Must priorities,
+historical checkboxes, dependencies and accepted evidence. Existing Phase 6 descriptions
+remain tracker history; Phase 7 remains the delivered offline catalog work, not a live run.
+
+**No caller-visible boundary change:** metadata consistency only; no code, API, fixture,
+grader, model routing, budget, publication or live-admission change.
+Validate the plan, commit the scoped confirmation baseline, then use current evidence and
+live CR/DR for the operator-selected unused-slot closeout. No test or criterion is removed.
+
+**Rough correction effort:** 10-20 minutes, assuming existing proof remains compatible;
+excludes operator wait. **Complexity:** 2/10, local metadata with protected-baseline handling.
+All earlier plan/recovery estimates below remain unchanged.
+
 ## Confirmed scoped recovery: owner completion of 7.2 (2026-12-15)
 
 **Status:** the operator first selected `Plan a compliant recovery (Recommended)`,

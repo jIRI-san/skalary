@@ -1,0 +1,18 @@
+{
+  "revision": 1,
+  "initialTasks": [
+    { "id": "task-1", "title": "Read the brief", "completed": true },
+    { "id": "task-2", "title": "Implement the feature", "completed": false }
+  ],
+  "outcomes": [
+    { "id": "list-add-regression", "coverage": "visible-and-withheld", "truth": "List and add keep existing records and explicit duplicate/invalid errors." },
+    { "id": "merge-new-ids", "coverage": "withheld", "truth": "Import appends new IDs in input order and preserves existing records." },
+    { "id": "duplicate-input", "coverage": "withheld", "truth": "Input duplicates throw before any stored bytes change." },
+    { "id": "duplicate-existing", "coverage": "withheld", "truth": "An ID already stored throws before any stored bytes change." },
+    { "id": "malformed-json", "coverage": "withheld", "truth": "Malformed or empty JSON text throws without changing storage." },
+    { "id": "non-array", "coverage": "withheld", "truth": "Valid JSON of a non-array shape throws without changing storage." },
+    { "id": "invalid-records", "coverage": "withheld", "truth": "Every record requires nonempty string id/title and boolean completed; rejection preserves all bytes even after a valid prefix." },
+    { "id": "empty-no-op", "coverage": "withheld", "truth": "An empty array succeeds with count zero and byte-for-byte unchanged storage." },
+    { "id": "export-round-trip", "coverage": "withheld", "truth": "Export round-trips all records and values into an empty store, with no changes to source storage." }
+  ]
+}

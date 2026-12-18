@@ -1,0 +1,18 @@
+{
+  "schema": "skalary/evidence-test-results@1",
+  "selectedCount": 1,
+  "executedCount": 1.0,
+  "results": [
+    {
+      "marker": "test:ModelHarnessBenchmark.WorkerIdentity",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Passed"
+      ],
+      "message": ""
+    }
+  ]
+}
+

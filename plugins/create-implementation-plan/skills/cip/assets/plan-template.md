@@ -19,6 +19,9 @@
   optional quality improvements and planner-added precision from operator intent.
 - Domain model — [assets/domain.md](assets/domain.md)
 - Approved design — [assets/design.md](assets/design.md)
+  Begin as an evolving RFC: present feasible approaches and relevant sketches in the conversation
+  before detailed criteria/steps; retain tradeoffs, operator feedback and the selected direction here.
+  Selection guides drafting; the normal final confirmation remains required.
   Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
   internal-only work states "No caller-visible boundary change". The normal final confirmation approves them.
   Inventory existing plan-level estimates in this RFC; preserve them and add only missing estimates:

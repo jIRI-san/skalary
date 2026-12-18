@@ -1,5 +1,75 @@
 # Planning follow-ups
 
+## 2026-12-18 - Accepted evidence-only completion
+
+- The operator explicitly selected `Replace lost reviews and finish (Recommended)` after
+  the earlier acceptance command failed on two missing ordinary-routing markers and lost
+  its live review objects. That command did not accept completion. The lost reviewed source
+  was `05a0bf814b2a2408baeece2a1be3059094041df9`; affected gates were 6.2/6.4.
+  The original direct reviewer was this session, its shell had exited, and no reviewer or
+  measured worker remained active. No saved result or report restored live authority.
+- Ran only `ModelRouting.NativeDispatch` and `ModelRouting.FusionTierBindings` in
+  `tests/skalary/ModelAllowlist.Tests.ps1`: three selected cases passed, none failed,
+  skipped or inconclusive. The sanitized result is retained in the campaign snapshot.
+  Existing benchmark proof supplied the other eleven markers; no live trial was run.
+- The authorized single replacement direct CR and DR reviewed that exact committed source
+  and ordered 60-file Git scope from `299d4b3a0ea3cba81526f12fca0a8c8117badb4a`.
+  Both completed clean. The native scope emitter was supplemented with the literal patches,
+  TAP and JSONL files. Checks included original product/test blob equality, parsed external
+  formats, private-prefix/secret screening, confirmed mappings and the bounded handback.
+  Historical code remained inert; no independent model or delegated review was requested.
+- Both actual fresh results remained live in one acceptance process. Direct evidence passed
+  all thirteen test markers, the operator-guide file marker, CR and separately checked DR.
+  All 58 mapped requirement/step outcomes resolved before progress changed.
+- Accepted 6.2 as the two actual descriptive attempts, including the stopped second result;
+  accepted 6.3 using the actual unused-slot selection; accepted 6.4 as that explicit handback.
+  The same live process then verified all 21 steps complete and zero unresolved outcomes,
+  and wrote `assets/reviews/phase-6.md` as advisory history from its actual CR result.
+  Protected criteria still verify against DEC-18's committed baseline.
+- Subsequent edits are checklist, advisory review and proof-account metadata only. Both
+  historical snapshots and all runtime/product code stay unchanged. Trial 2 remains stopped;
+  shared defect, uneven grading and unknown loading/routing/spend remain explicit. No repair,
+  retest, controlled ranking, third start, new allowance, catalog admission, promotion, push,
+  publication or archive occurred. Historical refused journal bookkeeping remains refused.
+
+## 2026-12-18 - Read-only completion reconciliation and portable retention
+
+- Installed `/ci` resolved one active f98613 plan, 18/21 checked steps, with 6.2-6.4
+  pending. `Test-PlanCriteriaBaseline` returned ready at criteria commit
+  `5b7b80a75765bf3751edd067c733973f577e783c`; no archived duplicate was found.
+- Both original measured attempts already exist. Their removed App worktrees do not justify
+  redispatch: the original fixture Git repository retains exact result commits
+  `c7e2778c27806f059223958f4ae0411f27a44759` and
+  `c204ec0d83c8d10f869264c21adfe8eca1facc83`.
+- Recovered sanitized generated plans/assets, original product/test blobs and diffs into
+  `tests/evals/results/model-harness-benchmark/dec16-20261215/`, alongside copies of the
+  original grades, nine-outcome TAP and shared-defect reproduction. The snapshot README
+  maps citations, pins source revisions and states limitations. No historical code was
+  executed, trial resumed, review authority reconstructed or live result fabricated.
+- Later history from the Sol 6.2 session reports ordinary maintenance commit
+  `e6281944583656ffe617c312322c716c871b8b49`, present in the original fixture repository.
+  It explicitly excludes benchmark artifacts and leaves trial 2 stopped; it is not
+  measured correction/retest evidence and is not included in the original result snapshots.
+- DEC-17 still holds Phase 6 live/correction work. Both fixed suites passed but missed the
+  shared defect; grader contexts differ, and routing/loading/isolation/spend remain unknown.
+  The remaining v1 slot is conditional and unused, not authority for a catalog campaign.
+- Human adaptation/unused-slot choice, current required review and final handback acceptance
+  remain pending. No checklist, protected criterion, historical journal or admission changed.
+
+### Operator-selected evidence-only closeout
+
+- Actual direct App answer in Benchmark completion on 2026-12-18:
+  `Close v1 with unused slot (Recommended)`. The rendered alternative was
+  `Keep completion pending`, with `I need more details` available.
+- The selected option authorizes the existing 6.3/6.4 unused-slot handback, after required
+  current reviews and evidence acceptance. Preserve both original attempts, the shared defect,
+  trial 2's stopped correction, unknown routing/spend and the inconclusive descriptive result.
+  No adaptation/candidate edit, third start, stopped-correction resume, catalog campaign,
+  publication or archive was authorized. DEC-17's live-work hold remains in force.
+- This is the existing confirmed unused-slot alternative, not a changed criterion, omission
+  of a Must or successful non-regression claim. Do not mark the human/dependent steps until
+  the preceding two-attempt evidence is accepted.
+
 ## 2026-12-11 - Model-upgrade comparison, not skill-free control
 
 **Source:** direct operator clarification in the original f98613 planning conversation.
