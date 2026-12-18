@@ -188,6 +188,24 @@ Describe 'Direct workflow skill contracts' {
         $guide | Should -Match 'An unarchived plan alone is not a request for finalization'
     }
 
+    It 'test:local-ci-context-refresh bounds compaction and preserves acceptance authority' {
+        $local = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/local-implementor.md'
+        $context = [regex]::Match($local, '(?sm)^## Context at accepted boundaries\s+(.*?)(?=^## Existing journal-free runs)').Groups[1].Value
+        $context | Should -Match '(?s)After acceptance and before the next assignment.*?crossing a\s+phase boundary'
+        $context | Should -Match '(?s)Request it only when.*?substantial investigation/debugging.*?next outcome is substantially different.*?skip it when context is still small'
+        $context | Should -Match 'not a new dependency or a mandatory compaction cadence'
+        $context | Should -Match '(?s)same implementor session, worktree and environment.*?idle implementor.*?existing conversation'
+        $context | Should -Match '(?s)goal/non-goals.*?protected-criteria references.*?accepted integration commit.*?blockers.*?discoveries.*?next outcome'
+        $context | Should -Match 'Do not add a handoff file, journal prerequisite or replacement session'
+        $context | Should -Match '(?s)only when an exposed control supports.*?completion can be observed'
+        $context | Should -Match '(?s)slash command sent\s+as ordinary text does not prove native compaction'
+        $context | Should -Match '(?s)no supported control.*?fails.*?uncertain result.*?report that limitation.*?context refresh'
+        $context | Should -Match '(?s)does not reduce the\s+conversation history.*?does not block.*?otherwise-admitted assignment'
+        $context | Should -Match '(?s)next assignment tells the implementor to\s+reread.*?plan/criteria.*?inspect current Git state.*?accepted base\s+before editing'
+        $context | Should -Match '(?s)Never compact while required live review evidence awaits acceptance.*?before\s+acquiring.*?after its owner has consumed'
+        $context | Should -Match 'summary cannot restore live review authority'
+    }
+
     It 'test:review-direct-contract retains read-only and concrete threat guards' {
         foreach ($path in @(
                 'plugins/code-review/skills/cr/SKILL.md',

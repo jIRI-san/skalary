@@ -106,6 +106,33 @@ Hand back the usable result, exact accepted commit, focused proof and real remai
 Completion does not start a finalizer, archive, a new journal, blanket review, qualification,
 or publication. Missing permission or required proof is not completion.
 
+## Context at accepted boundaries
+
+After acceptance and before the next assignment, consider conversation compaction when crossing a
+phase boundary. Request it only when the previous work accumulated substantial investigation/debugging
+context or the next outcome is substantially different; skip it when context is still small or useful
+reasoning carries forward. Phase order is not a new dependency or a mandatory compaction cadence.
+Keep the same implementor session, worktree and environment.
+
+Before compaction, have the idle implementor return a short handoff in the existing conversation:
+goal/non-goals, plan and protected-criteria references, exact accepted integration commit, unresolved
+blockers, key discoveries and the next outcome. The coordinator checks it against current accepted
+facts. Do not add a handoff file, journal prerequisite or replacement session.
+
+Use native host compaction only when an exposed control supports that implementor session and its
+completion can be observed. An instruction to compact, a delivered message or a slash command sent
+as ordinary text does not prove native compaction. If no supported control is available, or it fails
+or has an uncertain result, report that limitation and use the short handoff as a context refresh;
+do not claim compaction occurred or blindly retry it. Context refresh alone does not reduce the
+conversation history and does not block the next otherwise-admitted assignment.
+
+After native compaction or a context-refresh handoff, the next assignment tells the implementor to
+reread the binding plan/criteria, inspect current Git state and verify its assigned accepted base
+before editing. Recover from inspected current facts, not summary claims of completion, permission
+or acceptance. Never compact while required live review evidence awaits acceptance: compact before
+acquiring that evidence or after its owner has consumed it at the exact source and scope.
+A summary cannot restore live review authority.
+
 ## Existing journal-free runs
 
 Do not fabricate an original run ID, dispatches or acceptance. Inspect the accepted commits,

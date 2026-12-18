@@ -167,6 +167,17 @@ product writer. It reports an unchecked committed candidate, and the coordinator
 marks it independently of archive or finalization. A lost session preserves its worktree and
 commits without automatic replacement. The retained routes below do not change.
 
+At accepted phase boundaries, the coordinator considers conversation compaction before the next
+assignment only for substantial accumulated investigation or a substantially different next outcome.
+The installed local implementor guide owns the short conversational handoff and recovery rules:
+retain goal/non-goals, plan/criteria references, accepted commit, blockers, discoveries and next
+outcome; reread binding criteria and inspect current Git/base before editing. Keep the same session
+and environment, with no new file or journal gate. Native compaction requires an exposed session
+control and observable completion; ordinary messages/slash-command text do not prove it. Unsupported,
+failed or uncertain compaction is reported and falls back to context refresh, not a claim of reduced
+history or a dispatch prerequisite. Do not compact between required live review and its acceptance;
+summaries cannot restore live authority. This is separate from design-note finalization compaction.
+
 App local slice workers are full native sessions/worktrees with the plugin-qualified
 `autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
 New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:
