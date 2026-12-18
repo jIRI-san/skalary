@@ -65,7 +65,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Repair the eight successful rollup setups without weakening their assertions (REQ-1, RISK-1) `M`
+- [x] 1.1 Repair the eight successful rollup setups without weakening their assertions (REQ-1, RISK-1) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the eight previously failing epic-selection cases reach and pass their existing dependency, resolution and completion assertions.
