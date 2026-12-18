@@ -18,6 +18,31 @@ commands remain authoritative. `Source` means an authoring checkout with `plugin
 
 Unsupported configuration surfaces are not inferred from filenames, local edits, or generated output.
 
+## Archive search setup
+
+`/skalary-config setup archive-search` offers two edits in the current repository. It works from the
+installed skill without maintainer source or a companion script. The same edits can be made manually.
+
+Add this line to the repository-root `.ignore`:
+
+```gitignore
+/docs/implementation-plans/archived/
+```
+
+Add this guidance to `.github/copilot-instructions.md`, merging it into any existing search guidance:
+
+```markdown
+## Repository Search
+
+Exclude the repo-root path `/docs/implementation-plans/archived/` from routine code and file searches.
+If semantic search cannot exclude that path, use scoped text search. For plan history, use
+`Get-PlanIndex.ps1 -Filter`. For a requested raw archive search, scope `rg --no-ignore-dot` to the
+archive (`--files` for filename lookup).
+```
+
+The `.ignore` rule affects local tools that honor it. The Copilot instruction guides tool choice;
+it does not change GitHub's semantic index. Do not change `.gitignore`, VS Code settings, or plan files.
+
 ## Model request evidence
 
 `show models-reviews` and `show autopilot` retain `EffectiveValues` as checkout canonical values,
