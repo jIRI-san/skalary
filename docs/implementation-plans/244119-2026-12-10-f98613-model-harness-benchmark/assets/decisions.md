@@ -1,5 +1,20 @@
 # Decisions
 
+**DEC-18 - Confirmed closeout proof-mapping correction (2026-12-18).**
+The operator selected `Confirm mapping correction and continue (Recommended)` after
+reviewing REQ-2/3/4/7/8, their unchanged Must priorities, outcomes, proof and live-work limits.
+DEC-17 mapped REQ-2 to 7.1/7.2 and REQ-4/7/8 to 7.2, but 28 old step-header
+references survived. Completion includes either mapping; branch validation requires both.
+Those stale associations cannot resolve and must not be passed by fabricated dispositions.
+Remove only these superseded associations. Historical 1.2 retains a requirement by using
+REQ-3's existing frozen-task/grader record; add 1.2 to REQ-3's mapping table.
+Preserve all task/outcome/grade/usage/source promises, Must priorities, historical results,
+checkmarks, steps and dependencies. Current catalog proof remains at 7.1/7.2; no catalog
+attempt is claimed. The operator's separate unused-v1-slot selection remains recorded.
+No helper, runner, installed resource, trial allowance, paid authority or live-work hold changes.
+Resume evidence-only closeout only after the scoped confirmation baseline is committed and
+verified; required current review/evidence gates remain unchanged.
+
 **DEC-17 - Bounded catalog workload with full CIP/CI (confirmed 2026-12-15).**
 The operator selected `Keep full CIP/CI lifecycle`, then
 `Confirm bounded catalog task (Recommended)` and finally `Confirm all five as Must`,

@@ -1,0 +1,39 @@
+{
+  "schema": "skalary/evidence-test-results@1",
+  "selectedCount": 3,
+  "executedCount": 4.0,
+  "results": [
+    {
+      "marker": "test:ModelHarnessBenchmark.CatalogComparison",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Passed"
+      ],
+      "message": ""
+    },
+    {
+      "marker": "test:ModelHarnessBenchmark.QualityReport",
+      "status": "passed",
+      "selectedCount": 2,
+      "executedCount": 2,
+      "outcomes": [
+        "Passed",
+        "Passed"
+      ],
+      "message": ""
+    },
+    {
+      "marker": "test:ModelHarnessBenchmark.OfflineBoundary",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Passed"
+      ],
+      "message": ""
+    }
+  ]
+}
+

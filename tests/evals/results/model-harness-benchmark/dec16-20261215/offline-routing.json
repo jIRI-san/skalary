@@ -1,0 +1,73 @@
+{
+  "schema": "skalary/evidence-test-results@1",
+  "selectedCount": 5,
+  "executedCount": 8,
+  "results": [
+    {
+      "marker": "test:ModelHarnessBenchmark.Admission",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Success"
+      ],
+      "names": [
+        "test:ModelHarnessBenchmark.Admission rejects substitutes and leaves incomplete evidence blocked"
+      ]
+    },
+    {
+      "marker": "test:ModelHarnessBenchmark.Budget",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Success"
+      ],
+      "names": [
+        "test:ModelHarnessBenchmark.Budget preserves real authority, monitoring and the visible-target stop without requiring attribution"
+      ]
+    },
+    {
+      "marker": "test:ModelHarnessBenchmark.CatalogBoundary",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Success"
+      ],
+      "names": [
+        "test:ModelHarnessBenchmark.CatalogBoundary keeps finite public inputs and no approval simulator"
+      ]
+    },
+    {
+      "marker": "test:ModelHarnessBenchmark.CatalogFixture",
+      "status": "passed",
+      "selectedCount": 1,
+      "executedCount": 1,
+      "outcomes": [
+        "Success"
+      ],
+      "names": [
+        "test:ModelHarnessBenchmark.CatalogFixture proves the public reference and rejects ordinary mistakes"
+      ]
+    },
+    {
+      "marker": "test:ModelHarnessBenchmark.ModelRouting",
+      "status": "passed",
+      "selectedCount": 4,
+      "executedCount": 4,
+      "outcomes": [
+        "Success",
+        "Success",
+        "Success",
+        "Success"
+      ],
+      "names": [
+        "test:ModelHarnessBenchmark.ModelRouting captures both arms across main, worker and nested internal reviews without changing role settings",
+        "test:ModelHarnessBenchmark.ModelRouting retains ordinary Fusion/direct requests and excludes the separate fixed grader",
+        "test:ModelHarnessBenchmark.ModelRouting refuses invalid, lost, unexpected and contradictory context before returning a request",
+        "test:ModelHarnessBenchmark.ModelRouting selects declared project agents without strict source qualification"
+      ]
+    }
+  ]
+}

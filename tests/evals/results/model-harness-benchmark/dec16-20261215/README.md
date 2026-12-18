@@ -91,3 +91,26 @@ limitations. Neither is a catalog-v2 baseline. Future catalog trials require sep
 admission, an explicit allowance and a fresh baseline; they cannot consume or reset v1's slot.
 No candidate edit, third start, retry, model substitution, installation, settings change,
 publication, production promotion or archive is authorized by this snapshot.
+
+## Current offline closeout proof
+
+The existing focused Pester runner checked unchanged implementation at source
+`6478806c4f3c471d73ee810e7192a550dc195c58`; only retained evidence/owner metadata changed
+afterward. These are deterministic fixture/report checks, not new measured App attempts.
+
+| Retained result | Passing case executions |
+|---|---:|
+| [Named routing/admission and catalog cases](offline-routing.json) | 8 |
+| [Catalog reporting, quality and offline boundary](offline-reporting.json) | 4 |
+| [Comparability, retained baselines and budget](offline-comparison.json) | 11 |
+| [Separate installed-worker identity](offline-worker-identity.json) | 1 |
+
+One budget case appears in two selections. The named routing selection does not claim the entire
+strict projected-source test group ran. Raw runner machine/user/path metadata is omitted from its
+JSON projection; test names and actual results are retained.
+
+An initial broad ID selection and a second attempted name-plus-ID selection each stopped at the
+existing 60-second timeout without a completed result. The runner gives evidence-ID filters
+precedence over names; the final named-only selection avoids that expansion. All four final
+bounded selections above completed with no failed/skipped/inconclusive selected cases. No deadline,
+test or acceptance criterion changed, and timed-out selections are not passing evidence.
