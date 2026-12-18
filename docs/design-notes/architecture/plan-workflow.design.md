@@ -17,6 +17,15 @@ of live routing, and unknown routing does not waive a genuine capability or acce
 
 ## Planning
 
+CIP starts new planning with an operator-visible approach discussion, before a solution-anchored
+interview or detailed criteria/steps. The decision protocol owns the comparison: normally two or
+three feasible shapes including the smallest useful change, with relevant sketches, limitations,
+change size, effort and complexity. Operator likes/dislikes refine the options before selection or
+bounded delegation. The existing RFC holds the evolving comparison; intent/decisions retain selected
+meaning. No new stage, authority or prototype work is added. Reuse a current explicit direction and
+resume only unresolved or affected choices rather than replaying settled discussion. `/ws` remains
+the optional runnable-PoC route, never a prerequisite for CIP.
+
 The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
 owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
 accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains

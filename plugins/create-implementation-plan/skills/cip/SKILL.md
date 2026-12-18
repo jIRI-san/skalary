@@ -1,6 +1,6 @@
 ---
 name: cip
-description: 'Create Implementation Plan — confirm criteria and draft an implementation-ready vertical plan.'
+description: 'Create Implementation Plan — discuss implementation approaches, confirm intent and criteria, then draft a vertical plan.'
 argument-hint: 'Plan name or existing plan reference'
 user-invocable: true
 context: fork
@@ -22,9 +22,28 @@ index or explicit canonical IDs, then load at most three selected current Markdo
 `-DecisionId` for a known heading or decision. Keep confinement, secret
 screening, accepted-only provenance, untrusted framing, and current intent/contracts above history.
 
-Before drafting, read intent alignment, planning agreement, and language confirmation in
+## Discuss approaches before planning
+
+Start new planning with an operator-visible approach discussion, not a detailed interview anchored
+to one solution. Read [approach discussion](./assets/decision-protocol.md#approach-discussion-before-commitment),
+intent alignment, planning agreement, and language confirmation in
 [`./assets/decision-protocol.md`](./assets/decision-protocol.md). Open its other sections only when
-their route is used. Use its rendered Markdown question format
+their route is used. Ground the goal and relevant code first; ask only a missing question needed
+to make the alternatives useful, then present the lightweight RFC material in the conversation.
+Compare two or three materially different feasible approaches, including the smallest useful change.
+Explain if only one is viable; do not manufacture alternatives. Show limitations, drawbacks, change
+size, rough implementation effort and complexity, plus relevant API/entity/UI sketches and diagrams.
+Elicit what the operator likes, dislikes or wants changed; revise the comparison before narrowing.
+Do not draft detailed requirements or implementation steps until the operator selects a direction
+or explicitly delegates that choice within stated bounds. Reuse an explicit current selection,
+including a verified `/ws` handoff, rather than restarting an already settled comparison.
+
+This is discussion, not prototype implementation: `/ws` remains optional for runnable PoCs.
+Reuse `assets/design.md` as the evolving RFC, not a new artifact, stage or approval lifecycle.
+On existing-plan visits resume unresolved discussion; scoped replanning discusses only affected
+choices and preserves unrelated confirmed criteria.
+
+Use the protocol's rendered Markdown question format
 for every operator question, including review selections and final confirmation; keep input-tool text
 to the short question and option labels rather than the full brief. Do not draft an unconfirmed absolute
 or an unobservable fuzzy requirement. Catch consequential interpretation ambiguity before drafting, retain

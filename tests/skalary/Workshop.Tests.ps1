@@ -53,6 +53,14 @@ Describe 'Workshop skill contracts' {
         $script:skill | Should -Match 'After three concepts,\s+only correct an existing\s+concept,\s+inspect/select, or reject'
     }
 
+    It 'test:Workshop.PocBoundary reuses CIP discussion without skipping prototype approval' {
+        $script:skill | Should -Match 'quick runnable PoCs'
+        $script:skill | Should -Match 'Discussion-only approach exploration belongs at the start of `/cip`'
+        $script:skill | Should -Match '(?s)Reuse goals, preferences and proposed concepts.*?prototype set and demo scope'
+        $script:skill | Should -Match 'do not repeat a settled interview'
+        $script:skill | Should -Match '(?s)operator approves or revises the entire set and scope before any worktree'
+    }
+
     It 'test:Workshop.VerticalSlice requires real central integration and discloses peripheral gaps' {
         $script:skill | Should -Match 'runnable \*\*central vertical slice\*\*'
         $script:skill | Should -Match 'real codebase entrypoints and connection or\s+insertion points'

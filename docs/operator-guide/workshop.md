@@ -1,9 +1,11 @@
 # Exploring concepts with `/ws`
 
-Use `/ws <idea>` before `/cip` when the implementation direction is unclear and a small runnable
-prototype can teach you how the idea fits the codebase. `/ws` is an exploration route, not a
-production plan. Install the standalone `workshop` plugin; `/cip` is needed only when you ask to
-begin actual planning.
+Use `/ws <idea>` when quick runnable PoCs can teach you how the idea fits the codebase.
+Discussion-only comparison already starts in `/cip`; `/ws` adds implementations you can inspect
+in practice, not a prerequisite planning interview. Bring the goal, preferences and proposed concepts
+from `/cip` to avoid repeating settled questions. `/ws` still asks you to approve the prototype set
+and demo scope. It is an exploration route, not a production plan. Install the standalone `workshop`
+plugin; `/cip` is needed only when you ask to begin actual planning.
 
 ## Approve concepts before implementation
 
