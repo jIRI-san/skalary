@@ -1315,6 +1315,31 @@ exit 0
         { Get-CiRuntimeIdentity @identityArgs } | Should -Throw '*only supported for in-context App runs*'
     }
 
+    It 'test:journal-advisory keeps source acceptance independent of log append failure without accepting invalid source' {
+        Initialize-Fixture -JournalOnly
+        $set = New-FixtureRevisionSet
+        Set-Content (Join-Path $script:producer 'version.txt') 'v2'
+        $head = Commit $script:producer
+        $result = [pscustomobject]@{
+            SliceId = 'produce'; Repo = 'producer'; StartCommit = $script:producerBase
+            ResultCommit = $head; IntegrationCommit = $head
+        }
+        $journal = [pscustomobject]@{ RevisionSet = $set }
+        Mock Add-CiJournalEvent -ModuleName CoordinationJournal { throw [IO.IOException]::new('fixture log unavailable') }
+        $warnings = @()
+        Add-CiJournalIntegration $journal -Result $result -IntegrationCommit $head `
+            -EventId source-integrated -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:Fixture.Version' }) `
+            -WarningVariable warnings -WarningAction SilentlyContinue
+        $warnings | Should -Match 'Source accepted, but journal append failed: fixture log unavailable'
+        $set.Accepted.ResultCommit | Should -Be @($head)
+        $result.ResultCommit = '0' * 40
+        { Add-CiJournalIntegration $journal -Result $result -IntegrationCommit $head `
+            -EventId invalid-source -EvidenceReference @(@{ Kind = 'evidence'; Value = 'test:Fixture.Version' }) } |
+            Should -Throw
+        $set.Accepted.ResultCommit | Should -Be @($head)
+        Should -Invoke Add-CiJournalEvent -ModuleName CoordinationJournal -Exactly -Times 1
+    }
+
     It 'test:VersionAdvisory.Resume detects changed native bytes and refuses to reset an empty interrupted header' {
         Initialize-Fixture -JournalOnly
         $script:set = New-FixtureRevisionSet

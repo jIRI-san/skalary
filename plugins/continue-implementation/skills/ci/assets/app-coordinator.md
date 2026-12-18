@@ -592,9 +592,13 @@ integration check over all results, not an atomic cross-repo or remote merge.
 
 ### Portable coordination journal
 
-Every CI run keeps this owner journal, including ordinary local App runs. That route uses only
-the identity, declaration, metadata event and reconciliation helpers here; it does not inherit
-coordinated awareness prompts, additional workers or automatic finalization.
+Every CI run attempts this owner journal as a best-effort operational log, including ordinary
+local App runs. Journal availability, identity bookkeeping, append/repair and journal-only commits
+are not execution, acceptance or archival gates. Warn on logging failures and preserve existing
+bytes. These logging instructions do not add workers, prompts, finalizers or effect permissions.
+Strict journal readers may refuse damaged/mismatched history; that refuses history reuse, not
+otherwise-proved work. Reinspect current commits, active owners and required proof instead.
+Do not treat a historical recovery helper as the only way to establish current state.
 
 Import admitted `<ci-root>/scripts/CoordinationJournal.psm1`. For a **new local in-context App run**,
 call `Get-CiRuntimeIdentity -Runtime app -HostVersion <observed-app-build>
@@ -623,12 +627,13 @@ only the single canonical version is stored. Failure, missing/ambiguous versions
 output warn and record an unavailable observation with a bounded reason. Missing executables or
 invalid native roots/required resources still stop. Fixtures are development checks, not qualification.
 
-Call `Open-CiCoordinationJournal -RevisionSet <declared-set> -RunId <stable-run-id>
--WriterId <sole-coordinator-id> -Identity <current-identity>` before first dispatch.
+Attempt `Open-CiCoordinationJournal -RevisionSet <declared-set> -RunId <stable-run-id>
+-WriterId <sole-coordinator-id> -Identity <current-identity>` at run startup.
 It creates one plan-local `assets/coordination-<run-id>.jsonl`, with portable ordered repo/base/branch,
 slice/dependency/scope, criteria and executable refs, not roots or plan contents.
-Only the coordinator writes it. Check criteria before each mutation and commit journal-only progress
-between worker intervals, before operations requiring clean Git; capture actual new dispatch heads.
+Only the coordinator writes it. Check criteria before each mutation. Keep journal-only progress
+outside accepted product diffs and capture actual new dispatch heads. Commit logging changes when
+needed for a real clean-source operation, not as a separate permission ceremony.
 No worker journal writer, service, session export or source payload is needed.
 
 Use `Add-CiJournalEvent` at dispatch, dependency/shared-writer waits, redirection, decision, interrupted
@@ -644,13 +649,14 @@ Use `Add-CiJournalIntegration -Journal <handle> -Result <live-checked-result>
 -IntegrationCommit <exact-integrated-head> -EventId <stable-id> -EvidenceReference <current-ref-list>`
 instead of the unjournaled `Add-CiAcceptedSlice` call above. This records dispatch/result/integration
 commits after the real acceptance path. A journal record is not current test/review authority.
+Append failure warns without undoing source acceptance; preserve the log and current accepted refs.
 After `Test-CiRevisionSet`, record verification against its exact ordered heads; record a failed
 barrier as failure/waiting, never as a completed dependent or successful run.
-Commit journal-only acceptance first so Git is clean before `Complete-CiForeignStep`; then commit
+Commit any pending owner records so Git is clean before `Complete-CiForeignStep`; then commit
 the parent-owned progress mark before dispatching its dependent. Restart reuses exact accepted
 foreign source, not its historical evidence as permission to complete unchecked owner progress.
 
-On restart recollect executable and plugin identity using the journal's original route first:
+When reusing available historical records, recollect executable and plugin identity using the journal's original route first:
 an empty App `NativeRevision` means installed payload; a full SHA means the original snapshot.
 Never convert an existing header or reuse a recorded digest as current evidence.
 Call `Resume-CiCoordinationJournal -OwnerRoot <root>
@@ -662,8 +668,10 @@ Changed or unavailable host/CLI versions, executable/native bytes, installed rev
 image selection warn and record observations without rewriting the original header. Reuse the same
 run's recorded awareness; only a missing acknowledgment returns to admission. Changed writer,
 mode or companion set, missing evidence, malformed/interrupted tail, unknown roots or incompatible
-Git state still stop before redispatch. Preserve the damaged tail for operator repair; no automatic
-truncation/reset or alternate image/host.
+Git state refuse that historical recovery path. Preserve the damaged tail; no automatic
+truncation/reset or alternate image/host. Missing log data alone does not stop work: use normal
+current-source declarations after inspecting actual ownership, accepted commits and required proof.
+Unknown active effects, criteria drift and unproved outcomes remain substantive blockers.
 
 After a committed archive, historical acceptance resolves dispatch/result plan files only in the
 canonical folder's active/archive locations. Missing, duplicate, changed-identity or moved-within-slice
@@ -675,7 +683,8 @@ their known native session/result with authoritative app/runtime observations be
 event clears an assignment for a new attempt; a timeout, idle state or missing message alone cannot.
 Use a new attempt/event ID after an observed refusal, not a changed payload under an old ID.
 Exclusive file access serializes appends; identical event redelivery is idempotent, conflicting
-redelivery stops. The journal is metadata/history, not transferable execution or review authority.
+redelivery refuses that append, not independently proved work. The journal is metadata/history,
+not transferable execution or review authority.
 
 ### Explicit finalization-only admission
 
@@ -734,11 +743,11 @@ gates, plus the local source binding and host-selection stop above. It does not 
 
 Historical journals/events remain byte-identical through archive, including failures. Checklist
 completion is an admission precondition, not newly granted human or implementation credit.
-For a completed ordinary App run that predates mandatory journals, this explicit new-run route
-can evaluate its existing App disposition log against the protected plan, even with no historical
-implementation slices. Reconcile missing decisions from inspectable evidence before clean admission;
-do not manufacture old dispatch/integration events. Checked human steps may record only proved
-delivered/alternative branches; unchecked or omitted human gates remain refused.
+This explicit new-run mode remains available when the operator chooses that finish; missing journal
+bookkeeping alone never requires it. A completed ordinary App run can use its already-authorized
+archive path with current `-Disposition` choices and evidence, without backfilling history. Checked
+human steps may supply only proved delivered/alternative branches; unchecked or omitted human
+gates remain refused. Never manufacture old dispatch/integration events.
 This explicit low-level route adds no automatic launcher, scheduler, issue/layer publication,
 plugin install or host qualification.
 

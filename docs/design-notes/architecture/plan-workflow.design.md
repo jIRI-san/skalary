@@ -73,8 +73,12 @@ revalidated against the unchanged Git criteria on read. Ordinary App journal dis
 rejected rather than creating a second authority. Owner labels are trusted owner-record claims,
 not authenticated role identities or permission grants. Workers only report choices to that owner.
 
-`Get-CiRequirementCompletion` combines that record with fresh `Invoke-DirectEvidence` results through
-`Get-DirectPlanCompletion`. It returns separate delivered/alternative/omitted requirement results,
+`Get-CiRequirementCompletion` accepts the current repository/plan and `-Disposition` choices with
+fresh `Invoke-DirectEvidence` results through `Get-DirectPlanCompletion`. A journal is optional:
+when no explicit choices were supplied, usable historical choices may seed this check. Damaged,
+missing or mismatched history warns and contributes no choices; it never becomes passing proof.
+Explicit current choices bypass the history read. The current Git baseline and each choice are
+always revalidated. It returns separate delivered/alternative/omitted requirement results,
 per-step resolution and all evidence statuses, including failed/missing evidence for unselected
 branches. A branch resolves only its own markers; a missing decision is never an omission.
 Shared steps require every mapped requirement; checkbox progress still is not functional evidence.
@@ -82,15 +86,18 @@ An omitted or unresolved prerequisite blocks functional dependents transitively.
 conservatively a functional edge: choosing a proved confirmed functional alternative for the
 prerequisite can release it, but a sequencing-only exception is not inferred.
 
-For branched plans, `Get-CiReadySlice` requires the current owner journal and current proof inputs.
-`Archive-Plan.ps1` also requires the same route-bound journal and fresh completion proof; it does not
+For branched plans, `Get-CiReadySlice` and `Archive-Plan.ps1` accept current `-Disposition` choices
+and proof inputs without any journal or backfilled record. Journal history is optional; it does not
 replace whole-plan review or existing source acceptance. Resume revalidates choices, never replays
 past test success. Archived records remain readable after resolving the moved plan/context.
 Ordinary App decisions bind to exact protected requirement/step mappings, not implementation-slice
 declarations: human steps have no AI slice, and a finalization-only run has no implementation slices.
-Issue/container decisions retain their declared-slice checks. This lets an explicitly admitted
-new finalization journal validate a completed legacy App run's existing log without inventing old
-implementation acceptance. Missing dispositions or current proof still block archival.
+Issue/container history readers retain their declared-slice checks. Refusing to reuse historical
+metadata is not a workflow refusal: reinspect actual current source, active owners and proof.
+An unresolved choice or missing actual proof still blocks affected completion, not a missing file.
+`Add-CiJournalIntegration` accepts checked source before its best-effort append; append failure
+warns without undoing acceptance. Source-validation errors still throw before any append attempt.
+Journal absence alone never requires a new run, finalization-only admission or operator permission.
 Unclassified plans retain existing dispatch/archive semantics. Synthetic real-Git regressions cover
 these readers. Native synchronization carries the same readers into each declared package closure;
 this packaging proof is not live model or other-host qualification.
@@ -255,7 +262,7 @@ operator choice contract stays in CIP's installed `assets/decision-protocol.md`.
 The CI owner retains explicit environment awareness once per run in its existing admission record.
 Installed manifest, skill/agent byte and provenance observations warn rather than gate dispatch or
 resume; worker kickoff inherits awareness. Missing awareness returns to the owner, not an identity
-repair flow. Exact criteria, product source, journal authority and actual capability still gate work.
+repair flow. Exact criteria, product source, current ownership and actual capability still gate work.
 
 ### Read-only ownership and plan references
 
@@ -405,13 +412,14 @@ from the existing rollup but finalize/archive each child locally before dependen
 keeps its host wrapper/provider proof.
 
 Ordinary local App CI keeps the current coordinator and reuses one implementor session and worktree
-for the run. Every CI run creates its owner coordination journal before first dispatch, including
-ordinary App runs. Reuse existing revision-set, identity, event and reconciliation helpers; no new
+for the run. Every CI run attempts an owner journal as a best-effort log, including ordinary App
+runs. Reuse existing revision-set, identity, event and reconciliation helpers; no new
 schema, awareness prompt, worker topology or automatic finalization is introduced. Record actual
 session/base, dispatch, redirection/blockers, verified integration and terminal outcome. App branch
 choices stay in the existing decision log, referenced rather than duplicated in the journal.
 Journal integration references the owner result with the accepted AI mark, not the unchecked
-worker candidate; commit the event separately from that source result.
+worker candidate; keep logging writes separate from that source result. Logging errors warn and
+preserve bytes; they do not undo acceptance or require a journal-only commit before dispatch.
 App Autopilot changes the decision posture, not the execution route. The implementor
 can save a committed candidate with checklist unchanged. `Test-AppCiWorkerResult.ps1 -CandidateCommit`
 checks its exact HEAD, unchanged integration base, same-repository worktree, ready AI step and
@@ -420,10 +428,10 @@ the exact candidate and commits the AI mark; the same implementor then advances 
 Required live review has one owner. Reuse compatible proof, not a saved report that reconstructs
 missing authority. Archived history cannot admit fresh work. No automatic finalizer or archive
 follows acceptance. Use `assets/local-implementor.md` in the enabled CI companion.
-Journal-free older runs never gain invented historical events: incomplete recovery declares only
-remaining AI work; a completed plan uses explicit finalization-only admission after reconciling its
-existing decisions from inspectable evidence. Preserve checked human work, original journals and
-criteria. Recovered finalization is not historical implementation acceptance.
+Journal-free older runs never gain invented historical events. Inspect actual accepted commits,
+active assignments and proof and continue already-authorized work using current choices. A completed
+plan can archive with those current inputs; no new finalization ceremony or saved decision file is
+required solely to repair logging. Preserve checked human work, original journals and criteria.
 
 Workers and retained non-app ordinary work are direct and use no delegated call. One combined `primary-model-mid` Designer/Validator is
 available for a concrete unresolved concern; deterministic evidence is the normal Judge. `primary-model-high`

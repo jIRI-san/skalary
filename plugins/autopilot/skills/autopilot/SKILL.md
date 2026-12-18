@@ -26,7 +26,13 @@ execution, including unattended workers. Resume/later drift warn without another
 self-acknowledge. Missing awareness returns to the admission owner with `42`; that owner obtains
 it once for a legacy resumed run and separately for each new run. Absence, dismissal or details-only
 responses are not acknowledgment. Awareness grants no effects or successful evidence and cannot
-waive capability/model, criteria/product-source or journal integrity checks.
+waive capability/model or criteria/product-source checks.
+
+Journals are best-effort operational logs, not execution or completion authority. Warn on logging
+failures, preserve damaged bytes and inspect actual current sources, owners and proof. A strict
+history reader refusing reuse is not itself a workflow stop or a reason for new run/finalization
+admission. Unknown active ownership, missing live authority, source drift and human/effect gates
+remain blockers; never invent facts or passing evidence to replace unavailable history.
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
 protocol before work, dispatch or resume.

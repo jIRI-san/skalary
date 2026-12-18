@@ -1012,15 +1012,35 @@ function Get-CiRequirementDisposition {
 function Get-CiRequirementCompletion {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][object]$Journal,
+        [object]$Journal,
         [hashtable]$TestResult = @{},
         [AllowNull()][object]$ActiveReviewResult,
         [string]$CurrentSource,
-        [string[]]$RequestedScope = @()
+        [string[]]$RequestedScope = @(),
+        [string]$RepoRoot,
+        [string]$PlanReference,
+        [object[]]$Disposition = @()
     )
-    $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
-    Get-DirectPlanCompletion -RepoRoot $owner.Root -PlanReference $Journal.Header.PlanId `
-        -Disposition @(Get-CiRequirementDisposition -Journal $Journal) -TestResult $TestResult `
+    if (-not $RepoRoot -or -not $PlanReference) {
+        if ($null -eq $Journal) { throw 'Requirement completion needs the current repository and plan reference.' }
+        $owner = @($Journal.RevisionSet.Repositories | Where-Object Id -CEQ $Journal.Header.Owner)[0]
+        if (-not $RepoRoot) { $RepoRoot = $owner.Root }
+        if (-not $PlanReference) { $PlanReference = $Journal.Header.PlanId }
+    }
+    if ($null -ne $Journal -and -not $PSBoundParameters.ContainsKey('Disposition')) {
+        try {
+            $plan = Resolve-Plan -Reference $PlanReference -RepoRoot $RepoRoot
+            if ($Journal.Header.PlanId -cne $plan.Id -or $Journal.Context.PlanPath -ne $plan.Path) {
+                throw 'Journal does not describe the selected current plan.'
+            }
+            $Disposition = @(Get-CiRequirementDisposition -Journal $Journal)
+        }
+        catch {
+            Write-Warning "Journal choices unavailable: $($_.Exception.Message) Supply current dispositions and evidence; journal history is not authority."
+        }
+    }
+    Get-DirectPlanCompletion -RepoRoot $RepoRoot -PlanReference $PlanReference `
+        -Disposition $Disposition -TestResult $TestResult `
         -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
 }
 
@@ -1036,13 +1056,18 @@ function Add-CiJournalIntegration {
         throw 'Journal integration is missing current evidence references.'
     }
     Add-CiAcceptedSlice -RevisionSet $Journal.RevisionSet -Result $Result -IntegrationCommit $IntegrationCommit
-    Add-CiJournalEvent -Journal $Journal -EventId $EventId -Kind integrate -Outcome success `
-        -SliceId $Result.SliceId -Reason 'Exact checked slice integrated; references are not reusable approval.' `
-        -Reference (@(
-            @{ Kind = 'commit'; Repo = $Result.Repo; Value = $Result.StartCommit }
-            @{ Kind = 'commit'; Repo = $Result.Repo; Value = $Result.ResultCommit }
-            @{ Kind = 'commit'; Repo = $Result.Repo; Value = $IntegrationCommit }
-        ) + $EvidenceReference)
+    try {
+        Add-CiJournalEvent -Journal $Journal -EventId $EventId -Kind integrate -Outcome success `
+            -SliceId $Result.SliceId -Reason 'Exact checked slice integrated; references are not reusable approval.' `
+            -Reference (@(
+                @{ Kind = 'commit'; Repo = $Result.Repo; Value = $Result.StartCommit }
+                @{ Kind = 'commit'; Repo = $Result.Repo; Value = $Result.ResultCommit }
+                @{ Kind = 'commit'; Repo = $Result.Repo; Value = $IntegrationCommit }
+            ) + $EvidenceReference)
+    }
+    catch {
+        Write-Warning "Source accepted, but journal append failed: $($_.Exception.Message) Preserve the log and continue from current accepted source and evidence."
+    }
 }
 
 function Get-CiValidatedJournalIntegrations {

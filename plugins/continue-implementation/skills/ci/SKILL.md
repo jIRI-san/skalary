@@ -16,8 +16,10 @@ create one implementor session and reuse its worktree. Interactive and App Autop
 route, model policy, and acceptance rules. Autopilot handles normal in-bounds decisions without
 prompting and brings real intent, permission, and human decisions back to the operator.
 An explicitly admitted single-plan `/unattended` with this finish uses the same CI route.
-Every CI run creates its owner coordination journal before first dispatch, including this ordinary
-App route. Reuse that journal on resume; completion never retroactively invents one.
+Every CI run attempts an owner journal as an operational log, including this ordinary App route.
+Logging is best-effort, not admission, approval or completion authority. Warn on unavailable or
+damaged history, preserve its bytes, and inspect current source, ownership and proof instead.
+Missing journal bookkeeping alone never requires a new run, finalizer or operator approval.
 
 Resolve the plan with `Get-PlanState.ps1` and runtime with `Resolve-CiExecutionMode -App`. Check
 `Test-PlanCriteriaBaseline` before changing anything. Adopt a candidate only after the outcome is

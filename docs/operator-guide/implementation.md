@@ -375,9 +375,11 @@ confirmed agreement. Confirmed alternatives and routine in-bounds work do not ne
 If the operator is unavailable, the affected work and its dependents wait, not independent work.
 Omitting optional work does not change a limit or clear a human gate.
 
-Every CI run keeps an owner coordination journal, including ordinary local App work. Create it
-before the first worker dispatch, record actual assignments and accepted commits, and reuse it
-on resume. This does not add another implementor, an awareness prompt or automatic finalization.
+Every CI run attempts an owner coordination journal as a best-effort operational log, including
+ordinary local App work. Record actual assignments and accepted commits and reuse available history.
+Warn on logging errors; missing or damaged history does not itself block work or require repair,
+a new run or new finalization approval. Inspect actual current source, active owners and proof.
+This does not add another implementor, an awareness prompt or automatic finalization.
 Ordinary App branch decisions remain in the existing log referenced from that journal.
 
 For explicitly branched requirements, record the chosen branch, requirement and step, deciding
@@ -595,12 +597,12 @@ linked paths, and destination collisions. It preserves intent, criteria, reviews
 other assets unchanged; repeated archival returns `already-archived`. It does not perform or replace
 final validation/review. Commit the move and use the plan ID for later historical reads.
 
-For branched plans, pass the owning `-Journal` and current evidence inputs. A completed ordinary
-App run from before mandatory journals uses explicit **finalization-only admission**, not an
-invented original journal. Before its clean new-run admission, reconcile missing dispositions
-against the confirmed branches and inspectable candidate/walkthrough evidence. Already-approved
-human steps may record proved delivered/alternative outcomes; unchecked or omitted human gates
-still refuse. The new journal has no implementation slices or recovered acceptance. Existing
+For branched plans, pass current `-Disposition` choices and evidence inputs. `-Journal` is optional;
+explicit choices take precedence over history. Missing or damaged logs do not require backfilled
+records, an invented original journal or finalization-only re-admission. Check the exact confirmed
+branches and inspectable candidate/walkthrough evidence instead. Already-approved human steps may
+supply proved delivered/alternative outcomes; unchecked or omitted human gates still refuse.
+Actual criteria, source/ownership, evidence and effect permissions remain mandatory. Existing
 evidence, historical journals, criteria and human marks stay unchanged.
 
 ## Outcomes and exit codes

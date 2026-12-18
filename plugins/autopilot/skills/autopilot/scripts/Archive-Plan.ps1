@@ -15,7 +15,8 @@ param(
     [hashtable]$TestResult = @{},
     [AllowNull()][object]$ActiveReviewResult,
     [string]$CurrentSource,
-    [string[]]$RequestedScope = @()
+    [string[]]$RequestedScope = @(),
+    [object[]]$Disposition = @()
 )
 
 Set-StrictMode -Version Latest
@@ -57,11 +58,10 @@ if (-not $progress.IsComplete) {
 $metadata = Get-PlanMetadata -Path $planFile -RepoRoot $root
 if (@($metadata.Requirements.Values | Where-Object { $_.Branches.Count }).Count) {
     Import-Module (Join-Path $PSScriptRoot 'CoordinationJournal.psm1') -DisableNameChecking
-    if ($null -eq $Journal -or $Journal.Header.PlanId -cne $resolved.Id -or
-        $Journal.Context.PlanPath -ne $source) {
-        throw 'Branched requirements require their owner journal and current evidence before archival.'
-    }
-    $completion = Get-CiRequirementCompletion -Journal $Journal -TestResult $TestResult `
+    $choices = @{}
+    if ($PSBoundParameters.ContainsKey('Disposition')) { $choices.Disposition = $Disposition }
+    $completion = Get-CiRequirementCompletion -RepoRoot $root -PlanReference $resolved.Id `
+        -Journal $Journal @choices -TestResult $TestResult `
         -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
     if (-not $completion.IsComplete) { throw 'Unresolved requirement branches or dependent outcomes prevent archival.' }
 }

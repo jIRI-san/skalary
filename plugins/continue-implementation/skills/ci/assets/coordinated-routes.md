@@ -64,21 +64,25 @@ and container owners use `Add-CiJournalEvent -RequirementDisposition` in their e
 Fields are `RequirementId`, `StepId`, `Outcome` (`delivered`, `alternative`, `omitted`), `Role`,
 `Branch`, `Reason`, `Consequence`. Never duplicate an App decision into the journal.
 Read through `Get-CiRequirementDisposition`; report delivered, alternative and omitted separately.
-Every CI run has an owner journal, including ordinary App runs; its separate decision log remains
-the App branch-choice authority. App choices validate protected requirement/step mappings, including
+Every CI run attempts an owner journal as an operational log, not an authority or admission gate.
+App choices validate protected requirement/step mappings, including
 already-checked human steps, not only AI slice declarations. They cannot check or omit a human gate.
 
 Before closing shared work, verify every mapped requirement with `Get-CiRequirementCompletion`
 and current test/file/live-review inputs. Its `Evidence` retains every failed/missing marker;
 `Requirements[].RequiredEvidence` names the selected branch's obligations, not a waiver.
 Never pass the raw all-markers verdict off as branch completion or skip a selected branch's proof.
-Pass the same owner `-Journal` and current evidence inputs to `Get-CiReadySlice` and
-`Archive-Plan.ps1` for branched plans. Omitted prerequisites do not release functional dependents;
+Pass current `-Disposition` choices and evidence inputs to `Get-CiReadySlice` and
+`Archive-Plan.ps1` for branched plans; `-Journal` is optional historical input. Explicit current
+choices take precedence over history. An unreadable or mismatched journal warns, never supplies
+passing proof and does not block a current evidence-backed choice. Omitted prerequisites do not release functional dependents;
 only a proved confirmed functional alternative can do so. Exact-source slice acceptance, any review required by the admitted route or criteria, and human
 gates remain mandatory. Resume rereads decisions and verifies current proof; history alone cannot
 complete work. Unclassified/unlabelled plans gain no omission authority.
-Completed journal-free App runs use explicit finalization-only admission from the App guide after
-evidence-backed reconciliation of their existing log, never a fabricated implementation journal.
+Journal-free or damaged-log runs need current facts, not log repair or a new finalization admission.
+Keep current source/ownership, immutable criteria, required proof, human and external-effect gates.
+Strict journal readers protect historical bytes; a refusal to reuse history is not a workflow refusal.
+Do not fabricate events or call missing proof passed.
 
 ## Retained host and epic launches
 

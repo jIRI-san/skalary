@@ -23,7 +23,12 @@ not launch gates or demands to update/prove equality. Inherit the run ID and onc
 from the existing admission owner record, including unattended workers; never prompt or
 self-acknowledge. Resume/later drift only warn. Missing awareness returns to that owner with `42`;
 legacy/new run awareness belongs there. Absence, dismissal or details-only replies are not acknowledgment.
-Awareness never waives actual capability/model, criteria/product-source or journal integrity checks.
+Awareness never waives actual capability/model or criteria/product-source checks.
+Journals are best-effort operational logs, not source-of-truth or admission gates. Warn on log
+failures, preserve bytes and inspect current source, actual owners and required proof instead.
+Missing bookkeeping alone never requires new run/finalization admission. A historical reader may
+refuse log reuse; unknown active effects, missing live authority, source drift and human/effect
+permissions still block affected work. Never invent passing facts or overwrite damaged history.
 
 For explicitly approved local development, follow the CI companion's **Local development sources**
 protocol before work and resume, using the original owner binding and only selected local resources.

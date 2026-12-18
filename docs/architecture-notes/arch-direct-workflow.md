@@ -208,16 +208,20 @@ globs:
   Live review cannot transfer between owner and worker. If review and atomic source/progress cannot
   both be satisfied, stop for a scoped decision; source-only results remain refused. Confined paired
   temporary test outputs are not authority receipts.
-- Every CI run, including ordinary local App work, creates its portable consumer-local coordination
-  journal before first dispatch and has one writer. This does not add workers, awareness prompts
-  or automatic finalization to the ordinary route. Stable ordered event identities
+- Every CI run, including ordinary local App work, attempts a portable consumer-local journal as a
+  best-effort operational log with one writer. Logging availability, history repair and metadata
+  persistence do not gate execution, acceptance or archival and never require new run/finalization
+  admission on their own. This adds no workers, awareness prompts or automatic finalization.
+  Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
   New local in-context App runs bind the enabled installed companions and payload digest directly;
   retained launchers and existing snapshot-bound runs keep their publisher snapshot identity.
   Restart verifies current executable/native/image identity, criteria and Git scope/ancestry before
   reusing accepted slices. Outstanding dispatch remains active until observed reconciliation.
-  Conflicting redelivery, missing evidence, identity drift and interrupted tails stop without a reset
-  or runtime fallback. Journal history cannot satisfy current evidence or reconstruct live review.
+  Conflicting redelivery or damaged/mismatched history refuses log reuse without overwrite; warn
+  and inspect current source, owners and proof. Missing actual evidence, unknown active effects,
+  criteria/source drift and human approvals still gate work. Journal history cannot satisfy current
+  evidence or reconstruct live review.
 - An explicit ordinary App owner may record a terminal refused history-only closeout for a
   completed, unaccepted slice. It validates the original declaration, criteria, accepted history
   and exact source/completion refs without returning execution authority; ordinary resume remains
@@ -229,10 +233,11 @@ globs:
   supported archive lifecycle may follow admission. Fresh typed evidence, one live exact-source
   whole-plan review and normal archive acceptance precede new terminal success. Historical resume
   guards remain unchanged; this mode cannot restore accepted slices or reconstruct lost live review.
-  Completed journal-free App runs may use this explicit new-run route: validate their existing
-  decision log against protected requirement/step mappings, not nonexistent implementation slices.
-  Missing decisions require evidence-backed reconciliation before admission. Only already-checked
-  human steps may record proved delivered/alternative branches; no human omission or approval follows.
+  It is not required merely because an older run has no journal. Already-authorized archival and
+  dispatch accept current dispositions and evidence directly, validated against protected
+  requirement/step mappings. Optional history cannot override explicit current choices. Only
+  already-checked human steps may supply proved delivered/alternative branches; no human omission
+  or approval follows.
 - `/unattended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
   capacity defaults to two eligible executing plan CI owners; known non-running blocked plans yield
   slots without losing identity, while unknown-active work reserves capacity. Single-plan runs stay

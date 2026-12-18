@@ -993,7 +993,7 @@ function Get-CiReadySlice {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object]$RevisionSet, [string[]]$ActiveSlice = @(), [object]$Journal,
         [hashtable]$TestResult = @{}, [AllowNull()][object]$ActiveReviewResult,
-        [string]$CurrentSource, [string[]]$RequestedScope = @())
+        [string]$CurrentSource, [string[]]$RequestedScope = @(), [object[]]$Disposition = @())
     Assert-CiImplementationAdmission $RevisionSet
     if ($RevisionSet.RequiresJournalReconciliation) { throw 'Reconcile the recorded journal before redispatch.' }
     Assert-CiCriteria $RevisionSet
@@ -1009,11 +1009,11 @@ function Get-CiReadySlice {
     $metadata = Get-PlanMetadata -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $owner.Root
     $omittedSteps = @()
     if (@($metadata.Requirements.Values | Where-Object { $_.Branches.Count }).Count) {
-        if ($null -eq $Journal -or -not [object]::ReferenceEquals($Journal.RevisionSet, $RevisionSet)) {
-            throw 'Branched requirements need the current owner journal before dispatch.'
-        }
         Import-Module (Join-Path $PSScriptRoot 'CoordinationJournal.psm1') -DisableNameChecking
-        $completion = Get-CiRequirementCompletion -Journal $Journal -TestResult $TestResult `
+        $choices = @{}
+        if ($PSBoundParameters.ContainsKey('Disposition')) { $choices.Disposition = $Disposition }
+        $completion = Get-CiRequirementCompletion -RepoRoot $owner.Root -PlanReference $RevisionSet.PlanId `
+            -Journal $Journal @choices -TestResult $TestResult `
             -ActiveReviewResult $ActiveReviewResult -CurrentSource $CurrentSource -RequestedScope $RequestedScope
         $omittedSteps = @($completion.Requirements | Where-Object {
             $_.Outcome -ceq 'omitted' -or -not $_.Resolved

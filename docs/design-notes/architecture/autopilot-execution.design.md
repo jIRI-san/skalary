@@ -70,8 +70,14 @@ most one goal-aligned correction before the affected slice pauses. Existing agre
 and legacy-plan rules remain authoritative. These are cooperative instructions, not an automatic
 classifier or interruption of opaque work.
 
-On interruption, the App owner reconciles the existing journal and decision record against the
-same worker, assignment, criteria, source, acknowledged proof and correction usage. It records
+Journals are best-effort operational logs, not execution or completion authority. Missing or damaged
+history warns; preserve its bytes and inspect actual current ownership, source and proof instead.
+Strict historical readers may refuse reuse without stopping independently proved work or demanding
+new run/finalization admission. Unknown active effects, missing live authority and human/effect
+permissions still block affected work; missing log entries do not manufacture those facts.
+
+On interruption, the App owner reconciles available journal and decision records against the
+same worker, assignment, criteria, source, acknowledged proof and correction usage. It attempts to record
 continuation intent before sending and never repeats a continuation whose effect is unknown. A
 used correction stays used, while verified progress can still permit continuation. Missing bindings
 pause only the affected slice; the local runner's command cursor is not an App acknowledgement.

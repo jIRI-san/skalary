@@ -13,22 +13,22 @@ Resolve the confirmed plan, exact criteria baseline, current integration branch/
 dependency-ready AI step using existing `/ci` helpers, including `Get-PhaseExecutionState.ps1
 -DependencyReady` for plan and phase admission. Report an already complete plan or a real
 blocker without creating a worker. For a fresh run, name the first runnable outcome and narrow
-acceptance check. After declaring and committing the owner journal below, create one local native
-`create_session` worktree, coordinated with this owner,
+acceptance check. Create one local native `create_session` worktree, coordinated with this owner,
 from that admitted branch. Request interactive mode and the admitted App `Implementor` alias
 profile using the App guide's [local session kickoff](./app-coordinator.md#local-session-kickoff).
 Kickoff calls it **App CI plan implementor** and binds this plan, owner, criteria, expected starting commit, write scope and
 first outcome. Do not invoke coordinator `/ci` inside it.
 
-Before first dispatch, declare the owner repository and planned AI steps with `New-CiRevisionSet`,
-then create `assets/coordination-<run-id>.jsonl` with `Open-CiCoordinationJournal`. Every CI run,
-including ordinary local App work, keeps this owner journal; use the existing
+Every CI run, including ordinary local App work, attempts an owner journal as a best-effort
+operational log. Reuse `New-CiRevisionSet` and `Open-CiCoordinationJournal` when their current
+declaration is available; use the existing
 [journal lifecycle](./app-coordinator.md#portable-coordination-journal) helpers, not a second schema.
 Collect the actual runtime identity as described there; unknown version observations remain advisory.
 Declare step slices for the single reusable implementor, not additional workers or a new finish.
-Only the coordinator writes the journal. Commit its declaration before dispatch and journal-only
-progress between assignments when clean Git is required. Do not add a runtime-awareness prompt
-to this ordinary route.
+Only the coordinator writes the journal. Journal creation, append, repair or a journal-only commit
+is not a dispatch or acceptance prerequisite. If a logging helper fails, warn with the actual error,
+preserve existing bytes, and continue from inspected current facts. Never overwrite a damaged log
+or fabricate missed events. Do not add a runtime-awareness prompt to this ordinary route.
 
 Use the actual returned session ID and Git worktree/branch, not the title. Record the run identity,
 implementor binding, and current assignment/base in the owner journal using metadata-only
@@ -75,7 +75,8 @@ out a relevant approach is progress, not successful acceptance.
    success claim or saved review. Use `Invoke-DirectEvidence` for the confirmed markers. If live
    review is required, name one owner who consumes it at the exact reviewed source and scope;
    never require the other context to recreate or borrow it. For classified branches, keep the
-   existing disposition rules and evaluate the selected branch with `Get-CiRequirementCompletion`;
+   existing disposition rules and evaluate the selected branch with `Get-DirectPlanCompletion`
+   using current `-Disposition` choices and required evidence, not mandatory saved records;
    an omission cannot release a functional dependent. Rerun proof only if a relevant input changed,
    the earlier result cannot be inspected, or required proof is still missing.
 3. If the candidate passes, check both heads and ownership immediately before advancing the local
@@ -86,13 +87,15 @@ out a relevant approach is progress, not successful acceptance.
    At the next assignment, fast-forward the same clean implementor worktree to the accepted integration
    commit. A conflict or stale binding stops the affected work without a reset or replacement.
 
-After the owner commits the accepted AI mark, record an `integrate`/`success` journal event for that
+After the owner commits the accepted AI mark, attempt an `integrate`/`success` journal event for that
 declared slice. Its three ordered `commit` references are the dispatch base, the owner result commit
 including the checked AI step, and the integration commit (the latter two may be the same).
 Include the actual typed `evidence` references and the worker `session` reference. The candidate
 alone is not the marked result. Commit the journal separately so its write is not part of the
-accepted source diff. Reuse existing journal reconciliation to verify those commits on resume;
-never reconstruct an integration from a checked box or a conversation success claim.
+accepted source diff. A logging failure does not undo actual integration or block the next verified
+assignment. On resume, inspect actual commits, worktree/session ownership and required current proof;
+usable log references can help, but unavailable history is not a gate. Never reconstruct acceptance
+from a checked box, log event or conversation success claim alone.
 
 Keep the integration branch stable during an active assignment. If it moved, preserve the
 candidate and reconcile the exact local heads in the same worker before continuing; verify any
@@ -105,14 +108,12 @@ or publication. Missing permission or required proof is not completion.
 
 ## Existing journal-free runs
 
-Do not fabricate an original run ID, dispatches or acceptance. For incomplete old runs, preserve
-the inspected accepted commits and start a newly declared run for only the remaining AI work;
-the journal records the recovery boundary and actual current assignment.
-For an already-complete plan whose owner explicitly requests archival, follow
-[finalization-only admission](./app-coordinator.md#explicit-finalization-only-admission).
-Before that clean admission, reconcile missing branch dispositions in the existing App decision
-log against the exact confirmed branch and inspectable candidate/walkthrough evidence. A checked
-human gate can have its delivered or alternative outcome recorded; this never checks, omits or
-approves human work. Missing proof or an unchecked human gate still stops affected completion.
-The new finalization journal records current finalization only, not historical implementation
-acceptance. Retain the original evidence and any existing journals unchanged.
+Do not fabricate an original run ID, dispatches or acceptance. Inspect the accepted commits,
+current assignments, criteria and proof, then continue only the already-authorized work.
+Missing journal history alone does not require a new run or finalization-only re-admission.
+For already-authorized archival, pass the current `-Disposition` choices and evidence directly to
+`Archive-Plan.ps1`; no journal or backfilled decision file is required. Validate each choice against
+the exact confirmed branch and inspectable candidate/walkthrough evidence. A checked human gate
+can have its proved delivered/alternative outcome supplied; this never checks, omits or approves
+human work. Missing proof, unknown active ownership or an unchecked human gate still blocks affected
+work. Preserve original evidence and any existing journals unchanged.

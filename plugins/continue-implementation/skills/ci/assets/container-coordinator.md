@@ -93,7 +93,9 @@ or blocker cannot authorize resume. A failed export returns `70` and names the o
 Never auto-stage recovery or push. A qualified explicit response restarts this container/session;
 current executable/native fingerprint and same-engine image-selection drift only warn. Changing
 the original declaration, engine, session, container, source/base, scope or credential/capability
-binding, or losing the journal, still stops before redispatch. A lost container is not replaced.
+binding, or losing independently verifiable current ownership/source authority, still stops before
+redispatch. A missing log alone is not that loss; inspect actual current facts and preserve any
+damaged history rather than demanding log repair or inventing acceptance. A lost container is not replaced.
 Read-only `/feed` may be copied to an out-of-tree cache; never mutate the mount or run consumer
 restore on the host. No phase relaunch or legacy completion handoff loop.
 
