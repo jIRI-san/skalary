@@ -827,6 +827,10 @@ const value = "<script>";
         assert.match(failed, /History unavailable/);
         assert.match(failed, /Unreadable history/);
         assert.doesNotMatch(failed, /FULL DR RESULT/);
+    });
+} else if (mode === "review-history-tool") {
+    test("native review tool retains large reports and refuses replacement", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
         const { createReviewHistoryTool } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
         const tool = createReviewHistoryTool();
         const record = async entry => {

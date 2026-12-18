@@ -185,6 +185,10 @@ globs:
 
 ## Qualification
 
+The history-retention reader/renderer case and native review-tool writer case are separately
+selectable `test:CanvasReviewHistory` checks. Each uses fresh repository and local-history state;
+run them separately to retain all assertions within the unchanged focused 60-second ceiling.
+
 The operator completed human qualification of native package **1.0.7**, publisher revision
 `0391e001783ee90a6d905479664c12c69ba43e8c`, on Windows Copilot App **1.7.0** on December 12, 2026.
 The [qualification record](../../implementation-plans/archived/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12)

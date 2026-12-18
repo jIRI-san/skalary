@@ -961,6 +961,26 @@ Describe 'Native planning canvas slice' {
         finally { $env:COPILOT_HOME = $previousHome }
     }
 
+    It 'test:CanvasReviewHistory native tool retains large reports and refuses replacement' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'review-tool') -SourceOnly
+        $previousHome = $env:COPILOT_HOME
+        try {
+            $env:COPILOT_HOME = Join-Path $TestDrive 'review-tool-home'
+            $snapshot = Join-Path $TestDrive 'review-tool.json'
+            @{
+                Root = $fixture.Root
+                PlanId = 'abc123'
+                Baseline = @{ BaselineCommit = $fixture.Base }
+            } | ConvertTo-Json -Depth 3 | Set-Content $snapshot
+            $before = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
+            $output = & node $nodeFixture review-history-tool $package $snapshot 2>&1
+            $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+            Write-Host ($output -join "`n")
+            (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeExactly $before
+        }
+        finally { $env:COPILOT_HOME = $previousHome }
+    }
+
     It 'test:CanvasReviewHistory refuses invalid updates and exposes corrupt history separately' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'review-errors') -SourceOnly
         $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'
