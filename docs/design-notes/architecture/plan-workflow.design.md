@@ -193,6 +193,10 @@ The command checks mechanical readiness, not review quality: CI/autopilot own cu
 successful whole-plan finalization before calling it after the committed learning handoff. Phase-only
 targets never archive. Commit the move; criteria and intent are preserved, not reconfirmed or rewritten.
 No extra lifecycle record is created.
+Historical active/archive copies with identical protected criteria share the same Git approval baseline;
+copy and stale-copy deletion commits do not require reconfirmation. Live duplicate plans still refuse
+unique resolution, and conflicting or missing criteria in historical marker copies fail closed.
+The [direct workflow core](direct-workflow-core.design.md) owns the comparison algorithm.
 
 Journal recovery of archived non-issue plans resolves each accepted dispatch/result revision against
 only the resolved folder's canonical active/archive paths, requiring one regular file and the same
