@@ -15,6 +15,11 @@ or blocker; don't ask for a decision on normal in-bounds work. Only the coordina
 integrates and marks progress. Resume from its verified accepted head in this same worktree.
 Do not use the retained launcher, awareness, slice acceptance or finalization rules below for this role.
 
+When the coordinator selects accepted-boundary conversation compaction, call your own
+`compact_current_context` tool once if available, then recover current phase context below.
+An unavailable tool uses the CI guide's handoff fallback; failed or uncertain calls are not retried
+automatically. Never compact while required live review evidence awaits acceptance.
+
 For this **App CI plan implementor**, after any automatic or manual conversation compaction,
 including mid-phase, reload context before resuming implementation; do not wait for the next
 assignment. Reread the enabled CI companion's `assets/local-implementor.md`, the confirmed plan and

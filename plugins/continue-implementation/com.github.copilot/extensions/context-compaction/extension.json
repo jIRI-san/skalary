@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "initialization": "module",
+  "tools": [
+    {
+      "name": "compact_current_context",
+      "description": "Natively compact only this session at an agreed safe boundary. Never use while required live review awaits acceptance. Reload current phase context afterwards. No automatic retry or cross-session target.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ]
+}

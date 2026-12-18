@@ -119,6 +119,13 @@ goal/non-goals, plan and protected-criteria references, exact accepted integrati
 blockers, key discoveries and the next outcome. The coordinator checks it against current accepted
 facts. Do not add a handoff file, journal prerequisite or replacement session.
 
+When selected, the coordinator asks this same implementor to call `compact_current_context` once
+before resuming implementation. The CI native plugin contributes this current-session-only tool;
+the coordinator must not call its own tool expecting to compact the child. Inspect the returned
+success, token/message counts and observed completion outcome; zero removal is not a claim of
+reduced history, and an unobserved event remains unknown. The tool has no phase scheduler or
+acceptance authority. After the call, follow the recovery instructions below.
+
 Use native host compaction only when an exposed control supports that implementor session and its
 completion can be observed. An instruction to compact, a delivered message or a slash command sent
 as ordinary text does not prove native compaction. If no supported control is available, or it fails

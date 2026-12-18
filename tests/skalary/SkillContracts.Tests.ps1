@@ -197,6 +197,8 @@ Describe 'Direct workflow skill contracts' {
         $context | Should -Match '(?s)same implementor session, worktree and environment.*?idle implementor.*?existing conversation'
         $context | Should -Match '(?s)goal/non-goals.*?protected-criteria references.*?accepted integration commit.*?blockers.*?discoveries.*?next outcome'
         $context | Should -Match 'Do not add a handoff file, journal prerequisite or replacement session'
+        $context | Should -Match '(?s)coordinator asks this same implementor to call `compact_current_context` once'
+        $context | Should -Match 'coordinator must not call its own tool expecting to compact the child'
         $context | Should -Match '(?s)only when an exposed control supports.*?completion can be observed'
         $context | Should -Match '(?s)slash command sent\s+as ordinary text does not prove native compaction'
         $context | Should -Match '(?s)no supported control.*?fails.*?uncertain result.*?report that limitation.*?context refresh'

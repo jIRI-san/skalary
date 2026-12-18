@@ -61,6 +61,10 @@ Bundling the directory in `files[]` alone does not register it. The same package
 sidecar and confined PowerShell reader closure; no consumer extension mirror or SDK install is needed.
 Package and SDK callback fixtures do not qualify discovery, rendering or reconnect in the App.
 
+CI also declares that native extension directory for its request-activated `context-compaction`
+tool provider. Its entry, activation manifest and provider are explicit `files[].src` resources;
+enabling the plugin never writes a consumer extension mirror.
+
 An admitted run selects an exact Git publisher revision and ordered companion set for materialization.
 Publisher manifest/catalog consistency, valid roots, declared files/dependencies and launcher
 availability remain enforced. Older installed manifests, changed skill/agent/launcher bytes and

@@ -187,6 +187,16 @@ or conflicting bindings return to the coordinator before affected implementation
 authority stops affected acceptance/finalization; no summary/report reconstruction or automatic
 terminal-review rerun. This is instruction-driven recovery, not a guaranteed host callback.
 
+CI ships a request-activated native `context-compaction` extension with `compact_current_context`.
+It verifies the joined/invocation session identity, rejects concurrent calls, and invokes only
+`session.rpc.history.compact` with fixed preservation instructions. No target ID, transcript writes,
+custom summarizer, scheduler, automatic retry or new acceptance record. The coordinator asks the
+implementor to use its own tool; a coordinator invocation compacts only the coordinator.
+Results expose native token/message counts, bounded context usage and the observed root completion
+outcome, never summary/transcript contents. Missing completion stays unknown; unavailable RPC and
+failed/uncertain calls surface errors. Listeners exist only during the tool call: this is not an
+always-on post-compaction hook. Existing standing recovery instructions cover automatic compaction.
+
 App local slice workers are full native sessions/worktrees with the plugin-qualified
 `autopilot:autopilot` agent, interactive mode and exact integration branch, HEAD and native binding.
 New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:

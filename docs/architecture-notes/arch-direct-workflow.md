@@ -140,6 +140,9 @@ globs:
   and complexity.
 - Current test, file, and active in-memory review results are evidence. Persisted reports are advisory
   history and cannot satisfy a current evidence marker.
+- Native conversation compaction targets only the extension's joined invocation session through
+  `history.compact`; it accepts no cross-session target and grants no acceptance/review authority.
+  Reload current phase context afterwards. Lost required live review authority still blocks its owner.
 - An operator may explicitly request one fresh same-scope non-terminal App review after live authority
   is lost. The owner retains the fresh result through exact-source acceptance; this neither restores
   historical authority nor authorizes automatic retries or replacement terminal reviews.
