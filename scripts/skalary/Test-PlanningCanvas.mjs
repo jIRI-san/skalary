@@ -712,6 +712,50 @@ const value = "<script>";
         assert.match(html, /Freshness is unverified/);
         assert.match(html, /not accepted work/);
     });
+} else if (mode === "saved-reviews") {
+    const runs = [
+        { Id: "design-clean", Kind: "dr", Status: "complete", Title: "Completed design" },
+        { Id: "code-running", Kind: "cr", Status: "running", Title: "Pending code review" },
+    ];
+    const report = { Source: "assets/reviews/phase-1.md", Text: "# SAVED REVIEW FIXTURE" };
+    const error = "Saved plan reviews unavailable: fixture error";
+    for (const [label, savedReports, savedError] of [
+        ["saved report", [report], null],
+        ["read error only", [], error],
+        ["no saved content", [], null],
+    ]) {
+        test(`${label} is independent of zero, one or several structured runs`, async () => {
+            for (const count of [0, 1, runs.length]) {
+                const html = renderPlan({
+                    PlanId: "abc123", Slug: "saved-reviews", Progress: { Completed: 0, Total: 1 },
+                    Reviews: { Runs: runs.slice(0, count) }, SavedReviews: savedReports, SavedReviewsError: savedError,
+                });
+                const groups = [...html.matchAll(/<summary>Saved plan reports \((\d+)\)<\/summary>/g)];
+                assert.equal(groups.length, savedReports.length || savedError ? 1 : 0, `${count} structured runs`);
+                assert.equal(html.split("SAVED REVIEW FIXTURE").length - 1, savedReports.length);
+                assert.equal(html.split(error).length - 1, Number(Boolean(savedError)));
+                if (!groups.length) continue;
+
+                assert.equal(Number(groups[0][1]), savedReports.length);
+                const drawerStart = html.indexOf('<dialog id="canvas-history-drawer"');
+                const sectionStart = html.indexOf('<section id="canvas-review-history"');
+                assert.ok(drawerStart >= 0 && sectionStart > drawerStart);
+                assert.ok(groups[0].index < html.indexOf("</section>", sectionStart));
+                const beforeGroup = html.slice(sectionStart, groups[0].index);
+                assert.equal([...beforeGroup.matchAll(/<details\b/g)].length,
+                    [...beforeGroup.matchAll(/<\/details>/g)].length + 1,
+                    "The saved group must not be nested in a structured run");
+
+                const page = mountRefresh(html, "http://127.0.0.1:1/");
+                await page.openDocument("canvas-review-history");
+                assert.deepEqual(page.document().selected, ["canvas-review-history"]);
+                await page.reviewFilter("kind", "dr");
+                assert.deepEqual(page.visibleReviews(), count ? ["design-clean"] : []);
+                await page.reviewFilter("focus", "attention");
+                assert.deepEqual(page.visibleReviews(), []);
+            }
+        });
+    }
 } else if (mode === "review-history") {
     test("one review entry point opens complete reports and all disposition trails with scoped filters", async () => {
         const plan = JSON.parse(await readFile(consumerRoot, "utf8"));

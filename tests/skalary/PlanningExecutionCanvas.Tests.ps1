@@ -772,6 +772,12 @@ Describe 'Native planning canvas slice' {
         Write-Host ($output -join "`n")
     }
 
+    It 'test:CanvasSavedReviewsIndependent renders saved content once outside structured run filters' {
+        $output = & node $nodeFixture saved-reviews $package $TestDrive 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+    }
+
     It 'test:CanvasReviewHistory retains every result and decision without changing reviewed source' {
         $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'reviews') -SourceOnly
         $historyScript = Join-Path $package 'skills\planning-execution-canvas\scripts\ReviewHistory.ps1'

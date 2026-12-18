@@ -33,8 +33,9 @@ globs:
   and its complete reason trail. A decision is not a fix or execution acceptance. Unassessed findings
   and `needs-operator` are labeled as awaiting a decision; no missing choice becomes approval.
   Filters, run disclosures and the open drawer survive refresh. With no selected plan, the drawer
-  still works. Existing plan reports are a separate collapsed group; unknown review type and absent
-  historical reasons are not fabricated.
+  still works. The selected plan's saved reports and read error share one collapsed group outside
+  the structured run cards, independent of run count and filters. No group appears when both are
+  absent. Unknown review type and absent historical reasons are not fabricated.
 - The reviewer/calling owner starts every invocation before dispatch, records the complete result,
   then the deciding owner appends all finding dispositions, including routine rejected/deferred advice.
   Native tool and bundled script use the same writer. CIP's read-only reviewer returns advice to
