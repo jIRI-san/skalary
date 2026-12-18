@@ -94,8 +94,10 @@ function mountRefresh(html, url) {
             } : null;
             sessionData = value.includes('id="canvas-session-status-data"') ? { hidden: false } : null;
             sessionStale = value.includes('id="canvas-session-status-stale"') ? { hidden: true } : null;
-            details = [...value.matchAll(/<details\b([^>]*)><summary>([^<]+)<\/summary>/g)].map(match => ({
-                id: match[1].match(/\bid="([^"]+)"/)?.[1], open: false, querySelector: () => ({ textContent: match[2] }),
+            details = [...value.matchAll(/<details\b([^>]*)>\s*<summary>([\s\S]*?)<\/summary>/g)].map(match => ({
+                id: match[1].match(/\bid="([^"]+)"/)?.[1],
+                open: /(?:^|\s)open(?:\s|$)/.test(match[1]),
+                querySelector: () => ({ textContent: match[2].replace(/<[^>]*>/g, "") }),
             }));
         },
         addEventListener(type, handler) {
@@ -505,6 +507,9 @@ if (mode === "activity") {
             const opened = await canvas.open(ctx);
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             const html = () => page.snapshot.innerHTML;
+            const coordinated = () => page.reading().details.find(detail => detail.id === "canvas-coordinated-sessions");
+            assert.match(html(), /id="canvas-checklist-details"[\s\S]*id="canvas-session-overview"[\s\S]*id="artifacts-heading"/);
+            assert.equal(coordinated().open, true);
             assert.match(html(), /<h4>Approval child<\/h4>[\s\S]*?<\/article><ul[^>]*><li><article[^>]*>\s*<header[^>]*><h4>Attention grandchild/);
             assert.match(html(), /<h4>Quiet grandchild<\/h4>[\s\S]*?<\/article><\/li><\/ul><\/li><li><article[^>]*>\s*<header[^>]*><h4>Quiet child/);
             assert.match(overviewCard(html(), "<h4>Approval child</h4>"), /Plan approval pending/);
@@ -513,8 +518,10 @@ if (mode === "activity") {
             assert.match(html(), /Idle does not mean work is done/);
             assert.doesNotMatch(html(), /Excluded |PRIVATE STATUS/);
 
+            coordinated().open = false;
             result = appStatusResult([current]);
             await page.click();
+            assert.equal(coordinated().open, false, "refresh keeps coordinated sessions collapsed");
             assert.match(overviewCard(html(), ">Current session</h3>"), /Fixture parent/);
             assert.match(html(), /class="overview-card tile-source">No visible coordinated sessions\.<\/p>/);
             assert.doesNotMatch(html(), /Approval child|Attention grandchild|App session status could not be read/);

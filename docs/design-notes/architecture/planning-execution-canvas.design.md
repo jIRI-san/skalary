@@ -116,13 +116,16 @@ globs:
   premium-request conversion, account-wide attribution or double-counted plan total.
   Configured-agent credit groups are shown separately across invocations, already included in the
   session total; completeness follows their per-model billing availability.
-- The overview keeps plan identity and refresh controls in the sticky header, with attention separate
-  from session activity. The first dependency-ready human checklist step is labeled structural,
-  not execution admission. Child navigation uses the offered App `navigate_to` only for an
+- The overview keeps plan identity and refresh controls in the sticky header and puts checklist
+  details directly below it. Subtle rules separate the main sections. Compact document tiles
+  reflow independently of the session cards. The first dependency-ready human checklist step is
+  labeled structural, not execution admission. Child navigation uses the offered App `navigate_to` only for an
   explicit click on a freshly revalidated descendant; it sends no prompts. The transient
   `show_child_progress` action accepts bounded, explicit reports scoped to verified descendants.
   Child titles, status and attention badges lead; optional branch and mode come from bulk status.
-  Nest the child lists, not the tiles. The runtime empty and unavailable states use one compact tile.
+  Nest the child lists, not the tiles. One disclosure collapses the entire coordinated tree without
+  hiding its count or the separate attention list; refresh preserves the disclosure state.
+  The runtime empty and unavailable states use one compact tile.
   Runtime agent identity, status and a short activity excerpt stay inside the current-session tile,
   with reported model, active duration, error and
   bounded longer fields under one disclosure per task. Disclosure state follows the task ID across

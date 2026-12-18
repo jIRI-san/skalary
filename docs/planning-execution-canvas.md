@@ -62,10 +62,12 @@ Changing the plan in the picker does not change the workflow link. In the canvas
 ## Session overview
 
 The sticky header keeps the plan picker, checklist count, and refresh controls available.
+**Checklist details** sits directly below it for a quick look at phase progress.
 **Needs attention** lists reported session blockers and can point to the next human checklist
 step without declaring the run blocked or complete. The viewing-session tile shows App
-activity and reported AI credits before or after selecting a plan or run. Visible coordinated
-descendants get their own tiles, nested by coordinator.
+activity and reported AI credits before or after selecting a plan or run. Visible descendants
+get their own tiles, nested by coordinator. Collapse **Coordinated sessions** to hide the tree
+without hiding its count or the separate **Needs attention** list. Refresh keeps it collapsed.
 Within each group, sessions with an attention badge such as **Needs input** appear first. Tiles
 show branch, mode and current busy time when reported, without exposing questions or error text.
 Idle does not mean work is done.

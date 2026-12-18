@@ -86,7 +86,7 @@
 
   </details>
 
-- [ ] 2.2 Observe the candidate in the local Copilot App (REQ-2, REQ-3, RISK-1, RISK-4) [after: 2.1] @human `S`
+- [x] 2.2 Observe the candidate in the local Copilot App (REQ-2, REQ-3, RISK-1, RISK-4) [after: 2.1] @human `S`
   <details><summary>Local App walkthrough</summary>
 
   **Steps:** Using the exact candidate through the authorized native plugin route in a disposable

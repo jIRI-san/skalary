@@ -22,4 +22,20 @@
 
 ## Native App walkthrough
 
-Pending until the exact candidate is observed in step 2.2.
+Native App walkthrough passed on 2026-12-17 in local Windows Copilot App `1.8.0`, using the native
+`planning-execution-canvas` package `1.0.29`. The installed manifest and all 18 declared payload
+files matched publisher revision `e8dd44641af72122e3a7f5553617ec77368b750f` byte for byte.
+
+- The operator selected **Passed all checks** for the installed App walkthrough: the canvas
+  opened before plan selection; the nested probe appeared under its coordinator with **Needs
+  input**, without question text or unrelated sessions; clearing the prompt and refreshing
+  removed the badge.
+- The operator checked the runtime-agent summary and its on-demand details at normal and
+  narrow panel widths after choosing `8c0325 — canvas-session-overview` without a recorded run,
+  and opened the **Plan** document tile.
+- The parent independently observed the nested probe move from waiting for input to idle.
+  All three disposable worktrees remained clean at the candidate revision, and the owner
+  worktree was clean before recording this evidence.
+
+This walkthrough covers the local installed App only. It does not qualify workflow-triggered
+auto-open, live recorded-run journal handling, or other hosts.
