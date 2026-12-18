@@ -672,6 +672,11 @@ function Resolve-TargetPr {
         throw "Pull request #$($target.number) has no head repository metadata (possibly a deleted fork)."
     }
 
+    $headSha = $target.head.PSObject.Properties['sha']
+    if ($null -eq $headSha -or $headSha.Value -cnotmatch '^[0-9a-f]{40}$') {
+        throw "Pull request #$($target.number) has no valid remote head SHA."
+    }
+
     $baseFullName = [string]$repo.FullName
     if ($null -ne $target.base -and $null -ne $target.base.repo -and -not [string]::IsNullOrWhiteSpace([string]$target.base.repo.full_name)) {
         $baseFullName = [string]$target.base.repo.full_name
@@ -687,6 +692,7 @@ function Resolve-TargetPr {
         BaseFullName = $baseFullName
         HeadFullName = $headFullName
         HeadRefName = [string]$target.head.ref
+        HeadSha = [string]$headSha.Value
         IsCrossRepository = [bool]$isCrossRepository
         CurrentBranch = $currentBranch
     }
@@ -854,6 +860,8 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
 
         $rootComment = $root[0]
         $rootId = [string]$rootComment.id
+        $commentState = @($commentsByThread[$threadId] | Sort-Object { [long]$_.id } | Select-Object id, body)
+        $commentJson = ConvertTo-Json -InputObject $commentState -Compress
         $result[$rootId] = [pscustomobject]@{
             rootId = [long]$rootComment.id
             kind = 'inline'
@@ -862,6 +870,8 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
             author = [string]$rootComment.user.login
             body = [string]$rootComment.body
             threadResolved = $false
+            commentRevision = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+                    [Text.Encoding]::UTF8.GetBytes($commentJson)))
         }
     }
 
@@ -884,10 +894,46 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
             author = [string]$review.user.login
             body = [string]$review.body
             threadResolved = $false
+            reviewState = [string]$review.state
         }
     }
 
     return $result
+}
+
+function Assert-PrPublicationSnapshot {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [psobject]$TargetPr,
+
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$PreviewThreads,
+
+        [Parameter(Mandatory)]
+        [ValidateNotNullOrEmpty()]
+        [string[]]$ThreadKeys,
+
+        [string]$Token = (Get-GitHubToken)
+    )
+
+    $current = Resolve-TargetPr -Token $Token
+    if ($current.Number -ne $TargetPr.Number -or
+        $current.BaseFullName -ine $TargetPr.BaseFullName -or
+        $current.HeadFullName -ine $TargetPr.HeadFullName -or
+        $current.HeadRefName -cne $TargetPr.HeadRefName -or
+        $current.HeadSha -cne $TargetPr.HeadSha) {
+        throw 'The pull request target or remote head changed. Refresh the preview before publication.'
+    }
+
+    $liveThreads = Get-PrReviewThreads -TargetPr $current -Token $Token
+    foreach ($key in $ThreadKeys) {
+        if (-not $PreviewThreads.Contains($key) -or -not $liveThreads.Contains($key) -or
+            (ConvertTo-Json -InputObject $PreviewThreads[$key] -Compress) -cne
+            (ConvertTo-Json -InputObject $liveThreads[$key] -Compress)) {
+            throw "An approved review item no longer matches the preview. Refresh the preview before publication."
+        }
+    }
 }
 
 function Resolve-PprcPushRemote {
@@ -965,7 +1011,7 @@ function Invoke-PrPush {
         }
 
         if ($message -match '(?i)non-fast-forward|fetch first|\[rejected\]') {
-            throw "Push rejected as non-fast-forward. Run 'git pull --rebase' and retry. Never use '--force'."
+            throw "Push rejected as non-fast-forward. Refresh the preview and obtain approval before retrying. Never use '--force'."
         }
 
         throw
@@ -1160,6 +1206,7 @@ Export-ModuleMember -Function @(
     'Resolve-TargetPr',
     'Test-BranchSafety',
     'Get-PrReviewThreads',
+    'Assert-PrPublicationSnapshot',
     'Invoke-PrPush',
     'Add-PrReply'
 )

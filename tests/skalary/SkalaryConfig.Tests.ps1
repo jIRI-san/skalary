@@ -63,11 +63,22 @@ Describe 'Skalary configuration catalog and read-only adapter' {
         $result.Validation | Should -Match 'requires maintainer source'
     }
 
-    It 'test:SkalaryConfig.Categories routes remaining categories through safe owner state' {
-        $approvals = & $script:reader -Action show -Category terminal-approvals -RepoRoot $script:repoRoot | ConvertFrom-Json
-        $approvals.OwnerCommand | Should -Match 'VS Code workspace settings'
-        $approvals.EffectiveValues.ReadOnlyApprovals | Should -Not -Match 'Credential'
+    It 'distinguishes legacy workspace approval entries from active Copilot harness permissions' {
+        $consumer = Join-Path $TestDrive 'terminal-approvals'
+        $settingsDirectory = Join-Path $consumer '.vscode'
+        New-Item -ItemType Directory -Path $settingsDirectory | Out-Null
+        $readOnlyScript = 'plugins/continue-implementation/skills/ci/scripts/Get-PlanState.ps1'
+        @{
+            'chat.tools.terminal.autoApprove' = @{ $readOnlyScript = $true; 'git push' = $true }
+        } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $settingsDirectory 'settings.json')
 
+        $approvals = & $script:reader -Action show -Category terminal-approvals -RepoRoot $consumer | ConvertFrom-Json
+        $approvals.OwnerCommand | Should -Match 'VS Code User settings'
+        $approvals.EffectiveValuesScope | Should -Match 'Legacy workspace settings only; User settings are not read and active approvals are unknown'
+        $approvals.EffectiveValues.ReadOnlyApprovals | Should -Be @($readOnlyScript)
+    }
+
+    It 'test:SkalaryConfig.Categories routes remaining categories through safe owner state' {
         $evals = & $script:reader -Action show -Category evals -RepoRoot $script:repoRoot | ConvertFrom-Json
         $evals.OwnerCommand | Should -Match 'Invoke-WazaEvals'
         @($evals.EffectiveValues.WazaSpecs).Count | Should -BeGreaterThan 0

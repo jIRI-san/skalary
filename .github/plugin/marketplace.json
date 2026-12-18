@@ -18,7 +18,7 @@
         "architecture-notes",
         "skill"
       ],
-      "version": "1.0.17"
+      "version": "1.0.18"
     },
     {
       "description": "Self-contained direct-workflow autonomous plan executor.",
@@ -83,7 +83,7 @@
         "documentation",
         "skill"
       ],
-      "version": "1.1.9"
+      "version": "1.1.10"
     },
     {
       "description": "Risk-selected design review with direct advisory Markdown.",
@@ -136,7 +136,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.6"
+      "version": "1.0.7"
     },
     {
       "description": "Operator-controlled repository survey, drift, dead-code, and improvement proposals.",
@@ -162,7 +162,7 @@
         "skalary",
         "skill"
       ],
-      "version": "1.0.18"
+      "version": "1.0.19"
     },
     {
       "description": "Run one plan or two eligible epic plans through native CI owners, finite visits, evidence-gated integration and selected factory handoff.",
@@ -190,7 +190,7 @@
         "skill",
         "sync"
       ],
-      "version": "1.0.34"
+      "version": "1.0.35"
     },
     {
       "description": "Explore up to three approved, runnable prototypes in isolated worktrees, compare their integration, and hand the selected draft to /cip.",

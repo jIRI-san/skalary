@@ -292,7 +292,7 @@ $rows
    ``## Source`` prose, then trim the source.
 2. Set ``status: accepted`` and ``reviewed: true`` on the ones you keep; supersede or delete the rest.
 3. Add a row per **accepted** ADR to the **Decision Records (active)** table in
-   ``.architecture-notes.md`` (this is what makes it auto-loaded next run).
+   ``.architecture-notes.md`` so it is discoverable when the index is read.
 4. Keep the tier lean: when an ADR is superseded, move/summarize it out of the active table.
 5. Flip ``reviewed: true`` here (or delete this staging directory) once promotion is complete.
 "@

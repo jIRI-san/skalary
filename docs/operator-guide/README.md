@@ -21,6 +21,14 @@ sources of truth; links below point to them.
 | Survey repository quality and preserve scoped maintenance decisions | `/rcs` | [Reviews](reviews.md#repository-maintenance) |
 | Discover configuration sources and safe change previews | `/skalary-config` | [Configuration](configuration.md) |
 
+### Commands by host
+
+| Host | How to invoke an installed skill |
+|---|---|
+| Copilot App | Select the skill in the `/` picker, for example `/cip`, `/ci`, or `/review-pr`. To continue a plan in Autopilot, select the native mode first, then invoke `/ci`. |
+| Copilot CLI | Name the skill in the prompt, for example `Use the /review-pr skill for this PR`. `/autopilot` controls the native mode; it does not invoke Skalary's hidden execution skill. |
+| VS Code | The picker prefixes plugin skills as `/plugin:skill`, for example `/create-implementation-plan:cip`, `/continue-implementation:ci`, and `/code-review:review-pr`. Use the host's mode and permission controls separately. |
+
 ## Workflow map
 
 This is the current ownership map, not another policy source. Solid arrows show handoffs; dotted
@@ -72,6 +80,10 @@ flowchart TD
 | Maintain notes, compact or harvest ADRs | [`/design-notes`](../../plugins/design-notes/skills/design-notes/SKILL.md) owns implementation notes. [CI compaction](../../plugins/autopilot/skills/autopilot/assets/design-note-compaction.md) and [architecture ADR harvest](../../plugins/architecture-notes/skills/architecture-notes/assets/tier-operations-guide.md) are separate operations; see below. |
 | Inspect or change local configuration | [`/skalary-config`](configuration.md#routine-changes) is a facade over existing owners. Inspection is read-only; local apply is category- and digest-bound, not permission for provider writes. |
 | Survey or affect providers | [`/rcs`](reviews.md#repository-maintenance) records advice, not fixes. [`/work-hierarchy-sync`](../../plugins/work-hierarchy-sync/skills/work-hierarchy-sync/SKILL.md) owns exact-preview issue projection; [`process-pr-comments`](../../plugins/process-pr-comments/skills/process-pr-comments/SKILL.md) owns scoped fixes, separately approved push and replies. [`/factory-loop`](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md) owns bounded provider stages, with human merge and fresh production approval. None is an implicit `/ci` stage. |
+
+**PR feedback:** Use one writer per PR: native Agent Merge or `process-pr-comments`.
+Let a native resolve-comments run finish before starting a Skalary preview. If the PR head or an
+approved review item changes, prepare a fresh preview and obtain approval again before publishing.
 
 **Notes and ADRs:** Whole-plan finalization compacts only when implementation changed
 `docs/design-notes/**`, before final focused validation, terminal CR and archive. Cross-note merge or

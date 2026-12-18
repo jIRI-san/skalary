@@ -6,7 +6,7 @@ Pattern-specific context documents for AI-assisted development. Each file contai
 
 These documents serve as **contextual skills** that AI agents load automatically when working on relevant code:
 
-- **VS Code Copilot**: `.github/copilot-instructions.md` contains a single `<instruction>` entry for this file. The agent loads this index first, then reads the relevant design note(s) from the table below based on the task at hand.
+- Ask agents in `.github/copilot-instructions.md` to read this index before implementation, documentation, or design work, then read only the relevant notes below. Do not assume the host includes this file automatically.
 
 ## Maintenance Protocol (Required)
 

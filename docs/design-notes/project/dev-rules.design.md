@@ -11,12 +11,15 @@ globs:
 
 - Complex predefined choices are host-equivalent ordered lists with context, example, benefits,
   pros/cons, recommendation/default, `effort: <1-10>`, `complexity: <1-10>`, and Mermaid only when
-  structure matters. VS Code uses `vscode_askQuestions`; CLI accepts number or exact label. Free-form
-  input asks one focused question; trivial yes/no stays concise. Do not add a picker abstraction.
+  structure matters. After showing the brief, use `vscode_askQuestions` in VS Code or `ask_user`
+  in the Copilot App or CLI when available. Accept the number or exact label only when no picker
+  is available; dismissal is not approval. Free-form input asks one focused question; trivial
+  yes/no stays concise. Do not add a picker abstraction.
 - Never start PowerShell commands with `&` or wrap scripts in `powershell -File`/`pwsh -File`; both
   break prefix auto-approval. Invoke `dotnet build` and
   `<native-skill-root>/scripts/<name>.ps1 -RepoRoot .` directly. Assign variable executable paths
-  before calling them. Mutating commands remain explicit.
+  before calling them. Mutating commands remain explicit. For the VS Code Copilot harness,
+  terminal approval rules are user settings, not repo defaults; scope them to routine checks.
 - Never use `git add -A`, `git add .`, or `git add --all`; stage only directly changed paths.
 
 ## Formatting and validation
