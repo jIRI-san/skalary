@@ -973,8 +973,9 @@ function Get-CiRequirementDisposition {
         throw 'Requirement disposition journal identity changed.'
     }
     $decisions = @($records | Where-Object { $_.PSObject.Properties.Name -contains 'RequirementDisposition' })
-    if ($Journal.Header.Identity.Runtime -ceq 'app' -and
-        $Journal.Header.PSObject.Properties.Name -cnotcontains 'IssueAdmission') {
+    $ordinaryApp = $Journal.Header.Identity.Runtime -ceq 'app' -and
+        $Journal.Header.PSObject.Properties.Name -cnotcontains 'IssueAdmission'
+    if ($ordinaryApp) {
         if ($decisions.Count) { throw 'Ordinary App has a competing journal disposition record.' }
         $path = Join-Path $Journal.Context.PlanPath 'assets\unattended-decissions.md'
         if (Test-Path -LiteralPath $path) {
@@ -986,9 +987,7 @@ function Get-CiRequirementDisposition {
             } finally { $stream.Dispose() }
             foreach ($block in [regex]::Matches($text, '(?ms)^```requirement-disposition[ \t]*\r?\n(?<json>.*?)^```[ \t]*\r?$')) {
                 $item = $block.Groups['json'].Value | ConvertFrom-Json
-                $slice = @($Journal.Header.Slices | Where-Object StepId -CEQ $item.StepId)
-                if ($slice.Count -ne 1) { throw 'App disposition needs one declared slice for its exact step.' }
-                $decisions += [pscustomobject]@{ SliceId = $slice[0].Id; RequirementDisposition = $item }
+                $decisions += [pscustomobject]@{ RequirementDisposition = $item }
             }
             if ([regex]::Matches($text, '(?m)^```requirement-disposition\b').Count -ne $decisions.Count) {
                 throw 'App disposition record contains an incomplete block.'
@@ -998,7 +997,12 @@ function Get-CiRequirementDisposition {
     $latest = @{}
     if ($decisions.Count) { $metadata = Get-CiRequirementMetadata -Journal $Journal }
     foreach ($entry in $decisions) {
-        Assert-CiRequirementDisposition -Journal $Journal -SliceId $entry.SliceId -Disposition $entry.RequirementDisposition -Metadata $metadata
+        if ($ordinaryApp) {
+            Test-PlanRequirementDisposition -Metadata $metadata -Disposition $entry.RequirementDisposition | Out-Null
+        }
+        else {
+            Assert-CiRequirementDisposition -Journal $Journal -SliceId $entry.SliceId -Disposition $entry.RequirementDisposition -Metadata $metadata
+        }
         $item = $entry.RequirementDisposition
         $latest["$($item.RequirementId)/$($item.StepId)"] = $item
     }

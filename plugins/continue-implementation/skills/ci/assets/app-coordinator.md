@@ -592,6 +592,10 @@ integration check over all results, not an atomic cross-repo or remote merge.
 
 ### Portable coordination journal
 
+Every CI run keeps this owner journal, including ordinary local App runs. That route uses only
+the identity, declaration, metadata event and reconciliation helpers here; it does not inherit
+coordinated awareness prompts, additional workers or automatic finalization.
+
 Import admitted `<ci-root>/scripts/CoordinationJournal.psm1`. For a **new local in-context App run**,
 call `Get-CiRuntimeIdentity -Runtime app -HostVersion <observed-app-build>
 -CliPath <actual-runtime-executable> -AppPluginRoot <loaded-installation-parent>
@@ -730,6 +734,11 @@ gates, plus the local source binding and host-selection stop above. It does not 
 
 Historical journals/events remain byte-identical through archive, including failures. Checklist
 completion is an admission precondition, not newly granted human or implementation credit.
+For a completed ordinary App run that predates mandatory journals, this explicit new-run route
+can evaluate its existing App disposition log against the protected plan, even with no historical
+implementation slices. Reconcile missing decisions from inspectable evidence before clean admission;
+do not manufacture old dispatch/integration events. Checked human steps may record only proved
+delivered/alternative branches; unchecked or omitted human gates remain refused.
 This explicit low-level route adds no automatic launcher, scheduler, issue/layer publication,
 plugin install or host qualification.
 

@@ -176,6 +176,11 @@ Describe 'Direct workflow skill contracts' {
         $local | Should -Match '(?s)Create one local native `create_session` worktree.*?Reuse this same\s+session and worktree'
         $local | Should -Match '(?s)CandidateCommit <head>.*?Verify the agreed behavior once.*?Only the coordinator marks'
         $local | Should -Match 'Do not silently replace it'
+        $local | Should -Match '(?s)Before first dispatch.*?New-CiRevisionSet.*?Open-CiCoordinationJournal'
+        $local | Should -Match '(?s)Every CI run,.*?including ordinary local App work.*?owner journal'
+        $local | Should -Match '(?s)three ordered `commit` references.*?owner result commit.*?checked AI step'
+        $local | Should -Match '(?s)Existing journal-free runs.*?Do not fabricate.*?finalization-only admission'
+        $local | Should -Not -Match 'journal admission|assignment/base in the existing owner conversation'
         $guide = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
         $guide | Should -Match 'An unarchived plan alone is not a request for finalization'
     }

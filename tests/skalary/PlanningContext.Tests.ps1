@@ -124,7 +124,8 @@ Describe 'Confirmed requirement dispositions in real Git plans' {
             Invoke-AgreementGit @('commit', '-qm', 'fixture') | Out-Null
             Invoke-AgreementGit @('rev-parse', 'HEAD')
         }
-        function New-AgreementFixture([switch]$Shared, [switch]$Dependent, [switch]$Legacy, [string]$Priority = 'Should') {
+        function New-AgreementFixture([switch]$Shared, [switch]$Dependent, [switch]$Legacy,
+            [switch]$Finalization, [switch]$Human, [string]$Priority = 'Should') {
             $script:agreementRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
             $dir = Join-Path $script:agreementRoot 'docs\implementation-plans\standalone-2026-01-01-abc123-agreement'
             $assets = Join-Path $dir 'assets'
@@ -149,6 +150,8 @@ Describe 'Confirmed requirement dispositions in real Git plans' {
                 $steps += '- [ ] 1.2 Required caller (REQ-2) [after: 1.1] `S`'
                 $requirements += '| REQ-2 | Caller | Delivered: Caller contract via `test:caller`. | 1.2 | Must |'
             }
+            if ($Human) { $steps[0] = $steps[0].Replace('Status', 'Status @human') }
+            if ($Finalization) { $steps = @($steps | ForEach-Object { $_.Replace('- [ ]', '- [x]') }) }
             Set-Content $script:agreementPlan (@(
                     '# abc123: Agreement'
                     '<!-- plan-id: abc123 -->'
@@ -176,12 +179,14 @@ Describe 'Confirmed requirement dispositions in real Git plans' {
                     Dependencies = @('status'); WritePath = @('caller.txt'); Verification = @('test:caller')
                 }
             }
+            $declaration = if ($Finalization) { @{ FinalizationOnly = $true; RunId = 'agreement' } }
+                else { @{ Slice = $script:agreementSlices } }
             $script:agreementSet = New-CiRevisionSet -Owner owner -PlanReference abc123 `
-                -Repository $script:agreementRepos -Slice $script:agreementSlices -Verification 'test:realtime'
+                -Repository $script:agreementRepos -Verification 'test:realtime' @declaration
             $script:agreementIdentity = [pscustomobject]@{
-                Runtime = 'container'; HostVersion = 'fixture'; CliVersion = 'fixture'
+                Runtime = if ($Finalization) { 'app' } else { 'container' }; HostVersion = 'fixture'; CliVersion = 'fixture'
                 CliSha256 = '1' * 64; NativeRevision = $base; NativeCompanions = @('continue-implementation')
-                NativePayloadSha256 = '2' * 64; DockerImageId = 'sha256:' + ('3' * 64)
+                NativePayloadSha256 = '2' * 64; DockerImageId = if ($Finalization) { '' } else { 'sha256:' + ('3' * 64) }
             }
             $script:agreementJournal = Open-CiCoordinationJournal -RevisionSet $script:agreementSet `
                 -RunId agreement -WriterId coordinator -Identity $script:agreementIdentity
@@ -236,6 +241,69 @@ Describe 'Confirmed requirement dispositions in real Git plans' {
         $script:agreementJournal.Context = New-PlanConfinementContext -PlanDir $archived.Path -RepoRoot $script:agreementRoot
         Save-AgreementFixture | Out-Null
         @(Get-CiRequirementDisposition -Journal $script:agreementJournal).Count | Should -Be 1
+    }
+
+    It 'test:agreement-app-recovery archives a journal-free completed App plan through a new finalization journal' {
+        New-AgreementFixture -Finalization -Human -Shared
+        $script:agreementJournal.Header.FinalizationOnly | Should -BeTrue
+        $script:agreementJournal.Header.Slices.Count | Should -Be 0
+        $record = Join-Path (Split-Path $script:agreementPlan) 'assets\unattended-decissions.md'
+        { & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 `
+            -RepoRoot $script:agreementRoot -Journal $script:agreementJournal -TestResult @{ delayed = $true } } |
+            Should -Throw '*Unresolved requirement*'
+        Set-Content $record ("# Existing App decisions`n" + '```requirement-disposition' + "`n" +
+            ((New-Disposition -Outcome alternative) | ConvertTo-Json) + "`n" + '```')
+        (Get-CiRequirementCompletion -Journal $script:agreementJournal `
+            -TestResult @{ delayed = $true; baseline = $true }).IsComplete | Should -BeFalse
+        $baseline = New-Disposition
+        $baseline.RequirementId = 'REQ-2'; $baseline.Outcome = 'delivered'
+        $baseline.Branch = 'Delivered: Baseline via `test:baseline`.'
+        Add-Content $record ('```requirement-disposition' + "`n" + ($baseline | ConvertTo-Json) + "`n" + '```')
+        # Recovery decisions are reconciled before the clean finalization admission.
+        Save-AgreementFixture | Out-Null
+        $script:agreementRepos[0].Base = Invoke-AgreementGit @('rev-parse', 'HEAD')
+        $set = New-CiRevisionSet -FinalizationOnly -RunId recovered -Owner owner -PlanReference abc123 `
+            -Repository $script:agreementRepos -Verification 'test:delayed'
+        $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId recovered `
+            -WriterId coordinator -Identity $script:agreementIdentity
+        $history = [IO.File]::ReadAllBytes($script:agreementJournal.Path)
+        { & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 `
+            -RepoRoot $script:agreementRoot -Journal $journal } | Should -Throw '*Unresolved requirement*'
+        $preview = & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 `
+            -RepoRoot $script:agreementRoot -Journal $journal -TestResult @{ delayed = $true; baseline = $true } -WhatIf
+        $preview.Status | Should -Be what-if
+        $archived = & (Join-Path $script:source 'scripts\skalary\Archive-Plan.ps1') -Plan abc123 `
+            -RepoRoot $script:agreementRoot -Journal $journal -TestResult @{ delayed = $true; baseline = $true }
+        $archived.Status | Should -Be archived
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $archived.Path 'assets\coordination-agreement.jsonl'))) |
+            Should -Be ([Convert]::ToBase64String($history))
+        $journal.Context = New-PlanConfinementContext -PlanDir $archived.Path -RepoRoot $script:agreementRoot
+        $journal.Path = Join-Path $archived.Path 'assets\coordination-recovered.jsonl'
+        @(Read-CiCoordinationJournal -Journal $journal -ReadOnly | Select-Object -Skip 1 |
+            Where-Object Kind -In dispatch, integrate).Count | Should -Be 0
+    }
+
+    It 'test:agreement-app-recovery retains branch, baseline and human approval checks without implementation slices' {
+        New-AgreementFixture -Finalization -Human
+        $metadata = Get-PlanMetadata -Path $script:agreementPlan -RepoRoot $script:agreementRoot
+        $choice = New-Disposition -Outcome alternative
+        Test-PlanRequirementDisposition -Metadata $metadata -Disposition $choice | Should -Not -BeNullOrEmpty
+        { Test-PlanRequirementDisposition -Metadata $metadata -Disposition (New-Disposition) } |
+            Should -Throw '*human gate*'
+        $record = Join-Path (Split-Path $script:agreementPlan) 'assets\unattended-decissions.md'
+        $choice.StepId = '1.9'
+        Set-Content $record ('```requirement-disposition' + "`n" + ($choice | ConvertTo-Json) + "`n" + '```')
+        { Get-CiRequirementDisposition -Journal $script:agreementJournal } | Should -Throw '*mapped requirement and step*'
+        $choice.StepId = '1.1'
+        Set-Content $record ('```requirement-disposition' + "`n" + ($choice | ConvertTo-Json) + "`n" + '```')
+        Set-Content $script:agreementPlan ((Get-Content $script:agreementPlan -Raw).Replace('- [x]', '- [ ]')) -NoNewline
+        { Get-CiRequirementDisposition -Journal $script:agreementJournal } | Should -Throw '*human gate*'
+        Close-AgreementSteps
+        $choice.Branch = 'Alternative: Never confirmed.'
+        Set-Content $record ('```requirement-disposition' + "`n" + ($choice | ConvertTo-Json) + "`n" + '```')
+        { Get-CiRequirementDisposition -Journal $script:agreementJournal } | Should -Throw '*exact confirmed branch*'
+        Add-Content (Join-Path (Split-Path $script:agreementPlan) 'assets\requirements.md') 'Changed criteria.'
+        { Get-CiRequirementDisposition -Journal $script:agreementJournal } | Should -Throw '*Confirmed requirements differs*'
     }
 
     It 'test:agreement-dispositions refuses wrong owner, unconfirmed branch, wrong mapping, missing reason and human gates' {

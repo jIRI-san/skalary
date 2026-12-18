@@ -208,7 +208,9 @@ globs:
   Live review cannot transfer between owner and worker. If review and atomic source/progress cannot
   both be satisfied, stop for a scoped decision; source-only results remain refused. Confined paired
   temporary test outputs are not authority receipts.
-- A run has one portable consumer-local coordination journal writer. Stable ordered event identities
+- Every CI run, including ordinary local App work, creates its portable consumer-local coordination
+  journal before first dispatch and has one writer. This does not add workers, awareness prompts
+  or automatic finalization to the ordinary route. Stable ordered event identities
   record metadata reasons and exact refs, never source/transcripts/secrets, guessed cost or approval.
   New local in-context App runs bind the enabled installed companions and payload digest directly;
   retained launchers and existing snapshot-bound runs keep their publisher snapshot identity.
@@ -227,6 +229,10 @@ globs:
   supported archive lifecycle may follow admission. Fresh typed evidence, one live exact-source
   whole-plan review and normal archive acceptance precede new terminal success. Historical resume
   guards remain unchanged; this mode cannot restore accepted slices or reconstruct lost live review.
+  Completed journal-free App runs may use this explicit new-run route: validate their existing
+  decision log against protected requirement/step mappings, not nonexistent implementation slices.
+  Missing decisions require evidence-backed reconciliation before admission. Only already-checked
+  human steps may record proved delivered/alternative branches; no human omission or approval follows.
 - `/unattended` is an opt-in outer native owner, not the retained serial app-epic CI route. Epic
   capacity defaults to two eligible executing plan CI owners; known non-running blocked plans yield
   slots without losing identity, while unknown-active work reserves capacity. Single-plan runs stay

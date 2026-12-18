@@ -723,7 +723,10 @@ function Test-PlanRequirementDisposition {
         $Disposition.RequirementId -cnotin $steps[0].Refs) {
         throw 'Requirement disposition must match an exact mapped requirement and step.'
     }
-    if ($steps[0].Role -ceq 'human') { throw 'Requirement dispositions cannot close a human gate.' }
+    if ($steps[0].Role -ceq 'human' -and
+        ($steps[0].Status -cne 'x' -or $Disposition.Outcome -ceq 'omitted')) {
+        throw 'Requirement dispositions cannot close or omit a human gate.'
+    }
     if (-not $requirement.Priority -or -not $requirement.Branches.Count) {
         throw 'Requirement has no explicit confirmed branches; no disposition authority is inferred.'
     }

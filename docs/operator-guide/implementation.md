@@ -375,6 +375,11 @@ confirmed agreement. Confirmed alternatives and routine in-bounds work do not ne
 If the operator is unavailable, the affected work and its dependents wait, not independent work.
 Omitting optional work does not change a limit or clear a human gate.
 
+Every CI run keeps an owner coordination journal, including ordinary local App work. Create it
+before the first worker dispatch, record actual assignments and accepted commits, and reuse it
+on resume. This does not add another implementor, an awareness prompt or automatic finalization.
+Ordinary App branch decisions remain in the existing log referenced from that journal.
+
 For explicitly branched requirements, record the chosen branch, requirement and step, deciding
 role, reason and consequence in the existing decision record: `assets/unattended-decissions.md` in
 ordinary App runs, or the owner journal for selected-issue and container runs. The handback separates
@@ -589,6 +594,14 @@ Bind `$ciRoot` to the admitted native CI skill. Use `-WhatIf` to preview. The he
 linked paths, and destination collisions. It preserves intent, criteria, reviews, credit ledgers, and
 other assets unchanged; repeated archival returns `already-archived`. It does not perform or replace
 final validation/review. Commit the move and use the plan ID for later historical reads.
+
+For branched plans, pass the owning `-Journal` and current evidence inputs. A completed ordinary
+App run from before mandatory journals uses explicit **finalization-only admission**, not an
+invented original journal. Before its clean new-run admission, reconcile missing dispositions
+against the confirmed branches and inspectable candidate/walkthrough evidence. Already-approved
+human steps may record proved delivered/alternative outcomes; unchecked or omitted human gates
+still refuse. The new journal has no implementation slices or recovered acceptance. Existing
+evidence, historical journals, criteria and human marks stay unchanged.
 
 ## Outcomes and exit codes
 

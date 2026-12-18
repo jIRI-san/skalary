@@ -64,6 +64,9 @@ and container owners use `Add-CiJournalEvent -RequirementDisposition` in their e
 Fields are `RequirementId`, `StepId`, `Outcome` (`delivered`, `alternative`, `omitted`), `Role`,
 `Branch`, `Reason`, `Consequence`. Never duplicate an App decision into the journal.
 Read through `Get-CiRequirementDisposition`; report delivered, alternative and omitted separately.
+Every CI run has an owner journal, including ordinary App runs; its separate decision log remains
+the App branch-choice authority. App choices validate protected requirement/step mappings, including
+already-checked human steps, not only AI slice declarations. They cannot check or omit a human gate.
 
 Before closing shared work, verify every mapped requirement with `Get-CiRequirementCompletion`
 and current test/file/live-review inputs. Its `Evidence` retains every failed/missing marker;
@@ -74,6 +77,8 @@ Pass the same owner `-Journal` and current evidence inputs to `Get-CiReadySlice`
 only a proved confirmed functional alternative can do so. Exact-source slice acceptance, any review required by the admitted route or criteria, and human
 gates remain mandatory. Resume rereads decisions and verifies current proof; history alone cannot
 complete work. Unclassified/unlabelled plans gain no omission authority.
+Completed journal-free App runs use explicit finalization-only admission from the App guide after
+evidence-backed reconciliation of their existing log, never a fabricated implementation journal.
 
 ## Retained host and epic launches
 
