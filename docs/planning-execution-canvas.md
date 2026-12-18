@@ -135,9 +135,10 @@ integration and terminal outcomes as history, not new approvals or current gates
 **Plan decision history** separately shows the selected plan's existing
 `assets/unattended-decissions.md`, even without a selected run. Its entries have no exact run
 identity binding and are not attributed to the selected journal. They do not establish acceptance,
-current status or a live question. Missing, unreadable or malformed history shows an error in that
-section; valid plan documents and journal history remain available. Refresh re-reads this source
-without changing it or creating a log.
+current status or a live question. A missing file shows **No assets/unattended-decissions.md found.**
+without an error; missing optional documents show **No &lt;document&gt; found.** Unreadable or malformed
+history still shows an error in that section; valid plan documents and journal history remain
+available. Refresh re-reads this source without changing it or creating a log.
 Both histories open in the full-height right drawer; **Esc**, **Close**, or a click on the dimmed
 area dismisses it. Decision summaries are readable on open, with the original selected criteria
 and rationale under **Decision details**. Plan documents still open beside the overview.

@@ -218,7 +218,7 @@ catch {
 }
 
 $appDecisionHistory = [ordered]@{
-    Source = 'assets/unattended-decissions.md'; Text = $null; Error = $null
+    Source = 'assets/unattended-decissions.md'; Text = $null; Error = $null; Missing = $false
 }
 try {
     $stream = Open-ConfinedPlanFile -Context $context -Path (Join-Path $plan.Path $appDecisionHistory.Source)
@@ -243,6 +243,9 @@ try {
         if ($item -isnot [System.Collections.IDictionary]) { throw 'App disposition record must contain a JSON object.' }
     }
     $appDecisionHistory.Text = $historyText
+}
+catch [System.Management.Automation.ItemNotFoundException], [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+    $appDecisionHistory.Missing = $true
 }
 catch { $appDecisionHistory.Error = "Ordinary App decision history could not be read: $($_.Exception.Message)" }
 
@@ -337,7 +340,7 @@ if ($ExecutionInput) {
     Baseline = $baseline
     BaselineError = $baselineError
     Intent = $intent
-    IntentError = if ($null -eq $intent) { 'No intent asset is present in this plan.' } else { $null }
+    IntentError = $null
     Planning = $planning
     ReturnReferences = @($returnReferences | Sort-Object Source, Id -Unique)
     Progress = $progress

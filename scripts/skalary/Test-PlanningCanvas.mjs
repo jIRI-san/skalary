@@ -859,6 +859,20 @@ const value = "<script>";
             assert.match(failed, /REQ-1 needs operator clarification/);
         }
     });
+} else if (mode === "missing-optional-files") {
+    test("missing optional files render as named empty states, not read errors", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const html = renderPlan(plan);
+        const history = html.match(/<section id="canvas-plan-decisions"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+        assert.match(history, /No assets\/unattended-decissions\.md found\./);
+        assert.doesNotMatch(history, /unavailable|observation-error/);
+        assert.match(html, /No intent found\./);
+        assert.match(html, /No domain found\./);
+        const intentTile = html.match(/<button id="artifact-intent-trigger"[^>]*>([\s\S]*?)<\/button>/)?.[1];
+        assert.match(intentTile, /Not recorded/);
+        assert.doesNotMatch(intentTile, /Read error/);
+        assertReadOnlyHtml(html);
+    });
 } else if (mode === "execution-decision") {
     test("real issue decision metadata survives rendering as inert history alongside ordinary reasons", async () => {
         const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
