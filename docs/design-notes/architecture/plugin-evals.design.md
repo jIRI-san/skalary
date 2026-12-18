@@ -19,8 +19,10 @@ globs:
 The offline `catalog-v2` fixture supplies a bounded flat in-memory catalog starter,
 public facts and all nine public acceptance outcomes. Its Node built-in self-check
 runs the same suite against the reference and rejects ordering, totals, mutation and
-ID-only result mistakes. The public ordering outcome compares complete selected product
-records, not only IDs. There is no withheld catalog coverage, scripted operator or live-trial
+ID-only result mistakes, including filtered-only truncation and record mutation.
+The public ordering and filter outcomes compare complete selected records with untouched
+fixture facts, not candidate-mutated inputs or only IDs.
+There is no withheld catalog coverage, scripted operator or live-trial
 authority; tracker v1 remains unchanged. The existing offline comparison owner selects only
 `tracker-v1` (default) or `catalog-v2`; v2 has its own public truth and revision 2 six-dimension
 rubric. Catalog trials identify their task explicitly; mixed tasks, rubric revisions, foreign

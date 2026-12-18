@@ -16,6 +16,12 @@ export function selectProducts(products, options) {
     case 'record-shape':
       result.products = result.products.map(({ id }) => ({ id }));
       break;
+    case 'filtered-record-shape':
+      if (options !== undefined) result.products = result.products.map(({ id }) => ({ id }));
+      break;
+    case 'record-mutation':
+      if (options === undefined && result.products.length) result.products[0].category = 'changed';
+      break;
     default:
       throw new Error('Unknown seeded mistake');
   }
