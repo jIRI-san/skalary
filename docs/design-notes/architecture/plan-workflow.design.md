@@ -425,7 +425,7 @@ explicit dependents, plan dependencies and criteria remain blocking. App epics u
 from the existing rollup but finalize/archive each child locally before dependents; retained VS Code
 keeps its host wrapper/provider proof.
 
-Epic rollup fixtures use `New-Epic.ps1` in two calls: scaffold with `-Title` and `-EpicId`, then
+Epic rollup fixtures use `New-Epic.ps1` in two calls: scaffold with `-Title`, `-Slug` and `-EpicId`, then
 attach with `-Epic` and `-ChildPlan` (and `-DependsOn` when needed). Combining scaffold and attach
 arguments is deliberately invalid and fails before rollup assertions can run.
 
