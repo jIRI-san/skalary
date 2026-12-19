@@ -66,7 +66,7 @@
   **Stop/escalate when:** The trusted consumer cannot bind proof to the currently reviewed source and actual current base, or a required input changed without new proof.
 
   </details>
-- [ ] 2.2 Reconcile conflicts and authorize one resolution attempt (REQ-4, RISK-2, RISK-4) [after: 2.1] `L`
+- [x] 2.2 Reconcile conflicts and authorize one resolution attempt (REQ-4, RISK-2, RISK-4) [after: 2.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** One pinned conflict produces a deduplicated alert. Only a fresh owner event bound to that alert and exact PR revision can authorize one isolated attempt. A manual branch edit returns to fresh validation.
