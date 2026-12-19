@@ -83,7 +83,7 @@
 
 ## Phase 3: Handoff and observed outcome
 
-- [ ] 3.1 Hand off the verified merge and gate regression intake (REQ-5, RISK-1, RISK-5, RISK-6) [after: 2.1] `L`
+- [x] 3.1 Hand off the verified merge and gate regression intake (REQ-5, RISK-1, RISK-5, RISK-6) [after: 2.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The same offline scenario accepts a verified owner merge, hands its exact identity to a separate bounded consumer, and distinguishes acceptance, blocked observation, and a deduplicated regression issue awaiting explicit approval.
