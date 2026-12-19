@@ -31,7 +31,7 @@ function Get-FactoryLoopPersonalKey {
         [Text.Encoding]::UTF8.GetBytes($json))).ToLowerInvariant()
 }
 
-function New-FactoryLoopPersonalIntakeResult {
+function New-FactoryLoopPersonalResult {
     param([string]$Status, [string]$Outcome, [string]$Reason, $OperationId)
 
     [pscustomobject]@{
@@ -40,6 +40,48 @@ function New-FactoryLoopPersonalIntakeResult {
         reason = $Reason
         operationId = $OperationId
     }
+}
+
+function Save-FactoryLoopPersonalDecision {
+    param(
+        [string]$RepoRoot, [System.Collections.IDictionary]$Scope, [string]$StatePath,
+        [string]$StateLabel, [string]$DecisionId, $AuthorityId
+    )
+
+    $scopeId = Get-FactoryLoopPersonalKey @(
+        $RepoRoot, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId'])
+    $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath '.factory-loop/loop.lock'
+    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $lockPath))
+    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        if (Test-Path -LiteralPath $StatePath) {
+            $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json -AsHashtable -Depth 8
+            if ($state -isnot [System.Collections.IDictionary] -or
+                $state['schemaVersion'] -ne 1 -or $state['scopeId'] -isnot [string] -or
+                $state['scopeId'] -cne $scopeId -or
+                $state['admissions'] -isnot [System.Collections.IDictionary]) {
+                throw "$StateLabel state is invalid or belongs to another consumer or owner scope."
+            }
+        }
+        else {
+            $state = [ordered]@{ schemaVersion = 1; scopeId = $scopeId; admissions = [ordered]@{} }
+        }
+        if ($state.admissions.Contains($DecisionId)) { return 'duplicate-decision' }
+        if ($AuthorityId -and $state.admissions.Values -ccontains $AuthorityId) { return 'duplicate-authority' }
+
+        $state.admissions[$DecisionId] = $AuthorityId
+        $temporary = "$StatePath.$([guid]::NewGuid().ToString('N')).tmp"
+        try {
+            $json = ConvertTo-Json -InputObject $state -Depth 8 -Compress
+            [IO.File]::WriteAllText($temporary, $json, [Text.UTF8Encoding]::new($false))
+            [IO.File]::Move($temporary, $StatePath, $true)
+        }
+        finally {
+            if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
+        }
+        return 'recorded'
+    }
+    finally { $lock.Dispose() }
 }
 
 function Invoke-FactoryLoopPersonalIntake {
@@ -60,14 +102,14 @@ function Invoke-FactoryLoopPersonalIntake {
 
     $factIds = @('providerId', 'repositoryId', 'objectType', 'objectId', 'revision', 'actorId')
     if (-not (Test-FactoryLoopPersonalIds $Issue $factIds) -or $Issue['objectType'] -cne 'issue') {
-        return New-FactoryLoopPersonalIntakeResult block blocked 'invalid-issue-facts'
+        return New-FactoryLoopPersonalResult block blocked 'invalid-issue-facts'
     }
     if ($Issue['providerId'] -cne $Scope['providerId'] -or $Issue['repositoryId'] -cne $Scope['repositoryId']) {
-        return New-FactoryLoopPersonalIntakeResult block blocked 'issue-outside-scope'
+        return New-FactoryLoopPersonalResult block blocked 'issue-outside-scope'
     }
     $origin = Get-FactoryLoopPersonalOrigin $Issue
     if ($origin -ceq 'unresolved') {
-        return New-FactoryLoopPersonalIntakeResult block blocked 'issue-provenance-unresolved'
+        return New-FactoryLoopPersonalResult block blocked 'issue-provenance-unresolved'
     }
 
     $approvalId = $null
@@ -77,15 +119,15 @@ function Invoke-FactoryLoopPersonalIntake {
             $Approval['objectType'] -cne 'issue-approval' -or
             $ApprovalText -isnot [string] -or
             -not [string]::Equals($ApprovalText, 'Approved for processing', [StringComparison]::Ordinal)) {
-            return New-FactoryLoopPersonalIntakeResult block blocked 'invalid-approval-event'
+            return New-FactoryLoopPersonalResult block blocked 'invalid-approval-event'
         }
         if ($Approval['providerId'] -cne $Scope['providerId'] -or
             $Approval['repositoryId'] -cne $Scope['repositoryId'] -or
             $Approval['actorId'] -cne $Scope['ownerActorId']) {
-            return New-FactoryLoopPersonalIntakeResult block blocked 'approval-outside-owner-scope'
+            return New-FactoryLoopPersonalResult block blocked 'approval-outside-owner-scope'
         }
         if ((Get-FactoryLoopPersonalOrigin $Approval) -cne 'non-automation') {
-            return New-FactoryLoopPersonalIntakeResult block blocked 'approval-provenance-ineligible'
+            return New-FactoryLoopPersonalResult block blocked 'approval-provenance-ineligible'
         }
         $relationship = $Approval['relationship']
         if (-not (Test-FactoryLoopPersonalIds $relationship @('issueId', 'issueRevision')) -or
@@ -93,52 +135,22 @@ function Invoke-FactoryLoopPersonalIntake {
             $relationship['issueRevision'] -cne $Issue['revision'] -or
             $Approval['revision'] -cne $Approval['creationRevision'] -or
             $Approval['revision'] -cne $Approval['currentRevision']) {
-            return New-FactoryLoopPersonalIntakeResult block blocked 'approval-stale-or-unbound'
+            return New-FactoryLoopPersonalResult block blocked 'approval-stale-or-unbound'
         }
         $approvalId = 'approval:' + (Get-FactoryLoopPersonalKey @($Approval['objectId']))
         $reason = 'owner-approval'
     }
     elseif ($origin -cne 'non-automation' -or $Issue['actorId'] -cne $Scope['ownerActorId']) {
-        return New-FactoryLoopPersonalIntakeResult wait waiting 'owner-approval-required'
+        return New-FactoryLoopPersonalResult wait waiting 'owner-approval-required'
     }
 
-    $scopeId = Get-FactoryLoopPersonalKey @($root, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId'])
     $operationId = 'personal-intake:' + (Get-FactoryLoopPersonalKey @(
         $Scope['providerId'], $Scope['repositoryId'], $Issue['objectId']))
-    $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/loop.lock'
-    [void][IO.Directory]::CreateDirectory((Split-Path -Parent $lockPath))
-    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
-    try {
-        if (Test-Path -LiteralPath $statePath) {
-            $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable -Depth 8
-            if ($state -isnot [System.Collections.IDictionary] -or
-                $state['schemaVersion'] -ne 1 -or $state['scopeId'] -isnot [string] -or
-                $state['scopeId'] -cne $scopeId -or
-                $state['admissions'] -isnot [System.Collections.IDictionary]) {
-                throw 'Personal factory intake state is invalid or belongs to another consumer or owner scope.'
-            }
-        }
-        else {
-            $state = [ordered]@{ schemaVersion = 1; scopeId = $scopeId; admissions = [ordered]@{} }
-        }
-        if ($state.admissions.Contains($operationId)) {
-            return New-FactoryLoopPersonalIntakeResult block blocked 'issue-already-admitted' $operationId
-        }
-        if ($approvalId -and $state.admissions.Values -ccontains $approvalId) {
-            return New-FactoryLoopPersonalIntakeResult block blocked 'approval-already-used'
-        }
-
-        $state.admissions[$operationId] = $approvalId
-        $temporary = "$statePath.$([guid]::NewGuid().ToString('N')).tmp"
-        try {
-            $json = ConvertTo-Json -InputObject $state -Depth 8 -Compress
-            [IO.File]::WriteAllText($temporary, $json, [Text.UTF8Encoding]::new($false))
-            [IO.File]::Move($temporary, $statePath, $true)
-        }
-        finally {
-            if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
-        }
-        return New-FactoryLoopPersonalIntakeResult allow admit $reason $operationId
+    switch -CaseSensitive (Save-FactoryLoopPersonalDecision $root $Scope $statePath 'Personal factory intake' `
+            $operationId $approvalId) {
+        'recorded' { return New-FactoryLoopPersonalResult allow admit $reason $operationId }
+        'duplicate-decision' { return New-FactoryLoopPersonalResult block blocked 'issue-already-admitted' $operationId }
+        'duplicate-authority' { return New-FactoryLoopPersonalResult block blocked 'approval-already-used' }
+        default { throw 'Unexpected personal factory intake state result.' }
     }
-    finally { $lock.Dispose() }
 }

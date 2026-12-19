@@ -45,6 +45,10 @@
       "dest": "skills/factory-loop/scripts/FactoryLoop.PersonalIntake.ps1"
     },
     {
+      "src": "skills/factory-loop/scripts/FactoryLoop.PersonalFeedback.ps1",
+      "dest": "skills/factory-loop/scripts/FactoryLoop.PersonalFeedback.ps1"
+    },
+    {
       "src": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1",
       "dest": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1"
     },

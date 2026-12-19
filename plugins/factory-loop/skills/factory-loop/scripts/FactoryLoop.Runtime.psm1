@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'FactoryLoop.psm1') -DisableNameChecking
 . (Join-Path $PSScriptRoot 'FactoryLoop.TestDelivery.ps1')
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalIntake.ps1')
+. (Join-Path $PSScriptRoot 'FactoryLoop.PersonalFeedback.ps1')
 
 function Write-FactoryLoopCheckpoint {
     [CmdletBinding()]
@@ -2370,6 +2371,7 @@ Export-ModuleMember -Function @(
     'Initialize-FactoryLoopChain',
     'Invoke-FactoryLoopTick',
     'Invoke-FactoryLoopPersonalIntake',
+    'Invoke-FactoryLoopPersonalFeedback', 'Format-FactoryLoopPersonalReplyBody',
     'Invoke-FactoryLoopReviewLayer', 'Test-FactoryLoopReviewLayers',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'

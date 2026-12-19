@@ -97,6 +97,34 @@ configured provider/repository. Preserve the local file across restarts; copied 
 owner scope is refused. The command does not start a chain, contact a provider, or grant permission
 for any effect. This is an offline policy contract, not live qualification.
 
+## Opt-in offline personal review feedback
+
+Call `Invoke-FactoryLoopPersonalFeedback` from `FactoryLoop.Runtime.psm1` with the same explicit
+`-RepoRoot` and configured `-Scope`, the owner's `-PinnedPullRequest` (`pullRequestId`, full
+`headSha`), normalized `-Feedback`, and raw `-FeedbackText`. Resolve the pin independently of the
+incoming feedback. For each event, supply `providerId`, `repositoryId`, `objectType`, `objectId`,
+`actorId`, `revision`, `creationRevision`, `currentRevision`, `publisherProvenance`, and
+`relationship`. Each event ID must be stable within its event kind and repository.
+
+| Event type | Trusted relationship and eligibility |
+|---|---|
+| `review-feedback` | `pullRequestId`, `headSha`, `threadId` on the pinned PR. Only verified non-automation feedback is eligible. Owner feedback needs no acknowledgment. |
+| `review-acknowledgment` | Supply as `-Acknowledgment` for third-party feedback. It needs the same PR, head and thread, plus `feedbackId` and `feedbackRevision` identifying the exact supplied item. Its actor must be the configured owner and its provenance verified non-automation. |
+
+For both events, the submitted revision must be the current, unedited creation revision. Supply
+verified provenance and linkage from the trusted caller; matching account IDs, copied text, and
+the `GHC: ` prefix convey none. No third-party body reaches review without its owner
+acknowledgment. The policy records the event and any used acknowledgment under `loop.lock` in
+`.factory-loop/personal-feedback.json` before returning `allow` / `review-feedback`. The result
+contains one stable operation ID, exact feedback identity and the original body as untrusted data.
+Replays, including a consumed acknowledgment attached to another item, never authorize another
+review. Preserve the file across restarts. Bodies are never persisted by the policy.
+
+After review, `Format-FactoryLoopPersonalReplyBody -Body <draft>` returns proposal text starting
+with one literal `GHC: ` and otherwise preserves the draft. It does not approve edits, pushes,
+publication, or replies. Interactive `/process-pr-comments` keeps its own selection, edit,
+freshness and exact release approval gates. Neither route treats a preview as release authority.
+
 ## Live command contract
 
 Each project-owned adapter accepts `-Domain`, `-Action`, `-OperationId`, and `-PayloadJson`, then

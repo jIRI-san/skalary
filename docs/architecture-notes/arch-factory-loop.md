@@ -29,6 +29,10 @@ applies_to:
   owner approval event can admit; account identity, text alone, unresolved publication and
   replay cannot. Record one stable admission per issue before returning it. An intake decision
   does not grant provider effects or start a chain.
+- Personal review feedback is scoped to the pinned factory PR/head. Only current, unedited
+  non-automation owner feedback or the exact current third-party item/revision linked to a trusted
+  owner acknowledgment enters review once. Bodies and reply proposals are data, not authority for
+  edits or publication. Existing interactive selection, freshness, edit and release gates remain.
 - Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
   Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
   progress never resets that identity. An uncertain create is reconciled, never blindly repeated.
