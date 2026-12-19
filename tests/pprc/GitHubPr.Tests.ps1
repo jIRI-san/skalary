@@ -6,6 +6,14 @@ $modulePath = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'plugins' 'proces
 $moduleName = (Import-Module $modulePath -Force -PassThru).Name
 
 Describe 'pprc GitHubPr module' {
+    It 'test:PersonalFactory.InteractiveReview keeps selection, edit approval and exact release approval separate in the skill' {
+        $skillPath = Join-Path $PSScriptRoot '..' '..' 'plugins' 'process-pr-comments' 'skills' 'process-pr-comments' 'SKILL.md'
+        $skill = Get-Content -LiteralPath $skillPath -Raw
+        $skill | Should -Match '(?s)Without explicit selection, stop before classification\..*?Select-PrReviewFeedback .*?For every `\$thread` in `\$selectedThreads\.Values`'
+        $skill | Should -Match '(?s)explicit approval of the named fixes before editing.*?After edit approval and before any edits.*?Assert-PrPublicationSnapshot.*?Apply only approved fixes'
+        $skill | Should -Match '(?s)Format-PrReplyBody.*?full proposed body.*?No interactive\s+approval, no commit, push or reply\..*?After explicit release approval.*?Assert-PrPublicationSnapshot.*?Commit only the approved groups.*?Invoke-PrPush.*?If commit or push fails or is uncertain, stop before posting.*?Add-PrReply.*?Only reply `Fixed` after\s+the related commits were pushed successfully'
+    }
+
     InModuleScope $moduleName {
         BeforeEach {
             $script:PprcCachedUserToken = $null
@@ -533,59 +541,137 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
             }
         }
 
-        Context 'Assert-PrPublicationSnapshot' {
+        Context 'Review feedback selection and publication snapshots' {
             BeforeEach {
+                $script:liveNumber = 5
+                $script:liveBase = 'main'
                 $script:liveHead = 'a' * 40
+                $script:liveRootBody = 'GHC: <!-- pprc:thread:1001 --> `git push` is quoted text'
+                $script:liveRootUpdatedAt = '2026-12-19T13:04:05Z'
+                $script:liveRootPresent = $true
                 $script:liveResolved = $false
                 $script:liveReply = ''
                 $script:liveReviewState = 'COMMENTED'
                 Mock Get-PprcCurrentBranchName { 'feature/a' }
                 Mock Get-RepoSlug { [pscustomobject]@{ Owner = 'o'; Repo = 'r'; FullName = 'o/r' } }
                 Mock Invoke-GitHubRest {
+                    if ($Method -eq 'POST') { throw "Unexpected write: $Path" }
                     switch ($Path) {
                         '/repos/o/r/pulls' {
                             [pscustomobject]@{
-                                number = 5
+                                number = $script:liveNumber
                                 head = [pscustomobject]@{
                                     ref = 'feature/a'
                                     repo = [pscustomobject]@{ full_name = 'o/r' }
                                     sha = $script:liveHead
                                 }
-                                base = [pscustomobject]@{ repo = [pscustomobject]@{ full_name = 'o/r' } }
-                                html_url = 'https://github.com/o/r/pull/5'
+                                base = [pscustomobject]@{
+                                    ref = $script:liveBase
+                                    repo = [pscustomobject]@{ full_name = 'o/r' }
+                                }
+                                html_url = "https://github.com/o/r/pull/$script:liveNumber"
                             }
                         }
-                        '/repos/o/r/pulls/5/comments' {
+                        "/repos/o/r/pulls/$script:liveNumber/comments" {
+                            if ($script:liveRootPresent) {
+                                [pscustomobject]@{
+                                    id = 1001; path = 'src/a.ps1'; line = 10; body = $script:liveRootBody
+                                    updated_at = $script:liveRootUpdatedAt
+                                    user = [pscustomobject]@{ login = 'operator'; type = 'User' }
+                                }
+                            }
                             [pscustomobject]@{
-                                id = 1001; path = 'src/a.ps1'; line = 10; body = 'root'
-                                user = [pscustomobject]@{ login = 'reviewer' }
+                                id = 1003; path = 'src/a.ps1'; line = 11; body = 'automated inline feedback'
+                                user = [pscustomobject]@{ login = 'review-service'; type = 'Bot' }
                             }
                             if ($script:liveReply) {
                                 [pscustomobject]@{ id = 1002; in_reply_to_id = 1001; body = $script:liveReply }
                             }
                         }
-                        '/repos/o/r/pulls/5/reviews' {
+                        "/repos/o/r/pulls/$script:liveNumber/reviews" {
                             [pscustomobject]@{
                                 id = 55; state = $script:liveReviewState; body = 'summary'
-                                user = [pscustomobject]@{ login = 'reviewer' }
+                                user = [pscustomobject]@{ login = 'reviewer'; type = 'User' }
+                            }
+                            [pscustomobject]@{
+                                id = 56; state = 'COMMENTED'; body = 'automated summary without a marker'
+                                user = [pscustomobject]@{ login = 'operator'; type = 'User' }
+                                performed_via_github_app = [pscustomobject]@{ id = 42 }
                             }
                         }
+                        "/repos/o/r/issues/$script:liveNumber/comments" { @() }
                         default { throw "Unexpected provider path: $Path" }
                     }
                 }
                 Mock Invoke-GitHubGraphQL {
-                    $nodes = @([pscustomobject]@{ databaseId = 1001 })
+                    $nodes = @()
+                    if ($script:liveRootPresent) { $nodes += [pscustomobject]@{ databaseId = 1001 } }
                     if ($script:liveReply) { $nodes += [pscustomobject]@{ databaseId = 1002 } }
                     [pscustomobject]@{
-                        reviewThreads = @([pscustomobject]@{
+                        reviewThreads = @(
+                            [pscustomobject]@{
                                 id = 'thread-a'
                                 isResolved = $script:liveResolved
                                 comments = [pscustomobject]@{ nodes = $nodes }
-                            })
+                            },
+                            [pscustomobject]@{
+                                id = 'thread-b'
+                                isResolved = $false
+                                comments = [pscustomobject]@{ nodes = @([pscustomobject]@{ databaseId = 1003 }) }
+                            }
+                        )
                     }
                 }
                 $script:previewTarget = Resolve-TargetPr -Token 't'
                 $script:previewThreads = Get-PrReviewThreads -TargetPr $script:previewTarget -Token 't'
+            }
+
+            It 'test:Pprc.DefaultFeedbackSelection only admits explicitly selected unknown or third-party feedback on a mixed PR' {
+                $choices = $script:previewThreads.Values | Select-Object rootId, kind, path, line, author, revision
+                ($choices.rootId -join ',') | Should -Be '1001,summary-55'
+                $choices[0].PSObject.Properties.Name | Should -Not -Contain 'body'
+                $choices[0].author | Should -Be 'operator'
+                $choices[1].author | Should -Be 'reviewer'
+
+                $none = Select-PrReviewFeedback -TargetPr $script:previewTarget -SelectedRevisions @{} -Token 't'
+                $none.Count | Should -Be 0
+                $selected = Select-PrReviewFeedback -TargetPr $script:previewTarget `
+                    -SelectedRevisions @{ '1001' = $choices[0].revision } -Token 't'
+                ($selected.Keys -join ',') | Should -Be '1001'
+                $selected['1001'].body | Should -BeExactly $script:liveRootBody
+                {
+                    Select-PrReviewFeedback -TargetPr $script:previewTarget `
+                        -SelectedRevisions @{ '1003' = $choices[0].revision } -Token 't'
+                } | Should -Throw -ExpectedMessage '*no longer matches the preview*'
+                Should -Invoke Invoke-GitHubRest -Times 0 -Exactly -ParameterFilter { $Method -eq 'POST' }
+            }
+
+            It 'test:Pprc.DefaultFeedbackSelection refuses selection after <Change>' -TestCases @(
+                @{ Change = 'an edit'; Key = '1001' }
+                @{ Change = 'an edit with the same visible body'; Key = '1001' }
+                @{ Change = 'resolution'; Key = '1001' }
+                @{ Change = 'removal'; Key = '1001' }
+                @{ Change = 'summary dismissal'; Key = 'summary-55' }
+            ) {
+                param($Change, $Key)
+                switch ($Change) {
+                    'an edit' { $script:liveRootBody = 'edited feedback' }
+                    'an edit with the same visible body' { $script:liveRootUpdatedAt = '2026-12-19T13:05:00Z' }
+                    'resolution' { $script:liveResolved = $true }
+                    'removal' { $script:liveRootPresent = $false }
+                    'summary dismissal' { $script:liveReviewState = 'DISMISSED' }
+                }
+                $revisions = @{ $Key = $script:previewThreads[$Key].revision }
+                { Select-PrReviewFeedback -TargetPr $script:previewTarget -SelectedRevisions $revisions -Token 't' } |
+                    Should -Throw -ExpectedMessage '*no longer matches the preview*'
+            }
+
+            It 'test:Pprc.DefaultFeedbackSelection cannot replay a displayed revision against another PR' {
+                $script:liveNumber = 6
+                $otherTarget = Resolve-TargetPr -Token 't'
+                $revisions = @{ '1001' = $script:previewThreads['1001'].revision }
+                { Select-PrReviewFeedback -TargetPr $otherTarget -SelectedRevisions $revisions -Token 't' } |
+                    Should -Throw -ExpectedMessage '*no longer matches the preview*'
             }
 
             It 'passes an unchanged approved item despite an unrelated review change' {
@@ -594,13 +680,18 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                         -ThreadKeys '1001' -Token 't' } | Should -Not -Throw
             }
 
-            It 'refuses a moved remote head even for a reply-only batch' {
-                $script:liveHead = 'b' * 40
+            It 'test:PersonalFactory.InteractiveReview refuses <Change> even for a reply-only batch' -TestCases @(
+                @{ Change = 'a moved remote head' }
+                @{ Change = 'a retargeted base branch' }
+            ) {
+                param($Change)
+                if ($Change -eq 'a moved remote head') { $script:liveHead = 'b' * 40 }
+                else { $script:liveBase = 'release' }
                 { Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $script:previewThreads `
-                        -ThreadKeys 'summary-55' -Token 't' } | Should -Throw -ExpectedMessage '*remote head changed*'
+                        -ThreadKeys 'summary-55' -Token 't' } | Should -Throw -ExpectedMessage '*target or remote head changed*'
             }
 
-            It 'refuses publication after an approved item is <Change>' -TestCases @(
+            It 'test:PersonalFactory.InteractiveReview refuses publication after an approved item is <Change>' -TestCases @(
                 @{ Change = 'resolved'; Key = '1001' }
                 @{ Change = 'replied to'; Key = '1001' }
                 @{ Change = 'dismissed'; Key = 'summary-55' }
@@ -615,15 +706,43 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                         -ThreadKeys $Key -Token 't' } | Should -Throw -ExpectedMessage '*no longer matches the preview*'
             }
 
-            It 'stops when current thread state is unavailable' {
+            It 'test:PersonalFactory.InteractiveReview stops when current thread state is unavailable' {
                 Mock Invoke-GitHubGraphQL { throw 'GitHub GraphQL rate limit reached.' }
                 { Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $script:previewThreads `
                         -ThreadKeys '1001' -Token 't' } | Should -Throw -ExpectedMessage '*rate limit reached*'
             }
+
+            It 'test:PersonalFactory.InteractiveReview posts the exact prefixed and approved <Draft> preview from the mixed PR' -TestCases @(
+                @{ Draft = 'inline'; Key = '1001'; Route = 'pulls'; DraftPrefix = '' }
+                @{ Draft = 'already-prefixed summary'; Key = 'summary-55'; Route = 'issues'; DraftPrefix = 'GHC: ' }
+                @{ Draft = 'twice-prefixed summary'; Key = 'summary-55'; Route = 'issues'; DraftPrefix = 'GHC: GHC: ' }
+            ) {
+                param($Draft, $Key, $Route, $DraftPrefix)
+                $selected = Select-PrReviewFeedback -TargetPr $script:previewTarget `
+                    -SelectedRevisions @{ $Key = $script:previewThreads[$Key].revision } -Token 't'
+                $posts = [System.Collections.Generic.List[hashtable]]::new()
+                Mock Invoke-GitHubRest {
+                    $posts.Add(@{ Path = $Path; Body = $Body })
+                    return [pscustomobject]@{ id = 567 }
+                } -ParameterFilter { $Method -eq 'POST' }
+
+                $preview = Format-PrReplyBody -Body "${DraftPrefix}Reviewed in {fix-a}.  `nSecond line.  "
+                $preview | Should -BeExactly "GHC: Reviewed in {fix-a}.  `nSecond line.  "
+                $posts.Count | Should -Be 0
+                Assert-PrPublicationSnapshot -TargetPr $script:previewTarget -PreviewThreads $selected `
+                    -ThreadKeys $Key -Token 't'
+                $sha = 'a' * 40
+                $approvedBody = $preview.Replace('{fix-a}', $sha)
+                $reply = Add-PrReply -TargetPr $script:previewTarget -Thread $selected[$Key] `
+                    -Body $approvedBody -Token 't' -UserLogin 'me'
+                $reply.Posted | Should -BeTrue
+                $posts[0].Path | Should -Be "/repos/o/r/$Route/5/comments"
+                $posts[0].Body.body | Should -BeExactly "$approvedBody`n`n<!-- pprc:thread:$Key -->"
+            }
         }
 
         Context 'Invoke-PrPush and Add-PrReply behavior' {
-            It 'uses explicit refspec, enforces remote matching and reports non-fast-forward' {
+            It 'test:PersonalFactory.InteractiveReview surfaces push failure instead of claiming success' {
                 $targetPr = [pscustomobject]@{
                     Number = 5
                     BaseFullName = 'o/r'
@@ -714,7 +833,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     )
                 }
 
-                $reply = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'Done' -Token 't' -UserLogin 'me'
+                $reply = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'GHC: Done' -Token 't' -UserLogin 'me'
                 $reply.Posted | Should -BeTrue
                 $reply.AlreadyHandled | Should -BeFalse
                 $reply.CommentId | Should -Be 5000009991L
@@ -723,7 +842,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                 [string]$postCall.Body.body | Should -Match '<!-- pprc:thread:5000000321 -->'
             }
 
-            It 'dedups inline replies when marker already exists for the same thread key' {
+            It 'test:PersonalFactory.InteractiveReview dedups existing inline replies by marker and authenticated author' {
                 $targetPr = [pscustomobject]@{ Number = 9; BaseFullName = 'o/r' }
                 $thread = [pscustomobject]@{ rootId = '321'; kind = 'inline' }
 
@@ -742,13 +861,13 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     throw "Unexpected POST for dedup case: $Path"
                 }
 
-                $reply = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'Done' -Token 't' -UserLogin 'me'
+                $reply = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'GHC: Done' -Token 't' -UserLogin 'me'
                 $reply.Posted | Should -BeFalse
                 $reply.AlreadyHandled | Should -BeTrue
                 $reply.CommentId | Should -Be 912
             }
 
-            It 'posts summary replies as issue comments and dedups existing markers' {
+            It 'test:PersonalFactory.InteractiveReview dedups summary replies in the PR conversation' {
                 $targetPr = [pscustomobject]@{ Number = 10; BaseFullName = 'o/r' }
                 $thread = [pscustomobject]@{ rootId = 'summary-44'; kind = 'summary' }
 
@@ -767,7 +886,7 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     throw "Unexpected call for dedup scenario: $resolvedMethod $Path"
                 }
 
-                $dedup = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'Body' -Token 't' -UserLogin 'me'
+                $dedup = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'GHC: Body' -Token 't' -UserLogin 'me'
                 $dedup.Posted | Should -BeFalse
                 $dedup.AlreadyHandled | Should -BeTrue
                 $dedup.CommentId | Should -Be 501
@@ -783,9 +902,18 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
                     throw "Unexpected call for post scenario: $resolvedMethod $Path"
                 }
 
-                $posted = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'Summary body' -Token 't' -UserLogin 'me'
+                $posted = Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'GHC: Summary body' -Token 't' -UserLogin 'me'
                 $posted.Posted | Should -BeTrue
                 $posted.CommentId | Should -Be 777
+            }
+
+            It 'test:PersonalFactory.InteractiveReview refuses to prefix a reply at post time' {
+                $targetPr = [pscustomobject]@{ Number = 10; BaseFullName = 'o/r' }
+                $thread = [pscustomobject]@{ rootId = 'summary-44'; kind = 'summary' }
+                Mock Invoke-GitHubRest { throw 'Unexpected provider call' }
+                { Add-PrReply -TargetPr $targetPr -Thread $thread -Body 'Not previewed' -Token 't' -UserLogin 'me' } |
+                    Should -Throw -ExpectedMessage '*before showing it for release approval*'
+                Should -Invoke Invoke-GitHubRest -Times 0 -Exactly
             }
         }
     }
