@@ -866,23 +866,24 @@ Describe 'factory-loop plugin' {
         (Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw) | Should -BeExactly $before
     }
 
-    It 'test:FactoryLoop.LiveReadyForMerge adopts exactly one PR after <Mode> without retrying publication' -ForEach @(
-        @{ Mode = 'crash-after' }, @{ Mode = 'malformed-after' }
-    ) {
-        $fixture = New-FactoryLoopLiveFixture $Mode
-        [void](Start-FactoryLoopLiveFixture $fixture)
-        (Invoke-FactoryLoopLiveFixtureTick $fixture).outcome | Should -BeExactly 'inconclusive'
-        $pending = Read-FactoryLoopRuntimeFixtureCheckpoint $fixture.Root
-        $pending.pendingOperation.operationId | Should -BeExactly "$($fixture.ChainId):pull-request:open:1"
-        (Start-FactoryLoopLiveFixture $fixture).pendingOperation.operationId |
-            Should -BeExactly $pending.pendingOperation.operationId
-        (Invoke-FactoryLoopLiveFixtureTick $fixture).stage | Should -BeExactly 'awaiting-checks'
-        (Invoke-FactoryLoopLiveFixtureTick $fixture).outcome | Should -BeExactly 'ready-for-human-merge'
-        $state = Read-FactoryLoopProviderFixture $fixture
-        $state.opens | Should -Be 1
-        $state.pullRequests | Should -HaveCount 1
-        @($state.calls | Where-Object action -CEQ reconcile | Select-Object -ExpandProperty operationId -Unique) |
-            Should -HaveCount 1
+    foreach ($adoptionMode in @('crash-after', 'malformed-after')) {
+        It "test:FactoryLoop.LiveReadyForMerge adopts exactly one PR after $adoptionMode without retrying publication" `
+            -ForEach @(@{ Mode = $adoptionMode }) {
+            $fixture = New-FactoryLoopLiveFixture $Mode
+            [void](Start-FactoryLoopLiveFixture $fixture)
+            (Invoke-FactoryLoopLiveFixtureTick $fixture).outcome | Should -BeExactly 'inconclusive'
+            $pending = Read-FactoryLoopRuntimeFixtureCheckpoint $fixture.Root
+            $pending.pendingOperation.operationId | Should -BeExactly "$($fixture.ChainId):pull-request:open:1"
+            (Start-FactoryLoopLiveFixture $fixture).pendingOperation.operationId |
+                Should -BeExactly $pending.pendingOperation.operationId
+            (Invoke-FactoryLoopLiveFixtureTick $fixture).stage | Should -BeExactly 'awaiting-checks'
+            (Invoke-FactoryLoopLiveFixtureTick $fixture).outcome | Should -BeExactly 'ready-for-human-merge'
+            $state = Read-FactoryLoopProviderFixture $fixture
+            $state.opens | Should -Be 1
+            $state.pullRequests | Should -HaveCount 1
+            @($state.calls | Where-Object action -CEQ reconcile | Select-Object -ExpandProperty operationId -Unique) |
+                Should -HaveCount 1
+        }
     }
 
     It 'test:FactoryLoop.LiveReadyForMerge refuses a lost response before creation rather than retrying an uncertain write' {
@@ -897,21 +898,21 @@ Describe 'factory-loop plugin' {
         (Read-FactoryLoopProviderFixture $fixture).pullRequests | Should -HaveCount 0
     }
 
-    It 'test:FactoryLoop.LiveReadyForMerge refuses <Mode> and never enters the simulated deployment path' -ForEach @(
-        @{ Mode = 'missing-access' }, @{ Mode = 'changed-head' }, @{ Mode = 'stale-check' },
-        @{ Mode = 'wrong-check' }, @{ Mode = 'wrong-pr' }, @{ Mode = 'failed' }, @{ Mode = 'auto-merge' }
-    ) {
-        $fixture = New-FactoryLoopLiveFixture $Mode
-        [void](Start-FactoryLoopLiveFixture $fixture)
-        $first = Invoke-FactoryLoopLiveFixtureTick $fixture
-        $blocked = if ($Mode -ceq 'missing-access') { $first } else { Invoke-FactoryLoopLiveFixtureTick $fixture }
-        $blocked.outcome | Should -BeExactly terminal-failure
-        $blocked.stage | Should -BeExactly blocked
-        $before = Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw
-        [void](Invoke-FactoryLoopLiveFixtureTick $fixture)
-        (Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw) | Should -BeExactly $before
-        Test-Path (Join-Path $fixture.Root '.factory-loop/loopback.json') | Should -BeTrue
-        (Read-FactoryLoopRuntimeFixtureCheckpoint $fixture.Root).mergeCommit | Should -BeNullOrEmpty
+    foreach ($refusalMode in @('missing-access', 'changed-head', 'stale-check', 'wrong-check', 'wrong-pr', 'failed', 'auto-merge')) {
+        It "test:FactoryLoop.LiveReadyForMerge refuses $refusalMode and never enters the simulated deployment path" `
+            -ForEach @(@{ Mode = $refusalMode }) {
+            $fixture = New-FactoryLoopLiveFixture $Mode
+            [void](Start-FactoryLoopLiveFixture $fixture)
+            $first = Invoke-FactoryLoopLiveFixtureTick $fixture
+            $blocked = if ($Mode -ceq 'missing-access') { $first } else { Invoke-FactoryLoopLiveFixtureTick $fixture }
+            $blocked.outcome | Should -BeExactly terminal-failure
+            $blocked.stage | Should -BeExactly blocked
+            $before = Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw
+            [void](Invoke-FactoryLoopLiveFixtureTick $fixture)
+            (Get-Content (Join-Path $fixture.Root '.factory-loop/provider-fixture.json') -Raw) | Should -BeExactly $before
+            Test-Path (Join-Path $fixture.Root '.factory-loop/loopback.json') | Should -BeTrue
+            (Read-FactoryLoopRuntimeFixtureCheckpoint $fixture.Root).mergeCommit | Should -BeNullOrEmpty
+        }
     }
 
     It 'test:FactoryLoop.LiveReadyForMerge refuses ambiguous PR recovery without another create' {
