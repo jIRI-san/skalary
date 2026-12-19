@@ -42,6 +42,20 @@ function New-FactoryLoopPersonalResult {
     }
 }
 
+function Write-FactoryLoopPersonalState {
+    param([string]$Path, [System.Collections.IDictionary]$State)
+
+    $temporary = "$Path.$([guid]::NewGuid().ToString('N')).tmp"
+    try {
+        $json = ConvertTo-Json -InputObject $State -Depth 8 -Compress
+        [IO.File]::WriteAllText($temporary, $json, [Text.UTF8Encoding]::new($false))
+        [IO.File]::Move($temporary, $Path, $true)
+    }
+    finally {
+        if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
+    }
+}
+
 function Save-FactoryLoopPersonalDecision {
     param(
         [string]$RepoRoot, [System.Collections.IDictionary]$Scope, [string]$StatePath,
@@ -70,15 +84,7 @@ function Save-FactoryLoopPersonalDecision {
         if ($AuthorityId -and $state.admissions.Values -ccontains $AuthorityId) { return 'duplicate-authority' }
 
         $state.admissions[$DecisionId] = $AuthorityId
-        $temporary = "$StatePath.$([guid]::NewGuid().ToString('N')).tmp"
-        try {
-            $json = ConvertTo-Json -InputObject $state -Depth 8 -Compress
-            [IO.File]::WriteAllText($temporary, $json, [Text.UTF8Encoding]::new($false))
-            [IO.File]::Move($temporary, $StatePath, $true)
-        }
-        finally {
-            if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force }
-        }
+        Write-FactoryLoopPersonalState $StatePath $state
         return 'recorded'
     }
     finally { $lock.Dispose() }

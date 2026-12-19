@@ -34,6 +34,11 @@ applies_to:
   current, unedited owner acknowledgment enters review once per item/revision. An acknowledgment
   does not transfer to an edit. Bodies and reply proposals are data, not authority for edits or
   publication. Existing interactive selection, freshness, edit and release gates remain.
+- Explicit personal readiness is advisory for a pinned PR/branch/criteria and currently accepted
+  `{headSha, baseSha, testedTree}` with trusted matching validation-input and check evidence.
+  One active reservation and one latest pending target share the consumer lock. A superseded
+  result is historical, not readiness or dispatch authority. The trusted caller verifies current
+  refs and proof; the policy does not run validation, merge, publish or deliver.
 - Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
   Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
   progress never resets that identity. An uncertain create is reconciled, never blindly repeated.

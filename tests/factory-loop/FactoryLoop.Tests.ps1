@@ -576,6 +576,225 @@ Describe 'factory-loop plugin' {
         }
     }
 
+    Context 'personal combined-tree readiness' {
+        BeforeAll {
+            function Invoke-PersonalReadinessFixtureGit {
+                param([string]$Root, [string[]]$Arguments)
+
+                $output = git -C $Root @Arguments
+                if ($LASTEXITCODE) { throw "Disposable readiness Git command failed: $Arguments" }
+                return $output
+            }
+
+            function Add-PersonalReadinessFixtureCommit {
+                param([string]$Root, [string]$File, [string]$Value)
+
+                [IO.File]::WriteAllText((Join-Path $Root $File), $Value)
+                Invoke-PersonalReadinessFixtureGit $Root @('add', '--', $File)
+                Invoke-PersonalReadinessFixtureGit $Root @('commit', '--quiet', '-m', $Value)
+            }
+
+            function New-PersonalReadinessFixture {
+                $root = Join-Path $TestDrive ('readiness-' + [guid]::NewGuid().ToString('N'))
+                [void][IO.Directory]::CreateDirectory($root)
+                Invoke-PersonalReadinessFixtureGit $root @('init', '--quiet', '--initial-branch=main')
+                Invoke-PersonalReadinessFixtureGit $root @('config', 'user.name', 'Readiness Fixture')
+                Invoke-PersonalReadinessFixtureGit $root @('config', 'user.email', 'readiness@example.invalid')
+                Invoke-PersonalReadinessFixtureGit $root @('config', 'core.autocrlf', 'false')
+                Add-PersonalReadinessFixtureCommit $root 'target.txt' 'base A'
+                $criteria = Invoke-PersonalReadinessFixtureGit $root @('rev-parse', 'HEAD')
+                $branch = 'feature/accepted'
+                Invoke-PersonalReadinessFixtureGit $root @('switch', '--quiet', '-c', $branch)
+                Add-PersonalReadinessFixtureCommit $root 'source.txt' 'accepted source'
+                $head = Invoke-PersonalReadinessFixtureGit $root @('rev-parse', 'HEAD')
+                Invoke-PersonalReadinessFixtureGit $root @('switch', '--quiet', 'main')
+                return @{
+                    RepoRoot = $root
+                    Scope = @{ providerId = 'fixture'; repositoryId = 'project/repository'; ownerActorId = 'owner-1' }
+                    PinnedPullRequest = @{
+                        pullRequestId = 'pr-1'; branch = $branch; headSha = $head
+                        criteriaCommit = $criteria; criteriaMarker = 'sha256:' + ('a' * 64)
+                    }
+                }
+            }
+
+            function Get-PersonalReadinessFixtureCurrent {
+                param([hashtable]$Fixture, [string]$InputId = 'check-inputs-1', [string]$CheckId = 'required-check')
+
+                $root = $Fixture.RepoRoot
+                $pin = $Fixture.PinnedPullRequest
+                $base = Invoke-PersonalReadinessFixtureGit $root @('rev-parse', 'refs/heads/main')
+                $head = Invoke-PersonalReadinessFixtureGit $root @('rev-parse', "refs/heads/$($pin.branch)")
+                $tree = Invoke-PersonalReadinessFixtureGit $root @('merge-tree', '--write-tree', $base, $head)
+                return @{
+                    providerId = $Fixture.Scope.providerId; repositoryId = $Fixture.Scope.repositoryId
+                    pullRequestState = 'open'; pullRequestId = $pin.pullRequestId; branch = $pin.branch
+                    criteriaCommit = $pin.criteriaCommit; criteriaMarker = $pin.criteriaMarker
+                    headSha = $head; baseSha = $base; testedTree = $tree; validationInputId = $InputId; checkId = $CheckId
+                }
+            }
+
+            function New-PersonalReadinessFixtureProof {
+                param([object]$Request, [string]$Status = 'passed')
+
+                $checked = @{}
+                foreach ($key in $Request.target.Keys) { $checked[$key] = $Request.target[$key] }
+                return @{ operationId = $Request.operationId; status = $Status; target = $checked }
+            }
+        }
+
+        It 'test:PersonalFactory.Readiness needs independently pinned source and exact passing proof of the selected check and combined tree' {
+            $fixture = New-PersonalReadinessFixture
+            Add-PersonalReadinessFixtureCommit $fixture.RepoRoot 'target.txt' 'changed target'
+            $current = Get-PersonalReadinessFixtureCurrent $fixture
+            $headTree = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', "$($current.headSha)^{tree}")
+            $current.testedTree | Should -Not -BeExactly $headTree
+
+            $check = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current
+            $check.outcome | Should -BeExactly 'validation-requested'
+            $check.target.testedTree | Should -BeExactly $current.testedTree
+            $check.target.baseSha | Should -BeExactly $current.baseSha
+            $check.target.headSha | Should -BeExactly $current.headSha
+            $check.target.validationInputId | Should -BeExactly $current.validationInputId
+            $check.operationId | Should -Match '^personal-validation:[a-f0-9]{64}$'
+
+            foreach ($field in @('providerId', 'repositoryId', 'pullRequestId', 'branch', 'criteriaCommit',
+                    'criteriaMarker', 'headSha', 'baseSha', 'testedTree', 'validationInputId', 'checkId')) {
+                $wrong = New-PersonalReadinessFixtureProof $check
+                $wrong.target[$field] = 'f' * 40
+                $denied = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $wrong
+                $denied.reason | Should -BeExactly 'validation-proof-mismatch' -Because $field
+                $denied.target | Should -BeNullOrEmpty
+            }
+            $proof = New-PersonalReadinessFixtureProof $check
+            $proof.operationId = 'a-different-operation'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).reason |
+                Should -BeExactly 'validation-proof-mismatch'
+            $proof.operationId = $check.operationId
+            $proof.status = 'waiting'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).reason |
+                Should -BeExactly 'validation-proof-mismatch'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current).outcome |
+                Should -BeExactly 'validation-in-flight'
+
+            $proof.status = 'passed'
+            $ready = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof
+            $ready.outcome | Should -BeExactly 'ready-for-human-merge'
+            $ready.operationId | Should -BeExactly $check.operationId
+            $ready.target.testedTree | Should -BeExactly $current.testedTree
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current).outcome |
+                Should -BeExactly 'current-proof-required'
+            $proof.status = 'failed'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).outcome |
+                Should -BeExactly 'readiness-blocked'
+            $proof.status = 'passed'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).outcome |
+                Should -BeExactly 'readiness-blocked'
+            (Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', 'HEAD')) |
+                Should -BeExactly $current.baseSha
+            (Get-ChildItem (Join-Path $fixture.RepoRoot '.factory-loop') -Name | Sort-Object) -join ',' |
+                Should -BeExactly 'loop.lock,personal-readiness.json'
+        }
+
+        It 'test:PersonalFactory.Readiness coalesces B then C under the existing lock and never promotes superseded proof A' {
+            $fixture = New-PersonalReadinessFixture
+            $a = Get-PersonalReadinessFixtureCurrent $fixture
+            $first = Invoke-FactoryLoopPersonalReadiness @fixture -Current $a
+            $first.outcome | Should -BeExactly 'validation-requested'
+
+            Add-PersonalReadinessFixtureCommit $fixture.RepoRoot 'target.txt' 'base B'
+            $b = Get-PersonalReadinessFixtureCurrent $fixture
+            $waitingForA = Invoke-FactoryLoopPersonalReadiness @fixture -Current $b
+            $waitingForA.outcome | Should -BeExactly 'validation-in-flight'
+            $waitingForA.operationId | Should -BeExactly $first.operationId
+            $waitingForA.target | Should -BeNullOrEmpty
+
+            Add-PersonalReadinessFixtureCommit $fixture.RepoRoot 'target.txt' 'base C'
+            $c = Get-PersonalReadinessFixtureCurrent $fixture
+            $c.baseSha | Should -Not -BeExactly $b.baseSha
+            $c.testedTree | Should -Not -BeExactly $a.testedTree
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $c).outcome |
+                Should -BeExactly 'validation-in-flight'
+
+            $proofA = New-PersonalReadinessFixtureProof $first
+            $next = Invoke-FactoryLoopPersonalReadiness @fixture -Current $c -Proof $proofA
+            $next.outcome | Should -BeExactly 'validation-requested'
+            $next.operationId | Should -Not -BeExactly $first.operationId
+            $next.target.baseSha | Should -BeExactly $c.baseSha
+            $next.target.testedTree | Should -BeExactly $c.testedTree
+            $state = Get-Content (Join-Path $fixture.RepoRoot '.factory-loop/personal-readiness.json') -Raw |
+                ConvertFrom-Json -AsHashtable
+            $state.sequence | Should -Be 2
+            $state.lastProof.operationId | Should -BeExactly $first.operationId
+            $state.active.operationId | Should -BeExactly $next.operationId
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $c -Proof $proofA).outcome |
+                Should -BeExactly 'readiness-blocked'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $c).outcome |
+                Should -BeExactly 'validation-in-flight'
+            $proofC = New-PersonalReadinessFixtureProof $next
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $c -Proof $proofC).outcome |
+                Should -BeExactly 'ready-for-human-merge'
+        }
+
+        It 'test:PersonalFactory.Readiness invalidates a passing check when current source, base or validation selection drifts' {
+            $fixture = New-PersonalReadinessFixture
+            $current = Get-PersonalReadinessFixtureCurrent $fixture
+            $request = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current
+            $proof = New-PersonalReadinessFixtureProof $request
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).outcome |
+                Should -BeExactly 'ready-for-human-merge'
+
+            foreach ($field in @('providerId', 'repositoryId', 'pullRequestId', 'branch', 'criteriaCommit',
+                    'criteriaMarker', 'headSha')) {
+                $wrong = $current.Clone()
+                $wrong[$field] = 'b' * 40
+                (Invoke-FactoryLoopPersonalReadiness @fixture -Current $wrong -Proof $proof).reason |
+                    Should -BeExactly 'current-target-outside-pinned-pr' -Because $field
+            }
+            $wrong = $current.Clone()
+            $wrong.pullRequestState = 'closed'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $wrong -Proof $proof).reason |
+                Should -BeExactly 'current-pr-not-confirmed-open'
+            $wrong = $current.Clone()
+            $wrong.Remove('testedTree')
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $wrong -Proof $proof).reason |
+                Should -BeExactly 'current-validation-target-unverified'
+
+            foreach ($change in @('base', 'validation-input', 'check', 'accepted-head')) {
+                $inputId = $current.validationInputId
+                $checkId = $current.checkId
+                switch ($change) {
+                    'base' { Add-PersonalReadinessFixtureCommit $fixture.RepoRoot 'target.txt' 'new current base' }
+                    'validation-input' { $inputId = 'second-validation-input' }
+                    'check' { $checkId = 'second-required-check' }
+                    'accepted-head' {
+                        $root = $fixture.RepoRoot
+                        Invoke-PersonalReadinessFixtureGit $root @('switch', '--quiet', $fixture.PinnedPullRequest.branch)
+                        Add-PersonalReadinessFixtureCommit $root 'source.txt' 'new accepted source'
+                        Invoke-PersonalReadinessFixtureGit $root @('switch', '--quiet', 'main')
+                        $unaccepted = Get-PersonalReadinessFixtureCurrent $fixture $inputId $checkId
+                        (Invoke-FactoryLoopPersonalReadiness @fixture -Current $unaccepted -Proof $proof).reason |
+                            Should -BeExactly 'current-target-outside-pinned-pr'
+                        $fixture.PinnedPullRequest.headSha = $unaccepted.headSha
+                    }
+                }
+                $current = Get-PersonalReadinessFixtureCurrent $fixture $inputId $checkId
+                (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).outcome |
+                    Should -BeExactly 'readiness-blocked' -Because $change
+                $request = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current
+                $request.outcome | Should -BeExactly 'validation-requested' -Because $change
+                $request.operationId | Should -Not -BeExactly $proof.operationId -Because $change
+                $proof = New-PersonalReadinessFixtureProof $request
+                (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).outcome |
+                    Should -BeExactly 'ready-for-human-merge' -Because $change
+            }
+
+            $fixture.PinnedPullRequest.criteriaMarker = $current.criteriaMarker = 'sha256:' + ('e' * 64)
+            { Invoke-FactoryLoopPersonalReadiness @fixture -Current $current } |
+                Should -Throw '*another consumer or pinned PR*'
+        }
+    }
+
     It 'test:FactoryLoop.LiveAdmission refuses fresh <Mode> admission for <Failure> without a checkpoint or adapter call' -ForEach @(
         @{ Mode = 'loopback'; Failure = 'missing-branch' }, @{ Mode = 'loopback'; Failure = 'mismatched-source' },
         @{ Mode = 'live'; Failure = 'missing-branch' }, @{ Mode = 'live'; Failure = 'mismatched-source' }

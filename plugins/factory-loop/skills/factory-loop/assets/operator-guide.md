@@ -126,6 +126,33 @@ with one literal `GHC: ` and otherwise preserves the draft. It does not approve 
 publication, or replies. Interactive `/process-pr-comments` keeps its own selection, edit,
 freshness and exact release approval gates. Neither route treats a preview as release authority.
 
+## Opt-in offline combined-tree readiness
+
+Call `Invoke-FactoryLoopPersonalReadiness` from `FactoryLoop.Runtime.psm1` with `-RepoRoot`, the
+configured `-Scope`, the owner's `-PinnedPullRequest`, and a fresh trusted `-Current` observation.
+Supply `-Proof` only for an independently verified validation result.
+
+| Input | Binding |
+|---|---|
+| `PinnedPullRequest` | Approved `pullRequestId`, source `branch`, `criteriaCommit`, and `criteriaMarker`, plus the independently accepted current `headSha`. The state cannot be retargeted to a new PR, branch, criteria or owner. An updated head needs its own trusted acceptance. |
+| `Current` | `providerId`, `repositoryId`, `pullRequestState = 'open'`, the pin fields, actual target `baseSha`, expected combined Git `testedTree`, selected `validationInputId` and `checkId`. Read these independently of any check result, including when reporting completion of an earlier check. |
+| `Proof` | `operationId`, terminal `status` (`passed` or `failed`) and `target` with the matched scope, pin, head/base/tree, validation input and check identity from the returned validation request. The caller verifies what was actually checked; echoing a proposed target is not proof. |
+
+`validation-requested` selects one operation and returns its exact `target`. The state stores the
+operation before returning it, under `loop.lock` in `.factory-loop/personal-readiness.json`. It
+does not dispatch a check. The authorized caller owns dispatch and reconciles the same operation
+after interruption; `validation-in-flight` never requests another check. New observations replace
+the one latest target while that check is active. A verified terminal result for a superseded
+check is historical; only the latest target can be selected next. An uncertain result does not
+release the active operation.
+
+`ready-for-human-merge` requires a passing proof for the current operation on the same call. Head,
+base, tree, check selection, validation inputs or proof drift cannot use the old result; a new check
+is needed. Missing or unverified source/base/tree facts block the decision. The policy never reads
+provider state, runs candidate code, enforces a provider gate, merges, publishes or deploys. Treat
+readiness as advice for the human and refresh facts before relying on it. This route does not
+modify legacy start, tick, or test delivery.
+
 ## Live command contract
 
 Each project-owned adapter accepts `-Domain`, `-Action`, `-OperationId`, and `-PayloadJson`, then

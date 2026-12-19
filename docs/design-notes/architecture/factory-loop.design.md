@@ -107,6 +107,21 @@ literal `GHC: ` before any release approval, without importing GitHub transport 
 interactive gates.
 See the [feedback input contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-personal-review-feedback).
 
+### Opt-in personal combined-tree readiness
+
+Bind the local consumer, approved PR/branch/criteria, and independently accepted source head to
+trusted current open-PR observations. The caller determines the actual base, combined Git tree,
+validation inputs and check identity outside the policy. Only matched proof of the exact
+operation and current tuple can report `ready-for-human-merge`; it is advisory, not authority to
+merge or deliver. See the [readiness contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-combined-tree-readiness).
+
+Persist one active reservation and one latest observed target identity under `loop.lock` in
+`.factory-loop/personal-readiness.json`. A matched terminal A result with C now current is
+historical and selects C, not intervening B. An unmatched result does not release an active
+reservation. The most recent matched result can support readiness only while its operation is
+still current and the caller supplies matching fresh evidence. Any observed drift requires a
+fresh check rather than cross-revision proof reuse. No legacy checkpoint or route changes.
+
 ### Opt-in Podman test delivery
 
 `Setup-FactoryLoop.ps1 -Runtime podman` previews only the missing selected config, PR adapter stub,
