@@ -34,7 +34,7 @@
   **Stop/escalate when:** Inputs cannot represent scoped owner facts and durable publication provenance without treating text or account ID alone as proof.
 
   </details>
-- [ ] 1.2 Qualify feedback and preserve interactive approvals (REQ-2, RISK-1, RISK-2) [after: 1.1] `L`
+- [x] 1.2 Qualify feedback and preserve interactive approvals (REQ-2, RISK-1, RISK-2) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Owner review feedback and precisely acknowledged third-party revisions reach bounded review once. Factory reply proposals and approved ordinary `/process-pr-comments` replies show the `GHC: ` prefix.
