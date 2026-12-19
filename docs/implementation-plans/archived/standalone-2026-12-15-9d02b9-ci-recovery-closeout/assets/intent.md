@@ -13,14 +13,11 @@ A small, supported metadata-only journal operation, proved with local real-Git f
 by one closeout of the original catalog run by its existing owner. That run remains unavailable
 for ordinary execution; future catalog trials need separate admission.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
-- Source/date: this conversation, 2026-12-15.
-- Operator wording: `1`, selecting `Plan a narrow workflow fix first - Recommended` from the
-  preceding options; then the explicit picker selection `Closeout only (Recommended)`.
-  The first label is a description of its numbered option, not a verbatim user quotation.
-- Final planning answer: `Confirm all four as Must (Recommended)`, explicitly approving this
-  intent, REQ-1 through REQ-4, their Must priorities, risks and DEC-1 through DEC-4.
+- Source/date: operator planning discussion, December 15, 2026.
+- Selection: plan the narrow workflow correction first and limit recovery to closeout.
+- Final confirmation: the operator approved the recorded intent, REQ-1 through REQ-4 as Must, the risks, and DEC-1 through DEC-4.
 - Confirmed interpretation: plan history-only closeout and clarify the worker review/atomic-progress
   handoff; do not make owner-completed slices usable by ordinary resume.
 - Scope/exception: planning only. No implementation, installation, trials or publication authorized.

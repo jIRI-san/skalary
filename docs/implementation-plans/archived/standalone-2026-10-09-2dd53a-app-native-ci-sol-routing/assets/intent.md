@@ -12,37 +12,21 @@ Deliver app-first phase coordination: replace the app's direct/in-context and st
 - The coordinator integrates accepted phases locally, continues dependency-ready work around human blockers, and publishes one final PR for the requested run.
 - All six existing model aliases resolve to GPT-6.1 Sol; existing category effort settings remain initially.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
-- Source/date: this session, 2026-10-09.
-- Operator wording:
-
-  > ok, this will be unattended run of the implementation. you will orchestrate the implementation of all parts of the plan which are not depending on human input as far as possible. if there are decisions you will make along the way, record them on unattended-decissions.md in plan assets and present them when done.
-  >
-  > each phase of the plan will be executed in new subsession gpt 6.1 sol high default, you will orchestrate the merges of phases and execution of the next phases.
-
-  > i think this would replace and merge in context autopilot and host autopilot, i do not use copilot cli anymore, only copilot app
-
-  > with current pricing it makes most sense for me to use sol 6.1 for almost everything and tune just the effort level
-  >
-  > we want to update those models too, to use gpt 6.1 sol, because it is most cost effective way right now
+- Source/date: operator planning discussion, October 9, 2026.
+- Request summary: coordinate all admitted work that does not require human input, and record consequential decisions in `unattended-decissions.md` for review. Run each phase in a fresh GPT-6.1 Sol session at High effort, with the coordinator owning integration and sequencing.
+- Initially replace the in-context and host-autopilot routes with a Copilot App route. Favor GPT-6.1 Sol for cost efficiency and adjust reasoning effort as needed, including for the affected existing bindings.
 
 - Confirmed selections: "App-only replacement (Recommended)"; "Local integration; one final plan PR (Recommended)"; "Create implementation plan (Recommended)"; "GPT-6.1 Sol for all categories (Recommended)".
-- Correction/source: this session, 2026-10-10. Operator wording:
-
-  > wait wait, we want to keep container autopilot and sandbox autopilot. can we use copilot app instead of cli there?
-
-- Selected correction: "Yes—app interface, isolated CLI workers (Recommended)" in response to whether retaining CLI internally is acceptable when the app initiates and coordinates the run.
-- Additional operator wording, 2026-10-10:
-
-  > so: we keep working container and sandbox autopilot, only things replaced are in context and host autpilot. btw, how will this affect running in vscode? i think there should be now same harness in copilot app and vscode, so i hope all will work fine
+- October 10 correction: retain working container and sandbox autopilot; replace only in-context and host autopilot. Assess whether App can serve the retained routes and verify VS Code behavior rather than assuming shared-harness compatibility.
 
 - Selected host requirement: "Support app and modern VS Code Copilot (Recommended)". Verify actual full-session creation/observation/handoff, not shared-harness inference; add live VS Code acceptance and explicit capability-stop behavior.
 - Selected rollout correction, 2026-10-10: "App-first; retain VS Code’s existing route (Recommended)" after VS Code 1.141 native session tools did not establish explicit per-worker effort/context/base controls. Implement exact-setting native phase sessions in the app; keep VS Code's current execution until its replacement is proven.
 - Confirmed interpretation: migrate app local/epic orchestration; retain VS Code's current route and any host/epic/factory payload it needs. Retain container/Sandbox plugin/config/auth/offline/usage surfaces. Keep serial app integration and all Sol aliases/current effort defaults. Separate-context review remains, not model diversity.
 - Scope/exception: app-first supersedes the simultaneous two-client replacement/live-native-VS-Code gate, not VS Code preservation. Do not infer support from shared harness or silently move VS Code to app tools. No native remote attachment is promised. New app phase settings stay high/default, Routine medium. Preserve the exact `unattended-decissions.md` filename.
-- Selected affected-criteria correction, this session, 2026-10-11: "Coordinator review; isolated lifecycle worker (Recommended)". For app Docker/Sandbox only, the coordinator owns the sole source-bound terminal review and keeps its actual result in live context; the fresh isolated finalization target owns unchanged-source validation, learning and archive. Any source-changing compaction precedes that review. Native app finalization and retained VS Code/non-app ownership stay unchanged.
-- Operator-confirmed bounded completion, this session, 2026-10-11: "Finalize bounded delivery; defer remaining live checks (Recommended)" after "ok, so resume work and finalize the plan, this is not sucha complicate work to take several days". Confirm the selected coordinator-review correction, implement and verify it, then perform final review/learning/archive locally. Remaining Docker finalization/rebundle/failure, Windows Sandbox and VS Code live rollout checks are deferred, not passed. Replace the remaining live acceptance steps with recording those deferrals and preserved follow-up protocols. No additional smoke infrastructure, runtime launch, remote publication or cleanup is authorized.
+- October 11 criteria correction: for App Docker/Sandbox only, the coordinator owns the sole source-bound terminal review and retains its actual result in live context. A fresh isolated finalization target owns unchanged-source validation, learning and archive. Complete any source-changing compaction before review. Native App finalization and retained VS Code/non-App ownership stay unchanged.
+- October 11 bounded completion: implement and verify the coordinator-review correction, then finalize review, learning and archival locally. Defer the remaining Docker finalization, rebundle and failure checks, Windows Sandbox, and VS Code live rollout; do not mark them passed. Record those deferrals and the existing follow-up protocols in place of the remaining live acceptance steps. No new smoke infrastructure, runtime launch, remote publication or cleanup is authorized.
 
 ## Success signals
 

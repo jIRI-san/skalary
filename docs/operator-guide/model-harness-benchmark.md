@@ -54,7 +54,7 @@ Host precautions below are procedural and do not provide filesystem or credentia
 | Upfront scenario facts and real approvals | Every arm's initial prompt includes the same complete frozen answer card. `answer_session_input` and `respond_to_session_plan_v2` answer real operator decisions, not fixture events. | **No live answer-injection channel is required or permitted.** Uncovered questions pause for the operator or stop. Fixed scenario facts never supply real plan, permission, trust or publication authority. |
 | Host write and credential risk | A local worktree provides Git separation, not a filesystem or credential boundary. | **Accepted as procedural host risk, not qualified containment.** Use declared fixture write paths, synthetic no-remote data, normal trust/tool approvals and active monitoring. Do not perform provider/deploy actions or read/copy host credentials. These precautions do not make other host paths inaccessible. |
 | Available usage visibility | The AI Credits Breakdown canvas exposes only `get_summary` for UTC day-range totals and excludes session IDs. Session-store usage is keyed by session/model as whole-session totals; the inspected interface does not demonstrate settled, deduplicated coverage of every child, reviewer and grader charge for an App trial. The [isolated CLI ledger](implementation.md) measures its own route. | **Manual best-effort observation only.** Exact attribution is not a prerequisite. Account aggregates stay separate from attributed call charges; pending or missing spend stays unknown, not zero. |
-| Pilot account-total target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **Manual, account-wide best-effort observation only.** Use the confirmed 237,226.492-credit target over the UTC range beginning 2026-12-01, based on the 227,226.492-credit snapshot at 2026-12-13T18:11:23.337Z plus 10,000. Later account usage, including unrelated activity, consumes headroom; this is not campaign attribution. If the view is unavailable, mark unknown and ignore the soft target without a workaround or budget-only blocker. Delayed/unattributed charges may exceed it. |
+| Pilot account-total target, not hard enforcement | The App session kickoff exposes no campaign cap or reservation. AI Credits Breakdown exposes no cap action. `run_dynamic_workflow` documents `maxAiCredits` as a post-paid soft ceiling and is not the selected App session route. | **Manual, account-wide best-effort observation only.** The pilot target was the fixed December 13, 2026 snapshot for the range beginning December 1 UTC plus 10,000 credits. Private account amounts are omitted. Later account usage, including unrelated activity, consumes headroom; this is not campaign attribution. If the view is unavailable, mark unknown and ignore the soft target without a workaround or budget-only blocker. Delayed/unattributed charges may exceed it. |
 
 The human admission remains coordinator/operator-owned. For DEC-16, project loading, helper execution,
 effective routing and isolation may remain unknown; strict source/role qualification is not required
@@ -64,8 +64,8 @@ measured roles, upfront answers, real operator authorization and active manual m
 DEC-16 authorized two individual starts, including failures and interruptions; both were consumed.
 The operator subsequently left the conditional third adaptation slot unused. No tracker start,
 correction, adaptation or count reset is authorized by that historical admission.
-The historical account-total target was 237,226.492 credits: at a visible threshold, no next
-start and an owner-directed stop of active work. An unavailable view was recorded as unknown,
+The historical policy allowed no next start and required an owner-directed stop of active work at
+the visible soft threshold. An unavailable view was recorded as unknown,
 not zero or inferred headroom; unrelated activity and delayed charges prevented hard-cap or
 campaign-attributed spend claims. These historical controls grant no future allowance.
 
@@ -349,7 +349,7 @@ and regression signals**, not a winner. Fictional attributed accounting shows 11
 once. Separate invented account observations show 6,000 and 10,050 credits. They are unattributed
 account aggregates, not campaign spend or remaining-credit calculations. At 10,050, the comparator's
 unchanged 10,000-credit report notice fires; this is report-only behavior, not the pilot's
-237,226.492-credit soft target or an actual run stop. These numbers are not actual
+account-total soft target or an actual run stop. These numbers are not actual
 implementation-session spend. Two invented starts leave one fictional slot, not
 permission to use it; no adapted arm or real retest is demonstrated.
 
@@ -529,8 +529,8 @@ surgery, a CLI/SDK substitute, another session, or a paid probe to work around m
    resources, use `BenchmarkModel: gpt-6.2-sol` for the same measured roles. During and after each
    started attempt, including failures/interruptions, observe the existing AI Credits Breakdown for
    the account total over the range beginning 2026-12-01 UTC. Retain attributed charges separately;
-   report unavailable usage as unknown. Do not start if the visible total has reached 237,226.492
-   credits; stop active work if it reaches that amount. If the view is unavailable, mark the
+   report unavailable usage as unknown. Use the approved soft threshold for that campaign: do not
+   start or continue work once the visible total reaches it. If the view is unavailable, mark the
    observation unknown and do not block solely on the soft target.
 4. **Hand back.** Retain both attempts directly, including partial/failure results, and report each
    quality dimension, task failure, regression, scope breach, defect-handling limit, observed
@@ -595,7 +595,7 @@ implemented offline; neither supplies live source qualification or measured resu
 
 The comparator's existing 10,000-credit notice flags **no next start; operator stops active work**
 in its report, not a failed quality report. This legacy report behavior does not represent or govern
-the pilot's separate 237,226.492-credit account-total soft target. Reports cannot enforce the manual
+the pilot's separate account-total soft target. Reports cannot enforce the manual
 target, establish monitoring or authorize continuation; even complete attributed totals do not
 guarantee that it cannot be exceeded.
 

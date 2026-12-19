@@ -15,6 +15,8 @@
 `plan.md` holds only the markers above, this index, and the phases/steps below. Everything else lives under `assets/` and is loaded on demand — never wholesale.
 
 - Intent — [assets/intent.md](assets/intent.md)
+  Summarize the operator's request; do not copy chat or retain sensitive details.
+  Preserve the original meaning and intent, including scope, constraints and decisions.
   Capture needed outcomes and acceptable simpler alternatives before stricter design; distinguish
   optional quality improvements and planner-added precision from operator intent.
 - Domain model — [assets/domain.md](assets/domain.md)

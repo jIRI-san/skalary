@@ -9,10 +9,10 @@ entry points without losing the supported behavior they expose.
 
 A current-state operator map and native packages with no prompt-file entry points.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: [Epic `210d10`, Goal and Decomposition notes](../../epics/2026-12-05-210d10-skalary-workflow-follow-ups/epic.md), December 5, 2026, at `fbdca837f29d0807e2e7a06a5dd19f416ac50604`.
-- Operator wording as recorded in the epic: “go through all the changes mentioned in the document and prepare a implemenatation plna for them”.
+- Inherited request: prepare an implementation plan for the changes in the epic's workflow follow-up document.
 - Confirmed epic interpretation inherited here: Diagram current workflows and boundaries separately from proposed changes. Retire all prompt-file entry points and `/can`, `/uan`, `/cdn`, `/udn`. Preserve their workflows through native skills, including `/uan`'s ADR harvest. Keep `/cr`, `/dr`, `/design-notes`.
 - Scope/exception: “All” covers Skalary's publishing source and resulting native packages, not another owner's installed files or other prompt-like instructions. This assignment is planning only; the inherited Git revision is evidence, not approval of runtime sources.
 - Child confirmation: On December 5, 2026, the operator confirmed this intent, REQ-1 through REQ-4, risks and DEC-1 through DEC-4 after the final brief, all five selected corrections, and clarification that the native architecture-notes skill/helpers remain and finalized-plan ADR routing is preserved before deleting `/can` and `/uan`. Confirmation was relayed by the coordinating Skalary plugin tuning session. It authorizes this local planning baseline, not implementation, native sources, execution-mode selection or publication.

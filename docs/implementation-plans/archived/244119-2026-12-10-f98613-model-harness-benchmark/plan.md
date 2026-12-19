@@ -23,7 +23,7 @@ confirmation marker and baseline commit are required before implementation.
 Planning state is determined by the header markers, advanced only by the installed owner after the
 normal review and operator confirmation. Interview selections alone are not an execution baseline.
 
-- [Intent and selected operator wording](assets/intent.md)
+- [Intent and operator request summary](assets/intent.md)
 - [Domain](assets/domain.md)
 - [Design and estimates](assets/design.md)
 - [Requirements](assets/requirements.md)
@@ -571,7 +571,7 @@ not authorize probes or trials.
   The existing approved write root is `C:\Users\jiri\AppData\Local\Temp\skalary-model-harness-benchmark-f98613`;
   obtain operator approval before agent-directed writes in an App workspace outside it. Worktrees
   do not provide isolation. Use the fixed separate `gpt-6.2-sol` grader and unchanged task/rubric.
-  A visible account total at the fixed 237,226.492-credit threshold stops work; if the existing
+  A visible account total at the fixed soft ceiling (recorded account baseline plus 10,000 credits) stops work; if the existing
   view is unavailable, record unknown and do not block solely for the soft target. Delayed or
   unattributed usage may exceed it. Do not infer trial spend or reset the start history.
 
@@ -611,7 +611,7 @@ not authorize probes or trials.
      the smallest justified adaptation; do not manufacture a change for trial three.
   2. Select its exact bounded scope for a disposable candidate revision, or decline adaptation.
   3. Review the existing account-usage view and the remaining three-start allowance; do not start
-     again at 237,226.492 credits. If the view is unavailable, mark the observation unknown and
+     again at the fixed soft ceiling. If the view is unavailable, mark the observation unknown and
      ignore the soft target. Attribution may be incomplete and delayed charges may exceed it.
 
   **Verify:** the selected change has observed rationale and explicit authority, or the handback

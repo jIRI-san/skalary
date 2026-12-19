@@ -1,18 +1,13 @@
 # Intent
 
-## Original operator statements
+## Operator request summary
 
-Captured from this session on 2026-10-03; quotations preserve the operator's wording.
+Planning discussion, October 3, 2026:
 
-> the skill will be called /rcs (repository cleanup service)
-
-> it will check for the implementation plans, their states and propose to archive ones which are implemented.
-
-> the overal goal of the skill should be to keep the repository qualityh high and monitor for drift in intent, archtiecture, design and coding standards.
-
-> we want to have in this skill dead code detection and proposals to remove code which is not reachable, not called from anywhere or otherwise dead. same fix/wontfix rules as for other parts
-
-> we want the overal design/architecture improvements suggestions for the codebase to be included in proposed actions.
+- Add `/rcs` (repository cleanup service) to maintain repository quality and detect drift in intent, architecture, design and coding standards.
+- Review plan status and propose archival for plans that have been implemented.
+- Find unreachable or unused code and propose removal under the same disposition rules as other findings.
+- Include concrete architecture and design improvements among the proposed actions.
 
 ## Goal
 

@@ -700,7 +700,7 @@ unknown rather than estimating. A valid report remains reportable if observed ac
 10,000. For example, an `accountUsageObservations` entry after trial 2 with 10,050 credits is shown
 as an account aggregate, not trial/campaign spend, and may trigger the comparator's existing
 10,000-credit report notice. That report behavior does not govern the pilot's separate
-237,226.492-credit account soft target; the pilot does not copy personal account totals into this
+account-total soft target; the pilot does not copy private account amounts into this
 report. It never authorizes another start or substitutes for the operator's active-work stop.
 
 Failure: malformed or conflicting quality/identity evidence and incompatible setup return explicit
@@ -763,9 +763,8 @@ results. The procedure can use ordinary file/Git operations; do not introduce a 
 
 ## Budget monitoring and unresolved runtime facts
 
-Maximum three started trials. The proposed soft account-total target is 237,226.492 credits over
-the UTC range beginning 2026-12-01, based on the observed 227,226.492-credit account total at
-2026-12-13T18:11:23.337Z plus 10,000 credits. All later account usage in that range, including
+Maximum three started trials. The proposed soft account-total target is the fixed December 13,
+2026 snapshot for the range beginning December 1 UTC plus 10,000 credits. Later usage, including
 unrelated sessions, consumes headroom; this is not campaign attribution. The operator uses only
 the existing AI Credits Breakdown canvas for manual observation, with no skill changes or new
 tracking/control machinery. If the view is available, do not start again and stop active work when

@@ -21,17 +21,11 @@ merge authority, merge finished work into `main`, synchronize other worktrees at
 safe checkpoints, and, in epic mode, start the next ready plan. Blocked work should
 not prevent unrelated admitted work within the selected plan/epic from progressing.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: Direct operator request, December 5, 2026, in the coordinating
   conversation for `210d10 — skalary-workflow-follow-ups`.
-- Operator wording (command spelling retained):
-
-  > we will add plan to the epic for implementation of the /unatended skill
-
-  Supplied example:
-
-  > i switched you to autopilot copilot mode, you will be coordinating work on this epic, your goal is to lead it as far as possible without my interaction. i will be away for several hours. inform subsessions that you are taking over, that they should report to you, and you will make decisions for them and log them so i can review them later. monitor state of the subsessions periodically. we want to have 2 plans in flight at the same moment, so you will observe when running plans are finished, then merge them to main, merge main back to worktrees and run the next plan. if plan is blocked on something, you can run the next plan which is ready for execution.
+- Request summary: add an epic child for the unattended skill. The example calls for a coordinator to manage reporting and record delegated decisions without routine input, monitor progress, and keep two eligible plans in flight. It should integrate completed work and refresh dependent worktrees only with the required permission, and start another eligible plan when one is blocked.
 
 - Confirmed scope: Add this planning child to the epic. No implementation or
   changed execution authority is granted by adding the scaffold.
@@ -41,13 +35,8 @@ not prevent unrelated admitted work within the selected plan/epic from progressi
   Reuse existing explicit authorization without routine prompts. Runs may start
   without merge permission; this selection grants no merge permission now,
   globally or for current epic children. Child-specific human limits still control.
-- Current scope clarification, December 6, 2026, relayed by parent session
-  `b2d7a872-b9d0-4340-94a9-d9228e798b28` (summary, not a verbatim user quote):
-  the small entry point sets up sessions AND subsessions, starts and coordinates
-  them, and fits the existing software-factory concept.
-- Direct operator revision at the final confirmation gate, December 6, 2026:
-
-  > we want to use this for both epics and plans. so we need to cover them both by the skill. for epic, keep 2 plans in flight, for plan just run the plan in the unattended mode. we already have some of that in autopilot, but i still need to do lot of approving and manual steps there, thus this skill
+- December 6 clarification, relayed by the parent: the entry point creates, starts and coordinates sessions and subsessions within the existing software-factory workflow.
+- Final-gate revision: support both epic coordination with two eligible plans in flight and unattended execution of one plan. Reuse existing autopilot capabilities while reducing routine approvals and manual steps.
 
 - Confirmed target interpretation: accept either an epic or an individual plan.
   Epic mode keeps two eligible plans moving; plan mode drives only the selected plan.

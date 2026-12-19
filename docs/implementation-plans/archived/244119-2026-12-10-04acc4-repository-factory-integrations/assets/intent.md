@@ -16,35 +16,31 @@ Make repository-specific configuration and adapter ownership practical and disco
 existing project-owned command boundary so the generic loop coordinates lifecycle while each repo
 supplies its deployment, telemetry and acceptance operations.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 The original interview below is historical provenance. The later scoped confirmation explicitly
 supersedes its Docker runtime/demo choices with Podman; unchanged promises remain effective.
 
 - Source/date: operator, Skill evolution epic conversation, 2026-12-10; epic Goal and Decomposition notes.
-- Original operator wording: "We will need per-query plugin model for the factory so we can customize generic loop for different purposes"
-- Operator clarification: "lets say i use the factory loop, and i will use it on multiple repos. we need a way to let each repo to handle it's own deployments, telemetry etc."
+- Request summary: let each factory consumer customize integrations such as deployment and telemetry without forking the shared loop.
 - Confirmed interpretation: repository-specific factory integration, not a freshly installed plugin
   per query. Extend or clarify existing consumer-owned setup and adapters before adding machinery.
 - Scope/exception: preserve the shared loop's ownership, explicit consumer roots, durable operation
   identity, restart reconciliation and human merge/artifact-specific production gates. Existing
   simulated deployments are not proof of a qualified live integration.
 - Source/date: operator, this child's planning interview, 2026-12-11.
-- Selected operator wording: "we will start with qz, as i would like to use it for pilot once we are done with changes here"
+- Operator selection: use QZ as the first consumer and intended pilot after the shared work is ready.
 - Interpretation of the explicit selection: QZ is the first consumer and intended later pilot.
   This selects the planning target, not a provider, live demonstration scope or execution permission.
   Child criteria and confirmation remain pending.
 - Follow-up source/date: operator, this child's planning interview, 2026-12-11.
-- Selected operator wording: "there are probably just logs which can be extracted from containers.
-  what we need to is kind of define what would be useful for different cases and then create the
-  first set of adapters. look at the qz, we are running the apps in containers, we will move to
-  kubernetes cluster not that far in the future, so having those somehow covered would be good."
+- Follow-up request: inspect the QZ container deployment and identify useful observations, starting with logs. Plan initial adapters for container and prospective Kubernetes use without assuming a monitoring service.
 - Interpretation: use read-only QZ inspection to identify useful
   deployment, observation and acceptance cases, then plan the initial repository-owned adapters.
   Container logs are a starting source, not a selected monitoring service or sufficient acceptance
   proof. The operator subsequently selected implemented Docker and Kubernetes adapters as recorded
   below. No live operations are granted.
-- Scope answer, 2026-12-11: "Docker and Kubernetes adapters (Recommended)".
+- December 11 scope selection: include Docker and Kubernetes adapters.
 - Confirmed scope interpretation: implement both runtime mappings behind the existing factory
   interface. Kubernetes gets offline contract checks initially; those checks do not qualify a
   live cluster. Overall child planning confirmation remains pending.
@@ -58,14 +54,10 @@ supersedes its Docker runtime/demo choices with Podman; unchanged promises remai
   targets, runs acceptance and observation, then stops at test-accepted. It rejects production
   requests. Production promotion is a later extension; existing human merge and artifact-specific
   production-approval rules are retained.
-- Final confirmation, 2026-12-11: the operator selected
-  "Confirm plan — all eight requirements required (Recommended)" after the complete draft and
-  planning review. This confirms REQ-1 through REQ-8, risks, design boundaries and DEC-1 through
+- December 11 final confirmation: the operator approved all eight requirements, risks, design boundaries and DEC-1 through DEC-8 after reviewing the full draft.
   DEC-8 together. Earlier pending statements above describe the interview at that point; this
   selection resolves the planning gate without authorizing execution or provider effects.
-- Runtime correction, operator in this conversation, 2026-12-11:
-  "so we want to use podman rather than docker. we need to update the plan if we mentinon docker there"
-- Scoped reconfirmation answer, 2026-12-11: "Confirm Podman replacement (Recommended)".
+- December 11 correction and scoped reconfirmation: replace Docker with Podman in the plan.
 - Confirmed interpretation: replace the Docker adapter and required disposable demo with Podman,
   not add another supported runtime. Use actual Podman commands and bind the selected connection
   or local runtime explicitly instead of assuming Docker daemon/context semantics; no Docker
@@ -74,20 +66,20 @@ supersedes its Docker runtime/demo choices with Podman; unchanged promises remai
   QZ pilot, source/image identity, recovery, functional acceptance, observation coverage, test-only
   termination and human gates. This confirms the affected intent, requirements, risks and decisions
   together; the user authorized updating and committing the plan only.
-- Consequence: DEC-3/DEC-4 now select Podman. Original quotations, observed QZ paths and old execution
+- Consequence: DEC-3/DEC-4 now select Podman. Earlier runtime selections, observed QZ paths and execution
   journals remain unchanged historical records. The uncommitted Docker attempt remains unaccepted
   and stopped; its previous criteria-bound admission and evidence do not qualify Podman.
 
 ### Scoped timing amendment confirmed on 2026-12-11
 
 - Source/date: operator, this conversation, 2026-12-11, after the corrective real demo timed out.
-- Selected wording: "ok, let's do that fo rnow. but note that it might be that on this host 60sec is just too short for all that to be done. we will see, i guess"
+- Clarification: the operator accepted a trial of the higher limit and noted that 60 seconds may not suffice for the complete demo on the selected host.
 - Selected proposal: allow 120 seconds per live Podman scenario, keeping ordinary focused tests
   at 60 seconds and the overall stop before ten minutes. Preserve all assertions and cleanup.
 - Interpretation: 60 seconds may be insufficient for this host's complete setup/merge/build/
   deploy/acceptance/observation path. This is a plausible explanation, not a confirmed root cause
   or a promise that 120 seconds will pass. Do not generalize it into a longer limit for all tests.
-- Scoped final reconfirmation: "Confirm 120 seconds and one attempt (Recommended)".
+- Scoped final reconfirmation: allow 120 seconds and one attempt for each live scenario.
   This confirms DEC-9, the focused-validation amendment and RISK-11 with the current intent,
   requirements, risks and decisions. Preserve completed checklist items and all eight functional
   requirements. Admit one new three-scenario attempt only after committing the amended baseline;

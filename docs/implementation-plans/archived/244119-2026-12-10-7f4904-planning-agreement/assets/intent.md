@@ -17,15 +17,14 @@ Must/Should/Could classification. The planner also exposes the key proposed chan
 can impose relevant project/plan bounds and have the plan revised into clear implementor instructions.
 Use the existing final confirmation; changing a confirmed promise uses existing scoped reconfirmation.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator, Skill evolution epic conversation, 2026-12-10; epic Goal and Decomposition notes.
-- Operator wording: "Each req needs to be presented at the end of planning, it's validation technique described and operator says if it is a must, should or could kind of req"
-- Operator wording: "must -- this is requirement which absolutelly must be present at the end. if it faces some blockers, they must be presented to user, who can reduce the req importance, but the primary goal is to find a solution to the problem, mainly in unattendended mode"
-- Operator wording: "should -- we should implement this unless there is serioud blocker which would take the implementation out of defined constraints. user must be notified and approve skipping of the req."
-- Operator wording: "could -- if it is easy, do it. if it would collide with other things and/or would require some overly complicated solution to achieve, inform user and you can make independent decision to skip the req"
-- Operator wording: "adding new db table, changing ui of existing feature or affecting such feature, introducing new library, removing authentication or changing authentication, adding version of schema or api, things like this."
-- Operator wording: "this must not be obtrusive or annoying in asking for too many permissions, refusing act on operators requests etc. we need a balance here."
+- Request summary: review every requirement and its validation at the final planning gate, and record the operator's Must, Should or Could assignment.
+- Initial Must policy: seek a solution within scope, including unattended work. Present blocking issues to the operator, who may revise the priority.
+- Initial Should policy: deliver unless a serious blocker would exceed the agreed constraints; the operator initially requested notice and approval for omission.
+- Could policy: deliver low-cost improvements when compatible. The implementor may omit conflicting or disproportionately complex work and notify the operator.
+- Review material impacts such as new tables, changes to existing features or UI, dependencies, authentication changes, and API or schema versions. Avoid routine permission prompts and unwarranted refusals.
 - Epic interpretation (Should omission superseded by DEC-2 below): Must remains necessary for completion until the operator changes its
   importance; seek a solution and surface blockers rather than silently omit it. Should is planned
   work; a serious blocker that exceeds constraints can lead to skipping only with operator approval.
@@ -38,8 +37,8 @@ Use the existing final confirmation; changing a confirmed promise uses existing 
 ## Planning clarification, 2026-12-11
 
 - Source: operator in this child's planning conversation.
-- Selected operator wording: "e.g. have a realtime information about status of operation. operator sees this as nice to have, not as a must, and they can live with delay on thet status recency. we should be able to capture these nuances in must/should/could and make the reqs less strict so agent does not try to follow unnecessary path of implementing something overly complicated which would support such nice to have requirement"
-- Operator answer: "Confirm interpretation" to capturing acceptable simpler outcomes, 2026-12-11.
+- December 11 clarification: accept delayed status if real-time updates are optional. Confirm the simpler acceptable result so the agent does not build unnecessary infrastructure for a quality improvement.
+- Disposition: the operator confirmed capturing acceptable simpler outcomes.
 - Confirmed interpretation: distinguish the desired outcome from optional quality
   improvements and record acceptable simpler alternatives during planning. In the example, delayed
   operation status may be acceptable while realtime freshness is optional; the example does not
@@ -58,7 +57,7 @@ Use the existing final confirmation; changing a confirmed promise uses existing 
 ### Project-limit conflict clarification
 
 - Source: operator in this child's planning conversation, 2026-12-11.
-- Selected operator wording: "surface this to the operator and give them reasoning and some rough estimate what it would mean to implementing lib in the project. ideally we want this be a consistency check in the plan, but might be that it comes up in the implementation phase. the we want to stop and ask rather than going the rout of reimplemnting big lib. operator might not be aware of all the tradeoffs during planning so if they surface in implementation, we need operators input. this should override the /unattended and factory loop freedom to do autonomous decisions, i think."
+- Request summary: explain a dependency conflict, alternatives and rough implementation effort, ideally during planning. If a consequential tradeoff first appears during implementation, surface it rather than building a large substitute. The initial proposal applied this limit to unattended and factory execution as well.
 - Historical rejected proposal: check proposed work against applicable project/plan limits during
   planning. If a material conflict or previously unconsidered tradeoff appears during implementation,
   stop the affected work and ask the operator with reasoning, alternatives and rough implementation
@@ -71,7 +70,7 @@ Use the existing final confirmation; changing a confirmed promise uses existing 
   from this pending interpretation.
 - Operator disposition: "Revise this boundary"; the blanket material-conflict escalation proposal
   above was not confirmed.
-- Selected revision wording: "we want omake sure that this is not too restrictive, for must definitivelly ask operator, should shouild use orchestrator agent to evaluate and make a decision to either ask ro not, for could implementor can make independent decision. we want this prevent waste, not to involve operator for every question"
+- Revision request: avoid blanket escalation. The operator decides blocked Must cases, the orchestrator decides whether to escalate a Should case, and the implementor may resolve a Could case independently. The goal is to prevent wasted work without adding routine interruptions.
 - Revised interpretation (subsequently resolved below): priority determines the decision owner for a consequential
   tradeoff: operator for Must, orchestrator for Should, implementor for Could. The purpose is to
   prevent waste rather than escalate each implementation question.
@@ -95,7 +94,7 @@ Use the existing final confirmation; changing a confirmed promise uses existing 
 ### Completion clarification
 
 - Source: operator in this child's planning conversation, 2026-12-11.
-- Selected answer: "Finish with explicit omissions (Recommended)".
+- Selection: permit completion with explicit omissions under the confirmed priority policy.
 - Confirmed interpretation (DEC-4): authorized optional omissions can close a plan once required
   outcomes are met. The handback distinguishes implemented, acceptable alternative and skipped
   with reason. Skipped functionality is not represented as delivered or passing functional checks.
@@ -103,14 +102,14 @@ Use the existing final confirmation; changing a confirmed promise uses existing 
 ### Requirement priority assignment
 
 - Source: operator in this child's planning conversation, 2026-12-11.
-- Selected answer: "REQ-1=Must, REQ-2=Must, REQ-3=Must, REQ-4=Must, REQ-5=Must, REQ-6=Must".
+- Selection: assign Must to REQ-1 through REQ-6.
 - This classifies this plan's six requirements. The Must/Should/Could behavior being implemented
   still includes all three priorities.
 
 ### Final planning confirmation
 
 - Source: operator in this child's planning conversation, 2026-12-11.
-- Selected answer: "Confirm plan".
+- Disposition: the operator confirmed the reviewed plan.
 - Scope: all six Must requirements and their validation, current design, risks and DEC-1 through
   DEC-5, including preserved legacy behavior and existing-record reuse.
 - Authorized result: save the Git confirmation baseline and share the agreement with bda2c6.

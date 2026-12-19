@@ -5,7 +5,7 @@
 **Source:** operator supplied an example from another session in this plan's owning CIP
 conversation. The reported comparison and refusal have not been independently reproduced.
 
-**Selected operator wording:** "this is extremly annoying and i want to eliminate this."
+**Request summary:** remove this companion-version mismatch as a reason to block a run; retain it as an advisory warning.
 
 **Reported example:** confirmed branch CI 1.0.222, Autopilot 1.3.80, CIP 1.0.138,
 CR/DR 1.0.103 versus installed CI 1.0.213, Autopilot 1.3.77, CIP 1.0.135,

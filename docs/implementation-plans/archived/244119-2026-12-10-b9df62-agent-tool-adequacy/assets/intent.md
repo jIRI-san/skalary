@@ -17,13 +17,10 @@ permitted and demonstrated access without a host-by-worker certification matrix.
 configuration owners and conditional instructions rather than adding a new setup framework.
 Implementation changes stay in Skalary; Klikety and QZ are read-only reference contexts.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator, Skill evolution epic conversation, 2026-12-10; epic Goal and Decomposition notes.
-- Operator wording: "We need to have control over tools we give to agents and it needs to be part of the setup process and stored in the repo."
-- Operator clarification: "so do we currently list to which tools of the particular platform/harness (copilot app, cli, vscode) do our agents and skills have access to?"
-- Operator clarification: "we want to make sure we can give agents right amount of tools to work more effectivelly. like may be LSP to search code, or some mcps etc."
-- Operator clarification: "we have control over that in the app/cli/vscode, but is that good enough, or do our agents feel limited in what they have access to?"
+- Request summary: keep agent tool configuration under repository control and include it in setup. Inventory which tools Copilot App, CLI and VS Code expose to each skill, then assess whether capabilities such as LSP and MCP would improve work or are missing.
 - Confirmed interpretation: adequacy review and practical setup, not primarily a restriction engine.
   Distinguish declared, available, authorized and demonstrably working capabilities. Evidence of a
   missing useful capability matters; an agent's subjective claim of limitation is insufficient.
@@ -83,7 +80,7 @@ Implementation changes stay in Skalary; Klikety and QZ are read-only reference c
 ## Child planning clarification - 2026-12-11
 
 - Source: operator in this child's planning conversation, answering the host/worker coverage question.
-- Selected operator wording: "i do not want this to be too complicated, we should do more of an assesment what each skill in skalary can benefit fromusing and than making sure things are configured in a way, where the tools are available to the skills in configuration and/or mentined in a way \"if this tool is availablw, use it, otherwise use fallback approach\""
+- Request summary: keep the assessment lightweight. For each Skalary skill, identify materially useful tools and use existing configuration or conditional guidance to make them available, with an explicit fallback.
 - Interpretation for the draft: assess each published Skalary skill's useful tools, reuse existing
   configuration owners where applicable, and add concise conditional tool/fallback guidance where
   availability depends on the host. Group shared needs instead of building a host-by-worker matrix
@@ -94,15 +91,14 @@ Implementation changes stay in Skalary; Klikety and QZ are read-only reference c
 - Open scope question, owned by this child's `/cip` interview: should useful-tool recommendations
   target maintenance of Skalary itself or skills operating in consuming repositories? This determines
   representative languages/tasks and prevents assuming C# LSP is relevant to every skill.
-- Operator answer, 2026-12-11: "skalary, klikety and qz".
+- December 11 selection: assess Skalary, Klikety and QZ.
 - Disposition: use Skalary, Klikety and QZ as the assessment's concrete repository contexts.
   This resolves the target-project question, not the scope of future cross-repository writes.
-  Read-only discovery identifies configured repositories `jIRI-san/skalary`, `jIRI-san/klikety`
-  and `jIRI-san/qz`; no consumer files have been changed.
+   Read-only discovery identified all three repositories; no consumer files were changed.
 - Pending question, owned by this child's `/cip` scope gate: deliver Skalary skill/configuration
   guidance with repository-specific setup instructions, or also include applying non-secret
   configuration changes to Klikety and QZ during later implementation?
-- Operator answer, 2026-12-11: "Keep changes in Skalary".
+- December 11 selection: restrict changes to Skalary.
 - Disposition: resolved as DEC-1 in the proposed draft. Read-only reference use of all three
   repositories remains in scope; changes to Klikety/QZ are excluded. This supersedes the earlier
   scaffold's possible cross-repository setup improvement and exhaustive demonstration interpretation.
@@ -111,11 +107,11 @@ Implementation changes stay in Skalary; Klikety and QZ are read-only reference c
 ## Final planning confirmation - 2026-12-11
 
 - Source: operator in this child's planning conversation.
-- Selected wording: "Confirm plan".
+- Disposition: the operator confirmed the plan.
 - Confirmed interpretation: approve the presented REQ-1 through REQ-5, DEC-1 through DEC-5,
   risks and design together, including the 4-8 hour implementation estimate and complexity 3/10.
   All published skills are assessed against Skalary/Klikety/QZ contexts; changes remain in Skalary.
   Useful optional tools have explicit fallback/limitation guidance without changing authority.
 - Disposition: resolves the earlier pending child confirmation and scope questions. Preserve the
-  interview records above as historical wording, not outstanding gates. Save and commit this plan;
+  interview records above as historical context, not outstanding gates. Save and commit this plan;
   do not start implementation, install/authenticate tools, change permissions or publish.

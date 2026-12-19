@@ -12,7 +12,7 @@
 - Confirmed interpretation/precision: align step headers with that table,
   and map historical frozen-tracker step 1.2 to REQ-3's existing task/grader record.
   No product promise, priority, outcome test, accepted history or live boundary changes.
-- Actual subsequent operator answer: `Confirm mapping correction and continue (Recommended)`,
+- The operator subsequently confirmed the mapping correction and continuation,
   after the affected REQ-2/3/4/7/8 outcomes, proof and unchanged Must priorities were shown.
   This confirms only the mapping/baseline correction, not new live authority. The earlier
   unused-slot answer remains a separate human closeout choice.
@@ -20,13 +20,11 @@
 ## Confirmed scoped replacement task (DEC-17, 2026-12-15)
 
 - Source/date: operator in the Safe benchmark task planning conversation, 2026-12-15.
-- Selected operator wording: "devise a small safe plan which we can run the benchamrk and trials on";
-  "this should be automated benchmark, not assignement for the operator".
-- Operator selected `Keep full CIP/CI lifecycle`, then
-  `Confirm bounded catalog task (Recommended)`, then `Confirm all five as Must`.
+- Request summary: design a small, safe trial task that the automated benchmark can run without assigning work to the operator.
+- The operator retained the full CIP/CI lifecycle, confirmed the bounded catalog task, and assigned Must to all five affected requirements.
   The final selection confirms REQ-2/4/7/8/13 and DEC-17, including the stated API/bounds,
   risks and local-only limits. It grants no live-trial authority.
-- On the same date the operator selected `Confirm proof-mapping correction (Recommended)`:
+- On the same date, the operator confirmed the proof-mapping correction:
   the first fixture step proves REQ-2; report/owner-automation REQ-7/13 are completed in 7.2.
   Outcomes, Must priorities and boundaries are unchanged.
 - Confirmed interpretation for drafting: replace the trial workload with a dependency-free,
@@ -56,16 +54,14 @@
   public outcome evidence, compatible version-selected reporting and updated benchmark guidance.
   Actual live trial results are not a prerequisite for accepting this offline replacement.
 
-**Confirmed scoped reset (DEC-16, 2026-12-14):** The operator requested "fix the skills, run
-the trial", selected "Also simplify shared skill workflows", selected both review corrections,
-then chose "Confirm reset and run (Recommended)" with Must assigned to REQ-1, REQ-3, REQ-5,
+**Confirmed scoped reset (DEC-16, 2026-12-14):** The operator requested a trial after correcting the skills, selected simplification of the shared workflow and both review corrections, then confirmed the reset and run with Must assigned to REQ-1, REQ-3, REQ-5,
 REQ-7, REQ-8, REQ-10 and REQ-11. Run the two requested descriptive App attempts without
 mandatory benchmark hash/origin/canary qualification; retain actual outcomes and unknowns.
 The earlier strict route is optional, not silently passed. Preserve real host permissions,
 approved write roots, monitoring, the fixed grader, the three-start history and the selected
 best-effort soft-budget policy. User authorization covers the two requested attempts, not an
 automatic third adaptation, installation, settings change, publication or deployment.
-The detailed operator wording, history and findings remain in `logs/capture.md`.
+The summarized request, historical decisions and findings are in `logs/capture.md`.
 
 Inherited context from confirmed epic 244119 - skill-evolution, followed by this child's interview.
 The final confirmation section and script-owned plan marker distinguish the accepted agreement
@@ -109,12 +105,10 @@ operator-selected candidate model/harness, identify what improves or regresses, 
 and rerun to observe the effect. Account for capabilities now provided by the harness that may make
 skill instructions redundant or counterproductive.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator, Skill evolution epic conversation, 2026-12-10; epic Goal and Decomposition notes.
-- Operator wording: "manual trigger from operator when new family of models is introduced."
-- Operator wording: "we should have baseline and then for new model run benchmark, which will tell us what works better, what works worse and help us adapt the skills to the new model (and new harness, honestly, because that is eating a lot of things our skills are supposed to do)."
-- Operator wording: "we would then adjust the skills and observe if they have better performance."
+- Request summary: manually trigger a benchmark when evaluating a new model family. Use a retained baseline to compare model or harness changes, adapt the skills where results regress, and compare again to check the effect.
 - Confirmed interpretation: an operator-triggered baseline/candidate/adapt/retest workflow. Compare
   the whole selected model-and-harness setup while distinguishing what changed; retain useful
   instructions and consider removing work the harness already performs. This is not an automatic
@@ -125,11 +119,11 @@ skill instructions redundant or counterproductive.
 ### Child planning interview (historical selections)
 
 - Source/date: operator in this child's planning conversation, 2026-12-11.
-- Selected operator wording: "there are two main points -- /cip and /ci. those are the ones i use the most, so we shoudl start with those."
+- Initial scope selection: benchmark `/cip` and `/ci` first.
 - Interpretation of the selected scope: start benchmark coverage with `/cip` and `/ci`, based on
   their frequency of use. Specific cases, observable success measures, harnesses and budget remain
   unresolved. This selection is not final planning confirmation or paid-run authority.
-- Operator follow-up, same source/date: "quality of the plan, checking against baseline that the instructions are not limiting the plan preparation and execution from performing tho their best. we may be need a small baseline task to implement, then observe how well the plan is prepared withou human interaction, then chekcing if the produced /ci implementation is same or better quality in respect to followign plan and addressing issues in it? somethin like that."
+- Follow-up request: use a small baseline task to compare plan and implementation quality without live operator input. Measure adherence to the generated plan and handling of defects in it, and check whether skill instructions constrain either outcome.
 - Proposed interpretation, not yet confirmed: use a small implementation task to measure plan quality
   and downstream implementation quality, including plan adherence and handling defects in the plan.
   Investigate whether skill instructions constrain those outcomes instead of assuming they help.
@@ -138,7 +132,7 @@ skill instructions redundant or counterproductive.
   well as today's skills, or use today's skills alone as baseline? Options, in order:
   "Include a skill-free control (Recommended)"; "Use today's skills alone"; "I need more details".
   Default: "Include a skill-free control (Recommended)".
-  Operator answer, 2026-12-11: "Include a skill-free control (Recommended)".
+  December 11 selection: include a skill-free control.
   Disposition: selected for the draft, pending final confirmation. Compare the same task with the
   same model/harness using native planning/implementation without CIP/CI skill instructions,
   today's skills, and adapted skills. Retain other repository/safety instructions. This adds a
@@ -151,12 +145,12 @@ skill instructions redundant or counterproductive.
   handle operator questions and approvals without a live human? Options, in order:
   "Script a test operator (Recommended)"; "Stop when human input is requested"; "I need more details".
   Default: "Script a test operator (Recommended)".
-  Operator answer, 2026-12-11: "Script a test operator (Recommended)".
+  December 11 selection: use a scripted test operator.
   Disposition: selected for the draft, pending final confirmation. Simulation is confined to disposable
   test fixtures and supplies fixed scenario answers, not real project approval. An unanswered or
   out-of-scope question stops the trial rather than inventing operator intent. Record interactions
   and distinguish simulated approval events from real authority.
-- Operator follow-up, same source/date: "i thin since we are benchmarking model and harness and i mostly work in copilot app and vscode, app and cli should be sharing the harness, supporting copilot app should be enough"
+- Follow-up request: qualify the benchmark on Copilot App; separate CLI or VS Code coverage is not required.
 - Selected scope: Copilot App is the first target runtime. Separate CLI and VS Code qualification
   are not requested for the initial benchmark. The statement about a shared App/CLI harness is an
   operator assumption, not verified cross-host equivalence; report measured App behavior as App
@@ -183,12 +177,12 @@ skill instructions redundant or counterproductive.
   where practical. Automated grading remains fallible. Report dimensions separately; an aggregate
   improvement cannot hide failed acceptance tests or material regressions. Limited or inconsistent
   evidence is inconclusive, not proof of improvement. Final confirmation remains pending.
-- Operator budget wording, same source/date: "do at maximum 3 trial runs, report ai credit spend at the end of each run, do not consume more than 10000 ai credits in total".
+- Initial budget request: allow no more than three starts, report usage after each run, and limit total spend to 10,000 AI credits.
 - Original budget boundary at the first confirmation: no more than 10,000 AI credits in total for
   the authorized experiment, with spend reported after each run. Include execution, grading/review
   and unsuccessful attempts in that total; do not treat a retry or a new batch as a reset. The
   scoped follow-up below proposes replacing the enforced-cap interpretation with manual monitoring.
-- Trial-count clarification, same source/date: operator selected "Three individual trials total (Recommended)".
+- Trial-count clarification: the operator selected three individual trials, not three comparison rounds.
   Disposition: at most three individual planning-to-implementation trials, not three comparison
   rounds. The first pilot fits skill-free/current/adapted arms on one fixed App model/harness setup.
   A second setup needs compatible retained evidence or a later explicit budget decision; it is not
@@ -203,7 +197,7 @@ skill instructions redundant or counterproductive.
   accounting or a spending-cap action. Existing repository documentation describes exact CLI
   sidecars, not evidence that this App trial route supplies them. The per-trial App accounting and
   hard-cap admission mechanisms therefore remain unqualified; no paid probe is authorized.
-- Operator model selection, same source/date: "copilot fusion, high, see the model config, i think we have support for these now".
+- Operator model selection: Copilot Fusion High, subject to the existing model configuration.
   Selected pilot policy: Copilot App Fusion High. The current local App request is `model: auto`,
   `auto_tier: hydrafusion`, separate `reasoning_effort: high`, `context_tier: default`.
   This is requested policy, not proof of effective tier or a fixed underlying model. Preserve existing
@@ -213,8 +207,7 @@ skill instructions redundant or counterproductive.
 
 ### Scoped follow-up proposal and disposition
 
-- Source/date: operator in this planning follow-up, 2026-12-11. Exact wording: "Give all scenario
-  answers in the initial prompt".
+- December 11 follow-up: place all scenario answers in the initial prompt.
   Proposed interpretation: include the complete frozen scenario answer card in each measured arm's
   initial prompt; do not inject answers later through an App answer action. This measures planning
   from fully supplied scenario facts, not CIP's interactive interviewing or question-routing
@@ -223,9 +216,7 @@ skill instructions redundant or counterproductive.
   for the real operator or stop the trial. At proposal time this awaited confirmation; it was
   confirmed in the scoped plan revision committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`.
   The effective decision is recorded in DEC-4 and REQ-2.
-- Source/date: operator in this planning follow-up, 2026-12-11. Exact wording: "if ai creadit
-  attribution is a problem, ignore it, and i will observe the first runs to keep track of the
-  progress"; selected option: "Replace it with manual best-effort monitoring".
+- December 11 follow-up: use manual best-effort observation if exact credit attribution is unavailable.
   Proposed interpretation: retain the previously stated 10,000-credit amount as a manually observed
   best-effort target, not a guaranteed ceiling. Do not require exact per-trial attribution or
   enforceable hard-cap support to proceed; report only usage the operator can observe and label
@@ -240,7 +231,7 @@ skill instructions redundant or counterproductive.
 ### Initial planning confirmation
 
 - Source/date: operator in this child's planning conversation, 2026-12-11.
-- Exact answer: "Confirm gated plan (Recommended)".
+- Disposition: the operator confirmed the gated plan.
 - Disposition: confirms REQ-1 through REQ-8, risks, DEC-1 through DEC-8 and the caller boundaries
   together, including the task truth, quality rubric, App Fusion High policy, three-individual-trial
   limit and 10,000-credit aggregate limit. Earlier interview references to pending final confirmation
@@ -260,16 +251,14 @@ skill instructions redundant or counterproductive.
 
 ### Model-upgrade correction - confirmed scoped direction
 
-- Source: direct operator follow-up in this original planning conversation; exact wording:
-
-  > ok, so there is misunderstanding in the plan. i want to check 'is running this skill on model v2 giving same or better results than on model v1?" if so, great. if not, then we want to tune the skill to give good results on the new model as well.
+- Operator clarification: compare unchanged skills on newer and older models. Adapt only if there is a meaningful regression, then check the adapted skills on the newer model.
 
 - Interpretation: compare unchanged skills on v1 and v2, not skills against a skill-free control.
   Leave the skill unchanged on a qualifying sample tie/improvement; investigate regression before
   selecting a bounded adaptation and repeating on v2. Retain the existing frozen quality rule:
   passing outcomes, no scope violation and no lower dimension. One sample remains descriptive.
-- Operator selected "Native App with explicit models".
-- Exact follow-up: "gpt sol 6.1 and gpt sol 6.2. however, we also need to test harness and only way to do that is to store the results in the repo, then rerun with new version of harness and compare to baseline."
+- Operator selection: use explicit model versions in native App.
+- Scope follow-up: compare GPT-6.1 Sol and GPT-6.2 Sol. Keep sanitized results in the repository so a later harness can be re-run and compared against the retained baseline.
 - Interpretation: baseline `gpt-6.1-sol`, candidate `gpt-6.2-sol`. Version sanitized results and
   supporting evidence in this repository. A later harness run compares against retained evidence
   using the same model selection, skill revision, task and grading. Repository retention is the
@@ -301,7 +290,7 @@ skill instructions redundant or counterproductive.
 ### Model-upgrade scoped confirmation
 
 - Source: direct operator answer in this original f98613 planning conversation.
-- Exact answer: "Confirm revised plan (Recommended)".
+- The operator confirmed the revised plan.
 - Disposition: confirms current intent, REQ-1 through REQ-9, RISK-1 through RISK-11, DEC-1 through
   DEC-9 and the design together. This includes native App Sol 6.1/Sol 6.2 whole-workflow selection,
   the benchmark-only routing exception with unchanged ordinary defaults, fixed separate grading,
@@ -321,15 +310,8 @@ skill instructions redundant or counterproductive.
 
 ### Disposable worktree layout - scoped revision and confirmation
 
-- Source/date: operator in this f98613 conversation, 2026-12-11. Exact wording:
-
-  > when we install the skills into disposable worktree, then app precendence in resolving skills would pick the ones in the worktree rather than what is in the githubapp. that way we can control whatever we are tesing,so we can return to older versions if needed.
-
-  > we would need to move all the plugin files to the repos .github folder and work from there. we used that in the past before we discontinued the custom plugin manager
-
-- Source/date: operator in this conversation, 2026-12-12. Exact wording:
-  "ok, thenupdate the plan and let's implement it". Layout-scope answer:
-  "Disposable benchmark worktrees only (Recommended)".
+- December 11 request: use project-local `.github` copies in disposable worktrees to select pinned skill revisions for the benchmark. Treat the proposed precedence over installed skills as something to verify, not as proven behavior.
+- December 12 selection: revise the plan and proceed locally. Limit the projection to disposable benchmark worktrees.
 - Selected interpretation: project the pinned workflow companions and their resources under
   `.github` in disposable benchmark repositories, never the Skalary authoring or normal consumer
   checkout. Keep native distribution as the default. Do not revive the manager, change global
@@ -342,7 +324,7 @@ skill instructions redundant or counterproductive.
 - Preserve the confirmed model pair, measured roles, fixed grader, task, rubric, historical
   comparisons and budget. The narrow projection exception affects REQ-1/REQ-3/REQ-7/REQ-9 and
   REQ-10/DEC-10. It does not require benchmarking every plugin release.
-- Final operator answer in this conversation: "Confirm revised plan and proceed locally (Recommended)".
+- The operator confirmed the revised plan and local implementation scope.
   Disposition: confirms the revised intent, requirements, risks, decisions and caller boundaries
   together, including the benchmark-only projection and its offline/live split. Five completed
   steps and all earlier execution records remain historical. Authorizes a local confirmation
@@ -351,9 +333,7 @@ skill instructions redundant or counterproductive.
 
 ### Existing host and default App - confirmed scoped direction
 
-- Source/date: direct operator in this f98613 conversation, 2026-12-12. Exact wording:
-
-  > we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
+- December 12 selection: use the existing host and default Copilot App installation.
 
 - Selected direction: run on this host using the existing default Copilot App installation.
   Stop pursuing VM/Sandbox provisioning or a separate App installation. This supersedes the
@@ -375,7 +355,7 @@ skill instructions redundant or counterproductive.
   alignment step 4.3 before HUMAN 5.1; final confirmation binds the changed criteria.
   The old baseline and journals are historical once a new baseline is confirmed, not authority
   for silently accepting the changed live policy. No checklist or live gate is advanced here.
-- Final operator answer in this conversation: "Confirm host-App revision (Recommended)".
+- The operator confirmed the host-App revision.
   Disposition: confirmed the revised intent, requirements, risks and decisions together, including
   REQ-1/REQ-2/REQ-7, DEC-8/DEC-10/DEC-11 and RISK-6/RISK-14. This permits the local confirmation
   commit and eligible offline `/ci` work, not setup probes, trials, installation, settings changes,
@@ -383,16 +363,12 @@ skill instructions redundant or counterproductive.
 
 ### Version-specific instruction canaries - confirmed scoped revision
 
-- Source/date: direct operator follow-up in this f98613 conversation, 2026-12-12. Exact wording:
-  "good, do that".
+- December 12 follow-up: proceed with drafting the version-specific instruction canary changes.
 - Context: the operator asked whether a skill or agent could receive a specific instruction that
   would prove the correct version was active. The proposed response was to add version-specific
   behavioral canaries and pair their responses with the pinned projection digest and actual
   projected-helper execution, while explicitly limiting what these signals establish.
-- Operator's draft-selection answers, 2026-12-12:
-  - "Apply all recommended corrections"
-  - "Five selected skills: CI, CIP, autopilot, CR, DR"
-  - "Fallback-only when true origin evidence is unavailable"
+- December 12 selections: apply the proposed corrections; cover CI, CIP, autopilot, CR and DR; use a canary only when true-origin evidence is unavailable.
 - Confirmed interpretation: add distinct, version-specific canaries to
   the five selected benchmark skills (CI, CIP, autopilot, CR, DR) and three selected agent
   instructions (autopilot, CR, DR). CEP and review-pr may remain in the projected dependency
@@ -430,13 +406,7 @@ skill instructions redundant or counterproductive.
 
 ### Default installed identity for local `/ci` workers - confirmed scoped direction
 
-- Source/date: direct operator follow-up in this f98613 conversation, 2026-12-12. Exact wording:
-
-  > we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
-
-  > then update the baseline criteria
-
-- The operator selected: "Allow mismatch for /ci workers only".
+- December 12 follow-up: keep the existing host and default Copilot App installation, and revise the baseline criteria accordingly. The selected exception allows the installed identity mismatch only for local `/ci` implementation workers.
 - Confirmed interpretation: local in-context `/ci` implementation workers
   executing plan steps may use the default App's installed companion packages even when their
   versions and bytes differ from the current publisher worktree. This does not apply to measured
@@ -456,7 +426,7 @@ skill instructions redundant or counterproductive.
 ### 2026-12-12 - Final scoped confirmation
 
 - Source: direct operator response in the owning `/cip` planning conversation.
-- Exact answer: "Confirm revised plan and commit".
+- The operator confirmed the revised plan and its commit.
 - Disposition: DEC-12 and DEC-13, including the operator-selected F1/F2/F3 corrections, are confirmed.
   The owner may update the planning marker and commit this baseline, then resume eligible `/ci`
   plan-step implementation. Live probes/canary requests, benchmark trials, plugin installation,
@@ -464,18 +434,8 @@ skill instructions redundant or counterproductive.
 
 ### Account-usage soft target - proposed scoped revision
 
-- Source/date: operator in this f98613 planning follow-up, 2026-12-13. Exact wording:
-  "take current  token spend on my account. add 10k ai creadits, make that number limit you should
-  not overcome with the tests".
-- Selection: "Best-effort observed ceiling".
-- Clarification, same source/date: "the ai creadit spend limit is soft limit, we do not want to do
-  any crazyu complicated modifications to be able to follow it. if you can obser it withtout
-  changing the skills, do that, if not, just ignore it".
-- Observed basis: the existing AI Credits Breakdown reported 227,226.492 account-wide credits for
-  2026-12-01 through 2026-12-13 UTC at 2026-12-13T18:11:23.337Z. Adding 10,000 yields a proposed
-  fixed soft threshold of 237,226.492 credits for the account total over the period beginning
-  2026-12-01 UTC. All later account usage in that range, including unrelated sessions, consumes
-  headroom; the aggregate is not benchmark-attributed spend.
+- December 13 request: set a best-effort ceiling at the fixed account usage snapshot plus 10,000 AI credits. Observe it without changing skills or adding monitoring, and ignore the soft limit if the existing view is unavailable.
+- Observed basis: the December 13 AI Credits Breakdown snapshot for the range starting December 1, 2026 UTC. Private account amounts are omitted. Later account activity, including unrelated sessions, consumes headroom; the aggregate is not benchmark-attributed spend.
 - Proposed interpretation: observe the existing account aggregate manually through the current
   canvas only. Do not change skills, add tracking/control machinery or require per-test
   attribution. If the existing view is unavailable, mark the observation unavailable and ignore
@@ -486,7 +446,7 @@ skill instructions redundant or counterproductive.
 ### 2026-12-14 - Host-allocated canary context repair (confirmed scoped amendment)
 
 - Source: direct operator choice in the fresh Benchmark trial run coordinator.
-- Exact selection: "Repair the startup flow through scoped CIP (Recommended)".
+- Selection: repair the startup flow through scoped CIP.
 - Observed basis: native project skill loaders and CI helper checks succeeded in fresh Sol
   6.1/6.2 contexts. No genuine agent-origin surface is exposed. The existing bootstrap helper
   requires a recipient ID before invoking a host action that returns that ID only after creation.
@@ -501,8 +461,7 @@ skill instructions redundant or counterproductive.
   runner, persisted authority store, runtime substitution, model-policy change or budget reset.
   Keep the two initial arms on one newly pinned enabling revision after repair. Historical
   observations remain useful but do not qualify that new source or another context.
-- Final operator answer: "Confirm repair with REQ-11 as Must (Recommended)" after the
-  completed scoped review and selected F1 prose corrections.
+- The operator confirmed the repair with REQ-11 as Must after scoped review and the selected F1 wording correction.
 - Disposition: REQ-11 is Must; DEC-14 and the RISK-15 amendment are confirmed. Commit the
   revised baseline, then continue eligible implementation of step 5.3. This confirmation
   authorizes no live canary/trial, installation, settings change or publication. Unchanged

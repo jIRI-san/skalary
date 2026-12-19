@@ -23,7 +23,8 @@ host-equivalent complex choices and the
 absolute/fuzzy language confirmation gate. Do not draft an unconfirmed absolute or an unobservable fuzzy
 requirement. Catch consequential interpretation ambiguity before decomposition. Capture epic intent in
 the existing `epic.md` Goal and Decomposition notes, and reconcile relevant plan/epic history through the
-bounded filtered index and reader. A child `/cip` carries only relevant inherited wording and provenance.
+bounded filtered index and reader. A child `/cip` carries only a sanitized summary of relevant inherited
+intent with non-sensitive provenance.
 
 Read [native task retention](../cip/assets/model-aliases.psd1) before dispatch.
 

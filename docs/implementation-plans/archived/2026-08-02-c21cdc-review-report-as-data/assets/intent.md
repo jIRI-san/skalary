@@ -1,6 +1,6 @@
 # Intent
 
-<!-- Captured during the /cip interview and reconstructed from session 8706d364-f92e-4056-bb1b-40a59b015d38. -->
+<!-- Reconstructed from the original planning discussion. -->
 
 ## Goal
 

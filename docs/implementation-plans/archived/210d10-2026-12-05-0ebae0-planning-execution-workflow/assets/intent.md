@@ -12,12 +12,12 @@ An operator can review a plan on its own, understand the current plan and run fr
 and distinguish a recoverable execution stop from completed work. The canvas child can consume those
 records without becoming an owner.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: [Epic 210d10, Goal and Decomposition notes](../../epics/2026-12-05-210d10-skalary-workflow-follow-ups/epic.md),
   operator notes December 3–4 and request December 5, 2026; approved epic inherited at
   `fbdca837f29d0807e2e7a06a5dd19f416ac50604`.
-- Selected operator wording recorded in the epic: “go through all the changes mentioned in the document and prepare a implemenatation plna for them”
+- Inherited request: turn the workflow follow-up document into an implementation plan covering its proposed changes.
 - Confirmed epic interpretation carried here: plan one independent workflow child, identify current
   behavior first and address gaps. Preserve approved outcomes, record infeasibility and pause only
   affected work/dependents for material changes. The canvas is the only declared dependent.

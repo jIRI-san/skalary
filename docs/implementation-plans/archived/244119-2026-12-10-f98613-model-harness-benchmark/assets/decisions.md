@@ -84,20 +84,19 @@ Retain sanitized per-attempt evidence directly, including partial/failure result
 comparator output is supplementary and its semantics remain unchanged. Preserve real host
 permissions, synthetic inputs, evaluator withholding, declared write roots, active monitoring
 and known-violation stops. Count all starts without reset; no automatic replacement or third
-adaptation. For the selected best-effort budget policy, observe the existing account-wide
-237,226.492-credit threshold from 2026-12-01 UTC when available; stop at it, and if unavailable
+adaptation. For the selected best-effort budget policy, observe the existing account-wide soft ceiling
+(the fixed December 13 snapshot plus 10,000 credits) from December 1, 2026 UTC when available; stop at it, and if unavailable
 mark unknown without a budget-only block or workaround. Delayed/unattributed charges may exceed
 it. Do not infer trial spend or remaining headroom. The operator authorizes these two trials;
 normal trust/permission decisions remain human-owned. No installation, settings change,
 publication, deployment or third trial is authorized. This supersedes inconsistent benchmark
 admission and budget wording in earlier decisions, which remains historical.
 
-The epic cut was confirmed on 2026-12-10; child choices below were selected in this child's interview
-on 2026-12-11. Exact operator wording and interpretation are retained in intent.md. The initial plan
-choices and earlier scoped replacements were confirmed previously. The operator selected
-"Confirm revised plan (Recommended)" for the model-upgrade, explicit-routing and repository-retention
-replacements below. Intent records that confirmation; the script-owned marker binds the agreement.
-Interview selections alone were not a baseline, and this confirmation grants no paid-run authority.
+The epic cut was confirmed on 2026-12-10; the child choices below were selected on 2026-12-11.
+The request summary and interpretation are in `intent.md`. The operator confirmed the revised
+model-upgrade, explicit-routing and repository-retention criteria. Intent records that confirmation;
+the marker binds the agreement. Interview selections alone were not a baseline, and this
+confirmation grants no paid-run authority.
 
 **Current status:** the operator confirmed host-App amendments to DEC-8/DEC-10 and new DEC-11
 after planning review and selected edits. Earlier confirmations remain history; live authority
@@ -148,10 +147,9 @@ may proceed after the planning baseline commit.
   authorization remain unchanged. This replacement was confirmed in the scoped plan revision
   committed as `d46fe06c193cb80d74f5490592b56bc5692811ec`; it authorizes no paid run.
 **Proposed scoped update to DEC-6 (pending final confirmation):** observe only the account-wide
-total in the existing AI Credits Breakdown. The 2026-12-01 through 2026-12-13 UTC report showed
-227,226.492 credits at 2026-12-13T18:11:23.337Z, so the proposed fixed soft threshold over the
-period beginning 2026-12-01 UTC is 237,226.492 credits. All later account activity in that range,
-including unrelated sessions, consumes headroom; this is not campaign attribution or a hard cap.
+total in the existing AI Credits Breakdown. The fixed soft threshold is the December 13, 2026
+snapshot for the range beginning December 1 UTC, plus 10,000 credits. Later activity in that
+range, including unrelated sessions, consumes headroom; this is not campaign attribution or a hard cap.
 At the visible threshold, do not start again and stop active work. If the existing view is
 unavailable, mark unknown and ignore this soft target; add no skill changes, tracking/control
 machinery or budget-only blocker. Delayed or unattributed charges may exceed it. The three-start

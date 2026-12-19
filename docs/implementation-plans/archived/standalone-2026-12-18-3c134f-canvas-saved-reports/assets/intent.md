@@ -10,10 +10,10 @@ Restore independent access to a selected plan's saved review reports.
 
 Render one saved-report group, including explicit read failures, regardless of structured run count or filters.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator in this App planning conversation, 2026-12-18.
-- Operator wording: "plan 1-3, archive 4"; later "Confirm boundaries".
+- Request summary: plan follow-ups 1 through 3, archive item 4, and keep the confirmed scope boundaries.
 - Final agreement: "Confirm all as Must" on 2026-12-18 confirms the displayed outcome, proof and limits; it does not authorize implementation.
 - Confirmed interpretation: select maintenance option 1's local renderer fix and its expanded conditional boundaries for drafting, not implementation.
 - Scope/exception: one independent group when reports or a read error exist; no group when both are absent.

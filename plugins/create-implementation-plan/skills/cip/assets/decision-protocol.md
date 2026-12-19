@@ -48,8 +48,8 @@ summarize its rationale and remaining uncertainty rather than forcing another al
 For a resumed draft, continue the unresolved choice; for scoped replanning, compare only affected
 options. Do not repeat the whole-plan discussion for unrelated confirmed work.
 
-Keep the evolving comparison and rationale in the existing `assets/design.md` tradeoffs/open choices;
-retain selected wording and likes/dislikes that constrain the result in `assets/intent.md`, and selected
+Keep the evolving comparison and rationale in the existing `assets/design.md` tradeoffs/open choices.
+Summarize the operator's request and material preferences in `assets/intent.md`; retain selected
 consequential choices in `assets/decisions.md`. Rejected options remain concise rationale, not requirements.
 Then prepare the actual plan from the selected direction and confirmed interpretation. Discussion
 selection is not final plan confirmation, execution permission or authority to change a project limit.
@@ -69,9 +69,19 @@ uncertainty, explain the optional `/ws` PoC route; do not invoke it or require i
 - Ask about ambiguity only when two plausible interpretations materially change an outcome, acceptance
   criterion, scope, interface, or side effect. Show both readings and their practical difference. Do not
   turn ordinary implementation detail into a new approval checkpoint.
-- Preserve the selected operator wording separately from the agent's summary. Record its source/date when
-  known, the operator-confirmed interpretation, and any explicit scope or exception in the existing
-  `assets/intent.md` sections. Do not invent a quote or treat an unconfirmed summary as confirmation.
+- Paraphrase the operator's request in concise, neutral, professional language. Never paste chat
+  messages, excerpts or transcripts into intent, decisions, the RFC, or follow-up capture. Omit
+  secrets, credentials, personal information, private links, and account- or machine-specific details.
+  Preserve the operator's original meaning and intent: keep the goals, scope, priorities,
+  constraints, exceptions and decisions unchanged. Keep non-sensitive technical identifiers needed
+  to implement the plan. Replace sensitive details with a role or generic description that preserves
+  their meaning. If that would change or obscure a material point, ask for a safe restatement rather
+  than guessing.
+- Keep the sanitized request summary, confirmed interpretation and planner additions distinct in
+  `assets/intent.md`. If useful, record non-sensitive provenance such as the source role, plan ID
+  or date. Before saving or publishing, check that the summary preserves meaning and contains no
+  copied chat or sensitive details.
+  Do not treat an unconfirmed summary as confirmation.
 - Record delegated discretion as a bounded choice, including what remains fixed. Record a deferred
   choice with its owner and the condition that resolves it or stops implementation. Keep both in the
   existing intent/decision assets rather than adding a marker or lifecycle.
@@ -85,7 +95,7 @@ and acceptable simpler alternatives. When tolerance is materially ambiguous, ask
 about the competing outcomes before designing the stricter one. Reuse confirmed tolerance without
 another prompt. For example, delayed operation status may be acceptable while realtime freshness is
 optional; infer neither a universal delay threshold nor a mandatory status feature from that example.
-Keep operator wording, confirmed interpretation and consequential planner-added precision separate in
+Keep the request summary, confirmed interpretation and consequential planner-added precision separate in
 intent. A planner-added requirement is a proposal for selection, not operator intent.
 
 During planning, name relevant proposed change impacts and compare them with applicable project limits
@@ -191,11 +201,12 @@ Inventory the current intent/decision assets and optional capture before adding 
 material clarifications, discussion conclusions, decisions and open questions, not a transcript or
 routine exchanges. Reuse an existing record and link its disposition rather than duplicating it.
 
-Keep selected operator wording and known source/date separate from the agent's interpretation.
+Apply the same sanitization to follow-ups. Distinguish the summarized request and non-sensitive
+provenance from its interpretation.
 For a pending question, retain the focused question, its owning `/cip` gate/original planning
-conversation, the affected requirement/decision and what remains unresolved. Later retain the actual
-answer separately, its explicit disposition and consequence. A details-only or ambiguous response
-leaves the question open and changes no checklist or criteria; retain only any material explanation,
+conversation by role, the affected requirement/decision and what remains unresolved. Later summarize
+the substantive answer separately, with its explicit disposition and consequence. A details-only or
+ambiguous response leaves the question open and changes no checklist or criteria; retain only any material explanation,
 not each repeated request. Never invent a quote, answer, source identity or return link.
 
 Use the existing intent/decision assets for confirmed meaning. If the pending/disposition recap has
@@ -223,13 +234,13 @@ retain one attempt and immediate failure reporting. Each later message refers to
 the fourth is a new follow-up after the third, not a replacement for the earlier effective decision.
 
 ```text
-Source/date: operator, 2026-12-05; selected wording: "Report failed uploads immediately"; interpretation: retain one attempt and manual retry. Open question: Should failure reporting retain one attempt? Owner: /cip original planning conversation, retry behavior gate. Affected: REQ-1, DEC-1. Options: Keep one attempt; Retry twice; I need more details. Default: Keep one attempt. Disposition: open.
-Same question; operator answer: "I need more details"; discussion conclusion: retries may recover transient failures but delay reporting. Disposition: open; no substantive selection, checklist or criteria change.
-Same question; operator answer: "Keep one attempt"; clarification: retain manual retry. Disposition: resolved, unchanged promise; effective decision: assets/decisions.md DEC-1, affected assets/requirements.md REQ-1, verified existing confirmation baseline. No new permission or checklist completion.
-Revisited question; operator answer: "Retry twice"; interpretation: up to three attempts delays failure reporting. Disposition: proposed, awaiting scoped operator reconfirmation of REQ-1 and DEC-1 in the owning /cip conversation; stop affected work. Effective decision remains DEC-1 at the existing baseline; preserve checklist and criteria.
+Source/date: operator, 2026-12-05; request summary: surface upload failures without delay; interpretation: retain one attempt and manual retry. Open question: Should failure reporting retain one attempt? Owner: /cip original planning conversation, retry behavior gate. Affected: REQ-1, DEC-1. Options: Keep one attempt; Retry twice; I need more details. Default: Keep one attempt. Disposition: open.
+Same question; explanation requested: retries may recover transient failures but delay reporting. Disposition: open; no substantive selection, checklist or criteria change.
+Same question; selection: a single attempt with manual retry. Disposition: resolved, unchanged promise; effective decision: assets/decisions.md DEC-1, affected assets/requirements.md REQ-1, verified existing confirmation baseline. No new permission or checklist completion.
+Revisited question; selection: two automatic retries; interpretation: up to three attempts delays failure reporting. Disposition: proposed, awaiting scoped operator reconfirmation of REQ-1 and DEC-1 in the owning /cip conversation; stop affected work. Effective decision remains DEC-1 at the existing baseline; preserve checklist and criteria.
 ```
 
-Read the pending capture without the original exchange: identify the source wording, interpretation,
+Read the pending capture without the original exchange: identify the request summary, interpretation,
 question, owner and affected items. After the details request it remains open. After the explicit
 unchanged resolution, follow the decision link and verify its baseline, not the capture's assertion.
 The revisited changed-promise answer stays proposed until normal scoped reconfirmation; it cannot

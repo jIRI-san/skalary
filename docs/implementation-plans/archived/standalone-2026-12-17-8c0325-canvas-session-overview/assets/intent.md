@@ -7,11 +7,11 @@ without opening each conversation or choosing a recorded execution run.
 
 ## Desired outcome
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: Parent session overview conversation, 2026-12-17.
-- Operator wording: "is there a way ho the parent session can monitor all it's subsessions and bring the unified experince on the parent level?"
-- `/cip` request: "add session and subsession status in nice visual ui to the planning overview canvas. also revamp current agent ui, the expanders with lot of text can become some nice boxes or somehting"
+- Request summary: give the parent session one view of its coordinated child sessions and their progress.
+- Canvas request: add a visual overview of parent and child session status, and replace text-heavy agent expanders with more readable cards.
 - Confirmed placement: "Show status on open". The status area appears before a plan is selected
   and remains available when viewing a plan. Selecting a plan or run is not needed to see status.
 - Confirmed interpretation: Show current App activity and visible coordinated
@@ -22,7 +22,7 @@ without opening each conversation or choosing a recorded execution run.
   changes on refresh. Reuse existing auto-refresh rather than promising push or a new timing SLA.
 - Confirmed planner-added precision: follow only intact App coordination relationships, order
   attention first, show freshness separately from plan data, and verify in the native App.
-- Final operator answer, 2026-12-17: "req1=Must, req2=Must, req3=Must, decision=Confirm plan".
+- December 17 final confirmation: the operator approved the plan and assigned Must to REQ-1, REQ-2 and REQ-3.
   All three outcomes are required, with the compact-row alternative for REQ-3 preserving the
   same outcome. This confirms the local plan criteria, not implementation or a permission grant.
 

@@ -79,6 +79,16 @@ Describe 'planning direct structural evals' {
         $script:review | Should -Match 'Do not present incomplete or unavailable review as clean'
         $script:review | Should -Match 'no second model call is required'
         $script:review | Should -Match 'unresolved material decision'
-        $script:review | Should -Match 'selected operator wording and confirmed interpretations'
+        $script:review | Should -Match 'sanitized request summary and confirmed interpretations'
+    }
+
+    It 'requires sanitized intent without changing the original meaning' {
+        $script:cip | Should -Match 'sanitized summary of the operator.s request separately from confirmed interpretation'
+        $script:template | Should -Match 'do not copy chat or retain sensitive details'
+        $script:decision | Should -Match '(?s)Never paste chat\s+messages, excerpts or transcripts into intent, decisions, the RFC, or follow-up capture'
+        $script:decision | Should -Match '(?s)Omit\s+secrets, credentials, personal information, private links, and account- or machine-specific details'
+        $script:decision | Should -Match '(?s)Preserve the operator.s original meaning and intent: keep the goals, scope, priorities,\s+constraints, exceptions and decisions unchanged'
+        $script:decision | Should -Match 'ask for a safe restatement rather\s+than guessing'
+        $script:decision | Should -Match '(?s)Apply the same sanitization to follow-ups.*?summarize\s+the substantive answer separately.*?explicit disposition'
     }
 }

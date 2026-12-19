@@ -1,7 +1,5 @@
 # Intent
 
-<!-- Captured during the /cip interview. Placeholder — replace before drafting. -->
-
 ## Goal
 
 Stop version tracking from preventing otherwise valid Skalary execution.
@@ -11,11 +9,11 @@ Stop version tracking from preventing otherwise valid Skalary execution.
 Keep plugin/skill and executing-platform observations visible, but make version
 collection failures and identity differences advisory rather than enforced compatibility.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator, 2026-12-12, this CIP conversation.
-- Operator wording: "i want that to be only a warning user confirms that they are aware of, it should not block" and "so ok, track it, but do not enforce it."
-- Selected clarification: "Acknowledge once per run (Recommended)".
+- Request summary: make version skew a warning the operator acknowledges, not an enforced compatibility gate.
+- Selected clarification: record acknowledgement once per run.
 - Confirmed interpretation: show differences or unavailable version information, record awareness once for the run, then proceed without requiring a version match. Resume does not repeat acknowledgment; unattended runs use awareness recorded at admission.
 - Scope/exception: plugin/skill revisions, runtime/CLI/App versions and associated identity fingerprints. Preserve actual required-tool/resource failures, criteria authority, source acceptance, journal integrity and execution-mode boundaries.
 

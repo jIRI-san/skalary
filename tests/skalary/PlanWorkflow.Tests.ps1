@@ -500,7 +500,7 @@ Describe 'Planning and execution workflow' {
         $section = ($protocol -split '## Planning follow-ups across visits', 2)[1]
         $section = ($section -split '## Opt-in reviewable delivery', 2)[0]
         $section | Should -Match '(?s)Inventory.*?existing record.*?rather than duplicating'
-        $section | Should -Match '(?s)source/date separate.*?interpretation'
+        $section | Should -Match '(?s)summarized request and non-sensitive\s+provenance from its interpretation'
         $section | Should -Match '(?s)details-only.*?leaves the question open.*?changes no checklist or criteria'
         $section | Should -Match '(?s)Confine and secret-screen.*?omit sensitive conversation'
         $section | Should -Match '(?s)fresh visit.*?Test-PlanCriteriaBaseline'
@@ -601,21 +601,21 @@ try { $decision = $reader.ReadToEnd() } finally { $reader.Dispose() }
                 $fresh.Baseline.BaselineCommit | Should -BeExactly $baseline
             }
             $fresh.Decision | Should -Match 'DEC-1 - one attempt'
-            $fresh.Capture | Should -Match 'selected wording: "Report failed uploads immediately"; interpretation: retain one attempt'
+            $fresh.Capture | Should -Match 'request summary: surface upload failures without delay; interpretation: retain one attempt'
             $fresh.Capture | Should -Match 'Open question: Should failure reporting retain one attempt\? Owner: /cip original planning conversation, retry behavior gate. Affected: REQ-1, DEC-1'
             if ($visit -eq 0) {
                 $fresh.Capture | Should -Match 'Disposition: open'
-                $fresh.Capture | Should -Not -Match 'operator answer|Disposition: resolved'
+                $fresh.Capture | Should -Not -Match 'selection:|Disposition: resolved'
             }
             if ($visit -eq 1) {
-                $fresh.Capture | Should -Match '(?s)operator answer: "I need more details".*?discussion conclusion:.*?Disposition: open'
+                $fresh.Capture | Should -Match '(?s)explanation requested:.*?Disposition: open'
                 $fresh.Capture | Should -Not -Match 'Disposition: resolved'
             }
             if ($visit -ge 2) {
-                $fresh.Capture | Should -Match '(?s)operator answer: "Keep one attempt".*?clarification: retain manual retry.*?Disposition: resolved.*?assets/decisions.md DEC-1.*?assets/requirements.md REQ-1'
+                $fresh.Capture | Should -Match '(?s)selection: a single attempt with manual retry.*?Disposition: resolved.*?assets/decisions.md DEC-1.*?assets/requirements.md REQ-1'
             }
             if ($visit -eq 3) {
-                $fresh.Capture | Should -Match '(?s)operator answer: "Retry twice".*?Disposition: proposed, awaiting scoped operator reconfirmation.*?stop affected work.*?Effective decision remains DEC-1'
+                $fresh.Capture | Should -Match '(?s)selection: two automatic retries.*?Disposition: proposed, awaiting scoped operator reconfirmation.*?stop affected work.*?Effective decision remains DEC-1'
             }
             $changed = @(Invoke-PlanWorkflowGit $root @('diff', 'HEAD', '--name-only', '--'))
             $changed.Count | Should -Be 0

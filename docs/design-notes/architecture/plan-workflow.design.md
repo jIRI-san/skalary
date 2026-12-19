@@ -171,7 +171,7 @@ installed parity and the local resume example; they are not live-host picker evi
 The packaged CIP decision protocol also owns requested plan-publication checks. CI reads that protocol
 from its enabled, revision-pinned planning companion; neither entry point offers an unrequested plan PR.
 
-The existing reviewer also compares captured operator wording/confirmed interpretations with the draft, calling
+The existing reviewer also compares the summarized request and confirmed interpretations with the draft, calling
 out unsupported additions, omissions, scope shifts, and material ambiguity separately from technical
 findings. Bounded discretion and intentional openness are not drift; the alignment lens adds no call.
 
@@ -197,6 +197,10 @@ Historical active/archive copies with identical protected criteria share the sam
 copy and stale-copy deletion commits do not require reconfirmation. Live duplicate plans still refuse
 unique resolution, and conflicting or missing criteria in historical marker copies fail closed.
 The [direct workflow core](direct-workflow-core.design.md) owns the comparison algorithm.
+Archived request summaries can be edited to remove chat text and sensitive details without changing
+decisions or recording a new confirmation. The sanitized archive is descriptive history, not an
+exact copy of the approval baseline; use the original Git revision for exact historical evidence.
+This does not relax the baseline check for active plans.
 
 Journal recovery of archived non-issue plans resolves each accepted dispatch/result revision against
 only the resolved folder's canonical active/archive paths, requiring one regular file and the same
@@ -230,8 +234,11 @@ and exception; fuzzy language requires an observable criterion, threshold, examp
 Code, quotations, analyzed examples, grammar, and already-observable prose are excluded.
 
 CEP/CIP also resolve facts locally and ask only when plausible interpretations change a consequential
-outcome, acceptance criterion, scope, interface, or side effect. Preserve selected operator wording separately
-from the confirmed interpretation in the existing intent asset; bounded discretion and deferred choices
+outcome, acceptance criterion, scope, interface, or side effect. CIP stores a concise, neutral request
+summary separately from the confirmed interpretation and planner additions. It never stores chat excerpts
+or sensitive details in plan assets, including follow-up capture. Paraphrasing preserves the operator's
+meaning and intent, including goals, scope, priorities, constraints, exceptions and decisions. Ask for
+a safe restatement if removing sensitive details would obscure a material point. Bounded discretion and deferred choices
 record their limits and resolve-or-stop condition. CEP uses epic Goal/Decomposition notes, and child plans
 carry only relevant inherited intent with provenance. The filtered `Get-PlanIndex` result includes bounded
 active/archived plan and epic intent matches; the existing confined reader accepts at most three selected

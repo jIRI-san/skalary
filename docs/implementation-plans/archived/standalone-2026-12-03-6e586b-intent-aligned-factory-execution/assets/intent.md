@@ -8,14 +8,14 @@ Let an operator hand off a confirmed outcome and return to working, reviewable s
 
 A coordinator keeps authorized work moving without routine questions. It redirects a worker or itself when the next action stops serving the outcome, preserves the reason, and hands back reviewable changes and decisions. Skalary can later assess recent runs in a named trusted repo and propose a small improvement.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
-- Skalary operator conversation, 2026-12-03. “we need to have a control, which constantly checks that the agent is not going haywire.” Interpretation: the runner triggers evidence checks during implementation, not just at phase close; continuous observation does not mean a model call for every command.
-- “each such question needs to have option "I need more details"” and “inform operator about how well it aligns”. Interpretation: ask only about consequential decisions; explanation is never approval. Skalary issue #40 owns that product change.
-- “check recent runs in klikety” and “we check a little, but since this is still single operator project on repos i trust, we want to keep things simple.” Interpretation: read bounded evidence as data; advise, do not edit.
-- “work to completion and to take best effort independet decisions which i can revise when i am back.” Interpretation: delegate reversible choices within the approved criteria, not permission to change the goal or override a human gate.
-- “phases which are not interferring with each other” and “neat series of PRs which can be reviewed easily.” Interpretation: parallelize independent outcomes; stack dependent review slices. A work split is not a request for a PR per worker.
-- “we will continue on the current worktree, it will be lot of changes, but for now that is ok.” This plan lives here; it does not authorize publishing all local history. QZ and the issue-owned pilot keep their existing branches and gates.
+- December 3 request summary: check ongoing work against the intended outcome during implementation. Continuous observation does not require a model call for every command.
+- Consequential decisions must offer `I need more details` and explain alignment with intent. Explanation does not authorize action; issue #40 owns that workflow change.
+- Inspect recent Klikety runs as bounded, read-only evidence. Keep controls proportional to a trusted single-operator repository.
+- Delegate reversible choices within approved criteria without changing the goal or bypassing human gates.
+- Run independent outcomes in parallel and stack dependent review slices. A work split does not authorize a PR per worker.
+- Continue this plan in its existing worktree without publishing local history. QZ and the issue-owned pilot retain their branch and approval gates.
 
 ## Success signals
 
@@ -35,4 +35,4 @@ A coordinator keeps authorized work moving without routine questions. It redirec
 
 ## Definition of done
 
-- Demonstrate the monitored run, bounded on-demand advice, unattended handback, real parallel overlap and local layered-publication/replay behavior. Operator, 2026-12-05: "i will do some runs on other repos when i get to it." The GitHub and Azure two-PR trials are deferred beyond this plan, not passed. Record their exact restart conditions; no provider writes or QZ changes for closeout.
+- Demonstrate the monitored run, bounded on-demand advice, unattended handback, parallel overlap and local layered-publication/replay. The operator deferred the GitHub and Azure two-PR trials to later consumer runs; do not mark them passed. Record their exact restart conditions. No provider writes or QZ changes for closeout.

@@ -46,10 +46,11 @@ choices and preserves unrelated confirmed criteria.
 Use the protocol's rendered Markdown question format
 for every operator question, including review selections and final confirmation; keep input-tool text
 to the short question and option labels rather than the full brief. Do not draft an unconfirmed absolute
-or an unobservable fuzzy requirement. Catch consequential interpretation ambiguity before drafting, retain
-selected operator wording separately from confirmed interpretation in the existing intent asset, and reconcile
-relevant historical intent without giving it veto power. Reuse `assets/design.md` as the operator-readable
-lightweight RFC; do not add a parallel authority.
+or an unobservable fuzzy requirement. Catch consequential interpretation ambiguity before drafting.
+Retain a sanitized summary of the operator's request separately from confirmed interpretation
+in the existing intent asset. Preserve the operator's original meaning and intent when paraphrasing.
+Reconcile relevant historical intent without giving it veto power.
+Reuse `assets/design.md` as the operator-readable lightweight RFC; do not add a parallel authority.
 
 Capture the needed outcome, optional quality improvements and acceptable simpler alternatives before
 developing a stricter design. Follow the planning agreement section of the same decision protocol:
@@ -59,7 +60,7 @@ impacts against sourced project limits and operator-selected plan bounds, not a 
 
 On an existing-plan visit, read material follow-ups using the protocol's
 [planning follow-ups](./assets/decision-protocol.md#planning-follow-ups-across-visits) guidance.
-Keep source wording, interpretation, pending question and later disposition distinguishable in the
+Keep the request summary, interpretation, pending question and later disposition distinguishable in the
 existing assets/capture path. Resolve the question in its owning planning conversation; a recap or
 details-only answer never becomes effective criteria or advances a checklist. A changed confirmed
 promise stops for scoped reconfirmation, not an edit justified by the capture.

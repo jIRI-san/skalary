@@ -8,13 +8,12 @@ Let the operator understand a consequential choice in the context of the whole p
 
 An operator sees the goal impact up front and can ask for more explanation before giving a substantive answer. Work already delegated to the agent needs no extra approval.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
-- Source: operator wording relayed for [issue 40](https://github.com/jIRI-san/skalary/issues/40), 2026-12-03.
-- Feature: “each such question needs to have option "I need more details" to which will agent respond with more details not only on the technical side, but also how it changes or aligns with the plan and the captured intent, and whether it is deviating from it in any way”.
-- Initial brief: “the details given with questions should be not only technical, but also look at the wider goal of the plan or task and consider that and inform operator about how well it aligns”.
-- Operating intent: “work to completion and to take best effort independet decisions which i can revise when i am back”.
-- Interpretation for signoff (not yet confirmed): “each such question” means a consequential decision the operator actually needs to make, including a consequential yes/no. An explanation is not consent. If there is no approved plan, use the stated task goal and identify what is still proposed; do not invent recorded intent.
+- Source: request relayed for Skalary issue #40 on December 3, 2026.
+- Request summary: offer `I need more details` on consequential choices. Both the initial brief and any explanation should describe the technical tradeoff and how each choice preserves or changes the task goal and recorded intent.
+- Operating intent: continue within delegated bounds and record reversible decisions for later review.
+- Proposed interpretation: include consequential yes/no questions, but treat explanation as non-approval. If no plan is approved, state the task goal and distinguish proposals from recorded intent.
 
 ## Success signals
 

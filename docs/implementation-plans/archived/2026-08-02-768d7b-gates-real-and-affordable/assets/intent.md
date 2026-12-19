@@ -5,9 +5,7 @@
 
 ## Goal
 
-We have a fast enough feedback loop in tests so we can iterate quickly, we are confident that the gates
-are validating what was developed, and that the results make sure we are not breaking things or
-introducing bugs.
+Keep the test feedback loop fast enough for iteration and make each gate verify the implemented behavior and catch regressions.
 
 ## Desired outcome
 
@@ -41,6 +39,4 @@ finishes in minutes, not half an hour, so running it is never the expensive opti
 
 ## Definition of done
 
-Operator's bar: tests running under 10 minutes and ideally 5, some redundancies removed, and increased
-confidence in the results. Concretely — every gate the repo advertises either runs on every PR or is
-recorded as a deliberate exclusion, and no gate can pass by silently executing nothing.
+Run tests in under 10 minutes, preferably under 5, remove redundant work, and improve confidence in the results. Every advertised gate runs on each PR or has a documented exclusion. A gate cannot pass without executing its checks.

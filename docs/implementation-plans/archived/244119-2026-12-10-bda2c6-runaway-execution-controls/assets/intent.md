@@ -15,11 +15,10 @@ enforced controls, instruction-only guidance and unobservable execution. Demonst
 failure patterns stop or remain uncontrolled; make targeted changes only where evidence warrants them.
 Consume the confirmed priority and structural-constraint agreement from 7f4904.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator, Skill evolution epic conversation, 2026-12-10; epic Goal and Decomposition notes.
-- Operator wording: "agent spending 19hours and 1/3 of my token budget on failed attempt to add task bar control in klikety repo (archived session)."
-- Operator wording: "i think we added some prevenance against that, but i would like to review it and understand how well we are now guarded against such behavior, and if needed, tighten the control loop."
+- Request summary: a failed Klikety taskbar change ran for roughly 19 hours and consumed a substantial share of the available usage budget. Assess how existing safeguards would handle a similar run and strengthen the control only where evidence shows a gap.
 - Confirmed interpretation: incident-led review first; no assumption that another limiter is needed
   or that existing tests prove universal coverage. The desired result is an understandable assessment
   plus demonstrated fixes for actual gaps. Must prioritizes solution-seeking, not indefinite churn.
@@ -76,20 +75,12 @@ Consume the confirmed priority and structural-constraint agreement from 7f4904.
 ## Pending child planning follow-up
 
 - Source/date: operator in this child's planning interview, 2026-12-11.
-- Selected operator wording: "/cip starts investing in preparing plan which adds a lot of stuff just
-  to address some vague requirement from user".
-- Selected operator wording: "mainly /ci working on plan phase or step and then gaing off track,
-  getting stuck on some relativelly small issue and spending a lot of time and tokens on it."
-- Selected operator wording: "we should have signals which identify how well is the agent work
-  adding to getting things done already".
+- Request summary: identify when `/cip` expands vague requests into unnecessary work, when `/ci` spends disproportionate time or credits on a small tangent, and what signals distinguish progress toward the goal from activity alone.
 - Proposed interpretation, not confirmed criteria: assess both planning scope inflation and execution
   rabbit holes. Progress toward a chosen subproblem is insufficient if that subproblem no longer
   materially helps the desired outcome or its solution grows out of proportion to its value.
   The emphasis is on `/ci`, with `/cip` as an earlier place to avoid unnecessary work.
-- Example question answered by the operator on 2026-12-11: "status of operation available in real
-  time on the ui", which the operator considers "nice to have" and where "they can live with there
-  being some delay up to minutes", becomes an agent-invented hard requirement for real-time status
-  extraction, propagation and supporting code.
+- December 11 example: an optional real-time status display with acceptable latency of several minutes should not become a strict promise that requires new extraction and propagation mechanisms.
 - Evidence classification: operator-supplied illustrative example, not a recovered Klikety incident
   trace, measured runtime behavior, or executed synthetic replay. Minutes of acceptable delay apply
   to this example, not a universal freshness threshold or an approved criterion for this plan.
@@ -97,11 +88,11 @@ Consume the confirmed priority and structural-constraint agreement from 7f4904.
   In planning, clarify the meaningful tolerance before designing extra mechanisms around the stricter
   reading. In execution, compare the proposed work with the confirmed outcome/tolerance; technical
   progress on a stricter, unrequested interpretation does not justify continuing that tangent.
-- Question disposition: the operator selected "Confirm this behavior — recommended" on 2026-12-11.
+- Question disposition: the operator confirmed the proposed ambiguity-handling behavior on December 11, 2026.
   DEC-1 records the selected condition, behavior and exception: material ambiguity pauses the extra
   design/tangent it introduces, not independent work; an existing confirmed tolerance and delegation
   avoid another question. This resolves that interview choice, not whole-plan confirmation.
-- Selected environment, operator answer on 2026-12-11: "copilot app". Actual coverage assessment
+- December 11 selection: target the Copilot App. Actual coverage assessment
   targets the App workflow; in-context versus container execution has not been specified.
   Selection is not evidence that the opt-in runner controls ordinary App activity.
 - Remaining questions: observable signals beyond this example, actual App route coverage and bounded
@@ -127,8 +118,7 @@ Consume the confirmed priority and structural-constraint agreement from 7f4904.
   no longer has demonstrated outcome relevance, should the coordinator permit one bounded correction,
   pause immediately, or wait for the worker result? The selection below resolves the response;
   signal and checkpoint definitions remain pending before criteria.
-- Question disposition: on 2026-12-11, the operator selected "Checkpoint, allow one correction, then
-  pause — recommended." DEC-2 records checking evidence/direction at an observable proof/result
+- Question disposition: on December 11, the operator selected an evidence checkpoint, one correction attempt, and a pause if it fails. DEC-2 records checking evidence/direction at an observable proof/result
   boundary, allowing one goal-aligned correction, then pausing the affected slice if progress still
   is not demonstrated; independent work may continue. This planning choice does not itself authorize
   implementation or an interrupt during an opaque action.
@@ -137,10 +127,8 @@ Consume the confirmed priority and structural-constraint agreement from 7f4904.
   within a worker step. Using only that existing result boundary versus adding intermediate yields
   affects how early the stop can occur and how much coordination overhead the plan introduces.
   DEC-3 below records the operator's later selection after the POC.
-- Conditional selection, operator follow-up on 2026-12-11: "ok, let's go with A, but we need a POC
-  which will prove that we can do this before we commit to this. can you run such small poc as a part
-  of planning process?" This initially made intermediate checkpoints conditional on POC review;
-  the later disposition below resolves that condition.
+- Conditional selection, December 11: favor intermediate checkpoints, subject to a small proof of
+  concept to test planning overhead. The later disposition resolves that condition.
 - POC boundary: use one isolated App child session and disposable worktree scratch artifacts. The
   worker reports a first actual artifact/proof and yields; the coordinator inspects it and withholds
   continuation; only after an explicit coordinator message may the worker produce the second
@@ -154,7 +142,7 @@ Consume the confirmed priority and structural-constraint agreement from 7f4904.
   unchanged checkpoint 1, unchanged HEAD and no product changes. `assets/design.md` retains the
   evidence and limits. Cooperative session-turn checkpoint feasibility passed. No final confirmation
   advanced from the POC itself.
-- Post-POC disposition, operator on 2026-12-11: "ok, then that answers the question, we go with A."
+- Post-POC disposition: the operator confirmed the intermediate-checkpoint option.
   DEC-3 adopts cooperative intermediate App checkpoints as the planning direction. Trigger timing,
   useful-progress evidence and CI integration still need definition; the POC's limits remain.
   This resolves the checkpoint-mechanism interview choice, not dependent criteria or final confirmation.

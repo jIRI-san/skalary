@@ -1,7 +1,5 @@
 # Intent
 
-<!-- Captured during the /cip interview. Placeholder — replace before drafting. -->
-
 ## Goal
 
 Let Qz's future local Pre-prod 1 builder use its root Dockerfile and `src/Qz/` without
@@ -12,12 +10,11 @@ moving files or building a Qz adapter in this change.
 The native factory loop selects a build context inside the verified merge and passes the
 immutable snapshot to the existing test builder.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
-- Source/date: Qz session handoff and direct operator selection in this Skalary session, 2026-12-19.
-- Operator wording: "Add configurable snapshot paths to Skalary first"; "so i do not have any gh actions creadit and working with them is not point of this repo or excercise. so we keep everything local".
-- Direct clarification: "we have no onboarder repos, so we can do the cleanest fix possible without trying to have bw compatibiilty. what would that be?"
-- Selected direction: "One Git tree export (Recommended)" after review of the explicit-path, one-exporter design.
+- Source/date: Qz planning handoff and operator confirmation, December 19, 2026.
+- Request summary: make snapshot paths configurable in Skalary before changing Qz. Keep work and validation local; do not use GitHub Actions. No repository has adopted the old setting, so a compatibility path is not required.
+- Selected direction: use one Git tree export with an explicit path.
 - Confirmed interpretation: the direct choice supersedes the handoff's omitted-field fallback for live test delivery. Built-in demos keep `application` explicitly. No old test-delivery checkpoint migration or checkout fallback.
 - Scope/exception: publisher source only; disposable local Git and offline fixtures. No Qz changes, real delivery runtime, GitHub Actions, publication, push, or installed-copy edits.
 - Needed outcome: root and confined subtree selection, pinned admission, merge-only files, unchanged builder binding. Git plumbing is delegated within these bounds.

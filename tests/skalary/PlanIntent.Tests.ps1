@@ -40,7 +40,7 @@ Describe 'direct plan intent contract' {
     It 'test:intentalignment-planning-question-bounds captures meaning without another review gate' {
         $protocol = Get-Content -LiteralPath $script:decisionProtocol -Raw
         $protocol | Should -Match 'two plausible interpretations materially change'
-        $protocol | Should -Match 'selected operator wording separately from the agent.s summary'
+        $protocol | Should -Match 'sanitized request summary, confirmed interpretation and planner additions distinct'
         $protocol | Should -Match 'bounded choice'
         $protocol | Should -Match 'owner and the condition that resolves it or stops implementation'
         $protocol | Should -Match 'no more than three snippets of 240 characters per artifact'
@@ -53,7 +53,7 @@ Describe 'direct plan intent contract' {
         $cip | Should -Match 'Catch consequential interpretation ambiguity before drafting'
         $cip | Should -Match 'lightweight RFC'
         $cep | Should -Match 'existing `epic.md` Goal and Decomposition notes'
-        $cep | Should -Match 'relevant inherited wording and provenance'
+        $cep | Should -Match '(?s)sanitized summary of relevant inherited\s+intent with non-sensitive provenance'
 
         $epic = Get-Content -LiteralPath $script:newEpic -Raw
         $epic | Should -Match 'Selected operator wording: TBD'
@@ -64,7 +64,7 @@ Describe 'direct plan intent contract' {
         $preReview = Get-Content -LiteralPath (
             Join-Path $script:repoRoot 'plugins/create-implementation-plan/skills/cip/assets/pre-confirmation-review.md'
         ) -Raw
-        $preReview | Should -Match 'selected operator wording and confirmed interpretations'
+        $preReview | Should -Match 'sanitized request summary and confirmed interpretations'
         $preReview | Should -Match 'unsupported additions, omissions, scope shifts'
         $preReview | Should -Match '(?s)intent-alignment questions\s+distinct from technical findings'
         $preReview | Should -Match 'intentional openness are not\s+drift'
@@ -190,7 +190,10 @@ Describe 'direct plan intent contract' {
             ) | ForEach-Object { $_.Groups[1].Value }
         )
         $headings | Should -Be $script:intentSections
-        $scaffold['intent.md'] | Should -Match 'Selected operator wording and confirmed interpretation'
+        $scaffold['intent.md'] | Should -Match 'Operator request summary and confirmed interpretation'
+        $scaffold['intent.md'] | Should -Match '(?m)^- Request summary: TBD'
+        $scaffold['intent.md'] | Should -Not -Match 'Operator wording:'
+        $scaffold['intent.md'] | Should -Match 'Omit chat excerpts and sensitive details'
         $scaffold['intent.md'] | Should -Match 'Deferred choice, owner, and resolve-or-stop condition'
         $scaffold['design.md'] | Should -Match 'Lightweight RFC'
     }
@@ -202,7 +205,7 @@ Describe 'direct plan intent contract' {
         $protocol | Should -Match 'tolerance is materially ambiguous, ask one focused question'
         $protocol | Should -Match 'Reuse confirmed tolerance without\s+another prompt'
         $protocol | Should -Match 'neither a universal delay threshold nor a mandatory status feature'
-        $protocol | Should -Match 'operator wording, confirmed interpretation and consequential planner-added precision separate'
+        $protocol | Should -Match 'request summary, confirmed interpretation and consequential planner-added precision separate'
         $cip | Should -Match 'Capture the needed outcome, optional quality improvements and acceptable simpler alternatives before'
 
         $replay = [regex]::Match($protocol,

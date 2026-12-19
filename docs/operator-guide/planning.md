@@ -201,10 +201,12 @@ reconfirmation. Recovery/restack and live GitHub/ADO policy qualification are se
 ## Decision-ready questions
 
 Ask about ambiguity before decomposition or drafting only when plausible readings change scope, acceptance,
-interfaces, outcomes, or side effects. Preserve selected operator wording separately from the confirmed
-interpretation. Record bounded discretion and deferred choices in existing assets; a deferral names its
-owner and resolve-or-stop condition. `/cep` uses epic Goal/Decomposition notes, `/cip` carries only relevant
-inherited intent, and `assets/design.md` remains the lightweight RFC.
+interfaces, outcomes, or side effects. Record a concise, neutral summary of the request separately from
+the confirmed interpretation. Preserve the original meaning and intent: goals, scope, priorities,
+constraints, exceptions and decisions. Do not copy chat excerpts or retain secrets, personal information,
+or other sensitive details in plan assets. Record bounded discretion and deferred choices in existing assets.
+A deferral names its owner and resolve-or-stop condition. `/cep` uses epic Goal/Decomposition notes,
+`/cip` carries only relevant inherited intent, and `assets/design.md` remains the lightweight RFC.
 
 Resolve repository behavior from current contracts, helpers, tests, configuration, and pinned versions
 before generic guidance. Distinguish explicit local rules, observed conventions, and legacy patterns:

@@ -54,8 +54,7 @@ soft target is a pending scoped replacement for DEC-6.
 - Ordinary deterministic validation stays offline and incurs no model calls.
 - Retained pilot bound: no more than three started trials, including failures.
   Proposed budget revision, pending scoped confirmation: use the existing AI Credits Breakdown to
-  observe a soft account-total threshold of 237,226.492 credits over the UTC range beginning
-  2026-12-01, based on the 227,226.492-credit snapshot at 2026-12-13T18:11:23.337Z plus 10,000.
+  observe a soft threshold over the UTC range beginning December 1, 2026, set to the fixed December 13 account snapshot plus 10,000 credits.
   If visible usage reaches that threshold, do not start again and stop active work. If the view is
   unavailable, mark unknown and ignore this soft target; add no skill changes, tracking/control
   machinery or budget-only blocker. Delayed/unattributed charges may exceed it. No automatic retry

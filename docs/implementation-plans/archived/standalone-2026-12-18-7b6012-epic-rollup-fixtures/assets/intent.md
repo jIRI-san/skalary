@@ -10,10 +10,10 @@ Restore the existing epic-selection fixtures' ability to test their intended beh
 
 Eight stale successful setup paths scaffold and attach separately, then exercise their unchanged assertions.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: operator in this App planning conversation, 2026-12-18.
-- Operator wording: "plan 1-3, archive 4"; later "Confirm boundaries".
+- Request summary: plan follow-ups 1 through 3 and archive item 4. The operator confirmed the scope boundaries after reviewing the tradeoffs.
 - Final agreement: "Confirm all as Must" on 2026-12-18 confirms the displayed outcome, proof and limits; it does not authorize implementation.
 - Confirmed interpretation: select maintenance option 2's fixture correction and expanded boundaries for drafting.
 - Scope/exception: the eight failing cases in the epic rollup context; deliberate invalid-argument tests retain their rejection behavior.

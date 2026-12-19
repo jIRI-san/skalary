@@ -73,7 +73,7 @@ function Get-PlanAssetScaffold {
         'intent.md'       = @'
 # Intent
 
-<!-- Captured during the /cip interview. Placeholder — replace before drafting. -->
+<!-- Summarize intent in neutral, professional language. Omit chat excerpts and sensitive details. -->
 
 ## Goal
 
@@ -83,10 +83,10 @@ TBD
 
 TBD
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
-- Source/date: TBD
-- Operator wording: TBD
+- Non-sensitive source/date: TBD
+- Request summary: TBD
 - Confirmed interpretation: TBD
 - Scope/exception: TBD
 - Needed outcome and acceptable simpler alternatives: TBD

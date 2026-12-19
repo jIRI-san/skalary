@@ -25,7 +25,7 @@ dispositions; an unresolved question stays `needs-operator`, never presumed appr
 This history is local and outside Git, not a plan report or live review authority. Report logging
 failure without adding a planning gate or rerunning the review. Do not recover missing reasons by guessing.
 
-Compare selected operator wording and confirmed interpretations with the affected draft. Identify
+Compare the sanitized request summary and confirmed interpretations with the affected draft. Identify
 unsupported additions, omissions, scope shifts and material ambiguity. Keep intent-alignment questions
 distinct from technical findings; bounded discretion, deferred work and intentional openness are not
 drift. If a changed boundary or epic dependency is in scope, inspect only its relevant caller, owner,

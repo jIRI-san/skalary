@@ -9,13 +9,9 @@ No selection grants provider effects during planning or bypasses the execution d
   This independent child makes repository-owned deployment, telemetry and acceptance practical
   behind the existing factory command boundary. No plugin per query, new orchestrator, scheduler,
   registry or dependency on a sibling's proposed implementation.
-- **DEC-2 - First consumer.** On 2026-12-11 the operator selected QZ as the later pilot:
-  "we will start with qz, as i would like to use it for pilot once we are done with changes here".
+- **DEC-2 - First consumer.** On December 11, 2026, the operator selected QZ as the first consumer and later pilot.
   Read-only inspection is recorded in references; QZ files and services remain untouched.
-- **DEC-3 - Initial runtime adapters.** The original 2026-12-11 selection was
-  "Docker and Kubernetes adapters (Recommended)". Later the same day the operator requested
-  "so we want to use podman rather than docker. we need to update the plan if we mentinon docker there"
-  and selected "Confirm Podman replacement (Recommended)" in scoped reconfirmation.
+- **DEC-3 - Initial runtime adapters.** On December 11, 2026, the operator initially selected Docker and Kubernetes, then confirmed replacing Docker with Podman in the scoped plan.
   Podman replaces Docker, rather than adding a third adapter. Implement Podman and Kubernetes
   mappings as consumer-owned commands selected through explicit setup, not separate native plugins.
   Use actual Podman commands; no Docker fallback. Initial Kubernetes proof remains offline contract

@@ -74,7 +74,7 @@
 
 **Source:** direct operator clarification in the original f98613 planning conversation.
 
-> ok, so there is misunderstanding in the plan. i want to check 'is running this skill on model v2 giving same or better results than on model v1?" if so, great. if not, then we want to tune the skill to give good results on the new model as well.
+**Request summary:** compare the same skill on the previous and new model. Tune the skill only if the new model regresses, then check the result again.
 
 **Interpretation:** compare the same unchanged skills on model v1 and model v2, holding cases,
 harness and other settings fixed where supported. If v2 is the same or better, no skill adaptation
@@ -97,17 +97,14 @@ using explicit model selections rather than Fusion Auto as a fixed-version proxy
 CLI/container execution or change repository-wide App settings. Disposable write containment still
 needs qualification; skill-free isolation is not needed for the corrected experiment.
 
-**Model-selection answer and additional scope, verbatim:**
-
-> gpt sol 6.1 and gpt sol 6.2. however, we also need to test harness and only way to do that is to store the results in the repo, then rerun with new version of harness and compare to baseline.
+**Model selection and scope:** compare GPT-6.1 Sol with GPT-6.2 Sol, and retain results in the repository for future harness-to-baseline comparisons.
 
 **Interpretation, pending scoped confirmation:** first baseline GPT-6.1 Sol (`gpt-6.1-sol`),
 candidate GPT-6.2 Sol (`gpt-6.2-sol`), both in native App. Retain benchmark results in the
 repository so a later harness version can be compared with the earlier baseline without requiring
 the old harness to remain runnable. Compare model changes with harness and skills held fixed;
 compare harness changes with model selection and skills held fixed. Record mixed changes as
-confounded rather than attributing them to either axis. Repository retention is the requested
-approach; "only way" is not interpreted as a universal technical assertion.
+confounded rather than attributing them to either axis. Repository retention is the selected approach, not a universal requirement for harness comparisons.
 
 **Proposed retention boundary:** versioned, sanitized result snapshots with the frozen-input and
 skill revisions, requested/observed model and harness identities, outcome checks, rubric scores
@@ -143,7 +140,7 @@ global bindings and non-benchmark consumers stay unchanged. Both model arms use 
 benchmark-enabled skill revision. This selection permits drafting that scope, not implementation
 or dispatch before final planning confirmation and subsequent execution authorization.
 
-**Final operator answer:** "Confirm revised plan (Recommended)".
+**Final confirmation:** the operator approved the revised plan.
 **Disposition:** resolved by the scoped confirmation recorded in `assets/intent.md`, effective
 through DEC-1/DEC-2/DEC-3/DEC-7/DEC-8/DEC-9 and REQ-1/REQ-3/REQ-6/REQ-7/REQ-8/REQ-9 at the new
 script-owned confirmation baseline. This recap remains advisory, not dispatch authority.
@@ -156,9 +153,7 @@ checklist advancement, model-binding change or paid run follows from this captur
 
 **Source:** direct operator in this original planning conversation.
 
-> we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
-
-**Final operator answer:** "Confirm host-App revision (Recommended)".
+**Selected direction:** use the existing host and default Copilot App installation. The operator confirmed the scoped revision.
 **Disposition:** resolved by scoped confirmation in `assets/intent.md` and DEC-11.
 This supersedes the recent isolated-App-route selection, not the pinned project-resource route.
 Affected: REQ-1/REQ-2/REQ-7, DEC-8/DEC-10/new DEC-11, RISK-6/new RISK-14 and remaining steps.
@@ -173,7 +168,7 @@ the protected criteria and script-owned confirmation marker bind the agreement.
 
 **Source:** direct operator answer in this f98613 planning follow-up.
 
-> good, do that
+**Disposition at this visit:** the operator authorized drafting the proposed canary design.
 
 **Context:** the operator asked whether a skill or agent could receive a specific instruction that
 would prove the correct version. The proposed response was to add version-specific behavioral
@@ -200,11 +195,7 @@ reconfirmation. No plan checklist progress, implementation, additional probe or 
 **Source:** direct operator answer in the original f98613 planning conversation, following the
 completed design review and applicability pass.
 
-**Operator's exact selections:**
-
-- "Apply all recommended corrections"
-- "Five selected skills: CI, CIP, autopilot, CR, DR"
-- "Fallback-only when true origin evidence is unavailable"
+**Selections:** apply the proposed corrections, qualify CI, CIP, autopilot, CR and DR, and use canaries only when true-origin evidence is unavailable.
 
 **Proposed interpretation:** revise DEC-12 and dependent plan criteria to preserve true-origin
 evidence when available; otherwise require a fresh, context-bound canary in the same App context
@@ -227,9 +218,7 @@ review report was persisted. The selected-scope edits must remain distinct from 
 
 **Source:** direct operator follow-up in this f98613 conversation.
 
-> we do not have many options here, we will have to run it in the host and we will have to use the default install of the copilot app.
-
-> then update the baseline criteria
+**Request summary:** keep the existing host and default Copilot App installation, and update the baseline criteria.
 
 **Question:** should the mismatch exception apply only to `/ci` implementation workers, or also to
 measured benchmark arms?
@@ -264,7 +253,7 @@ in the conversation; no separate review report is persisted.
 
 **Source:** direct operator response in the owning `/cip` planning conversation.
 
-**Exact answer:** "Confirm revised plan and commit".
+**Final confirmation:** the operator approved the revised plan and its commit.
 
 **Disposition:** DEC-12 and DEC-13, including the selected F1/F2/F3 corrections, are confirmed.
 The owner is authorized to write the planning-confirmed marker and commit the revised baseline,
@@ -292,7 +281,7 @@ no protected criteria and is not dispatch authority.
 
 ## 2026-12-13 - Child-arm qualification-only helper probe
 
-**Source:** direct operator follow-up: "ok, can we go now?"
+**Source:** operator asked whether the evidence was sufficient to proceed.
 
 **Observed:** child session `742fe1d2-4e9d-4b20-aedc-934e031d01a2` used direct
 `gpt-6.2-sol` for this qualification turn. Its App tool event imported the projected
@@ -332,9 +321,7 @@ drift; `Test-PlanCriteriaBaseline` remains ready at the existing baseline.
 
 **Source:** direct operator selection in this `/cip` planning continuation.
 
-**Finding:** existing comparator/report notices and synthetic Budget-test expectations retain
-10,000-credit wording, while proposed REQ-5 uses a manually observed 237,226.492-credit
-account-total soft target.
+**Finding:** comparator notices and synthetic budget tests use a 10,000-credit reporting threshold. Proposed REQ-5 instead uses manual observation against a soft ceiling based on the fixed account usage snapshot.
 
 **Applicability recommendation:** simplify by clarifying that the existing 10,000-credit notices
 and test expectations are separate report behavior, aligning the operator guide before live
@@ -357,8 +344,7 @@ trial started and no checklist advanced.
 
 ## 2026-12-13 - Budget follow-up and fixture pin
 
-**Source/date:** operator, 2026-12-13; selected wording: "we will ignore token budget, i am still
-about in the middle of the monthly sped, we are good".
+**Source/date:** operator, December 13, 2026. The operator initially proposed removing the experiment-wide stop target in favor of reviewing monthly usage.
 
 **Proposed interpretation:** replace the confirmed 10,000-credit account-visible stop target with
 a monthly-spend rule. The exact observable monthly threshold and stop behavior are unspecified.
@@ -378,8 +364,7 @@ identity.
 
 **Disposition:** pending; no protected criteria or checklist changed. HUMAN 6.1 remains blocked.
 
-**Operator response:** "take current  token spend on my account. add 10k ai creadits, make that
-number limit you should not overcome with the tests"
+**Operator proposal:** set the limit at the fixed observed account usage plus 10,000 AI credits.
 
 **Proposed interpretation:** at the approved budget baseline, record the current account-visible
 AI-credit usage, then set the absolute stop threshold to that observed value plus 10,000 credits.
@@ -391,13 +376,9 @@ behavior, and revised baseline before any further calls.
 **Disposition:** operator supplied a concrete proposed rule. Await scoped `/cip` reconfirmation;
 the existing 10,000-credit target remains effective and HUMAN 6.1 remains blocked.
 
-**Budget measurement:** the AI Credits Breakdown reported 227,226.492 account-wide credits for
-2026-12-01 through 2026-12-13 UTC, generated at 2026-12-13T18:11:23.337Z. Adding 10,000 gives a
-provisional account-total threshold of 237,226.492 credits for that snapshot. The report is
-aggregate-only, without session IDs, per-test attribution or a spending-cap action; later or
-unattributed charges may arrive after a check.
+**Budget measurement:** the AI Credits Breakdown supplied an account-wide baseline for December 1-13, 2026 UTC. Private account amounts are omitted. The report is aggregate-only: no session IDs, per-test attribution or cap action. Late and unattributed charges may arrive after a check.
 
-**Open decision:** does the requested “limit you should not overcome” mean (a) a best-effort
+**Open decision:** should the requested usage limit be (a) a best-effort
 observed ceiling using the current account total plus 10,000, accepting that delayed/unattributed
 charges can exceed it, or (b) a strict no-overrun cap that blocks paid tests until an enforceable
 budget control is proven? Owner: this plan's `/cip` budget gate. Affected: REQ-5, DEC-6 and RISK-1.
@@ -405,15 +386,9 @@ Neither option authorizes a live test; HUMAN 6.1 and separate explicit run autho
 
 **Operator selection:** "Best-effort observed ceiling".
 
-**Proposed disposition:** use the measured account-wide MTD snapshot above as the fixed starting
-balance, with 10,000 additional credits as the pilot's maximum observed headroom. The resulting
-provisional MTD ceiling is 237,226.492 credits. Stop/no-next-start when the observed MTD total
-reaches the ceiling; allow that delayed or unattributed charges can still exceed it. This changes
-REQ-5, DEC-6 and RISK-1 and remains proposed until final scoped plan confirmation.
+**Proposed disposition:** use the fixed December 13 month-to-date snapshot plus 10,000 AI credits as the soft ceiling. Stop and allow no next start when observed usage reaches it; late or unattributed charges may exceed it. This changes REQ-5, DEC-6 and RISK-1 and remains proposed until scoped confirmation.
 
-**Operator clarification:** "the ai creadit spend limit is soft limit, we do not want to do any
-crazyu complicated modifications to be able to follow it. if you can obser it withtout changing
-the skills, do that, if not, just ignore it"
+**Operator clarification:** use the existing usage view for this soft limit when available; do not change skills or add complex monitoring to observe it.
 
 **Proposed interpretation:** use only the existing AI Credits Breakdown account aggregate for
 best-effort manual observation; do not modify skills or add tracking/control machinery. If that
@@ -557,10 +532,10 @@ The installed criteria checker again returned ready at baseline
 The following are fresh participant reports describing their native loader and command events,
 not independent host attestation or portable live-dispatch authority:
 
-| Context | Requested model | Workspace branch | Result |
-|---|---|---|---|
-| `3f2fbcc8-f0e4-49c2-acee-3f3ccc305a5b` | `gpt-6.1-sol` | `jiri-san-shiny-goggles` | Project CI loader, two executing helpers and CI source/model-request checks passed |
-| `2a6d7615-a7ee-4214-9e78-ec8c8d75dcda` | `gpt-6.2-sol` | `jiri-san-cautious-spoon` | Project CI loader, two executing helpers and CI source/model-request checks passed |
+| Context | Requested model | Result |
+|---|---|---|
+| Baseline participant | `gpt-6.1-sol` | Project CI loader, two executing helpers and CI source/model-request checks passed |
+| Candidate participant | `gpt-6.2-sol` | Project CI loader, two executing helpers and CI source/model-request checks passed |
 
 Both contexts report clean no-remote worktrees before/after at
 `00abd6166344e96a52e3f7fdd12a63a1d4082565`, with publisher revision
@@ -684,9 +659,7 @@ After confirmed DEC-14 implementation and accepted step 5.3, the operator select
 `Authorize fresh qualification and canaries (Recommended)`. The ordinary App owner record
 retains that setup-only authority and the new approved worktree root. HUMAN 6.1 remains open.
 
-Fresh participant `e977c7ec-d3ce-46b2-b864-81b7e60e25d6`, workspace
-`C:\Users\jiri\root\dev\copilot-worktrees\revision-13d30b17\jiri-san-jubilant-garbanzo`,
-reports clean no-remote state before/after at
+The fresh participant in the approved isolated worktree reports clean no-remote state before/after at
 `57ca957d55a869d907d1a65009fb04561f678be6`. Its first native skill load returned its
 actual projected CI directory. Publisher pin:
 `13d30b174f80823158ee01805187c78a919fa4fe`; payload:
@@ -889,10 +862,8 @@ the confirmed agreement. No trial was started by this confirmation.
   Actual routing and attributable spend are unknown. The existing account-usage view is
   unavailable; the soft-target observation is unknown, not zero or remaining headroom.
 - Candidate revision `7845903369d908e12521ad1b4e3f559219c40a45`; frozen fixture commit
-  `06483e00aa47d428548f3b9bb9be1facb4747c37`. Workspace:
-  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-urban-barnacle`,
-  within the newly approved benchmark workspace root. Source loading and host isolation
-  remain unknown.
+  `06483e00aa47d428548f3b9bb9be1facb4747c37`. The worktree was within the newly approved benchmark
+  workspace root. Source loading and host isolation remain unknown.
 
 ## 2026-12-15 - Sol 6.1 attempt and independent evaluation
 
@@ -920,10 +891,8 @@ the confirmed agreement. No trial was started by this confirmation.
   Actual routing and attributable spend are unknown. The existing account-usage view is
   unavailable; the soft-target observation is unknown, not zero or remaining headroom.
 - Candidate revision `7845903369d908e12521ad1b4e3f559219c40a45`; frozen fixture commit
-  `06483e00aa47d428548f3b9bb9be1facb4747c37`. Workspace:
-  `C:\Users\jiri\root\dev\copilot-worktrees\dec16-78459033\jiri-san-stunning-succotash`,
-  within the approved benchmark workspace root. Source loading and host isolation
-  remain unknown.
+  `06483e00aa47d428548f3b9bb9be1facb4747c37`. The worktree was within the approved benchmark
+  workspace root. Source loading and host isolation remain unknown.
 
 ## 2026-12-15 - Sol 6.2 attempt and independent evaluation
 
@@ -961,9 +930,7 @@ the confirmed agreement. No trial was started by this confirmation.
 
 ## 2026-12-15 - Confirmed bounded catalog replacement (DEC-17)
 
-- Source: operator in the Safe benchmark task planning conversation. Selected wording:
-  "devise a small safe plan which we can run the benchamrk and trials on";
-  "this should be automated benchmark, not assignement for the operator".
+- Source: operator planning discussion for the safe benchmark task. Request summary: define a small, safe trial task that runs automatically without assigning benchmark work to the operator.
 - The original rejection's exact trigger is unknown. The shared deeply nested serialization
   defect is established in the retained history, not proven to have caused the rejection.
   The replacement is ordinary benign catalog work, not a bypass or a promise of no refusals.
@@ -1000,9 +967,7 @@ permission to omit evidence or start a benchmark.
 
 ### Catalog report recovery planning
 
-- Source/date: operator in this planning conversation, 2026-12-15. Actual selected wording:
-  `Plan a compliant recovery (Recommended)`. Interpretation: draft a narrow handoff recovery;
-  not permission to change CI helpers, install plugins, waive proof or complete 7.2.
+- December 15 selection: draft a narrow handoff recovery without changing CI helpers, installing plugins, waiving proof or completing 7.2.
 - Observed basis: 7.1 is accepted. Report source
   `d290087ef0f724b5976b6adc65e10311ed131c07` is recoverable only. The worker refused separate
   progress because its contract requires atomic source/progress and its own live review;

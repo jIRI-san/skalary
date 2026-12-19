@@ -69,7 +69,7 @@ localizable base ID.
 within the selected risk or requested scope. `/cip` assesses findings directly and owns any
 operator choice and current-plan edits; no applicability call is required. No clean verdict,
 report, retry, rerun, finding state, or standalone `/dr` routing change follows from this caller mode.
-The reviewer compares selected operator wording and confirmed interpretations with the draft, distinguishing
+The reviewer compares the operator request and confirmed interpretations with the draft, distinguishing
 unsupported additions, omissions, scope shifts, and consequential ambiguity from technical findings.
 Explicit bounded discretion and intentional openness are not drift.
 

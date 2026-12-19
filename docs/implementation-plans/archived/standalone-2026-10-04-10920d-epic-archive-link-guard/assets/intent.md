@@ -12,10 +12,10 @@ When `Archive-Epic.ps1` targets an active epic whose `epic.md` is a link or repa
 archive before confirmation and child-table refresh. The linked target remains unchanged, the epic
 remains active, and normal archival behavior for an ordinary epic file is preserved.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: RCS follow-up scope correction, 2026-10-04
-- Operator wording: "ok, lets go with that" (the reduced epic.md write-guard scope).
+- Operator selection: limit the write guard to `epic.md`.
 - Confirmed interpretation: Guard the epic.md write path locally before confirmation and refresh; do not scan descendants or add a separate linked-source WhatIf acceptance requirement.
 - Scope/exception: Preserve inventory reads, existing directory guards, completion/collision checks, and ordinary archive behavior. No generalized filesystem framework or lock.
 

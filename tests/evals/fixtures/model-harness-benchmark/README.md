@@ -130,9 +130,9 @@ selecting records; do not reset the ledger. A new paid campaign needs an explici
 
 The comparator and synthetic Budget tests retain an existing 10,000-credit report notice; it is
 separate from the pilot's manual account-total target and does not control live starts. For the
-pilot, use only the existing AI Credits Breakdown to observe the confirmed 237,226.492-credit
-account-total target over the UTC range beginning 2026-12-01, based on the 227,226.492-credit
-snapshot at 2026-12-13T18:11:23.337Z plus 10,000. Later account activity, including unrelated
+pilot, the existing AI Credits Breakdown provided an account-total target over the UTC range
+beginning December 1, 2026, set to the fixed December 13 snapshot plus 10,000 credits. Later
+account activity, including unrelated
 activity, consumes headroom; this is not campaign attribution. At the visible target, do not start
 again and stop active work through its supported owner. If the view is unavailable, mark the
 soft-target observation unknown and ignore it; add no workaround or budget-only blocker. Delayed or

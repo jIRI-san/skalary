@@ -12,11 +12,11 @@ the planning workflow has written them. Return to open points or revisit a decis
 planning. In `/ci`, show phases and steps, child sessions and their assignments, running Podman
 containers when observable, autonomous decisions, progress and blockers.
 
-### Selected operator wording and confirmed interpretation
+### Operator request summary and confirmed interpretation
 
 - Source/date: [Epic `210d10`](../../archived/epics/2026-12-05-210d10-skalary-workflow-follow-ups/epic.md),
   Goal and Decomposition notes; parent handoff, 2026-12-05.
-- Selected operator wording recorded in the epic: “go through all the changes mentioned in the document and prepare a implemenatation plna for them”
+- Inherited request: plan the changes in the workflow follow-up document, including the planning and execution view.
 - Approved epic interpretation for this child: plan a canvas view over planning/execution state;
   child 3 (`0ebae0 — planning-execution-workflow`) owns the state-source contract. Operator
   confirmed that contract through the parent against committed baseline
@@ -30,12 +30,11 @@ containers when observable, autonomous decisions, progress and blockers.
 - Original criteria were confirmed on December 5 at
   `a133874acc7207242ebbbc04e5fc4645fd2a2754`. The saved prose still called them a draft;
   that wording did not invalidate the verified Git baseline.
-- Current request, December 10, 2026: "we have a plan for planning and execution canvas. we want
-  to look into it and see how well it fits into recent changes and make it ready for execution".
-- Operator selected "Restore and refresh here (Recommended)". The eight original plan files were
+- December 10 request: compare the existing canvas plan with the current workflow and prepare it for execution.
+- The operator selected restoration and a local planning refresh. The eight original plan files were
   restored without product changes at `e40c365f451cda71a81b41d05c1954815ac74834`;
   the installed baseline checker verified that local confirmation commit before edits.
-- Operator then selected "Keep the read-only local App scope (Recommended)".
+- The operator retained the read-only local App scope.
   Confirmed interpretation: retain one native plugin canvas, existing planning/execution owners,
   manual refresh and explicit unavailable/stale observations; add executable slices, estimates and
   human App qualification. Preserve the archived epic as provenance rather than reopening it.
@@ -43,7 +42,7 @@ containers when observable, autonomous decisions, progress and blockers.
 - Current source comparison is against `a2499ea9679c6a2dfe46fbf16d13412fd5de64bf`.
   The prerequisite is integrated and archived; its read-source contract is now present in current
   implementation and documentation, not merely a sibling's proposed interface.
-- Final operator answer, December 10, 2026: "Confirm revised plan (Recommended)".
+- Final planning confirmation: December 10, 2026.
   Disposition: confirmed the presented revised intent, REQ-1 through REQ-8, risks and decisions,
   including contextual RFC/capture, historical acceptance, bounded refresh and native local App
   qualification. Persist the script-owned marker and commit the new local baseline. Implementation,
@@ -51,14 +50,11 @@ containers when observable, autonomous decisions, progress and blockers.
 
 ## Proposed December 12 execution-dashboard follow-up
 
-- **Selected operator wording, December 12, 2026:** "Step → assigned session → current status → latest activity → elapsed active time → needs attention → result"; "try top extract as much information as possible, especially used ai credits, if possible, for each session. we do not have to have real time information, but once a minute update would be good"; and "ok, so the autorefresh shoiuld be on by default, add picker with 1, 2, 5, 10 minutes in it".
+- **December 12 request:** Show each step's assigned session, status, latest activity, elapsed active time, attention needs and result. Include reported credit usage where available. Enable periodic refresh by default, with one-, two-, five- and ten-minute intervals; real-time updates are not required.
 - **Proposed interpretation, awaiting this visit's final confirmation:** Preserve both existing execution inputs: explicitly selected confined journal history, which is not current acceptance, and the transient known-owner result, which may display only its already owner-checked exact-source acceptance under DEC-7. Read the confined ordinary App decision log as separately labeled history and never assign it to a selected run without an exact identity binding. Reconcile a known-run journal with only its explicit session assignments and read-only current App/runtime observations. Show worker and parent checklist marks separately; show task activity and elapsed time only from APIs that report them. Use actual reported viewer-session/configured-agent credits when available; label unsupported separate worker/subagent credit attribution as unavailable, never estimate or double-count it. Auto-refresh starts enabled at one minute, offers one/two/five/ten-minute intervals and an off switch, and remains a bounded read-only snapshot rather than a live authority or new telemetry store.
 - The package containing this behavior is `planning-execution-canvas` 1.0.6, published on `main`. This proposed record does not complete human App qualification 3.2, authorize installation or rollout, or change any other plan's authority. Existing DEC-5 and the current confirmed criteria remain effective until this scoped proposal is confirmed and its new Git baseline is verified.
 
-- Current follow-up wording: "for the ui -- can canvas just read the context of current session and
-  check for plans in docs/implementation-plans folder? or ask for where the plans are located via
-  file picker?" The operator accepted the proposed fix with "ok, fix the issues". Confirmed scoped
-  interpretation ("Confirm revised scope (Recommended)"): an input-free App open lists plans in the current
+- Follow-up request: let the canvas find plans in its current worktree when opened without inputs. The operator authorized the fix and confirmed the revised local scope: an input-free App open lists plans in the current
   worktree; the operator selects one. Explicit root-and-ID opens remain supported. No native file
   picker or arbitrary-folder discovery is included.
 
