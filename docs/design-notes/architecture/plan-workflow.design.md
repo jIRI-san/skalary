@@ -410,10 +410,14 @@ binding and one integration writer. New coordinated kickoffs use the model polic
 and finalizers. Only new coordinators use `AppCoordinatorContext`; the other roles use the
 alias context. The App guide renders all three explicit kickoff fields, including
 `kickoff.context_tier` set to `"default"` for Standard. Omission can inherit the initiating tier.
-An unsupported explicit tier blocks launch without a coordinator settings change or inherited retry.
-Already admitted requests stay unchanged.
-Missing effective routing evidence does not stop work. Known incompatibility, rejection or reported
-substitution stops dispatch without changing fields, model or runtime.
+If the App cannot request that tier, ordinary local CI opens one setup-only implementor with its
+model, effort and agent unchanged. The operator can set the configured tier in that child or
+explicitly accept its current tier for this run, without waiving confirmed plan requirements.
+The coordinator rechecks idle state, exact base and criteria before the first assignment. It does
+not ask twice for an explicit override or infer one from silence or a generic resume request.
+Uncertain creation never triggers a second launch.
+Retained routes still stop on unsupported tiers; admitted requests and coordinator settings stay
+unchanged. Missing effective routing evidence alone does not stop work; unapproved substitution does.
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
