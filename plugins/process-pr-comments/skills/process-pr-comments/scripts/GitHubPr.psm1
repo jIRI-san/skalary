@@ -677,9 +677,10 @@ function Resolve-TargetPr {
         throw "Pull request #$($target.number) has no valid remote head SHA."
     }
 
+    $base = ($target.PSObject.Properties['base'])?.Value
     $baseFullName = [string]$repo.FullName
-    if ($null -ne $target.base -and $null -ne $target.base.repo -and -not [string]::IsNullOrWhiteSpace([string]$target.base.repo.full_name)) {
-        $baseFullName = [string]$target.base.repo.full_name
+    if ($null -ne $base -and $null -ne $base.repo -and -not [string]::IsNullOrWhiteSpace([string]$base.repo.full_name)) {
+        $baseFullName = [string]$base.repo.full_name
     }
 
     $headFullName = [string]$target.head.repo.full_name
@@ -690,6 +691,7 @@ function Resolve-TargetPr {
         Number = [int]$target.number
         Url = [string]$target.html_url
         BaseFullName = $baseFullName
+        BaseRefName = if ($null -ne $base) { [string]($base.PSObject.Properties['ref'])?.Value } else { '' }
         HeadFullName = $headFullName
         HeadRefName = [string]$target.head.ref
         HeadSha = [string]$headSha.Value
@@ -750,6 +752,29 @@ function Assert-PprcCleanWorktree {
     }
 
     return $true
+}
+
+function Get-PprcReviewAuthor {
+    param([psobject]$ReviewItem)
+
+    $user = ($ReviewItem.PSObject.Properties['user'])?.Value
+    $app = ($ReviewItem.PSObject.Properties['performed_via_github_app'])?.Value
+    return [pscustomobject]@{
+        Login = if ($null -ne $user) { [string]($user.PSObject.Properties['login'])?.Value } else { '' }
+        IsAutomation = ($null -ne $user -and ($user.PSObject.Properties['type'])?.Value -ceq 'Bot') -or
+            ($null -ne $app -and ($app.PSObject.Properties['id'])?.Value -match '^[1-9][0-9]*$')
+    }
+}
+
+function Get-PprcReviewRevision {
+    param([psobject]$TargetPr, [psobject]$Item, [object]$ProviderState)
+
+    $json = ConvertTo-Json -InputObject ([ordered]@{
+            pr = $TargetPr | Select-Object BaseFullName, Number, BaseRefName, HeadFullName, HeadRefName, HeadSha
+            item = $Item
+            providerState = $ProviderState
+        }) -Depth 6 -Compress
+    return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($json)))
 }
 
 function Get-PrReviewThreads {
@@ -859,20 +884,28 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
         }
 
         $rootComment = $root[0]
-        $rootId = [string]$rootComment.id
-        $commentState = @($commentsByThread[$threadId] | Sort-Object { [long]$_.id } | Select-Object id, body)
-        $commentJson = ConvertTo-Json -InputObject $commentState -Compress
-        $result[$rootId] = [pscustomobject]@{
+        $author = Get-PprcReviewAuthor $rootComment
+        if ($author.IsAutomation) {
+            continue
+        }
+
+        $item = [pscustomobject]@{
             rootId = [long]$rootComment.id
             kind = 'inline'
             path = [string]$rootComment.path
             line = if ($null -eq $rootComment.line) { $null } else { [int]$rootComment.line }
-            author = [string]$rootComment.user.login
+            author = $author.Login
             body = [string]$rootComment.body
             threadResolved = $false
-            commentRevision = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
-                    [Text.Encoding]::UTF8.GetBytes($commentJson)))
         }
+        $threadState = [ordered]@{
+            id = $threadId
+            comments = @($commentsByThread[$threadId] | Sort-Object { [long]$_.id } |
+                    Select-Object id, in_reply_to_id, body, updated_at)
+        }
+        $revision = Get-PprcReviewRevision -TargetPr $TargetPr -Item $item -ProviderState $threadState
+        $item | Add-Member -NotePropertyName revision -NotePropertyValue $revision
+        $result[[string]$item.rootId] = $item
     }
 
     foreach ($review in @($reviews)) {
@@ -885,20 +918,66 @@ query ($owner: String!, $repo: String!, $number: Int!, $first: Int!, $after: Str
             continue
         }
 
+        $author = Get-PprcReviewAuthor $review
+        if ($author.IsAutomation) {
+            continue
+        }
+
         $summaryKey = "summary-$([string]$review.id)"
-        $result[$summaryKey] = [pscustomobject]@{
+        $item = [pscustomobject]@{
             rootId = $summaryKey
             kind = 'summary'
             path = $null
             line = $null
-            author = [string]$review.user.login
+            author = $author.Login
             body = [string]$review.body
             threadResolved = $false
             reviewState = [string]$review.state
         }
+        $reviewState = $review | Select-Object submitted_at, updated_at
+        $revision = Get-PprcReviewRevision -TargetPr $TargetPr -Item $item -ProviderState $reviewState
+        $item | Add-Member -NotePropertyName revision -NotePropertyValue $revision
+        $result[$summaryKey] = $item
     }
 
     return $result
+}
+
+function Select-PrReviewFeedback {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [psobject]$TargetPr,
+
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$SelectedRevisions,
+
+        [string]$Token = (Get-GitHubToken)
+    )
+
+    $selected = [ordered]@{}
+    if ($SelectedRevisions.Count -eq 0) {
+        return $selected
+    }
+
+    $current = Resolve-TargetPr -Token $Token
+    if ($current.Number -ne $TargetPr.Number -or
+        $current.BaseFullName -ine $TargetPr.BaseFullName -or
+        $current.BaseRefName -cne $TargetPr.BaseRefName -or
+        $current.HeadFullName -ine $TargetPr.HeadFullName -or
+        $current.HeadRefName -cne $TargetPr.HeadRefName -or
+        $current.HeadSha -cne $TargetPr.HeadSha) {
+        throw 'The pull request target or remote head changed. Refresh the review snapshot and select again.'
+    }
+
+    $liveThreads = Get-PrReviewThreads -TargetPr $current -Token $Token
+    foreach ($key in $SelectedRevisions.Keys) {
+        if (-not $liveThreads.Contains($key) -or $liveThreads[$key].revision -cne $SelectedRevisions[$key]) {
+            throw 'A review item no longer matches the preview. Refresh the review snapshot and select again.'
+        }
+        $selected[$key] = $liveThreads[$key]
+    }
+    return $selected
 }
 
 function Assert-PrPublicationSnapshot {
@@ -917,23 +996,14 @@ function Assert-PrPublicationSnapshot {
         [string]$Token = (Get-GitHubToken)
     )
 
-    $current = Resolve-TargetPr -Token $Token
-    if ($current.Number -ne $TargetPr.Number -or
-        $current.BaseFullName -ine $TargetPr.BaseFullName -or
-        $current.HeadFullName -ine $TargetPr.HeadFullName -or
-        $current.HeadRefName -cne $TargetPr.HeadRefName -or
-        $current.HeadSha -cne $TargetPr.HeadSha) {
-        throw 'The pull request target or remote head changed. Refresh the preview before publication.'
-    }
-
-    $liveThreads = Get-PrReviewThreads -TargetPr $current -Token $Token
+    $revisions = [ordered]@{}
     foreach ($key in $ThreadKeys) {
-        if (-not $PreviewThreads.Contains($key) -or -not $liveThreads.Contains($key) -or
-            (ConvertTo-Json -InputObject $PreviewThreads[$key] -Compress) -cne
-            (ConvertTo-Json -InputObject $liveThreads[$key] -Compress)) {
-            throw "An approved review item no longer matches the preview. Refresh the preview before publication."
+        if (-not $PreviewThreads.Contains($key)) {
+            throw 'A review item no longer matches the preview. Refresh the review snapshot and select again.'
         }
+        $revisions[$key] = $PreviewThreads[$key].revision
     }
+    [void](Select-PrReviewFeedback -TargetPr $TargetPr -SelectedRevisions $revisions -Token $Token)
 }
 
 function Resolve-PprcPushRemote {
@@ -1034,6 +1104,20 @@ function Get-PprcThreadMarker {
     return "<!-- pprc:thread:$ThreadKey -->"
 }
 
+function Format-PrReplyBody {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Body
+    )
+
+    $content = $Body -creplace '\A(?:GHC: )+', ''
+    if ([string]::IsNullOrWhiteSpace($content)) {
+        throw 'A reply body must contain text after the GHC prefix.'
+    }
+    return "GHC: $content"
+}
+
 function Add-PprcMarker {
     [CmdletBinding()]
     param(
@@ -1044,12 +1128,11 @@ function Add-PprcMarker {
         [string]$Marker
     )
 
-    $trimmed = $Body.TrimEnd()
-    if ($trimmed.Contains($Marker)) {
-        return $trimmed
+    if ($Body.Contains($Marker)) {
+        return $Body
     }
 
-    return "$trimmed`n`n$Marker"
+    return "$Body`n`n$Marker"
 }
 
 function Test-PprcMarkerMatch {
@@ -1085,6 +1168,10 @@ function Add-PrReply {
 
         [string]$UserLogin
     )
+
+    if ($Body -cne (Format-PrReplyBody -Body $Body)) {
+        throw 'Format the reply with one GHC prefix before showing it for release approval.'
+    }
 
     if ([string]::IsNullOrWhiteSpace($UserLogin)) {
         $UserLogin = Get-PprcAuthenticatedUserLogin -Token $Token
@@ -1206,7 +1293,9 @@ Export-ModuleMember -Function @(
     'Resolve-TargetPr',
     'Test-BranchSafety',
     'Get-PrReviewThreads',
+    'Select-PrReviewFeedback',
     'Assert-PrPublicationSnapshot',
     'Invoke-PrPush',
+    'Format-PrReplyBody',
     'Add-PrReply'
 )
