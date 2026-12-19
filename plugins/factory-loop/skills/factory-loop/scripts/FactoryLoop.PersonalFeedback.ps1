@@ -34,9 +34,8 @@ function Invoke-FactoryLoopPersonalFeedback {
     if ((Get-FactoryLoopPersonalOrigin $Feedback) -cne 'non-automation') {
         return New-FactoryLoopPersonalResult block blocked 'feedback-provenance-ineligible'
     }
-    if ($Feedback['revision'] -cne $Feedback['creationRevision'] -or
-        $Feedback['revision'] -cne $Feedback['currentRevision']) {
-        return New-FactoryLoopPersonalResult block blocked 'feedback-edited-or-stale'
+    if ($Feedback['revision'] -cne $Feedback['currentRevision']) {
+        return New-FactoryLoopPersonalResult block blocked 'feedback-stale'
     }
 
     $ackId = $null
@@ -67,12 +66,17 @@ function Invoke-FactoryLoopPersonalFeedback {
         $ackId = 'acknowledgment:' + (Get-FactoryLoopPersonalKey @($Acknowledgment['objectId']))
         $reason = 'owner-acknowledgment'
     }
-    elseif ($PSBoundParameters.ContainsKey('Acknowledgment')) {
-        return New-FactoryLoopPersonalResult block blocked 'acknowledgment-requires-third-party-feedback'
+    else {
+        if ($Feedback['revision'] -cne $Feedback['creationRevision']) {
+            return New-FactoryLoopPersonalResult block blocked 'owner-feedback-edited'
+        }
+        if ($PSBoundParameters.ContainsKey('Acknowledgment')) {
+            return New-FactoryLoopPersonalResult block blocked 'acknowledgment-requires-third-party-feedback'
+        }
     }
 
     $operationId = 'personal-feedback:' + (Get-FactoryLoopPersonalKey @(
-        $Scope['providerId'], $Scope['repositoryId'], $Feedback['objectId']))
+        $Scope['providerId'], $Scope['repositoryId'], $Feedback['objectId'], $Feedback['revision']))
     switch -CaseSensitive (Save-FactoryLoopPersonalDecision $root $Scope $statePath 'Personal factory feedback' `
             $operationId $ackId) {
         'recorded' {

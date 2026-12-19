@@ -108,17 +108,18 @@ incoming feedback. For each event, supply `providerId`, `repositoryId`, `objectT
 
 | Event type | Trusted relationship and eligibility |
 |---|---|
-| `review-feedback` | `pullRequestId`, `headSha`, `threadId` on the pinned PR. Only verified non-automation feedback is eligible. Owner feedback needs no acknowledgment. |
-| `review-acknowledgment` | Supply as `-Acknowledgment` for third-party feedback. It needs the same PR, head and thread, plus `feedbackId` and `feedbackRevision` identifying the exact supplied item. Its actor must be the configured owner and its provenance verified non-automation. |
+| `review-feedback` | `pullRequestId`, `headSha`, `threadId` on the pinned PR. The caller must verify non-automation provenance for the submitted current revision, not only for the original item. A direct owner trigger must still be at its creation revision. |
+| `review-acknowledgment` | Supply as `-Acknowledgment` for third-party feedback. It needs the same PR, head and thread, plus `feedbackId` and `feedbackRevision` identifying the exact current item revision. The event itself must be current and unedited, from the configured owner with verified non-automation provenance. |
 
-For both events, the submitted revision must be the current, unedited creation revision. Supply
-verified provenance and linkage from the trusted caller; matching account IDs, copied text, and
-the `GHC: ` prefix convey none. No third-party body reaches review without its owner
-acknowledgment. The policy records the event and any used acknowledgment under `loop.lock` in
-`.factory-loop/personal-feedback.json` before returning `allow` / `review-feedback`. The result
-contains one stable operation ID, exact feedback identity and the original body as untrusted data.
-Replays, including a consumed acknowledgment attached to another item, never authorize another
-review. Preserve the file across restarts. Bodies are never persisted by the policy.
+Supply verified provenance and linkage from the trusted caller; matching account IDs, copied
+text, and the `GHC: ` prefix convey none. An edited third-party item needs a new owner
+acknowledgment of its exact current revision; the earlier acknowledgment cannot transfer. An owner
+edit alone does not trigger review. The policy records the item/revision and any used acknowledgment
+under `loop.lock` in `.factory-loop/personal-feedback.json` before returning `allow` / `review-feedback`.
+The result contains a stable operation ID, exact feedback identity and the supplied body as
+untrusted data. A new acknowledgment does not reopen an already reviewed revision, and a consumed
+acknowledgment cannot authorize another item or revision. Preserve the file across restarts. Bodies
+are never persisted by the policy.
 
 After review, `Format-FactoryLoopPersonalReplyBody -Body <draft>` returns proposal text starting
 with one literal `GHC: ` and otherwise preserves the draft. It does not approve edits, pushes,

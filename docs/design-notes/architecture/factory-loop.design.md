@@ -93,15 +93,18 @@ checkpoint, setup, start, or tick. The policy has no provider, scheduler, or wor
 ### Opt-in personal review feedback
 
 Qualify current, unedited non-automation feedback from the configured owner on an independently
-pinned PR/head. Third-party input needs a separate, current non-automation owner acknowledgment
-that binds the same PR/head/thread and exact item revision. The trusted caller normalizes
-provenance and linkage; text cannot supply either. Return the body unchanged only on a fresh
-admission to scoped review, never to an effect runner.
+pinned PR/head. Third-party input can be edited, but only its current revision is eligible and it
+needs a separate, current, unedited non-automation owner acknowledgment of the same PR/head/thread
+and exact item revision. The trusted caller verifies the submitted revision's provenance and
+linkage; text cannot supply either. Return the body unchanged only on a fresh admission to scoped
+review, never to an effect runner.
 
 Reuse the personal decision write under `loop.lock`; `.factory-loop/personal-feedback.json`
-records hashed event and consumed acknowledgment IDs, not bodies. Event replay stays blocked
-across PR head changes. Format a proposal with one leading literal `GHC: ` before any release
-approval, without importing GitHub transport or changing the interactive gates.
+records hashed item/revision and consumed acknowledgment IDs, not bodies. The same revision stays
+blocked across PR head changes and replacement acknowledgments; a current edited third-party
+revision can enter once with its own fresh acknowledgment. Format a proposal with one leading
+literal `GHC: ` before any release approval, without importing GitHub transport or changing the
+interactive gates.
 See the [feedback input contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-personal-review-feedback).
 
 ### Opt-in Podman test delivery

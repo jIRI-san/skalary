@@ -468,6 +468,50 @@ Describe 'factory-loop plugin' {
             (Invoke-FactoryLoopPersonalFeedback @call).status | Should -BeExactly 'allow'
         }
 
+        It 'test:PersonalFactory.Feedback requires a fresh owner acknowledgment for an edited current third-party revision' {
+            $call = New-PersonalFeedbackFixture -ThirdParty
+            Add-PersonalFeedbackAcknowledgment $call
+            $original = Invoke-FactoryLoopPersonalFeedback @call
+            $original.status | Should -BeExactly 'allow'
+
+            $call.Feedback.revision = $call.Feedback.currentRevision = 'review-r2'
+            $call.FeedbackText = 'Updated review text.'
+            $call.Feedback.publisherProvenance.recordId = 'review-origin-2'
+            $stale = Invoke-FactoryLoopPersonalFeedback @call
+            $stale.status | Should -BeExactly 'block'
+            $stale.reason | Should -BeExactly 'acknowledgment-stale-or-unbound'
+            $stale.PSObject.Properties.Name | Should -Not -Contain 'feedback'
+
+            $ack = $call.Acknowledgment
+            $ack.relationship.feedbackRevision = 'review-r2'
+            $reused = Invoke-FactoryLoopPersonalFeedback @call
+            $reused.status | Should -BeExactly 'block'
+            $reused.reason | Should -BeExactly 'acknowledgment-already-used'
+
+            $ack.objectId = 'ack-2'
+            $ack.revision = $ack.creationRevision = $ack.currentRevision = 'ack-r2'
+            $ack.publisherProvenance.recordId = 'ack-origin-2'
+            $call.Feedback.publisherProvenance.kind = 'unresolved'
+            $unverified = Invoke-FactoryLoopPersonalFeedback @call
+            $unverified.status | Should -BeExactly 'block'
+            $unverified.reason | Should -BeExactly 'feedback-provenance-ineligible'
+
+            $call.Feedback.publisherProvenance.kind = 'non-automation'
+            $current = Invoke-FactoryLoopPersonalFeedback @call
+            $current.status | Should -BeExactly 'allow'
+            $current.feedback.revision | Should -BeExactly 'review-r2'
+            $current.feedback.body | Should -BeExactly $call.FeedbackText
+            $current.operationId | Should -Not -BeExactly $original.operationId
+
+            $ack.objectId = 'ack-3'
+            $ack.revision = $ack.creationRevision = $ack.currentRevision = 'ack-r3'
+            $ack.publisherProvenance.recordId = 'ack-origin-3'
+            $duplicate = Invoke-FactoryLoopPersonalFeedback @call
+            $duplicate.status | Should -BeExactly 'block'
+            $duplicate.reason | Should -BeExactly 'feedback-already-admitted'
+            $duplicate.operationId | Should -BeExactly $current.operationId
+        }
+
         It 'test:PersonalFactory.Feedback blocks <Case> before returning any body or recording a decision' -ForEach @(
             @{ Case = 'feedback from another repository'; Target = 'Feedback'; Key = 'repositoryId'
                 Value = 'other/repository'; Reason = 'feedback-outside-pinned-pr'; WithAck = $false }
@@ -479,10 +523,10 @@ Describe 'factory-loop plugin' {
                 Value = @{ kind = 'automation'; recordId = 'operation-1' }; Reason = 'feedback-provenance-ineligible'; WithAck = $false }
             @{ Case = 'same-account feedback with no reconciled origin'; Target = 'Feedback'; Key = 'publisherProvenance'
                 Value = @{ kind = 'non-automation' }; Reason = 'feedback-provenance-ineligible'; WithAck = $false }
-            @{ Case = 'a superseded review'; Target = 'Feedback'; Key = 'currentRevision'
-                Value = 'review-r2'; Reason = 'feedback-edited-or-stale'; WithAck = $false }
-            @{ Case = 'an edited review even with an acknowledgment'; Target = 'Feedback'; Key = 'creationRevision'
-                Value = 'review-r0'; Reason = 'feedback-edited-or-stale'; WithAck = $true }
+            @{ Case = 'a superseded review even with an acknowledgment'; Target = 'Feedback'; Key = 'currentRevision'
+                Value = 'review-r2'; Reason = 'feedback-stale'; WithAck = $true }
+            @{ Case = 'an owner edit without a new feedback event'; Target = 'Feedback'; Key = 'creationRevision'
+                Value = 'review-r0'; Reason = 'owner-feedback-edited'; WithAck = $false }
             @{ Case = 'an acknowledgment by the reviewer'; Target = 'Acknowledgment'; Key = 'actorId'
                 Value = 'actor-2'; Reason = 'acknowledgment-ineligible'; WithAck = $true }
             @{ Case = 'an acknowledgment from a different provider'; Target = 'Acknowledgment'; Key = 'providerId'
