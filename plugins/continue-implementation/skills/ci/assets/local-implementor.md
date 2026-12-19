@@ -16,6 +16,9 @@ blocker without creating a worker. For a fresh run, name the first runnable outc
 acceptance check. Create one local native `create_session` worktree, coordinated with this owner,
 from that admitted branch. Request interactive mode and the admitted App `Implementor` alias
 profile using the App guide's [local session kickoff](./app-coordinator.md#local-session-kickoff).
+Pass the profile's context in `kickoff.context_tier`, even when it is `"default"` (Standard).
+Keep this coordinator's settings unchanged. An unsupported explicit tier blocks launch; do not
+ask the operator to switch the coordinator or try an inherited kickoff.
 Kickoff calls it **App CI plan implementor** and binds this plan, owner, criteria, expected starting commit, write scope and
 first outcome. Do not invoke coordinator `/ci` inside it.
 

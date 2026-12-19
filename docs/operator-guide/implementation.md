@@ -94,8 +94,9 @@ failures still stop. Acknowledgment does not pass a check or authorize effects.
 
 New coordinated implementors use `primary-model-mid`; new coordinators and finalizers use
 `primary-model-high`. All request direct GPT-6.2 Sol with extra-high effort. Only new dedicated
-coordinators request long context; implementors and finalizers use default context. These requests
-do not change existing sessions or prove effective routing.
+coordinators request Long; implementors and finalizers explicitly request Standard (`default`).
+You do not need to switch the initiating coordinator to Standard. If the App cannot request the
+child's tier explicitly, CI stops before launch. A request does not prove effective routing.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings

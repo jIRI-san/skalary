@@ -278,7 +278,7 @@ flowchart TD
         $agent | Should -Match 'capability/model, criteria/product-source or journal integrity'
     }
 
-    It 'test:AppCi.WorkerKickoff binds exact full-session identity and scopes the coordinator context override' {
+    It 'test:AppCi.WorkerKickoff binds exact full-session identity and review ownership' {
         $agent = Get-Content (Join-Path $script:repo 'plugins\autopilot\agents\autopilot.agent.md') -Raw
         $autopilotSkill = Get-Content (Join-Path $script:repo 'plugins\autopilot\skills\autopilot\SKILL.md') -Raw
         foreach ($handoff in @($guide, $agent, $autopilotSkill)) {
@@ -294,47 +294,48 @@ flowchart TD
             $handoff | Should -Match 'not an\s+authority receipt'
             $handoff | Should -Match 'inspect and remove the exact output'
         }
-        $guide | Should -Match 'workspace_type: "worktree"'
-        $guide | Should -Match 'base_branch.*explicitly'
         $guide | Should -Match 'previously admitted kickoffs keep their settings'
         $guide | Should -Match 'No phase/child PR, recursive coordinator or whole-plan loop'
         $guide | Should -Match 'distinct worktree and exact HEAD before mutation'
         $guide | Should -Match 'repeat the baseline'
         $guide | Should -Match 'Native mode supplies the\s+admitted companion list/payload digest \(publisher/revision for a snapshot\)'
         $guide | Should -Match 'Known incompatibility, host rejection or reported\s+substitution stops'
+    }
 
-        $example = [regex]::Match($guide, '(?s)```json\s*(?<request>\{.*?\})\s*```')
+    It 'test:AppCi.KickoffContext renders the explicit role tier without a coordinator settings workaround' {
+        $ciRoot = Join-Path $script:repo 'plugins\continue-implementation\skills\ci'
+        $projectId = 'fixture-project'
+        $integrationBranch = 'fixture-branch'
+        $agentSelector = 'autopilot:autopilot'
+        $workerPrompt = "Scoped kickoff`nwith exact source and native admission."
+        $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
         $example.Success | Should -BeTrue
-        $request = $example.Groups['request'].Value | ConvertFrom-Json -AsHashtable
-        $request.project_id | Should -Be '<current-project-id>'
-        $request.execution_location | Should -Be 'local'
-        $request.workspace_type | Should -Be 'worktree'
-        $request.base_branch | Should -Be '<integration-branch>'
-        $request.coordinate_with_creator | Should -BeTrue
-        $request.kickoff.Contains('auto_tier') | Should -BeFalse
-        $guide | Should -Match '\$policy\.Aliases\[\$policy\.AppKickoffRoles\[\$role\]\]'
-        $guide | Should -Match '\$role -ceq ''Coordinator'' -and \$policy\.ContainsKey\(''AppCoordinatorContext''\)'
-        $guide | Should -Match '\$policy\.AppCoordinatorContext\s+\}\s+else\s+\{\s+\$profile\.Context'
-        $policy = Import-PowerShellDataFile -LiteralPath (
-            Join-Path $script:repo 'plugins\continue-implementation\skills\ci\assets\model-aliases.psd1'
-        )
-        $expectedAliases = @{
-            Implementor = 'primary-model-mid'; Coordinator = 'primary-model-high'; Finalizer = 'primary-model-high'
+        $render = [scriptblock]::Create($example.Groups['render'].Value)
+        $expectedContexts = @{ Implementor = 'default'; Coordinator = 'long_context'; Finalizer = 'default' }
+        foreach ($role in $expectedContexts.Keys) {
+            $request = & $render | ConvertFrom-Json -AsHashtable
+            $request.project_id | Should -BeExactly $projectId
+            $request.execution_location | Should -BeExactly 'local'
+            $request.workspace_type | Should -BeExactly 'worktree'
+            $request.base_branch | Should -BeExactly $integrationBranch
+            $request.coordinate_with_creator | Should -BeTrue
+            $request.kickoff.Contains('auto_tier') | Should -BeFalse
+            $request.kickoff.model | Should -BeExactly 'gpt-6.2-sol'
+            $request.kickoff.reasoning_effort | Should -BeExactly 'xhigh'
+            $request.kickoff.context_tier | Should -BeExactly $expectedContexts[$role]
+            $request.kickoff.agent | Should -BeExactly $agentSelector
+            $request.kickoff.mode | Should -BeExactly 'interactive'
+            $request.kickoff.prompt | Should -BeExactly $workerPrompt
         }
-        foreach ($role in $expectedAliases.Keys) {
-            $alias = $policy.AppKickoffRoles[$role]
-            $alias | Should -BeExactly $expectedAliases[$role]
-            $profile = $policy.Aliases[$alias]
-            $profile.Model | Should -BeExactly 'gpt-6.2-sol'
-            $profile.ReasoningEffort | Should -BeExactly 'xhigh'
-            $profile.Context | Should -BeExactly 'default'
-            $request.kickoff.model | Should -BeExactly '<profile.Model>'
-            $request.kickoff.reasoning_effort | Should -BeExactly '<profile.ReasoningEffort>'
-            $request.kickoff.context_tier | Should -BeExactly '<kickoffContext>'
-        }
-        $request.kickoff.agent | Should -Be 'autopilot:autopilot'
-        $request.kickoff.mode | Should -Be 'interactive'
-        $request.kickoff.prompt | Should -Be '<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>'
+        $role = 'Unknown'
+        { & $render } | Should -Throw '*Missing or incomplete App kickoff profile for Unknown*'
+
+        $guide | Should -Match 'Never ask the operator to switch the initiating coordinator'
+        $guide | Should -Match 'schema cannot express the resolved `kickoff\.context_tier` value,\s+stop the affected launch with `42`'
+        $guide | Should -Match 'Do not dispatch by inheritance'
+        $local = Get-Content (Join-Path $ciRoot 'assets\local-implementor.md') -Raw
+        $local | Should -Match 'Pass the profile''s context in `kickoff\.context_tier`, even when it is `"default"`'
+        $local | Should -Match 'do not\s+ask the operator to switch the coordinator or try an inherited kickoff'
     }
     It 'test:AppCi.ProofCheckpoint yields before another batch and requires same-session owner verification' {
         foreach ($instructions in @($guide, $workerInstructions)) {

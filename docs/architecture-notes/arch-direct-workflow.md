@@ -196,8 +196,9 @@ globs:
   New local coordinated kickoffs resolve `AppKickoffRoles` in the canonical model policy:
   `primary-model-mid` for implementors, `primary-model-high` for coordinators and finalizers.
   Copy the selected alias's direct request fields without an Auto tier, applying
-  `AppCoordinatorContext` only to new coordinator kickoffs. Existing sessions and
-  admitted kickoffs keep their settings. These are requests, not verified effective settings. Known incompatibility,
+  `AppCoordinatorContext` only to new coordinator kickoffs. Send the tier explicitly even for
+  `default`; changing the initiator or relying on inheritance is not a fallback.
+  Existing sessions and admitted kickoffs keep their settings. These are requests, not verified effective settings. Known incompatibility,
   rejection or reported substitution stops without changed fields/model/runtime. Unknown effective
   routing is not a gate. Reporting uses matching supplied admission evidence, not checkout inference.
   Phase numbers are checkpoints; human gates block explicit dependents, not independent later

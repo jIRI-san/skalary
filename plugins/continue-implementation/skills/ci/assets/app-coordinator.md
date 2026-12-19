@@ -129,46 +129,55 @@ messaging tools. Missing creation/observation or inability to bind/inspect exact
 kickoff fields stops with `42` before dispatch; never simulate a full session with a subagent or peer chat.
 
 For new local sessions created by this guide, load the admitted `assets/model-aliases.psd1`.
-Use `AppKickoffRoles` to look up the alias for `Implementor`, `Coordinator`, or `Finalizer`,
-then send its `Model` and `ReasoningEffort` as `model` and `reasoning_effort`. For `context_tier`,
-use `AppCoordinatorContext` when set and the role is `Coordinator`; otherwise use the alias
-`Context`, as ordinary CLI launches do. These settings are not native task role overrides.
-Stop with `42` if the mapping is missing or incomplete.
-Running sessions and previously admitted kickoffs keep their settings.
-Interactive In context and App Autopilot use the same implementor kickoff and retain the current
-coordinator's session settings.
+Resolve `Implementor`, `Coordinator`, or `Finalizer` through `AppKickoffRoles`. Only a new
+`Coordinator` uses `AppCoordinatorContext` when set; the other roles use the alias context.
+These are App kickoff settings, not native task role overrides.
+
+Send `kickoff.model`, `kickoff.reasoning_effort`, and `kickoff.context_tier` explicitly.
+**Standard is the literal `"default"` in `kickoff.context_tier`, not an omitted field.**
+Omission can inherit the initiating session's tier; a kickoff prompt cannot set it.
+Never ask the operator to switch the initiating coordinator's model or context to launch a child.
+Interactive In context and App Autopilot use the same implementor kickoff. Running sessions and
+previously admitted kickoffs keep their settings.
+
+If the current `create_session` schema cannot express the resolved `kickoff.context_tier` value,
+stop the affected launch with `42` and report the role, exact required value and tool limitation.
+Do not dispatch by inheritance or substitute another tier.
+
+Bind `$ciRoot` to the admitted CI skill, `$role` to the selected role (`Implementor` for a slice),
+and `$projectId`, `$integrationBranch` and `$workerPrompt` to the current project, explicitly
+admitted start branch and scoped kickoff prompt. Bind `$agentSelector` to `autopilot:autopilot`
+in native mode or the admitted project agent selector on a project route. Generate the actual
+arguments below and pass them to native `create_session` with all three kickoff settings intact.
 
 ```powershell
 $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')
-$role = 'Implementor'
-$profile = $policy.Aliases[$policy.AppKickoffRoles[$role]]
+$alias = $policy.AppKickoffRoles[$role]
+$profile = if ($alias) { $policy.Aliases[$alias] }
 $kickoffContext = if ($role -ceq 'Coordinator' -and $policy.ContainsKey('AppCoordinatorContext')) {
     $policy.AppCoordinatorContext
-} else {
-    $profile.Context
+} elseif ($profile) {
+    $profile['Context']
 }
-```
-
-Use the current project, `workspace_type: "worktree"`, and `base_branch` explicitly set to the
-admitted start branch. Use the plugin-qualified selector in native mode; admitted project routes
-select project agents separately. The implementation slice example starts from the integration branch:
-
-```json
-{
-  "project_id": "<current-project-id>",
-  "execution_location": "local",
-  "workspace_type": "worktree",
-  "base_branch": "<integration-branch>",
-  "coordinate_with_creator": true,
-  "kickoff": {
-    "model": "<profile.Model>",
-    "reasoning_effort": "<profile.ReasoningEffort>",
-    "context_tier": "<kickoffContext>",
-    "agent": "autopilot:autopilot",
-    "mode": "interactive",
-    "prompt": "<scoped-worker-prompt-with-exact-full-HEAD-and-native-admission>"
-  }
+if (-not $profile -or -not $profile['Model'] -or -not $profile['ReasoningEffort'] -or -not $kickoffContext) {
+    throw "42: Missing or incomplete App kickoff profile for $role."
 }
+
+[ordered]@{
+    project_id = $projectId
+    execution_location = 'local'
+    workspace_type = 'worktree'
+    base_branch = $integrationBranch
+    coordinate_with_creator = $true
+    kickoff = [ordered]@{
+        model = $profile.Model
+        reasoning_effort = $profile.ReasoningEffort
+        context_tier = $kickoffContext
+        agent = $agentSelector
+        mode = 'interactive'
+        prompt = $workerPrompt
+    }
+} | ConvertTo-Json -Depth 3
 ```
 
 This is a request, not proof of effective routing. Do not run a live probe or stop solely because
