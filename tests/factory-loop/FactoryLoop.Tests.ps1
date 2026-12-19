@@ -24,7 +24,7 @@ Describe 'factory-loop plugin' {
             $demo = Join-Path $TestDrive ('runtime-' + [guid]::NewGuid().ToString('N'))
             $created = New-FactoryLoopDemoProject -DemoRoot $demo
             $planSource = Join-Path $script:repoRoot `
-                'docs/implementation-plans/standalone-2026-10-03-961e7d-factory-loop-mvp'
+                'docs/implementation-plans/archived/standalone-2026-10-03-961e7d-factory-loop-mvp'
             $planDestination = Join-Path $demo `
                 'docs/implementation-plans/standalone-2026-10-03-961e7d-factory-loop-mvp'
             [void](New-Item -ItemType Directory -Path (Split-Path -Parent $planDestination) -Force)

@@ -344,6 +344,30 @@ function Get-FactoryLoopApplicationDigest {
     ).ToLowerInvariant()
 }
 
+function Complete-FactoryLoopArtifactSnapshot {
+    param(
+        [string]$Target, [string]$Staging, [string]$Digest, [string]$SourceSha, [string]$MergeCommit,
+        [System.Collections.Generic.Dictionary[string, string]]$Tree
+    )
+    if ($Staging -and -not (Test-Path -LiteralPath $Target)) {
+        foreach ($file in Get-ChildItem -LiteralPath $Staging -File -Recurse -Force) {
+            $file.IsReadOnly = $true
+        }
+        if ($Tree) { Assert-FactoryLoopArtifactTree $Staging $Tree }
+        [IO.Directory]::Move($Staging, $Target)
+    }
+    if ((Get-FactoryLoopApplicationDigest -ApplicationRoot $Target) -cne $Digest) {
+        throw 'Existing content-addressed artifact failed integrity verification.'
+    }
+    if ($Tree) { Assert-FactoryLoopArtifactTree $Target $Tree }
+    return [pscustomobject]@{
+        artifactDigest = $Digest
+        artifactPath = $Target
+        sourceSha = $SourceSha
+        mergeCommit = $MergeCommit
+    }
+}
+
 function New-FactoryLoopArtifactSnapshot {
     [CmdletBinding()]
     param(
@@ -359,39 +383,165 @@ function New-FactoryLoopArtifactSnapshot {
     [void](New-Item -ItemType Directory -Path $store -Force)
     $target = Join-Path $store $digest
     if (Test-Path -LiteralPath $target) {
-        $targetItem = Get-Item -LiteralPath $target -Force
-        if (-not $targetItem.PSIsContainer -or
-            ($targetItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw 'Content-addressed artifact target is not a regular directory.'
+        return Complete-FactoryLoopArtifactSnapshot -Target $target -Digest $digest `
+            -SourceSha $SourceSha -MergeCommit $MergeCommit
+    }
+
+    $staging = Join-Path $store ('.staging-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $staging)
+    try {
+        foreach ($sourceItem in Get-ChildItem -LiteralPath $source -Force) {
+            Copy-Item -LiteralPath $sourceItem.FullName -Destination $staging -Recurse -Force
+        }
+        if ((Get-FactoryLoopApplicationDigest -ApplicationRoot $staging) -cne $digest) {
+            throw 'Copied artifact does not match its source digest.'
+        }
+        return Complete-FactoryLoopArtifactSnapshot -Target $target -Staging $staging -Digest $digest `
+            -SourceSha $SourceSha -MergeCommit $MergeCommit
+    }
+    finally {
+        if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
+    }
+}
+
+function Assert-FactoryLoopBuildContextPath {
+    param([object]$Value, [switch]$AllowRoot)
+    if ($AllowRoot -and $Value -is [string] -and $Value -ceq '.') { return }
+    if ($Value -isnot [string] -or [string]::IsNullOrWhiteSpace($Value)) {
+        throw 'testDelivery.buildContextPath must be . or a canonical slash-separated Git path.'
+    }
+    foreach ($segment in $Value.Split('/')) {
+        if (-not $segment -or $segment -match '[\\<>:"|?*\p{Cc}\p{Cf}]|[ .]\z' -or
+            [regex]::IsMatch($segment,
+                '^(?:\.git|git~1)$|^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9\u00b9\u00b2\u00b3])(?: *\.|$)',
+                [Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant')) {
+            throw 'testDelivery.buildContextPath or a tracked entry contains an unsafe or unsupported path segment.'
         }
     }
-    if (-not (Test-Path -LiteralPath $target -PathType Container)) {
-        $staging = Join-Path $store ('.staging-' + [guid]::NewGuid().ToString('N'))
-        [void](New-Item -ItemType Directory -Path $staging)
-        try {
-            foreach ($sourceItem in Get-ChildItem -LiteralPath $source -Force) {
-                Copy-Item -LiteralPath $sourceItem.FullName -Destination $staging -Recurse -Force
-            }
-            $copiedDigest = Get-FactoryLoopApplicationDigest -ApplicationRoot $staging
-            if ($copiedDigest -cne $digest) { throw 'Copied artifact does not match its source digest.' }
-            foreach ($item in Get-ChildItem -LiteralPath $staging -File -Recurse -Force) {
-                $item.IsReadOnly = $true
-            }
-            Move-Item -LiteralPath $staging -Destination $target
+}
+
+function Copy-FactoryLoopGitObjectOutput {
+    param([string]$RepoRoot, [string[]]$GitArgs, [IO.Stream]$Destination)
+    $start = [Diagnostics.ProcessStartInfo]::new('git')
+    $start.UseShellExecute = $false
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $start.Environment['GIT_NO_LAZY_FETCH'] = '1'
+    foreach ($arg in @('--no-replace-objects', '--literal-pathspecs', '-C', $RepoRoot) + $GitArgs) {
+        $start.ArgumentList.Add($arg)
+    }
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $stderr = $process.StandardError.ReadToEndAsync()
+        $process.StandardOutput.BaseStream.CopyTo($Destination)
+        $process.WaitForExit()
+        $diagnostic = $stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { throw "Unable to read the local Git snapshot: $($diagnostic.Trim())" }
+    }
+    finally {
+        $process.StandardOutput.Dispose()
+        $process.Dispose()
+    }
+}
+
+function Read-FactoryLoopSnapshotTree {
+    param([string]$RepoRoot, [string[]]$GitArgs)
+    $stream = [IO.MemoryStream]::new()
+    try {
+        Copy-FactoryLoopGitObjectOutput $RepoRoot $GitArgs $stream
+        $text = [Text.UTF8Encoding]::new($false, $true).GetString($stream.ToArray())
+    }
+    finally { $stream.Dispose() }
+    if (-not $text) { return }
+    if (-not $text.EndsWith("`0")) { throw 'Git returned an incomplete snapshot tree listing.' }
+    foreach ($record in $text.Substring(0, $text.Length - 1).Split("`0")) {
+        if ($record -cnotmatch '^(?:(?<mode>040000) tree|(?<mode>100644|100755) blob) (?<id>[0-9a-f]{40}(?:[0-9a-f]{24})?)\t(?<path>[\s\S]+)\z') {
+            throw 'Git snapshot contains an unsupported entry (only trees and regular tracked files are allowed).'
         }
-        finally {
-            if (Test-Path -LiteralPath $staging) {
-                Remove-Item -LiteralPath $staging -Recurse -Force
+        $path = $Matches.path
+        $mode = $Matches.mode
+        $id = $Matches.id
+        Assert-FactoryLoopBuildContextPath $path
+        [pscustomobject]@{ Path = $path; Mode = $mode; Id = $id }
+    }
+}
+
+function Assert-FactoryLoopArtifactTree {
+    param([string]$Root, [System.Collections.Generic.Dictionary[string, string]]$Tree)
+    $items = @(Get-ChildItem -LiteralPath $Root -Recurse -Force)
+    if (-not $IsWindows) { $execute = [IO.UnixFileMode]'UserExecute, GroupExecute, OtherExecute' }
+    if ($items.Count -ne $Tree.Count) { throw 'Artifact paths differ from the selected Git tree.' }
+    foreach ($item in $items) {
+        $path = [IO.Path]::GetRelativePath($Root, $item.FullName).Replace('\', '/')
+        if (-not $Tree.ContainsKey($path) -or ($Tree[$path] -ceq '040000') -ne $item.PSIsContainer -or
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Artifact paths differ from the selected Git tree.'
+        }
+        if (-not $IsWindows -and -not $item.PSIsContainer) {
+            $expected = if ($Tree[$path] -ceq '100755') { $execute } else { [IO.UnixFileMode]::None }
+            if (([IO.File]::GetUnixFileMode($item.FullName) -band $execute) -ne $expected) {
+                throw 'Artifact executable modes differ from the selected Git tree.'
             }
         }
     }
-    $snapshotDigest = Get-FactoryLoopApplicationDigest -ApplicationRoot $target
-    if ($snapshotDigest -cne $digest) { throw 'Existing content-addressed artifact failed integrity verification.' }
-    return [pscustomobject]@{
-        artifactDigest = $digest
-        artifactPath = $target
-        sourceSha = $SourceSha
-        mergeCommit = $MergeCommit
+}
+
+function New-FactoryLoopMergedArtifactSnapshot {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][string]$MergeCommit,
+        [Parameter(Mandatory)][string]$SourceSha,
+        [Parameter(Mandatory)][string]$BuildContextPath
+    )
+    if ($MergeCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
+        throw 'Artifact snapshot requires the verified merge commit.'
+    }
+    Assert-FactoryLoopBuildContextPath $BuildContextPath -AllowRoot
+    $treeId = "$MergeCommit^{tree}"
+    if ($BuildContextPath -cne '.') {
+        $selected = @(Read-FactoryLoopSnapshotTree $RepoRoot @('ls-tree', '-z', '--full-tree', $MergeCommit, '--', $BuildContextPath))
+        if ($selected.Count -ne 1 -or $selected[0].Path -cne $BuildContextPath -or $selected[0].Mode -cne '040000') {
+            throw 'The selected build context is not a directory in the verified merge.'
+        }
+        $treeId = $selected[0].Id
+    }
+    $entries = @(Read-FactoryLoopSnapshotTree $RepoRoot @('ls-tree', '-r', '-t', '-z', $treeId))
+    $tree = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
+    $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $entries) {
+        if (-not $names.Add($entry.Path)) { throw 'Git snapshot contains aliased paths.' }
+        if ($IsWindows -and $entry.Mode -ceq '100755') {
+            throw 'This host cannot preserve Git executable modes in the build context.'
+        }
+        $tree.Add($entry.Path, $entry.Mode)
+    }
+
+    $store = Resolve-FactoryLoopConsumerPath $RepoRoot '.factory-loop/artifacts'
+    $staging = Join-Path $store ('.staging-' + [guid]::NewGuid().ToString('N'))
+    [void](New-Item -ItemType Directory -Path $staging)
+    try {
+        foreach ($entry in $entries) {
+            $destination = Join-Path $staging $entry.Path.Replace('/', [IO.Path]::DirectorySeparatorChar)
+            if ($entry.Mode -ceq '040000') {
+                if (Test-Path -LiteralPath $destination) { throw 'Git snapshot contains aliased paths.' }
+                [void][IO.Directory]::CreateDirectory($destination)
+                continue
+            }
+            $file = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+            try { Copy-FactoryLoopGitObjectOutput $RepoRoot @('cat-file', 'blob', $entry.Id) $file }
+            finally { $file.Dispose() }
+            if ($entry.Mode -ceq '100755') {
+                $execute = [IO.UnixFileMode]'UserExecute, GroupExecute, OtherExecute'
+                [IO.File]::SetUnixFileMode($destination, ([IO.File]::GetUnixFileMode($destination) -bor $execute))
+            }
+        }
+        $digest = Get-FactoryLoopApplicationDigest $staging
+        return Complete-FactoryLoopArtifactSnapshot -Target (Join-Path $store $digest) -Staging $staging `
+            -Digest $digest -Tree $tree -SourceSha $SourceSha -MergeCommit $MergeCommit
+    }
+    finally {
+        if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
     }
 }
 
@@ -1103,6 +1253,8 @@ Export-ModuleMember -Function @(
     'Invoke-FactoryLoopAdapter',
     'Get-FactoryLoopApplicationDigest',
     'New-FactoryLoopArtifactSnapshot',
+    'Assert-FactoryLoopBuildContextPath',
+    'New-FactoryLoopMergedArtifactSnapshot',
     'Test-FactoryLoopArtifactAcceptance',
     'New-FactoryLoopDemoProject',
     'Merge-FactoryLoopDemoPullRequest',

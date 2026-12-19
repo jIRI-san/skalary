@@ -82,8 +82,9 @@ Podman entry command and acceptance stub. The digest includes the selected runti
 file hashes; apply uses create-new writes and preserves edits. Empty target/access/behavior inputs
 remain unusable. Native workflow helpers stay in the plugin, never in the consumer.
 
-Start's `-TestDelivery` pins the entire config plus entry/PR/acceptance command hashes and explicit
-target in `originalRequest`. It cannot upgrade a default chain or combine with review layers.
+Start's `-TestDelivery` pins the entire config plus entry/PR/acceptance command hashes, target and
+explicit `buildContextPath` in `originalRequest`. It cannot upgrade a default chain or combine with
+review layers. Missing paths and changes to a pinned selection stop; there is no migration.
 Pre-merge readiness keeps the chain active at `awaiting-test-merge`. Tick's explicit
 `-ContinueTestDelivery` verifies authoritative human merge metadata and a real two-parent Git merge
 whose second parent is the reviewed source. Unsupported squash/rebase mappings block rather than
@@ -168,9 +169,13 @@ persists. Failure events from any replica retain existing failed/error/critical 
 All Kubernetes tests are offline command fixtures. Live cluster/version, registry/builder and
 application acceptance qualification are explicitly absent.
 
-Human merge is required before artifact creation. The artifact is a digest-pinned snapshot derived
-from the actual merge commit; deployment, acceptance, telemetry, approval, and evidence all refer
-to that same digest.
+Human merge is required before artifact creation. One exporter reads trees and raw blobs from the
+actual merge without a checkout or archive attributes. `.` selects the root; a canonical Git
+directory selects only that subtree, and loopback uses `application` explicitly. The existing
+digest/store and builder payload are unchanged. Reuse checks the tracked layout and executable
+bits as well as the digest; Windows refuses Git executable entries it cannot preserve. Unsupported
+entries and aliases block before build. Deployment, acceptance, telemetry, approval, and evidence
+all refer to the same digest.
 
 Test acceptance precedes a bounded telemetry observation. Production triggering requires a fresh
 operator approval for the exact accepted digest, then production identity and acceptance checks.

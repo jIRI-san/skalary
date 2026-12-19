@@ -52,7 +52,7 @@ Describe 'explicitly approved real Podman demo' -Skip:($env:SKALARY_REAL_PODMAN_
         $config.preMerge = @{ providerId = 'fixture'; repositoryId = 'demo/simulated-provider'; requiredCheck = 'simulated-ci' }
         $config.observationSeconds = 1
         $config.testDelivery = @{
-            runtime = 'podman'; environment = 'test'
+            runtime = 'podman'; environment = 'test'; buildContextPath = 'application'
             target = @{
                 mode = 'connection'; connection = 'podman-machine-default-root'
                 uri = 'ssh://root@127.0.0.1:55687/run/podman/podman.sock'; machine = 'podman-machine-default'

@@ -41,6 +41,13 @@ Both starters require `preMerge.providerId`, `repositoryId`, `requiredCheck`, an
 The PR stub does not provide GitHub/ADO integration. Commands must stay confined under
 `scripts\factory-loop`; native helpers stay installed, never copied there or into `.github\skills`.
 
+Set `testDelivery.buildContextPath` explicitly: `.` selects the repository root; a slash-separated
+directory such as `build/app` becomes the context root without its siblings. Both starters and the
+simulated loopback use `application`. The live selection is pinned at start; changing it blocks
+replay or continuation. Existing settings and checkpoints are not migrated or given a default.
+Only regular files from the verified merge are exported, with their tracked bytes, not checkout
+conversions. Invalid paths, links, gitlinks and modes the host cannot preserve block before build.
+
 | Runtime | Explicit consumer inputs | Supported test operations |
 |---|---|---|
 | Podman | Local runtime or connection/URI; optional machine; host/socket/graphRoot/rootless identity; workload/network and CPU/memory/PID limits; cached base image and snapshot `Containerfile` | Build immutable snapshot, reconcile/create/read one ordinary application container, acceptance, bounded current-instance logs |
@@ -66,7 +73,8 @@ provider merge metadata and a local two-parent merge with the reviewed source as
 Squash/rebase proof is unsupported. Subsequent ordinary ticks build, deploy/read, check behavior
 and observe, ending at `test-accepted`, `test-failed` or a blocked/inconclusive result.
 
-The application snapshot digest and OCI image identity are distinct; actual runtime image checks
+The build context, its digest, the verified merge and reviewed source use the existing builder
+payload. The snapshot digest and OCI image identity are distinct; actual runtime image checks
 must agree with the merge-derived build. A successful create or ready rollout is not acceptance.
 The test route never merges, promotes, repairs, publishes evidence or closes an issue.
 

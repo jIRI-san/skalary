@@ -175,6 +175,11 @@ Existing files are preserved, not converted. Configure the resulting `testDelive
 fields explicitly. The PR stub and acceptance stub deliberately refuse until authored.
 This starter does not provision a connection, machine, network, base image or credentials.
 
+For either test runtime, set `testDelivery.buildContextPath` explicitly. The starter uses
+`application`; `.` selects the verified merge's root, and a Git-relative directory such as `build/app`
+becomes the root of the snapshot. No checkout files, links, or gitlinks enter the snapshot.
+Changing the pinned path blocks the chain; existing configuration and checkpoints are not migrated.
+
 Select `target.mode: local` with null connection/URI/machine, or `connection` with a named connection
 and exact SSH/unix URI. Specify the actual host, graphRoot, socketPath and boolean rootless identity;
 specify the machine when applicable. Machine-backed SSH connections must match the inspected

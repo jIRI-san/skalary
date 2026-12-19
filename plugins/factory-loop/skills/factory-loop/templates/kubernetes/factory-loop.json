@@ -8,6 +8,7 @@
     "adapter": "scripts/factory-loop/FactoryLoop.Kubernetes.ps1"
   },
   "testDelivery": {
+    "buildContextPath": "application",
     "runtime": "kubernetes",
     "environment": "test",
     "target": { "context": null, "namespace": null, "server": null },
