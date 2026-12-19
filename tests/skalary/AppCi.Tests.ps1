@@ -311,7 +311,7 @@ flowchart TD
         $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
         $example.Success | Should -BeTrue
         $render = [scriptblock]::Create($example.Groups['render'].Value)
-        $expectedContexts = @{ Implementor = 'default'; Coordinator = 'long_context'; Finalizer = 'default' }
+        $expectedContexts = @{ Implementor = 'default'; Coordinator = 'default'; Finalizer = 'default' }
         foreach ($role in $expectedContexts.Keys) {
             $request = & $render | ConvertFrom-Json -AsHashtable
             $request.project_id | Should -BeExactly $projectId

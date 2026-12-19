@@ -202,8 +202,10 @@ App local slice workers are full native sessions/worktrees with the plugin-quali
 New coordinated local CI sessions resolve `AppKickoffRoles` from the generated alias asset:
 implementors use `primary-model-mid`; coordinators and finalizers use `primary-model-high`.
 The profile supplies the direct model and effort explicitly, without an Auto tier. Only new
-coordinators use `AppCoordinatorContext` (`long_context`); implementors and finalizers keep the
-shared alias context (`default`). Explicit benchmark requests and previously admitted settings are
+coordinators use `AppCoordinatorContext` (`default`); implementors and finalizers keep the
+shared alias context (`default`). All shipped kickoffs use Standard to limit cost and avoid
+long-context inheritance when the App does not reliably apply a child's requested tier.
+Explicit benchmark requests and previously admitted settings are
 unchanged. Effective routing need not be observable;
 known rejection or substitution stops with `42`, without a retry on another model/runtime.
 The App displays `autopilot`, but its unqualified

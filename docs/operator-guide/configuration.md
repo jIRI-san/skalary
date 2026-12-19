@@ -107,7 +107,9 @@ semantic index.
 GPT-6 Luna, `secondary-model-mid` uses MAI Code 2, and the remaining aliases use GPT-6.2 Sol.
 Shipped alias defaults are `xhigh` and `default` context.
 Native delegation uses `xhigh`; Waza inherits only the model ID. `AppCoordinatorContext` keeps
-`long_context` only for new dedicated App coordinators. Change those settings in the allowlist and
+`default` (Standard) for new dedicated App coordinators too. All shipped kickoff contexts stay
+Standard to limit cost and avoid long-context inheritance when the App does not reliably apply a
+child's requested tier. Existing sessions are not reconfigured. Change those settings in the allowlist and
 regenerate the native assets and Waza pins with
 `scripts\skalary\Sync-ModelBindings.ps1`. Consumer `.autopilot.json` files should omit
 `reasoningEffort` and `context` unless overriding the alias. Native task effort remains role-owned;

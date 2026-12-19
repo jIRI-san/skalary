@@ -48,7 +48,7 @@
         Coordinator = 'primary-model-high'
         Finalizer   = 'primary-model-high'
     }
-    AppCoordinatorContext = 'long_context'
+    AppCoordinatorContext = 'default'
 
     Roles = @{
         Routine = @{

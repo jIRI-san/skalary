@@ -408,7 +408,9 @@ Local App CI uses scoped fresh worktrees, `autopilot:autopilot`, interactive mod
 binding and one integration writer. New coordinated kickoffs use the model policy's
 `AppKickoffRoles`: `primary-model-mid` for implementors and `primary-model-high` for coordinators
 and finalizers. Only new coordinators use `AppCoordinatorContext`; the other roles use the
-alias context. The App guide renders all three explicit kickoff fields, including
+alias context. Both defaults are Standard (`default`) to limit cost and avoid long-context
+inheritance when the App does not reliably apply a child's requested tier.
+The App guide renders all three explicit kickoff fields, including
 `kickoff.context_tier` set to `"default"` for Standard. Omission can inherit the initiating tier.
 An unsupported explicit tier blocks launch without a coordinator settings change or inherited retry.
 Already admitted requests stay unchanged.

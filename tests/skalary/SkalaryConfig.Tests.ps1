@@ -486,7 +486,7 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $rows = $result.ModelSettings.DesiredCheckout.AppKickoffs
             $rows.Role | Should -Be @('Implementor', 'Coordinator', 'Finalizer')
             $rows.Alias | Should -Be @('primary-model-mid', 'primary-model-high', 'primary-model-high')
-            $rows.Context | Should -Be @('default', 'long_context', 'default')
+            $rows.Context | Should -Be @('default', 'default', 'default')
             foreach ($row in $rows) {
                 $row.Model | Should -BeExactly 'gpt-6.2-sol'
                 $row.ReasoningEffort | Should -BeExactly 'xhigh'

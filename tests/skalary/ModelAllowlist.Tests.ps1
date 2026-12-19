@@ -107,7 +107,7 @@ Describe 'model allowlist validator' {
                 $policyPath = Join-Path $root 'model-policy.psd1'
                 $content = [System.IO.File]::ReadAllText($script:allowlistPath)
                 [System.IO.File]::WriteAllText($policyPath, $content.Replace(
-                    "AppCoordinatorContext = 'long_context'", "AppCoordinatorContext = 'smaller'"))
+                    "AppCoordinatorContext = 'default'", "AppCoordinatorContext = 'smaller'"))
                 $result = & $script:invoke -Root $root -PolicyPath $policyPath
                 $result.ExitCode | Should -Be 1
                 $result.Output | Should -Match 'AppCoordinatorContext must be default or long_context'
