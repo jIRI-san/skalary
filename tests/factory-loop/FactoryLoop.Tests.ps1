@@ -641,6 +641,22 @@ Describe 'factory-loop plugin' {
                 foreach ($key in $Request.target.Keys) { $checked[$key] = $Request.target[$key] }
                 return @{ operationId = $Request.operationId; status = $Status; target = $checked }
             }
+
+            function New-PersonalReadinessConflictingBase {
+                param([hashtable]$Fixture, [hashtable]$Current)
+
+                $root = $Fixture.RepoRoot
+                $branch = Invoke-PersonalReadinessFixtureGit $root @('branch', '--show-current')
+                Invoke-PersonalReadinessFixtureGit $root @('switch', '--quiet', '-c', 'conflicting-base', $Current.baseSha)
+                Add-PersonalReadinessFixtureCommit $root 'source.txt' 'conflicting base edit'
+                $conflict = $Current.Clone()
+                $conflict.baseSha = Invoke-PersonalReadinessFixtureGit $root @('rev-parse', 'HEAD')
+                $conflict.Remove('testedTree')
+                $null = git -C $root merge-tree --write-tree $conflict.baseSha $conflict.headSha
+                $LASTEXITCODE | Should -Be 1
+                Invoke-PersonalReadinessFixtureGit $root @('switch', '--quiet', $branch)
+                return $conflict
+            }
         }
 
         It 'test:PersonalFactory.Readiness needs independently pinned source and exact passing proof of the selected check and combined tree' {
@@ -734,6 +750,25 @@ Describe 'factory-loop plugin' {
             $proofC = New-PersonalReadinessFixtureProof $next
             (Invoke-FactoryLoopPersonalReadiness @fixture -Current $c -Proof $proofC).outcome |
                 Should -BeExactly 'ready-for-human-merge'
+        }
+
+        It 'test:PersonalFactory.Readiness preserves an in-flight reservation when confirmed drift has no combined tree' {
+            $fixture = New-PersonalReadinessFixture
+            $a = Get-PersonalReadinessFixtureCurrent $fixture
+            $first = Invoke-FactoryLoopPersonalReadiness @fixture -Current $a
+            $b = New-PersonalReadinessConflictingBase $fixture $a
+            $proofA = New-PersonalReadinessFixtureProof $first
+
+            $blocked = Invoke-FactoryLoopPersonalReadiness @fixture -Current $b -Proof $proofA
+            $blocked.reason | Should -BeExactly 'current-validation-target-unverified'
+            $blocked.operationId | Should -BeNullOrEmpty
+            $waiting = Invoke-FactoryLoopPersonalReadiness @fixture -Current $a
+            $waiting.outcome | Should -BeExactly 'validation-in-flight'
+            $waiting.operationId | Should -BeExactly $first.operationId
+
+            $next = Invoke-FactoryLoopPersonalReadiness @fixture -Current $a -Proof $proofA
+            $next.outcome | Should -BeExactly 'validation-requested'
+            $next.operationId | Should -Not -BeExactly $first.operationId
         }
 
         It 'test:PersonalFactory.Readiness invalidates a passing check when current source, base or validation selection drifts' {
@@ -894,6 +929,46 @@ Describe 'factory-loop plugin' {
                 $null = Invoke-FactoryLoopPersonalReadiness -RepoRoot $fixture.RepoRoot -Scope $fixture.Scope `
                     -PinnedPullRequest $fixture.PinnedPullRequest -Current $current
                 (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason | Should -BeExactly 'current-readiness-proof-unavailable'
+            }
+
+            It 'test:PersonalFactory.TestHandoff rejects old readiness after verified conflicting refs and a restart' {
+                $fixture = New-PersonalTestHandoffFixture
+                $inputs = @{
+                    RepoRoot = $fixture.RepoRoot; Scope = $fixture.Scope; PinnedPullRequest = $fixture.PinnedPullRequest
+                }
+                $a = @{ pullRequestState = 'open' }
+                foreach ($field in $fixture.Readiness.target.Keys) { $a[$field] = $fixture.Readiness.target[$field] }
+                $proofA = New-PersonalReadinessFixtureProof $fixture.Readiness
+                $b = New-PersonalReadinessConflictingBase $fixture $a
+
+                $unchangedRefs = $a.Clone()
+                $unchangedRefs.Remove('testedTree')
+                $malformed = $b.Clone()
+                $malformed.headSha = 'unverified-head'
+                $foreign = $b.Clone()
+                $foreign.repositoryId = 'another/repository'
+                foreach ($observation in @($unchangedRefs, $malformed, $foreign)) {
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $observation).outcome |
+                        Should -BeExactly 'readiness-blocked'
+                }
+                (Invoke-FactoryLoopPersonalReadiness @inputs -Current $a -Proof $proofA).outcome |
+                    Should -BeExactly 'ready-for-human-merge'
+
+                (Invoke-FactoryLoopPersonalReadiness @inputs -Current $b).reason |
+                    Should -BeExactly 'current-validation-target-unverified'
+                Import-Module (Join-Path $script:pluginRoot 'skills/factory-loop/scripts/FactoryLoop.Runtime.psm1') `
+                    -Force -DisableNameChecking
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason |
+                    Should -BeExactly 'current-readiness-proof-unavailable'
+                (Invoke-FactoryLoopPersonalReadiness @inputs -Current $a -Proof $proofA).outcome |
+                    Should -BeExactly 'readiness-blocked'
+
+                $check = Invoke-FactoryLoopPersonalReadiness @inputs -Current $a
+                $check.outcome | Should -BeExactly 'validation-requested'
+                $check.operationId | Should -Not -BeExactly $proofA.operationId
+                $fixture.Readiness = Invoke-FactoryLoopPersonalReadiness @inputs -Current $a `
+                    -Proof (New-PersonalReadinessFixtureProof $check)
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).outcome | Should -BeExactly 'test-handoff-requested'
             }
 
             It 'test:PersonalFactory.TestHandoff accepts only matching deployed identity and full bounded observation' {

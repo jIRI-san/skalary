@@ -93,21 +93,28 @@ function Invoke-FactoryLoopPersonalReadiness {
     }
     $root = [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetFullPath($RepoRoot))
     $statePath = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/personal-readiness.json'
-    $fields = @('providerId', 'repositoryId') + $pinFields +
-        @('headSha', 'baseSha', 'testedTree', 'validationInputId', 'checkId')
-    $targetKey = Get-FactoryLoopPersonalFactKey $Current $fields
-    if (-not $targetKey -or $Current['baseSha'] -cnotmatch $gitId -or $Current['testedTree'] -cnotmatch $gitId) {
+    $refFields = @('headSha', 'baseSha')
+    $observationFields = @('providerId', 'repositoryId') + $pinFields + $refFields
+    if (-not (Test-FactoryLoopPersonalIds $Current $observationFields) -or
+        $Current['headSha'] -cnotmatch $gitId -or $Current['baseSha'] -cnotmatch $gitId) {
         return New-FactoryLoopReadinessResult block 'readiness-blocked' 'current-validation-target-unverified'
     }
     if ($Current['pullRequestState'] -isnot [string] -or $Current['pullRequestState'] -cne 'open') {
         return New-FactoryLoopReadinessResult block 'readiness-blocked' 'current-pr-not-confirmed-open'
     }
     if ($Current['providerId'] -cne $Scope['providerId'] -or $Current['repositoryId'] -cne $Scope['repositoryId'] -or
-        @($pinFields + 'headSha' | Where-Object { $Current[$_] -cne $PinnedPullRequest[$_] }).Count) {
+        @($pinFields | Where-Object { $Current[$_] -cne $PinnedPullRequest[$_] }).Count) {
         return New-FactoryLoopReadinessResult block 'readiness-blocked' 'current-target-outside-pinned-pr'
     }
-    $target = [ordered]@{}
-    foreach ($field in $fields) { $target[$field] = $Current[$field] }
+
+    $fields = $observationFields + @('testedTree', 'validationInputId', 'checkId')
+    $targetKey = Get-FactoryLoopPersonalFactKey $Current $fields
+    $blockReason = if (-not $targetKey -or $Current['testedTree'] -cnotmatch $gitId) {
+        'current-validation-target-unverified'
+    } elseif ($Current['headSha'] -cne $PinnedPullRequest['headSha']) {
+        'current-target-outside-pinned-pr'
+    }
+    $refKey = Get-FactoryLoopPersonalFactKey $Current $refFields
     $pinKey = Get-FactoryLoopPersonalKey (@($root, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId']) +
         @($pinFields | ForEach-Object { $PinnedPullRequest[$_] }))
 
@@ -121,6 +128,8 @@ function Invoke-FactoryLoopPersonalReadiness {
                 $state['pinKey'] -isnot [string] -or $state['pinKey'] -cne $pinKey -or
                 ($state['sequence'] -isnot [long] -and $state['sequence'] -isnot [int]) -or
                 $state['sequence'] -lt 0 -or
+                ($state.Contains('latestRefKey') -and
+                    ($state['latestRefKey'] -isnot [string] -or $state['latestRefKey'] -cnotmatch '\A[a-f0-9]{64}\z')) -or
                 @('sequence', 'latestKey', 'latestOperationId', 'active', 'lastProof' |
                     Where-Object { -not $state.Contains($_) }).Count) {
                 throw 'Personal readiness state is invalid or belongs to another consumer or pinned PR.'
@@ -132,6 +141,20 @@ function Invoke-FactoryLoopPersonalReadiness {
                 latestKey = $null; latestOperationId = $null; active = $null; lastProof = $null
             }
         }
+        if ($blockReason) {
+            # Without a stored ref key, an older checkpoint cannot prove the refs are unchanged.
+            if ($state['latestKey'] -and $state['latestRefKey'] -cne $refKey) {
+                $state['latestRefKey'] = $refKey
+                $state['latestKey'] = $null
+                $state['latestOperationId'] = $null
+                Write-FactoryLoopPersonalState $statePath $state
+            }
+            return New-FactoryLoopReadinessResult block 'readiness-blocked' $blockReason
+        }
+
+        $state['latestRefKey'] = $refKey
+        $target = [ordered]@{}
+        foreach ($field in $fields) { $target[$field] = $Current[$field] }
         $decision = Update-FactoryLoopPersonalReadiness $state $target $targetKey `
             ($PSBoundParameters.ContainsKey('Proof')) $Proof
         Write-FactoryLoopPersonalState $statePath $state

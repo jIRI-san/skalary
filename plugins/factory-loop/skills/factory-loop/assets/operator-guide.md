@@ -135,7 +135,7 @@ Supply `-Proof` only for an independently verified validation result.
 | Input | Binding |
 |---|---|
 | `PinnedPullRequest` | Approved `pullRequestId`, source `branch`, `criteriaCommit`, and `criteriaMarker`, plus the independently accepted current `headSha`. The state cannot be retargeted to a new PR, branch, criteria or owner. An updated head needs its own trusted acceptance. |
-| `Current` | `providerId`, `repositoryId`, `pullRequestState = 'open'`, the pin fields, actual target `baseSha`, expected combined Git `testedTree`, selected `validationInputId` and `checkId`. Read these independently of any check result, including when reporting completion of an earlier check. |
+| `Current` | `providerId`, `repositoryId`, `pullRequestState = 'open'`, the pin fields including actual `headSha`, actual target `baseSha`, expected combined Git `testedTree`, selected `validationInputId` and `checkId`. Read these independently of any check result, including when reporting completion of an earlier check. If the refs are verified but no combined tree can be computed, report the verified refs without `testedTree`. |
 | `Proof` | `operationId`, terminal `status` (`passed` or `failed`) and `target` with the matched scope, pin, head/base/tree, validation input and check identity from the returned validation request. The caller verifies what was actually checked; echoing a proposed target is not proof. |
 
 `validation-requested` selects one operation and returns its exact `target`. The state stores the
@@ -148,7 +148,10 @@ release the active operation.
 
 `ready-for-human-merge` requires a passing proof for the current operation on the same call. Head,
 base, tree, check selection, validation inputs or proof drift cannot use the old result; a new check
-is needed. Missing or unverified source/base/tree facts block the decision. The policy never reads
+is needed. Missing or unverified source/base/tree facts block the decision. A verified change to
+the refs of the same PR invalidates the saved readiness even without a combined tree. It does not
+release the active operation or select a new one. An observation with unverified refs or mismatched
+PR scope cannot invalidate readiness. The policy never reads
 provider state, runs candidate code, enforces a provider gate, merges, publishes or deploys. Treat
 readiness as advice for the human and refresh facts before relying on it. This route does not
 modify legacy start, tick, or test delivery.

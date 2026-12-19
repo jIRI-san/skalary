@@ -120,7 +120,10 @@ Persist one active reservation and one latest observed target identity under `lo
 historical and selects C, not intervening B. An unmatched result does not release an active
 reservation. The most recent matched result can support readiness only while its operation is
 still current and the caller supplies matching fresh evidence. Any observed drift requires a
-fresh check rather than cross-revision proof reuse. No legacy checkpoint or route changes.
+fresh check rather than cross-revision proof reuse. Persist the verified head/base identity
+separately from the complete validation target so in-scope ref drift invalidates current readiness
+even if the new refs have no combined tree. Keep the active operation for exact reconciliation;
+returning to the earlier refs cannot restore its readiness. No legacy checkpoint or route changes.
 
 ### Opt-in personal conflict resolution
 
