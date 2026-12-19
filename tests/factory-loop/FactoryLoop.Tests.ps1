@@ -247,6 +247,136 @@ Describe 'factory-loop plugin' {
         }
     }
 
+    Context 'personal issue intake' {
+        BeforeAll {
+            function New-PersonalIntakeFixture {
+                $root = Join-Path $TestDrive ('intake-' + [guid]::NewGuid().ToString('N'))
+                git init --quiet $root
+                if ($LASTEXITCODE) { throw 'Unable to create the disposable intake consumer.' }
+                return @{
+                    RepoRoot = $root
+                    Scope = @{ providerId = 'fixture'; repositoryId = 'project/repository'; ownerActorId = 'actor-1' }
+                    Issue = @{
+                        providerId = 'fixture'; repositoryId = 'project/repository'
+                        objectType = 'issue'; objectId = 'issue-1'; revision = 'issue-r1'; actorId = 'actor-1'
+                        publisherProvenance = @{ kind = 'non-automation'; recordId = 'origin-1' }
+                    }
+                }
+            }
+
+            function Add-PersonalIntakeApproval {
+                param([hashtable]$Call)
+
+                $Call.Approval = @{
+                    providerId = 'fixture'; repositoryId = 'project/repository'
+                    objectType = 'issue-approval'; objectId = 'event-1'; actorId = 'actor-1'
+                    revision = 'event-r1'; creationRevision = 'event-r1'; currentRevision = 'event-r1'
+                    relationship = @{ issueId = 'issue-1'; issueRevision = 'issue-r1' }
+                    publisherProvenance = @{ kind = 'non-automation'; recordId = 'approval-origin-1' }
+                }
+                $Call.ApprovalText = 'Approved for processing'
+            }
+        }
+
+        It 'test:PersonalFactory.Intake admits owner creation once across installed module reload without touching legacy state' {
+            Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -Force
+            $native = Join-Path $TestDrive 'personal-intake-native'
+            Copy-NativePluginFixture -RepoRoot $script:repoRoot -Destination $native -Name factory-loop
+            $runtime = Join-Path $native 'factory-loop\skills\factory-loop\scripts\FactoryLoop.Runtime.psm1'
+            $call = New-PersonalIntakeFixture
+            $call.Issue.body = 'Untrusted issue text is not an intake command.'
+
+            $module = Import-Module $runtime -PassThru -Prefix IntakeFixture -DisableNameChecking
+            $first = Invoke-IntakeFixtureFactoryLoopPersonalIntake @call
+            $first.status | Should -BeExactly 'allow'
+            $first.outcome | Should -BeExactly 'admit'
+            $first.reason | Should -BeExactly 'owner-creation'
+            $first.operationId | Should -Match '^personal-intake:[0-9a-f]{64}$'
+            Remove-Module -ModuleInfo $module
+
+            Import-Module $runtime -Prefix IntakeFixture -DisableNameChecking
+            $call.Issue.revision = 'issue-r2'
+            $replay = Invoke-IntakeFixtureFactoryLoopPersonalIntake @call
+            $replay.status | Should -BeExactly 'block'
+            $replay.reason | Should -BeExactly 'issue-already-admitted'
+            $replay.operationId | Should -BeExactly $first.operationId
+            (Get-ChildItem (Join-Path $call.RepoRoot '.factory-loop') -Name | Sort-Object) -join ',' |
+                Should -BeExactly 'loop.lock,personal-intake.json'
+        }
+
+        It 'test:PersonalFactory.Intake requires a separate owner event for same-account automation and consumes its identity once' {
+            $call = New-PersonalIntakeFixture
+            $call.Issue.publisherProvenance.kind = 'automation'
+            $call.Issue.body = 'Approved for processing'
+            $waiting = Invoke-FactoryLoopPersonalIntake @call
+            $waiting.status | Should -BeExactly 'wait'
+            $waiting.operationId | Should -BeNullOrEmpty
+
+            Add-PersonalIntakeApproval $call
+            $accepted = Invoke-FactoryLoopPersonalIntake @call
+            $accepted.status | Should -BeExactly 'allow'
+            $accepted.reason | Should -BeExactly 'owner-approval'
+            $replay = Invoke-FactoryLoopPersonalIntake @call
+            $replay.operationId | Should -BeExactly $accepted.operationId
+            $replay.status | Should -BeExactly 'block'
+
+            $call.Issue.objectId = 'issue-2'
+            $call.Approval.relationship.issueId = 'issue-2'
+            $reused = Invoke-FactoryLoopPersonalIntake @call
+            $reused.status | Should -BeExactly 'block'
+            $reused.reason | Should -BeExactly 'approval-already-used'
+            $reused.operationId | Should -BeNullOrEmpty
+            $call.Approval.objectId = 'event-2'
+            (Invoke-FactoryLoopPersonalIntake @call).status | Should -BeExactly 'allow'
+        }
+
+        It 'test:PersonalFactory.Intake refuses <Case> without recording an admission' -ForEach @(
+            @{ Case = 'a different repository'; Target = 'Issue'; Key = 'repositoryId'; Value = 'other/repository'; Reason = 'issue-outside-scope'; WithApproval = $false }
+            @{ Case = 'a wrong creator'; Target = 'Issue'; Key = 'actorId'; Value = 'actor-2'; Reason = 'owner-approval-required'; WithApproval = $false }
+            @{ Case = 'an uncertain same-account creation even with approval'; Target = 'Issue'; Key = 'publisherProvenance'; Value = @{ kind = 'unresolved' }; Reason = 'issue-provenance-unresolved'; WithApproval = $true }
+            @{ Case = 'a matching actor without a durable origin record'; Target = 'Issue'; Key = 'publisherProvenance'; Value = @{ kind = 'non-automation' }; Reason = 'issue-provenance-unresolved'; WithApproval = $false }
+            @{ Case = 'an approval from a different provider'; Target = 'Approval'; Key = 'providerId'; Value = 'other'; Reason = 'approval-outside-owner-scope'; WithApproval = $true }
+            @{ Case = 'an approval by someone else'; Target = 'Approval'; Key = 'actorId'; Value = 'actor-2'; Reason = 'approval-outside-owner-scope'; WithApproval = $true }
+            @{ Case = 'same-account automation posing as approval'; Target = 'Approval'; Key = 'publisherProvenance'; Value = @{ kind = 'automation'; recordId = 'publish-1' }; Reason = 'approval-provenance-ineligible'; WithApproval = $true }
+            @{ Case = 'an approval with uncertain same-account provenance'; Target = 'Approval'; Key = 'publisherProvenance'; Value = @{ kind = 'unresolved' }; Reason = 'approval-provenance-ineligible'; WithApproval = $true }
+            @{ Case = 'an exact phrase copied into an ordinary comment'; Target = 'Approval'; Key = 'objectType'; Value = 'issue-comment'; Reason = 'invalid-approval-event'; WithApproval = $true }
+            @{ Case = 'a quoted command'; Target = 'Call'; Key = 'ApprovalText'; Value = '> Approved for processing'; Reason = 'invalid-approval-event'; WithApproval = $true }
+            @{ Case = 'a command embedded in prose'; Target = 'Call'; Key = 'ApprovalText'; Value = 'Reminder: Approved for processing'; Reason = 'invalid-approval-event'; WithApproval = $true }
+            @{ Case = 'a command with an extra newline'; Target = 'Call'; Key = 'ApprovalText'; Value = "Approved for processing`n"; Reason = 'invalid-approval-event'; WithApproval = $true }
+            @{ Case = 'an approval from another issue'; Target = 'Approval'; Key = 'relationship'; Value = @{ issueId = 'issue-2'; issueRevision = 'issue-r1' }; Reason = 'approval-stale-or-unbound'; WithApproval = $true }
+            @{ Case = 'an approval bound to an old issue revision'; Target = 'Issue'; Key = 'revision'; Value = 'issue-r2'; Reason = 'approval-stale-or-unbound'; WithApproval = $true }
+            @{ Case = 'a superseded event'; Target = 'Approval'; Key = 'currentRevision'; Value = 'event-r2'; Reason = 'approval-stale-or-unbound'; WithApproval = $true }
+            @{ Case = 'an edited event at its current revision'; Target = 'Approval'; Key = 'creationRevision'; Value = 'event-r0'; Reason = 'approval-stale-or-unbound'; WithApproval = $true }
+        ) {
+            $call = New-PersonalIntakeFixture
+            if ($WithApproval) { Add-PersonalIntakeApproval $call }
+            $facts = if ($Target -ceq 'Call') { $call } else { $call[$Target] }
+            $facts[$Key] = $Value
+            $result = Invoke-FactoryLoopPersonalIntake @call
+            $result.status | Should -Not -BeExactly 'allow'
+            $result.reason | Should -BeExactly $Reason
+            $result.operationId | Should -BeNullOrEmpty
+            Test-Path (Join-Path $call.RepoRoot '.factory-loop/personal-intake.json') | Should -BeFalse
+        }
+
+        It 'test:PersonalFactory.Intake shares the consumer lock and refuses copied state in another root' {
+            $call = New-PersonalIntakeFixture
+            $stateDir = Join-Path $call.RepoRoot '.factory-loop'
+            [void][IO.Directory]::CreateDirectory($stateDir)
+            $lock = [IO.File]::Open((Join-Path $stateDir 'loop.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+            try {
+                { Invoke-FactoryLoopPersonalIntake @call } | Should -Throw
+                Test-Path (Join-Path $stateDir 'personal-intake.json') | Should -BeFalse
+            }
+            finally { $lock.Dispose() }
+
+            (Invoke-FactoryLoopPersonalIntake @call).status | Should -BeExactly 'allow'
+            $other = New-PersonalIntakeFixture
+            Copy-Item -LiteralPath $stateDir -Destination (Join-Path $other.RepoRoot '.factory-loop') -Recurse
+            { Invoke-FactoryLoopPersonalIntake @other } | Should -Throw '*another consumer or owner scope*'
+        }
+    }
+
     It 'test:FactoryLoop.LiveAdmission refuses fresh <Mode> admission for <Failure> without a checkpoint or adapter call' -ForEach @(
         @{ Mode = 'loopback'; Failure = 'missing-branch' }, @{ Mode = 'loopback'; Failure = 'mismatched-source' },
         @{ Mode = 'live'; Failure = 'missing-branch' }, @{ Mode = 'live'; Failure = 'mismatched-source' }

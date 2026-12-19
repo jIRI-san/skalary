@@ -23,6 +23,12 @@ applies_to:
   live provider integrations, hosted Skalary service, database, or agent swarm.
 - A mutation has a durable operation ID before dispatch. Restart reconciliation must recover the
   same provider identity or stop visibly as inconclusive.
+- Explicit personal intake shares the selected consumer's local owner and lock without changing
+  legacy start/tick state. The trusted caller supplies scoped, current identities and durable
+  publisher provenance. Only verified non-automation owner creation or a separate exact current
+  owner approval event can admit; account identity, text alone, unresolved publication and
+  replay cannot. Record one stable admission per issue before returning it. An intake decision
+  does not grant provider effects or start a chain.
 - Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
   Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
   progress never resets that identity. An uncertain create is reconciled, never blindly repeated.

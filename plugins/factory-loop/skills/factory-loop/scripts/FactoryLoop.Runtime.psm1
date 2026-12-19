@@ -4,6 +4,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'FactoryLoop.psm1') -DisableNameChecking
 . (Join-Path $PSScriptRoot 'FactoryLoop.TestDelivery.ps1')
+. (Join-Path $PSScriptRoot 'FactoryLoop.PersonalIntake.ps1')
 
 function Write-FactoryLoopCheckpoint {
     [CmdletBinding()]
@@ -2368,6 +2369,7 @@ function Start-FactoryLoopRepairInvocation {
 Export-ModuleMember -Function @(
     'Initialize-FactoryLoopChain',
     'Invoke-FactoryLoopTick',
+    'Invoke-FactoryLoopPersonalIntake',
     'Invoke-FactoryLoopReviewLayer', 'Test-FactoryLoopReviewLayers',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'

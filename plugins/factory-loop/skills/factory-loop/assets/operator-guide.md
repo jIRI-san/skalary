@@ -64,6 +64,39 @@ access, or criteria are inconclusive. Repair may not change criteria or checklis
 artifact repeats test acceptance, telemetry, fresh production approval, deployment, and production
 acceptance; resolve the original bug only after that cycle passes.
 
+## Opt-in offline personal issue intake
+
+Import `FactoryLoop.Runtime.psm1` and call `Invoke-FactoryLoopPersonalIntake` explicitly with
+`-RepoRoot`, `-Scope`, and `-Issue`. Supply `-Approval` and `-ApprovalText` only for the separate
+owner-approval route. Setup, start, and tick do not call it.
+
+| Input | Normalized fields |
+|---|---|
+| `Scope` | `providerId`, `repositoryId`, `ownerActorId` from trusted local configuration, not from provider text. |
+| `Issue` | `providerId`, `repositoryId`, `objectType = 'issue'`, `objectId`, current `revision`, creator `actorId`, and creation `publisherProvenance`. |
+| `Approval` | Same identity fields with `objectType = 'issue-approval'`; the event `revision` must match its observed `creationRevision` and `currentRevision`. `relationship = @{ issueId = ...; issueRevision = ... }` identifies this exact issue observation. Supply `publisherProvenance` for the approval event and send its raw body separately as `-ApprovalText`. |
+| `publisherProvenance` | `kind = 'non-automation'` or `'automation'` and `recordId` from the trusted caller's durable origin record for the exact actor/object creation or event. Missing, unreconciled, or ambiguous records block. |
+
+The caller supplies current provider and relationship facts and resolves publication against its own
+durable records before making this call. It must not classify a matching account, a label, issue
+body, copied comment, or authentication alone as proof. When an automation publication may have
+used the owner's account and is not reconciled, leave provenance unresolved. The policy cannot
+distinguish undisclosed clients on the same account or verify the caller's evidence independently.
+
+Without an approval event, only a verified non-automation owner creation is eligible. A known
+automation or non-owner issue waits for a separate, unedited, current, non-automation owner event
+whose entire body is exactly `Approved for processing`. Wrong scope, wrong approval actor, stale
+linkage, embedded text, and unknown origin never admit. Invalid explicit approvals do not fall
+back to creation.
+
+Only `status = 'allow'`, `outcome = 'admit'` is a fresh admission. The owner records its stable
+`operationId` under the existing consumer lock in `.factory-loop/personal-intake.json` before
+returning it. An eligible repeat for the same issue returns `block` with the original operation ID
+for reconciliation, not a new admission. An approval ID cannot be used for another issue within the
+configured provider/repository. Preserve the local file across restarts; copied state or changed
+owner scope is refused. The command does not start a chain, contact a provider, or grant permission
+for any effect. This is an offline policy contract, not live qualification.
+
 ## Live command contract
 
 Each project-owned adapter accepts `-Domain`, `-Action`, `-OperationId`, and `-PayloadJson`, then

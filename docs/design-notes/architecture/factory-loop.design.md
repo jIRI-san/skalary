@@ -75,6 +75,21 @@ current open head and configured check name. Green requires both the passed chec
 waiting-envelope green is a contradiction, not success. Green completes as `ready-for-human-merge`; failures
 terminate without repair, merge, deployment, closing links or work-item closure.
 
+### Opt-in personal intake
+
+`Invoke-FactoryLoopPersonalIntake` accepts normalized current issue and optional approval facts
+from a trusted consumer. It admits a non-automation owner creation or an unedited exact owner
+approval event linked to the current issue. Classify publication from durable caller records;
+the same account and command text do not establish origin. An unresolved issue or approval
+blocks even when the actor matches. See the [input contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-personal-issue-intake).
+
+Use the existing consumer path guard and `loop.lock`. Persist one hashed operation per scoped
+issue and consume the stable approval event identity in the same atomic write to
+`.factory-loop/personal-intake.json`. The root/provider/repository/owner binding prevents a copied
+file from authorizing another consumer. Replay is never a fresh admission; only the original
+operation ID is returned on an eligible repeat. Do not persist bodies or modify the legacy
+checkpoint, setup, start, or tick. The policy has no provider, scheduler, or worker access.
+
 ### Opt-in Podman test delivery
 
 `Setup-FactoryLoop.ps1 -Runtime podman` previews only the missing selected config, PR adapter stub,
