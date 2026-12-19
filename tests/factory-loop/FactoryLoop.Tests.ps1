@@ -793,6 +793,206 @@ Describe 'factory-loop plugin' {
             { Invoke-FactoryLoopPersonalReadiness @fixture -Current $current } |
                 Should -Throw '*another consumer or pinned PR*'
         }
+
+        Context 'personal test handoff' {
+            BeforeAll {
+                function New-PersonalTestHandoffFixture {
+                    $fixture = New-PersonalReadinessFixture
+                    Add-PersonalReadinessFixtureCommit $fixture.RepoRoot 'target.txt' 'approved base before merge'
+                    $current = Get-PersonalReadinessFixtureCurrent $fixture
+                    $check = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current
+                    $ready = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current `
+                        -Proof (New-PersonalReadinessFixtureProof $check)
+                    $ready.outcome | Should -BeExactly 'ready-for-human-merge'
+                    $null = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot `
+                        @('merge', '--quiet', '--no-ff', '--no-edit', $fixture.PinnedPullRequest.branch)
+                    $commit = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', 'HEAD')
+                    $merge = @{
+                        status = 'merged'; actorId = $fixture.Scope.ownerActorId; mergeCommit = $commit
+                        providerId = $current.providerId; repositoryId = $current.repositoryId
+                        pullRequestId = $current.pullRequestId; branch = $current.branch
+                        headSha = $current.headSha; baseSha = $current.baseSha
+                        publisherProvenance = @{ kind = 'non-automation'; recordId = 'verified-owner-merge' }
+                    }
+                    return $fixture + @{
+                        Readiness = $ready; Merge = $merge
+                        TestTarget = @{
+                            environment = 'test'; targetId = 'test-target'; workloadId = 'test-workload'
+                            runtimeId = 'isolated-runtime'
+                        }
+                    }
+                }
+
+                function New-PersonalTestWorkerResult {
+                    param($Handoff, [string]$Verdict)
+
+                    $deployment = @{
+                        artifactDigest = 'sha256:' + ('a' * 64); deploymentId = 'deploy-1'; verified = $true
+                        fromUtc = '2026-01-10T12:00:00Z'; throughUtc = '2026-01-10T12:01:00Z'
+                    }
+                    foreach ($field in @('operationId', 'mergeCommit', 'mergeTree', 'environment',
+                            'targetId', 'workloadId', 'runtimeId')) { $deployment[$field] = $Handoff.data[$field] }
+                    $observation = $deployment.Clone()
+                    $observation.verdict = $Verdict
+                    $observation.evidenceId = 'observation-1'
+                    $observation.covered = $true
+                    $observation.observedFromUtc = $deployment.fromUtc
+                    $observation.observedThroughUtc = $deployment.throughUtc
+                    if ($Verdict -ceq 'regression') { $observation.regressionId = 'confirmed-test-regression' }
+                    return @{ Deployment = $deployment; Observation = $observation }
+                }
+            }
+
+            It 'test:PersonalFactory.TestHandoff matches verified owner metadata and both actual Git parents and reviewed tree' {
+                $fixture = New-PersonalTestHandoffFixture
+                $actual = $fixture.Merge
+                foreach ($field in @('status', 'actorId', 'providerId', 'repositoryId', 'pullRequestId',
+                        'branch', 'headSha', 'baseSha')) {
+                    $fixture.Merge = $actual.Clone()
+                    $fixture.Merge[$field] = 'wrong-fact'
+                    (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason | Should -BeExactly 'owner-merge-unverified' -Because $field
+                }
+                $fixture.Merge = $actual.Clone()
+                $fixture.Merge.publisherProvenance = @{ kind = 'automation'; recordId = 'same-account' }
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason | Should -BeExactly 'owner-merge-unverified'
+                $wrongTree = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', "$($actual.headSha)^{tree}")
+                $reversed = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @(
+                    'commit-tree', $fixture.Readiness.target.testedTree, '-p', $actual.headSha, '-p', $actual.baseSha, '-m', 'reversed')
+                $unreviewed = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @(
+                    'commit-tree', $wrongTree, '-p', $actual.baseSha, '-p', $actual.headSha, '-m', 'wrong-tree')
+                foreach ($commit in @($actual.headSha, $reversed, $unreviewed, ('f' * 40))) {
+                    $fixture.Merge = $actual.Clone()
+                    $fixture.Merge.mergeCommit = $commit
+                    (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason |
+                        Should -BeExactly 'merge-object-does-not-match-reviewed-parents-or-tree'
+                }
+                $fixture.Merge = $actual
+                $fixture.TestTarget.environment = 'production'
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason | Should -BeExactly 'test-target-unverified'
+                Test-Path -LiteralPath (Join-Path $fixture.RepoRoot '.factory-loop/personal-test-handoff.json') | Should -BeFalse
+                $fixture.TestTarget.environment = 'test'
+                $handoff = Invoke-FactoryLoopPersonalTestHandoff @fixture
+                $handoff.outcome | Should -BeExactly 'test-handoff-requested'
+                $handoff.data.mergeCommit | Should -BeExactly $actual.mergeCommit
+                $handoff.data.mergeTree | Should -BeExactly $fixture.Readiness.target.testedTree
+                $handoff.data.headSha | Should -BeExactly $actual.headSha
+                $handoff.data.baseSha | Should -BeExactly $actual.baseSha
+                $handoff.data.environment | Should -BeExactly 'test'
+                $repeat = Invoke-FactoryLoopPersonalTestHandoff @fixture
+                $repeat.outcome | Should -BeExactly 'test-handoff-already-reserved'
+                $repeat.operationId | Should -BeExactly $handoff.operationId
+                (Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', 'HEAD')) |
+                    Should -BeExactly $actual.mergeCommit
+                Test-Path -LiteralPath (Join-Path $fixture.RepoRoot '.factory-loop/checkpoint.json') | Should -BeFalse
+            }
+
+            It 'test:PersonalFactory.TestHandoff rejects a superseded readiness snapshot even for a matching owner merge' {
+                $fixture = New-PersonalTestHandoffFixture
+                $current = @{ pullRequestState = 'open' }
+                foreach ($field in $fixture.Readiness.target.Keys) { $current[$field] = $fixture.Readiness.target[$field] }
+                $current.validationInputId = 'new-inputs'
+                $null = Invoke-FactoryLoopPersonalReadiness -RepoRoot $fixture.RepoRoot -Scope $fixture.Scope `
+                    -PinnedPullRequest $fixture.PinnedPullRequest -Current $current
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason | Should -BeExactly 'current-readiness-proof-unavailable'
+            }
+
+            It 'test:PersonalFactory.TestHandoff accepts only matching deployed identity and full bounded observation' {
+                $fixture = New-PersonalTestHandoffFixture
+                $handoff = Invoke-FactoryLoopPersonalTestHandoff @fixture
+                $report = New-PersonalTestWorkerResult $handoff accepted
+                $inputs = @{ RepoRoot = $fixture.RepoRoot; Scope = $fixture.Scope; Deployment = $report.Deployment }
+                $report.Deployment.verified = $false
+                (Invoke-FactoryLoopPersonalTestHandoff @inputs -Observation $report.Observation).reason |
+                    Should -BeExactly 'test-deployment-binding-unverified'
+                $report.Deployment.verified = $true
+                foreach ($field in @('operationId', 'mergeCommit', 'mergeTree', 'artifactDigest', 'deploymentId',
+                        'targetId', 'workloadId', 'runtimeId', 'environment', 'verdict', 'covered')) {
+                    $wrong = $report.Observation.Clone()
+                    $wrong[$field] = 'unverified'
+                    $outcome = Invoke-FactoryLoopPersonalTestHandoff @inputs -Observation $wrong
+                    $outcome.outcome | Should -BeExactly blocked -Because $field
+                    $outcome.operationId | Should -BeNullOrEmpty
+                }
+                foreach ($through in @('2026-01-10T12:00:59Z', '9999-01-10T12:01:00Z', 'not-a-time')) {
+                    $wrong = $report.Observation.Clone()
+                    $wrong.observedThroughUtc = $through
+                    (Invoke-FactoryLoopPersonalTestHandoff @inputs -Observation $wrong).outcome | Should -BeExactly blocked
+                }
+                $changed = $report.Deployment.Clone()
+                $changed.artifactDigest = 'sha256:' + ('b' * 64)
+                $inputs.Deployment = $changed
+                (Invoke-FactoryLoopPersonalTestHandoff @inputs -Observation $report.Observation).reason |
+                    Should -BeExactly 'test-deployment-binding-changed'
+                $inputs.Deployment = $report.Deployment
+                (Invoke-FactoryLoopPersonalTestHandoff @inputs -Observation $report.Observation).outcome |
+                    Should -BeExactly accepted
+                $report.Observation.verdict = 'regression'
+                $report.Observation.regressionId = 'conflicting-terminal-report'
+                (Invoke-FactoryLoopPersonalTestHandoff @inputs -Observation $report.Observation).reason |
+                    Should -BeExactly 'test-terminal-verdict-changed'
+            }
+
+            It 'test:PersonalFactory.TestHandoff reconciles exactly one regression issue and requires separate owner approval' {
+                $fixture = New-PersonalTestHandoffFixture
+                $handoff = Invoke-FactoryLoopPersonalTestHandoff @fixture
+                $report = New-PersonalTestWorkerResult $handoff regression
+                $scope = @{ RepoRoot = $fixture.RepoRoot; Scope = $fixture.Scope }
+                $report.Observation.covered = $false
+                (Invoke-FactoryLoopPersonalTestHandoff @scope @report).outcome | Should -BeExactly blocked
+                $report.Observation.covered = $true
+                $regressionId = $report.Observation.regressionId
+                $report.Observation.Remove('regressionId')
+                (Invoke-FactoryLoopPersonalTestHandoff @scope @report).reason |
+                    Should -BeExactly 'stable-regression-identity-required'
+                $report.Observation.regressionId = $regressionId
+                $incident = Invoke-FactoryLoopPersonalTestHandoff @scope @report
+                $incident.outcome | Should -BeExactly 'incident-requested'
+                $path = Join-Path $fixture.RepoRoot '.factory-loop/personal-test-handoff.json'
+                $saved = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable
+                $saved.incident.operationId | Should -BeExactly $incident.operationId
+                $saved.incident.publication | Should -BeNullOrEmpty
+                $effect = @{
+                    providerId = $fixture.Scope.providerId; repositoryId = $fixture.Scope.repositoryId
+                    operationId = $incident.operationId; deploymentOperationId = $handoff.operationId
+                    regressionId = $report.Observation.regressionId; objectType = 'issue'; objectId = 'regression-issue'
+                    revision = '1'; status = 'published'
+                    publisherProvenance = @{ kind = 'automation'; recordId = 'mock-publisher-receipt' }
+                }
+                Import-Module (Join-Path $script:pluginRoot 'skills/factory-loop/scripts/FactoryLoop.Runtime.psm1') `
+                    -Force -DisableNameChecking
+                $report.Observation.evidenceId = 'second-poll'
+                $replay = Invoke-FactoryLoopPersonalTestHandoff @scope @report
+                $replay.reason | Should -BeExactly 'incident-publication-reconciliation-required'
+                $replay.operationId | Should -BeExactly $incident.operationId
+                $issue = @{
+                    providerId = $effect.providerId; repositoryId = $effect.repositoryId
+                    objectType = 'issue'; objectId = $effect.objectId; revision = '1'; actorId = $fixture.Scope.ownerActorId
+                    publisherProvenance = @{ kind = 'non-automation'; recordId = 'misclassified-same-account' }
+                }
+                (Invoke-FactoryLoopPersonalIntake @scope -Issue $issue).reason | Should -BeExactly 'incident-publication-unverified'
+                $wrong = $effect.Clone()
+                $wrong.deploymentOperationId = 'wrong-deployment'
+                (Invoke-FactoryLoopPersonalTestHandoff @scope -IncidentEffect $wrong).reason |
+                    Should -BeExactly 'incident-publication-unverified'
+                $wrong = $effect.Clone()
+                $wrong.publisherProvenance = @{ kind = 'non-automation'; recordId = 'not-a-factory-receipt' }
+                (Invoke-FactoryLoopPersonalTestHandoff @scope -IncidentEffect $wrong).reason |
+                    Should -BeExactly 'incident-publication-unverified'
+                (Invoke-FactoryLoopPersonalTestHandoff @scope -IncidentEffect $effect).outcome |
+                    Should -BeExactly 'incident-observed'
+                (Invoke-FactoryLoopPersonalTestHandoff @scope @report).outcome | Should -BeExactly 'incident-already-published'
+                (Invoke-FactoryLoopPersonalIntake @scope -Issue $issue).reason | Should -BeExactly 'owner-approval-required'
+                $approval = @{
+                    providerId = $issue.providerId; repositoryId = $issue.repositoryId
+                    objectType = 'issue-approval'; objectId = 'separate-approval'; revision = '1'
+                    creationRevision = '1'; currentRevision = '1'; actorId = $issue.actorId
+                    publisherProvenance = @{ kind = 'non-automation'; recordId = 'verified-owner-event' }
+                    relationship = @{ issueId = $issue.objectId; issueRevision = $issue.revision }
+                }
+                (Invoke-FactoryLoopPersonalIntake @scope -Issue $issue -Approval $approval `
+                    -ApprovalText 'Approved for processing').outcome | Should -BeExactly admit
+            }
+        }
     }
 
     Context 'personal conflict resolution' {

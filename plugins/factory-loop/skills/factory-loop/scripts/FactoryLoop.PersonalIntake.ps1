@@ -39,6 +39,12 @@ function Get-FactoryLoopPersonalFactKey {
     }
 }
 
+function Get-FactoryLoopPersonalScopeId {
+    param([string]$RepoRoot, [System.Collections.IDictionary]$Scope)
+
+    return Get-FactoryLoopPersonalKey @($RepoRoot, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId'])
+}
+
 function New-FactoryLoopPersonalResult {
     param([string]$Status, [string]$Outcome, [string]$Reason, $OperationId)
 
@@ -67,15 +73,19 @@ function Write-FactoryLoopPersonalState {
 function Save-FactoryLoopPersonalDecision {
     param(
         [string]$RepoRoot, [System.Collections.IDictionary]$Scope, [string]$StatePath,
-        [string]$StateLabel, [string]$DecisionId, $AuthorityId
+        [string]$StateLabel, [string]$DecisionId, $AuthorityId, [string]$IssueId
     )
 
-    $scopeId = Get-FactoryLoopPersonalKey @(
-        $RepoRoot, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId'])
+    $scopeId = Get-FactoryLoopPersonalScopeId $RepoRoot $Scope
     $lockPath = Resolve-FactoryLoopConsumerPath -RepoRoot $RepoRoot -RelativePath '.factory-loop/loop.lock'
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $lockPath))
     $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
     try {
+        if ($IssueId) {
+            $factoryOrigin = Get-FactoryLoopPersonalIncidentOrigin $RepoRoot $scopeId $IssueId
+            if ($factoryOrigin -ceq 'unresolved') { return 'incident-publication-unverified' }
+            if ($factoryOrigin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
+        }
         if (Test-Path -LiteralPath $StatePath) {
             $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json -AsHashtable -Depth 8
             if ($state -isnot [System.Collections.IDictionary] -or
@@ -161,8 +171,12 @@ function Invoke-FactoryLoopPersonalIntake {
     $operationId = 'personal-intake:' + (Get-FactoryLoopPersonalKey @(
         $Scope['providerId'], $Scope['repositoryId'], $Issue['objectId']))
     switch -CaseSensitive (Save-FactoryLoopPersonalDecision $root $Scope $statePath 'Personal factory intake' `
-            $operationId $approvalId) {
+            $operationId $approvalId -IssueId $Issue['objectId']) {
         'recorded' { return New-FactoryLoopPersonalResult allow admit $reason $operationId }
+        'incident-publication-unverified' {
+            return New-FactoryLoopPersonalResult block blocked 'incident-publication-unverified'
+        }
+        'owner-approval-required' { return New-FactoryLoopPersonalResult wait waiting 'owner-approval-required' }
         'duplicate-decision' { return New-FactoryLoopPersonalResult block blocked 'issue-already-admitted' $operationId }
         'duplicate-authority' { return New-FactoryLoopPersonalResult block blocked 'approval-already-used' }
         default { throw 'Unexpected personal factory intake state result.' }

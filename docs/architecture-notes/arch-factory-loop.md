@@ -45,6 +45,13 @@ applies_to:
   reconcile only original identity and stop visibly on uncertainty, including after ref drift.
   Manual edits still need fresh validation. Neither the policy nor an isolated worker result
   grants authority to update refs, publish, or merge.
+- Explicit personal test handoff requires a separately verified owner merge of the current
+  approved base and accepted head, in that parent order, and the passed readiness tree.
+  Only proof matching the immutable test deployment, artifact, target, workload/runtime and
+  bounded window can classify acceptance or regression. A confirmed regression may reserve
+  one incident for its deployment/regression identity. An uncertain publication blocks potential
+  intake until exact reconciliation; the recorded factory issue needs separate owner approval.
+  No policy result performs or authorizes provider, deployment, or closure effects.
 - Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
   Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
   progress never resets that identity. An uncertain create is reconciled, never blindly repeated.

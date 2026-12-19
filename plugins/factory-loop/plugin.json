@@ -57,6 +57,10 @@
       "dest": "skills/factory-loop/scripts/FactoryLoop.PersonalConflict.ps1"
     },
     {
+      "src": "skills/factory-loop/scripts/FactoryLoop.PersonalTestHandoff.ps1",
+      "dest": "skills/factory-loop/scripts/FactoryLoop.PersonalTestHandoff.ps1"
+    },
+    {
       "src": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1",
       "dest": "skills/factory-loop/scripts/FactoryLoop.TestDelivery.ps1"
     },

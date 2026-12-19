@@ -139,6 +139,24 @@ candidate must still pass independent source acceptance and fresh combined-tree 
 The policy does not run workers, write Git refs, or grant effect permissions.
 See the [conflict input contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-conflict-resolution).
 
+### Opt-in personal test handoff
+
+A separately verified owner merge must match the current durable passed readiness operation,
+approved PR/branch/criteria, raw Git parents (approved base first, accepted head second), and
+tested tree. Inspect the local commit and tree without replacement or fetch. Reserve one
+immutable test-only deployment operation; snapshot materialization and effects belong to the
+independently authorized consumer, never the policy.
+
+Pin the verified deployment's actual immutable artifact, workload/runtime, target and required
+UTC observation window independently of the worker report. Missing or mismatched identity or
+incomplete coverage blocks both acceptance and regression. The terminal verdict and any incident
+intent share `.factory-loop/personal-test-handoff.json` and `loop.lock`. Deduplicate by scoped
+deployment operation and stable regression ID, not telemetry text or a poll. An unresolved
+publication keeps personal intake blocked under the same lock until exact authoritative
+reconciliation. The resulting issue is factory-origin even if it shares the owner's account.
+Require separate owner approval; no legacy checkpoint, release, or closure changes.
+See the [handoff contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-test-handoff-and-regression-intake).
+
 ### Opt-in Podman test delivery
 
 `Setup-FactoryLoop.ps1 -Runtime podman` previews only the missing selected config, PR adapter stub,

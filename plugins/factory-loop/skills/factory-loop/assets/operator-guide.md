@@ -180,6 +180,35 @@ combined-tree validation after independent source acceptance; a worker result is
 either. This policy neither runs a worker nor authorizes editing, ref updates, merge or publication.
 Keep scope and live effect permissions with the trusted host.
 
+## Opt-in offline test handoff and regression intake
+
+Use `Invoke-FactoryLoopPersonalTestHandoff` with the explicit `-RepoRoot` and `-Scope` for
+each of these calls. This policy only records normalized facts; the trusted consumer owns
+Git/provider observations, permissions, and any isolated worker or publisher.
+
+| Call | Trusted inputs |
+|---|---|
+| Reserve the handoff | Supply the independently accepted `-PinnedPullRequest`, the current `-Readiness` result, an independently observed `-Merge`, and approved `-TestTarget`. Merge facts are `status = 'merged'`, the configured owner `actorId` and verified `non-automation` provenance, `providerId`, `repositoryId`, `pullRequestId`, `branch`, the actual `baseSha` at merge and `headSha`, and `mergeCommit`. Test target is `environment = 'test'` plus exact `targetId`, `workloadId`, `runtimeId`. |
+| Classify an observation | Supply `-Deployment` and `-Observation`. Both bind the returned operation, `mergeCommit`, `mergeTree`, `environment`, `targetId`, `workloadId`, `runtimeId`, actual `deploymentId` and immutable `artifactDigest` (`sha256:<64 lowercase hex>`). The host independently verifies artifact/source and deployed identity before setting `Deployment.verified = $true`, and sets the required UTC `fromUtc`/`throughUtc` window for that deployment. The worker report supplies a verified `evidenceId`, an `accepted` or `regression` verdict, actual UTC `observedFromUtc`/`observedThroughUtc`, and `covered = $true` only for verified coverage of the deployed workload/runtime over the whole window. Echoing expected fields is not proof. A regression also needs a stable `regressionId`. |
+| Reconcile publication | Supply only `-IncidentEffect`: read-only evidence for the exact `operationId`, `providerId`, `repositoryId`, `deploymentOperationId`, and `regressionId`, with `status = 'published'`, `objectType = 'issue'`, actual `objectId`/`revision`, and verified `automation` publisher provenance. This is never a second publish request. |
+
+Handoff requires the durable current passed readiness operation and the local merge object's
+actual base-first, head-second parents and reviewed tree. It reads Git objects without fetch or
+ref changes. A mismatched, unavailable or single-parent object cannot hand off. The operation
+returns its immutable test-only identity in `data`. The worker must load that commit/tree and
+verify its immutable snapshot, not build from ambient checkout state.
+
+`.factory-loop/personal-test-handoff.json` records the one handoff, first verified deployment and
+window, terminal verdict, and any incident under `loop.lock`. `blocked` or incomplete coverage
+cannot request an incident. Only a verified regression reserves an incident before returning
+`incident-requested`, keyed to the deployment operation and regression. A lost or uncertain
+publication blocks potential intake in the same consumer until the exact observed issue is
+reconciled. The recorded issue remains factory-origin even under the owner account and must
+enter through a separate exact `Approved for processing` event.
+
+No result grants permission to build, deploy, publish, merge, repair, or close an issue. This
+route does not alter legacy start, tick, merge, or delivery behavior.
+
 ## Live command contract
 
 Each project-owned adapter accepts `-Domain`, `-Action`, `-OperationId`, and `-PayloadJson`, then
