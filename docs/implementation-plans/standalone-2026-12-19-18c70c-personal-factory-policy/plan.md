@@ -20,7 +20,7 @@
 ## Phase 1: Decide what may enter
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 1.1 Admit an authorized issue through an offline consumer (REQ-1, RISK-1) `L`
+- [x] 1.1 Admit an authorized issue through an offline consumer (REQ-1, RISK-1) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A disposable consumer submits normalized issue and provenance facts and sees one stable admission for an eligible owner issue. Unauthorized and ambiguous facts cannot start work.
