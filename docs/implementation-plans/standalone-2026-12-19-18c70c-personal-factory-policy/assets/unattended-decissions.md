@@ -8,3 +8,14 @@
   No installed publisher commit was verified.
 - Meaning: warning-only environment tracking for this local archival run. No compatibility
   conclusion, evidence acceptance, publication, installation, or other effect permission.
+
+## Finalization admission: 18c70c-finalize-20261219T190801
+
+- Owner: `cb6852d1-49b4-43bd-a652-acdc744bb816`.
+- Operator answer: **Acknowledge and proceed (Recommended)**.
+- Observed: Copilot App `1.8.0`, runtime `1.0.126-4`, and the installed native Skalary companions.
+  No installed publisher commit was verified.
+- Meaning: warning-only environment tracking for this local archival run. No compatibility
+  conclusion, evidence acceptance, publication, installation, or other effect permission.
+- The previous run stopped before archival on `CR-18c70c-01`. The new admission includes its
+  correction in `11f23a6c321c472f998b47ea4c830bd2fff2b17c`.
