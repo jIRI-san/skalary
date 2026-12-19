@@ -52,7 +52,7 @@
 ## Phase 2: Readiness for human merge
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Keep only current combined-tree readiness (REQ-3, RISK-3, RISK-6) [after: 1.2] `L`
+- [x] 2.1 Keep only current combined-tree readiness (REQ-3, RISK-3, RISK-6) [after: 1.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** A fixture PR becomes ready for the owner's Merge click only with proof for `{headSha, baseSha, testedTree}`; with A in flight and B then C arriving, the next validation targets C.
