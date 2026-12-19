@@ -153,6 +153,33 @@ provider state, runs candidate code, enforces a provider gate, merges, publishes
 readiness as advice for the human and refresh facts before relying on it. This route does not
 modify legacy start, tick, or test delivery.
 
+## Opt-in offline conflict resolution
+
+Call `Invoke-FactoryLoopPersonalConflict` with the same explicit `-RepoRoot`, `-Scope`, and
+independently accepted `-PinnedPullRequest` as readiness. Supply fresh `-Current` facts for that
+open PR: scope, pin fields, actual `headSha` and `baseSha`, and `conflictState` (`conflicting` or
+`clear`). Unknown state or an unaccepted head blocks. No raw command body is passed to policy.
+
+| Input | Binding |
+|---|---|
+| `Command` | Dedicated `objectType = 'conflict-command'` with semantic `command = 'resolve-and-resume'`, scoped owner `actorId`, stable event `objectId`, equal `revision`, `creationRevision` and `currentRevision`, and verified `non-automation` publisher provenance. `relationship` must identify `alertId`, `alertRevision`, `pullRequestId`, `headSha` and `baseSha`. The trusted caller normalizes only the exact owner `Resolve and resume` command and verifies that it follows and refers to the original, still-current published alert. Provider syntax, copied text, matching account and guessed links do not establish that relationship. |
+| `Effect` | Read-only reconciliation of the same returned `operationId` and exact original `target`, with `kind`, stable `objectId` and `revision`, and observed terminal `status`. For `kind = 'alert'`, use `published`, the actual emitted alert ID/revision, and verified `automation` publisher provenance for that operation. For `kind = 'attempt'`, use `completed` or `failed` and the exact independently verified worker execution/result identity. Caller records and observations must establish the binding; an echo, timeout or unknown outcome is not a receipt. Submit reconciliation separately from commands. |
+
+`conflict-alert-requested` and `resolution-attempt-requested` reserve a new scoped operation
+before returning its exact target. `.factory-loop/personal-conflict.json` shares `loop.lock`,
+records the alert, used owner event and effect identity, and does not replace a legacy checkpoint.
+The authorized caller alone may perform each requested effect once. After restart a pending
+operation is returned for reconciliation, never as another request. Even if refs move, an
+unresolved effect blocks new reservations. Preserve the local file and trusted host records; if
+the original binding cannot be reconstructed, stop instead of retrying.
+
+An observed clear or changed accepted tuple retires the old alert; its commands cannot be
+reused even if those refs return. A verified manual branch edit is an alternative to using the
+command. For a clear current tuple, `validation-required` sends the caller back to fresh
+combined-tree validation after independent source acceptance; a worker result is not Git proof
+either. This policy neither runs a worker nor authorizes editing, ref updates, merge or publication.
+Keep scope and live effect permissions with the trusted host.
+
 ## Live command contract
 
 Each project-owned adapter accepts `-Domain`, `-Action`, `-OperationId`, and `-PayloadJson`, then

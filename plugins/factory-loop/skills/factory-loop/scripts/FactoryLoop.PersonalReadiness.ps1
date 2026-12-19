@@ -1,12 +1,5 @@
 #requires -Version 7.0
 
-function Get-FactoryLoopReadinessTargetKey {
-    param([object]$Target, [string[]]$Field)
-
-    if (-not (Test-FactoryLoopPersonalIds $Target $Field)) { return $null }
-    return Get-FactoryLoopPersonalKey @($Field | ForEach-Object { $Target[$_] })
-}
-
 function New-FactoryLoopReadinessResult {
     param([string]$Status, [string]$Outcome, [string]$Reason, $OperationId, $Target)
 
@@ -36,7 +29,7 @@ function Update-FactoryLoopPersonalReadiness {
     if ($HasProof) {
         $expected = if ($active) { $active } else { $State.lastProof }
         $proofTargetKey = if (Test-FactoryLoopPersonalIds $Proof @('operationId', 'status')) {
-            Get-FactoryLoopReadinessTargetKey $Proof['target'] @($Target.Keys)
+            Get-FactoryLoopPersonalFactKey $Proof['target'] @($Target.Keys)
         }
         $matches = $expected -and $proofTargetKey -and $Proof['status'] -cin @('passed', 'failed') -and
             $Proof['operationId'] -ceq $expected.operationId -and $proofTargetKey -ceq $expected.targetKey
@@ -102,7 +95,7 @@ function Invoke-FactoryLoopPersonalReadiness {
     $statePath = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/personal-readiness.json'
     $fields = @('providerId', 'repositoryId') + $pinFields +
         @('headSha', 'baseSha', 'testedTree', 'validationInputId', 'checkId')
-    $targetKey = Get-FactoryLoopReadinessTargetKey $Current $fields
+    $targetKey = Get-FactoryLoopPersonalFactKey $Current $fields
     if (-not $targetKey -or $Current['baseSha'] -cnotmatch $gitId -or $Current['testedTree'] -cnotmatch $gitId) {
         return New-FactoryLoopReadinessResult block 'readiness-blocked' 'current-validation-target-unverified'
     }

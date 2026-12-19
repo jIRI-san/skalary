@@ -31,6 +31,14 @@ function Get-FactoryLoopPersonalKey {
         [Text.Encoding]::UTF8.GetBytes($json))).ToLowerInvariant()
 }
 
+function Get-FactoryLoopPersonalFactKey {
+    param($Fact, [string[]]$Fields)
+
+    if (Test-FactoryLoopPersonalIds $Fact $Fields) {
+        return Get-FactoryLoopPersonalKey @($Fields | ForEach-Object { $Fact[$_] })
+    }
+}
+
 function New-FactoryLoopPersonalResult {
     param([string]$Status, [string]$Outcome, [string]$Reason, $OperationId)
 

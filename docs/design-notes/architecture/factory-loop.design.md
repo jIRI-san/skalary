@@ -122,6 +122,23 @@ reservation. The most recent matched result can support readiness only while its
 still current and the caller supplies matching fresh evidence. Any observed drift requires a
 fresh check rather than cross-revision proof reuse. No legacy checkpoint or route changes.
 
+### Opt-in personal conflict resolution
+
+Bind the same consumer, pinned open PR/branch/criteria, and accepted head to a trusted current
+head/base conflict observation. Keep one durable alert and at most one attempt per tuple in
+`.factory-loop/personal-conflict.json` under `loop.lock`. Persist each reservation and the used
+owner event before returning it. The caller verifies the exact emitted alert's provenance and
+current ID/revision before normalizing a dedicated `Resolve and resume` command linked to that
+alert and tuple. Account and text cannot substitute for this link.
+
+On restart reconcile only the original operation/target and independently observed alert or
+worker identity. An uncertain effect blocks new reservations even on a newer tuple; a matched
+historical result does not authorize work on that tuple. Clear or changed accepted refs retire
+the old alert without erasing its deduplication or event history. A manual edit or worker
+candidate must still pass independent source acceptance and fresh combined-tree validation.
+The policy does not run workers, write Git refs, or grant effect permissions.
+See the [conflict input contract](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#opt-in-offline-conflict-resolution).
+
 ### Opt-in Podman test delivery
 
 `Setup-FactoryLoop.ps1 -Runtime podman` previews only the missing selected config, PR adapter stub,

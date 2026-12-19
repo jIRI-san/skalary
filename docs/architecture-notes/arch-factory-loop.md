@@ -39,6 +39,12 @@ applies_to:
   One active reservation and one latest pending target share the consumer lock. A superseded
   result is historical, not readiness or dispatch authority. The trusted caller verifies current
   refs and proof; the policy does not run validation, merge, publish or deliver.
+- Explicit personal conflict policy reserves one alert and at most one isolated attempt for the
+  pinned current PR/head/base. Only a fresh, unedited, non-automation owner command linked by
+  trusted facts to that exact emitted alert can reserve the attempt. Record intent before effects;
+  reconcile only original identity and stop visibly on uncertainty, including after ref drift.
+  Manual edits still need fresh validation. Neither the policy nor an isolated worker result
+  grants authority to update refs, publish, or merge.
 - Explicit live pre-merge mode dispatches only one project-owned PR publisher/check reader.
   Same-key start compares the immutable original consumer/provider/branch/head/criteria request;
   progress never resets that identity. An uncertain create is reconciled, never blindly repeated.

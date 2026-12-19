@@ -7,6 +7,7 @@ Import-Module (Join-Path $PSScriptRoot 'FactoryLoop.psm1') -DisableNameChecking
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalIntake.ps1')
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalFeedback.ps1')
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalReadiness.ps1')
+. (Join-Path $PSScriptRoot 'FactoryLoop.PersonalConflict.ps1')
 
 function Write-FactoryLoopCheckpoint {
     [CmdletBinding()]
@@ -2374,6 +2375,7 @@ Export-ModuleMember -Function @(
     'Invoke-FactoryLoopPersonalIntake',
     'Invoke-FactoryLoopPersonalFeedback', 'Format-FactoryLoopPersonalReplyBody',
     'Invoke-FactoryLoopPersonalReadiness',
+    'Invoke-FactoryLoopPersonalConflict',
     'Invoke-FactoryLoopReviewLayer', 'Test-FactoryLoopReviewLayers',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'

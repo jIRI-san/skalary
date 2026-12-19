@@ -795,6 +795,234 @@ Describe 'factory-loop plugin' {
         }
     }
 
+    Context 'personal conflict resolution' {
+        BeforeAll {
+            function New-PersonalConflictFixture {
+                $root = Join-Path $TestDrive ('conflict-' + [guid]::NewGuid().ToString('N'))
+                [void][IO.Directory]::CreateDirectory($root)
+                $pin = @{
+                    pullRequestId = 'pr-1'; branch = 'feature/review'; headSha = 'a' * 40
+                    criteriaCommit = 'b' * 40; criteriaMarker = 'sha256:' + ('c' * 64)
+                }
+                $scope = @{ providerId = 'mock'; repositoryId = 'repo-1'; ownerActorId = 'owner' }
+                $current = $pin + @{
+                    providerId = $scope.providerId; repositoryId = $scope.repositoryId
+                    pullRequestState = 'open'; baseSha = 'd' * 40; conflictState = 'conflicting'
+                }
+                return @{ RepoRoot = $root; Scope = $scope; PinnedPullRequest = $pin; Current = $current }
+            }
+
+            function Read-PersonalConflictFixtureState {
+                param([hashtable]$Fixture)
+
+                Get-Content -LiteralPath (Join-Path $Fixture.RepoRoot '.factory-loop/personal-conflict.json') -Raw |
+                    ConvertFrom-Json -AsHashtable
+            }
+
+            function Invoke-PersonalConflictFixtureEffect {
+                param([hashtable]$Fixture, $Request, [string]$Kind, [hashtable]$Effects, [string]$Status)
+
+                $Effects.ContainsKey($Request.operationId) | Should -BeFalse
+                $state = Read-PersonalConflictFixtureState $Fixture
+                $recorded = @($state.conflicts.Values | ForEach-Object { $_[$Kind] } |
+                        Where-Object operationId -CEQ $Request.operationId)
+                $recorded | Should -HaveCount 1
+                $recorded[0].receipt | Should -BeNullOrEmpty
+                $target = @{}
+                foreach ($key in $Request.target.Keys) { $target[$key] = $Request.target[$key] }
+                $effect = @{
+                    kind = $Kind; operationId = $Request.operationId; status = $Status; target = $target
+                    objectId = "$Kind-$($Effects.Count + 1)"; revision = '1'
+                    publisherProvenance = @{ kind = 'automation'; recordId = "mock-$Kind-record" }
+                }
+                $Effects[$Request.operationId] = $effect
+                return $effect
+            }
+
+            function New-PersonalConflictFixtureCommand {
+                param([hashtable]$Alert, [string]$Id = 'command-1')
+
+                return @{
+                    providerId = $Alert.target.providerId; repositoryId = $Alert.target.repositoryId
+                    objectType = 'conflict-command'; command = 'resolve-and-resume'; actorId = 'owner'
+                    objectId = $Id; revision = '1'; creationRevision = '1'; currentRevision = '1'
+                    publisherProvenance = @{ kind = 'non-automation'; recordId = 'trusted-owner-event' }
+                    relationship = @{
+                        alertId = $Alert.objectId; alertRevision = $Alert.revision
+                        pullRequestId = $Alert.target.pullRequestId
+                        headSha = $Alert.target.headSha; baseSha = $Alert.target.baseSha
+                    }
+                }
+            }
+        }
+
+        It 'test:PersonalFactory.Conflict reconciles one alert and one owner-authorized attempt across lost responses and reloads' {
+            $fixture = New-PersonalConflictFixture
+            $effects = @{}
+            $runtime = Join-Path $script:pluginRoot 'skills/factory-loop/scripts/FactoryLoop.Runtime.psm1'
+            $alert = Invoke-FactoryLoopPersonalConflict @fixture
+            $alert.outcome | Should -BeExactly 'conflict-alert-requested'
+            $alertReceipt = Invoke-PersonalConflictFixtureEffect $fixture $alert alert $effects published
+            Import-Module $runtime -Force -DisableNameChecking
+            $restarted = Invoke-FactoryLoopPersonalConflict @fixture
+            $restarted.status | Should -BeExactly block
+            $restarted.operationId | Should -BeExactly $alert.operationId
+            $command = New-PersonalConflictFixtureCommand $alertReceipt
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command $command).reason |
+                Should -BeExactly 'alert-reconciliation-required'
+
+            $wrong = $alertReceipt.Clone()
+            $wrong.publisherProvenance = @{ kind = 'non-automation'; recordId = 'matching-account-only' }
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $wrong).reason |
+                Should -BeExactly 'effect-reconciliation-unverified'
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $alertReceipt).outcome |
+                Should -BeExactly 'conflict-effect-observed'
+            (Invoke-FactoryLoopPersonalConflict @fixture).outcome | Should -BeExactly 'owner-resolution-required'
+
+            $attempt = Invoke-FactoryLoopPersonalConflict @fixture -Command $command
+            $attempt.outcome | Should -BeExactly 'resolution-attempt-requested'
+            $persisted = @((Read-PersonalConflictFixtureState $fixture).conflicts.Values)[0].attempt
+            $persisted.commandId | Should -BeExactly $command.objectId
+            $persisted.commandRevision | Should -BeExactly $command.revision
+            $workerReceipt = Invoke-PersonalConflictFixtureEffect $fixture $attempt attempt $effects completed
+            Import-Module $runtime -Force -DisableNameChecking
+            $replay = Invoke-FactoryLoopPersonalConflict @fixture -Command $command
+            $replay.reason | Should -BeExactly 'attempt-reconciliation-required'
+            $replay.operationId | Should -BeExactly $attempt.operationId
+            $wrong = $workerReceipt.Clone()
+            $wrong.operationId = $alert.operationId
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $wrong).reason |
+                Should -BeExactly 'effect-reconciliation-unverified'
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $workerReceipt).reason | Should -BeExactly completed
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command (New-PersonalConflictFixtureCommand $alertReceipt 'new-id')).reason |
+                Should -BeExactly 'resolution-attempt-already-used'
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $workerReceipt).status | Should -BeExactly block
+            $effects.Count | Should -Be 2
+            Test-Path -LiteralPath (Join-Path $fixture.RepoRoot '.factory-loop/checkpoint.json') | Should -BeFalse
+        }
+
+        It 'test:PersonalFactory.Conflict rejects untrusted origin, stale edits and nonmatching normalized command bindings' {
+            $fixture = New-PersonalConflictFixture
+            $effects = @{}
+            $request = Invoke-FactoryLoopPersonalConflict @fixture
+            $alert = Invoke-PersonalConflictFixtureEffect $fixture $request alert $effects published
+            [void](Invoke-FactoryLoopPersonalConflict @fixture -Effect $alert)
+            $mutations = @(
+                @{ actorId = 'someone-else' }, @{ providerId = 'wrong-provider' }, @{ repositoryId = 'wrong-repo' }
+                @{ publisherProvenance = @{ kind = 'automation'; recordId = 'same-account' } }
+                @{ publisherProvenance = @{ kind = 'non-automation' } }
+                @{ command = 'quoted-resolve-and-resume' }, @{ objectType = 'review-feedback' }
+                @{ currentRevision = '2' }, @{ creationRevision = 'before-edit' }, @{ relationship = $null }
+            )
+            foreach ($mutation in $mutations) {
+                $command = New-PersonalConflictFixtureCommand $alert
+                foreach ($key in $mutation.Keys) { $command[$key] = $mutation[$key] }
+                (Invoke-FactoryLoopPersonalConflict @fixture -Command $command).status |
+                    Should -BeExactly block -Because ($mutation.Keys -join ', ')
+            }
+            foreach ($field in @('alertId', 'alertRevision', 'pullRequestId', 'headSha', 'baseSha')) {
+                $command = New-PersonalConflictFixtureCommand $alert
+                $command.relationship[$field] = 'wrong-binding'
+                (Invoke-FactoryLoopPersonalConflict @fixture -Command $command).reason |
+                    Should -BeExactly 'resolution-command-stale-or-unbound' -Because $field
+            }
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command (New-PersonalConflictFixtureCommand $alert)).outcome |
+                Should -BeExactly 'resolution-attempt-requested'
+        }
+
+        It 'test:PersonalFactory.Conflict blocks a changed tuple while an old effect is uncertain and never transfers its command' {
+            $fixture = New-PersonalConflictFixture
+            $effects = @{}
+            $first = Invoke-FactoryLoopPersonalConflict @fixture
+            $alert = Invoke-PersonalConflictFixtureEffect $fixture $first alert $effects published
+            [void](Invoke-FactoryLoopPersonalConflict @fixture -Effect $alert)
+            $command = New-PersonalConflictFixtureCommand $alert
+            $attempt = Invoke-FactoryLoopPersonalConflict @fixture -Command $command
+            $worker = Invoke-PersonalConflictFixtureEffect $fixture $attempt attempt $effects failed
+            $originalBase = $fixture.Current.baseSha
+            $fixture.Current.baseSha = 'e' * 40
+            (Invoke-FactoryLoopPersonalConflict @fixture).reason | Should -BeExactly 'attempt-reconciliation-required'
+            $unknown = $worker.Clone()
+            $unknown.status = 'uncertain'
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $unknown).reason |
+                Should -BeExactly 'effect-reconciliation-unverified'
+            $wrong = $worker.Clone()
+            $wrong.target = $worker.target.Clone()
+            $wrong.target.baseSha = $fixture.Current.baseSha
+            (Invoke-FactoryLoopPersonalConflict @fixture -Effect $wrong).reason |
+                Should -BeExactly 'effect-reconciliation-unverified'
+            $reconciled = Invoke-FactoryLoopPersonalConflict @fixture -Effect $worker
+            $reconciled.status | Should -BeExactly block
+            $reconciled.reason | Should -BeExactly failed
+            $reconciled.target.baseSha | Should -BeExactly $originalBase
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command $command).reason |
+                Should -BeExactly 'active-alert-required'
+            $next = Invoke-FactoryLoopPersonalConflict @fixture
+            $next.operationId | Should -Not -BeExactly $first.operationId
+            $nextAlert = Invoke-PersonalConflictFixtureEffect $fixture $next alert $effects published
+            [void](Invoke-FactoryLoopPersonalConflict @fixture -Effect $nextAlert)
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command $command).reason |
+                Should -BeExactly 'resolution-command-stale-or-unbound'
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command (New-PersonalConflictFixtureCommand $nextAlert)).reason |
+                Should -BeExactly 'resolution-command-already-used'
+            $fixture.Current.baseSha = $originalBase
+            (Invoke-FactoryLoopPersonalConflict @fixture).reason | Should -BeExactly 'prior-alert-no-longer-active'
+            $effects.Count | Should -Be 3
+        }
+
+        It 'test:PersonalFactory.Conflict retires the old alert after a manual edit and needs new readiness proof' {
+            $fixture = New-PersonalConflictFixture
+            $effects = @{}
+            $oldObservation = $fixture.Current + @{
+                testedTree = '1' * 40; validationInputId = 'check-inputs'; checkId = 'checks-1'
+            }
+            $oldObservation.conflictState = 'clear'
+            $oldObservation.baseSha = '2' * 40
+            $readiness = $fixture.Clone()
+            $readiness.Current = $oldObservation
+            $oldValidation = Invoke-FactoryLoopPersonalReadiness @readiness
+            $oldProof = @{ operationId = $oldValidation.operationId; status = 'passed'; target = $oldValidation.target }
+            (Invoke-FactoryLoopPersonalReadiness @readiness -Proof $oldProof).outcome |
+                Should -BeExactly 'ready-for-human-merge'
+            $alert = Invoke-FactoryLoopPersonalConflict @fixture
+            $alertReceipt = Invoke-PersonalConflictFixtureEffect $fixture $alert alert $effects published
+            [void](Invoke-FactoryLoopPersonalConflict @fixture -Effect $alertReceipt)
+            $command = New-PersonalConflictFixtureCommand $alertReceipt
+
+            $fixture.Current.headSha = 'f' * 40
+            $fixture.Current.conflictState = 'clear'
+            (Invoke-FactoryLoopPersonalConflict @fixture).reason | Should -BeExactly 'current-target-outside-pinned-pr'
+            $fixture.PinnedPullRequest.headSha = $fixture.Current.headSha
+            (Invoke-FactoryLoopPersonalConflict @fixture -Command $command).reason | Should -BeExactly 'no-active-conflict'
+            (Invoke-FactoryLoopPersonalConflict @fixture).outcome | Should -BeExactly 'validation-required'
+            $readiness.Current = $fixture.Current + @{
+                testedTree = '3' * 40; validationInputId = 'check-inputs'; checkId = 'checks-1'
+            }
+            (Invoke-FactoryLoopPersonalReadiness @readiness -Proof $oldProof).outcome |
+                Should -BeExactly 'readiness-blocked'
+            $freshValidation = Invoke-FactoryLoopPersonalReadiness @readiness
+            $freshValidation.outcome | Should -BeExactly 'validation-requested'
+            $freshValidation.target.headSha | Should -BeExactly $fixture.Current.headSha
+            $freshValidation.operationId | Should -Not -BeExactly $oldValidation.operationId
+            $effects.Count | Should -Be 1
+        }
+
+        It 'test:PersonalFactory.Conflict stops on a copied or unreconstructable conflict ledger' {
+            $fixture = New-PersonalConflictFixture
+            [void](Invoke-FactoryLoopPersonalConflict @fixture)
+            $copy = New-PersonalConflictFixture
+            Copy-Item -LiteralPath (Join-Path $fixture.RepoRoot '.factory-loop') -Destination $copy.RepoRoot -Recurse
+            { Invoke-FactoryLoopPersonalConflict @copy } | Should -Throw '*another consumer or pinned PR*'
+            $state = Read-PersonalConflictFixtureState $fixture
+            @($state.conflicts.Values)[0].alert.Remove('receipt')
+            $path = Join-Path $fixture.RepoRoot '.factory-loop/personal-conflict.json'
+            $invalid = ConvertTo-Json -InputObject $state -Depth 8 -Compress
+            Set-Content -LiteralPath $path -Value $invalid -NoNewline
+            { Invoke-FactoryLoopPersonalConflict @fixture } | Should -Throw '*unreconstructable effect binding*'
+            (Get-Content -LiteralPath $path -Raw) | Should -BeExactly $invalid
+        }
+    }
+
     It 'test:FactoryLoop.LiveAdmission refuses fresh <Mode> admission for <Failure> without a checkpoint or adapter call' -ForEach @(
         @{ Mode = 'loopback'; Failure = 'missing-branch' }, @{ Mode = 'loopback'; Failure = 'mismatched-source' },
         @{ Mode = 'live'; Failure = 'missing-branch' }, @{ Mode = 'live'; Failure = 'mismatched-source' }
