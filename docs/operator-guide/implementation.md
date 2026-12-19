@@ -96,7 +96,11 @@ New coordinated implementors use `primary-model-mid`; new coordinators and final
 `primary-model-high`. All request direct GPT-6.2 Sol with extra-high effort. Only new dedicated
 coordinators request Long; implementors and finalizers explicitly request Standard (`default`).
 You do not need to switch the initiating coordinator to Standard. If the App cannot request the
-child's tier explicitly, CI stops before launch. A request does not prove effective routing.
+ordinary implementor's tier explicitly, CI opens the worker for setup only. Set the requested tier
+in that worker's model picker and confirm in the coordinator, or choose **Continue with the
+worker's current tier** to run without the tier change. That choice applies only to this worker and
+run; Standard is still the default. CI sends the first step to the same worker. Retained routes
+still stop before launch for an unsupported tier.
 
 No manual CLI workflow or native remote attachment is required. Isolated workers still need the
 existing host/toolchain/auth/feed setup and explicit Git transport permission. App worker settings

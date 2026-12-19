@@ -1,7 +1,7 @@
 # App CI coordinator
 
 Use this guide for retained coordinated App runs and explicit archival. Fresh ordinary App runs
-use [one implementor per run](./local-implementor.md) and share only the local kickoff fields below.
+use [one implementor per run](./local-implementor.md) and share the local kickoff fields below.
 Retain criteria, evidence, model and permission rules. Native App workers
 are full isolated worktrees, not subagents. The public choices are
 **In context** and **Container**; container follows the installed CI whole-container guide with
@@ -141,14 +141,18 @@ Interactive In context and App Autopilot use the same implementor kickoff. Runni
 previously admitted kickoffs keep their settings.
 
 If the current `create_session` schema cannot express the resolved `kickoff.context_tier` value,
-stop the affected launch with `42` and report the role, exact required value and tool limitation.
-Do not dispatch by inheritance or substitute another tier.
+the ordinary local implementor can use [manual tier setup](./local-implementor.md#manual-tier-setup)
+before receiving any work. For retained routes, stop the affected launch with `42` and report the
+role, exact required value and tool limitation. Do not silently dispatch work in an inherited
+or substituted tier.
 
 Bind `$ciRoot` to the admitted CI skill, `$role` to the selected role (`Implementor` for a slice),
 and `$projectId`, `$integrationBranch` and `$workerPrompt` to the current project, explicitly
 admitted start branch and scoped kickoff prompt. Bind `$agentSelector` to `autopilot:autopilot`
 in native mode or the admitted project agent selector on a project route. Generate the actual
-arguments below and pass them to native `create_session` with all three kickoff settings intact.
+arguments below and pass them to native `create_session`. Set `$stageForManualTier` to `$false`
+unless the ordinary implementor's manual tier setup applies. Only that setup request omits the tier
+and replaces the assignment with a fixed setup-only prompt.
 
 ```powershell
 $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')
@@ -163,27 +167,41 @@ if (-not $profile -or -not $profile['Model'] -or -not $profile['ReasoningEffort'
     throw "42: Missing or incomplete App kickoff profile for $role."
 }
 
-[ordered]@{
+$kickoff = [ordered]@{
+    model = $profile.Model
+    reasoning_effort = $profile.ReasoningEffort
+    context_tier = $kickoffContext
+    agent = $agentSelector
+    mode = 'interactive'
+    prompt = $workerPrompt
+}
+if ($stageForManualTier) {
+    if ($role -cne 'Implementor') {
+        throw '42: Manual tier setup is only for the ordinary App implementor.'
+    }
+    $kickoff.Remove('context_tier')
+    $kickoff.prompt = 'App CI implementor setup only. Do not call tools, edit files or start work. End this turn and wait for the coordinator to assign work.'
+}
+
+$request = [ordered]@{
     project_id = $projectId
     execution_location = 'local'
     workspace_type = 'worktree'
     base_branch = $integrationBranch
     coordinate_with_creator = $true
-    kickoff = [ordered]@{
-        model = $profile.Model
-        reasoning_effort = $profile.ReasoningEffort
-        context_tier = $kickoffContext
-        agent = $agentSelector
-        mode = 'interactive'
-        prompt = $workerPrompt
-    }
-} | ConvertTo-Json -Depth 3
+    kickoff = $kickoff
+}
+if ($stageForManualTier) {
+    $request['notify_on_idle'] = 'once'
+}
+$request | ConvertTo-Json -Depth 3
 ```
 
 This is a request, not proof of effective routing. Do not run a live probe or stop solely because
 the host does not report effective settings. Known incompatibility, host rejection or reported
-substitution stops the affected dispatch with `42`. Never silently substitute or retry with
-omitted or changed fields, a different model or a different runtime.
+substitution stops the affected dispatch with `42`, except for the ordinary implementor's
+setup-only path when the required tier cannot be requested and no worker was created. Never
+silently substitute or retry an assignment with omitted or changed fields, another model or runtime.
 
 ### Local development sources
 

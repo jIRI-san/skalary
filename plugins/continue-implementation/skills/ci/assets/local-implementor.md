@@ -17,10 +17,10 @@ acceptance check. Create one local native `create_session` worktree, coordinated
 from that admitted branch. Request interactive mode and the admitted App `Implementor` alias
 profile using the App guide's [local session kickoff](./app-coordinator.md#local-session-kickoff).
 Pass the profile's context in `kickoff.context_tier`, even when it is `"default"` (Standard).
-Keep this coordinator's settings unchanged. An unsupported explicit tier blocks launch; do not
-ask the operator to switch the coordinator or try an inherited kickoff.
-Kickoff calls it **App CI plan implementor** and binds this plan, owner, criteria, expected starting commit, write scope and
-first outcome. Do not invoke coordinator `/ci` inside it.
+Keep this coordinator's settings unchanged. If the required tier cannot be requested, follow
+[manual tier setup](#manual-tier-setup) before assigning work.
+The first assignment calls it **App CI plan implementor** and binds this plan, owner, criteria,
+expected starting commit, write scope and first outcome. Do not invoke coordinator `/ci` inside it.
 
 Every CI run, including ordinary local App work, attempts an owner journal as a best-effort
 operational log. Reuse `New-CiRevisionSet` and `Open-CiCoordinationJournal` when their current
@@ -45,6 +45,44 @@ session and worktree for subsequent steps and resumes. If creation or execution 
 inspect the known session/branch without resending blindly. If the session is lost, preserve its
 worktree and commits and recover the same worker if supported; otherwise report the blocker.
 Do not silently replace it or fall back to another runtime.
+
+### Manual tier setup
+
+Use this only when the App schema lacks the required tier or a tier-specific validation refusal
+establishes that no worker was created. Other errors, uncertain creation and substitution after an
+assignment was sent are not eligible. Keep the admitted model, effort, agent, source and worktree
+binding. Open one coordinated child with the guide's `$stageForManualTier = $true` request. Its
+setup-only turn may inherit the coordinator's tier, but carries no plan assignment and calls no
+tools. Do not send work until the operator confirms the required tier or explicitly accepts the
+child's current tier for this run. This exception applies to the kickoff profile only, not a tier
+required by the confirmed plan or any other admission requirement.
+
+Keep the actual child ID and pending tier in the owner conversation and, when available, the
+existing journal. Wait for setup to finish using the one-shot idle notification, not a poll loop.
+Once `get_session` shows the same child idle, tell the operator which plan/step is waiting and why
+the App cannot set the tier. Identify that child by name and ID (link it if the App supplies a URL),
+and direct them to **its** model picker to set the required tier (Standard for `default`). Name
+the model and effort to leave in place. Keep the coordinator unchanged. Use the operator question
+protocol with these choices in order:
+
+1. **I set the required tier** - Confirms the child setting and permits the first assignment.
+2. **Continue with the worker's current tier** - Starts work without a tier change. The child may
+   be in Long or its tier may not be observable. This overrides only the tier for this run.
+3. **Pause this run** - Leaves the same child idle, with the step unassigned.
+4. **I need more details** - Explains the gate without releasing it.
+
+Default to **Pause this run**. Honor an unambiguous request for this run to continue despite the
+tier limitation without asking again. A generic resume request, missing input or ambiguous reply
+does not waive the tier; keep the assignment blocked with `42` and reuse the same pending child.
+With either affirmative choice,
+recheck ownership, the child's idle state, the clean worktree at the exact base and the criteria.
+Known model or effort mismatch still stops with `42`. A reported tier mismatch stops unless the
+operator chose the current tier. When the App cannot report the tier, distinguish operator
+confirmation of a change from an override with an unknown tier. Keep the choice and observed
+tier (or unknown) in the owner conversation and, when available, the existing journal. Apply the
+choice to this same implementor for the run, not to future runs or saved defaults.
+Send the original first assignment to the same child via `send_session_message`. Do not start a
+second child, change the coordinator's settings or advance the checklist at this gate.
 
 ## Implement and steer
 

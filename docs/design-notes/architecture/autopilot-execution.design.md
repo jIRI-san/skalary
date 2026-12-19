@@ -167,6 +167,11 @@ product writer. It reports an unchecked committed candidate, and the coordinator
 marks it independently of archive or finalization. A lost session preserves its worktree and
 commits without automatic replacement. The retained routes below do not change.
 
+When the App cannot request the ordinary implementor's context tier, its setup-only kickoff
+selects the same agent but starts no tool or plan work. The operator sets the tier in the worker
+or explicitly accepts that worker's current tier for this run. The first assignment arrives in
+the same session after that choice and starts the ordinary implementor route.
+
 At accepted phase boundaries, the coordinator considers conversation compaction before the next
 assignment only for substantial accumulated investigation or a substantially different next outcome.
 The installed local implementor guide owns the short conversational handoff and recovery rules:

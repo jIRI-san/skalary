@@ -308,6 +308,7 @@ flowchart TD
         $integrationBranch = 'fixture-branch'
         $agentSelector = 'autopilot:autopilot'
         $workerPrompt = "Scoped kickoff`nwith exact source and native admission."
+        $stageForManualTier = $false
         $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
         $example.Success | Should -BeTrue
         $render = [scriptblock]::Create($example.Groups['render'].Value)
@@ -331,11 +332,45 @@ flowchart TD
         { & $render } | Should -Throw '*Missing or incomplete App kickoff profile for Unknown*'
 
         $guide | Should -Match 'Never ask the operator to switch the initiating coordinator'
-        $guide | Should -Match 'schema cannot express the resolved `kickoff\.context_tier` value,\s+stop the affected launch with `42`'
-        $guide | Should -Match 'Do not dispatch by inheritance'
+        $guide | Should -Match 'For retained routes, stop the affected launch with `42`'
+        $guide | Should -Match 'Do not silently dispatch work in an inherited\s+or substituted tier'
         $local = Get-Content (Join-Path $ciRoot 'assets\local-implementor.md') -Raw
         $local | Should -Match 'Pass the profile''s context in `kickoff\.context_tier`, even when it is `"default"`'
-        $local | Should -Match 'do not\s+ask the operator to switch the coordinator or try an inherited kickoff'
+    }
+
+    It 'test:AppCi.ManualKickoff stages only the implementor and holds the assignment for the operator' {
+        $ciRoot = Join-Path $script:repo 'plugins\continue-implementation\skills\ci'
+        $projectId = 'fixture-project'
+        $integrationBranch = 'fixture-branch'
+        $agentSelector = 'autopilot:autopilot'
+        $workerPrompt = "App CI plan implementor. Work on the admitted step."
+        $role = 'Implementor'
+        $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
+        $render = [scriptblock]::Create($example.Groups['render'].Value)
+
+        $stageForManualTier = $false
+        $expected = & $render | ConvertFrom-Json -AsHashtable
+        $stageForManualTier = $true
+        $request = & $render | ConvertFrom-Json -AsHashtable
+        $request.kickoff.Contains('context_tier') | Should -BeFalse
+        $request.notify_on_idle | Should -BeExactly 'once'
+        $request.kickoff.prompt | Should -Match '^App CI implementor setup only\.'
+        $request.kickoff.prompt | Should -Not -Be $workerPrompt
+        $expected.kickoff.Remove('context_tier')
+        $expected.kickoff.prompt = $request.kickoff.prompt
+        $expected['notify_on_idle'] = 'once'
+        ($request | ConvertTo-Json -Depth 3 -Compress) |
+            Should -BeExactly ($expected | ConvertTo-Json -Depth 3 -Compress)
+
+        foreach ($role in 'Coordinator', 'Finalizer') {
+            { & $render } | Should -Throw '*Manual tier setup is only for the ordinary App implementor*'
+        }
+        $local = Get-Content (Join-Path $ciRoot 'assets\local-implementor.md') -Raw
+        $local | Should -Match 'uncertain creation and substitution after an\s+assignment was sent are not eligible'
+        $local | Should -Match 'Do not send work until the operator confirms the required tier or explicitly accepts the\s+child''s current tier for this run'
+        $local | Should -Match '(?s)Continue with the worker''s current tier.*?Default to \*\*Pause this run\*\*.*?without asking again.*?generic resume request, missing input or ambiguous reply\s+does not waive the tier'
+        $local | Should -Match '(?s)With either affirmative choice,\s+recheck ownership.*?Known model or effort mismatch still stops.*?first assignment to the same child via `send_session_message`'
+        $workerInstructions | Should -Match '(?s)App CI implementor setup only.*?End\s+that turn without tools, edits or plan work'
     }
     It 'test:AppCi.ProofCheckpoint yields before another batch and requires same-session owner verification' {
         foreach ($instructions in @($guide, $workerInstructions)) {
