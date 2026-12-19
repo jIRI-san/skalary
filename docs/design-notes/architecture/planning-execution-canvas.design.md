@@ -109,8 +109,16 @@ globs:
   vendored MIT Marked 15.0.12 parser (`marked@15.0.12`, `lib/marked.esm.js` plus `LICENSE.md`).
   No runtime package installation or CDN is needed. HTML comments are hidden; bare details/summary
   contract wrappers render as generated disclosures with escaped summary text. Other raw HTML is
-  escaped; artifact links and images render as text without URLs. Diagrams remain code.
-  Only generated TOC fragment links navigate, with document-scoped IDs.
+  escaped; artifact links and images render as text without URLs. Mermaid fences render headlessly
+  with the vendored MIT `mermaid@13.0.0` standalone `dist/mermaid.min.js` (third-party notices
+  included in the bundle) and its `LICENSE`. Preload bundled diagram types and the dark palette.
+  Mermaid runs in strict mode with image labels and external link schemes disabled. The canvas
+  embeds light and dark variants as `data:` SVG images, never as active markup. CSS uses the
+  App's mirrored `data-theme-tone` (or `data-color-mode` when no tone is supplied) to switch
+  variants without reloading or rereading plan data. Source remains expandable, and unrenderable
+  fences display as code with an error label. Rendering limits are 12,000 source
+  characters and 200 edges per diagram. Only generated TOC fragment links navigate, with
+  document-scoped IDs.
   Generated plan labels pair ID and slug; machine IDs stay unchanged.
   The PowerShell reader escapes non-ASCII characters in JSON so a hidden Windows child process
   cannot change smart quotes or other Unicode before Node parses the snapshot.

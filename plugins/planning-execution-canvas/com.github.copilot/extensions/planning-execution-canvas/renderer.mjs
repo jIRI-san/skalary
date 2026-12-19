@@ -1,8 +1,45 @@
 import { Marked, Renderer } from "./vendor/marked.mjs";
+import "./vendor/mermaid.cjs";
+
+// The standalone Mermaid bundle exposes its headless API on globalThis.
+const mermaid = globalThis.mermaid;
+const maxDiagramText = 12000;
+mermaid.initialize({
+    securityLevel: "strict", startOnLoad: false, imageLabels: false, linkSchemes: [],
+    secure: ["theme", "darkMode"], maxTextSize: maxDiagramText, maxEdges: 200,
+});
+await mermaid.preload({
+    types: mermaid.getRegisteredDiagramsMetadata().map(({ id }) => id).filter(id => id !== "error" && id !== "---"),
+    themes: ["dark"],
+});
+
+function renderMermaidImage(text, tone) {
+    const darkMode = tone === "dark";
+    const { svg, width, height } = mermaid.renderSync(text, { config: { theme: darkMode ? "dark" : "default", darkMode } });
+    if (!svg || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+        throw new Error("Mermaid did not produce a usable SVG.");
+    }
+    // An SVG loaded as an image cannot run scripts, follow links or load external resources.
+    return `<img src="data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}" alt="Mermaid diagram" width="${Math.ceil(width)}" height="${Math.ceil(height)}" loading="lazy" class="mermaid-${tone}">`;
+}
+
+function renderMermaid(text, source, id) {
+    const fallback = message => `<div class="mermaid-source"><p class="muted">${message} Showing Mermaid source.</p>${source}</div>\n`;
+    if (text.length > maxDiagramText) return fallback("Diagram too large to preview.");
+    let images;
+    try {
+        images = renderMermaidImage(text, "light") + renderMermaidImage(text, "dark");
+    } catch {
+        return fallback("Could not render this diagram.");
+    }
+    return `<figure class="mermaid-diagram">${images}
+<details${id ? ` id="${escapeHtml(id)}"` : ""}><summary>Mermaid source</summary>${source}</details></figure>\n`;
+}
 
 // Marked 15.0.12 (MIT), bundled locally; artifact content never supplies active HTML or URLs.
 function markdownDocument(text, prefix, decisionHistory = false) {
     const headings = [];
+    let diagrams = 0;
     const markdown = new Marked({
         gfm: true,
         renderer: {
@@ -20,22 +57,24 @@ function markdownDocument(text, prefix, decisionHistory = false) {
             },
             code(token) {
                 if (decisionHistory && token.lang?.trim() === "requirement-disposition") return renderDecisionEntry(token.text);
-                return Renderer.prototype.code.call(this, token);
+                const source = Renderer.prototype.code.call(this, token);
+                if (!/^mermaid(?:\s|$)/i.test(token.lang?.trim() ?? "")) return source;
+                return renderMermaid(token.text, source, prefix ? `${prefix}-mermaid-${++diagrams}` : "");
             },
             heading({ tokens, depth }) {
                 const level = Math.min(depth + 2, 6);
                 const content = this.parser.parseInline(tokens);
                 const id = `${prefix}-heading-${headings.length + 1}`;
                 headings.push({ id, content, depth });
-                return `<h${level}${prefix ? ` id="${id}" tabindex="-1"` : ""}>${content}</h${level}>\n`;
+                return `<h${level}${prefix ? ` id="${escapeHtml(id)}" tabindex="-1"` : ""}>${content}</h${level}>\n`;
             },
         },
     });
     return { html: markdown.parse(String(text ?? "")), headings };
 }
 
-export function renderMarkdown(text) {
-    return markdownDocument(text).html;
+export function renderMarkdown(text, prefix) {
+    return markdownDocument(text, prefix).html;
 }
 
 function renderDecisionEntry(text) {
@@ -578,7 +617,7 @@ export function renderSnapshot(plan, freshness) {
         ["requirements", "Requirements", planning?.Requirements, protectedNote],
         ["risks", "Risks", planning?.Risks, protectedNote],
         ["design", "Design / RFC", planning?.Design,
-            "Explanatory context, not baseline-protected promises. Diagrams remain code; current prose is not independently approved by criteria verification."],
+            "Explanatory context, not baseline-protected promises. Current prose is not independently approved by criteria verification."],
         ["references", "References", planning?.References, "Recorded sources and supporting context, not independently verified."],
         ["capture", "Captured follow-ups", planning?.Capture,
             "Context only, not baseline-protected criteria. Pending questions, later answers and dispositions remain as recorded; this is not a live picker or approval."],
@@ -655,14 +694,14 @@ ${runs.map(run => {
 <dt>Scope</dt><dd>${escapeHtml(run.Scope)}</dd><dt>Reviewed source</dt><dd><code>${escapeHtml(run.Source)}</code></dd>
 <dt>Session</dt><dd>${escapeHtml(run.SessionId || "Not recorded")}</dd>
 ${run.ReportReference ? `<dt>Report reference</dt><dd>${escapeHtml(run.ReportReference)}</dd>` : ""}</dl>
-${run.Report ? `<details id="review-${escapeHtml(run.Id)}-report"><summary>Open full review report</summary><div class="markdown">${renderMarkdown(run.Report)}</div></details>` :
+${run.Report ? `<details id="review-${escapeHtml(run.Id)}-report"><summary>Open full review report</summary><div class="markdown">${renderMarkdown(run.Report, `review-${run.Id}-report`)}</div></details>` :
             '<p class="muted">No result recorded. The review may still be running or may have been interrupted; no clean result is inferred.</p>'}
 <h3>Findings and decisions</h3>
 ${!run.Findings?.length ? '<p class="muted">No findings recorded.</p>' : run.Findings.map((finding, index) => {
             const decisions = (run.Decisions ?? []).filter(decision => decision.FindingId === finding.Id);
             const latest = decisions.at(-1);
             return `<article class="review-finding"><h4>${escapeHtml(finding.Id)} ${overviewBadge(latest?.Outcome ?? "Not assessed")}</h4>
-<div class="markdown">${renderMarkdown(finding.Text)}</div>
+<div class="markdown">${renderMarkdown(finding.Text, `review-${run.Id}-finding-${index}`)}</div>
 ${latest ? `<p><strong>${escapeHtml(latest.Actor)}:</strong> ${escapeHtml(latest.Reason)}</p>` :
                 '<p class="muted">No decision recorded. This does not imply acceptance or operator approval.</p>'}
 ${decisions.length ? `<details id="review-${escapeHtml(run.Id)}-decision-${index}"><summary>Decision trail (${decisions.length})</summary>${decisions.map(decision =>
@@ -675,7 +714,7 @@ ${decisions.length ? `<details id="review-${escapeHtml(run.Id)}-decision-${index
 ${plan?.SavedReviews?.length || plan?.SavedReviewsError ? `<details><summary>Saved plan reports (${plan.SavedReviews?.length ?? 0})</summary>
 <p class="muted">Earlier reports may not record review type or finding dispositions. No decisions are inferred.</p>
 ${plan.SavedReviewsError ? `<p class="observation-error">${escapeHtml(plan.SavedReviewsError)}</p>` : ""}
-${(plan.SavedReviews ?? []).map(report => `<details><summary>${escapeHtml(report.Source)}</summary><div class="markdown">${renderMarkdown(report.Text)}</div></details>`).join("")}</details>` : ""}
+${(plan.SavedReviews ?? []).map((report, index) => `<details><summary>${escapeHtml(report.Source)}</summary><div class="markdown">${renderMarkdown(report.Text, `canvas-saved-review-${index}`)}</div></details>`).join("")}</details>` : ""}
 ${history?.Directory ? `<p class="tile-source">Saved locally: <code>${escapeHtml(history.Directory)}</code>. History is advisory; it does not restore a review's live evidence.</p>` : ""}
 </section>`;
 }
@@ -1031,6 +1070,15 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .markdown th, .markdown td { min-width: 16ch; padding: 8px 12px; border: 1px solid var(--border-color-default, #d1d9e0); text-align: left; vertical-align: top; overflow-wrap: normal; }
 .markdown th:first-child, .markdown td:first-child { min-width: 6ch; }
 .markdown pre { padding: 12px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; margin-block: 16px; }
+.mermaid-diagram { margin: 16px 0; }
+.mermaid-diagram img {
+    display: block; box-sizing: border-box; max-width: 100%; height: auto; margin: 0 auto 8px;
+    padding: 8px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px;
+}
+.mermaid-diagram .mermaid-light { background: #fff; }
+.mermaid-diagram .mermaid-dark { display: none; background: var(--background-color-default, #161b22); }
+:root:is([data-theme-tone="dark"], [data-color-mode="dark"]:not([data-theme-tone])) .mermaid-light { display: none; }
+:root:is([data-theme-tone="dark"], [data-color-mode="dark"]:not([data-theme-tone])) .mermaid-dark { display: block; }
 .markdown blockquote { margin-inline: 0; padding-inline: 16px; border-left: 1px solid var(--border-color-default, #d1d9e0); }
 .markdown-details { margin-block: 12px 20px; }
 h1 { margin: 0 0 16px; font-size: var(--text-title-large, 26px); line-height: 1.25; }

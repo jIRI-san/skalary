@@ -402,7 +402,7 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 response.setHeader("X-Content-Type-Options", "nosniff");
                 response.setHeader("Referrer-Policy", "no-referrer");
                 response.setHeader("Content-Security-Policy",
-                    `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; connect-src 'self'; base-uri 'none'; form-action 'none'`);
+                    `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${scriptHash}'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'`);
                 const get = request.method === "GET" && request.url === route;
                 const reread = request.method === "POST" && request.url === `${route}refresh` &&
                     request.headers["x-skalary-canvas-refresh"] === "1" &&

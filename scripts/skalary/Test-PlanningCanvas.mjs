@@ -28,8 +28,10 @@ function assertReadOnlyHtml(html) {
     for (const [anchor] of html.matchAll(/<a\b[^>]*>/gi)) {
         assert.match(anchor, /^<a href="#artifact-(?:plan|intent|domain|decisions|requirements|risks|design|references|capture)-heading-\d+"(?: class="nested-heading")?>$/);
     }
-    const withoutIcons = html.replace(/<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="[MmHhVvLlZzAa0-9 .-]+"\/><\/svg>/g, "");
-    assert.doesNotMatch(withoutIcons, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
+    const withoutGeneratedImages = html
+        .replace(/<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="[MmHhVvLlZzAa0-9 .-]+"\/><\/svg>/g, "")
+        .replace(/<img src="data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}" alt="Mermaid diagram" width="[1-9]\d*" height="[1-9]\d*" loading="lazy" class="mermaid-(?:light|dark)">/g, "");
+    assert.doesNotMatch(withoutGeneratedImages, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
 }
 
 function mountRefresh(html, url) {
@@ -712,6 +714,45 @@ const value = "<script>";
         assert.match(html, /Freshness is unverified/);
         assert.match(html, /not accepted work/);
     });
+    test("Mermaid previews have distinct light and dark palettes without active content, and invalid fences show source", () => {
+        const flow = 'flowchart TD\nA["Windows & workspace"] --> B["Cluster"]\nclick A "https://example.invalid/never-load"';
+        const sequence = "sequenceDiagram\nOperator->>Canvas: Open plan";
+        const broken = "flowchart TD\nA[Unclosed";
+        const text = [
+            `\`\`\`mermaid\n${flow}\n\`\`\``,
+            `\`\`\`Mermaid\n${sequence}\n\`\`\``,
+            `\`\`\`mermaid\n${broken}\n\`\`\``,
+            `\`\`\`text\n${flow}\n\`\`\``,
+            `\`\`\`mermaid\n${"x".repeat(12001)}\n\`\`\``,
+        ].join("\n\n");
+        const html = renderPlan({
+            PlanId: "abc123", Slug: "readable", Progress: { Completed: 0, Total: 0 },
+            Planning: { Design: { Source: "assets/design.md", Text: text } },
+        });
+        const images = [...html.matchAll(/<img src="data:image\/svg\+xml;base64,([^"]+)" [^>]*class="mermaid-(light|dark)">/g)]
+            .map(([, data, tone]) => ({ svg: Buffer.from(data, "base64").toString("utf8"), tone }));
+        assert.deepEqual(images.map(image => image.tone), ["light", "dark", "light", "dark"]);
+        for (const { svg, tone } of images) {
+            assert.ok(svg.includes(tone === "light" ? "#f0f1fe" : "#23254a"), `expected ${tone} Mermaid palette`);
+            assert.doesNotMatch(svg, /example\.invalid|<a\b/);
+        }
+        for (const { svg } of images.slice(0, 2)) {
+            assert.match(svg, /<svg\b[^>]*class="mermaid mermaid-flowchart"/);
+            assert.match(svg, /Windows &amp;/);
+            assert.match(svg, /workspace/);
+            assert.match(svg, /Cluster/);
+        }
+        for (const { svg } of images.slice(2)) {
+            assert.match(svg, /<svg\b[^>]*class="mermaid mermaid-sequence"/);
+            assert.match(svg, /Open plan/);
+        }
+        assert.match(html, /<details id="artifact-design-mermaid-1"><summary>Mermaid source<\/summary><pre><code class="language-mermaid">flowchart TD/);
+        assert.match(html, /<details id="artifact-design-mermaid-2"><summary>Mermaid source/);
+        assert.match(html, /Could not render this diagram\. Showing Mermaid source\.<\/p><pre><code class="language-mermaid">flowchart TD\nA\[Unclosed/);
+        assert.match(html, /Diagram too large to preview\. Showing Mermaid source\./);
+        assert.match(html, /<pre><code class="language-text">flowchart TD/);
+        assertReadOnlyHtml(html);
+    });
 } else if (mode === "saved-reviews") {
     const runs = [
         { Id: "design-clean", Kind: "dr", Status: "complete", Title: "Completed design" },
@@ -1084,15 +1125,16 @@ const value = "<script>";
             const html = await response.text();
             const script = html.match(/<script>([\s\S]+)<\/script>/)[1];
             const hash = createHash("sha256").update(script).digest("base64");
-            assert.ok(response.headers.get("content-security-policy").includes(`script-src 'sha256-${hash}'; connect-src 'self'`));
+            assert.ok(response.headers.get("content-security-policy").includes(`script-src 'sha256-${hash}'; connect-src 'self'; img-src data:;`));
             assert.match(response.headers.get("content-security-policy"), /default-src 'none';.*form-action 'none'/);
             assertReadOnlyHtml(html);
             assert.match(html, /abc123 \u2014 intent/);
             assert.match(html, /Show one authorized local result/);
             assert.match(html, /Recorded wording: \u201ccaf\u00e9\u201d/);
+            assert.match(html, /<img src="data:image\/svg\+xml;base64,/);
             assert.match(html, /Verified criteria baseline/);
             assert.match(html, /\/cip abc123\nPlan: abc123 \u2014 intent\nRevisit: assets\/decisions.md DEC-1/);
-            assert.match(html, /No capture record is present/);
+            assert.match(html, /No captured follow-ups found/);
             assert.equal((await fetch(new URL("/", opened.url))).status, 404);
             assert.equal((await fetch(opened.url, { method: "POST" })).status, 404);
             const refreshUrl = new URL("refresh", opened.url);

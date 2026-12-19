@@ -122,8 +122,11 @@ while changing plans clears it. **Source and checklist details** holds secondary
 
 Markdown headings, lists, tables, quotes and code are formatted for reading. Checkboxes are disabled.
 HTML comments stay hidden and plain implementation-contract disclosures can expand; other raw HTML
-is displayed as text. Artifact links and images do not navigate or load remote content, and diagrams
-remain code. Only the viewer's generated contents links navigate.
+is displayed as text. Mermaid fences render locally as static diagrams and switch with the App's
+light or dark theme without a refresh. Expand **Mermaid source** to read the original code. If a
+preview cannot render, the canvas shows its source instead. Artifact and diagram links are inactive,
+and images do not load remote content.
+Only the viewer's generated contents links navigate.
 
 ## Execution at a glance
 
@@ -180,6 +183,6 @@ clears a prior owner transfer; supplying another owner transfer clears the recor
 Packaged fixtures cover the readers, loopback refresh and lifecycle callbacks. They do not prove
 installation, in-App rendering/reconnect, or live worker/Podman matching. For local App qualification,
 use the exact intended revision in a disposable consumer; check draft/verified and known-run views,
-inert Markdown/diagrams, a source change followed by Refresh, reconnect without transfers, unchanged
+inert Markdown and static Mermaid previews, a source change followed by Refresh, reconnect without transfers, unchanged
 owner files, and ordinary `/cip` and `/ci` availability when the provider is disabled. Do not treat
 fixture observations, engine availability or an image ID as qualification of a real live path.

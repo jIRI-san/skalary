@@ -1,6 +1,6 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.39",
+  "version": "1.0.40",
   "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -36,6 +36,14 @@
     {
       "src": "com.github.copilot/extensions/planning-execution-canvas/vendor/marked.LICENSE",
       "dest": "extensions/planning-execution-canvas/vendor/marked.LICENSE"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/vendor/mermaid.cjs",
+      "dest": "extensions/planning-execution-canvas/vendor/mermaid.cjs"
+    },
+    {
+      "src": "com.github.copilot/extensions/planning-execution-canvas/vendor/mermaid.LICENSE",
+      "dest": "extensions/planning-execution-canvas/vendor/mermaid.LICENSE"
     },
     {
       "src": "skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1",
