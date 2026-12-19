@@ -20,7 +20,7 @@
 ## Phase 1: Select and respond to current feedback
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 1.1 Process eligible review feedback through the existing interactive skill (REQ-1, REQ-2, RISK-1, RISK-2, RISK-3) `L`
+- [x] 1.1 Process eligible review feedback through the existing interactive skill (REQ-1, REQ-2, RISK-1, RISK-2, RISK-3) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** In a mocked PR with mixed feedback, the default route proposes action for a selected
