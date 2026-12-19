@@ -51,8 +51,8 @@ function Test-FactoryLoopPersonalMergeObject {
     param([string]$RepoRoot, [string]$Commit, [System.Collections.IDictionary]$Target)
 
     $PSNativeCommandUseErrorActionPreference = $false
-    $type = git --no-replace-objects --no-lazy-fetch -C $RepoRoot cat-file -t $Commit 2>$null
-    if ($LASTEXITCODE -ne 0 -or $type -cne 'commit') { return $false }
+    $resolved = @(git --no-replace-objects --no-lazy-fetch -C $RepoRoot rev-parse --verify --end-of-options "$Commit^{commit}" 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $resolved.Count -ne 1 -or $resolved[0] -cne $Commit) { return $false }
     $lines = @(git --no-replace-objects --no-lazy-fetch -C $RepoRoot cat-file commit $Commit 2>$null)
     if ($LASTEXITCODE -ne 0 -or $lines.Count -lt 4 -or $lines[0] -cne "tree $($Target.testedTree)") { return $false }
     $parents = @(foreach ($line in $lines) {

@@ -107,7 +107,8 @@ function Invoke-FactoryLoopPersonalReadiness {
         return New-FactoryLoopReadinessResult block 'readiness-blocked' 'current-target-outside-pinned-pr'
     }
 
-    $fields = $observationFields + @('testedTree', 'validationInputId', 'checkId')
+    $validationFields = @('testedTree', 'validationInputId', 'checkId')
+    $fields = $observationFields + $validationFields
     $targetKey = Get-FactoryLoopPersonalFactKey $Current $fields
     $blockReason = if (-not $targetKey -or $Current['testedTree'] -cnotmatch $gitId) {
         'current-validation-target-unverified'
@@ -130,6 +131,9 @@ function Invoke-FactoryLoopPersonalReadiness {
                 $state['sequence'] -lt 0 -or
                 ($state.Contains('latestRefKey') -and
                     ($state['latestRefKey'] -isnot [string] -or $state['latestRefKey'] -cnotmatch '\A[a-f0-9]{64}\z')) -or
+                ($state.Contains('latestValidation') -and
+                    (-not (Test-FactoryLoopPersonalIds $state['latestValidation'] $validationFields) -or
+                        $state['latestValidation']['testedTree'] -cnotmatch $gitId)) -or
                 @('sequence', 'latestKey', 'latestOperationId', 'active', 'lastProof' |
                     Where-Object { -not $state.Contains($_) }).Count) {
                 throw 'Personal readiness state is invalid or belongs to another consumer or pinned PR.'
@@ -142,8 +146,14 @@ function Invoke-FactoryLoopPersonalReadiness {
             }
         }
         if ($blockReason) {
-            # Without a stored ref key, an older checkpoint cannot prove the refs are unchanged.
-            if ($state['latestKey'] -and $state['latestRefKey'] -cne $refKey) {
+            $previous = $state['latestValidation']
+            # Missing current facts do not invalidate readiness; known facts must match the saved binding.
+            $validationDrift = @($validationFields | Where-Object {
+                (Test-FactoryLoopPersonalIds $Current @($_)) -and
+                ($_ -cne 'testedTree' -or $Current[$_] -cmatch $gitId) -and
+                ($null -eq $previous -or $Current[$_] -cne $previous[$_])
+            }).Count -gt 0
+            if ($state['latestKey'] -and ($state['latestRefKey'] -cne $refKey -or $validationDrift)) {
                 $state['latestRefKey'] = $refKey
                 $state['latestKey'] = $null
                 $state['latestOperationId'] = $null
@@ -153,6 +163,9 @@ function Invoke-FactoryLoopPersonalReadiness {
         }
 
         $state['latestRefKey'] = $refKey
+        $validation = [ordered]@{}
+        foreach ($field in $validationFields) { $validation[$field] = $Current[$field] }
+        $state['latestValidation'] = $validation
         $target = [ordered]@{}
         foreach ($field in $fields) { $target[$field] = $Current[$field] }
         $decision = Update-FactoryLoopPersonalReadiness $state $target $targetKey `

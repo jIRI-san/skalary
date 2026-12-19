@@ -120,10 +120,11 @@ Persist one active reservation and one latest observed target identity under `lo
 historical and selects C, not intervening B. An unmatched result does not release an active
 reservation. The most recent matched result can support readiness only while its operation is
 still current and the caller supplies matching fresh evidence. Any observed drift requires a
-fresh check rather than cross-revision proof reuse. Persist the verified head/base identity
-separately from the complete validation target so in-scope ref drift invalidates current readiness
-even if the new refs have no combined tree. Keep the active operation for exact reconciliation;
-returning to the earlier refs cannot restore its readiness. No legacy checkpoint or route changes.
+fresh check rather than cross-revision proof reuse. Persist the verified refs and validation facts
+so partial in-scope observations can invalidate current readiness when a known fact has changed.
+Missing or unverified facts alone do not invalidate it. Keep the active operation for exact
+reconciliation; returning to the earlier target cannot restore its readiness. No legacy checkpoint
+or route changes.
 
 ### Opt-in personal conflict resolution
 
@@ -146,7 +147,8 @@ See the [conflict input contract](../../../plugins/factory-loop/skills/factory-l
 
 A separately verified owner merge must match the current durable passed readiness operation,
 approved PR/branch/criteria, raw Git parents (approved base first, accepted head second), and
-tested tree. Inspect the local commit and tree without replacement or fetch. Reserve one
+tested tree. Require the full merge commit object ID, not an alias that resolves to it. Inspect
+the local commit and tree without replacement or fetch. Reserve one
 immutable test-only deployment operation; snapshot materialization and effects belong to the
 independently authorized consumer, never the policy.
 

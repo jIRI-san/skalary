@@ -895,7 +895,11 @@ Describe 'factory-loop plugin' {
                     'commit-tree', $fixture.Readiness.target.testedTree, '-p', $actual.headSha, '-p', $actual.baseSha, '-m', 'reversed')
                 $unreviewed = Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @(
                     'commit-tree', $wrongTree, '-p', $actual.baseSha, '-p', $actual.headSha, '-m', 'wrong-tree')
-                foreach ($commit in @($actual.headSha, $reversed, $unreviewed, ('f' * 40))) {
+                $refLength = if ($actual.mergeCommit.Length -eq 40) { 64 } else { 40 }
+                $mergeRef = 'a' * $refLength
+                Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @(
+                    'update-ref', "refs/tags/$mergeRef", $actual.mergeCommit)
+                foreach ($commit in @($actual.headSha, $reversed, $unreviewed, ('f' * 40), $mergeRef)) {
                     $fixture.Merge = $actual.Clone()
                     $fixture.Merge.mergeCommit = $commit
                     (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason |
@@ -969,6 +973,43 @@ Describe 'factory-loop plugin' {
                 $fixture.Readiness = Invoke-FactoryLoopPersonalReadiness @inputs -Current $a `
                     -Proof (New-PersonalReadinessFixtureProof $check)
                 (Invoke-FactoryLoopPersonalTestHandoff @fixture).outcome | Should -BeExactly 'test-handoff-requested'
+            }
+
+            It 'test:PersonalFactory.TestHandoff rejects saved readiness when a known validation fact changes on a partial observation' {
+                $fixture = New-PersonalTestHandoffFixture
+                $inputs = @{
+                    RepoRoot = $fixture.RepoRoot; Scope = $fixture.Scope; PinnedPullRequest = $fixture.PinnedPullRequest
+                }
+                $a = @{ pullRequestState = 'open' }
+                foreach ($key in $fixture.Readiness.target.Keys) { $a[$key] = $fixture.Readiness.target[$key] }
+                foreach ($field in @('validationInputId', 'checkId', 'testedTree')) {
+                    $proofA = New-PersonalReadinessFixtureProof $fixture.Readiness
+                    $partial = $a.Clone()
+                    foreach ($key in @('validationInputId', 'checkId', 'testedTree')) { $partial.Remove($key) }
+                    $partial[$field] = @{ unverified = $true }
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $partial).outcome |
+                        Should -BeExactly 'readiness-blocked'
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $a -Proof $proofA).outcome |
+                        Should -BeExactly 'ready-for-human-merge'
+
+                    $partial[$field] = if ($field -ceq 'testedTree') {
+                        Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', "$($a.headSha)^{tree}")
+                    } else { 'new-verified-selection' }
+                    $partial[$field] | Should -Not -BeExactly $a[$field]
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $partial).reason |
+                        Should -BeExactly 'current-validation-target-unverified'
+                    (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason |
+                        Should -BeExactly 'current-readiness-proof-unavailable' -Because $field
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $a -Proof $proofA).outcome |
+                        Should -BeExactly 'readiness-blocked' -Because $field
+
+                    $next = Invoke-FactoryLoopPersonalReadiness @inputs -Current $a
+                    $next.outcome | Should -BeExactly 'validation-requested'
+                    $next.operationId | Should -Not -BeExactly $proofA.operationId
+                    $fixture.Readiness = Invoke-FactoryLoopPersonalReadiness @inputs -Current $a `
+                        -Proof (New-PersonalReadinessFixtureProof $next)
+                    $fixture.Readiness.outcome | Should -BeExactly 'ready-for-human-merge'
+                }
             }
 
             It 'test:PersonalFactory.TestHandoff accepts only matching deployed identity and full bounded observation' {
