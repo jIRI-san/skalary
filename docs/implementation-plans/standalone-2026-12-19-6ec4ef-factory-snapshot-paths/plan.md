@@ -50,7 +50,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 1: Build from the selected merge tree
 
-- [ ] 1.1 Deliver a pinned Git-tree build context to the offline builder (REQ-1, REQ-2, REQ-3, RISK-1, RISK-2, RISK-3) `L`
+- [x] 1.1 Deliver a pinned Git-tree build context to the offline builder (REQ-1, REQ-2, REQ-3, RISK-1, RISK-2, RISK-3) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Public start and tick reach the existing build action with a repo-root Dockerfile
