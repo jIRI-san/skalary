@@ -51,6 +51,11 @@ applies_to:
   merge metadata and the actual two-parent merge's reviewed source before snapshot/build/deploy.
   Consumer-owned Podman commands bind an explicit local runtime or connection/URI, optional machine,
   host/storage/socket and rootless/rootful identity. No ambient target or Docker fallback.
+  Pin the explicit `testDelivery.buildContextPath` at start (`.` or a Git-relative directory).
+  One exporter supplies only regular tracked files from that verified merge tree, rooted at the
+  selection; loopback selects `application`. Unpinned, unsafe, changed or unverifiable contexts
+  block before build, with no migration or fallback. The existing artifact store, digest and builder
+  identity contract remain unchanged.
   Build from the immutable merge snapshot, inspect the resulting image and actual running container;
   labels alone are not source-to-image proof. Reconcile uncertain create once, never blindly retry.
   Functional results and bounded instance/window observations are separate. Missing coverage blocks;

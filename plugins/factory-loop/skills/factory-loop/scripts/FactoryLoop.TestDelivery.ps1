@@ -5,6 +5,8 @@ function Get-FactoryLoopTestDelivery {
         $target.environment -cne 'test') {
         throw 'Test delivery requires an explicit Podman or Kubernetes test target.'
     }
+    $buildContextPath = Get-FactoryLoopObjectItem $target 'buildContextPath'
+    Assert-FactoryLoopBuildContextPath $buildContextPath -AllowRoot
     $runtime = Get-FactoryLoopObjectItem $target 'target'
     if ($target.runtime -ceq 'kubernetes') {
         if ($runtime -isnot [System.Collections.IDictionary] -or $runtime.Count -ne 3 -or
@@ -63,7 +65,7 @@ function Get-FactoryLoopTestDelivery {
     }
     $identity = [ordered]@{
         runtime = [string]$target.runtime; environment = 'test'
-        target = $runtime; workload = [string]$target.workload
+        target = $runtime; workload = [string]$target.workload; buildContextPath = $buildContextPath
     }
     if ($target.runtime -ceq 'podman') { $identity.network = [string]$target.network }
     $identity.configurationSha256 = (Get-FileHash -LiteralPath (Resolve-FactoryLoopConsumerPath $RepoRoot `
@@ -183,7 +185,7 @@ function Invoke-FactoryLoopTestDeliveryTick {
                 }
                 if ($pr.status -cne 'merged' -or $pr.mergedByHuman -isnot [bool] -or -not $pr.mergedByHuman -or
                     [string]$pr.mergeCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') { throw $reason }
-                $parents = (@(git -C $RepoRoot rev-list --parents -n 1 ([string]$pr.mergeCommit) -- 2>$null) -join '') -split ' '
+                $parents = (@(git --no-replace-objects -C $RepoRoot rev-list --parents -n 1 ([string]$pr.mergeCommit) -- 2>$null) -join '') -split ' '
                 if ($LASTEXITCODE -ne 0 -or $parents.Count -ne 3 -or $parents[0] -cne $pr.mergeCommit -or
                     $parents[2] -cne $Checkpoint.expectedSourceSha) { throw $reason }
                 $Checkpoint.mergeCommit = [string]$pr.mergeCommit
@@ -192,9 +194,13 @@ function Invoke-FactoryLoopTestDeliveryTick {
             'test-image' {
                 $reason = 'test-image-build-identity-unverified'
                 if ($Checkpoint.pendingOperation) { throw $reason }
-                $snapshot = New-FactoryLoopMergedArtifactSnapshot $RepoRoot $Checkpoint.mergeCommit $Checkpoint.expectedSourceSha
+                $reason = 'test-build-context-unverified'
+                $snapshot = New-FactoryLoopMergedArtifactSnapshot -RepoRoot $RepoRoot `
+                    -MergeCommit $Checkpoint.mergeCommit -SourceSha $Checkpoint.expectedSourceSha `
+                    -BuildContextPath $target.buildContextPath
                 $Checkpoint.artifactDigest = $payload.artifactDigest = $snapshot.artifactDigest
                 $Checkpoint.artifactPath = $payload.artifactPath = $snapshot.artifactPath
+                $reason = 'test-image-build-identity-unverified'
                 $payload.phase = 'build'
                 $result = Invoke-FactoryLoopRecordedMutation $RepoRoot $Checkpoint deployment trigger `
                     "$($Checkpoint.chainId):deployment:test:build" $payload $call -Clock $Clock

@@ -45,7 +45,7 @@ Describe 'consumer-owned runtime test delivery (offline)' {
             $config.preMerge = @{ providerId = 'fixture'; repositoryId = 'project/repository'; requiredCheck = 'required-ci' }
             $config.observationSeconds = 1
             $config.testDelivery = @{
-                runtime = 'podman'; environment = 'test'
+                runtime = 'podman'; environment = 'test'; buildContextPath = 'application'
                 target = [ordered]@{
                     mode = 'connection'; connection = 'fixture-connection'
                     uri = 'ssh://core@127.0.0.1:2222/run/user/1000/podman/podman.sock'
@@ -59,7 +59,7 @@ Describe 'consumer-owned runtime test delivery (offline)' {
             }
             if ($Runtime -ceq 'kubernetes') {
                 $config.testDelivery = @{
-                    runtime = 'kubernetes'; environment = 'test'
+                    runtime = 'kubernetes'; environment = 'test'; buildContextPath = 'application'
                     target = @{ context = 'fixture-context'; namespace = 'fixture-namespace'; server = 'https://fixture.invalid' }
                     workload = 'fixture-app'; container = 'app'; replicas = 2; imageRepository = 'fixture.invalid/app'
                     pullRequestCommand = 'scripts/factory-loop/Provider.ps1'
@@ -74,6 +74,7 @@ if ($p.artifactPath -notlike '*[\\/]artifacts[\\/]*' -or
     (Get-Content (Join-Path $p.artifactPath 'image-source.txt') -Raw).Trim() -cne 'merge-owned-content') {
     throw 'Offline builder did not receive the immutable merge snapshot.'
 }
+$PayloadJson | Set-Content -LiteralPath (Join-Path $PSScriptRoot '../../.factory-loop/offline-build.json')
 @{ artifactDigest = $p.artifactDigest; mergeCommit = $p.mergeCommit
    imageRepository = 'fixture.invalid/app'; imageId = 'sha256:' + ('a' * 64) } | ConvertTo-Json -Compress
 '@ | Set-Content (Join-Path $fixture.Root $config.testDelivery.buildCommand)
@@ -509,6 +510,153 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
             Should -Be @('reconcile', 'open', 'checks', 'read')
     }
 
+    It 'test:FactorySnapshot.BuildContext passes root and subtree merge snapshots to the offline builder' {
+        $fixture = New-IntegrationFixture -Git -Runtime kubernetes
+        $config = Read-Json $fixture factory-loop
+        $config.testDelivery.buildContextPath = '.'
+        Write-Json $fixture factory-loop $config
+
+        [void](New-Item (Join-Path $fixture.Root 'src\Qz') -ItemType Directory -Force)
+        $binary = [byte[]]@(0, 13, 10, 255, 128, 26)
+        [IO.File]::WriteAllBytes((Join-Path $fixture.Root 'src\Qz\fixture.bin'), $binary)
+        $recipe = "FROM scratch`nCOPY src/Qz/ /app/`n"
+        [IO.File]::WriteAllText((Join-Path $fixture.Root '.gitattributes'), "Dockerfile text eol=crlf`nsrc/Qz/fixture.bin export-ignore`n")
+        foreach ($path in 'image-source.txt', 'src\Qz\image-source.txt') {
+            'merge-owned-content' | Set-Content (Join-Path $fixture.Root $path)
+        }
+        'unselected' | Set-Content (Join-Path $fixture.Root 'src\sibling.txt')
+        Invoke-FixtureGit $fixture @('add', '--', '.gitattributes', 'src', 'image-source.txt')
+        Invoke-FixtureGit $fixture @('commit', '--quiet', '-m', 'Add context source and sibling')
+        $fixture.SourceSha = (Invoke-FixtureGit $fixture @('rev-parse', 'HEAD')).Trim()
+        Invoke-FixtureGit $fixture @('switch', '--quiet', 'main')
+        [IO.File]::WriteAllText((Join-Path $fixture.Root 'Dockerfile'), $recipe)
+        Invoke-FixtureGit $fixture @('add', '--', 'Dockerfile')
+        Invoke-FixtureGit $fixture @('commit', '--quiet', '-m', 'Add first-parent Dockerfile')
+        Invoke-FixtureGit $fixture @('switch', '--quiet', $fixture.Branch)
+
+        Start-Integration $fixture | Out-Null
+        (Tick $fixture).stage | Should -BeExactly 'awaiting-checks'
+        # The application lifecycle covers checks; the root case continues through actual merge verification.
+        $ready = Read-Json $fixture checkpoint
+        $ready.stage = 'awaiting-test-merge'
+        Write-Json $fixture checkpoint $ready
+        $merge = Merge-Fixture $fixture
+        (Tick $fixture -Continue).stage | Should -BeExactly 'test-image'
+        'dirty' | Set-Content (Join-Path $fixture.Root 'Dockerfile')
+        'dirty' | Set-Content (Join-Path $fixture.Root 'src\Qz\fixture.bin')
+        'untracked' | Set-Content (Join-Path $fixture.Root 'src\Qz\untracked.txt')
+        $worktrees = Invoke-FixtureGit $fixture @('worktree', 'list', '--porcelain')
+
+        Import-Module (Join-Path $script:scripts 'FactoryLoop.psm1') -DisableNameChecking
+        $capture = Join-Path $fixture.Root '.factory-loop\offline-build.json'
+        foreach ($context in '.', 'src/Qz') {
+            if ($context -cne '.') {
+                # Admit a second chain against the same verified merge, without replaying the PR fixture.
+                $completed = Read-Json $fixture checkpoint
+                $completed.status = 'completed'
+                Write-Json $fixture checkpoint $completed
+                $fixture.ChainId = 'subtree-fixture'
+                $config.testDelivery.buildContextPath = $context
+                Write-Json $fixture factory-loop $config
+                $subtree = Start-Integration $fixture
+                $subtree.stage = 'test-image'
+                $subtree.mergeCommit = $merge
+                Write-Json $fixture checkpoint $subtree
+                Remove-Item -LiteralPath $capture
+            }
+            (Tick $fixture).stage | Should -BeExactly 'test-container'
+            $build = Read-Json $fixture offline-build
+            $build.mergeCommit | Should -BeExactly $merge
+            $build.sourceSha | Should -BeExactly $fixture.SourceSha
+            $build.artifactDigest | Should -BeExactly (Split-Path -Leaf $build.artifactPath)
+            $build.artifactDigest | Should -BeExactly (Get-FactoryLoopApplicationDigest $build.artifactPath)
+            $prefix = if ($context -ceq '.') { 'src\Qz\' } else { '' }
+            [Convert]::ToHexString([IO.File]::ReadAllBytes((Join-Path $build.artifactPath "${prefix}fixture.bin"))) |
+                Should -BeExactly ([Convert]::ToHexString($binary))
+            $actual = @(Get-ChildItem -LiteralPath $build.artifactPath -Recurse -Force -File | ForEach-Object {
+                [IO.Path]::GetRelativePath($build.artifactPath, $_.FullName).Replace('\', '/')
+            } | Sort-Object -CaseSensitive)
+            if ($context -ceq '.') {
+                [IO.File]::ReadAllText((Join-Path $build.artifactPath 'Dockerfile')) | Should -BeExactly $recipe
+                $expected = @(Invoke-FixtureGit $fixture @('ls-tree', '-r', '--name-only', $merge) | Sort-Object -CaseSensitive)
+                $actual | Should -Be $expected
+            }
+            else {
+                $actual | Should -Be @('fixture.bin', 'image-source.txt')
+                # The existing digest ignores directories; reuse must still refuse a different tree.
+                [void](New-Item (Join-Path $build.artifactPath 'extra-empty-directory') -ItemType Directory)
+                {
+                    New-FactoryLoopMergedArtifactSnapshot -RepoRoot $fixture.Root -MergeCommit $merge `
+                        -SourceSha $fixture.SourceSha -BuildContextPath $context
+                } | Should -Throw '*paths differ from the selected Git tree*'
+            }
+            Test-Path -LiteralPath (Join-Path $build.artifactPath '.git') | Should -BeFalse
+        }
+        (Invoke-FixtureGit $fixture @('worktree', 'list', '--porcelain')) | Should -Be $worktrees
+    }
+
+    It 'test:FactorySnapshot.Admission refuses invalid, changed and unexportable selections without a build' {
+        $fixture = New-IntegrationFixture -Git
+        Invoke-FixtureGit $fixture @('config', 'core.symlinks', 'false')
+        $blob = (Invoke-FixtureGit $fixture @('rev-parse', 'HEAD:application/image-source.txt')).Trim()
+        Invoke-FixtureGit $fixture @('update-index', '--add', '--cacheinfo', "120000,$blob,unsafe/link")
+        Invoke-FixtureGit $fixture @('update-index', '--add', '--cacheinfo', "160000,$($fixture.SourceSha),unsafe/module")
+        Invoke-FixtureGit $fixture @('update-index', '--add', '--cacheinfo', "100755,$blob,executable/script")
+        Invoke-FixtureGit $fixture @('commit', '--quiet', '-m', 'Add unsupported tree entries')
+        $fixture.SourceSha = (Invoke-FixtureGit $fixture @('rev-parse', 'HEAD')).Trim()
+        $config = Read-Json $fixture factory-loop
+        [void]$config.testDelivery.Remove('buildContextPath')
+        Write-Json $fixture factory-loop $config
+        { Start-Integration $fixture } | Should -Throw '*buildContextPath*'
+        foreach ($path in 42, 'C:\application', 'application/../src', 'application/.git') {
+            $config.testDelivery.buildContextPath = $path
+            Write-Json $fixture factory-loop $config
+            { Start-Integration $fixture } | Should -Throw '*buildContextPath*'
+        }
+        Test-Path (Join-Path $fixture.Root '.factory-loop\checkpoint.json') | Should -BeFalse
+        $config.testDelivery.buildContextPath = 'does/not/exist'
+        Write-Json $fixture factory-loop $config
+        $pinned = Start-Integration $fixture
+        $merge = Merge-Fixture $fixture
+        $pinned.mergeCommit = $merge
+        $pinned.stage = 'test-image'
+        Write-Json $fixture checkpoint $pinned
+        $pinned.originalRequest.testDelivery.buildContextPath | Should -BeExactly 'does/not/exist'
+        (Tick $fixture).reason | Should -BeExactly 'test-build-context-unverified'
+        Write-Json $fixture checkpoint $pinned
+        $config.testDelivery.buildContextPath = '.'
+        Write-Json $fixture factory-loop $config
+        { Start-Integration $fixture } | Should -Throw '*changed original request*'
+        (Tick $fixture).reason | Should -BeExactly 'test-delivery-configuration-or-criteria-changed'
+        $config.testDelivery.buildContextPath = 'does/not/exist'
+        Write-Json $fixture factory-loop $config
+        [void]$pinned.originalRequest.testDelivery.Remove('buildContextPath')
+        Write-Json $fixture checkpoint $pinned
+        (Tick $fixture).reason | Should -BeExactly 'test-delivery-configuration-or-criteria-changed'
+        (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0
+        Import-Module (Join-Path $script:scripts 'FactoryLoop.psm1') -DisableNameChecking
+        $argsForSnapshot = @{ RepoRoot = $fixture.Root; MergeCommit = $merge; SourceSha = $fixture.SourceSha }
+        { New-FactoryLoopMergedArtifactSnapshot @argsForSnapshot -BuildContextPath application/Containerfile } |
+            Should -Throw '*not a directory*'
+        foreach ($path in 'unsafe', 'unsafe/module') {
+            { New-FactoryLoopMergedArtifactSnapshot @argsForSnapshot -BuildContextPath $path } |
+                Should -Throw '*unsupported entry*'
+        }
+        if ($IsWindows) {
+            { New-FactoryLoopMergedArtifactSnapshot @argsForSnapshot -BuildContextPath executable } |
+                Should -Throw '*cannot preserve Git executable modes*'
+        }
+        else {
+            $snapshot = New-FactoryLoopMergedArtifactSnapshot @argsForSnapshot -BuildContextPath executable
+            $scriptFile = Join-Path $snapshot.artifactPath 'script'
+            $mode = [IO.File]::GetUnixFileMode($scriptFile)
+            $mode -band [IO.UnixFileMode]::UserExecute | Should -Be ([IO.UnixFileMode]::UserExecute)
+            [IO.File]::SetUnixFileMode($scriptFile, ($mode -bxor [IO.UnixFileMode]::UserExecute))
+            { New-FactoryLoopMergedArtifactSnapshot @argsForSnapshot -BuildContextPath executable } |
+                Should -Throw '*executable modes differ*'
+        }
+    }
+
     It 'test:FactoryIntegration.HumanAndProductionGates retains merge reservation until explicit continuation' {
         $fixture = New-IntegrationFixture -Git
         Ready-Fixture $fixture
@@ -543,7 +691,7 @@ $p = ConvertFrom-Json $PayloadJson -AsHashtable
         Write-Json $fixture checkpoint @{
             schemaVersion = 1; provider = 'live'; status = 'completed'; outcome = 'test-accepted'
             chainId = $fixture.ChainId; stage = 'test-accepted'; reason = $null; pullRequestId = 'PR-1'
-            originalRequest = @{ repoRoot = $fixture.Root; testDelivery = @{ runtime = 'podman' } }
+            originalRequest = @{ repoRoot = $fixture.Root; testDelivery = @{ runtime = 'podman'; buildContextPath = 'application' } }
         }
         (Tick $fixture).outcome | Should -BeExactly 'test-accepted'
         (Read-Json $fixture podman-fixture).calls.Count | Should -Be 0

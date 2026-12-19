@@ -217,13 +217,16 @@ function Initialize-FactoryLoopChainCore {
     }
     $root = [System.IO.Path]::GetFullPath($RepoRoot)
     $config = Read-FactoryLoopConfiguration -RepoRoot $root
+    $provider = Get-FactoryLoopPreMergeProvider -RepoRoot $root -Configuration $config
+    $testDeliveryRequest = if ($TestDelivery -and $config.mode -ceq 'live' -and -not $PublicationOwner) {
+        Get-FactoryLoopTestDelivery -RepoRoot $root -Configuration $config -Provider $provider
+    }
     $criteria = Get-FactoryLoopCriteriaBaseline -RepoRoot $root -PlanReference $PlanReference
     $delivery = Get-FactoryLoopDeliveryPlan -RepoRoot $root -PlanReference $PlanReference
     if ($delivery.Mode -ceq 'layers' -and
         ($config.mode -cne 'live' -or [string]::IsNullOrWhiteSpace($PublicationOwner))) {
         throw 'Layer delivery requires the project-owned preMerge boundary and one explicit host publication owner.'
     }
-    $provider = Get-FactoryLoopPreMergeProvider -RepoRoot $root -Configuration $config
     $request = [ordered]@{
         repoRoot = $root
         mode = [string]$config.mode
@@ -242,7 +245,7 @@ function Initialize-FactoryLoopChainCore {
         if ($config.mode -cne 'live' -or $delivery.Mode -ceq 'layers' -or $PublicationOwner) {
             throw 'Test delivery requires one live PR chain without review layers or a layer publication owner.'
         }
-        $request.testDelivery = Get-FactoryLoopTestDelivery -RepoRoot $root -Configuration $config -Provider $provider
+        $request.testDelivery = $testDeliveryRequest
     }
 
     $path = Resolve-FactoryLoopConsumerPath -RepoRoot $root -RelativePath '.factory-loop/checkpoint.json'
@@ -993,44 +996,6 @@ function Invoke-FactoryLoopRecordedMutation {
         -Action $Action -OperationId $OperationId
 }
 
-function New-FactoryLoopMergedArtifactSnapshot {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)][string]$RepoRoot,
-        [Parameter(Mandatory)][string]$MergeCommit,
-        [Parameter(Mandatory)][string]$SourceSha
-    )
-
-    if ($MergeCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$') {
-        throw 'Artifact snapshot requires the verified merge commit.'
-    }
-    $root = [System.IO.Path]::GetFullPath($RepoRoot)
-    $worktree = Join-Path ([System.IO.Path]::GetTempPath()) (
-        'factory-loop-artifact-' + [guid]::NewGuid().ToString('N')
-    )
-    try {
-        git -C $root worktree add --quiet --detach $worktree $MergeCommit
-        if ($LASTEXITCODE -ne 0) {
-            throw 'Unable to materialize the verified merge commit for artifact snapshotting.'
-        }
-        $artifactStore = Resolve-FactoryLoopConsumerPath -RepoRoot $root `
-            -RelativePath '.factory-loop/artifacts'
-        return New-FactoryLoopArtifactSnapshot `
-            -ApplicationRoot (Join-Path $worktree 'application') `
-            -ArtifactStore $artifactStore `
-            -SourceSha $SourceSha `
-            -MergeCommit $MergeCommit
-    }
-    finally {
-        if (Test-Path -LiteralPath $worktree) {
-            git -C $root worktree remove --force $worktree
-            if ($LASTEXITCODE -ne 0) {
-                throw "Unable to remove temporary artifact worktree '$worktree'."
-            }
-        }
-    }
-}
-
 function Set-FactoryLoopBlocked {
     param(
         [System.Collections.IDictionary]$Checkpoint,
@@ -1558,7 +1523,7 @@ function Invoke-FactoryLoopTick {
             'test-deployment' {
                 $snapshot = New-FactoryLoopMergedArtifactSnapshot -RepoRoot $root `
                     -MergeCommit ([string]$checkpoint.mergeCommit) `
-                    -SourceSha ([string]$checkpoint.expectedSourceSha)
+                    -SourceSha ([string]$checkpoint.expectedSourceSha) -BuildContextPath 'application'
                 $checkpoint.artifactDigest = [string]$snapshot.artifactDigest
                 $checkpoint.artifactPath = [string]$snapshot.artifactPath
                 $operationId = "$($checkpoint.chainId):deployment:test:$($snapshot.artifactDigest)"

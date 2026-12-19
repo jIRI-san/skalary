@@ -8,6 +8,7 @@
     "adapter": "scripts/factory-loop/FactoryLoop.Podman.ps1"
   },
   "testDelivery": {
+    "buildContextPath": "application",
     "runtime": "podman",
     "environment": "test",
     "target": {
