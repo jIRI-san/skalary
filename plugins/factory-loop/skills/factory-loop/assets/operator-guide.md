@@ -147,8 +147,10 @@ check is historical; only the latest target can be selected next. An uncertain r
 release the active operation.
 
 `ready-for-human-merge` requires a passing proof for the current operation on the same call. Head,
-base, tree, check selection, validation inputs or proof drift cannot use the old result; a new check
-is needed. Missing or unverified source/base/tree facts block the decision. For the same PR with
+base, tree, check selection or validation input drift requires a new check. A stale, mismatched
+or malformed result blocks that call without invalidating saved readiness. A contradictory
+terminal result for the exact current operation and target does invalidate it. Missing or
+unverified source/base/tree facts block the decision. For the same PR with
 verified refs, a verified change to any target fact invalidates saved readiness even when the
 complete target is unavailable. It does not release the active operation or select a new one.
 Missing values alone, unverified refs, and observations outside the PR scope cannot invalidate

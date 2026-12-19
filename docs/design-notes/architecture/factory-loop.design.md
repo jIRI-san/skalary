@@ -118,10 +118,12 @@ merge or deliver. See the [readiness contract](../../../plugins/factory-loop/ski
 Persist one active reservation and one latest observed target identity under `loop.lock` in
 `.factory-loop/personal-readiness.json`. A matched terminal A result with C now current is
 historical and selects C, not intervening B. An unmatched result does not release an active
-reservation. The most recent matched result can support readiness only while its operation is
-still current and the caller supplies matching fresh evidence. Any observed drift requires a
-fresh check rather than cross-revision proof reuse. Persist the verified refs and validation facts
-so partial in-scope observations can invalidate current readiness when a known fact has changed.
+reservation or retire current readiness. A conflicting terminal result for the exact current
+operation and target retires its saved readiness. The most recent matched result can support
+readiness only while its operation is still current and the caller supplies matching fresh
+evidence. Observed target drift requires a fresh check, not cross-revision proof reuse. Persist
+the verified refs and validation facts so partial in-scope observations can invalidate current
+readiness when a known fact has changed.
 Missing or unverified facts alone do not invalidate it. Keep the active operation for exact
 reconciliation; returning to the earlier target cannot restore its readiness. No legacy checkpoint
 or route changes.

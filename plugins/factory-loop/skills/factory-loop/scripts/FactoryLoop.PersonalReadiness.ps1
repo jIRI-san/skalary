@@ -33,9 +33,11 @@ function Update-FactoryLoopPersonalReadiness {
         }
         $matches = $expected -and $proofTargetKey -and $Proof['status'] -cin @('passed', 'failed') -and
             $Proof['operationId'] -ceq $expected.operationId -and $proofTargetKey -ceq $expected.targetKey
-        if (-not $matches -or (-not $active -and
-                ($Proof['operationId'] -cne $State.latestOperationId -or $Proof['status'] -cne $expected.status))) {
-            if (-not $active) { $State.latestOperationId = $null }
+        if (-not $matches -or (-not $active -and $Proof['operationId'] -cne $State.latestOperationId)) {
+            return New-FactoryLoopReadinessResult block 'readiness-blocked' 'validation-proof-mismatch'
+        }
+        if (-not $active -and $Proof['status'] -cne $expected.status) {
+            $State.latestOperationId = $null
             return New-FactoryLoopReadinessResult block 'readiness-blocked' 'validation-proof-mismatch'
         }
 

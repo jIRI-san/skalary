@@ -935,6 +935,33 @@ Describe 'factory-loop plugin' {
                 (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason | Should -BeExactly 'current-readiness-proof-unavailable'
             }
 
+            It 'test:PersonalFactory.TestHandoff preserves current readiness after stale or malformed proof' {
+                $fixture = New-PersonalTestHandoffFixture
+                $inputs = @{
+                    RepoRoot = $fixture.RepoRoot; Scope = $fixture.Scope; PinnedPullRequest = $fixture.PinnedPullRequest
+                }
+                $oldProof = New-PersonalReadinessFixtureProof $fixture.Readiness
+                $current = @{ pullRequestState = 'open' }
+                foreach ($key in $fixture.Readiness.target.Keys) { $current[$key] = $fixture.Readiness.target[$key] }
+                $current.validationInputId = 'new-inputs'
+                $next = Invoke-FactoryLoopPersonalReadiness @inputs -Current $current
+                $next.outcome | Should -BeExactly 'validation-requested'
+                $proof = New-PersonalReadinessFixtureProof $next
+                $fixture.Readiness = Invoke-FactoryLoopPersonalReadiness @inputs -Current $current -Proof $proof
+                $fixture.Readiness.outcome | Should -BeExactly 'ready-for-human-merge'
+
+                $wrongTarget = New-PersonalReadinessFixtureProof $next failed
+                $wrongTarget.target.checkId = 'another-check'
+                $nonterminal = New-PersonalReadinessFixtureProof $next waiting
+                foreach ($ignored in @($oldProof, $wrongTarget, $nonterminal)) {
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $current -Proof $ignored).reason |
+                        Should -BeExactly 'validation-proof-mismatch'
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $current).outcome |
+                        Should -BeExactly 'current-proof-required'
+                }
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).outcome | Should -BeExactly 'test-handoff-requested'
+            }
+
             It 'test:PersonalFactory.TestHandoff rejects old readiness after verified conflicting refs and a restart' {
                 $fixture = New-PersonalTestHandoffFixture
                 $inputs = @{
