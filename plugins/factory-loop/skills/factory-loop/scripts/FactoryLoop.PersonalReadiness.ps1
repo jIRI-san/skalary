@@ -18,6 +18,7 @@ function Update-FactoryLoopPersonalReadiness {
         [System.Collections.IDictionary]$Target,
         [string]$TargetKey,
         [bool]$HasProof,
+        [bool]$ProofMatches,
         [System.Collections.IDictionary]$Proof
     )
 
@@ -27,17 +28,7 @@ function Update-FactoryLoopPersonalReadiness {
     }
     $active = $State.active
     if ($HasProof) {
-        $expected = if ($active) { $active } else { $State.lastProof }
-        $proofTargetKey = if (Test-FactoryLoopPersonalIds $Proof @('operationId', 'status')) {
-            Get-FactoryLoopPersonalFactKey $Proof['target'] @($Target.Keys)
-        }
-        $matches = $expected -and $proofTargetKey -and $Proof['status'] -cin @('passed', 'failed') -and
-            $Proof['operationId'] -ceq $expected.operationId -and $proofTargetKey -ceq $expected.targetKey
-        if (-not $matches -or (-not $active -and $Proof['operationId'] -cne $State.latestOperationId)) {
-            return New-FactoryLoopReadinessResult block 'readiness-blocked' 'validation-proof-mismatch'
-        }
-        if (-not $active -and $Proof['status'] -cne $expected.status) {
-            $State.latestOperationId = $null
+        if (-not $ProofMatches -or (-not $active -and $Proof['operationId'] -cne $State.latestOperationId)) {
             return New-FactoryLoopReadinessResult block 'readiness-blocked' 'validation-proof-mismatch'
         }
 
@@ -147,6 +138,20 @@ function Invoke-FactoryLoopPersonalReadiness {
                 latestKey = $null; latestOperationId = $null; active = $null; lastProof = $null
             }
         }
+
+        $hasProof = $PSBoundParameters.ContainsKey('Proof')
+        $expected = if ($state.active) { $state.active } else { $state.lastProof }
+        $proofTargetKey = if ($hasProof -and $expected -and
+            (Test-FactoryLoopPersonalIds $Proof @('operationId', 'status')) -and $Proof['status'] -cin @('passed', 'failed')) {
+            Get-FactoryLoopPersonalFactKey $Proof['target'] $fields
+        }
+        $proofMatches = $proofTargetKey -and $Proof['operationId'] -ceq $expected.operationId -and
+            $proofTargetKey -ceq $expected.targetKey
+        $contradictsCompletion = $proofMatches -and -not $state.active -and
+            $Proof['operationId'] -ceq $state.latestOperationId -and $proofTargetKey -ceq $state.latestKey -and
+            $Proof['status'] -cne $expected.status
+        if ($contradictsCompletion) { $state.latestOperationId = $null }
+
         if ($blockReason) {
             $previous = $state['latestValidation']
             # Missing current facts do not invalidate readiness; known facts must match the saved binding.
@@ -155,12 +160,13 @@ function Invoke-FactoryLoopPersonalReadiness {
                 ($_ -cne 'testedTree' -or $Current[$_] -cmatch $gitId) -and
                 ($null -eq $previous -or $Current[$_] -cne $previous[$_])
             }).Count -gt 0
-            if ($state['latestKey'] -and ($state['latestRefKey'] -cne $refKey -or $validationDrift)) {
+            $retireTarget = $state['latestKey'] -and ($state['latestRefKey'] -cne $refKey -or $validationDrift)
+            if ($retireTarget) {
                 $state['latestRefKey'] = $refKey
                 $state['latestKey'] = $null
                 $state['latestOperationId'] = $null
-                Write-FactoryLoopPersonalState $statePath $state
             }
+            if ($retireTarget -or $contradictsCompletion) { Write-FactoryLoopPersonalState $statePath $state }
             return New-FactoryLoopReadinessResult block 'readiness-blocked' $blockReason
         }
 
@@ -170,8 +176,7 @@ function Invoke-FactoryLoopPersonalReadiness {
         $state['latestValidation'] = $validation
         $target = [ordered]@{}
         foreach ($field in $fields) { $target[$field] = $Current[$field] }
-        $decision = Update-FactoryLoopPersonalReadiness $state $target $targetKey `
-            ($PSBoundParameters.ContainsKey('Proof')) $Proof
+        $decision = Update-FactoryLoopPersonalReadiness $state $target $targetKey $hasProof $proofMatches $Proof
         Write-FactoryLoopPersonalState $statePath $state
         return $decision
     }

@@ -119,9 +119,10 @@ Persist one active reservation and one latest observed target identity under `lo
 `.factory-loop/personal-readiness.json`. A matched terminal A result with C now current is
 historical and selects C, not intervening B. An unmatched result does not release an active
 reservation or retire current readiness. A conflicting terminal result for the exact current
-operation and target retires its saved readiness. The most recent matched result can support
-readiness only while its operation is still current and the caller supplies matching fresh
-evidence. Observed target drift requires a fresh check, not cross-revision proof reuse. Persist
+operation and saved target retires its completion even when some current validation facts are
+missing. Partial facts never make a new target ready. The most recent matched result can support
+readiness only while its operation is current and the caller supplies matching fresh evidence.
+Observed target drift requires a fresh check, not cross-revision proof reuse. Persist
 the verified refs and validation facts so partial in-scope observations can invalidate current
 readiness when a known fact has changed.
 Missing or unverified facts alone do not invalidate it. Keep the active operation for exact

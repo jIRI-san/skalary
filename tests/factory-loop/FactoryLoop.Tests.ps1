@@ -706,6 +706,18 @@ Describe 'factory-loop plugin' {
             $proof.status = 'passed'
             (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current -Proof $proof).outcome |
                 Should -BeExactly 'readiness-blocked'
+
+            $retry = Invoke-FactoryLoopPersonalReadiness @fixture -Current $current
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current `
+                -Proof (New-PersonalReadinessFixtureProof $retry failed)).reason |
+                Should -BeExactly 'current-validation-failed'
+            $partial = $current.Clone()
+            $partial.Remove('testedTree')
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $partial `
+                -Proof (New-PersonalReadinessFixtureProof $retry)).outcome |
+                Should -BeExactly 'readiness-blocked'
+            (Invoke-FactoryLoopPersonalReadiness @fixture -Current $current).outcome |
+                Should -BeExactly 'validation-requested'
             (Invoke-PersonalReadinessFixtureGit $fixture.RepoRoot @('rev-parse', 'HEAD')) |
                 Should -BeExactly $current.baseSha
             (Get-ChildItem (Join-Path $fixture.RepoRoot '.factory-loop') -Name | Sort-Object) -join ',' |
@@ -958,6 +970,51 @@ Describe 'factory-loop plugin' {
                         Should -BeExactly 'validation-proof-mismatch'
                     (Invoke-FactoryLoopPersonalReadiness @inputs -Current $current).outcome |
                         Should -BeExactly 'current-proof-required'
+                }
+                (Invoke-FactoryLoopPersonalTestHandoff @fixture).outcome | Should -BeExactly 'test-handoff-requested'
+            }
+
+            It 'test:PersonalFactory.TestHandoff retires the exact contradicted pass on partial current facts' {
+                $fixture = New-PersonalTestHandoffFixture
+                $inputs = @{
+                    RepoRoot = $fixture.RepoRoot; Scope = $fixture.Scope; PinnedPullRequest = $fixture.PinnedPullRequest
+                }
+                $current = @{ pullRequestState = 'open' }
+                foreach ($key in $fixture.Readiness.target.Keys) { $current[$key] = $fixture.Readiness.target[$key] }
+                foreach ($missing in @('testedTree', 'validationInputId', 'checkId')) {
+                    $partial = $current.Clone()
+                    $partial.Remove($missing)
+                    $pass = New-PersonalReadinessFixtureProof $fixture.Readiness
+                    $failed = New-PersonalReadinessFixtureProof $fixture.Readiness failed
+                    $stale = $failed.Clone()
+                    $stale.operationId = 'personal-validation:' + ('e' * 64)
+                    $wrongTarget = New-PersonalReadinessFixtureProof $fixture.Readiness failed
+                    $wrongTarget.target.checkId = 'another-check'
+                    $nonterminal = New-PersonalReadinessFixtureProof $fixture.Readiness waiting
+                    foreach ($receipt in @($pass, $stale, $wrongTarget, $nonterminal)) {
+                        (Invoke-FactoryLoopPersonalReadiness @inputs -Current $partial -Proof $receipt).reason |
+                            Should -BeExactly 'current-validation-target-unverified'
+                    }
+                    $foreign = $partial.Clone()
+                    $foreign.repositoryId = 'another/repository'
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $foreign -Proof $failed).reason |
+                        Should -BeExactly 'current-target-outside-pinned-pr'
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $current -Proof $pass).outcome |
+                        Should -BeExactly 'ready-for-human-merge' -Because $missing
+
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $partial -Proof $failed).reason |
+                        Should -BeExactly 'current-validation-target-unverified'
+                    (Invoke-FactoryLoopPersonalTestHandoff @fixture).reason |
+                        Should -BeExactly 'current-readiness-proof-unavailable' -Because $missing
+                    (Invoke-FactoryLoopPersonalReadiness @inputs -Current $current -Proof $pass).outcome |
+                        Should -BeExactly 'readiness-blocked' -Because $missing
+
+                    $next = Invoke-FactoryLoopPersonalReadiness @inputs -Current $current
+                    $next.outcome | Should -BeExactly 'validation-requested'
+                    $next.operationId | Should -Not -BeExactly $pass.operationId
+                    $fixture.Readiness = Invoke-FactoryLoopPersonalReadiness @inputs -Current $current `
+                        -Proof (New-PersonalReadinessFixtureProof $next)
+                    $fixture.Readiness.outcome | Should -BeExactly 'ready-for-human-merge'
                 }
                 (Invoke-FactoryLoopPersonalTestHandoff @fixture).outcome | Should -BeExactly 'test-handoff-requested'
             }
