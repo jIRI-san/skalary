@@ -9,6 +9,7 @@ Import-Module (Join-Path $PSScriptRoot 'FactoryLoop.psm1') -DisableNameChecking
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalReadiness.ps1')
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalConflict.ps1')
 . (Join-Path $PSScriptRoot 'FactoryLoop.PersonalTestHandoff.ps1')
+. (Join-Path $PSScriptRoot 'FactoryLoop.GitHubIssues.ps1')
 
 function Write-FactoryLoopCheckpoint {
     [CmdletBinding()]
@@ -2378,6 +2379,7 @@ Export-ModuleMember -Function @(
     'Invoke-FactoryLoopPersonalReadiness',
     'Invoke-FactoryLoopPersonalConflict',
     'Invoke-FactoryLoopPersonalTestHandoff',
+    'Publish-FactoryLoopGitHubIssue',
     'Invoke-FactoryLoopReviewLayer', 'Test-FactoryLoopReviewLayers',
     'Start-FactoryLoopRepairInvocation',
     'Register-FactoryLoopRepairPullRequest'

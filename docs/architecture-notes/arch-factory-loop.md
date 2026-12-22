@@ -19,16 +19,27 @@ applies_to:
   and QZ recipe guidance grant no live qualification.
 - One local plugin and checkpoint/lock own one active chain per project. A finite poll is
   deterministic and zero-AI; the operator owns scheduling.
-- Project-owned scripts are the live provider boundary. Loopback is clearly simulated; no bundled
-  live provider integrations, hosted Skalary service, database, or agent swarm.
+- Project-owned scripts remain the live PR/build/deployment/telemetry boundary. The explicitly
+  selected native agent workflow owns shared GitHub issue discovery, authoring and lifecycle
+  comments through `gh`; this is not part of the zero-AI delivery tick. Loopback is clearly simulated;
+  no hosted Skalary service, database, or agent swarm.
+- A repository/run-scoped publication delegation covers routine issue lifecycle comments without
+  per-comment digest approval. It is separate from processing admission, plan confirmation,
+  merge and deployment authority. Native publication records durable intent before POST and
+  reconciles the original account/object/content on replay; uncertainty stops without resend.
+  Agent-created issues retain automation provenance and require separate owner processing approval.
+  Issue comments preserve author content and distinguish pickup, PR readiness, blockage, verified
+  human merge, test acceptance and confirmed regression using actual owner evidence. No automatic
+  closure, scheduler, or inference of successful delivery from a PR-ready result.
 - A mutation has a durable operation ID before dispatch. Restart reconciliation must recover the
   same provider identity or stop visibly as inconclusive.
 - Explicit personal intake shares the selected consumer's local owner and lock without changing
   legacy start/tick state. The trusted caller supplies scoped, current identities and durable
   publisher provenance. Only verified non-automation owner creation or a separate exact current
   owner approval event can admit; account identity, text alone, unresolved publication and
-  replay cannot. Record one stable admission per issue before returning it. An intake decision
-  does not grant provider effects or start a chain.
+  replay cannot. Shared GitHub publication records also block pending creation and identify known
+  automation issues independently of a caller's proposed origin. Record one stable admission per
+  issue before returning it. An intake decision does not grant provider effects or start a chain.
 - Personal review feedback is scoped to the pinned factory PR/head. Only current, unedited
   non-automation owner feedback or the exact current third-party item/revision linked to a trusted
   current, unedited owner acknowledgment enters review once per item/revision. An acknowledgment

@@ -1,7 +1,7 @@
 {
   "name": "factory-loop",
-  "version": "0.1.83",
-  "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
+  "version": "0.1.84",
+  "description": "Pick up and author GitHub issues, report progress, and run a restartable delivery loop with explicit human gates.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
@@ -43,6 +43,14 @@
     {
       "src": "skills/factory-loop/scripts/FactoryLoop.PersonalIntake.ps1",
       "dest": "skills/factory-loop/scripts/FactoryLoop.PersonalIntake.ps1"
+    },
+    {
+      "src": "skills/factory-loop/scripts/FactoryLoop.GitHubIssues.ps1",
+      "dest": "skills/factory-loop/scripts/FactoryLoop.GitHubIssues.ps1"
+    },
+    {
+      "src": "skills/factory-loop/scripts/Publish-FactoryLoopGitHubIssue.ps1",
+      "dest": "skills/factory-loop/scripts/Publish-FactoryLoopGitHubIssue.ps1"
     },
     {
       "src": "skills/factory-loop/scripts/FactoryLoop.PersonalFeedback.ps1",

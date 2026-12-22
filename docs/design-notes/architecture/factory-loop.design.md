@@ -17,8 +17,8 @@ plugin is the only orchestration component: local scripts and checkpoint files o
 operator supplies personal scheduling and project-owned live provider commands. Do not add hosted
 Skalary workflows, services, databases, agent swarms, or cross-plugin path frameworks.
 
-Loopback adapters and demo providers are simulated and cannot represent live deployments. Live ADO
-or GitHub integrations are deliberately not bundled. Explicit setup can create consumer-owned Podman
+Loopback adapters and demo providers are simulated and cannot represent live deployments. Live ADO and GitHub PR/deployment integrations are not bundled. The native skill owns shared
+GitHub issue discovery/authoring and lifecycle comments; see below. Explicit setup can create consumer-owned Podman
 and Kubernetes test starters; their offline fixtures do not qualify a live host. A project-owned adapter is an explicit command
 configured by the consumer and must honor the shared JSON contract in the operator guide.
 The adapter keeps operational evidence separate from the PR description: the reviewer needs the
@@ -74,6 +74,37 @@ even if no PR was created. No blind retry or reset. Required checks bind PR prov
 current open head and configured check name. Green requires both the passed check and an `ok` envelope;
 waiting-envelope green is a contradiction, not success. Green completes as `ready-for-human-merge`; failures
 terminate without repair, merge, deployment, closing links or work-item closure.
+
+### Shared skill-owned GitHub issues
+
+The operator selected shared skill ownership rather than per-consumer issue orchestration.
+`/factory-loop issues` discovers and selects work, authors populated issues from a known goal,
+and reports evidence-backed pickup, PR readiness, blockage, human merge, test acceptance or
+confirmed regression. Native instructions use paginated GitHub reads and existing personal intake
+before ordinary CIP/CI admission. Unknown authorship is not inferred from a matching account.
+Build, PR delivery, deployment and telemetry adapters remain project-owned.
+
+`Publish-FactoryLoopGitHubIssue.ps1` calls the exported native publisher; no consumer copy or
+adapter is required. Default is an effect-free proposal. `-Publish` is used only with delegated
+repository/run publication authority, not a new per-comment digest gate. A comment gets one
+`GHC: ` prefix and appends to the issue without editing its body. The skill verifies stage
+evidence; the publisher cannot turn proposed text into readiness or deployment proof.
+
+Reuse `loop.lock`, path confinement and the existing atomic personal state writer.
+`.factory-loop/github-issues.json` binds root/provider/repository/owner, records the exact request
+hash and authenticated publisher before POST, and retains the returned object ID/URL.
+Operation markers bind stable run/issue/stage/evidence keys. Reconciliation checks all pages,
+including closed issues, against exact content and account. Lost responses adopt one original
+object; absent, edited or conflicting results stop without another POST. Local trusted records
+are operational deduplication and provenance, not a tamper-proof provider audit. They must survive
+restart; do not reset known attempted operations or mint new keys to retry them.
+
+Personal intake also checks shared issue publication state: unresolved creations block; recorded
+automation issues require independent owner approval even if caller facts claim owner creation.
+Publication and comments never grant implementation, merge, deployment, repair or closure.
+Legacy deterministic ticks/checkpoints are unchanged; there is no new polling service.
+Installed-payload CLI fixtures cover publication, restart, comments, scope and intake separation,
+not live GitHub/consumer qualification.
 
 ### Opt-in personal intake
 

@@ -99,7 +99,7 @@
       "version": "1.0.125"
     },
     {
-      "description": "Run a restartable, issue-driven delivery loop with local demo adapters and explicit human gates.",
+      "description": "Pick up and author GitHub issues, report progress, and run a restartable delivery loop with explicit human gates.",
       "license": "MIT",
       "name": "factory-loop",
       "source": "plugins/factory-loop",
@@ -109,7 +109,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.83"
+      "version": "0.1.84"
     },
     {
       "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",

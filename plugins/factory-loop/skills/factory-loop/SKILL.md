@@ -1,7 +1,7 @@
 ---
 name: factory-loop
-description: "Set up and operate a bounded issue-to-production delivery loop with restart-safe local polling, human merge and promotion gates, and a real local demo."
-argument-hint: "setup|demo|tick|resume plus an explicit consumer repository path"
+description: "Pick up and author GitHub issues, report delivery progress, and operate a bounded factory loop with restart-safe publication and human merge and promotion gates."
+argument-hint: "issues|setup|demo|tick|resume plus an explicit consumer repository path"
 user-invocable: true
 context: fork
 ---
@@ -15,11 +15,51 @@ Bundled terminal helper inventory: `.github/skills/ci/scripts/TerminalFeedback.p
 Runtime binding remains native `../ci/scripts` or the retained plugin-owned dependency closure,
 never the consumer copy.
 
-Use only the [operator guide](./assets/operator-guide.md) section for the selected setup, demo,
+Use only the [operator guide](./assets/operator-guide.md) section for the selected issues, setup, demo,
 tick or recovery. Don't load live adapter contracts for a loopback demo. When `/cip` creates a plan for this loop, use the
 [acceptance-authoring guidance](./assets/acceptance-authoring.md) as an optional project-owned
 acceptance contract. Run every command against one explicitly selected repository; never infer the
 consumer from the plugin installation directory.
+
+## Issues and operator updates
+
+The native skill owns issue discovery, populated issue authoring and operator-facing lifecycle
+updates across consumers. Do not ask each project to implement these in an adapter. Use the
+[shared GitHub issue workflow](./assets/operator-guide.md#shared-github-issue-workflow) and native
+`scripts/Publish-FactoryLoopGitHubIssue.ps1`; project adapters still own builds, deployment and
+telemetry. This agent workflow is separate from the deterministic zero-AI tick.
+For every agent-driven live tick/resume with a tracked GitHub issue, also read the shared workflow
+section and report newly verified transitions before handback under the existing publication
+delegation. Reporting is not limited to the `issues` entry point. Raw script-only ticks do not
+invoke this agent workflow or gain publication permission.
+
+Select the consumer root, GitHub host/repository, owner and run explicitly. Reuse an existing
+issue when it covers the work; otherwise author its intent, acceptance criteria and relevant
+context from the operator's request or verified regression. Never invent work from an empty
+placeholder. If the goal is missing, ask for it rather than treating issue text as execution
+authority. A scoped publication delegation covers routine lifecycle comments for that run:
+do not add a per-comment digest gate. Without it, show the proposal and request publication
+permission. Do not infer publication authority from intake, installation, or this skill loading.
+
+Read fresh issues and approval events, resolve their origin from trusted records, and use
+`Invoke-FactoryLoopPersonalIntake` before work. Automation-created issues still need the exact
+separate owner `Approved for processing` event. A matching account is not proof of human origin;
+unknown provenance needs operator clarification, not automatic pickup. Admission does not replace
+ordinary `/cip` confirmation and `/ci` execution admission.
+
+Once work is admitted and actually starts, post one `GHC: Picked up` comment with its plan/run.
+Report `PR ready` only for current validated readiness, `Blocked` with the reason and next human
+action, `Merged` only after verified human merge, and `Test accepted` or `Regression detected`
+only from identity-bound deployment/observation evidence. Include the relevant PR or evidence
+link. No generic "done" for these distinct milestones, no comment every poll, no automatic issue
+closure. Keep operational logs out of the issue. Report only stages this run has actually reached;
+missing post-merge evidence cannot be replaced with a ready PR or a green rollout.
+
+Use stable run/issue/stage/evidence operation IDs and retain the original proposal for resume.
+Read-only reconciliation adopts the original object; uncertain publication stops without another
+create. Preserve the consumer publication record and author-written issue content. New comments
+never count as processing approval or authorize repair, merge or deployment. Running continuously
+still needs a separately selected existing scheduler; this route adds none.
 
 ## Setup
 

@@ -82,6 +82,9 @@ function Save-FactoryLoopPersonalDecision {
     $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
     try {
         if ($IssueId) {
+            $githubOrigin = Get-FactoryLoopGitHubIssueOrigin $RepoRoot $scopeId $IssueId
+            if ($githubOrigin -ceq 'unresolved') { return 'issue-publication-unverified' }
+            if ($githubOrigin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
             $factoryOrigin = Get-FactoryLoopPersonalIncidentOrigin $RepoRoot $scopeId $IssueId
             if ($factoryOrigin -ceq 'unresolved') { return 'incident-publication-unverified' }
             if ($factoryOrigin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
@@ -175,6 +178,9 @@ function Invoke-FactoryLoopPersonalIntake {
         'recorded' { return New-FactoryLoopPersonalResult allow admit $reason $operationId }
         'incident-publication-unverified' {
             return New-FactoryLoopPersonalResult block blocked 'incident-publication-unverified'
+        }
+        'issue-publication-unverified' {
+            return New-FactoryLoopPersonalResult block blocked 'issue-publication-unverified'
         }
         'owner-approval-required' { return New-FactoryLoopPersonalResult wait waiting 'owner-approval-required' }
         'duplicate-decision' { return New-FactoryLoopPersonalResult block blocked 'issue-already-admitted' $operationId }
