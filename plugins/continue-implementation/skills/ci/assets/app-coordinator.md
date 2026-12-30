@@ -39,6 +39,7 @@ integration writes. Declare exact step, base, write paths and focused/combined c
 selects dependency-ready AI work across phases, excludes active IDs and serializes shared/unknown
 writers. Missing write scopes serialize; they never justify guessed parallelism. Reconcile known
 session activity and exact result commits before removing an active ID or redispatching.
+Apply [publisher write scope](#publisher-write-scope) to each Skalary publisher assignment.
 
 Apply [confirmed agreement decisions](./coordinated-routes.md#confirmed-agreement-decisions)
 to worker tradeoffs. This existing CI
@@ -48,6 +49,22 @@ REQ/DEC and bounded choice to the worker, not a new grant or criteria rewrite. U
 route-owned decision/capture record and operator notification for omissions. Missing operator input
 withholds affected work/dependents, not independent admitted slices. Keep exact-source acceptance
 and checklist gates unchanged; a disposition alone never accepts a slice.
+
+### Publisher write scope
+
+For work in the Skalary publisher only, the coordinator runs the publisher's read-only check from
+the current verified integration worktree, before creating a worker or dispatching an assignment.
+Pass the same declared files and directories that the worker and acceptance checker will receive:
+
+```powershell
+.\scripts\skalary\Sync-PluginScripts.ps1 -WritePath $writePaths
+```
+
+The check predicts bundle copies, owner manifest version writes and marketplace changes from the
+current package graph. Name planned new outputs explicitly; it cannot infer future manifest or
+dependency edits. If it refuses, report the missing paths and withhold that assignment until the
+owner verifies a corrected scope under the existing criteria and permissions. Never expand scope
+automatically, allocate a worker to discover the missing paths, or run this in another consumer.
 
 ### One selected GitHub issue or Azure Boards work item
 
@@ -598,7 +615,9 @@ Inspect the protected interface promises with the named interface owner before d
 Any material shared-interface drift stops through scoped CIP reconfirmation, not a new revision pin.
 
 Use `Get-CiReadySlice -RevisionSet <set> -ActiveSlice <known-ids>` alongside authoritative app activity
-to select unaccepted, dependency-ready disjoint writers. Dispatch each slice into the named repository's
+to select unaccepted, dependency-ready disjoint writers. For a slice targeting the Skalary publisher,
+apply [publisher write scope](#publisher-write-scope) in that integration worktree before dispatch.
+Dispatch each slice into the named repository's
 project and integration branch, with its exact base and the same admitted source binding. An undeclared
 repo, missing project/access, ambiguous writer or required authority stops; no extra grants are inferred.
 `Test-CiSliceResult` takes the set, slice ID, owned worker root and exact current integration commit.

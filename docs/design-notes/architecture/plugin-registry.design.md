@@ -81,6 +81,10 @@ payload and origin/helper evidence remain mandatory for controlled comparisons.
 
 **Maintainer sequence:** after editing canonical payloads run `Sync-PluginScripts.ps1`, then
 `Build-Marketplace.ps1`. Use their detect-only modes where supported.
+Before App CI dispatches publisher work, `Sync-PluginScripts.ps1 -WritePath <scope>` checks the
+declared paths against the same bundle closure and manifest sources. It reports omitted bundle
+copies, version manifests and the catalog without writing or granting scope. This predicts output
+paths from the current graph, not new dependencies or manifest entries a worker may introduce.
 Validate in a clean consumer without a `.github/` mirror, and exercise the native helper there;
 matching names or generated files alone do not establish operability.
 Planning consumer tests invoke the packaged `cep/scripts/New-Plan.ps1` and CI reader closure with
