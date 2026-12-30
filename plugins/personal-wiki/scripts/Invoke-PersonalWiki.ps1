@@ -54,6 +54,7 @@ $ErrorActionPreference = 'Stop'
 $encoding = [Text.UTF8Encoding]::new($false, $true)
 $pathComparison = if ($IsWindows -or $IsMacOS) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
 $topicPattern = '^topic-[a-z0-9-]{1,48}-[a-f0-9]{8}$'
+$documentPattern = '^doc-[a-f0-9]{64}$'
 $idPattern = '^[a-f0-9]{32}$'
 
 function Resolve-LocalPath([string]$Path) {
@@ -324,6 +325,7 @@ function Get-SearchRecords([string]$Root, [string]$OnlyTopic, [switch]$InboxOnly
     }
     if (-not $OnlyTopic) { $directories += Join-Path $Root 'inbox' }
     foreach ($directory in $directories) {
+        Get-SavedDocumentRecords $directory
         foreach ($file in Get-ChildItem -LiteralPath $directory -Force -Filter 'ref-*.md') {
             if ($file.Name -cnotmatch '^ref-[a-f0-9]{64}\.md$') { continue }
             if ((Get-VaultItem $file.FullName) -isnot [IO.FileInfo]) { throw "Wiki note is not a file: '$($file.FullName)'." }
@@ -345,7 +347,8 @@ function Get-SearchRecords([string]$Root, [string]$OnlyTopic, [switch]$InboxOnly
 function Get-RankedSearchRecords([string]$Root, [string]$OnlyTopic, [string]$Text) {
     $terms = @($Text.Split(' ') | Sort-Object -Unique)
     $rows = foreach ($record in Get-SearchRecords $Root $OnlyTopic) {
-        $haystack = @($record.Title, $record.Text, $record.Aliases, $record.Source, $record.Key) -join "`n"
+        $haystack = if ($record.Kind -ceq 'document') { "$($record.Title)`n$($record.Text)" }
+                    else { @($record.Title, $record.Text, $record.Aliases, $record.Source, $record.Key) -join "`n" }
         $phrase = $haystack.Contains($Text, [StringComparison]::OrdinalIgnoreCase)
         $termCount = @($terms | Where-Object { $haystack.Contains($_, [StringComparison]::OrdinalIgnoreCase) }).Count
         [pscustomobject]@{
@@ -359,9 +362,11 @@ function Get-RankedSearchRecords([string]$Root, [string]$OnlyTopic, [string]$Tex
 }
 
 function New-SearchLink($Record, [string]$Match) {
-    return [pscustomobject]@{
+    $result = [ordered]@{
         Kind = $Record.Kind; Title = $Record.Title; Link = ([uri]$Record.Path).AbsoluteUri; Match = $Match
     }
+    if ($Record.Kind -ceq 'document') { $result.Locations = Get-SavedDocumentLocations $Record.Path }
+    return [pscustomobject]$result
 }
 
 function Get-DeeperSearchInput($Vault, [string]$OnlyTopic, [string]$Text, [object[]]$Ranked, $Coverage) {
@@ -534,6 +539,7 @@ switch ($Action) {
         return [pscustomobject]@{ TopicId = $topic.Id; Repositories = @(Get-TopicRepositories $topic) }
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
+        . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         $text = ($Query -replace '\s+', ' ').Trim()
         if (-not $text -or $text.Length -gt 256) { throw 'Supply a wiki search query of 1 to 256 characters.' }
         if ($Action -eq 'ResolveDeeperSearch' -and
@@ -612,6 +618,7 @@ switch ($Action) {
         return Invoke-WikiTasks
     }
     WikiOverview {
+        . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
         . (Join-Path $PSScriptRoot 'Tasks.ps1')

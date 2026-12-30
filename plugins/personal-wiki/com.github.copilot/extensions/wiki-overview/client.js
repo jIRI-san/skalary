@@ -49,13 +49,22 @@ function showBrowse(data) {
         return;
     }
     node(content, "h2", topicId === "inbox" ? "Inbox" : data.Topics.find(topic => topic.Id === topicId)?.Title ?? "Topic");
-    if (!data.Notes.length) node(content, "p", "No saved references or meeting notes here.");
+    if (!data.Notes.length) node(content, "p", "No saved guides, references or meeting notes here.");
     for (const note of data.Notes) {
         button(node(content, "p"), note.Title, () => browse(topicId, note.Id));
     }
     if (data.Document) {
         node(content, "h3", data.Document.Title);
         node(content, "pre", data.Document.Text);
+        if (data.Document.Locations) {
+            const { Document: original, Attachments: attachments } = data.Document.Locations;
+            node(content, "p", `Original or explanation: ${original}`);
+            if (attachments.length) {
+                node(content, "p", "Attachments:");
+                const list = node(content, "ul");
+                for (const path of attachments) node(list, "li", path);
+            }
+        }
     }
 }
 

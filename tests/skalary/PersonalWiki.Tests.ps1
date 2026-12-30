@@ -568,6 +568,41 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -Filter 'guide.md').Count | Should -Be 0
     }
 
+    It 'test:PersonalWiki.DocumentDiscovery finds guides by title and summary in the selected topic and Inbox, not their payloads' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Fieldwork'
+        $original = Join-Path $profile 'generated.bin'
+        $image = Join-Path $profile 'figure.png'
+        [IO.File]::WriteAllBytes($original, [Text.Encoding]::UTF8.GetBytes('original-only-keyword'))
+        [IO.File]::WriteAllBytes($image, [Text.Encoding]::UTF8.GetBytes('attachment-only-keyword'))
+        $binding = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $filed = & $wiki -Action SaveDocument @binding -TopicId $topic.Id -Title 'Water & Reef Guide' `
+            -Summary 'Observing benthic currents' -DocumentPath $original -AttachmentPath $image
+        $inbox = & $wiki -Action SaveDocument @binding -Inbox -Title 'Acrylic calibration' `
+            -Summary 'Observing benthic currents later' -Markdown 'explanation-only-keyword'
+        [IO.File]::Delete($original)
+        [IO.File]::Delete($image)
+        Add-Content -LiteralPath $filed.Path -Value '[Not an attachment](<https://example.org/guide-body-only-keyword>)'
+
+        $title = & $wiki -Action Search -Query 'water & reef guide'
+        $title.Mode | Should -BeExactly plain
+        $title.Results.Count | Should -Be 1
+        $match = $title.Results[0]
+        $match.Kind | Should -BeExactly document
+        $match.Title | Should -BeExactly 'Water & Reef Guide'
+        $match.Link | Should -BeExactly ([uri]$filed.Path).AbsoluteUri
+        $match.Locations.Document | Should -BeExactly $filed.Document.Path
+        $match.Locations.Attachments | Should -Be @($filed.Attachments[0].Path)
+        $summary = & $wiki -Action Search -Query 'benthic currents'
+        $summary.Results.Link | Should -Contain ([uri]$inbox.Path).AbsoluteUri
+        ($summary.Results | Where-Object Title -CEQ 'Acrylic calibration').Locations.Document | Should -BeExactly $inbox.Document.Path
+        $scoped = & $wiki -Action Search -TopicId $topic.Id -Query 'benthic currents'
+        $scoped.Results.Link | Should -Be @(([uri]$filed.Path).AbsoluteUri)
+        foreach ($notIndexed in 'original-only-keyword', 'attachment-only-keyword', 'explanation-only-keyword', 'guide-body-only-keyword') {
+            (& $wiki -Action Search -Query $notIndexed).Status | Should -BeExactly 'no-match'
+        }
+    }
+
     It 'test:PersonalWiki.SearchModes returns local exact and partial links and keeps a miss in plain mode' {
         $root = Join-Path $profile 'vault'
         Select-Wiki $root | Out-Null

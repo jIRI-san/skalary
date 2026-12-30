@@ -23,7 +23,7 @@ function Get-WikiOverviewNotes([string]$Root, [string]$Topic) {
         return
     }
     $topicPage = Get-TopicCatalog $Root $Topic
-    Get-SearchRecords $Root $Topic | Where-Object Kind -CEQ 'note'
+    Get-SearchRecords $Root $Topic | Where-Object { $_.Kind -cin @('note', 'document') }
     $directory = [IO.Path]::GetDirectoryName($topicPage.Path)
     foreach ($entry in Get-ChildItem -LiteralPath $directory -Force -Filter 'meeting-*.md' | Sort-Object Name) {
         if ($entry.Name -cnotmatch '^meeting-[a-f0-9]{64}\.md$') { continue }
@@ -45,7 +45,9 @@ function Get-WikiOverviewBrowse([string]$Root, $Request) {
         $file = Get-VaultItem $selected.Path
         if ($file -isnot [IO.FileInfo]) { throw 'The selected note is no longer available. Refresh the wiki.' }
         if ($file.Length -gt 65536) { throw 'The note exceeds the 64 KiB overview limit. Read it in the vault instead.' }
-        [pscustomobject]@{ Title = $selected.Title; Text = [IO.File]::ReadAllText($file.FullName, $encoding) }
+        $preview = [ordered]@{ Title = $selected.Title; Text = [IO.File]::ReadAllText($file.FullName, $encoding) }
+        if ($selected.Kind -ceq 'document') { $preview.Locations = Get-SavedDocumentLocations $file.FullName }
+        [pscustomobject]$preview
     }
     [pscustomobject]@{
         Topics = @(Get-WikiOverviewTopics $Root)
@@ -125,7 +127,7 @@ function Invoke-WikiOverview {
     $digest = '^[a-f0-9]{64}$'
     $patterns = @{
         view = '^(browse|tasks|review|decide)$'; workVaultKey = $digest; vaultKey = $digest
-        topicId = $topicPattern; noteId = '^(ref|meeting)-[a-f0-9]{64}$'
+        topicId = $topicPattern; noteId = '^(ref|meeting|doc)-[a-f0-9]{64}$'
         recordId = $digest; revision = $digest; decision = '^(select|dismiss|topic)$'
     }
     foreach ($key in $request.Keys) {

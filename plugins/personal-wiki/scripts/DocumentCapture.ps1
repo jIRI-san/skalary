@@ -1,5 +1,48 @@
 #requires -Version 7.0
 
+function Get-SavedDocumentRecords([string]$Directory) {
+    foreach ($entry in Get-ChildItem -LiteralPath $Directory -Force -Filter 'doc-*') {
+        if ($entry.Name -cnotmatch $documentPattern) { continue }
+        $note = Get-VaultItem (Join-Path $entry.FullName 'guide.md')
+        if ($note -isnot [IO.FileInfo]) { throw "The saved guide is missing in '$($entry.FullName)'." }
+        $header = @(Get-Content -LiteralPath $note.FullName -Encoding utf8 -TotalCount 3)
+        if ($header.Count -lt 3 -or $header[0] -notlike '# *' -or -not $header[2].Trim()) {
+            throw "Invalid saved guide header: '$($note.FullName)'."
+        }
+        [pscustomobject]@{
+            Kind = 'document'; Key = $entry.Name; Path = $note.FullName
+            Title = ConvertFrom-WikiText $header[0].Substring(2); Text = ConvertFrom-WikiText $header[2]
+        }
+    }
+}
+
+function Get-SavedDocumentFile($Folder) {
+    if ($Folder -isnot [IO.DirectoryInfo]) { throw "Invalid saved document folder: '$Folder'." }
+    $entries = @(Get-ChildItem -LiteralPath $Folder.FullName -Force)
+    if ($entries.Count -ne 1 -or (Get-VaultItem $entries[0].FullName) -isnot [IO.FileInfo]) {
+        throw "Expected one saved file in '$($Folder.FullName)'."
+    }
+    return $entries[0].FullName
+}
+
+function Get-SavedDocumentLocations([string]$Note) {
+    $bundle = [IO.Path]::GetDirectoryName($Note)
+    $explanation = Get-VaultItem (Join-Path $bundle 'explanation.md')
+    $original = Get-VaultItem (Join-Path $bundle 'original')
+    $primary = if (-not $original -and $explanation -is [IO.FileInfo]) { $explanation.FullName }
+               elseif ($original -and -not $explanation) { Get-SavedDocumentFile $original }
+               else { throw "The saved guide '$Note' does not have one original or explanation." }
+    $attachments = Get-VaultItem (Join-Path $bundle 'attachments')
+    $files = @(if ($attachments) {
+        if ($attachments -isnot [IO.DirectoryInfo]) { throw "Invalid saved attachments folder: '$($attachments.FullName)'." }
+        foreach ($slot in Get-ChildItem -LiteralPath $attachments.FullName -Force | Sort-Object { $_.Name.Length }, Name) {
+            if ($slot.Name -cnotmatch '^[1-9][0-9]*$') { throw "Invalid saved attachment slot: '$($slot.FullName)'." }
+            Get-SavedDocumentFile (Get-VaultItem $slot.FullName)
+        }
+    })
+    return [pscustomobject]@{ Document = $primary; Attachments = $files }
+}
+
 function Get-DocumentSource([string]$Path, [string]$Role, [string]$Folder) {
     $local = Resolve-LocalPath $Path
     try {

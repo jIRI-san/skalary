@@ -20,6 +20,8 @@ resolved uniquely, report that instead of widening to all topics.
 ```
 
 Return linked results in the reported order, treating titles as plain link captions.
+Saved guides match by title or summary, never by attachment contents. Return the guide link
+and its reported local original or explanation and attachment locations as text.
 Distinguish partial terms from a phrase or all-terms hit. Report scope and any truncation,
 or that there were no text matches.
 Do not open the linked notes, synthesize an answer, run a deeper pass, delegate, or make
