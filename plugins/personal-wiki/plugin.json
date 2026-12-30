@@ -1,6 +1,6 @@
 {
   "name": "personal-wiki",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "description": "Capture and search a local Markdown wiki, file reviewed work meetings, and browse local tasks and briefs in Wiki Overview.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -22,6 +22,9 @@
     { "src": "scripts/Invoke-PersonalWiki.ps1", "dest": "scripts/Invoke-PersonalWiki.ps1" },
     { "src": "scripts/DocumentCapture.ps1", "dest": "scripts/DocumentCapture.ps1" },
     { "src": "scripts/ProjectRouting.ps1", "dest": "scripts/ProjectRouting.ps1" },
+    { "src": "scripts/Search-Wiki.mjs", "dest": "scripts/Search-Wiki.mjs" },
+    { "src": "scripts/vendor/fuse.js-7.1.0/fuse.basic.min.mjs", "dest": "scripts/vendor/fuse.js-7.1.0/fuse.basic.min.mjs" },
+    { "src": "scripts/vendor/fuse.js-7.1.0/LICENSE", "dest": "scripts/vendor/fuse.js-7.1.0/LICENSE" },
     { "src": "scripts/WorkIntake.ps1", "dest": "scripts/WorkIntake.ps1" },
     { "src": "scripts/MeetingRecords.ps1", "dest": "scripts/MeetingRecords.ps1" },
     { "src": "scripts/ScheduledSync.ps1", "dest": "scripts/ScheduledSync.ps1" },

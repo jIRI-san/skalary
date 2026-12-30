@@ -9,6 +9,7 @@ Describe 'Native personal wiki' {
         $native = Join-Path $TestDrive 'native'
         Copy-NativePluginFixture -RepoRoot $repoRoot -Destination $native -Name 'personal-wiki'
         $wiki = Join-Path $native 'personal-wiki' 'scripts' 'Invoke-PersonalWiki.ps1'
+        $searchNode = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         $fixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiCapture.json') -Raw |
             ConvertFrom-Json
         $searchFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiSearch.json') -Raw |
@@ -831,10 +832,10 @@ Describe 'Native personal wiki' {
         Add-Content -LiteralPath $filed.Path -Value '[Not an attachment](<https://example.org/guide-body-only-keyword>)'
 
         $title = & $wiki -Action Search -Query 'water & reef guide'
-        $title.Mode | Should -BeExactly plain
         $title.Results.Count | Should -Be 1
         $match = $title.Results[0]
         $match.Kind | Should -BeExactly document
+        $match.Match | Should -BeExactly phrase
         $match.Title | Should -BeExactly 'Water & Reef Guide'
         $match.Link | Should -BeExactly ([uri]$filed.Path).AbsoluteUri
         $match.Locations.Document | Should -BeExactly $filed.Document.Path
@@ -850,6 +851,7 @@ Describe 'Native personal wiki' {
     }
 
     It 'test:PersonalWiki.SearchModes returns local exact and partial links and keeps a miss in plain mode' {
+        Mock Get-Command { $null } -ParameterFilter { $Name -eq 'node' }
         $root = Join-Path $profile 'vault'
         Select-Wiki $root | Out-Null
         $topic = & $wiki -Action NewTopic -Title $searchFixture.topic -Description $searchFixture.description
@@ -860,6 +862,7 @@ Describe 'Native personal wiki' {
 
         $exact = & $wiki -Action Search -Query $searchFixture.exact -TopicId $topic.Id
         $exact.Mode | Should -BeExactly plain
+        $exact.PlainReason | Should -BeExactly node-unavailable
         $exact.MatchCount | Should -Be 1
         $exact.Results[0].Match | Should -BeExactly phrase
         ([uri]$exact.Results[0].Link).LocalPath | Should -BeExactly $note.Path
@@ -878,7 +881,110 @@ Describe 'Native personal wiki' {
         $plain.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
     }
 
+    It 'test:PersonalWiki.SearchModes appends typo matches after literal hits with native bundled Fuse and preserves scope and UTF-8' {
+        if (-not $searchNode) { Set-ItResult -Skipped -Because 'Node.js is required to exercise the optional fuzzy runner.'; return }
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title 'Gardening' -Description 'Growing plants' -Aliases @('Horticulture')
+        $directory = Split-Path -Parent $topic.Path
+        New-SearchFixtureNote $directory 1 'Orchids grow near the window.'
+        New-SearchFixtureNote $directory 2 'Orchdis is the literal query.'
+        New-SearchFixtureNote (Join-Path $root 'inbox') 3 'Orchids in the inbox.'
+        Add-Content -LiteralPath (Join-Path $directory ('ref-{0:x64}.md' -f 1)) -Value 'xylophone body-only evidence'
+
+        $result = & $wiki -Action Search -Query 'orchdis' -TopicId $topic.Id
+        $result.Mode | Should -BeExactly fuzzy
+        $result.PlainReason | Should -BeNullOrEmpty
+        $result.MatchCount | Should -Be 2
+        $result.Results.Match | Should -Be @('phrase', 'fuzzy')
+        ([uri]$result.Results[1].Link).LocalPath | Should -BeExactly (Join-Path $directory ('ref-{0:x64}.md' -f 1))
+        $result.Coverage.NotesChecked | Should -Be 2
+        (& $wiki -Action Search -Query 'orchdis').MatchCount | Should -Be 3
+        (& $wiki -Action Search -Query 'horticultre').Results[0].Match | Should -BeExactly fuzzy
+        (& $wiki -Action Search -Query 'xylophone').Status | Should -BeExactly no-match
+
+        $unicode = -join ([char[]]@(0x017D, 0x6C, 0x75, 0x165, 0x6F, 0x75, 0x10D, 0x6B, 0xFD))
+        New-SearchFixtureNote $directory 4 "$unicode flowers."
+        (& $wiki -Action Search -Query ($unicode.Substring(0, $unicode.Length - 1) + 'x')).Results[0].Match |
+            Should -BeExactly fuzzy
+        $empty = & $wiki -Action NewTopic -Title 'Unrelated'
+        (& $wiki -Action Search -Query 'orchdis' -TopicId $empty.Id).Status | Should -BeExactly no-match
+        Select-Wiki (Join-Path $profile 'empty') | Out-Null
+        $noRecords = & $wiki -Action Search -Query 'orchdis'
+        $noRecords.Mode | Should -BeExactly fuzzy
+        $noRecords.MatchCount | Should -Be 0
+        $noRecords.Results.Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.SearchModes reports the total while capping fuzzy results at twenty links' {
+        if (-not $searchNode) { Set-ItResult -Skipped -Because 'Node.js is required to exercise the optional fuzzy runner.'; return }
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        foreach ($number in 1..22) {
+            New-SearchFixtureNote (Join-Path $root 'inbox') $number 'Orchids grow here.'
+        }
+        $result = & $wiki -Action Search -Query 'orchdis'
+        $result.Mode | Should -BeExactly fuzzy
+        $result.MatchCount | Should -Be 22
+        $result.Results.Count | Should -Be 20
+        @($result.Results | Where-Object Match -NE fuzzy).Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.SearchModes ranks only the selected vault guide metadata in the fuzzy runner' {
+        if (-not $searchNode) { Set-ItResult -Skipped -Because 'Node.js is required to exercise the optional fuzzy runner.'; return }
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $personalBinding = @{ ExpectedVaultRoot = $personal.VaultRoot; ExpectedVaultId = $personal.VaultId }
+        $workBinding = New-WorkArguments $work
+        $personalGuide = & $wiki -Action SaveDocument @personalBinding -Inbox -Title 'Orchdis' `
+            -Summary 'Only personal.' -Markdown 'Personal explanation.'
+        $workGuide = & $wiki -Action SaveDocument @workBinding -Scope Work -Inbox -Title 'Work guide' `
+            -Summary 'Orchids near the window.' -Markdown 'Astronomy payload.'
+
+        $personalResult = & $wiki -Action Search -Query 'orchdis'
+        $personalResult.Results.Match | Should -BeExactly phrase
+        $personalResult.Results.Link | Should -BeExactly ([uri]$personalGuide.Path).AbsoluteUri
+        { & $wiki -Action Search -Scope Work -Query 'orchdis' } | Should -Throw '*requires explicit approved*'
+        $workResult = & $wiki -Action Search @workBinding -Scope Work -Query 'orchdis'
+        $workResult.Mode | Should -BeExactly fuzzy
+        $workResult.Results.Match | Should -BeExactly fuzzy
+        $workResult.Results.Link | Should -BeExactly ([uri]$workGuide.Path).AbsoluteUri
+        $workResult.Results[0].Locations.Document | Should -BeExactly $workGuide.Document.Path
+        $workResult.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
+        (& $wiki -Action Search @workBinding -Scope Work -Query 'astrnomy').Status | Should -BeExactly no-match
+    }
+
+    It 'test:PersonalWiki.SearchModes falls back for unsupported Node but surfaces version and runner failures' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        New-SearchFixtureNote (Join-Path $root 'inbox') 1 'Orchids grow here.'
+        $stub = Join-Path $TestDrive 'search-node.ps1'
+        Mock Get-Command { [pscustomobject]@{ Source = $stub } } -ParameterFilter { $Name -eq 'node' }
+        Set-Content -LiteralPath $stub -Value '$global:LASTEXITCODE = 0; "v16.20.2"'
+        $plain = & $wiki -Action Search -Query 'orchids'
+        $plain.Mode | Should -BeExactly plain
+        $plain.PlainReason | Should -BeExactly node-unsupported
+        $plain.Results[0].Match | Should -BeExactly phrase
+
+        Set-Content -LiteralPath $stub -Value '$global:LASTEXITCODE = 1'
+        { & $wiki -Action Search -Query 'orchdis' } | Should -Throw '*determine the Node.js version*'
+        Set-Content -LiteralPath $stub -Value @'
+param([string]$Argument)
+if ($Argument -eq '--version') { $global:LASTEXITCODE = 0; 'v22.16.0' }
+else { $global:LASTEXITCODE = 1 }
+'@
+        { & $wiki -Action Search -Query 'orchdis' } | Should -Throw '*No plain-search fallback*'
+        Set-Content -LiteralPath $stub -Value @'
+param([string]$Argument)
+$global:LASTEXITCODE = 0
+if ($Argument -eq '--version') { 'v22.16.0' }
+else { '[999]' }
+'@
+        { & $wiki -Action Search -Query 'orchdis' } | Should -Throw '*Invalid fuzzy wiki search result index*'
+    }
+
     It 'test:PersonalWiki.SearchModes resolves only bounded synthetic Copilot selections and reports an unrelated no-match' {
+        Mock Get-Command { throw 'Deeper search must not invoke Node.' } -ParameterFilter { $Name -eq 'node' }
         $root = Join-Path $profile 'vault'
         Select-Wiki $root | Out-Null
         $topic = & $wiki -Action NewTopic -Title $searchFixture.topic -Description $searchFixture.description
@@ -918,6 +1024,7 @@ Describe 'Native personal wiki' {
     }
 
     It 'test:PersonalWiki.SearchModes binds plain and deeper search to the same approved work root and ID' {
+        Mock Get-Command { $null } -ParameterFilter { $Name -eq 'node' }
         $personal = Select-Wiki (Join-Path $profile 'personal')
         $work = Select-WorkWiki (Join-Path $profile 'work')
         New-SearchFixtureNote (Join-Path $personal.VaultRoot 'inbox') 1 'Shared phrase, personal content.'
@@ -932,6 +1039,7 @@ Describe 'Native personal wiki' {
         }
         $binding = New-WorkArguments $work
         $result = & $wiki -Action Search @binding -Scope Work -Query $query
+        $result.PlainReason | Should -BeExactly node-unavailable
         $result.MatchCount | Should -Be 1
         ([uri]$result.Results[0].Link).LocalPath | Should -BeLike "$($work.VaultRoot)*"
         $prepared = & $wiki -Action PrepareDeeperSearch @binding -Scope Work -Query $query

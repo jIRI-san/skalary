@@ -1,6 +1,6 @@
 ---
 name: pw-search
-description: "Find saved wiki topics and notes in one selected vault by text, or use one bounded Copilot relevance pass when explicitly asked."
+description: "Find saved wiki topics, notes and guides in one selected vault with local text search, or use one explicitly requested Copilot relevance pass."
 argument-hint: "<query> | deeper <query>"
 user-invocable: true
 ---
@@ -22,17 +22,22 @@ If the user supplies a topic, resolve it with
 `ListTopics`, and pass the same `-TopicId '<id>'` on every search call. If the topic is not
 resolved uniquely, report that instead of widening to all topics.
 
-## Plain search (default)
+## Local search (default)
 
 ```powershell
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action Search -Query '<query>' | ConvertTo-Json -Depth 8
 ```
 
 Return linked results in the reported order, treating titles as plain link captions.
-Saved guides match by title or summary, never by attachment contents. Return the guide link
-and its reported local original or explanation and attachment locations as text.
-Distinguish partial terms from a phrase or all-terms hit. Report scope and any truncation,
-or that there were no text matches.
+Saved guides match by title or summary, never by payload or attachment contents. Return the
+guide link and its reported local original or explanation and attachment locations as text.
+Report the returned mode: `fuzzy` uses bundled Fuse.js when Node.js 18+ is on PATH;
+`plain` keeps literal matching when Node is missing or unsupported (`PlainReason`).
+No npm install, network read or model pass is needed. Literal phrase, all-terms and partial
+hits retain their order before additional fuzzy hits. Label `fuzzy` matches as approximate;
+distinguish partial terms from a phrase or all-terms hit. Report scope and any truncation,
+or that there were no matches in the reported mode. Fuzzy matching tolerates typos, not
+semantic paraphrases. Runner errors are errors, never a reason to silently retry plain search.
 Do not open the linked notes, synthesize an answer, run a deeper pass, delegate, or make
 another tool request because the results are empty or unsatisfactory.
 
