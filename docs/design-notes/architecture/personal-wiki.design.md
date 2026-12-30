@@ -20,17 +20,20 @@ globs:
 | Work review | `meeting-review.json` retains only local review metadata and dispositions. An invite is not attendance. Only verified participation or explicit selection from the unchanged review batch can make an occurrence with an available artifact eligible. Selection unblocks attendance, never artifact access. Unknown topic routing stays pending until an approved work topic resolves it. |
 | Work filing | Recheck eligibility and match the exact occurrence and available artifact IDs; file only with a concise draft and returned user-facing source link. One occurrence ID links `topics/<topic>/meeting-<id>.md`, `tasks/meeting-<id>.md`, and `ideas/meeting-<id>.md`. Tasks are Markdown checkboxes and only explicitly supported owners matching the work account are retained. The optional `(Due: YYYY-MM-DD)` suffix is present only for a supported date. No raw material or provider writes. |
 | Repeat protection | Look up the occurrence across topics before routing. Return the existing linked set without rewriting any record files, including hand-edited checkbox state. An incomplete set is an error, not permission to rebuild or overwrite it. |
+| Scheduled work sync | Approved local App job only. Recheck exact selected work root/ID before every stage; bind the expected account, read capabilities and named zone. One four-hour window with overlap from the last successful end, capped at 24 hours, and at most 20 new/recheck occurrences per visit. `meeting-sync.json` stores coverage/checkpoint metadata, never provider bodies, and only a fully evaluated window advances last success. |
+| Scheduled reuse | Skip existing complete records and explicit dismissals before artifact reads. Reuse an unresolved review only when an authoritative occurrence/attendance/artifact revision and local disposition match; without revision, recheck within the cap and report the gap. A selected occurrence with available evidence can proceed; pending attendance and unclear topics stay reviewable. |
 
 Use the packaged PowerShell helper and manifest-source layout. Enabling or loading the native
 package does not write settings or create a vault. A permitted capture reader must enforce the
 public-only, single-source boundary; without one, report unreadable instead of issuing a fallback
 request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.SearchModes`,
-`PersonalWiki.WorkIntake`, and `PersonalWiki.MeetingRecords` use a native-package copy and
+`PersonalWiki.WorkIntake`, `PersonalWiki.MeetingRecords`, and `PersonalWiki.ScheduledSync` use a native-package copy and
 disposable profile. Work intake and filing use synthetic projections of the pinned Work IQ
 3.7.3 read contracts. The host owns account, permissions and source reads; the helper
 owns the window, review, eligibility and local filing.
 These fixtures prove local behavior, not live provider access, App discovery, model relevance
-or billing.
+or billing. [Local sync setup](../../../plugins/personal-wiki/skills/pw-meetings/assets/local-sync.md)
+requires explicit approval and separate App-local/tenant qualification before enabling an actual schedule.
 
 ## Dubious decisions
 
@@ -39,3 +42,6 @@ for one operator; there is no lock against someone concurrently repointing the f
 mounting a remote filesystem at an otherwise local path. File writes use no-clobber creation or
 same-folder replacement, not a transaction across a note, topic link, and meeting lists. A
 failed write can leave a partial set; the error is surfaced, not silently retried or overwritten.
+Scheduled commits use a short exclusive lock and recheck the checkpoint; the local host must
+still prevent overlapping provider work. Manual review or edits must not run concurrently with
+a scheduled commit.

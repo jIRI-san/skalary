@@ -1,0 +1,199 @@
+#requires -Version 7.0
+
+function Get-ScheduledWorkContext {
+    $vault = Get-ApprovedWorkVault
+    if (-not (Test-WorkId $ExpectedAccountId) -or -not $ApprovedArtifactKinds -or -not $TimeZone -or -not $SyncAt) {
+        throw 'Scheduled work requires the approved account, artifact capabilities, time zone and exact visit time.'
+    }
+    $zone = [TimeZoneInfo]::FindSystemTimeZoneById($TimeZone)
+    $until = ConvertTo-WorkInstant $SyncAt
+    if ($until -gt [DateTimeOffset]::UtcNow) { throw 'A scheduled work visit cannot end in the future.' }
+    $kinds = @($ApprovedArtifactKinds | Sort-Object -CaseSensitive -Unique)
+    $scope = Get-WikiDigest "$($vault.VaultId)`n$ExpectedAccountId`n$($zone.Id)`n$($kinds -join ',')"
+    $path = Join-Path $vault.VaultRoot 'meeting-sync.json'
+    $file = Get-VaultItem $path
+    $raw = ''
+    $state = @{ lastSuccess = $null; lastAttempt = $null; revisions = @{} }
+    if ($file) {
+        if ($file -isnot [IO.FileInfo]) { throw 'The meeting sync checkpoint is not a regular file.' }
+        $raw = [IO.File]::ReadAllText($path, $encoding)
+        $saved = $raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+        if ($saved -isnot [System.Collections.IDictionary] -or $saved['scope'] -cnotmatch '^[a-f0-9]{64}$' -or
+            $saved['revisions'] -isnot [System.Collections.IDictionary] -or -not $saved['lastAttempt']) {
+            throw 'The meeting sync checkpoint is invalid.'
+        }
+        if ($saved.scope -ceq $scope) { $state = $saved }
+    }
+    if ($state.lastAttempt -and $until -lt (ConvertTo-WorkInstant $state.lastAttempt.until)) {
+        throw 'The requested visit predates the last recorded meeting sync attempt.'
+    }
+    $from = $until.AddHours(-4)
+    $clipped = $false
+    if ($state.lastSuccess) {
+        $overlap = (ConvertTo-WorkInstant $state.lastSuccess.until).AddHours(-4)
+        if ($overlap -lt $from) { $from = $overlap }
+        $earliest = $until.AddHours(-24)
+        if ($from -lt $earliest) { $from = $earliest; $clipped = $true }
+    }
+    $window = New-WorkWindow $vault $zone $from $until
+    $window.WindowId = Get-WikiDigest "$($window.WindowId)`n$scope`n$(Get-WikiDigest $raw)"
+    return [pscustomobject]@{
+        Window = $window; Scope = $scope; Kinds = $kinds; Path = $path; State = $state; CatchUpClipped = $clipped
+    }
+}
+
+function Get-ScheduledCalendar($Context, [string]$Json) {
+    $calendar = Read-WorkCalendar $Context.Window $Json -IncludeEvidenceRevision
+    if ($calendar.Status -notin @('complete', 'incomplete')) {
+        return [pscustomobject]@{ Status = 'blocked'; Reason = $calendar.Status; LastSuccess = $Context.State.lastSuccess }
+    }
+    if ($calendar.AccountId -cne $ExpectedAccountId) {
+        return [pscustomobject]@{ Status = 'blocked'; Reason = 'account-mismatch'; LastSuccess = $Context.State.lastSuccess }
+    }
+
+    $root = $Context.Window.VaultRoot
+    $queue = Read-WorkReview (Join-Path $root 'meeting-review.json')
+    $revisions = @{}
+    $retained = @{}
+    $alreadyFiled = 0
+    $dismissed = 0
+    $unchanged = 0
+    $deferred = 0
+    $unversioned = 0
+    $toReadCount = 0
+    $toRead = @(foreach ($occurrence in $calendar.Occurrences) {
+        $id = Get-WikiDigest "$($calendar.AccountId)`n$($occurrence.EventId)"
+        $prior = $queue[$id]
+        if ($prior -and $prior['disposition'] -ceq 'dismissed') { $dismissed++; continue }
+        if (Get-ExistingMeetingRecords $root $id) { $alreadyFiled++; continue }
+        $revision = if ($occurrence.EvidenceRevision) {
+            Get-WikiDigest (ConvertTo-Json -InputObject $occurrence -Compress)
+        }
+        if ($revision) {
+            if ($prior -and ($prior['disposition'] -ceq 'pending' -or $prior['needsTopic']) -and
+                $Context.State.revisions[$id] -ceq "$($prior['disposition']):$revision") {
+                $retained[$id] = $Context.State.revisions[$id]
+                $unchanged++
+                continue
+            }
+        }
+        if ($toReadCount -ge 20) { $deferred++; continue }
+        $toReadCount++
+        if ($revision) { $revisions[$id] = $revision } else { $unversioned++ }
+        $occurrence
+    })
+    $calendar.Occurrences = $toRead
+    return [pscustomobject]@{
+        Status = 'ready'; Calendar = $calendar; Revisions = $revisions; Retained = $retained
+        Coverage = [pscustomobject]@{
+            CalendarStatus = $calendar.Status; Excluded = $calendar.Excluded; Unresolved = $calendar.Unresolved
+            AlreadyFiled = $alreadyFiled; Dismissed = $dismissed; UnchangedReview = $unchanged
+            ToRead = $toRead.Count; Deferred = $deferred; WithoutEvidenceRevision = $unversioned
+            CatchUpClipped = $Context.CatchUpClipped
+        }
+    }
+}
+
+function Get-ScheduledWorkEvidence($Context, $Screen, [string]$Json) {
+    $intake = Save-WorkIntake $Context.Window $Screen.Calendar $Json -InspectOnly -ApprovedKinds $Context.Kinds
+    return [pscustomobject]@{
+        Status = 'ready'; Coverage = $Screen.Coverage; Candidates = $intake.Candidates
+        InputId = Get-WikiDigest "$($intake.ReviewId)`n$(ConvertTo-Json -InputObject $Screen.Coverage -Compress)"
+    }
+}
+
+function Save-ScheduledWorkVisit($Context, $Screen, $Evidence, [string]$RoutingJson) {
+    if ($ExpectedInputId -cne $Evidence.InputId) { throw 'Scheduled evidence changed. Inspect the current evidence before applying.' }
+    $routing = $RoutingJson | ConvertFrom-Json -AsHashtable -NoEnumerate
+    if ($routing -isnot [array]) { throw 'Supply scheduled topic outcomes as a JSON array, including when empty.' }
+    $eligible = @{}
+    foreach ($candidate in $Evidence.Candidates) {
+        if ($candidate.State -eq 'eligible') { $eligible[$candidate.Id] = $candidate }
+    }
+    $routes = @{}
+    foreach ($route in $routing) {
+        if ($route -isnot [System.Collections.IDictionary] -or -not (Test-WorkId $route['id']) -or
+            -not $eligible.ContainsKey($route.id) -or $routes.ContainsKey($route.id) -or
+            -not $route.Contains('topicId')) {
+            throw 'Scheduled topic outcomes must identify unique eligible candidates and an explicit topic or null.'
+        }
+        if ($null -ne $route.topicId) {
+            if ($route.topicId -isnot [string] -or $route.topicId -cnotmatch $topicPattern -or -not $route['draft']) {
+                throw 'A clear work topic requires the exact topic ID and evidenced meeting draft.'
+            }
+            if (-not $eligible[$route.id].Artifact.SourceUrl) { throw 'No exact, usable source link was returned for the eligible occurrence.' }
+            $null = Get-TopicCatalog $Context.Window.VaultRoot $route.topicId
+            $null = Get-MeetingRecordDraft $eligible[$route.id] $ExpectedAccountId (ConvertTo-Json -InputObject $route.draft -Depth 10 -Compress)
+        }
+        elseif ($null -ne $route['draft']) { throw 'An unresolved topic must not carry a meeting draft.' }
+        $routes[$route.id] = $route
+    }
+
+    $intake = Save-WorkIntake $Context.Window $Screen.Calendar $ObservationJson -ApprovedKinds $Context.Kinds
+    $blocked = @($intake.Candidates | Where-Object State -EQ 'blocked' | Select-Object Id, ArtifactStatus)
+    $unrouted = 0
+    $records = @(foreach ($candidate in $intake.Candidates) {
+        if ($candidate.State -eq 'eligible') {
+            $route = $routes[$candidate.Id]
+            if (-not $route) { $unrouted++; continue }
+            $draftJson = if ($null -ne $route['draft']) { ConvertTo-Json -InputObject $route.draft -Depth 10 -Compress }
+            $result = Write-WorkMeetingRecords $Context.Window.VaultRoot $candidate $ExpectedAccountId $route.topicId $draftJson
+            $result
+            if ($result.Status -eq 'needs-topic' -and $Screen.Revisions.ContainsKey($candidate.Id)) {
+                $Screen.Retained[$candidate.Id] = "$($candidate.Disposition):$($Screen.Revisions[$candidate.Id])"
+            }
+        }
+        elseif ($candidate.State -eq 'review' -and $Screen.Revisions.ContainsKey($candidate.Id)) {
+            $Screen.Retained[$candidate.Id] = "$($candidate.Disposition):$($Screen.Revisions[$candidate.Id])"
+        }
+    })
+    $status = if ($Screen.Calendar.Status -eq 'incomplete' -or $Screen.Coverage.Deferred -or $blocked.Count -or $unrouted) {
+        'incomplete'
+    }
+    else { 'complete' }
+    $attempt = @{ from = $Context.Window.From; until = $Context.Window.Until; status = $status }
+    $success = if ($status -eq 'complete') { $attempt } else { $Context.State.lastSuccess }
+    $state = [ordered]@{ scope = $Context.Scope; lastSuccess = $success; lastAttempt = $attempt; revisions = $Screen.Retained }
+    Set-WikiFile $Context.Path (($state | ConvertTo-Json -Depth 6 -Compress) + "`n")
+    return [pscustomobject]@{
+        Status = $status; LastSuccess = $success; Coverage = $Screen.Coverage
+        From = $Context.Window.From; Until = $Context.Window.Until
+        BlockedArtifacts = $blocked; Unrouted = $unrouted; Records = $records
+        PendingAttendance = @($intake.Candidates | Where-Object State -EQ 'review').Count
+    }
+}
+
+function Invoke-ScheduledWorkSync {
+    $context = Get-ScheduledWorkContext
+    if ($Action -eq 'PrepareScheduledSync') {
+        $context.Window | Add-Member -NotePropertyMembers @{
+            LastSuccess = $context.State.lastSuccess; CatchUpClipped = $context.CatchUpClipped
+        }
+        return $context.Window
+    }
+    if ($ExpectedWindowId -cne $context.Window.WindowId) { throw 'Scheduled work window or checkpoint changed. Start a newly admitted visit.' }
+    $screen = Get-ScheduledCalendar $context $CalendarJson
+    if ($screen.Status -eq 'blocked') { return $screen }
+    if ($Action -eq 'ScreenScheduledCalendar') {
+        return [pscustomobject]@{
+            Status = 'ready'; Occurrences = $screen.Calendar.Occurrences; Coverage = $screen.Coverage
+            LastSuccess = $context.State.lastSuccess
+        }
+    }
+    if ($Action -eq 'InspectScheduledEvidence') {
+        return Get-ScheduledWorkEvidence $context $screen $ObservationJson
+    }
+
+    $lockPath = Join-Path $context.Window.VaultRoot 'meeting-sync.lock'
+    $existing = Get-VaultItem $lockPath
+    if ($existing -and $existing -isnot [IO.FileInfo]) { throw 'The scheduled work lock is not a regular file.' }
+    $lock = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try {
+        $current = Get-ScheduledWorkContext
+        if ($ExpectedWindowId -cne $current.Window.WindowId) { throw 'Another scheduled visit changed the checkpoint. Stop without filing.' }
+        $screen = Get-ScheduledCalendar $current $CalendarJson
+        $evidence = Get-ScheduledWorkEvidence $current $screen $ObservationJson
+        return Save-ScheduledWorkVisit $current $screen $evidence $RoutingJson
+    }
+    finally { $lock.Dispose() }
+}

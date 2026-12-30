@@ -1,0 +1,19 @@
+{
+  "occurrences": [
+    { "id": "calendar-confirmed", "type": "singleInstance", "subject": "Verified field review",
+      "start": "2025-11-01T10:00:00-07:00", "end": "2025-11-01T10:50:00-07:00",
+      "isCancelled": false, "isOnlineMeeting": true, "evidenceRevision": "verified-evidence-1" },
+    { "id": "sync-pending", "type": "singleInstance", "subject": "Instrument review",
+      "start": "2025-11-01T11:00:00-07:00", "end": "2025-11-01T11:30:00-07:00",
+      "isCancelled": false, "isOnlineMeeting": true, "evidenceRevision": "instrument-evidence-1" },
+    { "id": "sync-dismissed", "type": "singleInstance", "subject": "Lens review",
+      "start": "2025-11-01T12:00:00-07:00", "end": "2025-11-01T12:30:00-07:00",
+      "isCancelled": false, "isOnlineMeeting": true, "evidenceRevision": "lens-evidence-1" },
+    { "id": "sync-selected", "type": "singleInstance", "subject": "Mount review",
+      "start": "2025-11-01T13:00:00-07:00", "end": "2025-11-01T13:30:00-07:00",
+      "isCancelled": false, "isOnlineMeeting": true },
+    { "id": "sync-unversioned", "type": "singleInstance", "subject": "Filter review",
+      "start": "2025-11-01T13:30:00-07:00", "end": "2025-11-01T13:45:00-07:00",
+      "isCancelled": false, "isOnlineMeeting": true }
+  ]
+}

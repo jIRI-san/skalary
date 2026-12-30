@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
-        'WriteMeetingRecords')]
+        'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync')]
     [string]$Action,
     [string]$VaultPath,
     [ValidateSet('Personal', 'Work')][string]$Scope = 'Personal',
@@ -30,9 +30,14 @@ param(
     [string]$CalendarJson,
     [string]$ObservationJson,
     [string[]]$SelectIds,
+    [string[]]$DismissIds,
     [string]$ExpectedReviewId,
     [string]$CandidateId,
-    [string]$RecordJson
+    [string]$RecordJson,
+    [string]$SyncAt,
+    [string]$ExpectedAccountId,
+    [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
+    [string]$RoutingJson
 )
 
 Set-StrictMode -Version Latest
@@ -511,7 +516,7 @@ switch ($Action) {
         $calendar = Read-WorkCalendar $window $CalendarJson
         if ($Action -eq 'ScreenWorkCalendar' -or $calendar.Status -notin @('complete', 'incomplete')) { return $calendar }
         if ($Action -eq 'WriteMeetingRecords') {
-            if ($SelectIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
+            if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
             . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
             $intake = Save-WorkIntake $window $calendar $ObservationJson -InspectOnly
             $candidate = $intake.Candidates | Where-Object Id -CEQ $CandidateId
@@ -520,6 +525,14 @@ switch ($Action) {
             }
             return Write-WorkMeetingRecords $window.VaultRoot $candidate $calendar.AccountId $TopicId $RecordJson
         }
-        return Save-WorkIntake $window $calendar $ObservationJson $SelectIds $ExpectedReviewId
+        return Save-WorkIntake $window $calendar $ObservationJson $SelectIds $ExpectedReviewId -Dismissal $DismissIds
+    }
+    { $_ -in @('PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync') } {
+        if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Scheduled work cannot make review decisions.' }
+        if ($From -or $Until) { throw 'The scheduled visit determines its own bounded window.' }
+        . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
+        . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        . (Join-Path $PSScriptRoot 'ScheduledSync.ps1')
+        return Invoke-ScheduledWorkSync
     }
 }

@@ -1,7 +1,7 @@
 ---
 name: pw-meetings
 description: "Review bounded work meeting evidence and file explicitly requested eligible meetings, tasks, and ideas."
-argument-hint: "review | file <past window and time zone> | recent meetings"
+argument-hint: "review | file <past window and time zone> | recent meetings | scheduled-visit"
 user-invocable: true
 ---
 
@@ -13,6 +13,8 @@ a checkout. Run `<plugin-root>/scripts/Invoke-PersonalWiki.ps1` directly with th
 Default to review. Write meeting records only for an explicit filing request. Do not
 persist raw transcripts or recordings, set automation, or mutate Microsoft 365. The local
 helper never connects to Work IQ; only the host's supported read-only tools may do so.
+For a wakeup from an explicitly approved local App job, follow
+[Scheduled meeting sync](assets/local-sync.md). Do not register or enable a job here.
 
 ## Admit the destination and request before any Work IQ call
 
@@ -103,11 +105,13 @@ Show the checked window and scope, eligible candidates, pending attendance rows 
 blocking statuses separately. Show only the minimum identifying details and ask the
 operator for explicit IDs from `CanSelect` rows. Call `ReceiveWorkIntake` with the exact
 same arguments plus `-SelectIds '<id>',...` and `-ExpectedReviewId '<ReviewId>'`. A failed
-or stale response is not a selection. Selecting resolves only attendance uncertainty;
+or stale response is not a selection. For an explicit dismissal, pass
+`-DismissIds '<id>',...` instead for `CanDismiss` rows. Dismissed occurrences are
+not filed or reclassified by scheduled visits. Selecting resolves only attendance uncertainty;
 an incomplete artifact remains blocked until a permitted, exact occurrence read verifies
 availability. Use the documented Teams evidence route and recheck admission before such
 a read; report remaining policy and capability limits without a fallback. Eligibility
-does not mean notes were imported. No unattended read or write is authorized by this action.
+does not mean notes were imported. A manual request does not authorize unattended processing.
 
 ## File explicitly requested, eligible evidence
 

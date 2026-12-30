@@ -17,6 +17,8 @@ Describe 'Native personal wiki' {
             ConvertFrom-Json
         $meetingFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiMeetingRecords.json') -Raw |
             ConvertFrom-Json
+        $scheduleFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiScheduledSync.json') -Raw |
+            ConvertFrom-Json -AsHashtable
 
         function Select-Wiki([string]$Path) {
             $preview = & $wiki -Action PreviewConfig -VaultPath $Path
@@ -68,6 +70,50 @@ Describe 'Native personal wiki' {
                 ExpectedWindowId = $window.WindowId
                 CalendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
                 ObservationJson = ConvertTo-Json -InputObject $observations -Depth 8 -Compress
+            }
+        }
+
+        function New-SyncArguments($Selection, [string]$At) {
+            return @{
+                WorkScopeApproved = $true; ExpectedVaultRoot = $Selection.VaultRoot; ExpectedVaultId = $Selection.VaultId
+                TimeZone = 'America/Los_Angeles'; SyncAt = $At; ExpectedAccountId = 'fixture-user'
+                ApprovedArtifactKinds = @('transcript', 'aiInsight')
+            }
+        }
+
+        function Invoke-FixtureSync($Job, [scriptblock]$CalendarProvider, [scriptblock]$ArtifactProvider, [scriptblock]$Route) {
+            $prepared = & $wiki -Action PrepareScheduledSync @Job
+            $calendar = & $CalendarProvider $prepared
+            $receipt = @{
+                ExpectedWindowId = $prepared.WindowId
+                CalendarJson = ConvertTo-Json -InputObject $calendar -Depth 10 -Compress
+            }
+            $screen = & $wiki -Action ScreenScheduledCalendar @Job @receipt
+            if ($screen.Status -eq 'blocked') { return $screen }
+            $observations = @(foreach ($occurrence in $screen.Occurrences) { & $ArtifactProvider $occurrence })
+            $receipt.ObservationJson = ConvertTo-Json -InputObject $observations -Depth 10 -Compress
+            $evidence = & $wiki -Action InspectScheduledEvidence @Job @receipt
+            $routes = @(foreach ($candidate in $evidence.Candidates) {
+                if ($candidate.State -eq 'eligible') { & $Route $candidate }
+            })
+            return & $wiki -Action CompleteScheduledSync @Job @receipt -ExpectedInputId $evidence.InputId `
+                -RoutingJson (ConvertTo-Json -InputObject $routes -Depth 10 -Compress)
+        }
+
+        function New-SyncObservation($Occurrence) {
+            if ($Occurrence.EventId -eq 'calendar-confirmed') {
+                return @{
+                    eventId = $Occurrence.EventId; status = 'available'; meetingId = 'online-field'
+                    artifactId = 'transcript-field'; artifactKind = 'transcript'; sourceUrl = $meetingFixture.sourceUrl
+                    attendance = @{
+                        kind = 'organizer-report'; eventId = $Occurrence.EventId; accountId = 'fixture-user'; joined = $true
+                    }
+                }
+            }
+            return @{
+                eventId = $Occurrence.EventId; status = 'available'; meetingId = "online-$($Occurrence.EventId)"
+                artifactId = "artifact-$($Occurrence.EventId)"; artifactKind = 'aiInsight'
+                sourceUrl = "https://example.org/fixtures/recaps/$($Occurrence.EventId)"
             }
         }
     }
@@ -587,5 +633,178 @@ Describe 'Native personal wiki' {
         { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
             Should -Throw '*not the approved destination*'
         Test-Path -LiteralPath (Join-Path $newWork.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.ScheduledSync files a clear meeting once, queues uncertain routing, and skips settled or reliably unchanged work' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $calls = @{ calendar = 0; artifacts = [Collections.Generic.List[string]]::new(); routes = [Collections.Generic.List[string]]::new() }
+        $calendarProvider = {
+            param($Window)
+            $calls.calendar++
+            return @{ status = 'complete'; accountId = 'fixture-user'; occurrences = $scheduleFixture.occurrences }
+        }
+        $artifactProvider = {
+            param($Occurrence)
+            $calls.artifacts.Add($Occurrence.EventId)
+            return New-SyncObservation $Occurrence
+        }
+        $classifier = {
+            param($Candidate)
+            $calls.routes.Add($Candidate.EventId)
+            if ($Candidate.EventId -eq 'calendar-confirmed') {
+                return @{ id = $Candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft }
+            }
+            return @{ id = $Candidate.Id; topicId = $null }
+        }
+
+        $first = Invoke-FixtureSync $job $calendarProvider $artifactProvider $classifier
+        $first.Status | Should -BeExactly complete
+        ([DateTimeOffset]$first.Until - [DateTimeOffset]$first.From).TotalHours | Should -Be 4
+        $first.Records.Count | Should -Be 1
+        $first.Records[0].Status | Should -BeExactly filed
+        $first.PendingAttendance | Should -Be 4
+        $calls.artifacts.Count | Should -Be 5
+        ($calls.routes -join ',') | Should -BeExactly 'calendar-confirmed'
+        $tasksPath = $first.Records[0].TasksPath
+        $edited = (Get-Content -LiteralPath $tasksPath -Raw).Replace('- [ ] Send the observation log', '- [x] Send the observation log')
+        Set-Content -LiteralPath $tasksPath -Value $edited -NoNewline
+
+        $manual = $approval.Clone()
+        $manual.From = $first.From
+        $manual.Until = $first.Until
+        $receipt = @{
+            ExpectedWindowId = (& $wiki -Action PrepareWorkIntake @manual).WindowId
+            CalendarJson = ConvertTo-Json -InputObject (& $calendarProvider $null) -Depth 10 -Compress
+            ObservationJson = ConvertTo-Json -InputObject @(
+                foreach ($row in $scheduleFixture.occurrences) { New-SyncObservation ([pscustomobject]@{ EventId = $row.id }) }
+            ) -Depth 10 -Compress
+        }
+        $review = & $wiki -Action ReceiveWorkIntake @manual @receipt
+        $dismiss = ($review.Candidates | Where-Object EventId -EQ 'sync-dismissed').Id
+        $select = ($review.Candidates | Where-Object EventId -EQ 'sync-selected').Id
+        & $wiki -Action ReceiveWorkIntake @manual @receipt -DismissIds $dismiss -ExpectedReviewId $review.ReviewId | Out-Null
+        { & $wiki -Action ReceiveWorkIntake @manual @receipt -SelectIds $select -ExpectedReviewId $review.ReviewId } |
+            Should -Throw '*review changed*'
+        $current = & $wiki -Action ReceiveWorkIntake @manual @receipt
+        & $wiki -Action ReceiveWorkIntake @manual @receipt -SelectIds $select -ExpectedReviewId $current.ReviewId | Out-Null
+
+        $calls.artifacts.Clear()
+        $calls.routes.Clear()
+        $job.SyncAt = '2025-11-01T18:00:00-07:00'
+        $second = Invoke-FixtureSync $job $calendarProvider $artifactProvider $classifier
+        $second.Status | Should -BeExactly complete
+        $second.Coverage.AlreadyFiled | Should -Be 1
+        $second.Coverage.Dismissed | Should -Be 1
+        $second.Coverage.UnchangedReview | Should -Be 1
+        $second.Coverage.WithoutEvidenceRevision | Should -Be 2
+        ($calls.artifacts -join ',') | Should -BeExactly 'sync-selected,sync-unversioned'
+        ($calls.routes -join ',') | Should -BeExactly 'sync-selected'
+        $second.Records[0].Status | Should -BeExactly needs-topic
+        $queue = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') -Raw | ConvertFrom-Json -AsHashtable
+        $queue[$dismiss].disposition | Should -BeExactly dismissed
+        $queue[$select].disposition | Should -BeExactly selected
+        $queue[$select].needsTopic | Should -BeTrue
+        ($queue.Values | Where-Object eventId -EQ 'sync-pending').disposition | Should -BeExactly pending
+        Get-Content -LiteralPath $tasksPath -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 3
+    }
+
+    It 'test:PersonalWiki.ScheduledSync catches up one bounded window and preserves last success on denied and incomplete visits' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $never = { throw 'Scheduled visit called a forbidden artifact reader or classifier.' }
+        $empty = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @() } }
+        $initial = Invoke-FixtureSync $job $empty $never $never
+        $initial.Status | Should -BeExactly complete
+        $job.SyncAt = '2025-11-05T14:00:00-08:00'
+        $visits = [Collections.Generic.List[object]]::new()
+        $blocked = Invoke-FixtureSync $job {
+            param($Window)
+            $visits.Add($Window)
+            @{ status = 'denied' }
+        } $never $never
+        $blocked.Status | Should -BeExactly blocked
+        $blocked.Reason | Should -BeExactly denied
+        ([DateTimeOffset]$blocked.LastSuccess.until) | Should -Be ([DateTimeOffset]$initial.Until)
+        $visits.Count | Should -Be 1
+        $visits[0].CatchUpClipped | Should -BeTrue
+        ([DateTimeOffset]$visits[0].Until - [DateTimeOffset]$visits[0].From).TotalHours | Should -Be 24
+
+        $incomplete = Invoke-FixtureSync $job {
+            param($Window)
+            $visits.Add($Window)
+            @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @(
+                    @{ id = 'in-window'; type = 'singleInstance'; start = '2025-11-05T11:00:00-08:00'; end = '2025-11-05T12:00:00-08:00'
+                        isCancelled = $false; isOnlineMeeting = $true }
+                    $scheduleFixture.occurrences[0]
+                )
+            }
+        } {
+            param($Occurrence)
+            if ($Occurrence.EventId -ne 'in-window') { throw 'Read outside the bounded catch-up window.' }
+            @{ eventId = 'in-window'; status = 'unavailable' }
+        } $never
+        $visits.Count | Should -Be 2
+        $incomplete.Status | Should -BeExactly incomplete
+        $incomplete.Coverage.Excluded | Should -Be 1
+        $incomplete.BlockedArtifacts[0].ArtifactStatus | Should -BeExactly unavailable
+        ([DateTimeOffset]$incomplete.LastSuccess.until) | Should -Be ([DateTimeOffset]$initial.Until)
+    }
+
+    It 'test:PersonalWiki.ScheduledSync marks overflow as incomplete and never reads artifacts beyond the visit cap' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $read = [Collections.Generic.List[string]]::new()
+        $visit = Invoke-FixtureSync $job {
+            @{
+                status = 'complete'; accountId = 'fixture-user'
+                occurrences = @(foreach ($number in 1..21) {
+                    $row = $scheduleFixture.occurrences[0].Clone()
+                    $row.id = 'overflow-{0:00}' -f $number
+                    $row
+                })
+            }
+        } {
+            param($Occurrence)
+            $read.Add($Occurrence.EventId)
+            New-SyncObservation $Occurrence
+        } { throw 'Uncertain attendance must not dispatch classification.' }
+        $visit.Status | Should -BeExactly incomplete
+        $visit.Coverage.Deferred | Should -Be 1
+        $read.Count | Should -Be 20
+        $read | Should -Not -Contain 'overflow-21'
+        $visit.LastSuccess | Should -BeNullOrEmpty
+    }
+
+    It 'test:PersonalWiki.ScheduledSync refuses an unapproved account, artifact capability, stale visit, or changed work root' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $never = { throw 'Scheduled visit called a forbidden provider or classifier.' }
+        $wrongAccount = Invoke-FixtureSync $job {
+            @{ status = 'complete'; accountId = 'fixture-other'; occurrences = $scheduleFixture.occurrences }
+        } $never $never
+        $wrongAccount.Reason | Should -BeExactly account-mismatch
+        $job.ApprovedArtifactKinds = 'aiInsight'
+        { Invoke-FixtureSync $job {
+                @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @($scheduleFixture.occurrences[0]) }
+            } { param($Occurrence) New-SyncObservation $Occurrence } $never } |
+            Should -Throw '*artifact capability outside the approved job scope*'
+        $checkpoint = Join-Path $work.VaultRoot 'meeting-sync.json'
+        Test-Path -LiteralPath $checkpoint | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') | Should -BeFalse
+
+        $empty = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @() } }
+        $prepared = & $wiki -Action PrepareScheduledSync @job
+        $null = Invoke-FixtureSync $job $empty $never $never
+        { & $wiki -Action ScreenScheduledCalendar @job -ExpectedWindowId $prepared.WindowId -CalendarJson '{}' } |
+            Should -Throw '*checkpoint changed*'
+        $old = Get-Content -LiteralPath $checkpoint -Raw
+        $destination = Select-WorkWiki (Join-Path $profile 'new-work')
+        { Invoke-FixtureSync $job $never $never $never } | Should -Throw '*not the approved destination*'
+        Get-Content -LiteralPath $checkpoint -Raw | Should -BeExactly $old
+        @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.work-wiki'
     }
 }

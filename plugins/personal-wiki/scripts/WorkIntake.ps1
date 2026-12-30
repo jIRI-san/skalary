@@ -24,14 +24,18 @@ function Get-WorkWindow {
     $vault = Get-ApprovedWorkVault
     if (-not $TimeZone) { throw 'Supply the named time zone for the work calendar window.' }
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById($TimeZone)
-    $start = [TimeZoneInfo]::ConvertTime((ConvertTo-WorkInstant $From $zone), $zone)
-    $end = [TimeZoneInfo]::ConvertTime((ConvertTo-WorkInstant $Until $zone), $zone)
-    if ($start -ge $end) { throw 'The calendar window end must be after its start.' }
-    $startText = $start.ToString('o')
-    $endText = $end.ToString('o')
+    $start = ConvertTo-WorkInstant $From $zone
+    $end = ConvertTo-WorkInstant $Until $zone
+    return New-WorkWindow $vault $zone $start $end
+}
+
+function New-WorkWindow($Vault, [TimeZoneInfo]$Zone, [DateTimeOffset]$Start, [DateTimeOffset]$End) {
+    if ($Start -ge $End) { throw 'The calendar window end must be after its start.' }
+    $startText = [TimeZoneInfo]::ConvertTime($Start, $Zone).ToString('o')
+    $endText = [TimeZoneInfo]::ConvertTime($End, $Zone).ToString('o')
     return [pscustomobject]@{
-        Status = 'ready'; VaultRoot = $vault.VaultRoot; TimeZone = $zone.Id; From = $startText; Until = $endText
-        WindowId = Get-WikiDigest "$($vault.VaultRoot)`n$($vault.VaultId)`n$($zone.Id)`n$startText`n$endText"
+        Status = 'ready'; VaultRoot = $Vault.VaultRoot; TimeZone = $Zone.Id; From = $startText; Until = $endText
+        WindowId = Get-WikiDigest "$($Vault.VaultRoot)`n$($Vault.VaultId)`n$($Zone.Id)`n$startText`n$endText"
     }
 }
 
@@ -47,7 +51,7 @@ function Test-WorkSourceLink($Value) {
         -not $uri.UserInfo -and $uri.Query -notmatch '(?:[?&])(?:sig|token|access_token|authkey|x-amz-signature)='
 }
 
-function Read-WorkCalendar($Window, [string]$Json) {
+function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevision) {
     $report = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($report -isnot [System.Collections.IDictionary] -or
         $report['status'] -cnotin @('complete', 'incomplete', 'denied', 'missing', 'unavailable')) {
@@ -111,6 +115,12 @@ function Read-WorkCalendar($Window, [string]$Json) {
             End = [TimeZoneInfo]::ConvertTime($ended, $zone).ToString('o')
             JoinUrl = $link
         }
+        if ($IncludeEvidenceRevision) {
+            if ($null -ne $event['evidenceRevision'] -and -not (Test-WorkId $event['evidenceRevision'])) {
+                throw 'An evidence revision must be an opaque provider value, or omitted when unknown.'
+            }
+            $row | Add-Member -NotePropertyName EvidenceRevision -NotePropertyValue $event['evidenceRevision']
+        }
         if ($ids.ContainsKey($event.id)) {
             if (($ids[$event.id] | ConvertTo-Json -Compress) -cne ($row | ConvertTo-Json -Compress) -and
                 $ambiguous.Add($event.id)) { $unresolved++ }
@@ -159,7 +169,7 @@ function Read-WorkReview([string]$Path) {
     if ($queue -isnot [System.Collections.IDictionary]) { throw 'The work review queue is invalid.' }
     foreach ($id in $queue.Keys) {
         if ($id -cnotmatch '^[a-f0-9]{64}$' -or $queue[$id] -isnot [System.Collections.IDictionary] -or
-            ($queue[$id]['disposition'] -cnotin @('pending', 'selected') -and
+            ($queue[$id]['disposition'] -cnotin @('pending', 'selected', 'dismissed') -and
                 ($queue[$id]['disposition'] -cne 'none' -or $queue[$id]['needsTopic'] -ne $true))) {
             throw 'The work review queue contains an invalid entry.'
         }
@@ -189,9 +199,17 @@ function Get-WorkAttendance($Observation, [string]$EventId, [string]$AccountId) 
     return 'unknown'
 }
 
-function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection, [string]$ReviewId, [switch]$InspectOnly) {
-    if ([bool]$Selection -ne [bool]$ReviewId) { throw 'Select explicit review IDs against their current review result.' }
+function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection, [string]$ReviewId,
+    [switch]$InspectOnly, [string[]]$Dismissal, [string[]]$ApprovedKinds) {
+    if ([bool]($Selection -or $Dismissal) -ne [bool]$ReviewId -or ($Selection -and $Dismissal)) {
+        throw 'Select or dismiss explicit review IDs against their current review result, not both in one call.'
+    }
     $observations = Read-WorkObservations $Json $Calendar
+    foreach ($observation in $observations.Values) {
+        if ($ApprovedKinds -and $observation.status -ceq 'available' -and $observation.artifactKind -cnotin $ApprovedKinds) {
+            throw 'The scheduled evidence uses an artifact capability outside the approved job scope.'
+        }
+    }
     $queuePath = Join-Path $Window.VaultRoot 'meeting-review.json'
     $queue = Read-WorkReview $queuePath
     $before = $queue | ConvertTo-Json -Depth 6 -Compress
@@ -204,11 +222,11 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
         $attendance = Get-WorkAttendance $observation $eventId $Calendar.AccountId
         $disposition = 'none'
         $prior = $queue[$id]
-        $needsTopic = [bool]($prior -and $prior['needsTopic'] -eq $true -and $attendance -ne 'not-attended')
-        if ($attendance -eq 'unknown') {
-            $disposition = if ($prior -and $prior['disposition'] -eq 'selected') { 'selected' } else { 'pending' }
-        }
-        if ($attendance -eq 'unknown' -or $needsTopic) {
+        $needsTopic = [bool]($prior -and $prior['needsTopic'] -eq $true -and $attendance -ne 'not-attended' -and
+            $prior['disposition'] -ne 'dismissed')
+        if ($prior -and $prior['disposition'] -in @('selected', 'dismissed')) { $disposition = $prior['disposition'] }
+        elseif ($attendance -eq 'unknown') { $disposition = 'pending' }
+        if ($disposition -ne 'none' -or $needsTopic) {
             $queue[$id] = New-WorkReviewEntry $occurrence $availability $disposition $needsTopic
         }
         elseif ($queue.Contains($id)) { [void]$queue.Remove($id) }
@@ -218,7 +236,9 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
             Attendance = $attendance; ArtifactStatus = $availability; Disposition = $disposition
             NeedsTopic = $needsTopic
             CanSelect = $disposition -eq 'pending' -and $availability -in @('available', 'incomplete')
-            State = if ($attendance -eq 'not-attended') { 'not-attended' }
+            CanDismiss = $disposition -eq 'pending' -or $needsTopic
+            State = if ($disposition -eq 'dismissed') { 'dismissed' }
+                    elseif ($attendance -eq 'not-attended') { 'not-attended' }
                     elseif ($availability -ne 'available') { 'blocked' }
                     elseif ($disposition -eq 'pending') { 'review' } else { 'eligible' }
             Artifact = if ($availability -eq 'available') {
@@ -234,24 +254,34 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
     $current = $queue | ConvertTo-Json -Depth 6 -Compress
     $projection = ConvertTo-Json -InputObject $results -Depth 6 -Compress
     $expected = Get-WikiDigest "$($Window.WindowId)`n$($Calendar.AccountId)`n$current`n$projection"
-    if ($Selection) {
-        if ($ReviewId -cne $expected) { throw 'The meeting review changed. Review the current batch before selecting.' }
-        foreach ($id in $Selection) {
-            if (-not $records.ContainsKey($id) -or -not $records[$id].CanSelect) {
-                throw "Candidate '$id' is not selectable in this batch."
+    if ($Selection -or $Dismissal) {
+        if ($ReviewId -cne $expected) { throw 'The meeting review changed. Review the current batch before deciding.' }
+        $ids = if ($Selection) { $Selection } else { $Dismissal }
+        foreach ($id in $ids) {
+            if (-not $records.ContainsKey($id) -or
+                ($Selection -and -not $records[$id].CanSelect) -or ($Dismissal -and -not $records[$id].CanDismiss)) {
+                if ($Selection) { throw "Candidate '$id' is not selectable in this batch." }
+                throw "Candidate '$id' is not dismissible in this batch."
             }
         }
-        foreach ($id in $Selection) {
-            $queue[$id]['disposition'] = 'selected'
-            $records[$id].Disposition = 'selected'
+        foreach ($id in $ids) {
+            $disposition = if ($Selection) { 'selected' } else { 'dismissed' }
+            $queue[$id]['disposition'] = $disposition
+            $records[$id].Disposition = $disposition
             $records[$id].CanSelect = $false
-            if ($records[$id].ArtifactStatus -eq 'available') { $records[$id].State = 'eligible' }
+            $records[$id].CanDismiss = $false
+            if ($Dismissal) {
+                [void]$queue[$id].Remove('needsTopic')
+                $records[$id].NeedsTopic = $false
+                $records[$id].State = 'dismissed'
+            }
+            elseif ($records[$id].ArtifactStatus -eq 'available') { $records[$id].State = 'eligible' }
         }
     }
     $serialized = $queue | ConvertTo-Json -Depth 6 -Compress
     if (-not $InspectOnly -and $serialized -cne $before) { Set-WikiFile $queuePath "$serialized`n" }
     return [pscustomobject]@{
         Status = $Calendar.Status; WindowId = $Window.WindowId; Excluded = $Calendar.Excluded; Unresolved = $Calendar.Unresolved
-        ReviewId = if (-not $Selection) { $expected }; Candidates = $results
+        ReviewId = if (-not ($Selection -or $Dismissal)) { $expected }; Candidates = $results
     }
 }

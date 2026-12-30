@@ -66,8 +66,8 @@ function Get-MeetingRecordDraft($Candidate, [string]$AccountId, [string]$Json) {
     return [pscustomobject]@{ Summary = $summary; Tasks = $tasks; Ideas = $ideas; ExcludedActions = $excluded }
 }
 
-function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId, [string]$Topic, [string]$Json) {
-    $fileName = "meeting-$($Candidate.Id).md"
+function Get-ExistingMeetingRecords([string]$Root, [string]$Id) {
+    $fileName = "meeting-$Id.md"
     $tasksPath = Join-Path $Root 'tasks' $fileName
     $ideasPath = Join-Path $Root 'ideas' $fileName
     $existing = Get-ExistingCapture $Root $fileName
@@ -79,10 +79,17 @@ function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId,
             -not [IO.File]::ReadAllText($page.FullName, $encoding).Contains("](<$fileName>)")) {
             throw "Meeting records are incomplete at '$($existing.Path)'. Existing files were not overwritten."
         }
-        Set-MeetingTopicReview $Root $Candidate $false
         return [pscustomobject]@{ Status = 'duplicate'; NotePath = $existing.Path; TasksPath = $tasksPath; IdeasPath = $ideasPath }
     }
-    if ($tasks -or $ideas) { throw "Partial meeting records exist for '$($Candidate.Id)'. Existing files were not overwritten." }
+    if ($tasks -or $ideas) { throw "Partial meeting records exist for '$Id'. Existing files were not overwritten." }
+}
+
+function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId, [string]$Topic, [string]$Json) {
+    $existing = Get-ExistingMeetingRecords $Root $Candidate.Id
+    if ($existing) {
+        Set-MeetingTopicReview $Root $Candidate $false
+        return $existing
+    }
     if (-not $Topic) {
         if ($Json) { throw 'Defer topic routing without passing a meeting draft.' }
         Set-MeetingTopicReview $Root $Candidate $true
@@ -92,7 +99,10 @@ function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId,
     $catalog = Get-TopicCatalog $Root $Topic
     $pageText = [IO.File]::ReadAllText($catalog.Path, $encoding)
     $folder = [IO.Path]::GetDirectoryName($catalog.Path)
+    $fileName = "meeting-$($Candidate.Id).md"
     $notePath = Join-Path $folder $fileName
+    $tasksPath = Join-Path $Root 'tasks' $fileName
+    $ideasPath = Join-Path $Root 'ideas' $fileName
     if (-not $Candidate.Artifact.SourceUrl) { throw 'No exact, usable source link was returned for the eligible occurrence.' }
     $draft = Get-MeetingRecordDraft $Candidate $AccountId $Json
     $heading = if ($Candidate.Subject) { ConvertTo-WikiText $Candidate.Subject 160 } else { 'Meeting' }
