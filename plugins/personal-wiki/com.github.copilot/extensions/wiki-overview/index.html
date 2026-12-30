@@ -22,18 +22,77 @@ button:disabled { opacity: .6; cursor: wait; }
 .tabs button:disabled { cursor: wait; }
 #refresh { display: inline-flex; align-items: center; gap: .35em; }
 #status { min-height: 1.5em; }
-#status[data-loading="true"]::before { content: ""; display: inline-block; width: .85em; height: .85em;
-    margin-right: .5rem; border: 2px solid var(--border-color-default, #888);
+#status[data-loading="true"]::before, [data-saving="true"]::before {
+    content: ""; display: inline-block; width: .85em; height: .85em;
+    border: 2px solid var(--border-color-default, #888);
     border-top-color: var(--color-focus-outline, #0969da); border-radius: 50%; vertical-align: -.1em;
     animation: spin .8s linear infinite; }
+#status[data-loading="true"]::before, button[data-saving="true"]::before { margin-inline-end: .5em; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #status[data-loading="true"]::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    #status[data-loading="true"]::before, [data-saving="true"]::before { animation: none; }
+}
 :focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 article, pre { border: 1px solid var(--border-color-default, #888); border-radius: 8px; padding: .7rem; margin: .65rem 0; }
 .wiki-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
 .wiki-topics, .wiki-reader { min-width: 0; overflow-wrap: anywhere; }
 .wiki-reader { border: 1px solid var(--border-color-default, #888); border-radius: 8px; padding: 1rem; }
 .wiki-reader pre { border: 0; padding: 0; }
+.wiki-source { color: var(--true-color-blue, #0969da); text-underline-offset: .14em; }
+.wiki-description { white-space: pre-wrap; }
+.wiki-edit-actions { margin-block: .55rem .8rem; }
+.wiki-edit-actions[hidden] { display: none; }
+.wiki-edit-actions button:hover, .wiki-editor button:hover { border-color: var(--text-color-muted, #57606a); }
+.wiki-editor { display: grid; gap: .65rem; margin-block: .65rem 0; }
+.wiki-editor .controls { margin: 0; }
+.wiki-editor textarea { resize: vertical; }
+.wiki-move { align-items: flex-start; }
+.wiki-move > button:disabled { cursor: default; }
+.topic-picker { flex: 1 1 16rem; min-width: 0; }
+.topic-picker summary, .topic-search { font: inherit; color: inherit; background: var(--background-color-default, #fff);
+    border: 1px solid var(--border-color-default, #888); border-radius: 6px; padding: .3rem .6rem; }
+.topic-picker summary { cursor: pointer; }
+.topic-picker label { display: block; margin-top: .45rem; }
+.topic-search-field { position: relative; margin-block: .55rem .65rem; }
+.topic-picker .topic-search-field { margin-block: 0; }
+.topic-search { box-sizing: border-box; display: block; width: 100%; padding-inline-end: 2.6rem; }
+.topic-search::placeholder { color: var(--text-color-muted, #57606a); opacity: 1; }
+.topic-search::-webkit-search-cancel-button { display: none; }
+.topic-search-clear { position: absolute; inset-inline-end: .2rem; inset-block: 0; margin-block: auto;
+    inline-size: 2rem; block-size: calc(100% - .4rem); padding: 0; border-radius: 4px; cursor: pointer; }
+.topic-search-clear:not([hidden]) { display: grid; place-items: center; }
+.topic-search-clear svg { inline-size: 1rem; block-size: 1rem; stroke-width: 1.5; }
+.topic-search-clear:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.topic-search-clear:focus-visible { outline-offset: -2px; }
+.topic-search-results span { display: block; }
+.topic-search-results button[aria-current="true"] { font-weight: 600; }
+.topic-picker-results { margin-top: .5rem; overflow: hidden;
+    border: 1px solid var(--border-color-default, #888); border-radius: 6px; }
+.topic-picker-results .wiki-notes { margin: 0; max-height: min(12rem, 35vh); overflow-y: auto; }
+.topic-picker-results .wiki-notes li:first-child { border-top: 0; }
+.topic-picker-results .wiki-notes button { display: block; padding-inline: .6rem; }
+.topic-search-results button:focus-visible, .topic-picker-results .wiki-notes button:focus-visible {
+    background: var(--true-color-blue-muted, #ddf4ff); outline-offset: -2px; }
+.topic-picker-results p { margin: .4rem .6rem; }
+.task-list { list-style: none; margin: .35rem 0 .9rem; padding: 0; }
+.task-summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .45rem;
+    align-items: center; padding: .2rem 0; border-bottom: 1px solid var(--border-color-default, #888); }
+.task-check { display: inline-grid; place-items: center; padding: .45rem; cursor: pointer; }
+.task-check input, .task-check[data-saving="true"]::before { grid-area: 1 / 1; }
+.task-check[data-saving="true"] input { visibility: hidden; }
+.task-check input { margin: 0; accent-color: var(--color-focus-outline, #0969da); }
+.task-check input, .task-editor input { color-scheme: light; }
+[data-color-mode="dark"] .task-check input, [data-color-mode="dark"] .task-editor input { color-scheme: dark; }
+.task-summary button:disabled { cursor: default; }
+.task-text { overflow-wrap: anywhere; }
+.task-feedback { margin: .4rem .45rem; }
+.task-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem);
+    gap: .65rem; margin: .4rem 0; padding: .65rem; border: 1px solid var(--border-color-default, #888); border-radius: 6px; }
+.task-editor label, .wiki-editor label { display: grid; min-width: 0; gap: .25rem; }
+.task-editor input, .wiki-editor input, .wiki-editor textarea { box-sizing: border-box; min-width: 0; width: 100%; font: inherit; color: inherit;
+    background: var(--background-color-default, #fff); border: 1px solid var(--border-color-default, #888);
+    border-radius: 6px; padding: .3rem .6rem; }
+.task-editor-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .45rem; }
 .wiki-back, .wiki-notes button { border: 0; background: transparent; text-align: start; cursor: pointer; }
 .wiki-back { padding-inline: 0; }
 .wiki-back:hover { text-decoration: underline; }
@@ -42,6 +101,9 @@ article, pre { border: 1px solid var(--border-color-default, #888); border-radiu
 .wiki-notes li { border-top: 1px solid var(--border-color-default, #888); }
 .wiki-notes button { width: 100%; padding: .5rem .25rem; }
 .wiki-notes button:hover { background: var(--true-color-blue-muted, #ddf4ff); }
+.wiki-note { display: flex; align-items: flex-start; gap: .45em; }
+.wiki-note svg { flex: none; inline-size: 1em; block-size: 1em; margin-block-start: .25em; stroke-width: 1.25; }
+.wiki-note svg, .topic-search-clear svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 .topic-card { position: relative; margin: .5rem 0 0; }
 .topic-card h3 { margin: 0; }
 .topic-card p { margin: .25rem 0 0; }
@@ -64,8 +126,10 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
     .wiki-layout { grid-template-columns: minmax(0, 1fr); }
     .wiki-layout.has-selection .wiki-topics, .wiki-layout:not(.has-selection) .wiki-reader { display: none; }
     .wiki-back-to-topics { display: inline-block; }
+    .task-editor { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
+<script src="vendor/fuse.basic.min.js" defer></script>
 <script src="client.js" defer></script>
 </head>
 <body>
@@ -82,6 +146,7 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5v4h-4M13.3 6.5a5.5 5.5 0 1 0-.4 4.5"/></svg>
         Refresh
     </button>
+    <button type="button" id="open-editor" hidden>Open in VS Code</button>
     </div>
     <p id="status" role="status" aria-live="polite"></p>
 </header>

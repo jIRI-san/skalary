@@ -235,6 +235,8 @@ Describe 'Native personal wiki' {
         $note = Save-FixtureCapture $inspection $fixture.clear.summary $topic.Id
         $note.Status | Should -BeExactly filed
         Split-Path -Parent $note.Path | Should -BeExactly (Split-Path -Parent $topic.Path)
+        $fileName = Split-Path -Leaf $note.Path
+        $fileName | Should -MatchExactly '^ref-lunar-fieldwork-[a-f0-9]{64}\.md$'
         $text = Get-Content -LiteralPath $note.Path -Raw
         $text | Should -Match ([regex]::Escape($fixture.clear.summary))
         $text | Should -Match ([regex]::Escape('[Source](<https://example.org/fixtures/fieldwork?view=night&amp;lang=en>)'))
@@ -249,6 +251,15 @@ Describe 'Native personal wiki' {
         $duplicate = Save-FixtureCapture $inspection 'A replacement summary.'
         $duplicate.Path | Should -BeExactly $note.Path
         Get-Content -LiteralPath $note.Path -Raw | Should -BeExactly $edited
+
+        $legacyName = $fileName -creplace '^ref-lunar-fieldwork-', 'ref-'
+        Rename-Item -LiteralPath $note.Path -NewName $legacyName
+        $index = Get-Content -LiteralPath $topic.Path -Raw
+        Set-Content -LiteralPath $topic.Path -NoNewline -Value ($index.Replace($fileName, $legacyName))
+        $legacy = Save-FixtureCapture $inspection 'Leave older files alone.' $topic.Id
+        $legacy.Status | Should -BeExactly duplicate
+        $legacy.Path | Should -BeExactly (Join-Path (Split-Path -Parent $topic.Path) $legacyName)
+        Get-Content -LiteralPath $legacy.Path -Raw | Should -BeExactly $edited
         @(Get-ChildItem -LiteralPath $root -File -Recurse -Filter 'ref-*.md').Count | Should -Be 1
     }
 
@@ -262,6 +273,7 @@ Describe 'Native personal wiki' {
         $inboxNote = Save-FixtureCapture $ambiguous $fixture.ambiguous.summary
         $inboxNote.Status | Should -BeExactly inbox
         Split-Path -Parent $inboxNote.Path | Should -BeExactly (Join-Path $root 'inbox')
+        Split-Path -Leaf $inboxNote.Path | Should -MatchExactly '^ref-[a-f0-9]{64}\.md$'
         Get-Content -LiteralPath $inboxNote.Path -Raw | Should -Match ([regex]::Escape($fixture.ambiguous.summary))
         (Save-FixtureCapture $ambiguous $fixture.ambiguous.summary $topic.Id).Status | Should -BeExactly duplicate
 
@@ -282,6 +294,7 @@ Describe 'Native personal wiki' {
             ExpectedVaultRoot = $inspection.VaultRoot; ExpectedVaultId = $inspection.VaultId; Url = $inspection.SourceUrl
             Summary = 'Atlas API signing key rollout requires overlap between deployments.'
         }
+
         $roots = @($inspection.Topics | Where-Object { -not $_.ParentId } | Sort-Object Title)
         $roots.Title | Should -Be @('Atlas', 'Borealis')
         $prepared = & $wiki -Action PrepareCaptureRouting @capture -ProjectId $routing.Atlas
@@ -334,6 +347,58 @@ Describe 'Native personal wiki' {
         $skill | Should -Match '(?m)^<plugin-root>/scripts/Invoke-PersonalWiki\.ps1 -Action PrepareCaptureRouting .* -Summary .+ -ProjectId '
         $skill | Should -Match "(?m)^<plugin-root>/scripts/Invoke-PersonalWiki\.ps1 -Action Capture .* -ProjectId .+ -TopicId '<existing topic or ancestor Id>'\r?$"
         $skill | Should -Match '(?m)^<plugin-root>/scripts/Invoke-PersonalWiki\.ps1 -Action Capture .* -ProjectId .+ -TopicId .+ -NewTopicTitle .+ -EvidenceId '
+    }
+
+    It 'test:PersonalWiki.InboxMove moves only the selected reference and preserves edits and source deduplication' {
+        $root = Join-Path $profile 'vault'
+        $routing = New-ProjectRoutingFixture $root
+        $inbox = & $wiki -Action InspectInbox
+        $inbox.Notes.Source | Should -BeExactly 'https://example.org/inbox/prior'
+        $inbox.Topics.Id | Should -Contain $routing.Deep.TopicId
+        $noteId = $inbox.Notes[0].Id
+        $original = Join-Path $root 'inbox' "$noteId.md"
+        Add-Content -LiteralPath $original -Value 'Keep my edits.'
+        $bytes = (Get-FileHash -LiteralPath $original).Hash
+        $topic = & $wiki -Action ListTopics | Where-Object Id -CEQ $routing.Deep.TopicId
+        $directory = Split-Path -Parent $topic.Path
+        $destinationName = $noteId -creplace '^ref-', 'ref-tokens-'
+        $destination = Join-Path $directory "$destinationName.md"
+        $move = @{ VaultKey = $inbox.VaultKey; NoteId = $noteId; TopicId = $topic.Id }
+        { & $wiki -Action MoveInboxNote @move -VaultKey ('0' * 64) } | Should -Throw '*vault changed*'
+        { & $wiki -Action MoveInboxNote @move -TopicId 'topic-missing-00000000' } | Should -Throw '*was not found*'
+        foreach ($collision in @($destination, (Join-Path $directory "$noteId.md"))) {
+            Set-Content -LiteralPath $collision -Value 'Existing file'
+            { & $wiki -Action MoveInboxNote @move } | Should -Throw '*already exists*'
+            (Get-FileHash -LiteralPath $original).Hash | Should -BeExactly $bytes
+            (Get-Content -LiteralPath $collision) | Should -BeExactly 'Existing file'
+            Remove-Item -LiteralPath $collision
+        }
+
+        $result = & $wiki -Action MoveInboxNote @move
+        $result.Status | Should -BeExactly 'moved'
+        $result.NoteId | Should -BeExactly $noteId
+        $result.Path | Should -BeExactly $destination
+        (Get-FileHash -LiteralPath $destination).Hash | Should -BeExactly $bytes
+        Test-Path -LiteralPath $original | Should -BeFalse
+        Get-Content -LiteralPath $topic.Path -Raw | Should -Match ([regex]::Escape("](<$destinationName.md>)"))
+        @((& $wiki -Action InspectInbox).Notes).Count | Should -Be 0
+        { & $wiki -Action MoveInboxNote @move } | Should -Throw '*no longer in Inbox*'
+        $repeat = & $wiki -Action InspectCapture -Url 'https://example.org/inbox/prior#again'
+        $repeat.Status | Should -BeExactly 'duplicate'
+        $repeat.Path | Should -BeExactly $destination
+    }
+
+    It 'test:PersonalWiki.OpenEditor requires the bound personal vault and reports an unavailable launcher' {
+        $null = Select-Wiki (Join-Path $profile 'vault with spaces')
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        { & $wiki -Action OpenPersonalWiki -VaultKey $key -Scope Work } | Should -Throw '*only for the selected personal wiki*'
+        { & $wiki -Action OpenPersonalWiki -VaultKey ('0' * 64) } | Should -Throw '*vault changed*'
+        $previousPath = $env:PATH
+        try {
+            $env:PATH = $profile
+            { & $wiki -Action OpenPersonalWiki -VaultKey $key } | Should -Throw '*launcher is unavailable*'
+        }
+        finally { $env:PATH = $previousPath }
     }
 
     It 'test:PersonalWiki.ProjectRoutingGuards rejects invalid or stale inferred routing without creating a note or topic' {
@@ -972,7 +1037,7 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.work-wiki'
     }
 
-    It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and stops at that workweek Friday' {
+    It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and includes the full Monday to Sunday week' {
         $personal = Select-Wiki (Join-Path $profile 'personal')
         $tasks = Join-Path $personal.VaultRoot 'tasks'
         [void][IO.Directory]::CreateDirectory($tasks)
@@ -983,10 +1048,10 @@ Describe 'Native personal wiki' {
         $instant = '2025-11-07T04:30:00Z'
         $thursday = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf $instant
         $thursday.AsOf | Should -BeExactly '2025-11-06'
-        $thursday.Through | Should -BeExactly '2025-11-07'
+        $thursday.Through | Should -BeExactly '2025-11-09'
         ($thursday.Overdue.Text -join ',') | Should -BeExactly 'Reserve a storage shelf'
         ($thursday.Today.Text -join ',') | Should -BeExactly 'Sort the cables'
-        ($thursday.LaterThisWeek.Text -join ',') | Should -BeExactly 'Label the bins'
+        ($thursday.LaterThisWeek.Text -join ',') | Should -BeExactly 'Label the bins,Check the camera,Return the camera'
         ($thursday.Undated.Text -join ',') | Should -BeExactly 'Collect the spare adapters'
         $thursday.Today[0].Path | Should -BeExactly $list
         $thursday.Today[0].Line | Should -Be 4
@@ -995,10 +1060,14 @@ Describe 'Native personal wiki' {
         $friday.AsOf | Should -BeExactly '2025-11-07'
         ($friday.Overdue.Text -join ',') | Should -BeExactly 'Reserve a storage shelf,Sort the cables'
         ($friday.Today.Text -join ',') | Should -BeExactly 'Label the bins'
-        $friday.LaterThisWeek.Count | Should -Be 0
-        $weekend = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-09'
-        $weekend.Through | Should -BeExactly '2025-11-07'
-        $weekend.LaterThisWeek.Count | Should -Be 0
+        ($friday.LaterThisWeek.Text -join ',') | Should -BeExactly 'Check the camera,Return the camera'
+        $sunday = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-09'
+        $sunday.Through | Should -BeExactly '2025-11-09'
+        $sunday.Today.Text | Should -BeExactly 'Return the camera'
+        $sunday.LaterThisWeek.Count | Should -Be 0
+        $monday = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-10'
+        $monday.Through | Should -BeExactly '2025-11-16'
+        $monday.Today.Text | Should -BeExactly 'Plan Monday cleanup'
         Get-Content -LiteralPath $list -Raw | Should -BeExactly $original
         Test-Path -LiteralPath (Join-Path $personal.VaultRoot 'briefs') | Should -BeFalse
     }

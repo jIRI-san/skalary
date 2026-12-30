@@ -60,10 +60,50 @@ Describe 'Native Wiki Overview' {
         Invoke-OverviewFixture 'stale' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 
+    It 'test:PersonalWiki.TaskEditing changes only the selected Markdown row and refuses stale or work-scope writes' {
+        $env:COPILOT_HOME = Join-Path $root 'copilot'
+        $personal = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed
+        $work = & $wiki -Action SetConfig -Scope Work -WorkScopeApproved -VaultPath (Join-Path $root 'work') -Mode Setup -Confirmed
+        $markdown = "# Test task list`r`n- [ ] First task (Due: 2025-11-06)`n- [ ] Second task`r`n- [x] Existing done"
+        foreach ($vault in @($personal, $work)) {
+            $dir = Join-Path $vault.VaultRoot 'tasks'
+            [void][IO.Directory]::CreateDirectory($dir)
+            [IO.File]::WriteAllText((Join-Path $dir 'my tasks.md'), $markdown, [Text.UTF8Encoding]::new($true))
+        }
+        Invoke-OverviewFixture 'taskEdits' @{
+            Home = $env:COPILOT_HOME; WorkKey = (& $wiki -Action ShowConfig -Scope Work).VaultKey
+            TaskPath = Join-Path $personal.VaultRoot 'tasks' 'my tasks.md'
+            WorkTaskPath = Join-Path $work.VaultRoot 'tasks' 'my tasks.md'
+        }
+    }
+
+    It 'test:PersonalWiki.DocumentEditing updates selected personal topic and reference headers without overwriting other Markdown' {
+        $env:COPILOT_HOME = Join-Path $root 'copilot'
+        $personal = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed
+        $work = & $wiki -Action SetConfig -Scope Work -WorkScopeApproved -VaultPath (Join-Path $root 'work') -Mode Setup -Confirmed
+        $workMatch = @{ Scope = 'Work'; WorkScopeApproved = $true; ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId }
+        $workTopic = & $wiki -Action NewTopic @workMatch -Title 'Work topic'
+        $project = & $wiki -Action NewTopic -Title 'Project' -Aliases 'Taken'
+        $other = & $wiki -Action NewTopic -Title 'Other project'
+        $note = & $wiki -Action Capture -ExpectedVaultRoot $personal.VaultRoot -ExpectedVaultId $personal.VaultId `
+            -Url 'https://example.org/guide?view=full&sort=recent' -Summary 'Original summary' -ProjectId $project.Id -TopicPath 'Guides'
+        $topicPath = Join-Path (Split-Path -Parent $note.Path) 'index.md'
+        $body = [IO.File]::ReadAllText($note.Path).Replace("`n", "`r`n") + "`n## Extra Markdown`nKeep this."
+        [IO.File]::WriteAllText($note.Path, $body, [Text.UTF8Encoding]::new($true))
+        Invoke-OverviewFixture 'documentEdits' @{
+            Home = $env:COPILOT_HOME; OtherTopicId = $other.Id; TopicId = $note.TopicId
+            TopicPath = $topicPath; NotePath = $note.Path
+            NoteId = 'ref-' + ((Split-Path -LeafBase $note.Path) -split '-')[-1]
+            PersonalKey = (& $wiki -Action ShowConfig).VaultKey
+            WorkKey = (& $wiki -Action ShowConfig -Scope Work).VaultKey
+            WorkTopicId = $workTopic.Id; WorkTopicPath = $workTopic.Path
+        }
+    }
+
     It 'test:PersonalWiki.ProjectTree files an explicit four-level path and opens its note without crossing projects' {
         $env:COPILOT_HOME = Join-Path $root 'copilot'
         & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed | Out-Null
-        $atlas = & $wiki -Action NewTopic -Title 'Atlas'
+        $atlas = & $wiki -Action NewTopic -Title 'Atlas' -Description 'Portal engineering.'
         $borealis = & $wiki -Action NewTopic -Title 'Borealis'
         & $wiki -Action NewTopic -Title 'Cygnus' | Out-Null
         $path = @('API', 'Authentication', 'Tokens')
@@ -107,7 +147,8 @@ Describe 'Native Wiki Overview' {
             Should -BeExactly 'inbox'
         Invoke-OverviewFixture 'tree' @{
             Home = $env:COPILOT_HOME; AtlasTopicId = $capture.TopicId
-            BorealisNoteId = [IO.Path]::GetFileNameWithoutExtension($other.Path)
+            BorealisTopicId = $other.TopicId
+            PersonalKey = (& $wiki -Action ShowConfig).VaultKey
         }
     }
 }
