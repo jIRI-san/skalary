@@ -21,13 +21,7 @@ function ConvertTo-WorkInstant($Value, [TimeZoneInfo]$Zone) {
 }
 
 function Get-WorkWindow {
-    if (-not ($WorkScopeApproved -and $ExpectedVaultRoot -and $ExpectedVaultId)) {
-        throw 'Work intake requires explicit approved processing and retention in the selected work vault.'
-    }
-    $vault = Get-CurrentVault 'Work'
-    if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
-        throw 'The selected work vault is not the approved destination. Stop before any work reads or writes.'
-    }
+    $vault = Get-ApprovedWorkVault
     if (-not $TimeZone) { throw 'Supply the named time zone for the work calendar window.' }
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById($TimeZone)
     $start = [TimeZoneInfo]::ConvertTime((ConvertTo-WorkInstant $From $zone), $zone)
@@ -44,6 +38,13 @@ function Get-WorkWindow {
 function Test-WorkId($Value) {
     return $Value -is [string] -and -not [string]::IsNullOrWhiteSpace($Value) -and
         $Value.Length -le 4096 -and $Value -notmatch '\p{Cc}'
+}
+
+function Test-WorkSourceLink($Value) {
+    $uri = $null
+    return $Value -is [string] -and $Value.Length -le 4096 -and $Value -notmatch '[\s\p{Cc}<>\\]' -and
+        [uri]::TryCreate($Value, [UriKind]::Absolute, [ref]$uri) -and $uri.Scheme -ceq 'https' -and
+        -not $uri.UserInfo -and $uri.Query -notmatch '(?:[?&])(?:sig|token|access_token|authkey|x-amz-signature)='
 }
 
 function Read-WorkCalendar($Window, [string]$Json) {
@@ -142,6 +143,9 @@ function Read-WorkObservations([string]$Json, $Calendar) {
                 $entry['artifactKind'] -cnotin @('transcript', 'aiInsight'))) {
             throw 'An available artifact requires a resolved online meeting and exact transcript or AI insight identity.'
         }
+        if ($null -ne $entry['sourceUrl'] -and ($entry.status -cne 'available' -or -not (Test-WorkSourceLink $entry['sourceUrl']))) {
+            throw 'Supply a user-facing HTTPS source link only for an available artifact, without credentials or download tokens.'
+        }
         $observations.Add($entry.eventId, $entry)
     }
     return $observations
@@ -155,11 +159,21 @@ function Read-WorkReview([string]$Path) {
     if ($queue -isnot [System.Collections.IDictionary]) { throw 'The work review queue is invalid.' }
     foreach ($id in $queue.Keys) {
         if ($id -cnotmatch '^[a-f0-9]{64}$' -or $queue[$id] -isnot [System.Collections.IDictionary] -or
-            $queue[$id]['disposition'] -cnotin @('pending', 'selected')) {
+            ($queue[$id]['disposition'] -cnotin @('pending', 'selected') -and
+                ($queue[$id]['disposition'] -cne 'none' -or $queue[$id]['needsTopic'] -ne $true))) {
             throw 'The work review queue contains an invalid entry.'
         }
     }
     return $queue
+}
+
+function New-WorkReviewEntry($Occurrence, [string]$ArtifactStatus, [string]$Disposition, [bool]$NeedsTopic) {
+    $entry = [ordered]@{
+        eventId = $Occurrence.EventId; subject = $Occurrence.Subject; start = $Occurrence.Start; end = $Occurrence.End
+        seriesMasterId = $Occurrence.SeriesMasterId; artifactStatus = $ArtifactStatus; disposition = $Disposition
+    }
+    if ($NeedsTopic) { $entry['needsTopic'] = $true }
+    return $entry
 }
 
 function Get-WorkAttendance($Observation, [string]$EventId, [string]$AccountId) {
@@ -175,7 +189,7 @@ function Get-WorkAttendance($Observation, [string]$EventId, [string]$AccountId) 
     return 'unknown'
 }
 
-function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection, [string]$ReviewId) {
+function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection, [string]$ReviewId, [switch]$InspectOnly) {
     if ([bool]$Selection -ne [bool]$ReviewId) { throw 'Select explicit review IDs against their current review result.' }
     $observations = Read-WorkObservations $Json $Calendar
     $queuePath = Join-Path $Window.VaultRoot 'meeting-review.json'
@@ -189,24 +203,29 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
         $availability = if ($observation) { $observation.status } else { 'unavailable' }
         $attendance = Get-WorkAttendance $observation $eventId $Calendar.AccountId
         $disposition = 'none'
+        $prior = $queue[$id]
+        $needsTopic = [bool]($prior -and $prior['needsTopic'] -eq $true -and $attendance -ne 'not-attended')
         if ($attendance -eq 'unknown') {
-            $disposition = if ($queue[$id]) { $queue[$id]['disposition'] } else { 'pending' }
-            $queue[$id] = [ordered]@{
-                eventId = $eventId; subject = $occurrence.Subject; start = $occurrence.Start; end = $occurrence.End
-                seriesMasterId = $occurrence.SeriesMasterId; artifactStatus = $availability; disposition = $disposition
-            }
+            $disposition = if ($prior -and $prior['disposition'] -eq 'selected') { 'selected' } else { 'pending' }
+        }
+        if ($attendance -eq 'unknown' -or $needsTopic) {
+            $queue[$id] = New-WorkReviewEntry $occurrence $availability $disposition $needsTopic
         }
         elseif ($queue.Contains($id)) { [void]$queue.Remove($id) }
         $result = [pscustomobject]@{
             Id = $id; EventId = $eventId; SeriesMasterId = $occurrence.SeriesMasterId
             Subject = $occurrence.Subject; Start = $occurrence.Start; End = $occurrence.End
             Attendance = $attendance; ArtifactStatus = $availability; Disposition = $disposition
+            NeedsTopic = $needsTopic
             CanSelect = $disposition -eq 'pending' -and $availability -in @('available', 'incomplete')
             State = if ($attendance -eq 'not-attended') { 'not-attended' }
                     elseif ($availability -ne 'available') { 'blocked' }
                     elseif ($disposition -eq 'pending') { 'review' } else { 'eligible' }
             Artifact = if ($availability -eq 'available') {
-                [pscustomobject]@{ MeetingId = $observation.meetingId; Id = $observation.artifactId; Kind = $observation.artifactKind }
+                [pscustomobject]@{
+                    MeetingId = $observation.meetingId; Id = $observation.artifactId; Kind = $observation.artifactKind
+                    SourceUrl = $observation['sourceUrl']
+                }
             }
         }
         $records.Add($id, $result)
@@ -230,7 +249,7 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
         }
     }
     $serialized = $queue | ConvertTo-Json -Depth 6 -Compress
-    if ($serialized -cne $before) { Set-WikiFile $queuePath "$serialized`n" }
+    if (-not $InspectOnly -and $serialized -cne $before) { Set-WikiFile $queuePath "$serialized`n" }
     return [pscustomobject]@{
         Status = $Calendar.Status; WindowId = $Window.WindowId; Excluded = $Calendar.Excluded; Unresolved = $Calendar.Unresolved
         ReviewId = if (-not $Selection) { $expected }; Candidates = $results

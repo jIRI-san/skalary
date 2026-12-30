@@ -15,6 +15,8 @@ Describe 'Native personal wiki' {
             ConvertFrom-Json
         $workFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiWorkIntake.json') -Raw |
             ConvertFrom-Json
+        $meetingFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiMeetingRecords.json') -Raw |
+            ConvertFrom-Json
 
         function Select-Wiki([string]$Path) {
             $preview = & $wiki -Action PreviewConfig -VaultPath $Path
@@ -51,6 +53,22 @@ Describe 'Native personal wiki' {
             $window = & $wiki -Action PrepareWorkIntake @Approval
             $calendar = & $Provider
             return & $wiki -Action ScreenWorkCalendar @Approval -ExpectedWindowId $window.WindowId -CalendarJson $calendar
+        }
+
+        function New-MeetingArguments($Selection, [switch]$WithoutSource) {
+            $approval = New-WorkArguments $Selection
+            $window = & $wiki -Action PrepareWorkIntake @approval
+            $observations = ConvertTo-Json -InputObject $workFixture.observations -Depth 8 -Compress |
+                ConvertFrom-Json -AsHashtable -NoEnumerate
+            if (-not $WithoutSource) {
+                ($observations | Where-Object eventId -EQ 'calendar-confirmed')['sourceUrl'] = $meetingFixture.sourceUrl
+                ($observations | Where-Object eventId -EQ 'calendar-series-a')['sourceUrl'] = 'https://example.org/fixtures/recaps/first-occurrence'
+            }
+            return $approval + @{
+                ExpectedWindowId = $window.WindowId
+                CalendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
+                ObservationJson = ConvertTo-Json -InputObject $observations -Depth 8 -Compress
+            }
         }
     }
 
@@ -454,5 +472,120 @@ Describe 'Native personal wiki' {
         { & $wiki -Action ReceiveWorkIntake @approval -ExpectedWindowId $window.WindowId `
                 -CalendarJson $calendarJson -ObservationJson $outside } | Should -Throw '*unique screened occurrences*'
         Test-Path -LiteralPath (Join-Path $selection.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRecords files one linked summary, supported editable tasks, and separate ideas without overwriting on repeat' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $personalTopic = & $wiki -Action NewTopic -Title 'Private reference'
+        $personalBefore = Get-Content -LiteralPath $personalTopic.Path -Raw
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $secondTopic = & $wiki -Action NewTopic -Scope Work @approval -Title 'Different work topic'
+        $arguments = New-MeetingArguments $work
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $recordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+
+        $result = & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson
+        $result.Status | Should -BeExactly filed
+        $result.TaskCount | Should -Be 2
+        $result.IdeaCount | Should -Be 1
+        $result.ExcludedActions | Should -Be 2
+        Split-Path -Parent $result.NotePath | Should -BeExactly (Split-Path -Parent $topic.Path)
+        $note = Get-Content -LiteralPath $result.NotePath -Raw
+        $tasks = Get-Content -LiteralPath $result.TasksPath -Raw
+        $ideas = Get-Content -LiteralPath $result.IdeasPath -Raw
+        $name = Split-Path -Leaf $result.NotePath
+        $note | Should -Match ([regex]::Escape($meetingFixture.draft.summary))
+        $note | Should -Match ([regex]::Escape("[Source](<$($meetingFixture.sourceUrl.Replace('&', '&amp;'))>)"))
+        $note | Should -Match ([regex]::Escape("[Tasks](<../../tasks/$name>) | [Ideas](<../../ideas/$name>)"))
+        Get-Content -LiteralPath $topic.Path -Raw | Should -Match ([regex]::Escape("](<$name>)"))
+        $tasks | Should -Match '(?m)^- \[ \] Send the observation log \(Due: 2025-11-07\) \[Meeting\]'
+        $tasks | Should -Match '(?m)^- \[ \] Verify sensor alignment \[Meeting\]'
+        $tasks | Should -Match ([regex]::Escape("[Meeting](<../topics/$($topic.Id)/$name>)"))
+        $tasks | Should -Not -Match '2099-12-31|camera rental|travel budget'
+        $ideas | Should -Match '(?m)^- Try a reusable calibration checklist\. \[Meeting\]'
+        ($note + $tasks + $ideas) | Should -Not -Match 'FIXTURE-(RAW-MEETING-BODY|BODY-MUST-NOT-BE-PERSISTED)'
+        $edited = $tasks.Replace('- [ ] Send the observation log', '- [x] Send the observation log')
+        Set-Content -LiteralPath $result.TasksPath -Value $edited -NoNewline
+        $duplicate = & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $secondTopic.Id -RecordJson $recordJson
+        $duplicate.Status | Should -BeExactly duplicate
+        $duplicate.NotePath | Should -BeExactly $result.NotePath
+        Get-Content -LiteralPath $result.TasksPath -Raw | Should -BeExactly $edited
+        Get-Content -LiteralPath $result.NotePath -Raw | Should -BeExactly $note
+        Get-Content -LiteralPath $result.IdeasPath -Raw | Should -BeExactly $ideas
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 3
+        Get-Content -LiteralPath $secondTopic.Path -Raw | Should -Not -Match ([regex]::Escape($name))
+        Get-Content -LiteralPath $personalTopic.Path -Raw | Should -BeExactly $personalBefore
+        @(Get-ChildItem -LiteralPath $personal.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.MeetingRecords keeps ambiguous routing in review and clears it after an explicit work-topic choice' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $arguments = New-MeetingArguments $work
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $pending = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-a'
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        & $wiki -Action ReceiveWorkIntake @arguments -SelectIds $pending.Id -ExpectedReviewId $batch.ReviewId | Out-Null
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $pending.Id).Status | Should -BeExactly needs-topic
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id).Status | Should -BeExactly needs-topic
+        $queuePath = Join-Path $work.VaultRoot 'meeting-review.json'
+        (Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable)[$pending.Id].needsTopic | Should -BeTrue
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $review = & $wiki -Action ReceiveWorkIntake @arguments
+        ($review.Candidates | Where-Object Id -EQ $confirmed.Id).NeedsTopic | Should -BeTrue
+        $eligible = $review.Candidates | Where-Object Id -EQ $pending.Id
+        $eligible.NeedsTopic | Should -BeTrue
+        $eligible.Disposition | Should -BeExactly selected
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title 'Recurring review'
+        $draft = @{
+            eventId = $eligible.EventId; onlineMeetingId = $eligible.Artifact.MeetingId
+            artifactId = $eligible.Artifact.Id; artifactKind = $eligible.Artifact.Kind
+            summary = 'The first recurring review checked the instrument mount.'; actions = @(); ideas = @()
+        } | ConvertTo-Json -Compress
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $pending.Id -TopicId $topic.Id -RecordJson $draft).Status |
+            Should -BeExactly filed
+        $stored = (Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable)[$pending.Id]
+        $stored.disposition | Should -BeExactly selected
+        $stored.Contains('needsTopic') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRecords refuses pending attendance, mismatched artifacts, and an unavailable source before writing' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $arguments = New-MeetingArguments $work
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $invited = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-a'
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $recordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+        $wrongArtifact = $recordJson.Replace('"transcript-field"', '"for-a-different-occurrence"')
+        $ambiguousArtifact = $recordJson.Replace('"transcript-field"', '["transcript-field"]')
+        $noSource = New-MeetingArguments $work -WithoutSource
+        $unsafeSource = $arguments + @{}
+        $unsafeSource.ObservationJson = $arguments.ObservationJson.Replace($meetingFixture.sourceUrl, 'https://example.org/download?sig=fixture-token')
+        $queuePath = Join-Path $work.VaultRoot 'meeting-review.json'
+        $before = Get-Content -LiteralPath $queuePath -Raw
+
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $invited.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*only an eligible occurrence*'
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $wrongArtifact } |
+            Should -Throw '*does not match the eligible occurrence and available artifact*'
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $ambiguousArtifact } |
+            Should -Throw '*does not match the eligible occurrence and available artifact*'
+        { & $wiki -Action WriteMeetingRecords @noSource -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*no exact, usable source link*'
+        { & $wiki -Action WriteMeetingRecords @unsafeSource -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*user-facing HTTPS source link*'
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $before
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $newWork = Select-WorkWiki (Join-Path $profile 'other-work')
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*not the approved destination*'
+        Test-Path -LiteralPath (Join-Path $newWork.VaultRoot 'meeting-review.json') | Should -BeFalse
     }
 }

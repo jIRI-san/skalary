@@ -1,18 +1,18 @@
 ---
 name: pw-meetings
-description: "Review a bounded set of work calendar occurrences, distinguish verified attendance, and select uncertain candidates."
-argument-hint: "<past window and time zone> | recent meetings"
+description: "Review bounded work meeting evidence and file explicitly requested eligible meetings, tasks, and ideas."
+argument-hint: "review | file <past window and time zone> | recent meetings"
 user-invocable: true
 ---
 
-# Review work meeting intake
+# Review and file work meetings
 
 Resolve `<plugin-root>` two directories above this loaded native skill; do not substitute
 a checkout. Run `<plugin-root>/scripts/Invoke-PersonalWiki.ps1` directly with the specified
 `-Action` and arguments.
-This action reviews intake only. Do not write meeting notes, actions, ideas, raw transcripts
-or recordings, set automation, or mutate Microsoft 365. The local helper never connects
-to Work IQ; only the host's supported read-only tools may do so.
+Default to review. Write meeting records only for an explicit filing request. Do not
+persist raw transcripts or recordings, set automation, or mutate Microsoft 365. The local
+helper never connects to Work IQ; only the host's supported read-only tools may do so.
 
 ## Admit the destination and request before any Work IQ call
 
@@ -89,8 +89,12 @@ Call `ReceiveWorkIntake` with the same window and calendar arguments as the scre
 `-ObservationJson '<JSON array>'`. Supply only exact read facts. Each observation has
 `eventId`, status `available | missing | denied | incomplete | unavailable`, and for
 `available` a resolved `meetingId`, `artifactId` and `artifactKind` (`transcript` or
-`aiInsight`). Add `attendance` only for authoritative occurrence/account evidence, not
-invitees, names alone, or organizer role. Its fields are `eventId`, `accountId`, `joined`
+`aiInsight`). For filing, include `sourceUrl` only when Work IQ returns an authorized
+user-facing link to the exact occurrence or its exact artifact. Use a returned Outlook
+event `webLink` only if the deployed read exposes it and it opens that occurrence.
+Do not reconstruct a link or substitute a shared recurring join link, signed download
+URL, or link with credentials. Add `attendance` only for authoritative occurrence/account
+evidence, not invitees, names alone, or organizer role. Its fields are `eventId`, `accountId`, `joined`
 (Boolean), and `kind` (`organizer-report` for an authoritative report or
 `transcript-participation` for supported positive identification). If attendance access is
 limited, say why and leave it unknown. Send `[]` when there are no artifact observations.
@@ -104,3 +108,38 @@ an incomplete artifact remains blocked until a permitted, exact occurrence read 
 availability. Use the documented Teams evidence route and recheck admission before such
 a read; report remaining policy and capability limits without a fallback. Eligibility
 does not mean notes were imported. No unattended read or write is authorized by this action.
+
+## File explicitly requested, eligible evidence
+
+Call `ListTopics -Scope Work` with the same work approval and root/ID. If the operator
+names a topic, resolve that choice rather than picking another. Otherwise require one clear
+work-topic match from the already permitted evidence. Do not create a topic implicitly.
+With unknown or ambiguous routing, call
+`WriteMeetingRecords` with the same window and receipt arguments and `-CandidateId '<Id>'`,
+but no topic or draft. This queues only the occurrence metadata for review; do not generate
+or persist draft notes. An operator can create a topic with `/pw-topic` and choose it on a
+later approved pass.
+
+For a resolved topic, read one eligible occurrence's permitted content through the
+documented AI insight or exact transcript content route. Read the transcript only if
+the host can provide it without saving or attaching raw content. Verify account,
+occurrence, artifact, readable content and the returned source link. An available pointer,
+a different recording, or policy denial is not evidence. Report missing readable evidence
+or a missing link without writing or trying another provider.
+
+Add the returned `sourceUrl` to the matched available observation if it was not already
+included. Then call `WriteMeetingRecords` with the same window and scoped receipt data,
+`-CandidateId '<Id>' -TopicId '<topic ID>' -RecordJson '<JSON>'`. The draft fields are
+`eventId`, `onlineMeetingId`, `artifactId`, `artifactKind`, `summary`, `actions`, and `ideas`.
+Use the eligible artifact IDs exactly. Write a concise factual paraphrase and separate actual
+ideas (a JSON string array), not raw source body, attributed decisions not made, or implied
+tasks. Each action object has `text`, `ownerEvidence` (`explicit` or `uncertain`), `ownerId`
+(exact provider account ID, or null), `dateEvidence` (`supported` or `unknown`), and
+`dueDate` (a supported date as `YYYY-MM-DD`, or null). Only assign an owner from an explicit
+supported commitment and authoritative identity. Calendar invitees, display names alone and
+unowned suggestions do not establish it. Use a relative deadline only if the occurrence
+context fixes an unambiguous date; otherwise keep it undated.
+
+Return the existing or new meeting, task and idea links plus any unresolved topic or evidence.
+An already-filed occurrence is not rewritten or moved. To update a task status, edit its
+local Markdown checkbox; filing never resets it and never writes an Outlook task.

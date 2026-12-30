@@ -1,5 +1,5 @@
 ---
-description: Personal wiki vault selection, local capture and search, and work meeting intake.
+description: Personal wiki vault selection, local capture and search, and work meeting records.
 globs:
   - plugins/personal-wiki/**
   - tests/skalary/PersonalWiki.Tests.ps1
@@ -17,15 +17,18 @@ globs:
 | `/pw-search` | Read topic metadata and the saved reference header only, including inbox references when not topic-scoped. Plain case-insensitive literal search ranks phrase matches before term matches and reports the total when returning only the first 20 links. Misses and partial hits stay plain. |
 | Explicit deeper search | Rank locally, then pack at most 20 topic descriptions and 12 note summaries into one UTF-8 JSON packet of at most 6 KiB, including packet syntax. No note bodies, file paths or fetched source content enter the packet. One Copilot relevance pass returns IDs only; the resolver binds them to the same vault, query and prepared candidates. Report included versus available counts; a capped result is not a vault-wide match or miss. |
 | `/pw-meetings` | Require explicitly approved processing and retention bound to the exact selected work root/ID and a named-zone window. Screen the authenticated Outlook calendar read before Teams artifact lookup. Only completed, fully contained Teams occurrences qualify. Provider account and exact Outlook occurrence IDs identify candidates; a series ID or reused join link does not. |
-| Work review | `meeting-review.json` in the work vault retains only unknown-attendance metadata and local dispositions. An invite is not attendance. Only verified participation or explicit selection from the unchanged review batch can make an occurrence with an available artifact eligible. Selection unblocks attendance, never artifact access. Report denied, missing, incomplete and unavailable results separately. No artifact body or meeting record is written by intake. |
+| Work review | `meeting-review.json` retains only local review metadata and dispositions. An invite is not attendance. Only verified participation or explicit selection from the unchanged review batch can make an occurrence with an available artifact eligible. Selection unblocks attendance, never artifact access. Unknown topic routing stays pending until an approved work topic resolves it. |
+| Work filing | Recheck eligibility and match the exact occurrence and available artifact IDs; file only with a concise draft and returned user-facing source link. One occurrence ID links `topics/<topic>/meeting-<id>.md`, `tasks/meeting-<id>.md`, and `ideas/meeting-<id>.md`. Tasks are Markdown checkboxes and only explicitly supported owners matching the work account are retained. The optional `(Due: YYYY-MM-DD)` suffix is present only for a supported date. No raw material or provider writes. |
+| Repeat protection | Look up the occurrence across topics before routing. Return the existing linked set without rewriting any record files, including hand-edited checkbox state. An incomplete set is an error, not permission to rebuild or overwrite it. |
 
 Use the packaged PowerShell helper and manifest-source layout. Enabling or loading the native
 package does not write settings or create a vault. A permitted capture reader must enforce the
 public-only, single-source boundary; without one, report unreadable instead of issuing a fallback
-request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.SearchModes`
-and `PersonalWiki.WorkIntake` use a native-package copy and disposable profile. Work intake
-uses synthetic projections of the pinned Work IQ 3.7.3 read contracts. The host owns account,
-permissions and source reads; the helper owns the window, review and eligibility only.
+request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.SearchModes`,
+`PersonalWiki.WorkIntake`, and `PersonalWiki.MeetingRecords` use a native-package copy and
+disposable profile. Work intake and filing use synthetic projections of the pinned Work IQ
+3.7.3 read contracts. The host owns account, permissions and source reads; the helper
+owns the window, review, eligibility and local filing.
 These fixtures prove local behavior, not live provider access, App discovery, model relevance
 or billing.
 
@@ -34,5 +37,5 @@ or billing.
 Path checks reject existing symlinks/junctions and mapped network drives on Windows. The helper is
 for one operator; there is no lock against someone concurrently repointing the filesystem or
 mounting a remote filesystem at an otherwise local path. File writes use no-clobber creation or
-same-folder replacement, not a transaction across a note and its topic link. A failed topic-page
-update may leave a readable note in that topic folder; the error is surfaced, not silently retried.
+same-folder replacement, not a transaction across a note, topic link, and meeting lists. A
+failed write can leave a partial set; the error is surfaced, not silently retried or overwritten.

@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
-        'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake')]
+        'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
+        'WriteMeetingRecords')]
     [string]$Action,
     [string]$VaultPath,
     [ValidateSet('Personal', 'Work')][string]$Scope = 'Personal',
@@ -29,7 +30,9 @@ param(
     [string]$CalendarJson,
     [string]$ObservationJson,
     [string[]]$SelectIds,
-    [string]$ExpectedReviewId
+    [string]$ExpectedReviewId,
+    [string]$CandidateId,
+    [string]$RecordJson
 )
 
 Set-StrictMode -Version Latest
@@ -136,6 +139,17 @@ function Get-CurrentVault([string]$Kind = 'Personal') {
     $id = Get-VaultId $root $Kind
     if ($id -cne $settings["${prefix}VaultId"]) { throw "Selected wiki vault identity changed: '$root'. Use /pw-config to attach it explicitly." }
     return [pscustomobject]@{ VaultRoot = $root; VaultId = $id }
+}
+
+function Get-ApprovedWorkVault {
+    if (-not ($WorkScopeApproved -and $ExpectedVaultRoot -and $ExpectedVaultId)) {
+        throw 'Work intake requires explicit approved processing and retention in the selected work vault.'
+    }
+    $vault = Get-CurrentVault 'Work'
+    if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
+        throw 'The selected work vault is not the approved destination. Stop before any work reads or writes.'
+    }
+    return $vault
 }
 
 function Get-VaultProposal([string]$Path, [string]$Kind, $Settings) {
@@ -384,11 +398,11 @@ switch ($Action) {
         return [pscustomobject]@{ Status = 'configured'; VaultRoot = $root; VaultId = $id }
     }
     ListTopics {
-        $vault = Get-CurrentVault
+        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
         return Get-TopicCatalog $vault.VaultRoot
     }
     NewTopic {
-        $vault = Get-CurrentVault
+        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
         $heading = ConvertTo-WikiText $Title 120
         if (-not $heading) { throw 'Supply a topic title.' }
         if ($Aliases.Count -gt 8) { throw 'Supply up to eight topic aliases.' }
@@ -489,13 +503,23 @@ switch ($Action) {
             Coverage = $coverage; Results = $links
         }
     }
-    { $_ -in @('PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake') } {
+    { $_ -in @('PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake', 'WriteMeetingRecords') } {
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         $window = Get-WorkWindow
         if ($Action -eq 'PrepareWorkIntake') { return $window }
         if ($ExpectedWindowId -cne $window.WindowId) { throw 'The work window or approved destination changed. Stop before any further work reads or writes.' }
         $calendar = Read-WorkCalendar $window $CalendarJson
         if ($Action -eq 'ScreenWorkCalendar' -or $calendar.Status -notin @('complete', 'incomplete')) { return $calendar }
+        if ($Action -eq 'WriteMeetingRecords') {
+            if ($SelectIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
+            . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+            $intake = Save-WorkIntake $window $calendar $ObservationJson -InspectOnly
+            $candidate = $intake.Candidates | Where-Object Id -CEQ $CandidateId
+            if (-not $candidate -or $candidate.State -ne 'eligible') {
+                throw 'Only an eligible occurrence with available artifacts can be filed.'
+            }
+            return Write-WorkMeetingRecords $window.VaultRoot $candidate $calendar.AccountId $TopicId $RecordJson
+        }
         return Save-WorkIntake $window $calendar $ObservationJson $SelectIds $ExpectedReviewId
     }
 }

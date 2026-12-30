@@ -1,7 +1,7 @@
 {
   "name": "personal-wiki",
-  "version": "0.1.2",
-  "description": "Capture and search a local Markdown wiki, and review scoped work meeting intake.",
+  "version": "0.1.3",
+  "description": "Capture and search a local Markdown wiki, and file reviewed work meetings, tasks, and ideas.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": ["skill", "wiki", "markdown"],
@@ -14,7 +14,8 @@
     { "src": "skills/pw-search/SKILL.md", "dest": "skills/pw-search/SKILL.md" },
     { "src": "skills/pw-meetings/SKILL.md", "dest": "skills/pw-meetings/SKILL.md" },
     { "src": "scripts/Invoke-PersonalWiki.ps1", "dest": "scripts/Invoke-PersonalWiki.ps1" },
-    { "src": "scripts/WorkIntake.ps1", "dest": "scripts/WorkIntake.ps1" }
+    { "src": "scripts/WorkIntake.ps1", "dest": "scripts/WorkIntake.ps1" },
+    { "src": "scripts/MeetingRecords.ps1", "dest": "scripts/MeetingRecords.ps1" }
   ],
   "evals": {
     "path": "evals/",

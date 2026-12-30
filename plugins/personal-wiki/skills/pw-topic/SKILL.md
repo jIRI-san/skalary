@@ -1,7 +1,7 @@
 ---
 name: pw-topic
-description: "Create or browse topics in the configured personal Markdown wiki."
-argument-hint: "list | create <title> | open <topic>"
+description: "Create or browse topics in the personal wiki or an explicitly approved work vault."
+argument-hint: "list [work] | create <title> | open <topic>"
 user-invocable: true
 ---
 
@@ -20,3 +20,8 @@ For `open`, resolve the topic from the list and return its Markdown page link (`
 Ask the user when multiple entries fit. Return the new page link after creation. Description
 and aliases are optional; do not infer them if the user did not supply them. On an unconfigured
 vault, direct the user to `/pw-config`; do not initialize it as part of this action.
+
+Personal scope is the default. For an explicit work-topic request, get `ShowConfig -Scope
+Work`, confirm the approved root and applicable local work-data permission, and add
+`-Scope Work -WorkScopeApproved -ExpectedVaultRoot '<approved root>' -ExpectedVaultId '<approved ID>'`.
+Never fall back to personal storage or create a missing work topic as part of meeting filing.
