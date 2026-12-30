@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidateSet('Mixed', 'Empty', 'Refused', 'Conflicting')][string]$Scenario = 'Mixed',
+    [ValidateSet('Mixed', 'Empty', 'Refused', 'Conflicting', 'Audit')][string]$Scenario = 'Mixed',
     [string]$ReaderPath
 )
 Set-StrictMode -Version Latest
@@ -14,8 +14,10 @@ Import-Module (Join-Path $repo 'scripts\skalary\TerminalFeedback.psm1') -Disable
 if (-not $ReaderPath) { $ReaderPath = Join-Path $repo 'scripts\skalary\Get-RecentRunAdvice.ps1' }
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('skalary-run-advice-' + [guid]::NewGuid().ToString('N'))
 $fixture = $null
+$previousCommitDate = $env:GIT_COMMITTER_DATE
 try {
     $fixture = New-IntentFixture -Root $scratch
+    $env:GIT_COMMITTER_DATE = '2026-12-04T00:00:00Z'
     $identity = [pscustomobject][ordered]@{
         Runtime = 'sandbox'; HostVersion = 'fixture'; CliVersion = 'fixture'
         CliSha256 = '1' * 64; NativeRevision = $fixture.Base
@@ -26,7 +28,7 @@ try {
         Invoke-IntentFixtureGit $fixture.Root @('commit', '-qm', 'Disposable recent-run evidence') | Out-Null
         Invoke-IntentFixtureGit $fixture.Root @('rev-parse', 'HEAD')
     }
-    function New-DemoJournal([string]$Id) {
+    function New-DemoJournal([string]$Id, [switch]$FinalizationOnly) {
         if ($Id -eq 'healthy') {
             return Open-CiCoordinationJournal $fixture.Set -RunId $Id -WriterId coordinator -Identity $identity
         }
@@ -34,6 +36,10 @@ try {
         $journal = $healthy.PSObject.Copy()
         $journal.Header = ConvertTo-Json $healthy.Header -Depth 40 | ConvertFrom-Json
         $journal.Header.RunId = $Id
+        if ($FinalizationOnly) {
+            $journal.Header.Slices = @()
+            $journal.Header | Add-Member -NotePropertyName FinalizationOnly -NotePropertyValue $true
+        }
         $journal.Path = Join-Path $fixture.Plan "assets\coordination-$Id.jsonl"
         [IO.File]::WriteAllText($journal.Path, (ConvertTo-Json $journal.Header -Depth 40 -Compress) + "`n")
         return $journal
@@ -54,7 +60,35 @@ try {
         Add-CiJournalEvent $Journal -EventId $Id -Kind checkpoint -Outcome success -SliceId gate `
             -Reason 'Disposable contemporaneous checkpoint fixture.' -IntentCheckpoint $checkpoint | Out-Null
     }
-    if ($Scenario -ne 'Empty') {
+    if ($Scenario -eq 'Audit') {
+        $healthy = New-DemoJournal healthy
+        Add-CiJournalEvent $healthy -EventId first-proof -Kind terminal -Outcome success -Reason 'Recorded success.' | Out-Null
+        1..5 | ForEach-Object { New-DemoJournal "empty-$_" -FinalizationOnly | Out-Null }
+        $extra = foreach ($n in 1..3) {
+            $journal = New-DemoJournal "middle-$n"
+            Add-CiJournalEvent $journal -EventId recorded-success -Kind terminal -Outcome success `
+                -Reason 'Recorded success.' | Out-Null
+            $journal
+        }
+        $retained = New-DemoJournal retained
+        Add-CiJournalEvent $retained -EventId retained-proof -Kind terminal -Outcome failure `
+            -Reason 'Recorded failure only reachable through the oldest feedback tip.' | Out-Null
+        # Five individually eligible journals exceed one page's evidence budget.
+        foreach ($journal in @($healthy) + @($extra) + @($retained)) {
+            $text = [IO.File]::ReadAllText($journal.Path).TrimEnd("`n")
+            [IO.File]::WriteAllText($journal.Path, $text + (' ' * 115KB) + "`n")
+        }
+        $oldest = Commit-AdviceFixture
+        Invoke-IntentFixtureGit $fixture.Root @('update-ref', 'refs/skalary/feedback/zz-oldest', $oldest) | Out-Null
+        Remove-Item -LiteralPath $retained.Path
+        $head = Commit-AdviceFixture
+        $tree = Invoke-IntentFixtureGit $fixture.Root @('rev-parse', 'HEAD^{tree}')
+        foreach ($n in 1..21) {
+            $tip = Invoke-IntentFixtureGit $fixture.Root @('commit-tree', $tree, '-p', $head, '-m', "Feedback snapshot $n")
+            Invoke-IntentFixtureGit $fixture.Root @('update-ref', "refs/skalary/feedback/n-$n", $tip) | Out-Null
+        }
+    }
+    elseif ($Scenario -ne 'Empty') {
         $healthy = New-DemoJournal healthy
         $start = Commit-AdviceFixture
         Invoke-IntentFixtureGit $fixture.Worker @('merge', '--ff-only', $start) | Out-Null
@@ -129,6 +163,9 @@ try {
             [IO.File]::WriteAllText($redirected.Path,
                 (@($records | ForEach-Object { ConvertTo-Json $_ -Depth 40 -Compress }) -join "`n") + "`n")
         }
+        if ($Scenario -eq 'Mixed') {
+            1..5 | ForEach-Object { New-DemoJournal "empty-$_" -FinalizationOnly | Out-Null }
+        }
         Commit-AdviceFixture | Out-Null
     }
     $before = [pscustomobject]@{
@@ -139,11 +176,16 @@ try {
         Files = @(Get-ChildItem -LiteralPath $fixture.Plan -File -Recurse |
             Sort-Object FullName | ForEach-Object { (Get-FileHash -LiteralPath $_.FullName).Hash }) -join ','
     }
+    $argsByName = @{ Consumer = 'AdviceDemo'; TrustedConsumer = @{ AdviceDemo = $fixture.Root } }
     $context = if ($Scenario -eq 'Empty') {
         & $ReaderPath -Consumer AdviceDemo -TrustedConsumer @{ AdviceDemo = $fixture.Root } -Format Json |
             ConvertFrom-Json
     }
-    else { & $ReaderPath -Consumer AdviceDemo -TrustedConsumer @{ AdviceDemo = $fixture.Root } }
+    elseif ($Scenario -eq 'Audit') { & $ReaderPath @argsByName -All }
+    else { & $ReaderPath @argsByName }
+    $next = if ($Scenario -eq 'Audit' -and $context.Pagination.NextCursor) {
+        & $ReaderPath @argsByName -All -Cursor $context.Pagination.NextCursor -Format Json | ConvertFrom-Json
+    }
     $after = [pscustomobject]@{
         Head = Invoke-IntentFixtureGit $fixture.Root @('rev-parse', 'HEAD')
         Status = Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')
@@ -164,12 +206,18 @@ try {
         }
     }
     Assert-CiFeedbackAssessment -Assessment $assessment -Artifact $context.Artifacts
+    $stale = if ($next) {
+        Invoke-IntentFixtureGit $fixture.Root @('commit', '--allow-empty', '-qm', 'Moved audit HEAD') | Out-Null
+        & $ReaderPath @argsByName -All -Cursor $context.Pagination.NextCursor
+    }
     [pscustomobject]@{
         Consumer = 'AdviceDemo'; Context = $context; Before = $before; After = $after
+        Next = $next; Stale = $stale
         AssessmentContractExample = $assessment; AssessmentIsFixture = $true
     }
 }
 finally {
+    $env:GIT_COMMITTER_DATE = $previousCommitDate
     if ($fixture) {
         Invoke-IntentFixtureGit $fixture.Root @('worktree', 'remove', '--force', $fixture.Worker) | Out-Null
     }

@@ -59,14 +59,23 @@ the current authorized Skalary context applies the same terminal Analyzer contra
 `Read-CiFeedbackArtifact` and `Assert-CiFeedbackAssessment` are shared by both routes.
 The reader never notifies a receiver, replays a terminal request, edits a consumer or touches a provider.
 
-Select up to five readable distinct RunIds from local HEAD, the 20 most recent existing native
+Select up to five readable distinct RunIds with events from local HEAD, the 20 most recent existing native
 feedback refs and the first 20 distinct registered local worktree tips. Worktree discovery uses Git
-metadata only, including committed paused runs without feedback refs. Sort by recorded event UTC time (snapshot commit time for a header-only journal),
-then RunId. Match resume prefixes and retain their longest snapshot once; conflicting histories
+metadata only, including committed paused runs without feedback refs. Sort by recorded event UTC
+time, then RunId. Header-only journals are coverage with unknown outcome, not evidence; an archive
+commit's timestamp no longer pushes recorded execution out of the sample. Match resume prefixes
+and retain their longest snapshot once; conflicting histories
 are unusable, not an operator decision. Active and archived journal paths are eligible.
 Show unreadable/refused runs, uninstrumented older journals, excluded older readable runs and scan
 caps explicitly. No committed journal means unknown coverage, not an inferred healthy run.
-Inspection caps: 100 journal snapshots, 128 KiB per artifact, 512 KiB returned evidence. Immutable
+Recent inspection stops at 100 journal snapshots. “Check all runs in Klikety” adds `-All` to
+inventory the same sources without the recent tip/scan caps, with all versions of a RunId grouped
+on one page in ordinal RunId order. Identical path/blob pairs share a read. Each page visits up to
+100 IDs and selects up to five event-bearing runs, with 128 KiB per artifact and 512 KiB of evidence
+per page. A run that does not fit the remaining budget is deferred in full; omissions that also
+occur on a fresh page remain visible. `Pagination.NextCursor` continues the same local tip
+inventory; changed tips refuse continuation. `Complete` means that inventory was traversed, not that
+every journal was readable or that Git history, dirty files, or deleted tips were inspected. Immutable
 reads validate exact commits, lexically allowlisted paths, regular Git blob modes and secrets without
 requiring the plan/journal to exist in the mapped checkout. The named Git root is resolved separately;
 terminal dispatch still requires its existing physical plan confinement.
@@ -91,7 +100,8 @@ when no bounded readable run with complete matching criteria is available. Other
 `RunAdvice.RecentConsumer` exercises the real named-consumer helper against disposable local Git
 repositories using the current runner's checkpoint shape. Its scripted assessment is a contract
 example, not live analyzer or Klikety qualification.
-Run the focused files separately: `RunAdvice.Tests.ps1` (packaged mixed/empty route),
+Run the focused files separately: `RunAdvice.Tests.ps1` (packaged recent route with empty
+finalization headers, all-runs pagination past recent limits, and changed-tip refusal),
 `RunAdviceRefusals.Tests.ps1` (secret/size/interrupted-tail gaps) and
 `RunAdviceConflicts.Tests.ps1` (conflicting snapshots and shared assessment refusal),
 `RunAdviceSnapshots.Tests.ps1` (feedback-only Git blobs and paused worktree tips) and

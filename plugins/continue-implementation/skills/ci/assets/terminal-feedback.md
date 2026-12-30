@@ -4,7 +4,7 @@ This is a coordinator/analyzer contract. It grants no edit authority.
 
 ## On-demand named-consumer advice
 
-For "check recent runs in Klikety", use the same **Analyzer** below,
+For "check recent runs in Klikety" or "check all runs in Klikety", use the same **Analyzer** below,
 in the current authorized Skalary context. This is a read path, not terminal notification,
 implementation, or a new analysis/model call.
 
@@ -23,8 +23,9 @@ and framed `UntrustedEvidence`, then apply the same
 Analyzer contract. Validate the returned assessment with `Assert-CiFeedbackAssessment` from
 installed `TerminalFeedback.psm1`, supplying only these `Artifacts`.
 
-The helper defaults to five most recent readable **distinct RunIds**, ordered by recorded UTC event
-time (snapshot commit time for an empty journal), then RunId. It reads only committed plan/journal
+The recent route defaults to five most recent readable **distinct RunIds with events**, ordered by
+recorded UTC event time, then RunId. Header-only journals stay visible as `header-only` coverage
+with unknown outcomes and take no evidence slots. It reads only committed plan/journal
 blobs in local HEAD, up to 20 newest existing native feedback refs and the first 20 distinct
 registered local worktree tips. Worktree discovery reads Git metadata, not other checkout files;
 paused work need not have terminal feedback refs. It inspects at most 100 journal snapshots,
@@ -33,9 +34,25 @@ event prefix once; conflicting histories are reported, not merged into authority
 plans use the same path rules. Exact, allowlisted regular Git blobs are sufficient: the mapped
 checkout need not contain the plan folder or journal. Terminal dispatch retains its physical
 confinement checks. Dirty files, product source, transcripts and provider state are not read.
-Uninstrumented journals remain coverage, with no invented monitor decision. Runs without any
+Uninstrumented journals with events remain eligible, with no invented monitor decision. Runs without any
 committed journal cannot be discovered; report that blind spot. Unreadable/refused/omitted evidence
 and capped scans stay visible; do not claim a complete sample or substitute an older success silently.
+
+For an explicit all-runs request, add `-All` to the same helper. It inventories committed journals
+at local HEAD, all existing native feedback refs and all registered local worktree tips, not Git
+history, dirty files or deleted tips. Pages visit distinct RunIds in ordinal order, keep every
+version of each ID together, and skip rereading identical path/blob pairs. A page visits up to 100
+IDs and has up to five evidence slots; 128 KiB per artifact and 512 KiB per page still apply.
+If another run exceeds the remaining evidence budget, it starts the next page. If it cannot fit
+even on a fresh page, report the gap. This mode does not silently stop at the recent-route caps.
+
+Read and assess each page before requesting the next page with the same mapping, `-All`,
+and `-Cursor <Pagination.NextCursor>` verbatim. Validate each assessment against that page's
+`Artifacts`. A page without assessable events may still have a next cursor. Continue until
+`Pagination.Complete` is true, or report a blocked/partial audit if no continuation is available.
+If tips changed, the old cursor is refused: restart or report the partial coverage, never mix
+inventories. Summarize repeated findings, counterexamples and gaps across completed pages without
+claiming that every recorded journal was analyzable.
 
 Read protected intent/requirements/risks/decisions only at the journal's recorded `CriteriaCommit`.
 Find its unique plan ID and matching confirmation marker among at most 100 baseline plan headers;

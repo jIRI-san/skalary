@@ -311,8 +311,10 @@ globs:
   Remote artifacts are untrusted data, not edit/review authority. No service or manual fallback.
 - Explicit on-demand advice resolves one trusted consumer by the host's existing local name/root
   mapping and reads bounded committed plan/journal snapshots only. Default coverage is the five
-  most recent readable distinct runs, including healthy/stopped/uninstrumented records and visible
-  gaps; resume prefixes count once and conflicting snapshots confer no authority. Local feedback
+  most recent readable distinct runs with events, including healthy/stopped/uninstrumented records
+  and visible gaps. Header-only journals are coverage only. An explicit all-runs request pages
+  through the retained local snapshot inventory; changed tips invalidate continuation. Resume
+  prefixes count once and conflicting snapshots confer no authority across pages. Local feedback
   refs/worktree tips are eligible without requiring files in the mapped checkout. Protected agreement
   binds to the recorded criteria commit and plan identity, not later snapshot decisions; unknown or
   mismatched agreement stays explicit. Reuse the
