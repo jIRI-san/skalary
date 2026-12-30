@@ -61,7 +61,9 @@ No `From` or `Until` override and no `SelectIds` or `DismissIds` are allowed on 
 4. Route against `ListTopics -Scope Work` with the approved root/ID. Do not invent a topic.
    For each eligible candidate, project `{"id":"<candidate ID>","topicId":"<topic ID>","draft":{...}}`
    using the manual record draft fields, or `{"id":"<candidate ID>","topicId":null}` for a
-   genuinely unclear topic. A missing read, denied artifact or missing source is not topic
+   genuinely unclear topic. When `SelectedTopicId` is present, use that saved review choice;
+   if it is unavailable, report it and omit the route rather than guessing another.
+   A missing read, denied artifact or missing source is not topic
    uncertainty. Report the reason and omit the route so coverage is incomplete. If rerendering
    the scoped observations with a returned source URL, inspect the final projection again
    before submitting its `InputId`. Do not draft for skipped, dismissed or unknown-attendance

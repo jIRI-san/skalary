@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "wiki-overview",
+      "displayName": "Wiki Overview",
+      "description": "Open the selected local wiki to browse topics, review work meetings, or view tasks and dated briefs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "workVaultKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "timeZone": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_+./ -]{0,127}$" }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}

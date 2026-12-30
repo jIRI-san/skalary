@@ -116,8 +116,11 @@ does not mean notes were imported. A manual request does not authorize unattende
 ## File explicitly requested, eligible evidence
 
 Call `ListTopics -Scope Work` with the same work approval and root/ID. If the operator
-names a topic, resolve that choice rather than picking another. Otherwise require one clear
-work-topic match from the already permitted evidence. Do not create a topic implicitly.
+has saved a topic in Wiki Overview, use the candidate's `SelectedTopicId`; do not
+override it with a guess or contradictory choice. If the saved topic is missing or the
+operator wants to change it, return to review before drafting. Otherwise resolve an
+explicitly named topic or require one clear work-topic match from the already permitted
+evidence. Do not create a topic implicitly.
 With unknown or ambiguous routing, call
 `WriteMeetingRecords` with the same window and receipt arguments and `-CandidateId '<Id>'`,
 but no topic or draft. This queues only the occurrence metadata for review; do not generate

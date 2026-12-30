@@ -63,12 +63,19 @@ function Get-WikiTaskProjection([string]$Root, $Clock) {
     return [pscustomobject]$view
 }
 
-function Read-WikiMorningBrief([IO.FileInfo]$File, [string]$LookupDate, [string]$LookupTimeZone) {
+function Get-WikiMorningBriefFile([string]$Path) {
+    $file = Get-VaultItem $Path
+    if ($file -and $file -isnot [IO.FileInfo]) { throw "The dated morning brief is not a regular file: '$Path'." }
+    return $file
+}
+
+function Read-WikiMorningBrief([IO.FileInfo]$File, [string]$LookupDate, [string]$LookupTimeZone, [switch]$IncludeText) {
     $result = [pscustomobject]@{
         Status = 'missing'; LookupDate = $LookupDate; LookupTimeZone = $LookupTimeZone
         AsOf = $null; TimeZone = $null; GeneratedAt = $null; Path = $null
     }
     if (-not $File) { return $result }
+    if ($IncludeText -and $File.Length -gt 65536) { throw 'The dated morning brief exceeds the 64 KiB overview limit.' }
 
     $reader = [IO.StreamReader]::new($File.FullName, $encoding, $true)
     try {
@@ -76,6 +83,7 @@ function Read-WikiMorningBrief([IO.FileInfo]$File, [string]$LookupDate, [string]
         [void]$reader.ReadLine()
         $saved = $reader.ReadLine()
         $generated = $reader.ReadLine()
+        if ($IncludeText) { $body = $reader.ReadToEnd() }
     }
     finally { $reader.Dispose() }
     $invalid = "Invalid saved morning brief metadata: '$($File.FullName)'."
@@ -100,6 +108,7 @@ function Read-WikiMorningBrief([IO.FileInfo]$File, [string]$LookupDate, [string]
     $result.TimeZone = $zoneId
     $result.GeneratedAt = $instant.ToString('o', $culture)
     $result.Path = $File.FullName
+    if ($IncludeText) { $result | Add-Member -NotePropertyName Text -NotePropertyValue $body.Trim() }
     return $result
 }
 
@@ -115,8 +124,7 @@ function Invoke-WikiTasks {
     $day = $clock.Day.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
     $directory = Join-Path $vault.VaultRoot 'briefs'
     $path = Join-Path $directory "$day.md"
-    $file = Get-VaultItem $path
-    if ($file -and $file -isnot [IO.FileInfo]) { throw "The dated morning brief is not a regular file: '$path'." }
+    $file = Get-WikiMorningBriefFile $path
     if (-not $write) { return Read-WikiMorningBrief $file $day $clock.TimeZone }
     if ($clock.Day.DayOfWeek -in @([DayOfWeek]::Saturday, [DayOfWeek]::Sunday)) {
         throw 'Morning briefs are generated only on weekdays in the selected time zone.'

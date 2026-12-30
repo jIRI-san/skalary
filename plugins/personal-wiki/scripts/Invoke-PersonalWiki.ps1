@@ -5,7 +5,7 @@ param(
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
         'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
-        'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief')]
+        'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
     [string]$Action,
     [string]$VaultPath,
     [ValidateSet('Personal', 'Work')][string]$Scope = 'Personal',
@@ -286,13 +286,20 @@ function Get-WikiDigest([string]$Text) {
     return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($encoding.GetBytes($Text))).ToLowerInvariant()
 }
 
+function Get-WikiVaultKey($Vault) {
+    $root = $Vault.VaultRoot
+    if ($pathComparison -eq [StringComparison]::OrdinalIgnoreCase) { $root = $root.ToUpperInvariant() }
+    return Get-WikiDigest "$root`n$($Vault.VaultId)"
+}
+
 function ConvertFrom-WikiText([string]$Text) {
     return [Net.WebUtility]::HtmlDecode(($Text -replace '\\([\\`*_\[\]{}~|#()+=.-])', '$1'))
 }
 
-function Get-SearchRecords([string]$Root, [string]$OnlyTopic) {
+function Get-SearchRecords([string]$Root, [string]$OnlyTopic, [switch]$InboxOnly) {
     $directories = @()
-    foreach ($topic in Get-TopicCatalog $Root $OnlyTopic) {
+    $topics = if (-not $InboxOnly) { Get-TopicCatalog $Root $OnlyTopic }
+    foreach ($topic in $topics) {
         [pscustomobject]@{
             Kind = 'topic'; Path = $topic.Path; Title = ConvertFrom-WikiText $topic.Title
             Text = ConvertFrom-WikiText $topic.Description; Aliases = ConvertFrom-WikiText $topic.Aliases
@@ -397,6 +404,7 @@ switch ($Action) {
         $vault = Get-CurrentVault $Scope
         return [pscustomobject]@{
             Status = 'configured'; SettingsPath = $settingsPath; Scope = $Scope; VaultRoot = $vault.VaultRoot; VaultId = $vault.VaultId
+            VaultKey = Get-WikiVaultKey $vault
         }
     }
     PreviewConfig { return Get-VaultProposal $VaultPath $Scope (Get-Settings) }
@@ -537,17 +545,21 @@ switch ($Action) {
         if ($ExpectedWindowId -cne $window.WindowId) { throw 'The work window or approved destination changed. Stop before any further work reads or writes.' }
         $calendar = Read-WorkCalendar $window $CalendarJson
         if ($Action -eq 'ScreenWorkCalendar' -or $calendar.Status -notin @('complete', 'incomplete')) { return $calendar }
-        if ($Action -eq 'WriteMeetingRecords') {
-            if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
-            . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
-            $intake = Save-WorkIntake $window $calendar $ObservationJson -InspectOnly
-            $candidate = $intake.Candidates | Where-Object Id -CEQ $CandidateId
-            if (-not $candidate -or $candidate.State -ne 'eligible') {
-                throw 'Only an eligible occurrence with available artifacts can be filed.'
+        . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        return Invoke-WorkMeetingWrite $window {
+            $current = Get-WorkWindow
+            if ($ExpectedWindowId -cne $current.WindowId) { throw 'The approved work destination changed before updating meeting records.' }
+            if ($Action -eq 'WriteMeetingRecords') {
+                if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
+                $intake = Save-WorkIntake $current $calendar $ObservationJson -InspectOnly
+                $candidate = $intake.Candidates | Where-Object Id -CEQ $CandidateId
+                if (-not $candidate -or $candidate.State -ne 'eligible') {
+                    throw 'Only an eligible occurrence with available artifacts can be filed.'
+                }
+                return Write-WorkMeetingRecords $current.VaultRoot $candidate $calendar.AccountId $TopicId $RecordJson
             }
-            return Write-WorkMeetingRecords $window.VaultRoot $candidate $calendar.AccountId $TopicId $RecordJson
+            return Save-WorkIntake $current $calendar $ObservationJson $SelectIds $ExpectedReviewId -Dismissal $DismissIds
         }
-        return Save-WorkIntake $window $calendar $ObservationJson $SelectIds $ExpectedReviewId -Dismissal $DismissIds
     }
     { $_ -in @('PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync') } {
         if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Scheduled work cannot make review decisions.' }
@@ -560,5 +572,16 @@ switch ($Action) {
     { $_ -in @('ListTasks', 'ShowMorningBrief', 'WriteMorningBrief') } {
         . (Join-Path $PSScriptRoot 'Tasks.ps1')
         return Invoke-WikiTasks
+    }
+    WikiOverview {
+        . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
+        . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        . (Join-Path $PSScriptRoot 'Tasks.ps1')
+        . (Join-Path $PSScriptRoot 'WikiOverview.ps1')
+        try { return Invoke-WikiOverview }
+        catch {
+            [Console]::Error.WriteLine($_.Exception.Message)
+            exit 1
+        }
     }
 }

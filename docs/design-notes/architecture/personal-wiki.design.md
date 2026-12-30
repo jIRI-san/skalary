@@ -1,8 +1,8 @@
 ---
-description: Personal wiki vault selection, local capture and search, work records, and task briefs.
+description: Personal wiki vault selection, local capture and search, work records, task briefs, and Wiki Overview.
 globs:
   - plugins/personal-wiki/**
-  - tests/skalary/PersonalWiki.Tests.ps1
+  - tests/skalary/PersonalWiki*.Tests.ps1
 ---
 
 # Personal wiki
@@ -24,6 +24,9 @@ globs:
 | Scheduled reuse | Skip existing complete records and explicit dismissals before artifact reads. Reuse an unresolved review only when an authoritative occurrence/attendance/artifact revision and local disposition match; without revision, recheck within the cap and report the gap. A selected occurrence with available evidence can proceed; pending attendance and unclear topics stay reviewable. |
 | `/pw-tasks` | One selected vault per read. Project open top-level `- [ ]` rows from `tasks/*.md`; dates are explicit `(Due: YYYY-MM-DD)` suffixes and completed rows stay out. Use the named zone's local date for overdue, today, later through the same workweek's Friday, and undated. A missing task directory means no tasks; bad input or unreadable lists are errors, not an empty view. |
 | Morning brief | An explicitly approved Local App job may refresh `briefs/YYYY-MM-DD.md` at 08:00 weekdays. Bind root/ID and scope before writing. Store date, zone and generation time, and link back to canonical task lists. A same-date repeat updates one snapshot; `ShowMorningBrief` distinguishes the requested date and zone from the validated saved date, zone and generation time. Missing or invalid snapshots never fall back to yesterday. No provider, synthesis, delivery or task-state writes. |
+| `/pw-overview` | One request-activated native `wiki-overview` type, one selected scope per panel. Open the personal view by default; work needs explicit approval and an opaque key bound to the exact selected root/ID. The panel supports topic and inbox navigation, scoped reference and meeting previews, and the same open-task projection for day/week. The brief shows saved date, zone and generation time, not the age of the live task projection. Missing and invalid data are explicit. |
+| Overview transport | Serve fixed assets and JSON through a private, ephemeral IPv4 loopback route. Require the exact host and scoped route; use bounded JSON and generated controls. Render source text as text, including Markdown links. Requests contain selectors, not file paths. Closing the panel retires its route; rehydrate rereads the same approved scope without restoring transient selections. No provider or schedule actions, and no display data returned to the model through canvas actions. |
+| Overview work decisions | Compare the work binding and current `meeting-review.json` row revision inside the shared meeting writer lock. Pick only pending records with available artifacts; dismiss eligible review rows; accept an existing work topic only for a row awaiting routing. Keep choices in the canonical queue, not panel state. A saved topic bypasses the scheduled unchanged-review shortcut but still needs exact artifact, source and ownership evidence to file. Refresh after stale or replaced state; no write on rejection. |
 
 Use the packaged PowerShell helper and manifest-source layout. Enabling or loading the native
 package does not write settings or create a vault. A permitted capture reader must enforce the
@@ -31,6 +34,9 @@ public-only, single-source boundary; without one, report unreadable instead of i
 request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.SearchModes`,
 `PersonalWiki.WorkIntake`, `PersonalWiki.MeetingRecords`, `PersonalWiki.ScheduledSync`, and
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
+`PersonalWiki.OverviewCanvas` also drives the staged native provider through installed SDK
+canvas callbacks, the loopback route and the renderer's DOM calls. It does not qualify App
+discovery, iframe behavior or the host's vault permissions.
 Work intake and filing use synthetic projections of the pinned Work IQ
 3.7.3 read contracts. The host owns account, permissions and source reads; the helper
 owns the window, review, eligibility and local filing.
@@ -45,6 +51,6 @@ for one operator; there is no lock against someone concurrently repointing the f
 mounting a remote filesystem at an otherwise local path. File writes use no-clobber creation or
 same-folder replacement, not a transaction across a note, topic link, and meeting lists. A
 failed write can leave a partial set; the error is surfaced, not silently retried or overwritten.
-Scheduled commits use a short exclusive lock and recheck the checkpoint; the local host must
-still prevent overlapping provider work. Manual review or edits must not run concurrently with
-a scheduled commit.
+Plugin-owned meeting writes share a short nonblocking mutex for the selected vault, and
+scheduled commits recheck the checkpoint. The local host must still prevent overlapping provider
+work. External file edits do not participate in this lock.

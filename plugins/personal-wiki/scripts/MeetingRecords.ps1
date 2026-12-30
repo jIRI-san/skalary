@@ -7,10 +7,14 @@ function Set-MeetingTopicReview([string]$Root, $Candidate, [bool]$NeedsTopic) {
     if (-not $NeedsTopic -and (-not $prior -or -not $prior['needsTopic'])) { return }
     $before = $queue | ConvertTo-Json -Depth 6 -Compress
     if ($NeedsTopic) {
-        $queue[$Candidate.Id] = New-WorkReviewEntry $Candidate $Candidate.ArtifactStatus $Candidate.Disposition $true
+        $queue[$Candidate.Id] = New-WorkReviewEntry $Candidate $Candidate.ArtifactStatus $Candidate.Disposition $true `
+            $Candidate.SelectedTopicId $Candidate.EvidenceRevision $Candidate.Attendance
     }
     elseif ($prior['disposition'] -eq 'none') { [void]$queue.Remove($Candidate.Id) }
-    else { [void]$prior.Remove('needsTopic') }
+    else {
+        [void]$prior.Remove('needsTopic')
+        [void]$prior.Remove('topicId')
+    }
     $after = $queue | ConvertTo-Json -Depth 6 -Compress
     if ($after -cne $before) { Set-WikiFile $path "$after`n" }
 }
@@ -89,6 +93,12 @@ function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId,
     if ($existing) {
         Set-MeetingTopicReview $Root $Candidate $false
         return $existing
+    }
+    if ($Candidate.SelectedTopicId) {
+        if (($Topic -and $Topic -cne $Candidate.SelectedTopicId) -or -not $Json) {
+            throw "Use the saved review topic '$($Candidate.SelectedTopicId)' and supply an evidenced draft."
+        }
+        $Topic = $Candidate.SelectedTopicId
     }
     if (-not $Topic) {
         if ($Json) { throw 'Defer topic routing without passing a meeting draft.' }

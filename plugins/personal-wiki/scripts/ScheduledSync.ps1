@@ -73,7 +73,7 @@ function Get-ScheduledCalendar($Context, [string]$Json) {
             Get-WikiDigest (ConvertTo-Json -InputObject $occurrence -Compress)
         }
         if ($revision) {
-            if ($prior -and ($prior['disposition'] -ceq 'pending' -or $prior['needsTopic']) -and
+            if ($prior -and -not $prior['topicId'] -and ($prior['disposition'] -ceq 'pending' -or $prior['needsTopic']) -and
                 $Context.State.revisions[$id] -ceq "$($prior['disposition']):$revision") {
                 $retained[$id] = $Context.State.revisions[$id]
                 $unchanged++
@@ -129,6 +129,9 @@ function Save-ScheduledWorkVisit($Context, $Screen, $Evidence, [string]$RoutingJ
             $null = Get-MeetingRecordDraft $eligible[$route.id] $ExpectedAccountId (ConvertTo-Json -InputObject $route.draft -Depth 10 -Compress)
         }
         elseif ($null -ne $route['draft']) { throw 'An unresolved topic must not carry a meeting draft.' }
+        if ($eligible[$route.id].SelectedTopicId -and $route.topicId -cne $eligible[$route.id].SelectedTopicId) {
+            throw 'Use the saved review topic for the eligible occurrence, or omit its route when evidence is unavailable.'
+        }
         $routes[$route.id] = $route
     }
 
@@ -187,16 +190,11 @@ function Invoke-ScheduledWorkSync {
         return Get-ScheduledWorkEvidence $context $screen $ObservationJson
     }
 
-    $lockPath = Join-Path $context.Window.VaultRoot 'meeting-sync.lock'
-    $existing = Get-VaultItem $lockPath
-    if ($existing -and $existing -isnot [IO.FileInfo]) { throw 'The scheduled work lock is not a regular file.' }
-    $lock = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::None)
-    try {
+    return Invoke-WorkMeetingWrite $context.Window {
         $current = Get-ScheduledWorkContext
         if ($ExpectedWindowId -cne $current.Window.WindowId) { throw 'Another scheduled visit changed the checkpoint. Stop without filing.' }
         $screen = Get-ScheduledCalendar $current $CalendarJson
         $evidence = Get-ScheduledWorkEvidence $current $screen $ObservationJson
         return Save-ScheduledWorkVisit $current $screen $evidence $RoutingJson
     }
-    finally { $lock.Dispose() }
 }

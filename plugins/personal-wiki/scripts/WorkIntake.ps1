@@ -14,7 +14,7 @@ function New-WorkWindow($Vault, [TimeZoneInfo]$Zone, [DateTimeOffset]$Start, [Da
     $startText = [TimeZoneInfo]::ConvertTime($Start, $Zone).ToString('o')
     $endText = [TimeZoneInfo]::ConvertTime($End, $Zone).ToString('o')
     return [pscustomobject]@{
-        Status = 'ready'; VaultRoot = $Vault.VaultRoot; TimeZone = $Zone.Id; From = $startText; Until = $endText
+        Status = 'ready'; VaultRoot = $Vault.VaultRoot; VaultId = $Vault.VaultId; TimeZone = $Zone.Id; From = $startText; Until = $endText
         WindowId = Get-WikiDigest "$($Vault.VaultRoot)`n$($Vault.VaultId)`n$($Zone.Id)`n$startText`n$endText"
     }
 }
@@ -149,6 +149,8 @@ function Read-WorkReview([string]$Path) {
     if ($queue -isnot [System.Collections.IDictionary]) { throw 'The work review queue is invalid.' }
     foreach ($id in $queue.Keys) {
         if ($id -cnotmatch '^[a-f0-9]{64}$' -or $queue[$id] -isnot [System.Collections.IDictionary] -or
+            ($queue[$id]['topicId'] -and ($queue[$id]['topicId'] -isnot [string] -or
+                $queue[$id]['topicId'] -cnotmatch $topicPattern -or $queue[$id]['needsTopic'] -ne $true)) -or
             ($queue[$id]['disposition'] -cnotin @('pending', 'selected', 'dismissed') -and
                 ($queue[$id]['disposition'] -cne 'none' -or $queue[$id]['needsTopic'] -ne $true))) {
             throw 'The work review queue contains an invalid entry.'
@@ -157,13 +159,41 @@ function Read-WorkReview([string]$Path) {
     return $queue
 }
 
-function New-WorkReviewEntry($Occurrence, [string]$ArtifactStatus, [string]$Disposition, [bool]$NeedsTopic) {
+function New-WorkReviewEntry($Occurrence, [string]$ArtifactStatus, [string]$Disposition, [bool]$NeedsTopic,
+    [string]$TopicChoice, [string]$EvidenceRevision, [string]$Attendance) {
     $entry = [ordered]@{
         eventId = $Occurrence.EventId; subject = $Occurrence.Subject; start = $Occurrence.Start; end = $Occurrence.End
         seriesMasterId = $Occurrence.SeriesMasterId; artifactStatus = $ArtifactStatus; disposition = $Disposition
     }
     if ($NeedsTopic) { $entry['needsTopic'] = $true }
+    if ($NeedsTopic -and $TopicChoice) { $entry['topicId'] = $TopicChoice }
+    if ($EvidenceRevision) { $entry['evidenceRevision'] = $EvidenceRevision }
+    if ($Attendance) { $entry['attendance'] = $Attendance }
     return $entry
+}
+
+function Invoke-WorkMeetingWrite($Vault, [scriptblock]$Apply) {
+    # All meeting writers share the lock, without creating a file for a rejected decision.
+    $mutex = [Threading.Mutex]::new($false, "skalary-personal-wiki-$(Get-WikiVaultKey $Vault)")
+    try {
+        try { $acquired = $mutex.WaitOne(0) }
+        catch [Threading.AbandonedMutexException] {
+            $mutex.ReleaseMutex()
+            throw 'An earlier meeting write was interrupted. Inspect the work vault before retrying.'
+        }
+        if (-not $acquired) { throw 'Another meeting write is active. Refresh or inspect intake before retrying.' }
+        try { & $Apply }
+        finally { $mutex.ReleaseMutex() }
+    }
+    finally { $mutex.Dispose() }
+}
+
+function Set-WorkReviewDisposition($Entry, [string]$Decision) {
+    $Entry['disposition'] = $Decision
+    if ($Decision -ceq 'dismissed') {
+        [void]$Entry.Remove('needsTopic')
+        [void]$Entry.Remove('topicId')
+    }
 }
 
 function Get-WorkAttendance($Observation, [string]$EventId, [string]$AccountId) {
@@ -204,17 +234,22 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
         $prior = $queue[$id]
         $needsTopic = [bool]($prior -and $prior['needsTopic'] -eq $true -and $attendance -ne 'not-attended' -and
             $prior['disposition'] -ne 'dismissed')
+        $topicChoice = if ($needsTopic) { $prior['topicId'] }
+        $revision = if ($availability -eq 'available') {
+            Get-WikiDigest (@($observation.meetingId, $observation.artifactId, $observation.artifactKind, $attendance) |
+                    ConvertTo-Json -AsArray -Compress)
+        }
         if ($prior -and $prior['disposition'] -in @('selected', 'dismissed')) { $disposition = $prior['disposition'] }
         elseif ($attendance -eq 'unknown') { $disposition = 'pending' }
         if ($disposition -ne 'none' -or $needsTopic) {
-            $queue[$id] = New-WorkReviewEntry $occurrence $availability $disposition $needsTopic
+            $queue[$id] = New-WorkReviewEntry $occurrence $availability $disposition $needsTopic $topicChoice $revision $attendance
         }
         elseif ($queue.Contains($id)) { [void]$queue.Remove($id) }
         $result = [pscustomobject]@{
             Id = $id; EventId = $eventId; SeriesMasterId = $occurrence.SeriesMasterId
             Subject = $occurrence.Subject; Start = $occurrence.Start; End = $occurrence.End
             Attendance = $attendance; ArtifactStatus = $availability; Disposition = $disposition
-            NeedsTopic = $needsTopic
+            NeedsTopic = $needsTopic; SelectedTopicId = $topicChoice; EvidenceRevision = $revision
             CanSelect = $disposition -eq 'pending' -and $availability -in @('available', 'incomplete')
             CanDismiss = $disposition -eq 'pending' -or $needsTopic
             State = if ($disposition -eq 'dismissed') { 'dismissed' }
@@ -246,13 +281,13 @@ function Save-WorkIntake($Window, $Calendar, [string]$Json, [string[]]$Selection
         }
         foreach ($id in $ids) {
             $disposition = if ($Selection) { 'selected' } else { 'dismissed' }
-            $queue[$id]['disposition'] = $disposition
+            Set-WorkReviewDisposition $queue[$id] $disposition
             $records[$id].Disposition = $disposition
             $records[$id].CanSelect = $false
             $records[$id].CanDismiss = $false
             if ($Dismissal) {
-                [void]$queue[$id].Remove('needsTopic')
                 $records[$id].NeedsTopic = $false
+                $records[$id].SelectedTopicId = $null
                 $records[$id].State = 'dismissed'
             }
             elseif ($records[$id].ArtifactStatus -eq 'available') { $records[$id].State = 'eligible' }
