@@ -789,6 +789,14 @@ Describe 'Native personal wiki' {
         $save.Markdown = 'Selected text once the conflicting binding was removed.'
         $unique = & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
         Split-Path -Parent (Split-Path -Parent $unique.Path) | Should -BeExactly (Split-Path -Parent $project.Path)
+
+        $nestedOrigin = 'https://example.org/team/nested'
+        & $wiki -Action SetTopicRepositories @bound -TopicId $nested.TopicId -Repository @($nestedOrigin) | Out-Null
+        Invoke-FixtureGit $checkout @('config','--local','remote.origin.url',$nestedOrigin)
+        $save.Markdown = 'Selected text for a repository bound directly to the nested topic.'
+        $nestedSave = & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
+        $nestedSave.Status | Should -BeExactly saved
+        Split-Path -Parent (Split-Path -Parent $nestedSave.Path) | Should -BeExactly (Split-Path -Parent $nested.Path)
     }
 
     It 'test:PersonalWiki.ProjectRouting confines origin detection and pending choices to the originally selected scope and vault' {

@@ -56,7 +56,7 @@ function Set-TopicRepositories($Topic, [string[]]$Origins) {
 }
 
 function Resolve-DocumentDestination([string]$Root, [string]$Checkout) {
-    $topics = @(Get-TopicCatalog $Root | Where-Object { -not $_.ParentId })
+    $topics = @(Get-TopicCatalog $Root)
     $reason = 'no-source-checkout'
     if ($Checkout) {
         $path = Resolve-LocalPath $Checkout
@@ -80,6 +80,7 @@ function Resolve-DocumentDestination([string]$Root, [string]$Checkout) {
         }
     }
     $choices = @(foreach ($topic in $topics) {
+        if ($topic.ParentId) { continue }
         [pscustomobject]@{ Kind = 'topic'; TopicId = $topic.Id; Title = $topic.Title }
     })
     return [pscustomobject]@{
