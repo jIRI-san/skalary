@@ -283,6 +283,162 @@ Describe 'Native personal wiki' {
         $text | Should -Match '&lt;figure&gt;'
     }
 
+    It 'test:PersonalWiki.DocumentCapture keeps selected original bytes and working topic and attachment links' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Field guides'
+        $source = Join-Path $profile 'session'
+        [void][IO.Directory]::CreateDirectory($source)
+        $original = Join-Path $source 'Generated Guide.bin'
+        $image = Join-Path $source 'Figure (1).png'
+        $bytes = [byte[]]@(0, 255, 13, 10, 17)
+        $imageBytes = [byte[]]@(137, 80, 78, 71, 13, 10, 0)
+        [IO.File]::WriteAllBytes($original, $bytes)
+        [IO.File]::WriteAllBytes($image, $imageBytes)
+        Set-Content -LiteralPath (Join-Path $source 'not selected.txt') -Value 'Do not copy me.'
+
+        $arguments = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Field guide'; Summary = 'Notes on a field setup.'; TopicId = $topic.Id
+            DocumentPath = $original; AttachmentPath = @($image)
+        }
+        $note = & $wiki -Action SaveDocument @arguments
+        $note.Status | Should -BeExactly saved
+        [IO.File]::Delete($original)
+        [IO.File]::Delete($image)
+
+        $directory = Split-Path -Parent $note.Path
+        $guide = Get-Content -LiteralPath $note.Path -Raw
+        $guide | Should -Match 'Notes on a field setup\.'
+        $links = @([regex]::Matches($guide, '\]\(<([^>]+)>\)') | ForEach-Object { $_.Groups[1].Value })
+        $links | Should -Contain $note.Document.Link
+        $links | Should -Contain $note.Attachments[0].Link
+        foreach ($link in $links) {
+            [IO.File]::Exists((Join-Path $directory ([uri]::UnescapeDataString($link)))) | Should -BeTrue
+        }
+        [Convert]::ToHexString([IO.File]::ReadAllBytes($note.Document.Path)) | Should -BeExactly ([Convert]::ToHexString($bytes))
+        [Convert]::ToHexString([IO.File]::ReadAllBytes($note.Attachments[0].Path)) | Should -BeExactly ([Convert]::ToHexString($imageBytes))
+        @(Get-ChildItem -LiteralPath $directory -File -Recurse).Count | Should -Be 3
+        $topicLink = [IO.Path]::GetRelativePath((Split-Path -Parent $topic.Path), $note.Path).Replace('\', '/')
+        Get-Content -LiteralPath $topic.Path -Raw | Should -Match ([regex]::Escape("- [Field guide](<$topicLink>)"))
+    }
+
+    It 'test:PersonalWiki.DocumentCapture saves just the selected Markdown explanation in Inbox and keeps its inline image readable' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $image = Join-Path $profile 'diagram.png'
+        [IO.File]::WriteAllBytes($image, [byte[]]@(1, 2, 3))
+        $explanation = "Select **Preview** before applying the change.`n`n![Preview](attachments/1/diagram.png)"
+        $note = & $wiki -Action SaveDocument -ExpectedVaultRoot $vault.VaultRoot -ExpectedVaultId $vault.VaultId `
+            -Title 'Preview walkthrough' -Summary 'Using the preview' -Markdown $explanation -AttachmentPath $image -Inbox
+        [IO.File]::Delete($image)
+
+        $note.Status | Should -BeExactly saved
+        Split-Path -Parent (Split-Path -Parent $note.Path) | Should -BeExactly (Join-Path $vault.VaultRoot 'inbox')
+        $saved = Get-Content -LiteralPath $note.Document.Path -Raw
+        $saved | Should -BeExactly $explanation
+        $inlineLink = [regex]::Match($saved, '!\[Preview\]\(([^)]+)\)').Groups[1].Value
+        Join-Path (Split-Path -Parent $note.Document.Path) $inlineLink | Should -BeExactly $note.Attachments[0].Path
+        Get-FileHash -LiteralPath $note.Attachments[0].Path | Select-Object -ExpandProperty Hash |
+            Should -BeExactly ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([byte[]]@(1, 2, 3))))
+    }
+
+    It 'test:PersonalWiki.DocumentCapture returns an unchanged bundle across destinations and preserves edits when an attachment changes' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Research'
+        $source = Join-Path $profile 'temporary'
+        [void][IO.Directory]::CreateDirectory($source)
+        $image = Join-Path $source 'image.png'
+        [IO.File]::WriteAllBytes($image, [byte[]]@(1))
+        $arguments = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Analysis'; Summary = 'Image analysis'; Markdown = 'Selected text.'; AttachmentPath = @($image)
+        }
+        $first = & $wiki -Action SaveDocument @arguments -TopicId $topic.Id
+        Add-Content -LiteralPath $first.Path -Value 'Keep my edits.'
+        Add-Content -LiteralPath $first.Document.Path -Value 'My explanation notes.'
+        $edited = Get-Content -LiteralPath $first.Path -Raw
+        $topicIndex = Get-Content -LiteralPath $topic.Path -Raw
+
+        $relocated = Join-Path $profile 'image.png'
+        Move-Item -LiteralPath $image -Destination $relocated
+        $arguments.AttachmentPath = @($relocated)
+        $arguments.Summary = 'Another summary, not a different capture.'
+        $repeat = & $wiki -Action SaveDocument @arguments -Inbox
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.Path | Should -BeExactly $first.Path
+        $repeat.Document.Path | Should -BeExactly $first.Document.Path
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
+
+        [IO.File]::WriteAllBytes($relocated, [byte[]]@(2))
+        $changed = & $wiki -Action SaveDocument @arguments -Inbox
+        $changed.Status | Should -BeExactly saved
+        $changed.Path | Should -Not -Be $first.Path
+        [IO.File]::ReadAllBytes($first.Attachments[0].Path)[0] | Should -Be 1
+        [IO.File]::ReadAllBytes($changed.Attachments[0].Path)[0] | Should -Be 2
+        Get-Content -LiteralPath $first.Path -Raw | Should -BeExactly $edited
+        Get-Content -LiteralPath $first.Document.Path -Raw | Should -Match 'My explanation notes\.'
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $topicIndex
+    }
+
+    It 'test:PersonalWiki.DocumentCapture rejects ambiguous selections and writes nothing for missing or unreadable declared inputs' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Unchanged'
+        $before = Get-Content -LiteralPath $topic.Path -Raw
+        $original = Join-Path $profile 'original.txt'
+        $missing = Join-Path $profile 'missing.png'
+        $arguments = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Missing inputs'; Summary = 'Nothing to save'
+        }
+        { & $wiki -Action SaveDocument @arguments -Markdown 'One explanation' } | Should -Throw '*choose exactly one*'
+        { & $wiki -Action SaveDocument @arguments -Inbox -TopicId $topic.Id -Markdown 'One explanation' } |
+            Should -Throw '*choose exactly one*'
+        { & $wiki -Action SaveDocument @arguments -Inbox -DocumentPath $original -Markdown 'Another selection' } |
+            Should -Throw '*select exactly one*'
+        { & $wiki -Action SaveDocument @arguments -TopicId 'topic-gone-1234abcd' -Markdown 'No topic' } |
+            Should -Throw '*was not found*'
+
+        $result = & $wiki -Action SaveDocument @arguments -TopicId $topic.Id -DocumentPath $original -AttachmentPath $missing
+        $result.Status | Should -BeExactly incomplete
+        $result.MissingInputs.Role | Should -Be @('original', 'attachment')
+        $result.MissingInputs.Path | Should -Be @($original, $missing)
+        Set-Content -LiteralPath $original -Value 'Readable original'
+        $locked = [IO.File]::Open($original, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        try {
+            $denied = & $wiki -Action SaveDocument @arguments -TopicId $topic.Id -DocumentPath $original
+            $denied.Status | Should -BeExactly incomplete
+            $denied.MissingInputs[0].Path | Should -BeExactly $original
+        }
+        finally { $locked.Dispose() }
+        $missingAttachment = & $wiki -Action SaveDocument @arguments -TopicId $topic.Id -DocumentPath $original -AttachmentPath $missing
+        $missingAttachment.Status | Should -BeExactly incomplete
+        $missingAttachment.MissingInputs[0].Path | Should -BeExactly $missing
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $before
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $topic.Path) -Force).Count | Should -Be 1
+
+        (& $wiki -Action SaveDocument @arguments -TopicId $topic.Id -DocumentPath $original).Status | Should -BeExactly saved
+    }
+
+    It 'test:PersonalWiki.DocumentCapture admits work only with approval and the current selected root and ID' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = @{
+            ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId
+            Title = 'Work guide'; Summary = 'Selected work explanation'; Markdown = 'Only in work.'; Inbox = $true
+        }
+        { & $wiki -Action SaveDocument @arguments -Scope Work } | Should -Throw '*requires explicit approved*'
+        { & $wiki -Action SaveDocument @arguments } | Should -Throw '*vault changed*'
+        $arguments.ExpectedVaultId = $personal.VaultId
+        { & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved } | Should -Throw '*not the approved destination*'
+        $arguments.ExpectedVaultId = $work.VaultId
+        $note = & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved
+        $note.Path | Should -BeLike "$($work.VaultRoot)*"
+
+        $other = Select-WorkWiki (Join-Path $profile 'other work')
+        { & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved } | Should -Throw '*not the approved destination*'
+        @(Get-ChildItem -LiteralPath (Join-Path $other.VaultRoot 'inbox') -Force).Count | Should -Be 0
+        @(Get-ChildItem -LiteralPath (Join-Path $personal.VaultRoot 'inbox') -Force).Count | Should -Be 0
+    }
+
     It 'test:PersonalWiki.SearchModes returns local exact and partial links and keeps a miss in plain mode' {
         $root = Join-Path $profile 'vault'
         Select-Wiki $root | Out-Null

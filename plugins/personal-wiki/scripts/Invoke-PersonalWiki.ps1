@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
+    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture', 'SaveDocument',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
         'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
         'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
@@ -17,6 +17,10 @@ param(
     [string]$Url,
     [string]$Summary,
     [string]$TopicId,
+    [switch]$Inbox,
+    [string]$DocumentPath,
+    [string]$Markdown,
+    [string[]]$AttachmentPath = @(),
     [string]$ExpectedVaultRoot,
     [string]$ExpectedVaultId,
     [switch]$Unreadable,
@@ -494,6 +498,14 @@ switch ($Action) {
             Set-WikiFile $topicPage.FullName ($topicText.TrimEnd("`r", "`n") + "`n`n- [$hostName](<$name>)`n")
         }
         return [pscustomobject]@{ Status = $(if ($TopicId) { 'filed' } else { 'inbox' }); Path = $note }
+    }
+    SaveDocument {
+        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+        if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
+            throw 'The selected wiki vault changed after destination selection. No document was saved.'
+        }
+        . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
+        return Save-WikiDocument $vault.VaultRoot
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
         $text = ($Query -replace '\s+', ' ').Trim()
