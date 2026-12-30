@@ -22,6 +22,7 @@ function assertReadOnlyHtml(html) {
             /^<button id="(?:artifact-[a-z]+|canvas-execution|canvas-review-history)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution|canvas-review-history)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
             /^<button (?:id="canvas-journal-timeline" )?type="button" class="history-link" data-artifact-id="(canvas-plan-decisions|canvas-run-journal)" aria-controls="\1" aria-pressed="false">$/,
             /^<button id="canvas-view-human-step" type="button" data-artifact-id="artifact-plan" aria-controls="artifact-plan" aria-pressed="false">$/,
+            /^<button type="button" role="tab" data-canvas-tab id="canvas-tab-(checklist|sessions|documents|history)" aria-controls="canvas-panel-\1" aria-selected="(?:true|false)" tabindex="(?:0|-1)">$/,
             /^<button type="button"(?: class="session-focus")? data-session-focus="[a-f\d-]{36}"\s+aria-label="Open session: [^"<>]+">$/,
         ].some(pattern => pattern.test(button)), button);
     }
@@ -29,6 +30,7 @@ function assertReadOnlyHtml(html) {
         assert.match(anchor, /^<a href="#artifact-(?:plan|intent|domain|decisions|requirements|risks|design|references|capture)-heading-\d+"(?: class="nested-heading")?>$/);
     }
     const withoutGeneratedImages = html
+        .replace('<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5v4h-4M13.3 6.5a5.5 5.5 0 1 0-.4 4.5"/></svg>', "")
         .replace(/<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="[MmHhVvLlZzAa0-9 .-]+"\/><\/svg>/g, "")
         .replace(/<img src="data:image\/svg\+xml;base64,[A-Za-z0-9+/]+={0,2}" alt="Mermaid diagram" width="[1-9]\d*" height="[1-9]\d*" loading="lazy" class="mermaid-(?:light|dark)">/g, "");
     assert.doesNotMatch(withoutGeneratedImages, /<form\b|<iframe\b|<svg\b|<img\b|<[^>]+\son\w+=/i);
@@ -38,6 +40,7 @@ function mountRefresh(html, url) {
     assertReadOnlyHtml(html);
     let onClick;
     let onSelect;
+    let onKey;
     let onFilter;
     let onSearch;
     let rows = [];
@@ -65,6 +68,10 @@ function mountRefresh(html, url) {
     let reviewKind;
     let reviewFocus;
     let reviewEmpty;
+    let tabs = [];
+    let tabPanels = new Map();
+    let tabFocus;
+    let runSelect;
     const heading = { focus: () => { focused = true; }, scrollIntoView: () => { scrolled = true; } };
     const button = {
         addEventListener(type, handler) {
@@ -73,6 +80,8 @@ function mountRefresh(html, url) {
         },
     };
     const snapshot = {
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = value; },
         get innerHTML() { return this.html; },
         set innerHTML(value) {
             this.html = value;
@@ -102,14 +111,26 @@ function mountRefresh(html, url) {
             sessionStale = value.includes('id="canvas-session-status-stale"') ? { hidden: true } : null;
             details = [...value.matchAll(/<details\b([^>]*)>\s*<summary>([\s\S]*?)<\/summary>/g)].map(match => ({
                 id: match[1].match(/\bid="([^"]+)"/)?.[1],
+                className: match[1].match(/\bclass="([^"]+)"/)?.[1],
                 open: /(?:^|\s)open(?:\s|$)/.test(match[1]),
-                querySelector: () => ({ textContent: match[2].replace(/<[^>]*>/g, "") }),
+                querySelector: () => ({ textContent: match[2].replace(/<[^>]*>/g, ""), focus() {} }),
             }));
             reviewKind = value.includes('id="canvas-review-kind"') ? { value: "all" } : null;
             reviewFocus = reviewKind ? { value: "all" } : null;
             reviewEmpty = reviewKind ? { hidden: false } : null;
             reviewRows = [...value.matchAll(/id="review-([^"]+)" class="review-run" data-review-kind="(dr|cr)" data-review-attention="(true|false)"/g)]
                 .map(match => ({ id: match[1], dataset: { reviewKind: match[2], reviewAttention: match[3] }, hidden: false }));
+            tabs = [...value.matchAll(/data-canvas-tab id="(canvas-tab-[a-z]+)" aria-controls="([^"]+)" aria-selected="(true|false)" tabindex="(0|-1)"/g)]
+                .map(([, id, panel, selected, tabIndex]) => ({
+                    id, selected, tabIndex: Number(tabIndex),
+                    getAttribute: name => name === "aria-controls" ? panel : undefined,
+                    setAttribute(name, state) { assert.equal(name, "aria-selected"); this.selected = state; },
+                    focus: () => { tabFocus = id; },
+                }));
+            tabPanels = new Map([...value.matchAll(/role="tabpanel" id="(canvas-panel-[a-z]+)" aria-labelledby="[^"]+" tabindex="0"( hidden)?>/g)]
+                .map(([, id, hidden]) => [id, { hidden: Boolean(hidden) }]));
+            const runOptions = value.match(/<select id="canvas-run">([\s\S]*?)<\/select>/)?.[1];
+            runSelect = runOptions ? { id: "canvas-run", value: runOptions.match(/value="([^"]*)" selected/)?.[1] ?? "" } : null;
         },
         addEventListener(type, handler) {
             if (type === "change") { onFilter = handler; return; }
@@ -119,7 +140,7 @@ function mountRefresh(html, url) {
         },
     };
     snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n(?:<footer|<\/main>)/)[1];
-    const status = {};
+    const status = { dataset: {} };
     const execution = {};
     const requests = [];
     const elements = {
@@ -133,8 +154,9 @@ function mountRefresh(html, url) {
     };
     const document = {
             hidden: false,
-            addEventListener() {},
-            getElementById: id => id === "canvas-plan-filter" ? filter :
+            addEventListener(type, handler) { if (type === "keydown") onKey = handler; },
+            getElementById: id => tabPanels.get(id) ??
+                (id === "canvas-run" ? runSelect : id === "canvas-plan-filter" ? filter :
                 id === "canvas-review-kind" ? reviewKind : id === "canvas-review-focus" ? reviewFocus :
                 id === "canvas-review-empty" ? reviewEmpty :
                 id === "canvas-plan-search" ? search :
@@ -142,10 +164,10 @@ function mountRefresh(html, url) {
                 id === "canvas-reader" ? reader : id === "canvas-session-status-data" ? sessionData :
                 id === "canvas-history-drawer" ? drawer : id === "canvas-plan-summary-data" ? { textContent: summary } :
                 id === "canvas-app-observed" && observed ? { dateTime: observed } :
-                id === "canvas-session-status-stale" ? sessionStale : elements[id],
+                id === "canvas-session-status-stale" ? sessionStale : elements[id]),
             querySelector: selector => selector === "h1" ? heading :
                 tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
-            querySelectorAll: selector => selector === "[data-plan-state]" ? rows :
+            querySelectorAll: selector => selector === "[data-canvas-tab]" ? tabs : selector === "[data-plan-state]" ? rows :
                 selector === "[data-review-kind]" ? reviewRows :
                 selector === "[data-artifact-panel]" ? panels : selector === "details" ? details : tiles,
     };
@@ -154,6 +176,8 @@ function mountRefresh(html, url) {
         setInterval: (handler, delay) => { interval = { handler, delay }; return 1; },
         clearInterval: () => { interval = null; },
         fetch: (path, options) => {
+            assert.equal(status.dataset.loading, "true", "Loading feedback must appear before the request");
+            assert.equal(snapshot.attributes["aria-busy"], "true");
             assert.match(path, /^\.\/(?:refresh|select\/[0-9a-f]{6}|run\/[A-Za-z0-9._-]*)$/);
             assert.equal(options.method, "POST");
             assert.equal(options.body, undefined);
@@ -162,8 +186,27 @@ function mountRefresh(html, url) {
             return fetch(new URL(path, url), options);
         },
     });
-    return { snapshot, status, execution, requests, click: () => onClick({ currentTarget: button }),
-        choose: id => onSelect({ target: { closest: selector => selector === "button[data-plan-id]" ? { dataset: { planId: id } } : null } }),
+    async function settled(action) {
+        await action();
+        assert.equal(status.dataset.loading, "false", "Loading feedback must clear after success or failure");
+        assert.equal(snapshot.attributes["aria-busy"], "false");
+    }
+    const planPicker = () => details.find(node => node.className === "plan-picker");
+    const tabTarget = name => ({ closest: selector => selector === "[data-canvas-tab]" ?
+        tabs.find(tab => tab.id === `canvas-tab-${name}`) : null });
+    return { snapshot, status, execution, requests, click: () => settled(() => onClick({ currentTarget: button })),
+        tab: name => onSelect({ target: tabTarget(name) }),
+        tabKey: (name, key) => onKey({ target: tabTarget(name), key, preventDefault() {} }),
+        tabFocus: () => tabFocus,
+        activePanels: () => [...tabPanels].filter(([, panel]) => !panel.hidden).map(([id]) => id),
+        selectedTabs: () => tabs.filter(tab => tab.selected === "true" && tab.tabIndex === 0).map(tab => tab.id),
+        choose: id => {
+            const picker = planPicker();
+            picker.open = true;
+            const choice = { dataset: { planId: id }, closest: selector => selector === ".plan-picker" ? picker : null };
+            return settled(() => onSelect({ target: { closest: selector => selector === "button[data-plan-id]" ? choice : null } }));
+        },
+        planPickerOpen: () => planPicker()?.open,
         openDocument: id => onSelect({ target: { closest: selector => selector === "button[data-artifact-id]" ? { dataset: { artifactId: id } } : null } }),
         closeDocument: () => onSelect({ target: { closest: selector => selector.includes("#canvas-reader-close") ? {} : null } }),
         document: () => ({ selected: panels.filter(panel => !panel.hidden).map(panel => panel.id),
@@ -171,7 +214,10 @@ function mountRefresh(html, url) {
         filter: value => onFilter({ target: { id: "canvas-plan-filter", value } }),
         reviewFilter: (id, value) => onFilter({ target: { id: "canvas-review-" + id, value } }),
         visibleReviews: () => reviewRows.filter(row => !row.hidden).map(row => row.id),
-        run: value => onFilter({ target: { id: "canvas-run", value } }),
+        run: value => settled(() => {
+            runSelect.value = value;
+            return onFilter({ target: runSelect });
+        }),
         auto: checked => { elements["canvas-auto-refresh"].checked = checked; return onAuto(); },
         interval: minutes => { elements["canvas-refresh-interval"].value = String(minutes); return onInterval(); },
         tick: () => interval?.handler(), cadence: () => interval?.delay,
@@ -214,6 +260,7 @@ if (mode === "activity") {
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
     const step = { Id: "1.1", Body: "Build it", Phase: "Phase 1", Status: " " };
     const plan = { PlanId: "abc123", Slug: "activity", Root: consumerRoot, Steps: [step],
+        Phases: [{ Title: step.Phase, Completed: 0, Total: 1 }],
         Progress: { Completed: 0, Total: 1 }, Runs: [{ RunId: "run-1" }],
         Planning: { Plan: { Text: "# Plan\n\n## Phase one" } },
         Run: { RunId: "run-1", WriterId: "owner", Runtime: "app", CriteriaMatches: true,
@@ -269,14 +316,28 @@ if (mode === "activity") {
         try {
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             assert.deepEqual(reads, [undefined]);
+            assert.deepEqual(page.activePanels(), ["canvas-panel-checklist"]);
+            const phase = () => page.reading().details.find(detail => detail.className === "phase");
+            assert.equal(phase().open, true, "Checklist steps are visible by default");
+            assert.match(page.snapshot.innerHTML, /<details class="phase" open>[\s\S]*?<strong>1\.1<\/strong> Build it/);
+            phase().open = false;
+            page.tabKey("checklist", "ArrowRight");
+            assert.deepEqual(page.selectedTabs(), ["canvas-tab-sessions"]);
+            assert.deepEqual(page.activePanels(), ["canvas-panel-sessions"]);
+            assert.equal(page.tabFocus(), "canvas-tab-sessions");
+            await page.tab("history");
+            assert.deepEqual(page.activePanels(), ["canvas-panel-history"]);
+            assert.deepEqual(reads, [undefined], "Tab changes are local");
             assert.equal(page.cadence(), 60000);
             for (const minutes of [2, 5, 10, 1]) {
                 page.interval(minutes);
                 assert.equal(page.cadence(), minutes * 60000);
             }
             await page.openDocument("artifact-plan");
+            assert.deepEqual(page.activePanels(), ["canvas-panel-documents"]);
             page.reading().reader.scrollTop = 123;
-            page.reading().details[0].open = true;
+            const sources = () => page.reading().details.find(detail => detail.querySelector().textContent === "Source and checklist details");
+            sources().open = true;
             page.auto(true);
             assert.equal(page.cadence(), 60000);
             page.hidden(true);
@@ -288,11 +349,16 @@ if (mode === "activity") {
             page.busy(false);
             await page.tick();
             assert.equal(page.reading().reader.scrollTop, 123);
-            assert.equal(page.reading().details[0].open, true);
+            assert.equal(sources().open, true);
+            assert.equal(phase().open, false, "Refresh keeps a manually collapsed phase closed");
             assert.deepEqual(page.document().selected, ["artifact-plan"]);
+            assert.deepEqual(page.activePanels(), ["canvas-panel-documents"], "Auto-refresh keeps the active tab");
+            await page.tab("history");
             await page.run("run-1");
             assert.equal(reads.at(-1), "run-1");
             assert.match(page.snapshot.innerHTML, /Recorded assignments/);
+            assert.deepEqual(page.document().selected, ["canvas-run-journal"]);
+            assert.deepEqual(page.activePanels(), ["canvas-panel-history"]);
             await page.tick();
             assert.equal(reads.at(-1), "run-1");
             assert.match(page.snapshot.innerHTML, /value="run-1" selected/);
@@ -524,7 +590,8 @@ if (mode === "activity") {
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             const html = () => page.snapshot.innerHTML;
             const coordinated = () => page.reading().details.find(detail => detail.id === "canvas-coordinated-sessions");
-            assert.match(html(), /id="canvas-checklist-details"[\s\S]*id="canvas-session-overview"[\s\S]*id="artifacts-heading"/);
+            await page.tab("sessions");
+            assert.deepEqual(page.activePanels(), ["canvas-panel-sessions"]);
             assert.equal(coordinated().open, true);
             assert.match(html(), /<h4>Approval child<\/h4>[\s\S]*?<\/article><ul[^>]*><li><article[^>]*>\s*<header[^>]*><h4>Attention grandchild/);
             assert.match(html(), /<h4>Quiet grandchild<\/h4>[\s\S]*?<\/article><\/li><\/ul><\/li><li><article[^>]*>\s*<header[^>]*><h4>Quiet child/);
@@ -538,6 +605,7 @@ if (mode === "activity") {
             result = appStatusResult([current]);
             await page.click();
             assert.equal(coordinated().open, false, "refresh keeps coordinated sessions collapsed");
+            assert.deepEqual(page.activePanels(), ["canvas-panel-sessions"]);
             assert.match(overviewCard(html(), ">Current session</h3>"), /Fixture parent/);
             assert.match(html(), /class="overview-card tile-source">No visible coordinated sessions\.<\/p>/);
             assert.doesNotMatch(html(), /Approval child|Attention grandchild|App session status could not be read/);
@@ -603,6 +671,7 @@ if (mode === "activity") {
         try {
             const opened = await canvas.open(ctx);
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
+            assert.deepEqual(page.activePanels(), ["canvas-panel-sessions"]);
             const html = () => page.snapshot.innerHTML;
             assert.match(overviewCard(html(), ">Current session</h3>"), /Fixture parent<\/h4>[\s\S]*>Working</);
             assert.match(html(), /Viewing-session credits: <strong>2 AI credits<\/strong>/);
@@ -1223,9 +1292,6 @@ const value = "<script>";
         try {
             const opened = await canvas.open(ctx);
             await assert.rejects(canvas.actions[0].handler({ ...ctx, input: {} }), /selected plan/);
-            const choose = id => fetch(new URL(`select/${id}`, opened.url), {
-                method: "POST", headers: { "X-Skalary-Canvas-Select": "1" },
-            });
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             assert.deepEqual(page.visible(), ["active"]);
             page.filter("archived");
@@ -1240,11 +1306,13 @@ const value = "<script>";
             assert.equal(page.empty(), true);
             page.search("");
             page.filter("active");
-            await page.choose("abc123");
+            const selection = page.choose("abc123");
+            assert.equal(page.planPickerOpen(), false, "Close the plan picker while the selection request is pending");
+            await selection;
+            assert.deepEqual(page.activePanels(), ["canvas-panel-checklist"]);
             assert.deepEqual(page.requests, ["./select/abc123"]);
             assert.match(page.status.textContent, /Plan selected. No run inferred/);
             assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
-            assert.doesNotMatch(page.snapshot.innerHTML, /<details[^>]* open/);
             assert.equal(page.focused(), true, "Selection must bring the loaded plan into view");
             assert.equal(page.heading.textContent, "abc123 \u2014 intent");
             await page.openDocument("artifact-plan");
@@ -1268,10 +1336,13 @@ const value = "<script>";
             await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
             assert.match(await (await fetch(opened.url)).text(), /previous-owner-run/);
             await page.choose("def456");
+            assert.deepEqual(page.activePanels(), ["canvas-panel-checklist"]);
             assert.equal(page.document().hidden, true, "A plan switch clears the document selection");
             assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run/);
             await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
-            assert.equal((await choose("ffffff")).status, 503);
+            await page.choose("ffffff");
+            assert.equal(page.planPickerOpen(), true, "Reopen the picker when selection fails");
+            assert.match(page.status.textContent, /Selection failed/);
             assert.doesNotMatch(await (await fetch(opened.url)).text(), /previous-owner-run|Execution snapshot/);
             const archivedOnly = mountRefresh(renderPlan(null, "initial", {
                 Status: "ready", Plans: plans.filter(plan => plan.IsArchived),

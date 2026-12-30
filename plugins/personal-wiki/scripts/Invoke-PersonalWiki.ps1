@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
+    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'PrepareCaptureRouting', 'Capture',
+        'InspectInbox', 'MoveInboxNote', 'OpenPersonalWiki',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
         'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
         'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
@@ -17,6 +18,12 @@ param(
     [string]$Url,
     [string]$Summary,
     [string]$TopicId,
+    [string]$NoteId,
+    [string]$VaultKey,
+    [string]$ProjectId,
+    [string[]]$TopicPath = @(),
+    [string]$NewTopicTitle,
+    [string]$EvidenceId,
     [string]$ExpectedVaultRoot,
     [string]$ExpectedVaultId,
     [switch]$Unreadable,
@@ -46,7 +53,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $encoding = [Text.UTF8Encoding]::new($false, $true)
 $pathComparison = if ($IsWindows -or $IsMacOS) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
-$topicPattern = '^topic-[a-z0-9-]{1,48}-[a-f0-9]{8}$'
+$topicPattern = '^topic-(?<slug>[a-z0-9-]{1,48})-[a-f0-9]{8}$'
+$maxTopicDepth = 4
+$referencePattern = '^ref-(?:[a-z0-9-]{1,48}-)?(?<digest>[a-f0-9]{64})\.md$'
 $idPattern = '^[a-f0-9]{32}$'
 
 function Resolve-LocalPath([string]$Path) {
@@ -186,10 +195,12 @@ function Get-VaultProposal([string]$Path, [string]$Kind, $Settings) {
     return [pscustomobject]@{ Mode = 'Setup'; VaultRoot = $root; VaultId = $null }
 }
 
-function Write-NewWikiFile([string]$Path, [string]$Content) {
+function Write-NewWikiFile([string]$Path, [string]$Content, [Text.Encoding]$FileEncoding = $encoding) {
     $file = [IO.File]::Open($Path, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
     try {
-        $bytes = $encoding.GetBytes($Content)
+        $preamble = $FileEncoding.GetPreamble()
+        if ($preamble.Length) { $file.Write($preamble, 0, $preamble.Length) }
+        $bytes = $FileEncoding.GetBytes($Content)
         $file.Write($bytes, 0, $bytes.Length)
     }
     finally { $file.Dispose() }
@@ -215,11 +226,30 @@ function ConvertTo-WikiInstant($Value, [TimeZoneInfo]$Zone) {
     throw [FormatException]::new('Supply an ISO date/time in the requested zone, or an explicit offset for an ambiguous time.')
 }
 
-function Set-WikiFile([string]$Path, [string]$Content) {
+function Set-WikiFile([string]$Path, [string]$Content, [Text.Encoding]$FileEncoding = $encoding, [scriptblock]$BeforeReplace) {
     $temporary = Join-Path ([IO.Path]::GetDirectoryName($Path)) ('.pw-' + [guid]::NewGuid().ToString('N') + '.tmp')
-    Write-NewWikiFile $temporary $Content
-    try { [IO.File]::Move($temporary, $Path, $true) }
+    Write-NewWikiFile $temporary $Content $FileEncoding
+    try {
+        if ($BeforeReplace) { & $BeforeReplace }
+        [IO.File]::Move($temporary, $Path, $true)
+    }
     finally { if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) } }
+}
+
+function Read-WikiTextSnapshot([string]$Path) {
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    $reader = [IO.StreamReader]::new([IO.MemoryStream]::new($bytes), $encoding, $true)
+    try {
+        $text = $reader.ReadToEnd()
+        $format = $reader.CurrentEncoding
+        [pscustomobject]@{
+            Text = $text; Encoding = $format
+            CanRewrite = [Convert]::ToBase64String($bytes) -ceq
+                [Convert]::ToBase64String([byte[]]($format.GetPreamble() + $format.GetBytes($text)))
+            Revision = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+        }
+    }
+    finally { $reader.Dispose() }
 }
 
 function ConvertTo-WikiText([string]$Text, [int]$Limit) {
@@ -228,6 +258,24 @@ function ConvertTo-WikiText([string]$Text, [int]$Limit) {
     $text = $text.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
     return ($text -replace '([\\`*_\[\]{}~|#()])', '\$1') -replace '^(-|\+|=)', '\$1' `
         -replace '^(\d{1,9})(\.)(?= |$)', '$1\$2'
+}
+
+function Read-WikiPageHeader([IO.TextReader]$Reader, [switch]$Reference) {
+    $heading = $Reader.ReadLine()
+    if ($heading -cnotlike '# *' -or $null -eq $Reader.ReadLine()) { return }
+    $marker = if ($Reference) { '^\[Source\]\(<(.+)>\)$' } else { '^(?i:Aliases):(.*)$' }
+    $limit = if ($Reference) { 1000 } else { 300 }
+    $lines = [Collections.Generic.List[string]]::new()
+    while ($lines.Count -le ($limit + 2) -and $null -ne ($line = $Reader.ReadLine())) {
+        if ($lines.Count -ge 2 -and [string]::IsNullOrWhiteSpace($lines[-1]) -and $line -cmatch $marker) {
+            $lines.RemoveAt($lines.Count - 1)
+            return [pscustomobject]@{
+                Title = $heading.Substring(2); Detail = $lines -join "`n"; DetailLineCount = $lines.Count
+                Metadata = $Matches[1]; ParentLine = if (-not $Reference) { $Reader.ReadLine() }
+            }
+        }
+        $lines.Add($line)
+    }
 }
 
 function Get-TopicCatalog([string]$Root, [string]$OnlyTopic) {
@@ -243,16 +291,133 @@ function Get-TopicCatalog([string]$Root, [string]$OnlyTopic) {
         if ($folder.Name -cnotmatch $topicPattern) { continue }
         $page = Get-VaultItem (Join-Path $folder.FullName 'index.md')
         if ($page -isnot [IO.FileInfo]) { throw "Topic page is missing: '$($folder.FullName)'." }
-        $header = @(Get-Content -LiteralPath $page.FullName -Encoding utf8 -TotalCount 6)
-        if ($header.Count -lt 6 -or $header[0] -notlike '# *' -or $header[4] -notlike 'Aliases:*') {
+        $reader = [IO.File]::OpenText($page.FullName)
+        try { $header = Read-WikiPageHeader $reader }
+        finally { $reader.Dispose() }
+        if (-not $header -or $null -eq $header.ParentLine) {
             throw "Invalid wiki topic header: '$($page.FullName)'."
         }
+        $parentId = if ($header.ParentLine -like 'Parent:*') {
+            $parent = $header.ParentLine.Substring(7).Trim()
+            if ($parent -cnotmatch $topicPattern) { throw "Invalid wiki topic parent: '$($page.FullName)'." }
+            $parent
+        }
         [pscustomobject]@{
-            Id = $folder.Name; Title = $header[0].Substring(2)
-            Description = $header[2]; Aliases = $header[4].Substring(8).Trim()
-            Path = $page.FullName
+            Id = $folder.Name; Title = $header.Title
+            Description = $header.Detail; Aliases = $header.Metadata.Trim()
+            ParentId = $parentId; Path = $page.FullName
         }
     }
+}
+
+function Get-TopicLineage($TopicsById, [string]$Id) {
+    if ($Id -cnotmatch $topicPattern) { throw 'Invalid wiki topic ID.' }
+    $lineage = @()
+    for ($current = $Id; $current; $current = $topic.ParentId) {
+        if ($lineage.Count -ge $maxTopicDepth) { throw "Wiki topic '$Id' exceeds $maxTopicDepth levels or has a parent cycle." }
+        $topic = $TopicsById[$current]
+        if (-not $topic) { throw "Wiki topic '$current' was not found." }
+        $lineage = @($topic) + $lineage
+    }
+    return $lineage
+}
+
+function Get-WikiTopicIndex([string]$Root) {
+    $topics = @{}
+    foreach ($topic in Get-TopicCatalog $Root) { $topics[$topic.Id] = $topic }
+    return $topics
+}
+
+function Get-WikiProjectRoot($TopicsById, [string]$Id) {
+    if (-not $Id) { throw 'Supply an existing project root ID.' }
+    $lineage = @(Get-TopicLineage $TopicsById $Id)
+    if ($lineage.Count -ne 1) { throw 'Select an existing project root.' }
+    return $lineage[0]
+}
+
+function Get-WikiProjectTopics($TopicsById, [string]$Id) {
+    foreach ($topic in $TopicsById.Values) {
+        if (@(Get-TopicLineage $TopicsById $topic.Id)[0].Id -ceq $Id) { $topic }
+    }
+}
+
+function ConvertTo-CaptureTopicName([string]$Name) {
+    $heading = ConvertTo-WikiText $Name 120
+    if (-not $heading) { throw 'Every topic path segment must have a name.' }
+    return ConvertFrom-WikiText $heading
+}
+
+function Find-WikiTopicChild($TopicsById, [string]$ParentId, [string]$Name) {
+    foreach ($topic in $TopicsById.Values) {
+        if ("$($topic.ParentId)" -cne "$ParentId") { continue }
+        foreach ($label in @($topic.Title) + @($topic.Aliases -split ',')) {
+            if ((ConvertFrom-WikiText $label).Trim() -ieq $Name) { $topic; break }
+        }
+    }
+}
+
+function New-WikiTopic([string]$Root, [string]$Name, [string]$Detail, [string[]]$TopicAliases, [string]$ParentId) {
+    $heading = ConvertTo-WikiText $Name 120
+    if (-not $heading) { throw 'Supply a topic title.' }
+    if ($TopicAliases.Count -gt 8) { throw 'Supply up to eight topic aliases.' }
+    $descriptionLine = ConvertTo-WikiText $Detail 300
+    $aliasLine = ($TopicAliases | ForEach-Object { ConvertTo-WikiText $_ 80 }) -join ', '
+    $parentLine = if ($ParentId) { "Parent: $ParentId" }
+    $slug = ($Name.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+    if (-not $slug) { $slug = 'untitled' }
+    $slug = $slug.Substring(0, [Math]::Min(48, $slug.Length))
+    $id = 'topic-' + $slug + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $folder = Join-Path $Root 'topics' $id
+    if (Get-VaultItem $folder) { throw "Topic ID collision: '$id'." }
+    [void][IO.Directory]::CreateDirectory($folder)
+    $page = Join-Path $folder 'index.md'
+    Write-NewWikiFile $page "# $heading`n`n$descriptionLine`n`nAliases: $aliasLine`n$parentLine`n## References`n"
+    return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
+}
+
+function Get-OrCreateWikiCaptureTopic($Vault, $TopicsById, [string]$Id, [string[]]$ChildNames) {
+    if (-not $ChildNames -or $ChildNames.Count -ge $maxTopicDepth) {
+        throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
+    }
+    $names = @(foreach ($name in $ChildNames) { ConvertTo-CaptureTopicName $name })
+    $current = Get-WikiProjectRoot $TopicsById $Id
+    $index = 0
+    for (; $index -lt $names.Count; $index++) {
+        $matches = @(Find-WikiTopicChild $TopicsById $current.Id $names[$index])
+        if ($matches.Count -gt 1) { throw "Ambiguous topic path segment '$($names[$index])' under '$($current.Id)'." }
+        if (-not $matches) { break }
+        $current = $matches[0]
+    }
+    if ($index -lt $names.Count) {
+        $null = Get-BoundCaptureVault
+        for (; $index -lt $names.Count; $index++) {
+            $current = New-WikiTopic $Vault.VaultRoot $names[$index] '' @() $current.Id
+        }
+    }
+    return $current
+}
+
+function Get-BoundCaptureVault {
+    $current = Get-CurrentVault
+    if ($current.VaultId -cne $ExpectedVaultId -or -not $current.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
+        throw 'The selected wiki vault changed after capture inspection. No note was written.'
+    }
+    return $current
+}
+
+function Invoke-PersonalWikiWrite($Vault, [scriptblock]$Apply) {
+    $mutex = [Threading.Mutex]::new($false, "skalary-personal-wiki-capture-$(Get-WikiVaultKey $Vault)")
+    try {
+        try { $acquired = $mutex.WaitOne(0) }
+        catch [Threading.AbandonedMutexException] {
+            $mutex.ReleaseMutex()
+            throw 'An earlier wiki write was interrupted. Inspect the personal vault before retrying.'
+        }
+        if (-not $acquired) { throw 'Another wiki write is active. Inspect the personal vault before retrying.' }
+        try { & $Apply }
+        finally { $mutex.ReleaseMutex() }
+    }
+    finally { $mutex.Dispose() }
 }
 
 function Resolve-SourceUrl([string]$InputUrl) {
@@ -269,16 +434,33 @@ function Resolve-SourceUrl([string]$InputUrl) {
     return $canonical.Uri.AbsoluteUri
 }
 
+function Get-WikiReferenceName([string]$Digest, [string]$DestinationId) {
+    if (-not $DestinationId) { return "ref-$Digest.md" }
+    if ($DestinationId -cnotmatch $topicPattern) { throw 'Invalid wiki topic ID.' }
+    return "ref-$($Matches['slug'])-$Digest.md"
+}
+
+function Find-WikiCaptureFile([string]$Directory, [string]$Name) {
+    $note = Get-VaultItem (Join-Path $Directory $Name)
+    if ($Name -cmatch '^ref-([a-f0-9]{64})\.md$') {
+        $alternates = @(Get-ChildItem -LiteralPath $Directory -Force -Filter "ref-*-$($Matches[1]).md" |
+                Where-Object Name -CMatch $referencePattern)
+        if ($alternates.Count -gt 1 -or ($note -and $alternates)) {
+            throw "Multiple wiki notes match '$Name' in '$Directory'."
+        }
+        if ($alternates) { $note = Get-VaultItem $alternates[0].FullName }
+    }
+    if ($note -and $note -isnot [IO.FileInfo]) { throw "Capture path is not a file: '$($note.FullName)'." }
+    return $note
+}
+
 function Get-ExistingCapture([string]$Root, [string]$Name) {
     $folders = @(Get-Item -LiteralPath (Join-Path $Root 'inbox'))
     $folders += @(Get-ChildItem -LiteralPath (Join-Path $Root 'topics') -Force |
             Where-Object { $_.Name -cmatch $topicPattern })
     foreach ($folder in $folders) {
-        $note = Get-VaultItem (Join-Path $folder.FullName $Name)
-        if ($note -is [IO.FileInfo]) {
-            return [pscustomobject]@{ Status = 'duplicate'; Path = $note.FullName }
-        }
-        if ($note) { throw "Capture path is not a file: '$($note.FullName)'." }
+        $note = Find-WikiCaptureFile $folder.FullName $Name
+        if ($note) { return [pscustomobject]@{ Status = 'duplicate'; Path = $note.FullName } }
     }
 }
 
@@ -296,6 +478,153 @@ function ConvertFrom-WikiText([string]$Text) {
     return [Net.WebUtility]::HtmlDecode(($Text -replace '\\([\\`*_\[\]{}~|#()+=.-])', '$1'))
 }
 
+function Read-WikiReference([string]$Path) {
+    $file = Get-VaultItem $Path
+    if ($file -isnot [IO.FileInfo]) { throw "Wiki note is not a file: '$Path'." }
+    if ($file.Name -cnotmatch $referencePattern) { throw "Invalid wiki note name: '$Path'." }
+    $key = "ref-$($Matches['digest'])"
+    $reader = [IO.File]::OpenText($file.FullName)
+    try { $header = Read-WikiPageHeader $reader -Reference }
+    finally { $reader.Dispose() }
+    if (-not $header -or -not $header.Detail.Trim()) {
+        throw "Invalid wiki note header or source: '$Path'."
+    }
+    [pscustomobject]@{
+        Kind = 'note'; Path = $Path; Title = ConvertFrom-WikiText $header.Title
+        Text = ConvertFrom-WikiText $header.Detail; Aliases = ''
+        Source = [Net.WebUtility]::HtmlDecode($header.Metadata); Key = $key
+    }
+}
+
+function Get-BoundPersonalVault([string]$Key) {
+    $vault = Get-CurrentVault
+    if ($Key -cne (Get-WikiVaultKey $vault)) {
+        throw 'The selected personal vault changed. Refresh before continuing.'
+    }
+    return $vault
+}
+
+function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId) {
+    if ($Id -cnotmatch '^ref-[a-f0-9]{64}$' -or $DestinationId -cnotmatch $topicPattern) {
+        throw 'Select a saved Inbox reference and an existing destination topic.'
+    }
+    $vault = Get-BoundPersonalVault $Key
+    return Invoke-PersonalWikiWrite $vault {
+        $current = Get-BoundPersonalVault $Key
+        $root = $current.VaultRoot
+        $identityName = "$Id.md"
+        $inboxNote = Find-WikiCaptureFile (Join-Path $root 'inbox') $identityName
+        if (-not $inboxNote) { throw 'The note is no longer in Inbox.' }
+        $source = $inboxNote.FullName
+        $reference = Read-WikiReference $source
+        $url = Resolve-SourceUrl $reference.Source
+        $digest = Get-WikiDigest $url
+        if ($Id -cne "ref-$digest") { throw 'The Inbox note does not match its saved source.' }
+        $topic = @(Get-TopicLineage (Get-WikiTopicIndex $root) $DestinationId)[-1]
+        $directory = [IO.Path]::GetDirectoryName($topic.Path)
+        if (Find-WikiCaptureFile $directory $identityName) {
+            throw 'A note with that source already exists in the destination. Nothing was moved.'
+        }
+        $name = Get-WikiReferenceName $digest $DestinationId
+        $destination = Join-Path $directory $name
+        $page = [IO.File]::ReadAllText($topic.Path, $encoding)
+        $hostName = ([uri]$url).IdnHost
+        $null = Get-BoundPersonalVault $Key
+        [IO.File]::Move($source, $destination)
+        try {
+            if (-not $page.Contains("](<$name>)", [StringComparison]::Ordinal)) {
+                Set-WikiFile $topic.Path ($page.TrimEnd("`r", "`n") + "`n`n- [$hostName](<$name>)`n")
+            }
+        }
+        catch [IO.IOException], [UnauthorizedAccessException] {
+            try { [IO.File]::Move($destination, $source) }
+            catch [IO.IOException], [UnauthorizedAccessException] {
+                throw "The note moved to topic '$DestinationId', but its index update and the return to Inbox both failed: $($_.Exception.Message)"
+            }
+            throw "The topic index could not be updated. The note was returned to Inbox: $($_.Exception.Message)"
+        }
+        [pscustomobject]@{ Status = 'moved'; TopicId = $DestinationId; NoteId = $Id; Path = $destination }
+    }
+}
+
+function Open-PersonalWikiInCode([string]$Key, [scriptblock]$SelectFile) {
+    $vault = Get-BoundPersonalVault $Key
+    $target = if ($SelectFile) { & $SelectFile $vault.VaultRoot }
+    $cli = Get-Command code -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $launcher = if ($cli) {
+        if ($IsWindows -and [IO.Path]::GetExtension($cli.Source) -ine '.exe') {
+            # Use the installed executable rather than passing a vault path through a batch shell.
+            Join-Path (Split-Path -Parent (Split-Path -Parent $cli.Source)) 'Code.exe'
+        } else { $cli.Source }
+    }
+    if (-not $launcher -or -not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
+        if ($SelectFile) { throw "VS Code's 'code' launcher is unavailable. Open the Markdown file from the personal vault in VS Code." }
+        throw "VS Code's 'code' launcher is unavailable. Open the selected personal vault with File > Open Folder."
+    }
+    $null = Get-BoundPersonalVault $Key
+    $launch = [Diagnostics.ProcessStartInfo]::new()
+    $launch.FileName = $launcher
+    $launch.UseShellExecute = $IsWindows
+    if ($SelectFile) {
+        $launch.ArgumentList.Add('--reuse-window')
+        $launch.ArgumentList.Add($target.FullName)
+    } else {
+        $launch.ArgumentList.Add('--new-window')
+        $launch.ArgumentList.Add($vault.VaultRoot)
+    }
+    $process = [Diagnostics.Process]::Start($launch)
+    if (-not $process) { throw 'The VS Code launch request was not accepted.' }
+    try {
+        if ($process.WaitForExit(250) -and $process.ExitCode -ne 0) {
+            throw "The VS Code launch request failed (exit $($process.ExitCode))."
+        }
+    }
+    finally { $process.Dispose() }
+    return [pscustomobject]@{ Status = 'requested'; VaultRoot = $vault.VaultRoot }
+}
+
+function Get-WikiCaptureSummaries($Vault, [string]$Project, $ProjectTopics, [string]$Source, [string]$Draft) {
+    $limit = 12
+    $files = @(foreach ($topic in $ProjectTopics) {
+        $directory = [IO.Path]::GetDirectoryName($topic.Path)
+        foreach ($entry in Get-ChildItem -LiteralPath $directory -Force -Filter 'ref-*.md') {
+            if ($entry.Name -cmatch $referencePattern) {
+                [pscustomobject]@{ TopicId = $topic.Id; File = $entry }
+            }
+        }
+    })
+    $recent = $files | Sort-Object @{ Expression = { $_.File.LastWriteTimeUtc }; Descending = $true }, { $_.File.FullName } |
+        Select-Object -First $limit
+    $vaultKey = Get-WikiVaultKey $Vault
+    $summaries = @(foreach ($entry in $recent) {
+        $note = Read-WikiReference $entry.File.FullName
+        $canonical = Resolve-SourceUrl $note.Source
+        if ($note.Key -cne "ref-$(Get-WikiDigest $canonical)" -or $canonical -ceq $Source) {
+            throw "Saved capture '$($note.Key)' is not distinct, canonical capture evidence."
+        }
+        if ($note.Text.Length -gt 1000) { throw "Saved capture '$($note.Key)' has an oversized summary." }
+        $identity = ConvertTo-Json -InputObject @($vaultKey, $Project, $Source, $Draft, $entry.TopicId, $note.Key, $note.Text) -Compress
+        [pscustomobject]@{ Id = Get-WikiDigest $identity; TopicId = $entry.TopicId; Summary = $note.Text }
+    })
+    return [pscustomobject]@{ Summaries = $summaries; SummariesCapped = $files.Count -gt $limit }
+}
+
+function New-InferredWikiCaptureTopic($Vault, $TopicsById, [string]$Source, [string]$Draft) {
+    $lineage = @(Get-TopicLineage $TopicsById $TopicId)
+    if ($lineage[0].Id -cne $ProjectId) { throw 'The inferred topic parent is outside the selected project.' }
+    if ($lineage.Count -ge $maxTopicDepth) { throw "Wiki topics are limited to $maxTopicDepth levels including the project." }
+    $name = ConvertTo-CaptureTopicName $NewTopicTitle
+    if (Find-WikiTopicChild $TopicsById $TopicId $name) { throw "A topic with that name or alias already exists under '$TopicId'." }
+    if ($EvidenceId -cnotmatch '^[a-f0-9]{64}$') { throw 'Select one distinct saved capture from the prepared project summaries.' }
+    $topics = @(Get-WikiProjectTopics $TopicsById $ProjectId)
+    $prepared = Get-WikiCaptureSummaries $Vault $ProjectId $topics $Source $Draft
+    if (-not ($prepared.Summaries | Where-Object Id -CEQ $EvidenceId)) {
+        throw 'Saved capture evidence is stale or outside the prepared project summaries. No topic or note was written.'
+    }
+    $null = Get-BoundCaptureVault
+    return New-WikiTopic $Vault.VaultRoot $name '' @() $TopicId
+}
+
 function Get-SearchRecords([string]$Root, [string]$OnlyTopic, [switch]$InboxOnly) {
     $directories = @()
     $topics = if (-not $InboxOnly) { Get-TopicCatalog $Root $OnlyTopic }
@@ -310,19 +639,7 @@ function Get-SearchRecords([string]$Root, [string]$OnlyTopic, [switch]$InboxOnly
     if (-not $OnlyTopic) { $directories += Join-Path $Root 'inbox' }
     foreach ($directory in $directories) {
         foreach ($file in Get-ChildItem -LiteralPath $directory -Force -Filter 'ref-*.md') {
-            if ($file.Name -cnotmatch '^ref-[a-f0-9]{64}\.md$') { continue }
-            if ((Get-VaultItem $file.FullName) -isnot [IO.FileInfo]) { throw "Wiki note is not a file: '$($file.FullName)'." }
-            $header = @(Get-Content -LiteralPath $file.FullName -Encoding utf8 -TotalCount 5)
-            if ($header.Count -lt 5 -or $header[0] -notlike '# *' -or -not $header[2].Trim()) {
-                throw "Invalid wiki note header: '$($file.FullName)'."
-            }
-            $source = [regex]::Match($header[4], '^\[Source\]\(<(.+)>\)$')
-            if (-not $source.Success) { throw "Invalid wiki note source: '$($file.FullName)'." }
-            [pscustomobject]@{
-                Kind = 'note'; Path = $file.FullName; Title = ConvertFrom-WikiText $header[0].Substring(2)
-                Text = ConvertFrom-WikiText $header[2]; Aliases = ''
-                Source = [Net.WebUtility]::HtmlDecode($source.Groups[1].Value); Key = $file.BaseName
-            }
+            if ($file.Name -cmatch $referencePattern) { Read-WikiReference $file.FullName }
         }
     }
 }
@@ -438,32 +755,30 @@ switch ($Action) {
     }
     NewTopic {
         $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
-        $heading = ConvertTo-WikiText $Title 120
-        if (-not $heading) { throw 'Supply a topic title.' }
-        if ($Aliases.Count -gt 8) { throw 'Supply up to eight topic aliases.' }
-        $descriptionLine = ConvertTo-WikiText $Description 300
-        $aliasLine = ($Aliases | ForEach-Object { ConvertTo-WikiText $_ 80 }) -join ', '
-        $slug = ($Title.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
-        if (-not $slug) { $slug = 'untitled' }
-        $slug = $slug.Substring(0, [Math]::Min(48, $slug.Length))
-        $id = 'topic-' + $slug + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
-        $folder = Join-Path $vault.VaultRoot 'topics' $id
-        if (Get-VaultItem $folder) { throw "Topic ID collision: '$id'." }
-        [void][IO.Directory]::CreateDirectory($folder)
-        $page = Join-Path $folder 'index.md'
-        Write-NewWikiFile $page "# $heading`n`n$descriptionLine`n`nAliases: $aliasLine`n`n## References`n"
-        return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
+        return New-WikiTopic $vault.VaultRoot $Title $Description $Aliases
     }
-    { $_ -in @('InspectCapture', 'Capture') } {
+    { $_ -in @('InspectInbox', 'MoveInboxNote') } {
+        if ($Scope -ne 'Personal') { throw 'Inbox filing is available only in the selected personal wiki.' }
+        if ($Action -eq 'MoveInboxNote') { return Move-WikiInboxNote $VaultKey $NoteId $TopicId }
         $vault = Get-CurrentVault
-        if ($Action -eq 'Capture' -and (
-                $vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison))) {
-            throw 'The selected wiki vault changed after capture inspection. No note was written.'
+        return [pscustomobject]@{
+            VaultKey = Get-WikiVaultKey $vault
+            Notes = @(Get-SearchRecords $vault.VaultRoot -InboxOnly | Select-Object @{n='Id'; e={$_.Key}}, Title, Source, Text)
+            Topics = @(Get-TopicCatalog $vault.VaultRoot | Select-Object Id, ParentId,
+                @{n='Title'; e={ConvertFrom-WikiText $_.Title}}, @{n='Aliases'; e={ConvertFrom-WikiText $_.Aliases}})
         }
+    }
+    OpenPersonalWiki {
+        if ($Scope -ne 'Personal') { throw 'Open in VS Code is available only for the selected personal wiki.' }
+        return Open-PersonalWikiInCode $VaultKey
+    }
+    { $_ -in @('InspectCapture', 'PrepareCaptureRouting', 'Capture') } {
+        if ($Scope -ne 'Personal') { throw 'Capture is available only in the selected personal wiki.' }
+        $vault = if ($Action -eq 'InspectCapture') { Get-CurrentVault } else { Get-BoundCaptureVault }
         $source = Resolve-SourceUrl $Url
         $hash = Get-WikiDigest $source
-        $name = "ref-$hash.md"
-        $existing = Get-ExistingCapture $vault.VaultRoot $name
+        $identityName = Get-WikiReferenceName $hash
+        $existing = Get-ExistingCapture $vault.VaultRoot $identityName
         if ($existing) { return $existing }
         if ($Action -eq 'InspectCapture') {
             return [pscustomobject]@{
@@ -472,28 +787,76 @@ switch ($Action) {
             }
         }
         if ($Unreadable) {
+            if ($Action -ne 'Capture') { throw 'Project routing requires a readable source.' }
             if ($Summary.Trim()) { throw 'An unreadable source cannot supply a summary.' }
             return [pscustomobject]@{ Status = 'unreadable'; SourceUrl = $source; Reason = 'No readable, permitted source evidence; no note was saved.' }
         }
         $summaryLine = ConvertTo-WikiText $Summary 1000
         if (-not $summaryLine) { throw 'Supply a short evidenced summary or report that the source is unreadable.' }
-        $hostName = ([uri]$source).IdnHost
-        $directory = Join-Path $vault.VaultRoot 'inbox'
-        if ($TopicId) {
-            if ($TopicId -cnotmatch $topicPattern) { throw 'Invalid wiki topic ID.' }
-            $directory = Join-Path $vault.VaultRoot 'topics' $TopicId
-            $topicPage = Get-VaultItem (Join-Path $directory 'index.md')
-            if ($topicPage -isnot [IO.FileInfo]) { throw "Wiki topic '$TopicId' was not found." }
-            $topicText = [IO.File]::ReadAllText($topicPage.FullName, $encoding)
+        $explicitPath = $PSBoundParameters.ContainsKey('TopicPath')
+        $inferredBranch = $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')
+        $projectRoute = $PSBoundParameters.ContainsKey('ProjectId')
+        if ($Action -eq 'PrepareCaptureRouting') {
+            if ($TopicId -or $explicitPath -or $inferredBranch) { throw 'Prepare routing for one existing project, not a destination proposal.' }
+            $index = Get-WikiTopicIndex $vault.VaultRoot
+            $project = Get-WikiProjectRoot $index $ProjectId
+            $topics = @(Get-WikiProjectTopics $index $project.Id | Sort-Object Title, Id)
+            $prepared = Get-WikiCaptureSummaries $vault $project.Id $topics $source $summaryLine
+            return [pscustomobject]@{
+                Status = 'ready'; ProjectId = $project.Id
+                Topics = @($topics | Select-Object Id, ParentId, Title, Description, Aliases)
+                Summaries = $prepared.Summaries; SummariesCapped = $prepared.SummariesCapped
+            }
         }
-        $note = Join-Path $directory $name
-        $topicLink = if ($TopicId) { "`n[Topic](<index.md>)`n" } else { '' }
-        $sourceLink = $source.Replace('&', '&amp;')
-        Write-NewWikiFile $note "# $hostName`n`n$summaryLine`n`n[Source](<$sourceLink>)`n$topicLink"
-        if ($TopicId) {
-            Set-WikiFile $topicPage.FullName ($topicText.TrimEnd("`r", "`n") + "`n`n- [$hostName](<$name>)`n")
+        if ($explicitPath -and ($TopicId -or $inferredBranch)) {
+            throw 'An explicit path cannot be combined with a destination topic ID or inferred branch evidence.'
         }
-        return [pscustomobject]@{ Status = $(if ($TopicId) { 'filed' } else { 'inbox' }); Path = $note }
+        if ($inferredBranch -and -not ($ProjectId -and $TopicId -and $NewTopicTitle -and $EvidenceId)) {
+            throw 'An inferred child needs a project root, parent topic, child name and saved capture evidence.'
+        }
+        if ($projectRoute -and (-not $ProjectId -or -not ($explicitPath -or $TopicId))) {
+            throw 'A project route requires a project root ID and a destination topic ID or explicit path.'
+        }
+        return Invoke-PersonalWikiWrite $vault {
+            $current = Get-BoundCaptureVault
+            $duplicate = Get-ExistingCapture $current.VaultRoot $identityName
+            if ($duplicate) { return $duplicate }
+            $destinationId = $TopicId
+            $directory = Join-Path $current.VaultRoot 'inbox'
+            if ($explicitPath -or $destinationId) {
+                $topicsById = Get-WikiTopicIndex $current.VaultRoot
+                $topic = if ($explicitPath) {
+                    Get-OrCreateWikiCaptureTopic $current $topicsById $ProjectId $TopicPath
+                }
+                elseif ($inferredBranch) {
+                    $null = Get-WikiProjectRoot $topicsById $ProjectId
+                    New-InferredWikiCaptureTopic $current $topicsById $source $summaryLine
+                }
+                else {
+                    $lineage = @(Get-TopicLineage $topicsById $destinationId)
+                    if ($projectRoute -and $lineage[0].Id -cne $ProjectId) {
+                        throw 'The destination topic is outside the selected project.'
+                    }
+                    $lineage[-1]
+                }
+                $destinationId = $topic.Id
+                $topicPage = Get-VaultItem $topic.Path
+                if ($topicPage -isnot [IO.FileInfo]) { throw "Wiki topic '$destinationId' is no longer available." }
+                $directory = [IO.Path]::GetDirectoryName($topicPage.FullName)
+                $topicText = [IO.File]::ReadAllText($topicPage.FullName, $encoding)
+            }
+            $name = Get-WikiReferenceName $hash $destinationId
+            $note = Join-Path $directory $name
+            $hostName = ([uri]$source).IdnHost
+            $topicLink = if ($destinationId) { "`n[Topic](<index.md>)`n" } else { '' }
+            $sourceLink = $source.Replace('&', '&amp;')
+            $null = Get-BoundCaptureVault
+            Write-NewWikiFile $note "# $hostName`n`n$summaryLine`n`n[Source](<$sourceLink>)`n$topicLink"
+            if ($destinationId) {
+                Set-WikiFile $topicPage.FullName ($topicText.TrimEnd("`r", "`n") + "`n`n- [$hostName](<$name>)`n")
+            }
+            return [pscustomobject]@{ Status = $(if ($destinationId) { 'filed' } else { 'inbox' }); TopicId = $destinationId; Path = $note }
+        }
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
         $text = ($Query -replace '\s+', ' ').Trim()
