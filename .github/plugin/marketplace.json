@@ -122,7 +122,7 @@
         "skill",
         "wiki"
       ],
-      "version": "0.1.7"
+      "version": "0.1.8"
     },
     {
       "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
@@ -135,7 +135,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.41"
+      "version": "1.0.42"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",

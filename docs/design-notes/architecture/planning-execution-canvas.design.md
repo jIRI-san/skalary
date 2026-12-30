@@ -27,7 +27,7 @@ globs:
 
 ## Design decisions
 
-- One **Reviews** tile opens the existing history drawer, rather than adding a tile per invocation.
+- One **Reviews** tile under **History** opens the existing drawer, rather than adding a tile per invocation.
   DR/CR and needs-decision/unfinished filters narrow collapsed run cards. Each card exposes source,
   scope, plan/session references, a collapsed full report, all findings, the latest recorded disposition
   and its complete reason trail. A decision is not a fix or execution acceptance. Unassessed findings
@@ -59,10 +59,14 @@ globs:
   reader output for escaped JSON. The shared drawer retains only generated controls and inert Markdown.
 
 - The native provider holds one transient selection and snapshot per open panel. A focus reads the
-  cached loopback page; **Refresh** posts only to its private route, without a body or selectors.
+  cached loopback page; **Refresh**, labeled with text and a decorative icon, posts only to its
+  private route, without a body or selectors.
   The provider reuses the bounded readers for that selection. A fixed CSP-hashed script replaces the
   read-only snapshot, not the panel. No privileged iframe bridge, subscription, push or state store.
   Recorded-run discovery is confined to the selected plan and never selects a run.
+- Plan selection, recorded-run selection and refresh show a spinner beside the live status and mark
+  the snapshot busy until success or failure. Reduced-motion mode keeps a static indicator.
+  Document tiles and history links remain document-opening actions, not tab controls.
 - The reader preflights the corpus, archive directory, candidate directories and regular plan files
   with existing confinement helpers before the normal inventory reader consumes metadata, including
   direct root-and-ID opens. Enumeration errors stop the read rather than becoming an empty list.
@@ -93,17 +97,18 @@ globs:
 - The compact picker button opens a searchable dropdown with a bounded, scrolling list.
   Search matches ID or name, ignoring case and surrounding whitespace. The picker defaults to
   Active, with Archived and All filters applied to the existing inventory.
-  Filtering does not read or select a plan. Successful selection collapses the picker under
-  **Change plan** and focuses the loaded plan heading; refresh keeps it collapsed and retains
-  the filter and search. Failed selection leaves the picker and error visible. This prevents a long inventory
-  from hiding the successfully loaded plan below the fold.
+  Filtering does not read or select a plan. Choosing a plan collapses the picker immediately so
+  the loading indicator remains visible. Success keeps it collapsed under **Change plan** and
+  focuses the loaded plan heading. Failed reads reopen the picker alongside the error. Refresh
+  retains the filter and search.
 - The overview groups clickable document tiles for the plan, intent, domain, decisions, requirements,
   risks, RFC, references and captured follow-ups. Return references and execution are separate tiles.
   A click opens one read-only document in a side pane inside the canvas; narrow panels place it above
   the overview. Heading-based contents links navigate within that document. Closing restores focus to
   its tile; refresh retains the document choice, while switching plans clears it.
   Phase totals and completed counts come from owner-parsed `PhaseSteps`; empty phases are not complete.
-  Step totals use owner checklist progress. Per-phase lists preserve pending/in-progress/done marks.
+  Step totals use owner checklist progress. Per-phase lists start expanded, preserve
+  pending/in-progress/done marks, and retain manual collapse state on refresh.
   These are structural counts, never execution acceptance. File metadata is collapsed separately.
   Artifact Markdown renders headings, lists, tables, quotes, disabled checkboxes and code with a
   vendored MIT Marked 15.0.12 parser (`marked@15.0.12`, `lib/marked.esm.js` plus `LICENSE.md`).
@@ -159,9 +164,13 @@ globs:
   premium-request conversion, account-wide attribution or double-counted plan total.
   Configured-agent credit groups are shown separately across invocations, already included in the
   session total; completeness follows their per-model billing availability.
-- The overview keeps plan identity and refresh controls in the sticky header and puts checklist
-  details directly below it. Subtle rules separate the main sections. Compact document tiles
-  reflow independently of the session cards. The first dependency-ready human checklist step is
+- The overview keeps plan identity and refresh controls in the sticky header and **Needs attention**
+  above the tabs. **Checklist**, **Sessions**, **Plan docs** and **History** show one section at a
+  time. Without a selected plan, **Sessions** and **History** remain available. New selections start
+  on **Checklist**; refresh preserves the active tab. Tabs switch locally by click or keyboard,
+  without re-reading sources. **History** groups reviews, plan decisions, journals and recorded
+  assignments. Compact document tiles reflow independently of the session cards.
+  The first dependency-ready human checklist step is
   labeled structural, not execution admission. Child navigation uses the offered App `navigate_to` only for an
   explicit click on a freshly revalidated descendant; it sends no prompts. The transient
   `show_child_progress` action accepts bounded, explicit reports scoped to verified descendants.

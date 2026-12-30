@@ -1,6 +1,6 @@
 {
   "name": "personal-wiki",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Capture and search a local Markdown wiki, file reviewed work meetings, and browse local tasks and briefs in Wiki Overview.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -12,6 +12,8 @@
     { "src": "skills/pw-config/SKILL.md", "dest": "skills/pw-config/SKILL.md" },
     { "src": "skills/pw-topic/SKILL.md", "dest": "skills/pw-topic/SKILL.md" },
     { "src": "skills/pw-capture/SKILL.md", "dest": "skills/pw-capture/SKILL.md" },
+    { "src": "skills/pw-file/SKILL.md", "dest": "skills/pw-file/SKILL.md" },
+    { "src": "skills/pw-open/SKILL.md", "dest": "skills/pw-open/SKILL.md" },
     { "src": "skills/pw-search/SKILL.md", "dest": "skills/pw-search/SKILL.md" },
     { "src": "skills/pw-meetings/SKILL.md", "dest": "skills/pw-meetings/SKILL.md" },
     { "src": "skills/pw-tasks/SKILL.md", "dest": "skills/pw-tasks/SKILL.md" },
@@ -30,6 +32,8 @@
     { "src": "com.github.copilot/extensions/wiki-overview/provider.mjs", "dest": "extensions/wiki-overview/provider.mjs" },
     { "src": "com.github.copilot/extensions/wiki-overview/index.html", "dest": "extensions/wiki-overview/index.html" },
     { "src": "com.github.copilot/extensions/wiki-overview/client.js", "dest": "extensions/wiki-overview/client.js" },
+    { "src": "com.github.copilot/extensions/wiki-overview/vendor/fuse.basic.min.js", "dest": "extensions/wiki-overview/vendor/fuse.basic.min.js" },
+    { "src": "com.github.copilot/extensions/wiki-overview/vendor/fuse.LICENSE", "dest": "extensions/wiki-overview/vendor/fuse.LICENSE" },
     { "src": "skills/pw-meetings/assets/local-sync.md", "dest": "skills/pw-meetings/assets/local-sync.md" }
   ],
   "evals": {
