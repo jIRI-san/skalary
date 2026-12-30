@@ -1,0 +1,14 @@
+{
+  "topic": "Lunar fieldwork",
+  "description": "Planning field observations using the visibility of the Moon.",
+  "aliases": ["moon watching", "night fieldwork"],
+  "clear": {
+    "url": "https://example.org/fixtures/fieldwork?view=night&lang=en",
+    "summary": "The field guide compares observation windows by lunar phase and horizon visibility."
+  },
+  "ambiguous": {
+    "url": "https://example.org/fixtures/open-catalog",
+    "summary": "The catalog describes both field observations and equipment used for image calibration."
+  },
+  "unreadable": "https://example.org/fixtures/unavailable"
+}

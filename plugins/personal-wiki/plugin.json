@@ -1,0 +1,21 @@
+{
+  "name": "personal-wiki",
+  "version": "0.1.0",
+  "description": "Set up a local Markdown wiki, create topics, and capture source-linked notes.",
+  "author": "jIRI-san",
+  "license": "MIT",
+  "tags": ["skill", "wiki", "markdown"],
+  "dependencies": [],
+  "status": "partial",
+  "files": [
+    { "src": "skills/pw-config/SKILL.md", "dest": "skills/pw-config/SKILL.md" },
+    { "src": "skills/pw-topic/SKILL.md", "dest": "skills/pw-topic/SKILL.md" },
+    { "src": "skills/pw-capture/SKILL.md", "dest": "skills/pw-capture/SKILL.md" },
+    { "src": "scripts/Invoke-PersonalWiki.ps1", "dest": "scripts/Invoke-PersonalWiki.ps1" }
+  ],
+  "evals": {
+    "path": "evals/",
+    "status": "none",
+    "lastRun": null
+  }
+}

@@ -112,6 +112,19 @@
       "version": "0.1.85"
     },
     {
+      "description": "Set up a local Markdown wiki, create topics, and capture source-linked notes.",
+      "license": "MIT",
+      "name": "personal-wiki",
+      "source": "plugins/personal-wiki",
+      "strict": false,
+      "tags": [
+        "markdown",
+        "skill",
+        "wiki"
+      ],
+      "version": "0.1.0"
+    },
+    {
       "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
       "license": "MIT",
       "name": "planning-execution-canvas",
