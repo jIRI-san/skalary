@@ -144,25 +144,31 @@ Resolve `Implementor`, `Coordinator`, or `Finalizer` through `AppKickoffRoles`. 
 These are App kickoff settings, not native task role overrides.
 
 Send `kickoff.model`, `kickoff.reasoning_effort`, and `kickoff.context_tier` explicitly.
-**Standard is the literal `"default"` in `kickoff.context_tier`, not an omitted field.**
-Omission can inherit the initiating session's tier; a kickoff prompt cannot set it.
+Use the profile's context value (`"default"` or `"long_context"`), not a picker label.
+An explicit `"default"` is not omission: omission can inherit the initiating session's tier.
+A kickoff prompt cannot set it.
 Never ask the operator to switch the initiating coordinator's model or context to launch a child.
 Interactive In context and App Autopilot use the same implementor kickoff. Running sessions and
 previously admitted kickoffs keep their settings.
 
-If the current `create_session` schema cannot express the resolved `kickoff.context_tier` value,
-the ordinary local implementor can use [manual tier setup](./local-implementor.md#manual-tier-setup)
-before receiving any work. For retained routes, stop the affected launch with `42` and report the
-role, exact required value and tool limitation. Do not silently dispatch work in an inherited
-or substituted tier.
+Every ordinary local implementor starts with the
+[model settings handshake](./local-implementor.md#model-settings-handshake) before receiving work.
+Request the profile once, then compare the child's startup report and any host-observed settings.
+Unknowns or mismatches go promptly to the operator, not a repair/retry loop. If the creation schema
+cannot express a required setting, then for retained routes, stop the affected launch with `42` and
+report the role, exact required value and tool limitation. Do not silently dispatch work in an
+inherited or substituted tier.
 
 Bind `$ciRoot` to the admitted CI skill, `$role` to the selected role (`Implementor` for a slice),
 and `$projectId`, `$integrationBranch` and `$workerPrompt` to the current project, explicitly
 admitted start branch and scoped kickoff prompt. Bind `$agentSelector` to `autopilot:autopilot`
 in native mode or the admitted project agent selector on a project route. Generate the actual
-arguments below and pass them to native `create_session`. Set `$stageForManualTier` to `$false`
-unless the ordinary implementor's manual tier setup applies. Only that setup request omits the tier
-and replaces the assignment with a fixed setup-only prompt.
+arguments below and pass them to native `create_session`. Set `$stageForModelCheck` to `$true`
+for the ordinary local implementor and `$false` for retained routes. Bind
+`$unsupportedKickoffFields` to an empty array, or only setting fields that the exposed schema cannot
+express (`model`, `reasoning_effort`, `context_tier`); this is not a retry mechanism after rejection.
+Only the ordinary setup request may omit those settings. Keep `$workerPrompt` for the later
+assignment; never include it in the setup-only prompt.
 
 ```powershell
 $policy = Import-PowerShellDataFile -LiteralPath (Join-Path $ciRoot 'assets\model-aliases.psd1')
@@ -185,12 +191,17 @@ $kickoff = [ordered]@{
     mode = 'interactive'
     prompt = $workerPrompt
 }
-if ($stageForManualTier) {
+if ($stageForModelCheck) {
     if ($role -cne 'Implementor') {
-        throw '42: Manual tier setup is only for the ordinary App implementor.'
+        throw '42: Model settings setup is only for the ordinary App implementor.'
     }
-    $kickoff.Remove('context_tier')
-    $kickoff.prompt = 'App CI implementor setup only. Do not call tools, edit files or start work. End this turn and wait for the coordinator to assign work.'
+    $kickoff.prompt = 'App CI implementor setup only. Report your host-provided model identity, reasoning effort and context tier, naming the source of each observation. Report unavailable fields as unknown; never infer settings from this request or defaults. Send the report to your coordinator with send_session_message if available, otherwise return it in your startup reply. No other tools, file access, edits, commands, delegates or plan work. End this turn and wait for the actual assignment.'
+}
+foreach ($field in $unsupportedKickoffFields) {
+    if (-not $stageForModelCheck -or $field -cnotin @('model', 'reasoning_effort', 'context_tier')) {
+        throw '42: Only unsupported model settings may be omitted from ordinary implementor setup.'
+    }
+    $kickoff.Remove($field)
 }
 
 $request = [ordered]@{
@@ -201,16 +212,18 @@ $request = [ordered]@{
     coordinate_with_creator = $true
     kickoff = $kickoff
 }
-if ($stageForManualTier) {
+if ($stageForModelCheck) {
     $request['notify_on_idle'] = 'once'
 }
 $request | ConvertTo-Json -Depth 3
 ```
 
-This is a request, not proof of effective routing. Do not run a live probe or stop solely because
-the host does not report effective settings. Known incompatibility, host rejection or reported
-substitution stops the affected dispatch with `42`, except for the ordinary implementor's
-setup-only path when the required tier cannot be requested and no worker was created. Never
+This is a request, not proof of effective routing. The ordinary implementor's setup report is
+best-effort self-report, not runtime attestation; missing settings or reported substitution wait
+for the operator under its handshake. Do not run a live model probe. On retained routes, do not stop
+solely because the host does not report effective settings. Known incompatibility, host rejection or reported
+substitution stops the affected dispatch with `42` on those routes. A rejected ordinary setup also
+returns promptly for guidance, without automatic retries. Never
 silently substitute or retry an assignment with omitted or changed fields, another model or runtime.
 
 ### Local development sources
