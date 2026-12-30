@@ -31,6 +31,24 @@ Describe 'Native personal wiki' {
                 -ExpectedVaultId $Inspection.VaultId -Summary $Summary -TopicId $TopicId -Unreadable:$Unreadable
         }
 
+        function New-ProjectRoutingFixture([string]$Root) {
+            $vault = Select-Wiki $Root
+            $atlas = & $wiki -Action NewTopic -Title 'Atlas'
+            $borealis = & $wiki -Action NewTopic -Title 'Borealis'
+            $binding = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+            $prior = & $wiki -Action Capture @binding -Url 'https://example.org/atlas/prior' `
+                -Summary 'Atlas API signing keys rotate by deployment.' -ProjectId $atlas.Id -TopicPath 'API'
+            $deep = & $wiki -Action Capture @binding -Url 'https://example.org/atlas/tokens' `
+                -Summary 'Atlas API authentication exchanges scoped tokens.' -ProjectId $atlas.Id `
+                -TopicPath 'API','Authentication','Tokens'
+            $other = & $wiki -Action Capture @binding -Url 'https://example.org/borealis/prior' `
+                -Summary 'Borealis routing is out of project.' -ProjectId $borealis.Id -TopicPath 'API'
+            $null = & $wiki -Action Capture @binding -Url 'https://example.org/inbox/prior' -Summary 'Inbox is out of project.'
+            [pscustomobject]@{
+                Atlas = $atlas.Id; Borealis = $borealis.Id; Prior = $prior; Deep = $deep; Other = $other
+            }
+        }
+
         function New-SearchFixtureNote([string]$Directory, [int]$Number, [string]$Text) {
             $name = 'ref-{0:x64}.md' -f $Number
             Set-Content -LiteralPath (Join-Path $Directory $name) -Encoding utf8 -Value @(
@@ -252,6 +270,117 @@ Describe 'Native personal wiki' {
         $result.Status | Should -BeExactly unreadable
         $result.Reason | Should -Match 'no note was saved'
         @(Get-ChildItem -LiteralPath $root -File -Recurse -Filter 'ref-*.md').Count | Should -Be 1
+    }
+
+    It 'test:PersonalWiki.ProjectRouting prepares only the chosen project and files selected destinations without moving evidence' {
+        $root = Join-Path $profile 'vault'
+        $routing = New-ProjectRoutingFixture $root
+        Add-Content -LiteralPath $routing.Prior.Path -Value 'PRIVATE BODY SENTINEL'
+        $prior = Get-Content -LiteralPath $routing.Prior.Path -Raw
+        $inspection = & $wiki -Action InspectCapture -Url 'https://example.org/atlas/signing'
+        $capture = @{
+            ExpectedVaultRoot = $inspection.VaultRoot; ExpectedVaultId = $inspection.VaultId; Url = $inspection.SourceUrl
+            Summary = 'Atlas API signing key rollout requires overlap between deployments.'
+        }
+        $roots = @($inspection.Topics | Where-Object { -not $_.ParentId } | Sort-Object Title)
+        $roots.Title | Should -Be @('Atlas', 'Borealis')
+        $prepared = & $wiki -Action PrepareCaptureRouting @capture -ProjectId $routing.Atlas
+        $prepared.Status | Should -BeExactly 'ready'
+        $prepared.Topics.Count | Should -Be 4
+        $prepared.Topics.Id | Should -Contain $routing.Deep.TopicId
+        $prepared.Topics.Id | Should -Not -Contain $routing.Other.TopicId
+        $prepared.Summaries.Count | Should -Be 2
+        $prepared.SummariesCapped | Should -BeFalse
+        ($prepared | ConvertTo-Json -Depth 6) | Should -Not -Match 'Borealis|Inbox|PRIVATE BODY|https://|"Path"'
+        $evidence = $prepared.Summaries | Where-Object Summary -Like '*signing keys*'
+        $evidence.TopicId | Should -BeExactly $routing.Prior.TopicId
+
+        $deep = & $wiki -Action Capture -ExpectedVaultRoot $inspection.VaultRoot -ExpectedVaultId $inspection.VaultId `
+            -Url 'https://example.org/atlas/token-refresh' -Summary 'Atlas token refresh behavior.' `
+            -ProjectId $prepared.ProjectId -TopicId $routing.Deep.TopicId
+        $deep.TopicId | Should -BeExactly $routing.Deep.TopicId
+        $filed = & $wiki -Action Capture @capture -ProjectId $prepared.ProjectId -TopicId $routing.Prior.TopicId `
+            -NewTopicTitle 'Signing keys' -EvidenceId $evidence.Id
+        $filed.Status | Should -BeExactly 'filed'
+        $child = & $wiki -Action ListTopics | Where-Object Id -CEQ $filed.TopicId
+        $child.ParentId | Should -BeExactly $routing.Prior.TopicId
+        $child.Title | Should -BeExactly 'Signing keys'
+        Get-Content -LiteralPath $filed.Path -Raw | Should -Match 'key rollout'
+        Get-Content -LiteralPath $routing.Prior.Path -Raw | Should -BeExactly $prior
+        $topicCount = @(& $wiki -Action ListTopics).Count
+
+        $unsupported = $capture.Clone()
+        $unsupported.Url = 'https://example.org/atlas/one-off'
+        $unsupported.Summary = 'One-off observation for Atlas API only.'
+        (& $wiki -Action Capture @unsupported -ProjectId $prepared.ProjectId -TopicId $routing.Prior.TopicId).TopicId |
+            Should -BeExactly $routing.Prior.TopicId
+        $unclear = $capture.Clone()
+        $unclear.Url = 'https://example.org/unclear'
+        $unclear.Summary = 'No project is identifiable.'
+        (& $wiki -Action Capture @unclear).Status | Should -BeExactly 'inbox'
+        @(& $wiki -Action ListTopics).Count | Should -Be $topicCount
+
+        $filler = $capture.Clone()
+        foreach ($number in 1..9) {
+            $filler.Url = "https://example.org/atlas/recent/$number"
+            $null = & $wiki -Action Capture @filler -ProjectId $prepared.ProjectId -TopicId $routing.Prior.TopicId
+        }
+        $filler.Url = 'https://example.org/atlas/next'
+        $limited = & $wiki -Action PrepareCaptureRouting @filler -ProjectId $routing.Atlas
+        $limited.Summaries.Count | Should -Be 12
+        $limited.SummariesCapped | Should -BeTrue
+
+        $skill = Get-Content -LiteralPath (Join-Path $native 'personal-wiki' 'skills' 'pw-capture' 'SKILL.md') -Raw
+        $skill | Should -Match '(?m)^<plugin-root>/scripts/Invoke-PersonalWiki\.ps1 -Action PrepareCaptureRouting .* -Summary .+ -ProjectId '
+        $skill | Should -Match "(?m)^<plugin-root>/scripts/Invoke-PersonalWiki\.ps1 -Action Capture .* -ProjectId .+ -TopicId '<existing topic or ancestor Id>'\r?$"
+        $skill | Should -Match '(?m)^<plugin-root>/scripts/Invoke-PersonalWiki\.ps1 -Action Capture .* -ProjectId .+ -TopicId .+ -NewTopicTitle .+ -EvidenceId '
+    }
+
+    It 'test:PersonalWiki.ProjectRoutingGuards rejects invalid or stale inferred routing without creating a note or topic' {
+        $root = Join-Path $profile 'vault'
+        $routing = New-ProjectRoutingFixture $root
+        $inspection = & $wiki -Action InspectCapture -Url 'https://example.org/atlas/guard'
+        $capture = @{
+            ExpectedVaultRoot = $inspection.VaultRoot; ExpectedVaultId = $inspection.VaultId; Url = $inspection.SourceUrl
+            Summary = 'Atlas API signing guard.'
+        }
+        $prepared = & $wiki -Action PrepareCaptureRouting @capture -ProjectId $routing.Atlas
+        $evidenceId = ($prepared.Summaries | Where-Object TopicId -CEQ $routing.Prior.TopicId).Id
+        $otherEvidenceId = (& $wiki -Action PrepareCaptureRouting @capture -ProjectId $routing.Borealis).Summaries[0].Id
+        $branch = @{ ProjectId = $routing.Atlas; TopicId = $routing.Prior.TopicId; NewTopicTitle = 'New area'; EvidenceId = $evidenceId }
+        $authentication = & $wiki -Action ListTopics | Where-Object ParentId -CEQ $routing.Prior.TopicId
+        $page = Get-Content -LiteralPath $authentication.Path -Raw
+        Set-Content -LiteralPath $authentication.Path -NoNewline -Value ($page.Replace('Aliases: ', 'Aliases: Auth'))
+        $topics = @(Get-ChildItem -LiteralPath (Join-Path $root 'topics') -Directory).Count
+        $original = @(Get-ChildItem -LiteralPath $root -Recurse -File | Get-FileHash)
+
+        { & $wiki -Action Capture @capture @branch -TopicPath 'Explicit' } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @capture -ProjectId $routing.Atlas } | Should -Throw '*requires a project root ID and a destination*'
+        { & $wiki -Action Capture @capture -ProjectId $routing.Atlas -TopicId $routing.Other.TopicId } |
+            Should -Throw '*destination topic is outside*'
+        { & $wiki -Action Capture @capture @branch -TopicId 'topic-missing-00000000' } | Should -Throw '*was not found*'
+        { & $wiki -Action Capture @capture @branch -TopicId $routing.Other.TopicId } | Should -Throw '*parent is outside*'
+        { & $wiki -Action Capture @capture @branch -ProjectId $routing.Prior.TopicId } | Should -Throw '*existing project root*'
+        { & $wiki -Action Capture @capture @branch -NewTopicTitle 'AUTHENTICATION' } | Should -Throw '*already exists*'
+        { & $wiki -Action Capture @capture @branch -NewTopicTitle 'auth' } | Should -Throw '*already exists*'
+        { & $wiki -Action Capture @capture @branch -TopicId $routing.Deep.TopicId } | Should -Throw '*4 levels*'
+        { & $wiki -Action Capture @capture @branch -EvidenceId $otherEvidenceId } | Should -Throw '*outside the prepared project*'
+        { & $wiki -Action Capture @capture @branch -ExpectedVaultId ('8' * 32) } | Should -Throw '*vault changed*'
+        { & $wiki -Action Capture @capture @branch -Summary 'Changed current evidence.' } | Should -Throw '*evidence is stale*'
+        { & $wiki -Action Capture @capture @branch -Url 'https://example.org/atlas/another-draft' } | Should -Throw '*evidence is stale*'
+        { & $wiki -Action Capture @capture @branch -Url 'http://example.org/unreadable' } | Should -Throw '*public HTTPS*'
+        (& $wiki -Action Capture @capture @branch -Url 'https://example.org/atlas/prior#repeat').Status | Should -BeExactly 'duplicate'
+        (& $wiki -Action Capture @capture @branch -Summary '' -Unreadable).Status | Should -BeExactly 'unreadable'
+        $after = @(Get-ChildItem -LiteralPath $root -Recurse -File | Get-FileHash)
+        Compare-Object $original $after -Property Path, Hash | Should -BeNullOrEmpty
+
+        $prior = Get-Content -LiteralPath $routing.Prior.Path -Raw
+        Set-Content -LiteralPath $routing.Prior.Path -NoNewline -Value ($prior.Replace('rotate by deployment', 'are retired'))
+        $stale = @(Get-ChildItem -LiteralPath $root -Recurse -File | Get-FileHash)
+        { & $wiki -Action Capture @capture @branch } | Should -Throw '*evidence is stale*'
+        $after = @(Get-ChildItem -LiteralPath $root -Recurse -File | Get-FileHash)
+        Compare-Object $stale $after -Property Path, Hash | Should -BeNullOrEmpty
+        @(Get-ChildItem -LiteralPath (Join-Path $root 'topics') -Directory).Count | Should -Be $topics
     }
 
     It 'test:PersonalWiki.CaptureLocal rejects unsafe inputs and linked destinations, and renders supplied text as text' {
