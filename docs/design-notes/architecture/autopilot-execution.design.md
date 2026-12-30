@@ -727,8 +727,11 @@ Native tasks and Waza use the direct `Model` binding. Ordinary CLI launches and 
 share alias defaults except for the coordinator-only context override. Effective routing is unknown
 without runtime evidence.
 Both low aliases use GPT-6 Luna with `xhigh` effort and `default` context. Routine delegation takes
-effort from `Roles.Routine`; Standard/Deep/Independent also use `xhigh` from their roles. Explicit
-worker settings retain their precedence.
+effort from `Roles.Routine`; Standard and Independent use `xhigh` from their roles. Deep uses
+GPT-6.3 Astra with `high` effort and `default` alias context for cross-subsystem escalation.
+The same `primary-model-high` alias supplies new App coordinator and finalizer kickoffs.
+Deep's configured fallback remains GPT-6.2 Sol (`primary-model-mid`), now a distinct model.
+Explicit worker settings retain their precedence.
 Standard and Independent replacement calls use MAI Code 2 with the `secondary-model-mid` alias's effort,
 not the primary role's effort. An unavailable model still stops visibly. Independent review requires
 a fresh context, not a different model. Model sync regenerates Waza executor/judge pins without adding

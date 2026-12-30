@@ -312,8 +312,13 @@ flowchart TD
         $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
         $example.Success | Should -BeTrue
         $render = [scriptblock]::Create($example.Groups['render'].Value)
-        $expectedContexts = @{ Implementor = 'default'; Coordinator = 'default'; Finalizer = 'default' }
-        foreach ($role in $expectedContexts.Keys) {
+        $expectedSettings = @{
+            Implementor = @{ Model = 'gpt-6.2-sol'; Effort = 'xhigh' }
+            Coordinator = @{ Model = 'gpt-6.3-astra'; Effort = 'high' }
+            Finalizer   = @{ Model = 'gpt-6.3-astra'; Effort = 'high' }
+        }
+        foreach ($role in $expectedSettings.Keys) {
+            $expected = $expectedSettings[$role]
             $request = & $render | ConvertFrom-Json -AsHashtable
             $request.project_id | Should -BeExactly $projectId
             $request.execution_location | Should -BeExactly 'local'
@@ -321,9 +326,9 @@ flowchart TD
             $request.base_branch | Should -BeExactly $integrationBranch
             $request.coordinate_with_creator | Should -BeTrue
             $request.kickoff.Contains('auto_tier') | Should -BeFalse
-            $request.kickoff.model | Should -BeExactly 'gpt-6.2-sol'
-            $request.kickoff.reasoning_effort | Should -BeExactly 'xhigh'
-            $request.kickoff.context_tier | Should -BeExactly $expectedContexts[$role]
+            $request.kickoff.model | Should -BeExactly $expected.Model
+            $request.kickoff.reasoning_effort | Should -BeExactly $expected.Effort
+            $request.kickoff.context_tier | Should -BeExactly 'default'
             $request.kickoff.agent | Should -BeExactly $agentSelector
             $request.kickoff.mode | Should -BeExactly 'interactive'
             $request.kickoff.prompt | Should -BeExactly $workerPrompt

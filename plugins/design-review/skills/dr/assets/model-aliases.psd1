@@ -19,8 +19,8 @@
             Context         = 'default'
         }
         'primary-model-high' = @{
-            Model           = 'gpt-6.2-sol'
-            ReasoningEffort = 'xhigh'
+            Model           = 'gpt-6.3-astra'
+            ReasoningEffort = 'high'
             Context         = 'default'
         }
         'secondary-model-low' = @{
@@ -64,7 +64,7 @@
         Deep = @{
             Primary         = 'primary-model-high'
             Fallback        = 'primary-model-mid'
-            ReasoningEffort = 'xhigh'
+            ReasoningEffort = 'high'
         }
         Independent = @{
             Primary         = 'secondary-model-high'

@@ -84,18 +84,20 @@ Describe 'model allowlist validator' {
             $allowlist.Fallback.VSCode | Should -Be 'secondary-model-mid'
         }
 
-        It 'test:ModelAllowlist.Sol61Bindings uses Luna for low, MAI Code 2 for secondary mid, and Sol 6.2 for retained CLI' {
+        It 'test:ModelAllowlist.Sol61Bindings ships the direct alias defaults and preserves the retained CLI pin' {
             foreach ($alias in @(
                     'primary-model-low', 'primary-model-mid', 'primary-model-high',
                     'secondary-model-low', 'secondary-model-mid', 'secondary-model-high'
                 )) {
                 $expectedModel = switch -Wildcard ($alias) {
                     '*-low' { 'gpt-6-luna' }
+                    'primary-model-high' { 'gpt-6.3-astra' }
                     'secondary-model-mid' { 'mai-code-2' }
                     default { 'gpt-6.2-sol' }
                 }
+                $expectedEffort = if ($alias -ceq 'primary-model-high') { 'high' } else { 'xhigh' }
                 $modelPolicy.Aliases[$alias].Model | Should -BeExactly $expectedModel -Because $alias
-                $modelPolicy.Aliases[$alias].ReasoningEffort | Should -BeExactly 'xhigh'
+                $modelPolicy.Aliases[$alias].ReasoningEffort | Should -BeExactly $expectedEffort
                 $modelPolicy.Aliases[$alias].Context | Should -BeExactly 'default'
             }
             $modelPolicy.RetainedCliModel | Should -BeExactly 'gpt-6.2-sol'
@@ -117,8 +119,7 @@ Describe 'model allowlist validator' {
             }
         }
 
-        It 'test:ModelAllowlist.RoleEffort retains role aliases and initial effort levels' {
-            $modelPolicy.Roles.Routine.ReasoningEffort | Should -BeExactly 'xhigh'
+        It 'test:ModelAllowlist.RoleEffort keeps Deep at high and the other roles at xhigh' {
             $expectedRoles = @{
                 Routine = @('primary-model-low', 'secondary-model-low')
                 Standard = @('primary-model-mid', 'secondary-model-mid')
@@ -126,11 +127,10 @@ Describe 'model allowlist validator' {
                 Independent = @('secondary-model-high', 'secondary-model-mid')
             }
             foreach ($role in $expectedRoles.Keys) {
+                $expectedEffort = if ($role -ceq 'Deep') { 'high' } else { 'xhigh' }
                 $modelPolicy.Roles[$role].Primary | Should -BeExactly $expectedRoles[$role][0]
                 $modelPolicy.Roles[$role].Fallback | Should -BeExactly $expectedRoles[$role][1]
-            }
-            foreach ($role in @('Standard', 'Deep', 'Independent')) {
-                $modelPolicy.Roles[$role].ReasoningEffort | Should -BeExactly 'xhigh'
+                $modelPolicy.Roles[$role].ReasoningEffort | Should -BeExactly $expectedEffort
             }
             $modelPolicy.Roles.WazaExecutor | Should -BeExactly 'primary-model-low'
             $modelPolicy.Roles.WazaJudge | Should -BeExactly 'primary-model-mid'

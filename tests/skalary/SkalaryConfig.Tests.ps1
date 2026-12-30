@@ -431,18 +431,26 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             foreach ($expected in $script:oldPolicy.Tasks) {
                 $desired = $settings.DesiredCheckout.Tasks | Where-Object Task -eq $expected.Task
                 $request = $settings.AdmittedRequests.Requests | Where-Object Task -eq $expected.Task
-                $desiredModel = if ($expected.Task -eq 'Routine') { 'gpt-6-luna' } else { 'gpt-6.2-sol' }
-                $distinctReplacement = $expected.Task -in @('Standard', 'Independent')
-                $desiredReplacement = if ($distinctReplacement) { 'mai-code-2' } else { $desiredModel }
+                $desiredModel = switch ($expected.Task) {
+                    'Routine' { 'gpt-6-luna' }
+                    'Deep' { 'gpt-6.3-astra' }
+                    default { 'gpt-6.2-sol' }
+                }
+                $desiredReplacement = switch ($expected.Task) {
+                    'Routine' { 'gpt-6-luna' }
+                    'Deep' { 'gpt-6.2-sol' }
+                    default { 'mai-code-2' }
+                }
+                $desiredEffort = if ($expected.Task -eq 'Deep') { 'high' } else { 'xhigh' }
                 $desired.CliTier | Should -Be 'none'
-                $desired.ReasoningEffort | Should -Be 'xhigh'
+                $desired.ReasoningEffort | Should -Be $desiredEffort
                 $desired.Context | Should -Match 'not inferred'
                 $desired.NativeTaskModel | Should -Be $desiredModel
-                $desired.CliReasoningEffort | Should -Be 'xhigh'
+                $desired.CliReasoningEffort | Should -Be $desiredEffort
                 $desired.CliContext | Should -Be 'default'
                 $desired.VSCodeModel | Should -Be $desiredModel
                 $desired.FallbackModel | Should -Be $desiredReplacement
-                $desired.AvailabilityFallback | Should -Be $distinctReplacement
+                $desired.AvailabilityFallback | Should -Be ($desiredReplacement -ne $desiredModel)
                 $request.Selection | Should -Be 'direct'
                 $request.Model | Should -Be 'gpt-6.1-sol'
                 $request.FusionTier | Should -Be 'none'
@@ -486,11 +494,9 @@ Describe 'Skalary configuration catalog and read-only adapter' {
             $rows = $result.ModelSettings.DesiredCheckout.AppKickoffs
             $rows.Role | Should -Be @('Implementor', 'Coordinator', 'Finalizer')
             $rows.Alias | Should -Be @('primary-model-mid', 'primary-model-high', 'primary-model-high')
+            $rows.Model | Should -Be @('gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.3-astra')
+            $rows.ReasoningEffort | Should -Be @('xhigh', 'high', 'high')
             $rows.Context | Should -Be @('default', 'default', 'default')
-            foreach ($row in $rows) {
-                $row.Model | Should -BeExactly 'gpt-6.2-sol'
-                $row.ReasoningEffort | Should -BeExactly 'xhigh'
-            }
             $result.ModelSettings.AdmittedRequests.EffectiveModel | Should -BeExactly 'unknown'
         }
 
