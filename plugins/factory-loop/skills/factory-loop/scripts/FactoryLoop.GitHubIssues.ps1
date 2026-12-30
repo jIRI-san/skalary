@@ -15,23 +15,25 @@ function Invoke-FactoryLoopGitHubApi {
     return ,$result
 }
 
-function Read-FactoryLoopGitHubIssueState {
-    param([string]$RepoRoot, [string]$ScopeId)
+function Read-FactoryLoopIssueState {
+    param([string]$RepoRoot, [string]$ScopeId, [switch]$Boards)
 
-    $path = Resolve-FactoryLoopConsumerPath $RepoRoot '.factory-loop/github-issues.json'
+    $file = if ($Boards) { '.factory-loop/boards-issues.json' } else { '.factory-loop/github-issues.json' }
+    $path = Resolve-FactoryLoopConsumerPath $RepoRoot $file
     if (-not (Test-Path -LiteralPath $path)) { return }
     $state = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json -AsHashtable -Depth 8
     if ($state -isnot [System.Collections.IDictionary] -or $state['schemaVersion'] -ne 1 -or
         $state['scopeId'] -cne $ScopeId -or $state['operations'] -isnot [System.Collections.IDictionary]) {
-        throw 'GitHub issue publication state is invalid or belongs to another consumer or owner scope.'
+        throw 'Issue publication state is invalid or belongs to another consumer or owner scope.'
     }
     return $state
 }
 
-function Get-FactoryLoopGitHubIssueOrigin {
-    param([string]$RepoRoot, [string]$ScopeId, [string]$IssueId)
+function Get-FactoryLoopIssueOrigin {
+    param([string]$RepoRoot, [string]$ScopeId, [string]$IssueId, [switch]$Boards)
 
-    $state = Read-FactoryLoopGitHubIssueState $RepoRoot $ScopeId
+    $state = Read-FactoryLoopIssueState $RepoRoot $ScopeId -Boards:$Boards
+    if ($Boards) { $IssueId = Get-FactoryLoopPersonalKey @($IssueId) }
     $origin = 'unknown-to-factory'
     if ($state) {
         foreach ($entry in $state.operations.Values) {
@@ -92,7 +94,7 @@ function Publish-FactoryLoopGitHubIssue {
     [void][IO.Directory]::CreateDirectory((Split-Path -Parent $lockPath))
     $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
     try {
-        $state = Read-FactoryLoopGitHubIssueState $root $scopeId
+        $state = Read-FactoryLoopIssueState $root $scopeId
         if (-not $state) {
             $state = [ordered]@{ schemaVersion = 1; scopeId = $scopeId; operations = [ordered]@{} }
         }

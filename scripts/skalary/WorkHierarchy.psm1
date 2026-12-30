@@ -1300,11 +1300,15 @@ function New-WorkHierarchyDryRun {
                     continue
                 }
             }
-            $actions.Add((New-WorkHierarchyAction -Kind create -Subject $subject -Reason 'mapping-missing' -Detail ([pscustomobject][ordered]@{
-                            itemKind = [string]$desired.kind
-                            title = [string]$desired.title
-                            managedBody = [string]$desired.managedBody
-                        })))
+            $detail = [ordered]@{
+                itemKind = [string]$desired.kind
+                title = [string]$desired.title
+                managedBody = [string]$desired.managedBody
+            }
+            if ($Provider.PSObject.Properties['workItemTypes']) {
+                $detail.workItemType = $Provider.workItemTypes[$desired.kind]
+            }
+            $actions.Add((New-WorkHierarchyAction -Kind create -Subject $subject -Reason 'mapping-missing' -Detail ([pscustomobject]$detail)))
             continue
         }
         if ($refusedItems.Contains($localId) -or -not $remoteById.ContainsKey($localId)) {
@@ -1611,6 +1615,7 @@ function Invoke-WorkHierarchyApply {
                     $remote = Invoke-WorkHierarchyProviderWrite -Provider $Provider -Operation ([pscustomobject][ordered]@{
                             kind = 'create-issue'
                             repository = $Repository
+                            workItemType = Get-WorkHierarchyObjectValue -InputObject $action.detail -Name workItemType
                             title = [string]$action.detail.title
                             body = [string]$action.detail.managedBody
                         })
@@ -1647,6 +1652,7 @@ function Invoke-WorkHierarchyApply {
                         $remote = Invoke-WorkHierarchyProviderWrite -Provider $Provider -Operation ([pscustomobject][ordered]@{
                                 kind = 'update-issue'
                                 repository = $Repository
+                                revision = Get-WorkHierarchyObjectValue -InputObject $current -Name revision
                                 number = [int]$action.detail.number
                                 title = [string]$action.detail.title
                                 body = [string]$action.detail.body
@@ -1749,6 +1755,9 @@ function ConvertTo-WorkHierarchyDryRunText {
         $lines.Add("Work hierarchy dry run: $($DryRun.repository)")
         foreach ($action in @($DryRun.actions)) {
             $lines.Add(("[{0}] {1} - {2}" -f ([string]$action.kind).ToUpperInvariant(), $action.subject, $action.reason))
+            if ($action.kind -eq 'create' -and $action.detail.PSObject.Properties['workItemType']) {
+                $lines.Add("  Work item type: $($action.detail.workItemType)")
+            }
         }
         $lines.Add("Action digest: $($DryRun.actionDigest)")
         return ($lines -join "`n")

@@ -32,7 +32,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.117"
+      "version": "1.3.118"
     },
     {
       "description": "Risk-selected code review and isolated local PR comparison for human review.",
@@ -58,7 +58,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.266"
+      "version": "1.0.267"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -70,7 +70,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.162"
+      "version": "1.0.163"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -99,7 +99,7 @@
       "version": "1.0.125"
     },
     {
-      "description": "Pick up and author GitHub issues, report progress, and run a restartable delivery loop with explicit human gates.",
+      "description": "Pick up and author GitHub issues or Azure Boards work items, report progress, and run a restartable delivery loop with explicit human gates.",
       "license": "MIT",
       "name": "factory-loop",
       "source": "plugins/factory-loop",
@@ -109,7 +109,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.84"
+      "version": "0.1.85"
     },
     {
       "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
@@ -122,7 +122,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.40"
+      "version": "1.0.41"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
@@ -131,12 +131,13 @@
       "source": "plugins/process-pr-comments",
       "strict": false,
       "tags": [
+        "azure-devops",
         "github",
         "pr",
         "review",
         "skill"
       ],
-      "version": "1.0.7"
+      "version": "1.0.9"
     },
     {
       "description": "Operator-controlled repository survey, drift, dead-code, and improvement proposals.",
@@ -178,19 +179,20 @@
       "version": "1.1.13"
     },
     {
-      "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
+      "description": "Synchronize implementation epics and plans to GitHub issues or Azure Boards with dry-run review, explicit confirmation, stable mappings, and conflict refusal.",
       "license": "MIT",
       "name": "work-hierarchy-sync",
       "source": "plugins/work-hierarchy-sync",
       "strict": false,
       "tags": [
+        "azure-devops",
         "github",
         "issues",
         "planning",
         "skill",
         "sync"
       ],
-      "version": "1.0.35"
+      "version": "1.0.36"
     },
     {
       "description": "Explore up to three approved, runnable prototypes in isolated worktrees, compare their integration, and hand the selected draft to /cip.",

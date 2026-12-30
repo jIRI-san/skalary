@@ -5,6 +5,11 @@ function Test-FactoryLoopPersonalIds {
 
     if ($Fact -isnot [System.Collections.IDictionary]) { return $false }
     foreach ($key in $Name) {
+        if ($key -eq 'repositoryId' -and $Fact['providerId'] -ceq 'azure-boards') {
+            if ($Fact[$key] -isnot [string] -or $Fact[$key].Length -gt 200 -or
+                $Fact[$key] -cnotmatch '\A[a-z0-9-]+(?:/[a-z0-9_-](?:[a-z0-9_.-]|%20)*){2}\z') { return $false }
+            continue
+        }
         if ($Fact[$key] -isnot [string] -or $Fact[$key] -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._:/+=-]{0,199}\z') {
             return $false
         }
@@ -42,7 +47,17 @@ function Get-FactoryLoopPersonalFactKey {
 function Get-FactoryLoopPersonalScopeId {
     param([string]$RepoRoot, [System.Collections.IDictionary]$Scope)
 
-    return Get-FactoryLoopPersonalKey @($RepoRoot, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId'])
+    $parts = @($RepoRoot, $Scope['providerId'], $Scope['repositoryId'], $Scope['ownerActorId'])
+    if ($Scope['providerId'] -ceq 'azure-boards' -and $Scope.Contains('boardsProject')) {
+        $project = $Scope['boardsProject']
+        if ($project -isnot [string] -or $project -cnotmatch '\A[a-z0-9-]+/[a-z0-9_-](?:[a-z0-9_.-]|%20)*\z') {
+            throw 'Supply the lowercase Azure Boards organization/project.'
+        }
+        if (-not $Scope['repositoryId'].StartsWith("$project/", [StringComparison]::Ordinal)) {
+            $parts += $project
+        }
+    }
+    return Get-FactoryLoopPersonalKey $parts
 }
 
 function New-FactoryLoopPersonalResult {
@@ -82,9 +97,9 @@ function Save-FactoryLoopPersonalDecision {
     $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
     try {
         if ($IssueId) {
-            $githubOrigin = Get-FactoryLoopGitHubIssueOrigin $RepoRoot $scopeId $IssueId
-            if ($githubOrigin -ceq 'unresolved') { return 'issue-publication-unverified' }
-            if ($githubOrigin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
+            $origin = Get-FactoryLoopIssueOrigin $RepoRoot $scopeId $IssueId -Boards:($Scope.providerId -ceq 'azure-boards')
+            if ($origin -ceq 'unresolved') { return 'issue-publication-unverified' }
+            if ($origin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
             $factoryOrigin = Get-FactoryLoopPersonalIncidentOrigin $RepoRoot $scopeId $IssueId
             if ($factoryOrigin -ceq 'unresolved') { return 'incident-publication-unverified' }
             if ($factoryOrigin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
@@ -131,7 +146,8 @@ function Invoke-FactoryLoopPersonalIntake {
     if (-not (Test-FactoryLoopPersonalIds $Issue $factIds) -or $Issue['objectType'] -cne 'issue') {
         return New-FactoryLoopPersonalResult block blocked 'invalid-issue-facts'
     }
-    if ($Issue['providerId'] -cne $Scope['providerId'] -or $Issue['repositoryId'] -cne $Scope['repositoryId']) {
+    if ($Issue['providerId'] -cne $Scope['providerId'] -or $Issue['repositoryId'] -cne $Scope['repositoryId'] -or
+        ($Scope['providerId'] -ceq 'azure-boards' -and $Issue['boardsProject'] -cne $Scope['boardsProject'])) {
         return New-FactoryLoopPersonalResult block blocked 'issue-outside-scope'
     }
     $origin = Get-FactoryLoopPersonalOrigin $Issue
@@ -150,6 +166,7 @@ function Invoke-FactoryLoopPersonalIntake {
         }
         if ($Approval['providerId'] -cne $Scope['providerId'] -or
             $Approval['repositoryId'] -cne $Scope['repositoryId'] -or
+            ($Scope['providerId'] -ceq 'azure-boards' -and $Approval['boardsProject'] -cne $Scope['boardsProject']) -or
             $Approval['actorId'] -cne $Scope['ownerActorId']) {
             return New-FactoryLoopPersonalResult block blocked 'approval-outside-owner-scope'
         }

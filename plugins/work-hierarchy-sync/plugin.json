@@ -1,11 +1,12 @@
 {
   "name": "work-hierarchy-sync",
-  "version": "1.0.35",
-  "description": "Synchronize local implementation epics and plans to a deterministic GitHub issue hierarchy with dry-run review, explicit apply confirmation, stable mappings, and conflict refusal.",
+  "version": "1.0.36",
+  "description": "Synchronize implementation epics and plans to GitHub issues or Azure Boards with dry-run review, explicit confirmation, stable mappings, and conflict refusal.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
     "github",
+    "azure-devops",
     "issues",
     "planning",
     "skill",
@@ -17,6 +18,14 @@
     {
       "src": "skills/work-hierarchy-sync/SKILL.md",
       "dest": "skills/work-hierarchy-sync/SKILL.md"
+    },
+    {
+      "src": "skills/work-hierarchy-sync/scripts/AzureBoards.psm1",
+      "dest": "skills/work-hierarchy-sync/scripts/AzureBoards.psm1"
+    },
+    {
+      "src": "skills/work-hierarchy-sync/scripts/AzureBoardsWorkHierarchy.psm1",
+      "dest": "skills/work-hierarchy-sync/scripts/AzureBoardsWorkHierarchy.psm1"
     },
     {
       "src": "skills/work-hierarchy-sync/scripts/GitHubWorkHierarchy.psm1",

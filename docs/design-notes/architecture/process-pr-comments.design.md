@@ -7,7 +7,7 @@ globs:
 
 # Process PR Comments (`pprc`)
 
-The `pprc` plugin ships a single interactive skill (`process-pr-comments`) and a PowerShell module (`GitHubPr.psm1`) that handles PR detection, review-thread fetch, safe push, and deduplicated reply posting.
+The `pprc` plugin ships a single interactive skill (`process-pr-comments`) and a provider-neutral PowerShell module (`PullRequests.psm1`) that handles PR detection, review-thread fetch, safe push, and deduplicated reply posting for GitHub and Azure Repos.
 
 ## Architecture
 
@@ -15,10 +15,27 @@ The `pprc` plugin ships a single interactive skill (`process-pr-comments`) and a
 |---|---|---|
 | Plugin manifest | `plugins/process-pr-comments/plugin.json` | Registry metadata and payload file mapping. |
 | Skill workflow | `plugins/process-pr-comments/skills/process-pr-comments/SKILL.md` | Review proposal, local preparation, and approved publication. |
-| API + git module | `plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1` | GitHub REST/GraphQL wrappers, branch safety, thread fetch/join, push, reply post/dedup. |
+| API + git module | `plugins/process-pr-comments/skills/process-pr-comments/scripts/PullRequests.psm1` | Provider dispatch, GitHub REST/GraphQL wrappers, branch safety, thread fetch/join, push, reply post/dedup. |
+| Azure Repos adapter | `plugins/process-pr-comments/skills/process-pr-comments/scripts/AzureReposPr.ps1` | Azure DevOps Services origin normalization, auth, PR and source-ref lookup, thread listing and replies. |
 
-The skill imports `GitHubPr.psm1` from the loaded native skill's `scripts/`; it never falls
+The skill imports `PullRequests.psm1` from the loaded native skill's `scripts/`; it never falls
 back to project-local copies or the authoring-only `plugins/` tree in a consumer repository.
+
+## Azure Repos
+
+- Select from the current `origin` (canonical HTTPS, legacy Visual Studio HTTPS, or Azure Repos
+  SSH). Discover exactly one active PR for the source ref. Pin the organization, project and
+  repository identity, PR number, exact refs and current source SHA. Fork PRs and Azure DevOps
+  Server are out of scope.
+- Use the Azure CLI's Entra sign-in to obtain an Azure DevOps access token. Send it only to
+  `https://dev.azure.com` without redirects. Do not retain tokens or include provider response
+  bodies or URLs in adapter failure messages.
+- Read active and pending text threads; system-only and deleted feedback is not selectable. Keys
+  are provider thread IDs. Revisions bind the root, reply history, status and current PR target.
+  An incomplete result blocks selection instead of presenting a partial set.
+- Release uses the existing approvals and explicit single-origin refspec. Reply to the original
+  thread's root; deduplication requires the same thread, authenticated Azure DevOps identity and
+  reply marker. No thread status is changed.
 
 ## Key Patterns
 

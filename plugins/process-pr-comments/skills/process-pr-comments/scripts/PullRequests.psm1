@@ -3,6 +3,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $script:PprcCachedUserToken = $null
 $script:PprcCachedUserLogin = $null
+. (Join-Path $PSScriptRoot 'AzureReposPr.ps1')
 
 function Invoke-PprcNativeCommand {
     [CmdletBinding()]
@@ -78,6 +79,9 @@ function Get-RepoSlug {
 
     $remoteUrl = $RemoteUrl
     $remoteUrl = $remoteUrl.Trim()
+    if ($null -ne (ConvertFrom-PprcAzureRemote $remoteUrl)) {
+        throw 'Azure Repos requires the Azure DevOps provider, not a GitHub token.'
+    }
 
     $path = $null
     if ($remoteUrl -match '^git@[^:]+:(?<path>.+)$') {
@@ -643,11 +647,22 @@ function Get-PprcCurrentBranchName {
 function Resolve-TargetPr {
     [CmdletBinding()]
     param(
-        [string]$Token = (Get-GitHubToken)
+        [string]$Token
     )
 
     $currentBranch = Get-PprcCurrentBranchName
-    $repo = Get-RepoSlug
+    if (-not $PSBoundParameters.ContainsKey('Token')) {
+        $origin = Get-PprcOriginUrl
+        $azure = ConvertFrom-PprcAzureRemote $origin
+        if ($null -ne $azure) {
+            return Resolve-PprcAzureTarget -Repository $azure -Branch $currentBranch
+        }
+        $Token = Get-GitHubToken
+        $repo = Get-RepoSlug -RemoteUrl $origin
+    }
+    else {
+        $repo = Get-RepoSlug
+    }
     $owner = [uri]::EscapeDataString($repo.Owner)
     $name = [uri]::EscapeDataString($repo.Repo)
 
@@ -784,9 +799,13 @@ function Get-PrReviewThreads {
         [Parameter(Mandatory)]
         [psobject]$TargetPr,
 
-        [string]$Token = (Get-GitHubToken)
+        [string]$Token
     )
 
+    if (Test-PprcAzureTarget $TargetPr) {
+        return Get-PprcAzureReviewThreads -TargetPr $TargetPr
+    }
+    if (-not $PSBoundParameters.ContainsKey('Token')) { $Token = Get-GitHubToken }
     $ownerRepo = $TargetPr.BaseFullName -split '/', 2
     if ($ownerRepo.Count -ne 2 -or [string]::IsNullOrWhiteSpace($ownerRepo[0]) -or [string]::IsNullOrWhiteSpace($ownerRepo[1])) {
         throw "TargetPr.BaseFullName must be in 'owner/repo' format. Got '$($TargetPr.BaseFullName)'."
@@ -952,7 +971,7 @@ function Select-PrReviewFeedback {
         [Parameter(Mandatory)]
         [System.Collections.IDictionary]$SelectedRevisions,
 
-        [string]$Token = (Get-GitHubToken)
+        [string]$Token
     )
 
     $selected = [ordered]@{}
@@ -960,7 +979,23 @@ function Select-PrReviewFeedback {
         return $selected
     }
 
-    $current = Resolve-TargetPr -Token $Token
+    $providerParameters = @{}
+    if (Test-PprcAzureTarget $TargetPr) {
+        $repository = ConvertFrom-PprcAzureRemote (Get-PprcOriginUrl)
+        if ($null -eq $repository -or $repository.Identity -ine $TargetPr.BaseFullName) {
+            throw 'The pull request target or remote head changed. Refresh the review snapshot and select again.'
+        }
+        $current = Resolve-PprcAzureTarget -Repository $repository -Branch (Get-PprcCurrentBranchName)
+        if ($current.AzureRepositoryId -ne $TargetPr.AzureRepositoryId -or
+            $current.AzureProjectId -ne $TargetPr.AzureProjectId) {
+            throw 'The pull request target or remote head changed. Refresh the review snapshot and select again.'
+        }
+    }
+    else {
+        if (-not $PSBoundParameters.ContainsKey('Token')) { $Token = Get-GitHubToken }
+        $providerParameters.Token = $Token
+        $current = Resolve-TargetPr @providerParameters
+    }
     if ($current.Number -ne $TargetPr.Number -or
         $current.BaseFullName -ine $TargetPr.BaseFullName -or
         $current.BaseRefName -cne $TargetPr.BaseRefName -or
@@ -970,7 +1005,7 @@ function Select-PrReviewFeedback {
         throw 'The pull request target or remote head changed. Refresh the review snapshot and select again.'
     }
 
-    $liveThreads = Get-PrReviewThreads -TargetPr $current -Token $Token
+    $liveThreads = Get-PrReviewThreads -TargetPr $current @providerParameters
     foreach ($key in $SelectedRevisions.Keys) {
         if (-not $liveThreads.Contains($key) -or $liveThreads[$key].revision -cne $SelectedRevisions[$key]) {
             throw 'A review item no longer matches the preview. Refresh the review snapshot and select again.'
@@ -993,7 +1028,7 @@ function Assert-PrPublicationSnapshot {
         [ValidateNotNullOrEmpty()]
         [string[]]$ThreadKeys,
 
-        [string]$Token = (Get-GitHubToken)
+        [string]$Token
     )
 
     $revisions = [ordered]@{}
@@ -1003,7 +1038,9 @@ function Assert-PrPublicationSnapshot {
         }
         $revisions[$key] = $PreviewThreads[$key].revision
     }
-    [void](Select-PrReviewFeedback -TargetPr $TargetPr -SelectedRevisions $revisions -Token $Token)
+    $providerParameters = @{}
+    if ($PSBoundParameters.ContainsKey('Token')) { $providerParameters.Token = $Token }
+    [void](Select-PrReviewFeedback -TargetPr $TargetPr -SelectedRevisions $revisions @providerParameters)
 }
 
 function Resolve-PprcPushRemote {
@@ -1068,7 +1105,11 @@ function Invoke-PrPush {
 
     [void](Test-BranchSafety -TargetPr $TargetPr)
 
-    $remoteName = Resolve-PprcPushRemote -BaseFullName ([string]$TargetPr.BaseFullName)
+    $remoteName = if (Test-PprcAzureTarget $TargetPr) {
+        Get-PprcAzurePushRemote -TargetPr $TargetPr
+    } else {
+        Resolve-PprcPushRemote -BaseFullName ([string]$TargetPr.BaseFullName)
+    }
     $refSpec = "HEAD:refs/heads/$([string]$TargetPr.HeadRefName)"
 
     try {
@@ -1084,6 +1125,9 @@ function Invoke-PrPush {
             throw "Push rejected as non-fast-forward. Refresh the preview and obtain approval before retrying. Never use '--force'."
         }
 
+        if (Test-PprcAzureTarget $TargetPr) {
+            throw 'Azure Repos push failed. Verify the remote state before retrying.'
+        }
         throw
     }
 
@@ -1164,7 +1208,7 @@ function Add-PrReply {
         [Parameter(Mandatory)]
         [string]$Body,
 
-        [string]$Token = (Get-GitHubToken),
+        [string]$Token,
 
         [string]$UserLogin
     )
@@ -1173,6 +1217,10 @@ function Add-PrReply {
         throw 'Format the reply with one GHC prefix before showing it for release approval.'
     }
 
+    if (Test-PprcAzureTarget $TargetPr) {
+        return Add-PprcAzureReply -TargetPr $TargetPr -Thread $Thread -Body $Body
+    }
+    if (-not $PSBoundParameters.ContainsKey('Token')) { $Token = Get-GitHubToken }
     if ([string]::IsNullOrWhiteSpace($UserLogin)) {
         $UserLogin = Get-PprcAuthenticatedUserLogin -Token $Token
     }

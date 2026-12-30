@@ -2,10 +2,10 @@
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$modulePath = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'plugins' 'process-pr-comments' 'skills' 'process-pr-comments' 'scripts' 'GitHubPr.psm1')).Path
+$modulePath = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' 'plugins' 'process-pr-comments' 'skills' 'process-pr-comments' 'scripts' 'PullRequests.psm1')).Path
 $moduleName = (Import-Module $modulePath -Force -PassThru).Name
 
-Describe 'pprc GitHubPr module' {
+Describe 'pprc PullRequests module' {
     It 'test:PersonalFactory.InteractiveReview keeps selection, edit approval and exact release approval separate in the skill' {
         $skillPath = Join-Path $PSScriptRoot '..' '..' 'plugins' 'process-pr-comments' 'skills' 'process-pr-comments' 'SKILL.md'
         $skill = Get-Content -LiteralPath $skillPath -Raw

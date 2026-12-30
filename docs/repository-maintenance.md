@@ -363,7 +363,7 @@ Journal summaries are not live evidence or exhaustive timing. Relevant local and
 **Category:** design-architecture
 **Subject:** Native PR repair and Skalary can act on the same PR
 **Scope:** Agent Merge or native resolve-comments overlapping a Skalary PR-comment preview/publication
-**Citations:** plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:27-43; plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:66-89; plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1:946-972; plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1:1061-1083
+**Citations:** plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:27-43; plugins/process-pr-comments/skills/process-pr-comments/SKILL.md:66-89; plugins/process-pr-comments/skills/process-pr-comments/scripts/PullRequests.psm1:946-972; plugins/process-pr-comments/skills/process-pr-comments/scripts/PullRequests.psm1:1061-1083
 **Expectation or rationale:** One writer owns a PR branch and approved replies for an operation.
 **Current behavior / reachability:** PPRC snapshots threads before approval, later pushes that head and posts replies, and deduplicates its own authenticated marker. Native Agent Merge can update the same head and address feedback in the background; native resolve-comments is another manually started route.
 **Impact:** If native repair runs between review and release, the local push can be rejected or a thread can receive a stale or second reply outside the marker convention.

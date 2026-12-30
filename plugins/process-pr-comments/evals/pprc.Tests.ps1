@@ -16,13 +16,13 @@ Describe 'pprc structural evals' {
         $skillEntries.Count | Should -Be 1
         $script:skillEntry = $skillEntries[0]
 
-        $assetEntries = @($manifest.files | Where-Object { [string]$_.src -eq 'skills/process-pr-comments/scripts/GitHubPr.psm1' })
+        $assetEntries = @($manifest.files | Where-Object { [string]$_.src -eq 'skills/process-pr-comments/scripts/PullRequests.psm1' })
         $assetEntries.Count | Should -Be 1
         $script:assetEntry = $assetEntries[0]
 
         $script:pluginRoot = $pluginRoot
         $script:artifactPath = Join-Path $pluginRoot 'skills/process-pr-comments/SKILL.md'
-        $script:assetPath = Join-Path $pluginRoot 'skills/process-pr-comments/scripts/GitHubPr.psm1'
+        $script:assetPath = Join-Path $pluginRoot 'skills/process-pr-comments/scripts/PullRequests.psm1'
         $script:destinationPath = [string]$script:skillEntry.dest
     }
 
@@ -45,9 +45,9 @@ Describe 'pprc structural evals' {
         $skill | Should -Match '(?s)Keep the fixes uncommitted.*?Before creating any commit.*?full proposed body.*?After explicit release approval.*?Assert-PrPublicationSnapshot.*?Commit only the approved groups.*?Invoke-PrPush.*?Add-PrReply'
     }
 
-    It 'requires the referenced GitHubPr module to exist in plugin payload' {
+    It 'requires the referenced PullRequests module to exist in plugin payload' {
         $resolved = Test-ReferencedFile -BasePath $script:pluginRoot -RelativePath ([string]$script:assetEntry.src)
-        [string]$resolved.Replace('\', '/') | Should -Match '/plugins/process-pr-comments/skills/process-pr-comments/scripts/GitHubPr.psm1$'
+        [string]$resolved.Replace('\', '/') | Should -Match '/plugins/process-pr-comments/skills/process-pr-comments/scripts/PullRequests.psm1$'
         Test-Path -LiteralPath $script:assetPath -PathType Leaf | Should -BeTrue
     }
 
