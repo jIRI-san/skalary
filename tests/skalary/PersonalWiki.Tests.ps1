@@ -31,6 +31,17 @@ Describe 'Native personal wiki' {
                 -ExpectedVaultId $Inspection.VaultId -Summary $Summary -TopicId $TopicId -Unreadable:$Unreadable
         }
 
+        function Invoke-FixtureGit([string]$Root, [string[]]$Arguments) {
+            git -C $Root @Arguments
+            if ($LASTEXITCODE -ne 0) { throw "Fixture Git command failed: $($Arguments[0])." }
+        }
+
+        function New-ProjectCheckout([string]$Root, [string]$Origin) {
+            [void][IO.Directory]::CreateDirectory($Root)
+            Invoke-FixtureGit $Root @('init', '-q')
+            if ($Origin) { Invoke-FixtureGit $Root @('config', '--local', 'remote.origin.url', $Origin) }
+        }
+
         function New-SearchFixtureNote([string]$Directory, [int]$Number, [string]$Text) {
             $name = 'ref-{0:x64}.md' -f $Number
             Set-Content -LiteralPath (Join-Path $Directory $name) -Encoding utf8 -Value @(
@@ -389,7 +400,6 @@ Describe 'Native personal wiki' {
             ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
             Title = 'Missing inputs'; Summary = 'Nothing to save'
         }
-        { & $wiki -Action SaveDocument @arguments -Markdown 'One explanation' } | Should -Throw '*choose exactly one*'
         { & $wiki -Action SaveDocument @arguments -Inbox -TopicId $topic.Id -Markdown 'One explanation' } |
             Should -Throw '*choose exactly one*'
         { & $wiki -Action SaveDocument @arguments -Inbox -DocumentPath $original -Markdown 'Another selection' } |
@@ -437,6 +447,125 @@ Describe 'Native personal wiki' {
         { & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved } | Should -Throw '*not the approved destination*'
         @(Get-ChildItem -LiteralPath (Join-Path $other.VaultRoot 'inbox') -Force).Count | Should -Be 0
         @(Get-ChildItem -LiteralPath (Join-Path $personal.VaultRoot 'inbox') -Force).Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.ProjectRouting binds two repositories and resolves equivalent origins from real linked worktrees' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $project = & $wiki -Action NewTopic -Title 'Project'
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $binding = & $wiki -Action SetTopicRepositories @bound -TopicId $project.Id -Repository @(
+            'https://fixture-user:not-a-credential@EXAMPLE.org/team/Guide.git', 'git@example.org:team/demo.git'
+        )
+        $binding.Repositories | Should -Be @('example.org/team/Guide', 'example.org/team/demo')
+        (& $wiki -Action GetTopicRepositories @bound -TopicId $project.Id).Repositories | Should -Be $binding.Repositories
+        $projectFolder = Split-Path -Parent $project.Path
+        Get-Content -LiteralPath (Join-Path $projectFolder 'repositories.txt') -Raw |
+            Should -Not -Match 'fixture-user|not-a-credential|://'
+
+        $repositories = @(
+            @{ Origin = 'git@example.org:team/Guide.git'; Branch = 'one' }
+            @{ Origin = 'https://example.org:443/team/demo'; Branch = 'two' }
+        )
+        foreach ($repository in $repositories) {
+            $checkout = Join-Path $profile "checkout-$($repository.Branch)"
+            $linked = Join-Path $profile "unrelated-worktree-name-$($repository.Branch)"
+            New-ProjectCheckout $checkout $repository.Origin
+            Invoke-FixtureGit $checkout @('-c','user.name=Test','-c','user.email=fixture@example.invalid',
+                '-c','commit.gpgSign=false','commit','--allow-empty','-qm','fixture')
+            Invoke-FixtureGit $checkout @('worktree','add','-q','--detach',$linked)
+            foreach ($source in @($checkout, $linked)) {
+                $note = & $wiki -Action SaveDocument @bound -SourceCheckout $source `
+                    -Title 'Repository guide' -Summary 'Local documentation' -Markdown "Selected explanation for $source."
+                $note.Status | Should -BeExactly saved
+                Split-Path -Parent (Split-Path -Parent $note.Path) | Should -BeExactly $projectFolder
+            }
+        }
+    }
+
+    It 'test:PersonalWiki.ProjectRouting offers every top-level topic and Inbox when there is no unique match' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $project = & $wiki -Action NewTopic -Title 'Bound topic'
+        $legacy = & $wiki -Action NewTopic -Title 'Unbound legacy topic'
+        $legacyHeader = Get-Content -LiteralPath $legacy.Path -Raw
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $binding = @{ TopicId = $project.Id; Repository = @('https://example.org/team/guide') }
+        & $wiki -Action SetTopicRepositories @bound @binding | Out-Null
+        $projectBindings = Join-Path (Split-Path -Parent $project.Path) 'repositories.txt'
+        $before = Get-Content -LiteralPath $projectBindings -Raw
+        { & $wiki -Action SetTopicRepositories @bound -TopicId $project.Id -Repository @('https://example.org/team/replacement', '../local') } |
+            Should -Throw '*no bindings were changed*'
+        Get-Content -LiteralPath $projectBindings -Raw | Should -BeExactly $before
+        $checkout = Join-Path $profile 'source'
+        New-ProjectCheckout $checkout
+        $save = @{ Title = 'Guide'; Summary = 'Notes'; Markdown = 'Selected text.' }
+
+        $routes = @(
+            & $wiki -Action SaveDocument @bound @save
+            & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
+            Invoke-FixtureGit $checkout @('config','--local','remote.origin.url','file:///not-a-network-origin')
+            & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
+            Invoke-FixtureGit $checkout @('config','--local','remote.origin.url','https://example.org/team/unmatched')
+            & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
+        )
+        $routes.Reason | Should -Be @('no-source-checkout', 'origin-unavailable', 'origin-unsupported', 'no-match')
+        foreach ($choice in $routes) {
+            $choice.Status | Should -BeExactly 'needs-destination'
+            $choice.Destinations.Count | Should -Be 3
+            $choice.Destinations.Title | Should -Contain 'Unbound legacy topic'
+            $choice.Destinations.TopicId | Should -Contain $project.Id
+            ($choice.Destinations | Where-Object Kind -EQ 'inbox').Title | Should -BeExactly Inbox
+        }
+        Get-Content -LiteralPath $legacy.Path -Raw | Should -BeExactly $legacyHeader
+        @(Get-ChildItem -LiteralPath $vault.VaultRoot -Recurse -Filter 'guide.md').Count | Should -Be 0
+
+        Invoke-FixtureGit $checkout @('config','--local','remote.origin.url','ssh://git@example.org:22/team/guide.git')
+        $explicit = & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout -TopicId $legacy.Id
+        $explicit.Status | Should -BeExactly saved
+        Split-Path -Parent (Split-Path -Parent $explicit.Path) | Should -BeExactly (Split-Path -Parent $legacy.Path)
+        @((& $wiki -Action GetTopicRepositories @bound -TopicId $legacy.Id).Repositories).Count | Should -Be 0
+        Get-Content -LiteralPath $projectBindings -Raw | Should -BeExactly $before
+
+        $other = & $wiki -Action NewTopic -Title 'Another bound topic'
+        & $wiki -Action SetTopicRepositories @bound -TopicId $other.Id -Repository @('git@example.org:team/guide.git') | Out-Null
+        $save.Markdown = 'New selected text.'
+        $choice = & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
+        $choice.Reason | Should -BeExactly 'ambiguous-match'
+        $choice.Destinations.Count | Should -Be 4
+        $choice.Destinations.TopicId | Should -Contain $legacy.Id
+        $inbox = & $wiki -Action SaveDocument @bound @save -Inbox
+        Split-Path -Parent (Split-Path -Parent $inbox.Path) | Should -BeExactly (Join-Path $vault.VaultRoot 'inbox')
+        Get-Content -LiteralPath $projectBindings -Raw | Should -BeExactly $before
+        (& $wiki -Action GetTopicRepositories @bound -TopicId $other.Id).Repositories | Should -Be @('example.org/team/guide')
+
+        $cleared = & $wiki -Action SetTopicRepositories @bound -TopicId $other.Id -Repository @()
+        $cleared.Repositories.Count | Should -Be 0
+        $save.Markdown = 'Selected text once the conflicting binding was removed.'
+        $unique = & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
+        Split-Path -Parent (Split-Path -Parent $unique.Path) | Should -BeExactly (Split-Path -Parent $project.Path)
+    }
+
+    It 'test:PersonalWiki.ProjectRouting confines origin detection and pending choices to the originally selected scope and vault' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $workArgs = @{ Scope = 'Work'; WorkScopeApproved = $true; ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId }
+        $personalArgs = @{ ExpectedVaultRoot = $personal.VaultRoot; ExpectedVaultId = $personal.VaultId }
+        $workTopic = & $wiki -Action NewTopic @workArgs -Title 'Private work topic'
+        $personalTopic = & $wiki -Action NewTopic -Title 'Personal topic'
+        $origin = 'https://example.org/team/guide'
+        & $wiki -Action SetTopicRepositories @workArgs -TopicId $workTopic.Id -Repository $origin | Out-Null
+        $checkout = Join-Path $profile 'source'
+        New-ProjectCheckout $checkout $origin
+        $save = @{ Title = 'Guide'; Summary = 'Notes'; Markdown = 'Selected explanation.' }
+        $result = & $wiki -Action SaveDocument @personalArgs @save -SourceCheckout $checkout
+        $result.Reason | Should -BeExactly 'no-match'
+        $result.Destinations.Title | Should -Be @('Personal topic','Inbox')
+
+        { & $wiki -Action SaveDocument @personalArgs @save -Scope Work -WorkScopeApproved -TopicId $personalTopic.Id } |
+            Should -Throw '*not the approved destination*'
+        $new = Select-Wiki (Join-Path $profile 'different personal')
+        { & $wiki -Action SaveDocument @personalArgs @save -Inbox } | Should -Throw '*vault changed*'
+        @(Get-ChildItem -LiteralPath (Join-Path $new.VaultRoot 'inbox') -Force).Count | Should -Be 0
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -Filter 'guide.md').Count | Should -Be 0
     }
 
     It 'test:PersonalWiki.SearchModes returns local exact and partial links and keeps a miss in plain mode' {

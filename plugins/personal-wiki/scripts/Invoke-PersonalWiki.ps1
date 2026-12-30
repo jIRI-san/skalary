@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture', 'SaveDocument',
+        'GetTopicRepositories', 'SetTopicRepositories',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
         'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
         'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
@@ -17,6 +18,8 @@ param(
     [string]$Url,
     [string]$Summary,
     [string]$TopicId,
+    [string[]]$Repository,
+    [string]$SourceCheckout,
     [switch]$Inbox,
     [string]$DocumentPath,
     [string]$Markdown,
@@ -159,6 +162,14 @@ function Get-ApprovedWorkVault {
     $vault = Get-CurrentVault 'Work'
     if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
         throw 'The selected work vault is not the approved destination. Stop before any work reads or writes.'
+    }
+    return $vault
+}
+
+function Get-BoundWikiVault {
+    $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+    if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
+        throw 'The selected wiki vault changed after destination selection. No changes were made.'
     }
     return $vault
 }
@@ -500,12 +511,27 @@ switch ($Action) {
         return [pscustomobject]@{ Status = $(if ($TopicId) { 'filed' } else { 'inbox' }); Path = $note }
     }
     SaveDocument {
-        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
-        if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
-            throw 'The selected wiki vault changed after destination selection. No document was saved.'
+        $vault = Get-BoundWikiVault
+        if (-not ($TopicId -or $Inbox)) {
+            . (Join-Path $PSScriptRoot 'ProjectRouting.ps1')
+            $destination = Resolve-DocumentDestination $vault.VaultRoot $SourceCheckout
+            if ($destination.Status -ne 'matched') { return $destination }
+            $vault = Get-BoundWikiVault
+            $TopicId = $destination.TopicId
         }
         . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         return Save-WikiDocument $vault.VaultRoot
+    }
+    { $_ -in @('GetTopicRepositories', 'SetTopicRepositories') } {
+        $vault = Get-BoundWikiVault
+        if (-not $TopicId) { throw 'Choose an existing wiki topic before managing its repositories.' }
+        $topic = Get-TopicCatalog $vault.VaultRoot $TopicId
+        . (Join-Path $PSScriptRoot 'ProjectRouting.ps1')
+        if ($Action -eq 'SetTopicRepositories') {
+            if (-not $PSBoundParameters.ContainsKey('Repository')) { throw 'Supply the complete repository list; use an explicit empty array to clear it.' }
+            Set-TopicRepositories $topic $Repository
+        }
+        return [pscustomobject]@{ TopicId = $topic.Id; Repositories = @(Get-TopicRepositories $topic) }
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
         $text = ($Query -replace '\s+', ' ').Trim()

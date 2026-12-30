@@ -28,9 +28,19 @@ Explain what will be copied and retained there. Offer **Approve this work save**
 Bind the inspected root and ID; use `-Scope Work -WorkScopeApproved -ExpectedVaultRoot '<root>'
 -ExpectedVaultId '<id>'` for approved work topic listing and saves. No scope fallback.
 
-If no destination is explicit, offer the existing top-level topics from `ListTopics` and
-Inbox, and wait for a choice. Resolve a named topic to its existing ID; ask on ambiguity.
-Never create a topic or choose Inbox implicitly. Use the inspected root and ID on every save.
+An explicit topic or Inbox overrides repository detection. Resolve a named topic with
+`ListTopics` to its existing ID; ask on ambiguity. Otherwise pass `-SourceCheckout '<absolute
+active checkout path>'` from the host context of the selected content, not its temporary
+artifact directory or a guessed repository. Omit that argument when the source checkout is
+unknown. The packaged helper reads the checkout's local `origin` and saves to its one bound
+topic, if found. Do not retrieve or print the raw remote.
+
+On `needs-destination`, present all returned top-level topics (including unbound ones) and
+Inbox, and wait for the operator to choose. Distinguish duplicate titles by topic ID.
+State why no topic was selected automatically without exposing the raw origin. Also offer
+**Cancel this save** and **I need more details**; neither is a destination. No default
+destination, new topic, or repository binding. Reinvoke with the same selected scope, root
+and ID and the chosen `-TopicId` or `-Inbox`.
 
 Pass either `-DocumentPath '<absolute original path>'` or `-Markdown '<selected explanation>'`.
 Use `-AttachmentPath @('<absolute path 1>', '<absolute path 2>')` only for the selected
@@ -44,7 +54,8 @@ cannot be made durable, report it instead of claiming a complete save.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SaveDocument -ExpectedVaultRoot '<root>' -ExpectedVaultId '<id>' -Title '<title>' -Summary '<short summary>' -DocumentPath '<absolute original path>' -AttachmentPath @('<absolute attachment path>') -TopicId '<existing ID>'
 ```
 
-Use `-Inbox` instead of `-TopicId` for that explicit choice. Invoke the script directly with
+Use `-Inbox` instead of `-TopicId` for that explicit choice, or neither for repository
+routing. Invoke the script directly with
 literal values (PowerShell single quotes; double embedded apostrophes). On `saved` or
 `duplicate`, return the durable local note link from `Path`. A duplicate is not a rewrite
 or a move. If the original is unavailable, report incomplete and ask for a readable original.
