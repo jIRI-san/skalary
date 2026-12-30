@@ -47,13 +47,19 @@ function command(vaultKey, row, decision, topicId) {
 async function browserFixture() {
     const page = await fetch(url);
     assert.match(page.headers.get("content-security-policy"), /default-src 'none'.*script-src 'self'.*connect-src 'self'/);
-    assert.match(await page.text(), /<script src="client.js" defer>/);
+    const html = await page.text();
+    assert.match(html, /<script src="client.js" defer>/);
+    assert.match(html, /<nav class="tabs" aria-label="Overview views">/);
+    assert.match(html, /<\/nav>\s*<button type="button" id="refresh">/);
+    assert.match(html, /prefers-reduced-motion: reduce/);
     const client = await (await fetch(new URL("client.js", url))).text();
+    let focused;
     function element(tag, view) {
         return {
             tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {},
             append(child) { this.children.push(child); },
             replaceChildren() { this.children = []; },
+            focus() { assert.equal(content.inert, false); focused = this; },
             setAttribute(key, value) { this.attributes[key] = value; },
             addEventListener(event, callback) { this.listeners[event] = callback; },
             set innerHTML(_) { throw new Error("Source content was sent to an HTML sink"); },
@@ -61,31 +67,89 @@ async function browserFixture() {
     }
     const content = element("main");
     const elements = { "#content": content, "#status": element("p"), "#scope": element("p"), "#refresh": element("button") };
-    const tabs = ["browse", "review", "tasks"].map(name => element("button", name));
+    const tabs = [...html.matchAll(/<button type="button" data-view="([^"]+)">/g)]
+        .map(([, name]) => element("button", name));
+    let failNext = false;
+    const assertBusy = value => {
+        assert.equal(content.attributes["aria-busy"], String(value));
+        assert.equal(elements["#status"].dataset.loading, String(value));
+        assert.equal(elements["#refresh"].disabled, value);
+        assert.ok(tabs.every(tab => tab.disabled === value));
+    };
     runInNewContext(client, {
         document: { querySelector: key => elements[key], querySelectorAll: () => tabs, createElement: element },
         fetch: (path, options) => {
             assert.equal(path, "request");
+            assertBusy(true);
+            if (failNext) { failNext = false; throw new Error("Fixture transport failure"); }
             return fetch(new URL(path, url), options);
         },
     });
+    assertBusy(true);
     for (let i = 0; i < 200 && content.inert; i++) await setTimeout(25);
     assert.equal(content.inert, false, "The fixture page did not finish loading");
+    assertBusy(false);
     assert.equal(elements["#status"].textContent, "");
     const nodes = entry => [entry, ...entry.children.flatMap(nodes)];
     const click = label => nodes(content).find(entry => entry.tag === "button" && entry.textContent === label).listeners.click();
+    const topicList = () => nodes(content).find(entry => entry.className === "wiki-topics");
+    const reader = () => nodes(content).find(entry => entry.className === "wiki-reader");
+    const readerHeading = () => reader().children.find(entry => entry.tag === "h2");
+    const assertTopics = () => assert.deepEqual(topicList().children.filter(entry => entry.tag === "article")
+        .map(card => card.children[0].children[0].textContent), ["Coastal water", "Separate topic"]);
+    const browseSelection = () => nodes(content).find(entry => entry.tag === "nav" && entry.className === "tabs")
+        .children.filter(entry => entry.attributes["aria-pressed"] === "true").map(entry => entry.textContent);
+    assert.deepEqual(browseSelection(), ["All topics"]);
+    assertTopics();
+    const [title, description] = topicList().children.find(entry => entry.tag === "article").children;
+    assert.equal(title.tag, "h3");
+    assert.equal(description.tag, "p");
+    assert.equal(description.textContent, "<em>personal-only</em>");
     await click("Coastal water");
-    const ref = nodes(content).find(entry => entry.tag === "button" && entry.textContent === "example.org");
-    await ref.listeners.click();
-    assert.match(nodes(content).find(entry => entry.tag === "pre").textContent, /<em>Source markup remains text\.<\/em>/);
+    assertTopics();
+    assert.equal(nodes(topicList()).find(entry => entry.textContent === "Coastal water" && entry.tag === "button")
+        .attributes["aria-current"], "true");
+    assert.equal(readerHeading().textContent, "Coastal water");
+    assert.equal(focused, readerHeading());
+    await click("example.org");
+    assert.equal(focused, readerHeading());
+    assert.match(nodes(reader()).find(entry => entry.tag === "pre").textContent, /<em>Source markup remains text\.<\/em>/);
     assert.ok(nodes(content).every(entry => !["a", "img", "em"].includes(entry.tag)));
-    await tabs[2].listeners.click();
+    assert.deepEqual(browseSelection(), ["All topics"], "Topic details remain under All topics");
+    await click("\u2190 Back to notes");
+    assert.equal(readerHeading().textContent, "Coastal water");
+    assert.ok(nodes(reader()).some(entry => entry.tag === "button" && entry.textContent === "example.org"));
+    assert.ok(!nodes(reader()).some(entry => entry.tag === "pre"));
+    await click("\u2190 Back to topics");
+    assertTopics();
+    assert.equal(focused, topicList().children[0]);
+    await click("Inbox");
+    assert.deepEqual(browseSelection(), ["Inbox"]);
+    await click("example.org");
+    await click("\u2190 Back to notes");
+    assert.equal(readerHeading().textContent, "Inbox");
+    assert.deepEqual(browseSelection(), ["Inbox"]);
+    await click("All topics");
+    assert.deepEqual(browseSelection(), ["All topics"]);
+    assert.ok(nodes(content).some(entry => entry.tag === "button" && entry.textContent === "Coastal water"));
+    const tasksTab = tabs.find(tab => tab.dataset.view === "tasks");
+    await tasksTab.listeners.click();
+    assertBusy(false);
+    assert.equal(tasksTab.attributes["aria-pressed"], "true");
     const texts = tag => nodes(content).filter(entry => entry.tag === tag).map(entry => entry.textContent);
     assert.deepEqual(texts("li"), ["Overdue sample (2025-11-05)", "Today sample (2025-11-06)", "Undated sample"]);
     assert.match(texts("p").join("\n"), /generated at 2025-11-06T08:00:00\.0000000-08:00/);
     await click("Week");
+    assert.equal(nodes(content).find(entry => entry.className === "controls tabs").children[1].attributes["aria-pressed"], "true");
     assert.deepEqual(texts("li"), ["Overdue sample (2025-11-05)", "Today sample (2025-11-06)",
         "Friday sample (2025-11-07)", "Undated sample"]);
+    failNext = true;
+    await elements["#refresh"].listeners.click();
+    assertBusy(false);
+    assert.match(elements["#status"].textContent, /Fixture transport failure/);
+    await elements["#refresh"].listeners.click();
+    assertBusy(false);
+    assert.equal(elements["#status"].textContent, "");
 }
 
 await open();

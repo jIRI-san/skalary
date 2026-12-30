@@ -35,38 +35,57 @@ async function request(input) {
 }
 
 function showBrowse(data) {
-    const bar = node(content, "div", undefined, "controls");
-    button(bar, "All topics", () => browse());
-    button(bar, "Inbox", () => browse("inbox"));
+    const bar = node(content, "nav", undefined, "tabs");
+    bar.setAttribute("aria-label", "Wiki browse views");
+    const inInbox = topicId === "inbox";
+    button(bar, "All topics", () => browse()).setAttribute("aria-pressed", String(!inInbox));
+    button(bar, "Inbox", () => browse("inbox")).setAttribute("aria-pressed", String(inInbox));
+    const layout = node(content, "div", undefined, topicId ? "wiki-layout has-selection" : "wiki-layout");
+    const topics = node(layout, "section", undefined, "wiki-topics");
+    const topicsHeading = node(topics, "h2", "Topics");
+    topicsHeading.tabIndex = -1;
+    if (!data.Topics.length) node(topics, "p", "No topics yet. Use /pw-topic to create one.");
+    for (const topic of data.Topics) {
+        const card = node(topics, "article", undefined, "topic-card");
+        const open = button(node(card, "h3"), topic.Title, () => browse(topic.Id));
+        if (topic.Id === topicId) open.setAttribute("aria-current", "true");
+        node(card, "p", topic.Description, "muted");
+    }
+    const reader = node(layout, "section", undefined, "wiki-reader");
+    reader.setAttribute("aria-label", "Wiki reader");
     if (!topicId) {
-        node(content, "h2", "Topics");
-        if (!data.Topics.length) node(content, "p", "No topics yet. Use /pw-topic to create one.");
-        for (const topic of data.Topics) {
-            const card = node(content, "article");
-            button(card, topic.Title, () => browse(topic.Id));
-            node(card, "p", topic.Description, "muted");
-        }
-        return;
+        node(reader, "p", "Choose a topic or open Inbox to browse notes.", "muted");
+        return topicsHeading;
     }
-    node(content, "h2", topicId === "inbox" ? "Inbox" : data.Topics.find(topic => topic.Id === topicId)?.Title ?? "Topic");
-    if (!data.Notes.length) node(content, "p", "No saved references or meeting notes here.");
-    for (const note of data.Notes) {
-        button(node(content, "p"), note.Title, () => browse(topicId, note.Id));
-    }
+    const topicTitle = inInbox ? "Inbox" : data.Topics.find(topic => topic.Id === topicId)?.Title ?? "Topic";
+    button(reader, data.Document ? "\u2190 Back to notes" : "\u2190 Back to topics",
+        () => browse(data.Document ? topicId : undefined)).className = data.Document ? "wiki-back" : "wiki-back wiki-back-to-topics";
+    const heading = node(reader, "h2", data.Document?.Title ?? topicTitle);
+    heading.tabIndex = -1;
     if (data.Document) {
-        node(content, "h3", data.Document.Title);
-        node(content, "pre", data.Document.Text);
+        if (topicTitle !== data.Document.Title) node(reader, "p", topicTitle, "muted");
+        node(reader, "pre", data.Document.Text);
+    } else if (data.Notes.length) {
+        const notes = node(reader, "ul", undefined, "wiki-notes");
+        for (const note of data.Notes) {
+            button(node(notes, "li"), note.Title, () => browse(topicId, note.Id));
+        }
+    } else {
+        node(reader, "p", "No saved references or meeting notes here.");
     }
+    return heading;
 }
 
-function browse(topic, note) {
+async function browse(topic, note) {
+    if (busy) return;
     topicId = topic;
     noteId = note;
-    return load();
+    const heading = await load();
+    heading?.focus();
 }
 
 function showTasks(data) {
-    const controls = node(content, "div", undefined, "controls");
+    const controls = node(content, "div", undefined, "controls tabs");
     for (const [label, isWeek] of [["Day", false], ["Week", true]]) {
         button(controls, label, () => {
             if (busy) return;
@@ -137,7 +156,12 @@ async function load(decision) {
     if (busy) return;
     busy = true;
     content.inert = true;
+    content.setAttribute("aria-busy", "true");
+    status.dataset.loading = "true";
+    for (const tab of tabs) tab.disabled = true;
+    document.querySelector("#refresh").disabled = true;
     let saved = false;
+    let browseHeading;
     status.className = "";
     status.textContent = decision ? "Saving decision..." : "Reading local wiki...";
     try {
@@ -150,7 +174,7 @@ async function load(decision) {
         vaultKey = result.VaultKey;
         scope.textContent = `${result.Scope} vault`;
         content.replaceChildren();
-        if (view === "browse") showBrowse(result.Data);
+        if (view === "browse") browseHeading = showBrowse(result.Data);
         if (view === "tasks") showTasks(result.Data);
         if (view === "review") showReview(result.Data);
         status.textContent = saved ? "Decision saved." : "";
@@ -161,8 +185,13 @@ async function load(decision) {
         topicId = noteId = undefined;
     } finally {
         content.inert = false;
+        content.setAttribute("aria-busy", "false");
+        status.dataset.loading = "false";
+        for (const tab of tabs) tab.disabled = false;
+        document.querySelector("#refresh").disabled = false;
         busy = false;
     }
+    return browseHeading;
 }
 
 function decide(row, decision, topic) {

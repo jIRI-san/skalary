@@ -34,6 +34,16 @@ public-only, single-source boundary; without one, report unreadable instead of i
 request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.SearchModes`,
 `PersonalWiki.WorkIntake`, `PersonalWiki.MeetingRecords`, `PersonalWiki.ScheduledSync`, and
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
+Overview reads and decision saves show a spinner beside the live status, mark content busy, and
+disable view/refresh controls until success or failure. Reduced-motion mode keeps a static indicator.
+Overview tabs appear in this order: Tasks and brief, Meeting review, Wiki. Wiki remains the
+default view. Overview views, All topics/Inbox, and Day/Week use underlined tab strips with the
+selected state exposed through `aria-pressed`. On wide panels, clickable topic cards stay on the
+left and a reader on the right shows the selected topic or inbox's note list, then the selected
+note. Narrow panels show one pane at a time. Back to notes keeps the current topic or inbox;
+Back to topics appears only on narrow panels when the topic list is hidden. Navigation focuses
+the destination heading and uses the same scoped reads as refresh. Refresh remains a separate
+action button with a decorative icon.
 `PersonalWiki.OverviewCanvas` also drives the staged native provider through installed SDK
 canvas callbacks, the loopback route and the renderer's DOM calls. It does not qualify App
 discovery, iframe behavior or the host's vault permissions.

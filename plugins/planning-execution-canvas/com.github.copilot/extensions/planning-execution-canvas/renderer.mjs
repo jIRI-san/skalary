@@ -113,12 +113,25 @@ export const refreshScript = `let planFilter = "active";
 let planSearch = "";
 let selectedArtifact = null;
 let selectedTrigger = null;
+let activeTab = null;
 let reviewKind = "all";
 let reviewFocus = "all";
 let historyBackdropPressed = false;
 function currentReader() {
     const drawer = document.getElementById("canvas-history-drawer");
     return drawer?.open ? drawer : document.getElementById("canvas-reader");
+}
+function showTab(id, focus = false) {
+    const tabs = Array.from(document.querySelectorAll("[data-canvas-tab]"));
+    const selected = tabs.find(tab => tab.id === id) ?? tabs[0];
+    activeTab = selected?.id ?? null;
+    for (const tab of tabs) {
+        const current = tab === selected;
+        tab.setAttribute("aria-selected", String(current));
+        tab.tabIndex = current ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = !current;
+    }
+    if (focus) selected?.focus();
 }
 function showArtifact(id, focus = false, triggerId = null) {
     const reader = document.getElementById("canvas-reader");
@@ -131,6 +144,7 @@ function showArtifact(id, focus = false, triggerId = null) {
     selectedArtifact = selected ? id : null;
     if (!selected || focus) selectedTrigger = selected ? triggerId : null;
     const inDrawer = selected && drawer?.contains(selected);
+    if (focus && selected && !inDrawer) showTab("canvas-tab-documents");
     if (reader) reader.hidden = !selected || inDrawer;
     if (inDrawer && !drawer.open) drawer.showModal();
     else if (!inDrawer && drawer?.open) drawer.close();
@@ -152,7 +166,19 @@ function closeArtifact() {
     (origin || trigger || document.getElementById("canvas-run"))?.focus();
 }
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && selectedArtifact && !event.defaultPrevented && !event.target.closest?.("select")) {
+    const tab = event.target.closest?.("[data-canvas-tab]");
+    if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+        const tabs = Array.from(document.querySelectorAll("[data-canvas-tab]"));
+        const index = tabs.indexOf(tab);
+        const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 :
+            (index + (event.key === "ArrowLeft" ? -1 : 1) + tabs.length) % tabs.length;
+        event.preventDefault();
+        showTab(tabs[next].id, true);
+        return;
+    }
+    if (event.key === "Escape" && selectedArtifact &&
+        (activeTab === "canvas-tab-documents" || document.getElementById("canvas-history-drawer")?.open) &&
+        !event.defaultPrevented && !event.target.closest?.("select")) {
         event.preventDefault();
         closeArtifact();
     }
@@ -195,6 +221,7 @@ function updateView(focusPlan = false) {
     if (picker) document.getElementById("canvas-plan-control").replaceChildren(picker);
     applyPlanFilter();
     applyReviewFilter();
+    showTab(focusPlan ? null : activeTab);
     showArtifact(selectedArtifact);
     const title = document.getElementById("canvas-plan-title");
     const heading = document.querySelector("h1");
@@ -222,7 +249,7 @@ document.getElementById("canvas-main").addEventListener("change", async event =>
         const runId = event.target.value;
         if (selectedArtifact === "canvas-run-journal") showArtifact(null);
         const accepted = await refreshView("./run/" + encodeURIComponent(runId), "X-Skalary-Canvas-Run");
-        if (accepted && runId && document.getElementById("canvas-run")?.value === runId) {
+        if (accepted && runId && activeTab === "canvas-tab-history" && document.getElementById("canvas-run")?.value === runId) {
             showArtifact("canvas-run-journal", true);
         }
     }
@@ -281,6 +308,8 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         }
     }
     status.textContent = "Reading selected sources...";
+    status.dataset.loading = "true";
+    snapshot.setAttribute("aria-busy", "true");
     try {
         const response = await fetch(path, {
             method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
@@ -313,6 +342,8 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         const stale = document.getElementById("canvas-session-status-stale");
         if (stale) stale.hidden = false;
     } finally {
+        status.dataset.loading = "false";
+        snapshot.setAttribute("aria-busy", "false");
         button.disabled = false;
         const run = document.getElementById("canvas-run");
         if (run) run.disabled = false;
@@ -336,6 +367,11 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
     historyBackdropPressed = false;
     if (dismissHistory) {
         closeArtifact();
+        return;
+    }
+    const tab = event.target.closest("[data-canvas-tab]");
+    if (tab) {
+        showTab(tab.id);
         return;
     }
     const focusButton = event.target.closest("button[data-session-focus]");
@@ -371,10 +407,17 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
     const status = document.getElementById("canvas-refresh-status");
     const refresh = document.getElementById("canvas-refresh");
     const id = button.dataset.planId;
+    const picker = button.closest(".plan-picker");
+    if (picker) {
+        picker.open = false;
+        picker.querySelector("summary").focus({ preventScroll: true });
+    }
     selectedArtifact = null;
     refresh.disabled = true;
-    snapshot.textContent = "Reading selected plan...";
-    status.textContent = "Previous plan and run data cleared.";
+    snapshot.textContent = "";
+    status.textContent = "Reading selected plan... Previous plan and run data cleared.";
+    status.dataset.loading = "true";
+    snapshot.setAttribute("aria-busy", "true");
     try {
         const response = await fetch("./select/" + id, {
             method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
@@ -388,8 +431,11 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
         updateView(response.status === 200);
         status.textContent = response.status === 200 ? "Plan selected. No run inferred." : "Selection failed. Refresh the list and choose again.";
     } catch {
+        if (picker) picker.open = true;
         status.textContent = "Canvas provider unavailable. No plan is displayed; reconnect and choose again.";
     } finally {
+        status.dataset.loading = "false";
+        snapshot.setAttribute("aria-busy", "false");
         refresh.disabled = false;
     }
 });`;
@@ -584,15 +630,17 @@ ${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p
 function renderChecklist(plan) {
     const phases = plan.Phases ?? [];
     const completedPhases = phases.filter(phase => phase.Total > 0 && phase.Completed === phase.Total).length;
-    return `<details class="canvas-section" id="canvas-checklist-details"><summary><strong>Checklist details</strong> <span class="tile-source">${completedPhases} of ${phases.length} phases marked complete</span></summary>
+    return `<section class="canvas-section" id="canvas-checklist-details">
+<h2>Checklist details</h2>
+<p class="tile-source">${completedPhases} of ${phases.length} phases marked complete</p>
 ${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" value="${Number(plan.Progress.Completed)}" aria-label="Checklist steps complete"></progress>` : ""}
 <p class="muted">Checklist marks only, not accepted work.</p>
-<div class="phase-list">${phases.map(phase => `<details class="phase"><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
+<div class="phase-list">${phases.map(phase => `<details class="phase" open><summary><span>${escapeHtml(phase.Title.replace(/^##\s+/, ""))}</span><span class="phase-count">${escapeHtml(phase.Completed)} / ${escapeHtml(phase.Total)} done</span></summary>
 <ul>${(plan.Steps ?? []).filter(step => step.Phase === phase.Title).map(step => `<li><span class="step-state">${step.Status === "x" ? "Done" : step.Status === "~" ? "In progress" : "Pending"}</span> <strong>${escapeHtml(step.Id)}</strong> ${escapeHtml(step.Body)}</li>`).join("") || "<li>No steps recorded.</li>"}</ul></details>`).join("") || '<p class="muted">No structural phases recorded.</p>'}</div>
-</details>`;
+</section>`;
 }
 
-export function renderSnapshot(plan, freshness) {
+function renderPlanDocuments(plan, freshness) {
     const stale = freshness === "stale";
     const wasVerified = plan.Baseline?.Status === "ready";
     const verified = wasVerified && !stale;
@@ -623,12 +671,7 @@ export function renderSnapshot(plan, freshness) {
             "Context only, not baseline-protected criteria. Pending questions, later answers and dispositions remain as recorded; this is not a live picker or approval."],
     ];
     const tile = (id, title, subtitle, state = "Read document") => `<button id="${id}-trigger" type="button" data-artifact-id="${id}" aria-controls="${id}" aria-pressed="false" class="artifact-tile"><strong>${escapeHtml(title)}</strong><span class="tile-source">${escapeHtml(subtitle)}</span><span class="tile-state">${escapeHtml(state)} <span aria-hidden="true">&rarr;</span></span></button>`;
-    const identity = planLabel(plan);
-    const heading = planning?.Plan?.Text?.match(/^#\s+([^\r\n]+)/)?.[1];
-    const title = heading?.startsWith(plan.PlanId + ": ") ? heading.slice(plan.PlanId.length + 2) : identity;
-    return `<h2 id="canvas-plan-title" data-title="${escapeHtml(title)}" tabindex="-1">${escapeHtml(identity)}</h2>
-<span id="canvas-plan-summary-data" hidden>${escapeHtml(plan.PlanId)} &middot; ${escapeHtml(plan.Progress.Completed)} of ${escapeHtml(plan.Progress.Total)} checklist steps marked${stale ? " (stale)" : ""}${plan.IsArchived ? " &middot; Archived" : ""}</span>
-<div class="workspace-layout canvas-section">
+    return `<div class="workspace-layout canvas-section">
 <div class="plan-overview">
 <section class="canvas-section" aria-labelledby="artifacts-heading">
 <h2 id="artifacts-heading">Plan documents</h2>
@@ -640,8 +683,6 @@ ${tile("artifact-return", "Return to planning", "Copyable /cip references", "Vie
 ${tile("canvas-execution", "Execution snapshot", "Owner-bound results, separate from checklist marks", plan.Execution?.Status ?? "No run supplied")}
 </div>
 </section>
-${renderHistory(plan)}
-${renderActivity(plan)}
 <details class="canvas-section"><summary>Source and checklist details</summary>
 <p><strong>${criteria}</strong></p>
 <p>${escapeHtml(detail)}</p>
@@ -882,11 +923,29 @@ ${tree.length ? tree.join("") : '<p class="overview-card tile-source">No visible
 </section>`;
 }
 
+function renderPlanIdentity(plan, freshness) {
+    const identity = planLabel(plan);
+    const heading = plan.Planning?.Plan?.Text?.match(/^#\s+([^\r\n]+)/)?.[1];
+    const title = heading?.startsWith(plan.PlanId + ": ") ? heading.slice(plan.PlanId.length + 2) : identity;
+    return `<h2 id="canvas-plan-title" data-title="${escapeHtml(title)}" tabindex="-1">${escapeHtml(identity)}</h2>
+<span id="canvas-plan-summary-data" hidden>${escapeHtml(plan.PlanId)} &middot; ${escapeHtml(plan.Progress.Completed)} of ${escapeHtml(plan.Progress.Total)} checklist steps marked${freshness === "stale" ? " (stale)" : ""}${plan.IsArchived ? " &middot; Archived" : ""}</span>`;
+}
+
 export function renderView(plan, freshness, inventory, overview) {
     const selector = inventory ? renderSelector(inventory) : "";
     const failed = inventory && (inventory.LinkWarning || !["ready", "empty"].includes(inventory.Status));
     const reviews = plan?.Reviews ?? inventory?.Reviews;
-    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderChecklist(plan) : ""}${renderAttention(plan, freshness, overview?.App)}${renderSessionOverview(overview)}${renderReviewTile(reviews)}${plan ? renderSnapshot(plan, freshness) : ""}
+    const tabs = [
+        ...(plan ? [["checklist", "Checklist", renderChecklist(plan)]] : []),
+        ...(overview ? [["sessions", "Sessions", renderSessionOverview(overview)]] : []),
+        ...(plan ? [["documents", "Plan docs", renderPlanDocuments(plan, freshness)]] : []),
+        ["history", "History", `${plan ? renderHistory(plan) + renderActivity(plan) : "<h2>History</h2>"}${renderReviewTile(reviews)}`],
+    ];
+    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderPlanIdentity(plan, freshness) : ""}${renderAttention(plan, freshness, overview?.App)}
+<div class="canvas-tablist" role="tablist" aria-label="Planning and execution views">
+${tabs.map(([id, label], index) => `<button type="button" role="tab" data-canvas-tab id="canvas-tab-${id}" aria-controls="canvas-panel-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${label}</button>`).join("\n")}
+</div>
+${tabs.map(([id, , content], index) => `<div role="tabpanel" id="canvas-panel-${id}" aria-labelledby="canvas-tab-${id}" tabindex="0"${index > 0 ? " hidden" : ""}>${content}</div>`).join("\n")}
 <dialog id="canvas-history-drawer" class="history-drawer" aria-label="Review and plan history">
 <div class="reader-toolbar"><span>Read-only history</span><button id="canvas-history-close" type="button">Close</button></div>
 ${renderReviews(reviews, plan)}
@@ -930,6 +989,7 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .cockpit-actions details > summary, .cockpit-actions > button {
     padding: 3px 10px; line-height: 24px; white-space: nowrap;
 }
+#canvas-refresh { display: inline-flex; align-items: center; gap: .35em; }
 .cockpit-actions details > section {
     position: absolute; z-index: 1; inset-block-start: calc(100% + 6px); inset-inline-end: 0;
     box-sizing: border-box; inline-size: min(24rem, calc(100vw - 32px)); max-block-size: 66dvh;
@@ -939,7 +999,21 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .cockpit-actions #canvas-last-checked { flex-basis: 100%; }
 .cockpit-actions details:has(#canvas-refresh-interval) { border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
 .cockpit-header #canvas-refresh-status { flex-basis: 100%; }
-#canvas-snapshot > .canvas-section:not([hidden]) ~ .canvas-section,
+#canvas-refresh-status[data-loading="true"]::before {
+    content: ""; display: inline-block; width: .85em; height: .85em; margin-right: .5rem;
+    border: 2px solid var(--border-color-default, #d1d9e0);
+    border-top-color: var(--color-focus-outline, #0969da); border-radius: 50%; vertical-align: -.1em;
+    animation: canvas-spin .8s linear infinite;
+}
+@keyframes canvas-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #canvas-refresh-status[data-loading="true"]::before { animation: none; } }
+.canvas-tablist { display: flex; flex-wrap: wrap; gap: 2px; border-block-end: 1px solid var(--border-color-default, #d1d9e0);
+    margin-block: 16px; }
+.canvas-tablist > button { padding: 8px 12px; margin-block-end: -1px; border: 0; border-block-end: 3px solid transparent;
+    border-radius: 0; background: transparent; cursor: pointer; }
+.canvas-tablist > button:hover { background: var(--true-color-blue-muted, #ddf4ff); }
+.canvas-tablist > button[aria-selected="true"] { border-block-end-color: var(--color-focus-outline, #0969da); font-weight: 600; }
+[role="tabpanel"] > .canvas-section + .canvas-section,
 .plan-overview > .canvas-section + .canvas-section {
     margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px solid var(--canvas-divider);
 }
@@ -1019,7 +1093,6 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .history-run label { margin: 0; }
 .history-run select { max-inline-size: 100%; }
 .history-link[aria-pressed="true"], .attention-list button[aria-pressed="true"] { border-color: var(--color-focus-outline, #0969da); }
-#canvas-checklist-details > summary span { margin-inline-start: 4px; }
 progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; accent-color: var(--text-color-default, #1f2328); }
 .phase { border-bottom: 1px solid var(--border-color-default, #d1d9e0); }
 .phase summary { padding-block: 12px; }
@@ -1108,7 +1181,7 @@ input[type="search"] { box-sizing: border-box; width: 100%; padding: 8px; }
 button:disabled { opacity: 0.6; }
 button[data-plan-id] { margin-block: 4px; text-align: start; overflow-wrap: anywhere; max-width: 100%; }
 summary { cursor: pointer; padding-block: 8px; }
-textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, table:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, table:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 @media (max-width: 520px) {
     .history-drawer { inline-size: calc(100% - 24px); }
     .cockpit-actions details { position: static; }
@@ -1133,7 +1206,10 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focu
 <main id="canvas-main">
 <header class="cockpit-header">
 <div class="cockpit-heading"><h1 tabindex="-1">${label}</h1><p id="canvas-plan-summary" class="tile-source"></p></div>
-<div class="cockpit-actions"><div id="canvas-plan-control"></div><button id="canvas-refresh" type="button">Refresh</button>
+<div class="cockpit-actions"><div id="canvas-plan-control"></div>
+<button id="canvas-refresh" type="button">
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5v4h-4M13.3 6.5a5.5 5.5 0 1 0-.4 4.5"/></svg>
+Refresh</button>
 <details id="canvas-refresh-settings"><summary>Refresh settings</summary><section aria-label="Refresh settings">
 <label title="Re-read at the selected interval while this page is visible. No overlapping reads."><input id="canvas-auto-refresh" type="checkbox" role="switch" checked> Auto-refresh</label>
 <select id="canvas-refresh-interval" aria-label="Auto-refresh interval"><option value="1" selected>1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select>

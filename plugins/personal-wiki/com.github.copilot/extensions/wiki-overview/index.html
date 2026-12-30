@@ -12,13 +12,54 @@ h1, h2, h3 { margin: .4rem 0; }
 nav, .controls { display: flex; gap: .45rem; flex-wrap: wrap; margin: .75rem 0; }
 button, select { font: inherit; color: inherit; background: var(--background-color-default, #fff);
     border: 1px solid var(--border-color-default, #888); border-radius: 6px; padding: .3rem .6rem; }
-button[aria-pressed="true"] { border-color: var(--color-focus-outline, #0969da); font-weight: 600; }
+button:disabled { opacity: .6; cursor: wait; }
+.view-bar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.tabs { border-bottom: 1px solid var(--border-color-default, #888); gap: .2rem; }
+.tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+    background: transparent; padding: .5rem .75rem; margin-bottom: -1px; cursor: pointer; }
+.tabs button:hover { background: var(--true-color-blue-muted, #ddf4ff); }
+.tabs button[aria-pressed="true"] { border-bottom-color: var(--color-focus-outline, #0969da); font-weight: 600; }
+.tabs button:disabled { cursor: wait; }
+#refresh { display: inline-flex; align-items: center; gap: .35em; }
+#status { min-height: 1.5em; }
+#status[data-loading="true"]::before { content: ""; display: inline-block; width: .85em; height: .85em;
+    margin-right: .5rem; border: 2px solid var(--border-color-default, #888);
+    border-top-color: var(--color-focus-outline, #0969da); border-radius: 50%; vertical-align: -.1em;
+    animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #status[data-loading="true"]::before { animation: none; } }
 :focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 article, pre { border: 1px solid var(--border-color-default, #888); border-radius: 8px; padding: .7rem; margin: .65rem 0; }
+.wiki-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.wiki-topics, .wiki-reader { min-width: 0; overflow-wrap: anywhere; }
+.wiki-reader { border: 1px solid var(--border-color-default, #888); border-radius: 8px; padding: 1rem; }
+.wiki-reader pre { border: 0; padding: 0; }
+.wiki-back, .wiki-notes button { border: 0; background: transparent; text-align: start; cursor: pointer; }
+.wiki-back { padding-inline: 0; }
+.wiki-back:hover { text-decoration: underline; }
+.wiki-back-to-topics { display: none; }
+.wiki-notes { list-style: none; margin: .5rem 0 0; padding: 0; }
+.wiki-notes li { border-top: 1px solid var(--border-color-default, #888); }
+.wiki-notes button { width: 100%; padding: .5rem .25rem; }
+.wiki-notes button:hover { background: var(--true-color-blue-muted, #ddf4ff); }
+.topic-card { position: relative; margin: .5rem 0 0; }
+.topic-card h3 { margin: 0; }
+.topic-card p { margin: .25rem 0 0; }
+.topic-card button { padding: 0; border: 0; background: transparent; font-weight: inherit; text-align: start; cursor: pointer; }
+.topic-card button::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.topic-card:hover { border-color: var(--text-color-default, #1f2328); }
+.topic-card:has(button[aria-current="true"]) { border-color: var(--color-focus-outline, #0969da); }
+.topic-card button:focus-visible { outline: none; }
+.topic-card button:focus-visible::after { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 p { margin: .4rem 0; overflow-wrap: anywhere; }
 .muted { color: var(--text-color-muted, #57606a); }
 .error { color: var(--true-color-red, #a31515); }
+@media (max-width: 560px) {
+    .wiki-layout { grid-template-columns: minmax(0, 1fr); }
+    .wiki-layout.has-selection .wiki-topics, .wiki-layout:not(.has-selection) .wiki-reader { display: none; }
+    .wiki-back-to-topics { display: inline-block; }
+}
 </style>
 <script src="client.js" defer></script>
 </head>
@@ -26,12 +67,17 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
 <header>
     <h1>Wiki Overview</h1>
     <p id="scope" class="muted">Opening selected local vault...</p>
-    <nav aria-label="Overview views">
-        <button type="button" data-view="browse">Wiki</button>
-        <button type="button" data-view="review">Meeting review</button>
+    <div class="view-bar">
+    <nav class="tabs" aria-label="Overview views">
         <button type="button" data-view="tasks">Tasks and brief</button>
-        <button type="button" id="refresh">Refresh</button>
+        <button type="button" data-view="review">Meeting review</button>
+        <button type="button" data-view="browse">Wiki</button>
     </nav>
+    <button type="button" id="refresh">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5v4h-4M13.3 6.5a5.5 5.5 0 1 0-.4 4.5"/></svg>
+        Refresh
+    </button>
+    </div>
     <p id="status" role="status" aria-live="polite"></p>
 </header>
 <main id="content"></main>
