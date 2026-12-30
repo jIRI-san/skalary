@@ -145,7 +145,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** local scheduled sessions cannot be bound to the intended account, tools or approved root, or reliably changing occurrences cannot be distinguished without unbounded provider reads. Manual use and synthetic verification remain independent.
 
   </details>
-- [ ] 3.2 Derive one morning brief from the local tasks (REQ-6) [after: 2.2] `M`
+- [x] 3.2 Derive one morning brief from the local tasks (REQ-6) [after: 2.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a same-day snapshot lists overdue, due today and due later through Friday, with undated separately.
