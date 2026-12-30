@@ -131,7 +131,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 3: Best-effort scheduled sync and morning brief
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 3.1 Run bounded meeting intake on a local App schedule (REQ-5, RISK-2, RISK-3, RISK-5) [after: 2.2] `L`
+- [x] 3.1 Run bounded meeting intake on a local App schedule (REQ-5, RISK-2, RISK-3, RISK-5) [after: 2.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a synthetic tick files one clear occurrence and queues one uncertain occurrence; a repeat tick produces no duplicate and retains pending or dismissed states.
