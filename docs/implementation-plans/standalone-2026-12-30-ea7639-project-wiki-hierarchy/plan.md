@@ -82,7 +82,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Automatically file new captures
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Route new captures and create evidenced branches within the chosen project (REQ-2, REQ-3, RISK-1, RISK-2, RISK-3) [after: 1.1] `L`
+- [x] 2.1 Route new captures and create evidenced branches within the chosen project (REQ-2, REQ-3, RISK-1, RISK-2, RISK-3) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Pathless captures file into the deepest clear match, use a distinct saved capture to support an inferred new area, and fall back without creating a speculative branch.
