@@ -66,7 +66,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 File a capture into a named project path and open it in Wiki Overview (REQ-1, RISK-2) `L`
+- [x] 1.1 File a capture into a named project path and open it in Wiki Overview (REQ-1, RISK-2) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** In a disposable vault, a capture with an explicit path under an existing project creates the needed child topics; the tree opens that note without mixing in a same-named area from another project.
