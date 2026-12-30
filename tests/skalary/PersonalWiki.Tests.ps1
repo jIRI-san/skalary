@@ -942,4 +942,24 @@ Describe 'Native personal wiki' {
         { & $wiki -Action WriteMorningBrief @approved } | Should -Throw '*not the approved morning brief destination*'
         Test-Path -LiteralPath (Join-Path $other.VaultRoot 'briefs') | Should -BeFalse
     }
+
+    It 'test:PersonalWiki.MorningBrief returns saved freshness metadata independently of the lookup zone and refuses malformed snapshots' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $brief = & $wiki -Action WriteMorningBrief -ExpectedVaultRoot $personal.VaultRoot -ExpectedVaultId $personal.VaultId `
+            -TimeZone 'America/Los_Angeles' -AsOf '2025-11-07T16:00:00Z'
+        $lookup = & $wiki -Action ShowMorningBrief -TimeZone UTC -AsOf '2025-11-07'
+        $lookup.TimeZone | Should -BeExactly 'America/Los_Angeles'
+        $lookup.GeneratedAt | Should -BeExactly $brief.GeneratedAt
+        $lookup.AsOf | Should -BeExactly '2025-11-07'
+        $lookup.LookupTimeZone | Should -BeExactly UTC
+        $lookup.LookupDate | Should -BeExactly '2025-11-07'
+        $lookup.Path | Should -BeExactly $brief.Path
+
+        $original = Get-Content -LiteralPath $brief.Path -Raw
+        foreach ($badStamp in @('unknown', $brief.GeneratedAt.Replace('-08:00', '+00:00'))) {
+            Set-Content -LiteralPath $brief.Path -Value $original.Replace($brief.GeneratedAt, $badStamp) -NoNewline
+            { & $wiki -Action ShowMorningBrief -TimeZone UTC -AsOf '2025-11-07' } |
+                Should -Throw '*Invalid saved morning brief metadata*'
+        }
+    }
 }

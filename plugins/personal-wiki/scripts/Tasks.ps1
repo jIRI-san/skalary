@@ -63,6 +63,46 @@ function Get-WikiTaskProjection([string]$Root, $Clock) {
     return [pscustomobject]$view
 }
 
+function Read-WikiMorningBrief([IO.FileInfo]$File, [string]$LookupDate, [string]$LookupTimeZone) {
+    $result = [pscustomobject]@{
+        Status = 'missing'; LookupDate = $LookupDate; LookupTimeZone = $LookupTimeZone
+        AsOf = $null; TimeZone = $null; GeneratedAt = $null; Path = $null
+    }
+    if (-not $File) { return $result }
+
+    $reader = [IO.StreamReader]::new($File.FullName, $encoding, $true)
+    try {
+        $heading = $reader.ReadLine()
+        [void]$reader.ReadLine()
+        $saved = $reader.ReadLine()
+        $generated = $reader.ReadLine()
+    }
+    finally { $reader.Dispose() }
+    $invalid = "Invalid saved morning brief metadata: '$($File.FullName)'."
+    if ($heading -cne "# Morning brief: $LookupDate" -or
+        $saved -cnotmatch '^As of: (?<date>\d{4}-\d{2}-\d{2}) \((?<zone>.+)\)$' -or $Matches.date -cne $LookupDate) {
+        throw $invalid
+    }
+    $zoneId = $Matches.zone
+    try { $zone = [TimeZoneInfo]::FindSystemTimeZoneById($zoneId) }
+    catch [TimeZoneNotFoundException], [InvalidTimeZoneException] { throw $invalid }
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $instant = [DateTimeOffset]::MinValue
+    if ($generated -cnotmatch '^Generated at: (?<timestamp>.+)$' -or
+        -not [DateTimeOffset]::TryParseExact($Matches.timestamp, 'o', $culture, [Globalization.DateTimeStyles]::None, [ref]$instant)) {
+        throw $invalid
+    }
+    $local = [TimeZoneInfo]::ConvertTime($instant, $zone)
+    if ($local.Offset -ne $instant.Offset -or $local.ToString('yyyy-MM-dd', $culture) -cne $LookupDate) { throw $invalid }
+
+    $result.Status = 'found'
+    $result.AsOf = $local.ToString('yyyy-MM-dd', $culture)
+    $result.TimeZone = $zoneId
+    $result.GeneratedAt = $instant.ToString('o', $culture)
+    $result.Path = $File.FullName
+    return $result
+}
+
 function Invoke-WikiTasks {
     $write = $Action -eq 'WriteMorningBrief'
     $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
@@ -77,12 +117,7 @@ function Invoke-WikiTasks {
     $path = Join-Path $directory "$day.md"
     $file = Get-VaultItem $path
     if ($file -and $file -isnot [IO.FileInfo]) { throw "The dated morning brief is not a regular file: '$path'." }
-    if (-not $write) {
-        return [pscustomobject]@{
-            Status = if ($file) { 'found' } else { 'missing' }
-            AsOf = $day; TimeZone = $clock.TimeZone; Path = if ($file) { $file.FullName }
-        }
-    }
+    if (-not $write) { return Read-WikiMorningBrief $file $day $clock.TimeZone }
     if ($clock.Day.DayOfWeek -in @([DayOfWeek]::Saturday, [DayOfWeek]::Sunday)) {
         throw 'Morning briefs are generated only on weekdays in the selected time zone.'
     }
