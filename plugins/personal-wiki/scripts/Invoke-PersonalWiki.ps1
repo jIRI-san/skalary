@@ -349,6 +349,43 @@ function New-SearchLink($Record, [string]$Match) {
     }
 }
 
+function Get-LocalSearchHits([object[]]$Ranked, [string]$Text) {
+    $hits = @($Ranked | Where-Object Score -GT 0)
+    $node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $node) {
+        return [pscustomobject]@{ Mode = 'plain'; PlainReason = 'node-unavailable'; Hits = $hits }
+    }
+    $version = & $node.Source --version
+    if ($LASTEXITCODE -ne 0 -or "$version" -notmatch '^v(\d+)\.\d+\.\d+(?:-.*)?$') {
+        throw 'Could not determine the Node.js version for wiki search.'
+    }
+    if ([int]$Matches[1] -lt 18) {
+        return [pscustomobject]@{ Mode = 'plain'; PlainReason = 'node-unsupported'; Hits = $hits }
+    }
+    $packet = @{
+        query = $Text
+        records = @($Ranked | ForEach-Object { $_.Record | Select-Object Title, Text, Aliases, Source, Key })
+    } | ConvertTo-Json -Depth 5 -Compress
+    $OutputEncoding = $encoding
+    $output = $packet | & $node.Source (Join-Path $PSScriptRoot 'Search-Wiki.mjs')
+    if ($LASTEXITCODE -ne 0) { throw 'Fuzzy wiki search failed. No plain-search fallback was applied.' }
+    $indices = ConvertFrom-Json -InputObject ($output -join "`n") -NoEnumerate
+    if ($indices -isnot [array]) { throw 'Invalid fuzzy wiki search results.' }
+    $seen = [Collections.Generic.HashSet[int]]::new()
+    foreach ($index in $indices) {
+        if (($index -isnot [int] -and $index -isnot [long]) -or
+            $index -lt 0 -or $index -ge $Ranked.Count -or -not $seen.Add([int]$index)) {
+            throw 'Invalid fuzzy wiki search result index.'
+        }
+        $row = $Ranked[$index]
+        if ($row.Score -eq 0) {
+            $row.Match = 'fuzzy'
+            $hits += $row
+        }
+    }
+    return [pscustomobject]@{ Mode = 'fuzzy'; PlainReason = $null; Hits = $hits }
+}
+
 function Get-DeeperSearchInput($Vault, [string]$OnlyTopic, [string]$Text, [object[]]$Ranked, $Coverage) {
     $packet = [ordered]@{ query = $Text; candidates = @() }
     $json = $packet | ConvertTo-Json -Depth 5 -Compress
@@ -513,10 +550,12 @@ switch ($Action) {
             $coverage.TopicsChecked = $coverage.TopicsAvailable
             $coverage.NotesChecked = $coverage.NotesAvailable
             $coverage.Complete = $true
-            $hits = @($ranked | Where-Object Score -GT 0)
+            $search = Get-LocalSearchHits $ranked $text
+            $hits = @($search.Hits)
             $links = @($hits | Select-Object -First 20 | ForEach-Object { New-SearchLink $_.Record $_.Match })
             return [pscustomobject]@{
-                Mode = 'plain'; Status = $(if ($hits.Count) { 'matched' } else { 'no-match' })
+                Mode = $search.Mode; PlainReason = $search.PlainReason
+                Status = $(if ($hits.Count) { 'matched' } else { 'no-match' })
                 Coverage = $coverage; MatchCount = $hits.Count; Results = $links
             }
         }
