@@ -1,0 +1,12 @@
+{
+  "topic": "Night observing",
+  "description": "Notes for outdoor field sessions.",
+  "url": "https://example.org/fixtures/observing",
+  "summary": "LUNAR-417 tracks sky visibility as the lunar crescent wanes.",
+  "exact": "LUNAR-417",
+  "partial": "LUNAR-417 binoculars",
+  "paraphrase": "shrinking silver orb",
+  "unrelated": "sourdough fermentation",
+  "bodyOnly": "BODY-ONLY-987",
+  "unrelatedMatchIds": []
+}

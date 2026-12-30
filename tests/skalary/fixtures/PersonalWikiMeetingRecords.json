@@ -1,0 +1,31 @@
+{
+  "topic": "Field review",
+  "sourceUrl": "https://example.org/fixtures/recaps/verified-field?view=notes&lang=en",
+  "draft": {
+    "eventId": "calendar-confirmed",
+    "onlineMeetingId": "online-field",
+    "artifactId": "transcript-field",
+    "artifactKind": "transcript",
+    "summary": "The field review confirmed the observation log and proposed a reusable calibration checklist.",
+    "actions": [
+      {
+        "text": "Send the observation log", "ownerId": "fixture-user",
+        "ownerEvidence": "explicit", "dateEvidence": "supported", "dueDate": "2025-11-07"
+      },
+      {
+        "text": "Verify sensor alignment", "ownerId": "fixture-user",
+        "ownerEvidence": "explicit", "dateEvidence": "unknown", "dueDate": "2099-12-31"
+      },
+      {
+        "text": "Arrange a camera rental", "ownerId": "fixture-user",
+        "ownerEvidence": "uncertain", "dateEvidence": "unknown", "dueDate": null
+      },
+      {
+        "text": "Update the travel budget", "ownerId": "fixture-other",
+        "ownerEvidence": "explicit", "dateEvidence": "unknown", "dueDate": null
+      }
+    ],
+    "ideas": ["Try a reusable calibration checklist."],
+    "rawTranscript": "FIXTURE-RAW-MEETING-BODY-MUST-NOT-BE-PERSISTED"
+  }
+}

@@ -1,0 +1,965 @@
+#requires -Version 7.0
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+Describe 'Native personal wiki' {
+    BeforeAll {
+        $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
+        Import-Module (Join-Path $PSScriptRoot '..\NativePluginFixture.psm1') -DisableNameChecking
+        $native = Join-Path $TestDrive 'native'
+        Copy-NativePluginFixture -RepoRoot $repoRoot -Destination $native -Name 'personal-wiki'
+        $wiki = Join-Path $native 'personal-wiki' 'scripts' 'Invoke-PersonalWiki.ps1'
+        $fixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiCapture.json') -Raw |
+            ConvertFrom-Json
+        $searchFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiSearch.json') -Raw |
+            ConvertFrom-Json
+        $workFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiWorkIntake.json') -Raw |
+            ConvertFrom-Json
+        $meetingFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiMeetingRecords.json') -Raw |
+            ConvertFrom-Json
+        $scheduleFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiScheduledSync.json') -Raw |
+            ConvertFrom-Json -AsHashtable
+
+        function Select-Wiki([string]$Path) {
+            $preview = & $wiki -Action PreviewConfig -VaultPath $Path
+            & $wiki -Action SetConfig -VaultPath $preview.VaultRoot -Mode $preview.Mode `
+                -ExpectedVaultId $preview.VaultId -Confirmed
+        }
+
+        function Save-FixtureCapture($Inspection, [string]$Summary, [string]$TopicId, [switch]$Unreadable) {
+            & $wiki -Action Capture -Url $Inspection.SourceUrl -ExpectedVaultRoot $Inspection.VaultRoot `
+                -ExpectedVaultId $Inspection.VaultId -Summary $Summary -TopicId $TopicId -Unreadable:$Unreadable
+        }
+
+        function New-SearchFixtureNote([string]$Directory, [int]$Number, [string]$Text) {
+            $name = 'ref-{0:x64}.md' -f $Number
+            Set-Content -LiteralPath (Join-Path $Directory $name) -Encoding utf8 -Value @(
+                '# example.org', '', $Text, '', "[Source](<https://example.org/fixtures/$Number>)"
+            )
+        }
+
+        function Select-WorkWiki([string]$Path) {
+            $preview = & $wiki -Action PreviewConfig -Scope Work -VaultPath $Path
+            & $wiki -Action SetConfig -Scope Work -VaultPath $preview.VaultRoot -Mode $preview.Mode `
+                -ExpectedVaultId $preview.VaultId -Confirmed -WorkScopeApproved
+        }
+
+        function New-WorkArguments($Selection) {
+            return @{
+                WorkScopeApproved = $true; ExpectedVaultRoot = $Selection.VaultRoot; ExpectedVaultId = $Selection.VaultId
+                From = '2025-11-01'; Until = '2025-11-04'; TimeZone = 'America/Los_Angeles'
+            }
+        }
+
+        function Read-FixtureCalendar($Approval, [scriptblock]$Provider) {
+            $window = & $wiki -Action PrepareWorkIntake @Approval
+            $calendar = & $Provider
+            return & $wiki -Action ScreenWorkCalendar @Approval -ExpectedWindowId $window.WindowId -CalendarJson $calendar
+        }
+
+        function New-MeetingArguments($Selection, [switch]$WithoutSource) {
+            $approval = New-WorkArguments $Selection
+            $window = & $wiki -Action PrepareWorkIntake @approval
+            $observations = ConvertTo-Json -InputObject $workFixture.observations -Depth 8 -Compress |
+                ConvertFrom-Json -AsHashtable -NoEnumerate
+            if (-not $WithoutSource) {
+                ($observations | Where-Object eventId -EQ 'calendar-confirmed')['sourceUrl'] = $meetingFixture.sourceUrl
+                ($observations | Where-Object eventId -EQ 'calendar-series-a')['sourceUrl'] = 'https://example.org/fixtures/recaps/first-occurrence'
+            }
+            return $approval + @{
+                ExpectedWindowId = $window.WindowId
+                CalendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
+                ObservationJson = ConvertTo-Json -InputObject $observations -Depth 8 -Compress
+            }
+        }
+
+        function New-SyncArguments($Selection, [string]$At) {
+            return @{
+                WorkScopeApproved = $true; ExpectedVaultRoot = $Selection.VaultRoot; ExpectedVaultId = $Selection.VaultId
+                TimeZone = 'America/Los_Angeles'; SyncAt = $At; ExpectedAccountId = 'fixture-user'
+                ApprovedArtifactKinds = @('transcript', 'aiInsight')
+            }
+        }
+
+        function Invoke-FixtureSync($Job, [scriptblock]$CalendarProvider, [scriptblock]$ArtifactProvider, [scriptblock]$Route) {
+            $prepared = & $wiki -Action PrepareScheduledSync @Job
+            $calendar = & $CalendarProvider $prepared
+            $receipt = @{
+                ExpectedWindowId = $prepared.WindowId
+                CalendarJson = ConvertTo-Json -InputObject $calendar -Depth 10 -Compress
+            }
+            $screen = & $wiki -Action ScreenScheduledCalendar @Job @receipt
+            if ($screen.Status -eq 'blocked') { return $screen }
+            $observations = @(foreach ($occurrence in $screen.Occurrences) { & $ArtifactProvider $occurrence })
+            $receipt.ObservationJson = ConvertTo-Json -InputObject $observations -Depth 10 -Compress
+            $evidence = & $wiki -Action InspectScheduledEvidence @Job @receipt
+            $routes = @(foreach ($candidate in $evidence.Candidates) {
+                if ($candidate.State -eq 'eligible') { & $Route $candidate }
+            })
+            return & $wiki -Action CompleteScheduledSync @Job @receipt -ExpectedInputId $evidence.InputId `
+                -RoutingJson (ConvertTo-Json -InputObject $routes -Depth 10 -Compress)
+        }
+
+        function New-SyncObservation($Occurrence) {
+            if ($Occurrence.EventId -eq 'calendar-confirmed') {
+                return @{
+                    eventId = $Occurrence.EventId; status = 'available'; meetingId = 'online-field'
+                    artifactId = 'transcript-field'; artifactKind = 'transcript'; sourceUrl = $meetingFixture.sourceUrl
+                    attendance = @{
+                        kind = 'organizer-report'; eventId = $Occurrence.EventId; accountId = 'fixture-user'; joined = $true
+                    }
+                }
+            }
+            return @{
+                eventId = $Occurrence.EventId; status = 'available'; meetingId = "online-$($Occurrence.EventId)"
+                artifactId = "artifact-$($Occurrence.EventId)"; artifactKind = 'aiInsight'
+                sourceUrl = "https://example.org/fixtures/recaps/$($Occurrence.EventId)"
+            }
+        }
+    }
+
+    BeforeEach {
+        $savedProfile = $env:USERPROFILE
+        $savedHome = $env:HOME
+        $savedCopilot = $env:COPILOT_HOME
+        $profile = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $env:USERPROFILE = $profile
+        $env:HOME = $profile
+        $env:COPILOT_HOME = Join-Path $profile 'copilot-config'
+    }
+
+    AfterEach {
+        $env:USERPROFILE = $savedProfile
+        $env:HOME = $savedHome
+        $env:COPILOT_HOME = $savedCopilot
+    }
+
+    It 'test:PersonalWiki.VaultConfig inspects and previews the default without writing, then uses it only after confirmation' {
+        $unconfigured = & $wiki -Action ShowConfig
+        $default = Join-Path $profile 'PersonalWiki'
+        $unconfigured.Status | Should -BeExactly unconfigured
+        $unconfigured.ProposedRoot | Should -BeExactly $default
+        $proposal = & $wiki -Action PreviewConfig
+        $proposal.VaultRoot | Should -BeExactly $default
+        $proposal.Mode | Should -BeExactly Setup
+        { & $wiki -Action SetConfig -VaultPath $default -Mode Setup } | Should -Throw '*confirm*'
+        Test-Path -LiteralPath $profile | Should -BeFalse
+
+        $selected = & $wiki -Action SetConfig -VaultPath $proposal.VaultRoot -Mode Setup -Confirmed
+        $settings = Join-Path $env:COPILOT_HOME 'skalary-personal-wiki.json'
+        $original = Get-Content -LiteralPath $settings -Raw
+        $current = & $wiki -Action ShowConfig
+        $current.VaultRoot | Should -BeExactly $default
+        $current.VaultId | Should -BeExactly $selected.VaultId
+        Get-Content -LiteralPath $settings -Raw | Should -BeExactly $original
+    }
+
+    It 'test:PersonalWiki.VaultConfig sets up an empty custom root, switches without migration, and attaches it again' {
+        $first = Join-Path $profile 'first vault'
+        $second = Join-Path $profile 'second vault'
+        [void][IO.Directory]::CreateDirectory($first)
+        $original = Select-Wiki $first
+        $oldTopic = & $wiki -Action NewTopic -Title 'Original topic'
+        $oldText = Get-Content -LiteralPath $oldTopic.Path -Raw
+        $pending = & $wiki -Action InspectCapture -Url $fixture.clear.url
+
+        $switched = Select-Wiki $second
+        $switched.VaultId | Should -Not -Be $original.VaultId
+        { Save-FixtureCapture $pending $fixture.clear.summary $oldTopic.Id } | Should -Throw '*vault changed*'
+        @(& $wiki -Action ListTopics).Count | Should -Be 0
+        $newTopic = & $wiki -Action NewTopic -Title $fixture.topic
+        $newTopic.Path | Should -BeLike "$second*"
+        $inspection = & $wiki -Action InspectCapture -Url $fixture.clear.url
+        $note = Save-FixtureCapture $inspection $fixture.clear.summary $newTopic.Id
+        $note.Path | Should -BeLike "$second*"
+        Get-Content -LiteralPath $oldTopic.Path -Raw | Should -BeExactly $oldText
+
+        $preview = & $wiki -Action PreviewConfig -VaultPath $first
+        $preview.Mode | Should -BeExactly Attach
+        $preview.VaultId | Should -BeExactly $original.VaultId
+        { & $wiki -Action SetConfig -VaultPath $first -Mode Attach -ExpectedVaultId $switched.VaultId -Confirmed } |
+            Should -Throw '*no longer matches*'
+        (& $wiki -Action ShowConfig).VaultRoot | Should -BeExactly $second
+        (Select-Wiki $first).VaultId | Should -BeExactly $original.VaultId
+        (& $wiki -Action ListTopics).Path | Should -BeExactly $oldTopic.Path
+        Test-Path -LiteralPath $note.Path | Should -BeTrue
+    }
+
+    It 'test:PersonalWiki.VaultConfig rejects unrecognized, overlapping and unavailable roots without changing selection' {
+        $root = Join-Path $profile 'selected'
+        $other = Join-Path $profile 'unrecognized'
+        Select-Wiki $root | Out-Null
+        [void][IO.Directory]::CreateDirectory($other)
+        Set-Content -LiteralPath (Join-Path $other 'existing.md') -Value 'Keep this file.'
+        $settings = Join-Path $env:COPILOT_HOME 'skalary-personal-wiki.json'
+        $original = Get-Content -LiteralPath $settings -Raw
+
+        { & $wiki -Action SetConfig -VaultPath $other -Mode Setup -Confirmed } | Should -Throw '*unrecognized*'
+        foreach ($overlap in @($profile, (Join-Path $root 'nested'), (Join-Path $env:COPILOT_HOME 'vault'))) {
+            { & $wiki -Action SetConfig -VaultPath $overlap -Mode Setup -Confirmed } | Should -Throw '*overlaps*'
+        }
+        Test-Path -LiteralPath (Join-Path $other '.personal-wiki') | Should -BeFalse
+        Rename-Item -LiteralPath $root -NewName 'moved'
+        { & $wiki -Action ShowConfig } | Should -Throw '*selected wiki vault is missing*'
+        { & $wiki -Action NewTopic -Title 'Do not write' } | Should -Throw '*selected wiki vault is missing*'
+        Test-Path -LiteralPath (Join-Path $profile 'PersonalWiki') | Should -BeFalse
+        Get-Content -LiteralPath $settings -Raw | Should -BeExactly $original
+    }
+
+    It 'test:PersonalWiki.CaptureLocal files a readable, linked note through the native payload and preserves it on a repeat' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title $fixture.topic -Description $fixture.description -Aliases $fixture.aliases
+        $inspection = & $wiki -Action InspectCapture -Url $fixture.clear.url
+        $inspection.Topics.Title | Should -BeExactly $fixture.topic
+        $inspection.Topics.Description | Should -BeExactly $fixture.description
+        $inspection.Topics.Aliases | Should -BeExactly ($fixture.aliases -join ', ')
+        $note = Save-FixtureCapture $inspection $fixture.clear.summary $topic.Id
+        $note.Status | Should -BeExactly filed
+        Split-Path -Parent $note.Path | Should -BeExactly (Split-Path -Parent $topic.Path)
+        $text = Get-Content -LiteralPath $note.Path -Raw
+        $text | Should -Match ([regex]::Escape($fixture.clear.summary))
+        $text | Should -Match ([regex]::Escape('[Source](<https://example.org/fixtures/fieldwork?view=night&amp;lang=en>)'))
+        Get-Content -LiteralPath $topic.Path -Raw | Should -Match ([regex]::Escape((Split-Path -Leaf $note.Path)))
+
+        Add-Content -LiteralPath $note.Path -Value 'Hand-edited observation.'
+        $edited = Get-Content -LiteralPath $note.Path -Raw
+        $repeatUrl = 'HTTPS://EXAMPLE.ORG:443/fixtures/fieldwork?view=night&lang=en#section'
+        $repeat = & $wiki -Action InspectCapture -Url $repeatUrl
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.Path | Should -BeExactly $note.Path
+        $duplicate = Save-FixtureCapture $inspection 'A replacement summary.'
+        $duplicate.Path | Should -BeExactly $note.Path
+        Get-Content -LiteralPath $note.Path -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath $root -File -Recurse -Filter 'ref-*.md').Count | Should -Be 1
+    }
+
+    It 'test:PersonalWiki.CaptureLocal retains ambiguous captures in the inbox and writes nothing for unreadable evidence' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title $fixture.topic
+        & $wiki -Action NewTopic -Title 'Image calibration' | Out-Null
+        $ambiguous = & $wiki -Action InspectCapture -Url $fixture.ambiguous.url
+        $ambiguous.Topics.Count | Should -Be 2
+        $inboxNote = Save-FixtureCapture $ambiguous $fixture.ambiguous.summary
+        $inboxNote.Status | Should -BeExactly inbox
+        Split-Path -Parent $inboxNote.Path | Should -BeExactly (Join-Path $root 'inbox')
+        Get-Content -LiteralPath $inboxNote.Path -Raw | Should -Match ([regex]::Escape($fixture.ambiguous.summary))
+        (Save-FixtureCapture $ambiguous $fixture.ambiguous.summary $topic.Id).Status | Should -BeExactly duplicate
+
+        $missing = & $wiki -Action InspectCapture -Url $fixture.unreadable
+        $result = Save-FixtureCapture $missing -Unreadable
+        $result.Status | Should -BeExactly unreadable
+        $result.Reason | Should -Match 'no note was saved'
+        @(Get-ChildItem -LiteralPath $root -File -Recurse -Filter 'ref-*.md').Count | Should -Be 1
+    }
+
+    It 'test:PersonalWiki.CaptureLocal rejects unsafe inputs and linked destinations, and renders supplied text as text' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        { & $wiki -Action InspectCapture -Url 'https://localhost/fixtures' } | Should -Throw '*public HTTPS*'
+        { & $wiki -Action InspectCapture -Url 'https://user@example.org/fixtures' } | Should -Throw '*without credentials*'
+        $inspection = & $wiki -Action InspectCapture -Url $fixture.clear.url
+        { Save-FixtureCapture $inspection $fixture.clear.summary '..\outside' } | Should -Throw '*invalid wiki topic ID*'
+
+        $target = Join-Path $profile 'outside'
+        [void][IO.Directory]::CreateDirectory($target)
+        $inbox = Join-Path $root 'inbox'
+        Rename-Item -LiteralPath $inbox -NewName 'original-inbox'
+        $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+        $link = New-Item -Path $inbox -ItemType $linkType -Target $target
+        try {
+            { Save-FixtureCapture $inspection $fixture.clear.summary } | Should -Throw '*linked wiki path*'
+            @(Get-ChildItem -LiteralPath $target -Force).Count | Should -Be 0
+        }
+        finally {
+            $link.Delete()
+            Rename-Item -LiteralPath (Join-Path $root 'original-inbox') -NewName 'inbox'
+        }
+        $note = Save-FixtureCapture $inspection '1. Read [the diagram] and <figure> as text.'
+        $text = Get-Content -LiteralPath $note.Path -Raw
+        $text | Should -Match ([regex]::Escape('1\. Read'))
+        $text | Should -Match ([regex]::Escape('\[the diagram\]'))
+        $text | Should -Match '&lt;figure&gt;'
+    }
+
+    It 'test:PersonalWiki.SearchModes returns local exact and partial links and keeps a miss in plain mode' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title $searchFixture.topic -Description $searchFixture.description
+        $inspection = & $wiki -Action InspectCapture -Url $searchFixture.url
+        $note = Save-FixtureCapture $inspection $searchFixture.summary $topic.Id
+        New-SearchFixtureNote (Join-Path $root 'inbox') 1 "An unrelated use of $($searchFixture.exact)."
+        Add-Content -LiteralPath $note.Path -Value $searchFixture.bodyOnly
+
+        $exact = & $wiki -Action Search -Query $searchFixture.exact -TopicId $topic.Id
+        $exact.Mode | Should -BeExactly plain
+        $exact.MatchCount | Should -Be 1
+        $exact.Results[0].Match | Should -BeExactly phrase
+        ([uri]$exact.Results[0].Link).LocalPath | Should -BeExactly $note.Path
+        $exact.Coverage.NotesChecked | Should -Be 1
+        $plain = & $wiki -Action Search -Query $searchFixture.partial
+        $plain.Results[0].Match | Should -BeExactly partial
+        $plain.Coverage.NotesChecked | Should -Be 2
+        foreach ($query in @($searchFixture.paraphrase, $searchFixture.bodyOnly)) {
+            $miss = & $wiki -Action Search -Query $query
+            $miss.Mode | Should -BeExactly plain
+            $miss.Status | Should -BeExactly no-match
+            $miss.Results.Count | Should -Be 0
+            $miss.Coverage.Complete | Should -BeTrue
+            $miss.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
+        }
+        $plain.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
+    }
+
+    It 'test:PersonalWiki.SearchModes resolves only bounded synthetic Copilot selections and reports an unrelated no-match' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title $searchFixture.topic -Description $searchFixture.description
+        $note = Save-FixtureCapture (& $wiki -Action InspectCapture -Url $searchFixture.url) $searchFixture.summary $topic.Id
+        Add-Content -LiteralPath $note.Path -Value $searchFixture.bodyOnly
+
+        $prepared = & $wiki -Action PrepareDeeperSearch -Query $searchFixture.paraphrase
+        $prepared.Status | Should -BeExactly ready
+        $prepared.ModelInput | Should -Not -Match ([regex]::Escape($searchFixture.bodyOnly))
+        $prepared.ModelInput | Should -Not -Match ([regex]::Escape($searchFixture.url))
+        $prepared.ModelInput | Should -Not -Match 'file:|"path":'
+        $packet = $prepared.ModelInput | ConvertFrom-Json
+        $packet.query | Should -BeExactly $searchFixture.paraphrase
+        # Feed the intended result ID from the delivered packet, not an actual model call.
+        $selected = @($packet.candidates | Where-Object { $_.kind -eq 'note' -and $_.summary -ceq $searchFixture.summary })
+        $selected.Count | Should -Be 1
+        $result = & $wiki -Action ResolveDeeperSearch -Query $searchFixture.paraphrase -ExpectedInputId $prepared.InputId `
+            -MatchIds $selected[0].id
+        $result.Status | Should -BeExactly matched
+        ([uri]$result.Results[0].Link).LocalPath | Should -BeExactly $note.Path
+        $result.Coverage.NotesChecked | Should -Be 1
+        { & $wiki -Action ResolveDeeperSearch -Query $searchFixture.paraphrase -ExpectedInputId $prepared.InputId -MatchIds 'r999' } |
+            Should -Throw '*not a prepared candidate*'
+
+        $unrelated = & $wiki -Action PrepareDeeperSearch -Query $searchFixture.unrelated
+        $miss = & $wiki -Action ResolveDeeperSearch -Query $searchFixture.unrelated -ExpectedInputId $unrelated.InputId `
+            -MatchIds $searchFixture.unrelatedMatchIds
+        $miss.Status | Should -BeExactly no-match
+        $miss.Results.Count | Should -Be 0
+        $miss.Coverage.TopicsChecked | Should -Be 1
+        $miss.Coverage.NotesChecked | Should -Be 1
+        $miss.Coverage.Complete | Should -BeTrue
+
+        Select-Wiki (Join-Path $profile 'other') | Out-Null
+        { & $wiki -Action ResolveDeeperSearch -Query $searchFixture.unrelated -ExpectedInputId $unrelated.InputId -MatchIds @() } |
+            Should -Throw '*input changed*'
+    }
+
+    It 'test:PersonalWiki.SearchModes caps candidate counts and reports incomplete coverage for additional topics and notes' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        foreach ($number in 1..21) {
+            $folder = Join-Path $root 'topics' "topic-budget-$number-00000000"
+            [void][IO.Directory]::CreateDirectory($folder)
+            Set-Content -LiteralPath (Join-Path $folder 'index.md') -Encoding utf8 -Value @(
+                "# Inventory $number", '', 'An inventory entry.', '', 'Aliases: catalog', '', '## References'
+            )
+        }
+        foreach ($number in 1..13) {
+            New-SearchFixtureNote (Join-Path $root 'inbox') $number "A short source summary $number."
+        }
+
+        $prepared = & $wiki -Action PrepareDeeperSearch -Query 'inventory'
+        $candidates = ($prepared.ModelInput | ConvertFrom-Json).candidates
+        @($candidates | Where-Object kind -EQ topic).Count | Should -Be 20
+        @($candidates | Where-Object kind -EQ note).Count | Should -Be 12
+        $prepared.Coverage.TopicsChecked | Should -Be 20
+        $prepared.Coverage.TopicsAvailable | Should -Be 21
+        $prepared.Coverage.NotesChecked | Should -Be 12
+        $prepared.Coverage.NotesAvailable | Should -Be 13
+        $prepared.Coverage.Complete | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.SearchModes caps the complete UTF-8 packet even below the candidate count limits' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $summary = [string][char]0x754C * 1000
+        foreach ($number in 1..3) { New-SearchFixtureNote (Join-Path $root 'inbox') $number $summary }
+        $prepared = & $wiki -Action PrepareDeeperSearch -Query 'snow'
+        $packet = $prepared.ModelInput | ConvertFrom-Json
+        $packet.candidates.Count | Should -Be 2
+        $packet.candidates[0].summary | Should -BeExactly $summary
+        [Text.Encoding]::UTF8.GetByteCount($prepared.ModelInput) | Should -BeLessOrEqual 6144
+        $prepared.Coverage.NotesChecked | Should -Be 2
+        $prepared.Coverage.NotesAvailable | Should -Be 3
+        $prepared.Coverage.Complete | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.WorkIntake requires separate approval before provider reads or work and personal writes' {
+        (& $wiki -Action ShowConfig -Scope Work).ProposedRoot | Should -BeNullOrEmpty
+        { & $wiki -Action PreviewConfig -Scope Work } | Should -Throw '*no default work vault*'
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Join-Path $profile 'work'
+        $fake = [pscustomobject]@{ VaultRoot = $work; VaultId = $personal.VaultId }
+        $approval = New-WorkArguments $fake
+        $reads = @{ Count = 0 }
+        $provider = { $reads.Count++; '{"status":"denied"}' }
+        { Read-FixtureCalendar $approval $provider } | Should -Throw '*no work wiki is selected*'
+        { & $wiki -Action SetConfig -Scope Work -VaultPath $work -Mode Setup -Confirmed } |
+            Should -Throw '*destination must be explicitly approved*'
+        { Select-WorkWiki (Join-Path $personal.VaultRoot 'work') } | Should -Throw '*overlaps*'
+        $checkout = Join-Path $profile 'checkout'
+        [void][IO.Directory]::CreateDirectory((Join-Path $checkout '.git'))
+        { Select-WorkWiki (Join-Path $checkout 'work') } | Should -Throw '*outside any Git repository*'
+        Test-Path -LiteralPath $work | Should -BeFalse
+        $reads.Count | Should -Be 0
+
+        $approved = New-WorkArguments (Select-WorkWiki $work)
+        $window = & $wiki -Action PrepareWorkIntake @approved
+        $unapproved = $approved.Clone()
+        $unapproved.WorkScopeApproved = $false
+        { Read-FixtureCalendar $unapproved $provider } | Should -Throw '*explicit approved processing and retention*'
+        { & $wiki -Action ReceiveWorkIntake @unapproved -ExpectedWindowId $window.WindowId -CalendarJson '{}' -ObservationJson '[]' } |
+            Should -Throw '*explicit approved processing and retention*'
+        $newWork = Select-WorkWiki (Join-Path $profile 'other work')
+        { Read-FixtureCalendar $approved $provider } | Should -Throw '*not the approved destination*'
+        $reads.Count | Should -Be 0
+        foreach ($root in @($personal.VaultRoot, $work, $newWork.VaultRoot)) {
+            Test-Path -LiteralPath (Join-Path $root 'meeting-review.json') | Should -BeFalse
+        }
+        (& $wiki -Action ShowConfig).VaultRoot | Should -BeExactly $personal.VaultRoot
+    }
+
+    It 'test:PersonalWiki.WorkIntake screens the named-zone window and keeps distinct recurring occurrences' {
+        $selection = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $selection
+        $window = & $wiki -Action PrepareWorkIntake @approval
+        $window.From | Should -BeLike '2025-11-01T00:00:00*-07:00'
+        $window.Until | Should -BeLike '2025-11-04T00:00:00*-08:00'
+        $ambiguous = $approval.Clone()
+        $ambiguous.From = '2025-11-02T01:30'
+        { & $wiki -Action PrepareWorkIntake @ambiguous } | Should -Throw '*ambiguous time*'
+
+        $calendarJson = $workFixture.calendar | ConvertTo-Json -Depth 8 -Compress
+        $screen = & $wiki -Action ScreenWorkCalendar @approval -ExpectedWindowId $window.WindowId -CalendarJson $calendarJson
+        $screen.Status | Should -BeExactly complete
+        $screen.Excluded | Should -Be 3
+        $screen.Occurrences.EventId | Should -Not -Contain 'calendar-outside'
+        $screen.Occurrences.EventId | Should -Not -Contain 'calendar-cancelled'
+        $screen.Occurrences.EventId | Should -Not -Contain 'calendar-non-teams'
+        $recurring = @($screen.Occurrences | Where-Object SeriesMasterId -EQ 'calendar-series')
+        ($recurring.EventId -join ',') | Should -BeExactly 'calendar-series-a,calendar-series-b'
+        $recurring[0].JoinUrl | Should -BeExactly $recurring[1].JoinUrl
+        Test-Path -LiteralPath (Join-Path $selection.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.WorkIntake persists pending and explicit selections without treating an invite or denial as evidence' {
+        $selection = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $selection
+        $window = & $wiki -Action PrepareWorkIntake @approval
+        $argsForReceipt = @{
+            ExpectedWindowId = $window.WindowId
+            CalendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
+            ObservationJson = ConvertTo-Json -InputObject $workFixture.observations -Depth 8 -Compress
+        }
+        $batch = & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $confirmed.State | Should -BeExactly eligible
+        $confirmed.Attendance | Should -BeExactly confirmed
+        $confirmed.Artifact.Id | Should -BeExactly 'transcript-field'
+        $invited = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-a'
+        $denied = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-b'
+        $denied.Attendance | Should -BeExactly unknown
+        $invited.Id | Should -Not -Be $denied.Id
+        $invited.State | Should -BeExactly review
+        $invited.Attendance | Should -BeExactly unknown
+        foreach ($state in @('denied', 'missing', 'incomplete', 'unavailable')) {
+            $blocked = $batch.Candidates | Where-Object ArtifactStatus -EQ $state
+            $blocked.State | Should -BeExactly blocked
+        }
+        $queuePath = Join-Path $selection.VaultRoot 'meeting-review.json'
+        $pending = Get-Content -LiteralPath $queuePath -Raw
+        ($pending | ConvertFrom-Json -AsHashtable)[$invited.Id].disposition | Should -BeExactly pending
+        $pending | Should -Not -Match 'FIXTURE-BODY-MUST-NOT-BE-PERSISTED|transcript-field|https://'
+        { & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt -SelectIds $denied.Id -ExpectedReviewId $batch.ReviewId } |
+            Should -Throw '*not selectable*'
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $pending
+
+        $incomplete = $batch.Candidates | Where-Object EventId -EQ 'calendar-incomplete'
+        $selected = & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt `
+            -SelectIds $invited.Id,$incomplete.Id -ExpectedReviewId $batch.ReviewId
+        $accepted = $selected.Candidates | Where-Object Id -EQ $invited.Id
+        $accepted.State | Should -BeExactly eligible
+        $accepted.Disposition | Should -BeExactly selected
+        $accepted.Attendance | Should -BeExactly unknown
+        $stillBlocked = $selected.Candidates | Where-Object Id -EQ $incomplete.Id
+        $stillBlocked.Disposition | Should -BeExactly selected
+        $stillBlocked.State | Should -BeExactly blocked
+        $reviewed = Get-Content -LiteralPath $queuePath -Raw
+        ($reviewed | ConvertFrom-Json -AsHashtable)[$invited.Id].disposition | Should -BeExactly selected
+        $repeated = & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt
+        ($repeated.Candidates | Where-Object Id -EQ $invited.Id).Disposition | Should -BeExactly selected
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $reviewed
+        { & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt -SelectIds $invited.Id -ExpectedReviewId $batch.ReviewId } |
+            Should -Throw '*review changed*'
+    }
+
+    It 'test:PersonalWiki.WorkIntake distinguishes blocked calendar reads from incomplete coverage and refuses unscreened artifacts' {
+        $selection = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $selection
+        $window = & $wiki -Action PrepareWorkIntake @approval
+        foreach ($status in @('denied', 'missing', 'unavailable', 'incomplete')) {
+            $report = @{ status = $status; accountId = 'fixture-user'; occurrences = @() } | ConvertTo-Json -Compress
+            $result = & $wiki -Action ReceiveWorkIntake @approval -ExpectedWindowId $window.WindowId `
+                -CalendarJson $report -ObservationJson '[]'
+            $result.Status | Should -BeExactly $status
+        }
+        $noIdentity = '{"status":"complete","occurrences":[]}'
+        (& $wiki -Action ScreenWorkCalendar @approval -ExpectedWindowId $window.WindowId -CalendarJson $noIdentity).Status |
+            Should -BeExactly identity-unavailable
+        $calendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
+        $outside = '[{"eventId":"calendar-outside","status":"missing"}]'
+        { & $wiki -Action ReceiveWorkIntake @approval -ExpectedWindowId $window.WindowId `
+                -CalendarJson $calendarJson -ObservationJson $outside } | Should -Throw '*unique screened occurrences*'
+        Test-Path -LiteralPath (Join-Path $selection.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRecords files one linked summary, supported editable tasks, and separate ideas without overwriting on repeat' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $personalTopic = & $wiki -Action NewTopic -Title 'Private reference'
+        $personalBefore = Get-Content -LiteralPath $personalTopic.Path -Raw
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $secondTopic = & $wiki -Action NewTopic -Scope Work @approval -Title 'Different work topic'
+        $arguments = New-MeetingArguments $work
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $recordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+
+        $result = & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson
+        $result.Status | Should -BeExactly filed
+        $result.TaskCount | Should -Be 2
+        $result.IdeaCount | Should -Be 1
+        $result.ExcludedActions | Should -Be 2
+        Split-Path -Parent $result.NotePath | Should -BeExactly (Split-Path -Parent $topic.Path)
+        $note = Get-Content -LiteralPath $result.NotePath -Raw
+        $tasks = Get-Content -LiteralPath $result.TasksPath -Raw
+        $ideas = Get-Content -LiteralPath $result.IdeasPath -Raw
+        $name = Split-Path -Leaf $result.NotePath
+        $note | Should -Match ([regex]::Escape($meetingFixture.draft.summary))
+        $note | Should -Match ([regex]::Escape("[Source](<$($meetingFixture.sourceUrl.Replace('&', '&amp;'))>)"))
+        $note | Should -Match ([regex]::Escape("[Tasks](<../../tasks/$name>) | [Ideas](<../../ideas/$name>)"))
+        Get-Content -LiteralPath $topic.Path -Raw | Should -Match ([regex]::Escape("](<$name>)"))
+        $tasks | Should -Match '(?m)^- \[ \] Send the observation log \(Due: 2025-11-07\) \[Meeting\]'
+        $tasks | Should -Match '(?m)^- \[ \] Verify sensor alignment \[Meeting\]'
+        $tasks | Should -Match ([regex]::Escape("[Meeting](<../topics/$($topic.Id)/$name>)"))
+        $tasks | Should -Not -Match '2099-12-31|camera rental|travel budget'
+        $ideas | Should -Match '(?m)^- Try a reusable calibration checklist\. \[Meeting\]'
+        ($note + $tasks + $ideas) | Should -Not -Match 'FIXTURE-(RAW-MEETING-BODY|BODY-MUST-NOT-BE-PERSISTED)'
+        $edited = $tasks.Replace('- [ ] Send the observation log', '- [x] Send the observation log')
+        Set-Content -LiteralPath $result.TasksPath -Value $edited -NoNewline
+        $duplicate = & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $secondTopic.Id -RecordJson $recordJson
+        $duplicate.Status | Should -BeExactly duplicate
+        $duplicate.NotePath | Should -BeExactly $result.NotePath
+        Get-Content -LiteralPath $result.TasksPath -Raw | Should -BeExactly $edited
+        Get-Content -LiteralPath $result.NotePath -Raw | Should -BeExactly $note
+        Get-Content -LiteralPath $result.IdeasPath -Raw | Should -BeExactly $ideas
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 3
+        Get-Content -LiteralPath $secondTopic.Path -Raw | Should -Not -Match ([regex]::Escape($name))
+        Get-Content -LiteralPath $personalTopic.Path -Raw | Should -BeExactly $personalBefore
+        @(Get-ChildItem -LiteralPath $personal.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.MeetingRecords keeps ambiguous routing in review and clears it after an explicit work-topic choice' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $arguments = New-MeetingArguments $work
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $pending = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-a'
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        & $wiki -Action ReceiveWorkIntake @arguments -SelectIds $pending.Id -ExpectedReviewId $batch.ReviewId | Out-Null
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $pending.Id).Status | Should -BeExactly needs-topic
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id).Status | Should -BeExactly needs-topic
+        $queuePath = Join-Path $work.VaultRoot 'meeting-review.json'
+        (Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable)[$pending.Id].needsTopic | Should -BeTrue
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $review = & $wiki -Action ReceiveWorkIntake @arguments
+        ($review.Candidates | Where-Object Id -EQ $confirmed.Id).NeedsTopic | Should -BeTrue
+        $eligible = $review.Candidates | Where-Object Id -EQ $pending.Id
+        $eligible.NeedsTopic | Should -BeTrue
+        $eligible.Disposition | Should -BeExactly selected
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title 'Recurring review'
+        $draft = @{
+            eventId = $eligible.EventId; onlineMeetingId = $eligible.Artifact.MeetingId
+            artifactId = $eligible.Artifact.Id; artifactKind = $eligible.Artifact.Kind
+            summary = 'The first recurring review checked the instrument mount.'; actions = @(); ideas = @()
+        } | ConvertTo-Json -Compress
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $pending.Id -TopicId $topic.Id -RecordJson $draft).Status |
+            Should -BeExactly filed
+        $stored = (Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable)[$pending.Id]
+        $stored.disposition | Should -BeExactly selected
+        $stored.Contains('needsTopic') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRecords refuses pending attendance, mismatched artifacts, and an unavailable source before writing' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $arguments = New-MeetingArguments $work
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $invited = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-a'
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $recordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+        $wrongArtifact = $recordJson.Replace('"transcript-field"', '"for-a-different-occurrence"')
+        $ambiguousArtifact = $recordJson.Replace('"transcript-field"', '["transcript-field"]')
+        $noSource = New-MeetingArguments $work -WithoutSource
+        $unsafeSource = $arguments + @{}
+        $unsafeSource.ObservationJson = $arguments.ObservationJson.Replace($meetingFixture.sourceUrl, 'https://example.org/download?sig=fixture-token')
+        $queuePath = Join-Path $work.VaultRoot 'meeting-review.json'
+        $before = Get-Content -LiteralPath $queuePath -Raw
+
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $invited.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*only an eligible occurrence*'
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $wrongArtifact } |
+            Should -Throw '*does not match the eligible occurrence and available artifact*'
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $ambiguousArtifact } |
+            Should -Throw '*does not match the eligible occurrence and available artifact*'
+        { & $wiki -Action WriteMeetingRecords @noSource -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*no exact, usable source link*'
+        { & $wiki -Action WriteMeetingRecords @unsafeSource -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*user-facing HTTPS source link*'
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $before
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $newWork = Select-WorkWiki (Join-Path $profile 'other-work')
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
+            Should -Throw '*not the approved destination*'
+        Test-Path -LiteralPath (Join-Path $newWork.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.ScheduledSync files a clear meeting once, queues uncertain routing, and skips settled or reliably unchanged work' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $calls = @{ calendar = 0; artifacts = [Collections.Generic.List[string]]::new(); routes = [Collections.Generic.List[string]]::new() }
+        $calendarProvider = {
+            param($Window)
+            $calls.calendar++
+            return @{ status = 'complete'; accountId = 'fixture-user'; occurrences = $scheduleFixture.occurrences }
+        }
+        $artifactProvider = {
+            param($Occurrence)
+            $calls.artifacts.Add($Occurrence.EventId)
+            return New-SyncObservation $Occurrence
+        }
+        $classifier = {
+            param($Candidate)
+            $calls.routes.Add($Candidate.EventId)
+            if ($Candidate.EventId -eq 'calendar-confirmed') {
+                return @{ id = $Candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft }
+            }
+            return @{ id = $Candidate.Id; topicId = $null }
+        }
+
+        $first = Invoke-FixtureSync $job $calendarProvider $artifactProvider $classifier
+        $first.Status | Should -BeExactly complete
+        ([DateTimeOffset]$first.Until - [DateTimeOffset]$first.From).TotalHours | Should -Be 4
+        $first.Records.Count | Should -Be 1
+        $first.Records[0].Status | Should -BeExactly filed
+        $first.PendingAttendance | Should -Be 4
+        $calls.artifacts.Count | Should -Be 5
+        ($calls.routes -join ',') | Should -BeExactly 'calendar-confirmed'
+        $tasksPath = $first.Records[0].TasksPath
+        $edited = (Get-Content -LiteralPath $tasksPath -Raw).Replace('- [ ] Send the observation log', '- [x] Send the observation log')
+        Set-Content -LiteralPath $tasksPath -Value $edited -NoNewline
+
+        $manual = $approval.Clone()
+        $manual.From = $first.From
+        $manual.Until = $first.Until
+        $receipt = @{
+            ExpectedWindowId = (& $wiki -Action PrepareWorkIntake @manual).WindowId
+            CalendarJson = ConvertTo-Json -InputObject (& $calendarProvider $null) -Depth 10 -Compress
+            ObservationJson = ConvertTo-Json -InputObject @(
+                foreach ($row in $scheduleFixture.occurrences) { New-SyncObservation ([pscustomobject]@{ EventId = $row.id }) }
+            ) -Depth 10 -Compress
+        }
+        $review = & $wiki -Action ReceiveWorkIntake @manual @receipt
+        $dismiss = ($review.Candidates | Where-Object EventId -EQ 'sync-dismissed').Id
+        $select = ($review.Candidates | Where-Object EventId -EQ 'sync-selected').Id
+        & $wiki -Action ReceiveWorkIntake @manual @receipt -DismissIds $dismiss -ExpectedReviewId $review.ReviewId | Out-Null
+        { & $wiki -Action ReceiveWorkIntake @manual @receipt -SelectIds $select -ExpectedReviewId $review.ReviewId } |
+            Should -Throw '*review changed*'
+        $current = & $wiki -Action ReceiveWorkIntake @manual @receipt
+        & $wiki -Action ReceiveWorkIntake @manual @receipt -SelectIds $select -ExpectedReviewId $current.ReviewId | Out-Null
+
+        $calls.artifacts.Clear()
+        $calls.routes.Clear()
+        $job.SyncAt = '2025-11-01T18:00:00-07:00'
+        $second = Invoke-FixtureSync $job $calendarProvider $artifactProvider $classifier
+        $second.Status | Should -BeExactly complete
+        $second.Coverage.AlreadyFiled | Should -Be 1
+        $second.Coverage.Dismissed | Should -Be 1
+        $second.Coverage.UnchangedReview | Should -Be 1
+        $second.Coverage.WithoutEvidenceRevision | Should -Be 2
+        ($calls.artifacts -join ',') | Should -BeExactly 'sync-selected,sync-unversioned'
+        ($calls.routes -join ',') | Should -BeExactly 'sync-selected'
+        $second.Records[0].Status | Should -BeExactly needs-topic
+        $queue = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') -Raw | ConvertFrom-Json -AsHashtable
+        $queue[$dismiss].disposition | Should -BeExactly dismissed
+        $queue[$select].disposition | Should -BeExactly selected
+        $queue[$select].needsTopic | Should -BeTrue
+        ($queue.Values | Where-Object eventId -EQ 'sync-pending').disposition | Should -BeExactly pending
+        Get-Content -LiteralPath $tasksPath -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 3
+    }
+
+    It 'test:PersonalWiki.ScheduledSync catches up one bounded window and preserves last success on denied and incomplete visits' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $never = { throw 'Scheduled visit called a forbidden artifact reader or classifier.' }
+        $empty = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @() } }
+        $initial = Invoke-FixtureSync $job $empty $never $never
+        $initial.Status | Should -BeExactly complete
+        $job.SyncAt = '2025-11-05T14:00:00-08:00'
+        $visits = [Collections.Generic.List[object]]::new()
+        $blocked = Invoke-FixtureSync $job {
+            param($Window)
+            $visits.Add($Window)
+            @{ status = 'denied' }
+        } $never $never
+        $blocked.Status | Should -BeExactly blocked
+        $blocked.Reason | Should -BeExactly denied
+        ([DateTimeOffset]$blocked.LastSuccess.until) | Should -Be ([DateTimeOffset]$initial.Until)
+        $visits.Count | Should -Be 1
+        $visits[0].CatchUpClipped | Should -BeTrue
+        ([DateTimeOffset]$visits[0].Until - [DateTimeOffset]$visits[0].From).TotalHours | Should -Be 24
+
+        $incomplete = Invoke-FixtureSync $job {
+            param($Window)
+            $visits.Add($Window)
+            @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @(
+                    @{ id = 'in-window'; type = 'singleInstance'; start = '2025-11-05T11:00:00-08:00'; end = '2025-11-05T12:00:00-08:00'
+                        isCancelled = $false; isOnlineMeeting = $true }
+                    $scheduleFixture.occurrences[0]
+                )
+            }
+        } {
+            param($Occurrence)
+            if ($Occurrence.EventId -ne 'in-window') { throw 'Read outside the bounded catch-up window.' }
+            @{ eventId = 'in-window'; status = 'unavailable' }
+        } $never
+        $visits.Count | Should -Be 2
+        $incomplete.Status | Should -BeExactly incomplete
+        $incomplete.Coverage.Excluded | Should -Be 1
+        $incomplete.BlockedArtifacts[0].ArtifactStatus | Should -BeExactly unavailable
+        ([DateTimeOffset]$incomplete.LastSuccess.until) | Should -Be ([DateTimeOffset]$initial.Until)
+    }
+
+    It 'test:PersonalWiki.ScheduledSync carries the first incomplete interval into the next visit within the catch-up bound' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $provider = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @($scheduleFixture.occurrences[0]) } }
+        $first = Invoke-FixtureSync $job $provider {
+            param($Occurrence)
+            @{ eventId = $Occurrence.EventId; status = 'unavailable' }
+        } { throw 'Unavailable evidence must not dispatch classification.' }
+        $first.Status | Should -BeExactly incomplete
+        $first.LastSuccess | Should -BeNullOrEmpty
+        ([DateTimeOffset]$first.Until - [DateTimeOffset]$first.From).TotalHours | Should -Be 4
+        $first.BlockedArtifacts.Count | Should -Be 1
+
+        $delayedJob = $job.Clone()
+        $delayedJob.SyncAt = '2025-11-02T18:00:00-08:00'
+        $delayed = & $wiki -Action PrepareScheduledSync @delayedJob
+        $delayed.CatchUpClipped | Should -BeTrue
+        ([DateTimeOffset]$delayed.Until - [DateTimeOffset]$delayed.From).TotalHours | Should -Be 24
+        $delayed.LastSuccess | Should -BeNullOrEmpty
+
+        $job.SyncAt = '2025-11-01T18:00:00-07:00'
+        $read = [Collections.Generic.List[string]]::new()
+        $next = Invoke-FixtureSync $job $provider {
+            param($Occurrence)
+            $read.Add($Occurrence.EventId)
+            New-SyncObservation $Occurrence
+        } { param($Candidate) @{ id = $Candidate.Id; topicId = $null } }
+        $next.Status | Should -BeExactly complete
+        $next.Coverage.CatchUpClipped | Should -BeFalse
+        ([DateTimeOffset]$next.From) | Should -Be ([DateTimeOffset]$first.From)
+        ($read -join ',') | Should -BeExactly 'calendar-confirmed'
+        $next.Records[0].Status | Should -BeExactly needs-topic
+        ([DateTimeOffset]$next.LastSuccess.until) | Should -Be ([DateTimeOffset]$next.Until)
+    }
+
+    It 'test:PersonalWiki.ScheduledSync marks overflow as incomplete and never reads artifacts beyond the visit cap' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $read = [Collections.Generic.List[string]]::new()
+        $visit = Invoke-FixtureSync $job {
+            @{
+                status = 'complete'; accountId = 'fixture-user'
+                occurrences = @(foreach ($number in 1..21) {
+                    $row = $scheduleFixture.occurrences[0].Clone()
+                    $row.id = 'overflow-{0:00}' -f $number
+                    $row
+                })
+            }
+        } {
+            param($Occurrence)
+            $read.Add($Occurrence.EventId)
+            New-SyncObservation $Occurrence
+        } { throw 'Uncertain attendance must not dispatch classification.' }
+        $visit.Status | Should -BeExactly incomplete
+        $visit.Coverage.Deferred | Should -Be 1
+        $read.Count | Should -Be 20
+        $read | Should -Not -Contain 'overflow-21'
+        $visit.LastSuccess | Should -BeNullOrEmpty
+    }
+
+    It 'test:PersonalWiki.ScheduledSync refuses an unapproved account, artifact capability, stale visit, or changed work root' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $never = { throw 'Scheduled visit called a forbidden provider or classifier.' }
+        $wrongAccount = Invoke-FixtureSync $job {
+            @{ status = 'complete'; accountId = 'fixture-other'; occurrences = $scheduleFixture.occurrences }
+        } $never $never
+        $wrongAccount.Reason | Should -BeExactly account-mismatch
+        $job.ApprovedArtifactKinds = 'aiInsight'
+        { Invoke-FixtureSync $job {
+                @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @($scheduleFixture.occurrences[0]) }
+            } { param($Occurrence) New-SyncObservation $Occurrence } $never } |
+            Should -Throw '*artifact capability outside the approved job scope*'
+        $checkpoint = Join-Path $work.VaultRoot 'meeting-sync.json'
+        Test-Path -LiteralPath $checkpoint | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') | Should -BeFalse
+
+        $empty = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @() } }
+        $prepared = & $wiki -Action PrepareScheduledSync @job
+        $null = Invoke-FixtureSync $job $empty $never $never
+        { & $wiki -Action ScreenScheduledCalendar @job -ExpectedWindowId $prepared.WindowId -CalendarJson '{}' } |
+            Should -Throw '*checkpoint changed*'
+        $old = Get-Content -LiteralPath $checkpoint -Raw
+        $destination = Select-WorkWiki (Join-Path $profile 'new-work')
+        { Invoke-FixtureSync $job $never $never $never } | Should -Throw '*not the approved destination*'
+        Get-Content -LiteralPath $checkpoint -Raw | Should -BeExactly $old
+        @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.work-wiki'
+    }
+
+    It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and stops at that workweek Friday' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $tasks = Join-Path $personal.VaultRoot 'tasks'
+        [void][IO.Directory]::CreateDirectory($tasks)
+        $list = Join-Path $tasks 'my tasks.md'
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiTasks.md') -Destination $list
+        $original = Get-Content -LiteralPath $list -Raw
+
+        $instant = '2025-11-07T04:30:00Z'
+        $thursday = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf $instant
+        $thursday.AsOf | Should -BeExactly '2025-11-06'
+        $thursday.Through | Should -BeExactly '2025-11-07'
+        ($thursday.Overdue.Text -join ',') | Should -BeExactly 'Reserve a storage shelf'
+        ($thursday.Today.Text -join ',') | Should -BeExactly 'Sort the cables'
+        ($thursday.LaterThisWeek.Text -join ',') | Should -BeExactly 'Label the bins'
+        ($thursday.Undated.Text -join ',') | Should -BeExactly 'Collect the spare adapters'
+        $thursday.Today[0].Path | Should -BeExactly $list
+        $thursday.Today[0].Line | Should -Be 4
+
+        $friday = & $wiki -Action ListTasks -TimeZone UTC -AsOf $instant
+        $friday.AsOf | Should -BeExactly '2025-11-07'
+        ($friday.Overdue.Text -join ',') | Should -BeExactly 'Reserve a storage shelf,Sort the cables'
+        ($friday.Today.Text -join ',') | Should -BeExactly 'Label the bins'
+        $friday.LaterThisWeek.Count | Should -Be 0
+        $weekend = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-09'
+        $weekend.Through | Should -BeExactly '2025-11-07'
+        $weekend.LaterThisWeek.Count | Should -Be 0
+        Get-Content -LiteralPath $list -Raw | Should -BeExactly $original
+        Test-Path -LiteralPath (Join-Path $personal.VaultRoot 'briefs') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MorningBrief refreshes one dated snapshot from canonical meeting tasks in the approved work vault' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $meeting = New-MeetingArguments $work
+        $intake = & $wiki -Action ReceiveWorkIntake @meeting
+        $eligible = $intake.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $records = & $wiki -Action WriteMeetingRecords @meeting -CandidateId $eligible.Id -TopicId $topic.Id `
+            -RecordJson (ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress)
+        $taskPath = $records.TasksPath
+        $before = Get-Content -LiteralPath $taskPath -Raw
+        $clock = '2025-11-07T16:00:00Z'
+        { & $wiki -Action WriteMorningBrief -Scope Work -TimeZone 'America/Los_Angeles' -AsOf $clock } |
+            Should -Throw '*explicit approved processing and retention*'
+
+        $first = & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf $clock
+        $first.AsOf | Should -BeExactly '2025-11-07'
+        $first.GeneratedAt | Should -Match '^2025-11-07T08:00:00.*-08:00$'
+        $first.Path | Should -BeExactly (Join-Path $work.VaultRoot 'briefs\2025-11-07.md')
+        $brief = Get-Content -LiteralPath $first.Path -Raw
+        $brief | Should -Match '(?s)## Due today.*- Send the observation log \(Due: 2025-11-07\) \[Task list\]'
+        $brief | Should -Match '(?s)## Undated.*- Verify sensor alignment \[Task list\]'
+        $brief | Should -Match ([regex]::Escape("../tasks/$(Split-Path -Leaf $taskPath)"))
+        $brief | Should -Not -Match '\[Meeting\]|camera rental|travel budget'
+        Get-Content -LiteralPath $taskPath -Raw | Should -BeExactly $before
+
+        $edited = $before.Replace('- [ ] Send the observation log', '- [X] Send the observation log')
+        Set-Content -LiteralPath $taskPath -Value $edited -NoNewline
+        $repeat = & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf '2025-11-07T16:10:00Z'
+        $repeat.Path | Should -BeExactly $first.Path
+        $updated = Get-Content -LiteralPath $repeat.Path -Raw
+        $updated | Should -Match 'Generated at: 2025-11-07T08:10'
+        $updated | Should -Not -Match 'Send the observation log'
+        $updated | Should -Match 'Verify sensor alignment'
+        Get-Content -LiteralPath $taskPath -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $repeat.Path) -File).Count | Should -Be 1
+        Test-Path -LiteralPath (Join-Path $personal.VaultRoot 'briefs') | Should -BeFalse
+
+        (& $wiki -Action ShowMorningBrief -Scope Work @approval -AsOf '2025-11-07').Path | Should -BeExactly $repeat.Path
+        $missing = & $wiki -Action ShowMorningBrief -Scope Work @approval -AsOf '2025-11-10'
+        $missing.Status | Should -BeExactly missing
+        $missing.Path | Should -BeNullOrEmpty
+        { & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf '2025-11-08T16:00:00Z' } |
+            Should -Throw '*only on weekdays*'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'briefs\2025-11-08.md') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MorningBrief does not replace a good snapshot after a task error or redirect to a new personal vault' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $approved = @{
+            ExpectedVaultRoot = $personal.VaultRoot; ExpectedVaultId = $personal.VaultId
+            TimeZone = 'America/Los_Angeles'; AsOf = '2025-11-07T16:00:00Z'
+        }
+        $snapshot = & $wiki -Action WriteMorningBrief @approved
+        $original = Get-Content -LiteralPath $snapshot.Path -Raw
+        $tasks = Join-Path $personal.VaultRoot 'tasks'
+        [void][IO.Directory]::CreateDirectory($tasks)
+        Set-Content -LiteralPath (Join-Path $tasks 'broken.md') -Value '- [ ] Check the due date (Due: 2025-02-31)'
+        { & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-07' } |
+            Should -Throw '*Invalid task deadline*line 1*'
+        { & $wiki -Action WriteMorningBrief @approved } | Should -Throw '*Invalid task deadline*line 1*'
+        Get-Content -LiteralPath $snapshot.Path -Raw | Should -BeExactly $original
+
+        $other = Select-Wiki (Join-Path $profile 'other')
+        { & $wiki -Action WriteMorningBrief @approved } | Should -Throw '*not the approved morning brief destination*'
+        Test-Path -LiteralPath (Join-Path $other.VaultRoot 'briefs') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MorningBrief returns saved freshness metadata independently of the lookup zone and refuses malformed snapshots' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $brief = & $wiki -Action WriteMorningBrief -ExpectedVaultRoot $personal.VaultRoot -ExpectedVaultId $personal.VaultId `
+            -TimeZone 'America/Los_Angeles' -AsOf '2025-11-07T16:00:00Z'
+        $lookup = & $wiki -Action ShowMorningBrief -TimeZone UTC -AsOf '2025-11-07'
+        $lookup.TimeZone | Should -BeExactly 'America/Los_Angeles'
+        $lookup.GeneratedAt | Should -BeExactly $brief.GeneratedAt
+        $lookup.AsOf | Should -BeExactly '2025-11-07'
+        $lookup.LookupTimeZone | Should -BeExactly UTC
+        $lookup.LookupDate | Should -BeExactly '2025-11-07'
+        $lookup.Path | Should -BeExactly $brief.Path
+
+        $original = Get-Content -LiteralPath $brief.Path -Raw
+        foreach ($badStamp in @('unknown', $brief.GeneratedAt.Replace('-08:00', '+00:00'))) {
+            Set-Content -LiteralPath $brief.Path -Value $original.Replace($brief.GeneratedAt, $badStamp) -NoNewline
+            { & $wiki -Action ShowMorningBrief -TimeZone UTC -AsOf '2025-11-07' } |
+                Should -Throw '*Invalid saved morning brief metadata*'
+        }
+    }
+}

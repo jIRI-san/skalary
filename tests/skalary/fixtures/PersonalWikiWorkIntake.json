@@ -1,0 +1,74 @@
+{
+  "calendar": {
+    "status": "complete",
+    "accountId": "fixture-user",
+    "occurrences": [
+      {
+        "id": "calendar-confirmed", "type": "singleInstance", "subject": "Verified field review",
+        "start": "2025-11-01T10:00:00-07:00", "end": "2025-11-01T10:50:00-07:00",
+        "isCancelled": false, "isOnlineMeeting": true, "joinUrl": "https://example.org/teams/field"
+      },
+      {
+        "id": "calendar-series-a", "type": "occurrence", "seriesMasterId": "calendar-series", "subject": "Recurring review",
+        "start": "2025-11-02T01:45:00-07:00", "end": "2025-11-02T01:05:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": true, "joinUrl": "https://example.org/teams/recurring",
+        "responseStatus": "accepted"
+      },
+      {
+        "id": "calendar-series-b", "type": "exception", "seriesMasterId": "calendar-series", "subject": "Recurring review",
+        "start": "2025-11-02T01:15:00-08:00", "end": "2025-11-02T01:45:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": true, "joinUrl": "https://example.org/teams/recurring"
+      },
+      {
+        "id": "calendar-missing", "type": "singleInstance", "subject": "Missing recap",
+        "start": "2025-11-03T08:00:00-08:00", "end": "2025-11-03T08:20:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": true
+      },
+      {
+        "id": "calendar-unavailable", "type": "singleInstance", "subject": "Unavailable artifact",
+        "start": "2025-11-03T09:00:00-08:00", "end": "2025-11-03T09:20:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": true
+      },
+      {
+        "id": "calendar-incomplete", "type": "singleInstance", "subject": "Incomplete artifact",
+        "start": "2025-11-03T10:00:00-08:00", "end": "2025-11-03T10:20:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": true
+      },
+      {
+        "id": "calendar-cancelled", "type": "singleInstance", "subject": "Cancelled",
+        "start": "2025-11-03T11:00:00-08:00", "end": "2025-11-03T11:20:00-08:00",
+        "isCancelled": true, "isOnlineMeeting": true
+      },
+      {
+        "id": "calendar-outside", "type": "singleInstance", "subject": "Outside the window",
+        "start": "2025-11-04T00:00:00-08:00", "end": "2025-11-04T01:00:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": true
+      },
+      {
+        "id": "calendar-non-teams", "type": "singleInstance", "subject": "Not a Teams meeting",
+        "start": "2025-11-03T12:00:00-08:00", "end": "2025-11-03T13:00:00-08:00",
+        "isCancelled": false, "isOnlineMeeting": false
+      }
+    ]
+  },
+  "observations": [
+    {
+      "eventId": "calendar-confirmed", "status": "available", "meetingId": "online-field",
+      "artifactKind": "transcript", "artifactId": "transcript-field",
+      "attendance": { "kind": "transcript-participation", "eventId": "calendar-confirmed", "accountId": "fixture-user", "joined": true },
+      "rawTranscript": "FIXTURE-BODY-MUST-NOT-BE-PERSISTED"
+    },
+    {
+      "eventId": "calendar-series-a", "status": "available", "meetingId": "online-recurring",
+      "artifactKind": "aiInsight", "artifactId": "insight-first-occurrence",
+      "attendance": { "kind": "invitation", "eventId": "calendar-series-a", "accountId": "fixture-user", "joined": true }
+    },
+    {
+      "eventId": "calendar-series-b", "status": "denied",
+      "attendance": { "kind": "organizer-report", "eventId": "calendar-series-a", "accountId": "fixture-user", "joined": true }
+    },
+    { "eventId": "calendar-missing", "status": "missing" },
+    { "eventId": "calendar-unavailable", "status": "unavailable" },
+    { "eventId": "calendar-incomplete", "status": "incomplete" }
+  ]
+}
