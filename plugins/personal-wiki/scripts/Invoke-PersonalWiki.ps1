@@ -5,7 +5,7 @@ param(
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture', 'SaveDocument',
         'GetTopicRepositories', 'SetTopicRepositories',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
-        'PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks',
+        'PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks', 'WriteTeamsTasks', 'ReportScheduledTeamsCoverage',
         'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
         'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
     [string]$Action,
@@ -47,7 +47,9 @@ param(
     [string]$ExpectedAccountId,
     [ValidateSet('saved', 'reminders', IgnoreCase = $false)][string]$TeamsSource,
     [ValidateSet('saved', 'reminders', IgnoreCase = $false)][string[]]$DeniedTeamsSource = @(),
+    [ValidateSet('saved', 'reminders', IgnoreCase = $false)][string[]]$ApprovedTeamsSources,
     [string[]]$MessageLinks,
+    [string]$DueDate,
     [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
     [string]$RoutingJson,
     [string]$AsOf
@@ -586,20 +588,38 @@ switch ($Action) {
             Coverage = $coverage; Results = $links
         }
     }
-    { $_ -in @('PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks') } {
+    { $_ -in @('PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks', 'WriteTeamsTasks', 'ReportScheduledTeamsCoverage') } {
         if ($Scope -ne 'Work') { throw 'Teams intake requires the explicitly approved work wiki scope.' }
         $vault = Get-ApprovedWorkVault
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         . (Join-Path $PSScriptRoot 'TeamsIntake.ps1')
         $sources = @(Get-TeamsCollectionCoverage $DeniedTeamsSource)
         if ($Action -eq 'PrepareTeamsIntake') { return [pscustomobject]@{ Sources = $sources } }
+        if ($Action -eq 'ReportScheduledTeamsCoverage') {
+            if (-not $ApprovedTeamsSources -or -not (Test-WorkId $ExpectedAccountId)) {
+                throw 'Scheduled Teams reporting requires separately approved sources and the approved work account ID.'
+            }
+            return [pscustomobject]@{
+                Status = 'blocked'; CheckpointAdvanced = $false
+                Sources = @($sources | Where-Object { $_.Source -cin $ApprovedTeamsSources } | Select-Object Source, Status, Reason)
+            }
+        }
         if (-not $TeamsSource) { throw 'Choose the unavailable Teams source before submitting message links.' }
         $source = $sources | Where-Object Source -CEQ $TeamsSource
         if ($source.Status -ceq 'denied') { return $source }
         $batch = New-TeamsLinkBatch $vault $ExpectedAccountId $TeamsSource $MessageLinks
         if ($Action -eq 'PrepareTeamsLinks') { return $batch }
         if ($batch.InputId -cne $ExpectedInputId) { throw 'The approved account, source or selected Teams links changed. No results were admitted.' }
-        return Read-TeamsLinkResults $batch $ObservationJson
+        $receipt = Read-TeamsLinkResults $batch $ObservationJson
+        if ($Action -eq 'ReceiveTeamsLinks') { return $receipt }
+        if ($DueDate -and $batch.Targets.Count -ne 1) { throw 'A user-supplied due date must apply to one exact selected Teams message.' }
+        $vault = Get-ApprovedWorkVault
+        $receipt | Add-Member -NotePropertyName Tasks -NotePropertyValue @(
+            foreach ($outcome in $receipt.Outcomes) {
+                if ($outcome.Message) { Write-TeamsReviewTask $vault $outcome.Message $DueDate $TimeZone }
+            }
+        )
+        return $receipt
     }
     { $_ -in @('PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake', 'WriteMeetingRecords') } {
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')

@@ -74,3 +74,19 @@ No `From` or `Until` override and no `SelectIds` or `DismissIds` are allowed on 
    not that every meeting was attended or that unknown topics were resolved. An incomplete
    or blocked visit does not advance `LastSuccess`. Do not retry a stale window automatically,
    add external notifications, or send work content outside the approved vault.
+
+## Separately approved Teams Saved/Reminders coverage
+
+Meeting approval does not approve these sources. Changing an existing job to add
+them requires separate approval. For a visit already approved for explicitly named Teams sources, call
+`ReportScheduledTeamsCoverage -Scope Work` with the same approved work root/ID, work
+approval witness and expected account ID, and `-ApprovedTeamsSources 'saved','reminders'`
+restricted to the actual approval. Pass any applicable already-known source denial with
+`-DeniedTeamsSource`; do not probe for it.
+
+Report the status of each approved source. The pinned Work IQ contract has no verified
+collection read for these sources, so this report is blocked (`unsupported`, or `denied`
+where applicable), not empty or complete. It performs no read, does not prompt or request
+links, and does not write or advance any Teams or meeting checkpoint. Keep the meeting
+result separate. Offer the exact-link alternative only in a later approved interactive
+[Teams intake](../../pw-tasks/assets/teams-intake.md), never after a denial.

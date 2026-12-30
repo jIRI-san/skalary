@@ -126,3 +126,36 @@ function Read-TeamsLinkResults($Batch, [string]$Json) {
               else { 'complete' }
     return [pscustomobject]@{ Status = $status; Source = $Batch.Source; Mode = 'exact-links'; Outcomes = $outcomes }
 }
+
+function Write-TeamsReviewTask($Vault, $Message, [string]$Date, [string]$ZoneId) {
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $reminder = $Message.ReminderAt
+    if ($null -ne $reminder) {
+        if ($Message.Source -cne 'native-reminder' -or -not $ZoneId -or $reminder -isnot [string] -or
+            $reminder -cnotmatch '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})\z') {
+            throw 'A Teams reminder date requires verified native-reminder evidence, its original timestamp with offset and a named time zone.'
+        }
+        $zone = [TimeZoneInfo]::FindSystemTimeZoneById($ZoneId)
+        $local = [TimeZoneInfo]::ConvertTime((ConvertTo-WikiInstant $reminder), $zone)
+        $Date = $local.ToString('yyyy-MM-dd', $culture)
+    }
+    elseif ($Date) {
+        $parsed = [datetime]::MinValue
+        if (-not [datetime]::TryParseExact($Date, 'yyyy-MM-dd', $culture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) {
+            throw 'Supply the chosen Teams task due date as YYYY-MM-DD.'
+        }
+    }
+
+    $directory = Join-Path $Vault.VaultRoot 'tasks'
+    $path = Join-Path $directory "teams-$($Message.Id).md"
+    $item = Get-VaultItem $path
+    if ($item) {
+        if ($item -isnot [IO.FileInfo]) { throw 'The existing Teams task path is not a regular file.' }
+        return [pscustomobject]@{ Status = 'existing'; Id = $Message.Id; Path = $path }
+    }
+    $due = if ($Date) { " (Due: $Date)" } else { '' }
+    $metadata = if ($null -ne $reminder) { "`nReminder timestamp: $reminder`n" } else { '' }
+    [void][IO.Directory]::CreateDirectory($directory)
+    Write-NewWikiFile $path "# Teams message review`n`n[Source](<$($Message.SourceUrl)>)`n$metadata`n- [ ] Review Teams message$due`n"
+    return [pscustomobject]@{ Status = 'created'; Id = $Message.Id; Path = $path }
+}

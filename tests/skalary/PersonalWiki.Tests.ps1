@@ -64,6 +64,22 @@ Describe 'Native personal wiki' {
             }
         }
 
+        function New-TeamsTaskFixtureRequest($Selection, [string]$Source, [string[]]$Items) {
+            $request = (New-WorkArguments $Selection) + @{
+                Scope = 'Work'; TeamsSource = $Source; ExpectedAccountId = $teamsFixture.accountId
+                MessageLinks = @($Items | ForEach-Object { $teamsFixture[$_].link })
+            }
+            $batch = & $wiki -Action PrepareTeamsLinks @request
+            $request.ExpectedInputId = $batch.InputId
+            $request.ObservationJson = @{
+                accountId = $teamsFixture.accountId
+                results = @(for ($i = 0; $i -lt $Items.Count; $i++) {
+                    @{ targetId = $batch.Targets[$i].Id; status = 'available' } + $teamsFixture[$Items[$i]].message
+                })
+            } | ConvertTo-Json -Depth 6 -Compress
+            return $request
+        }
+
         function Read-FixtureCalendar($Approval, [scriptblock]$Provider) {
             $window = & $wiki -Action PrepareWorkIntake @Approval
             $calendar = & $Provider
@@ -845,6 +861,120 @@ Describe 'Native personal wiki' {
             $result.Status | Should -BeExactly unverified
             $result.Outcomes[0].Message | Should -BeNullOrEmpty
         }
+    }
+
+    It 'test:PersonalWiki.TeamsTasks files only verified links, deduplicates across sources, and preserves edits on repeat and removal' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $request = New-TeamsTaskFixtureRequest $work saved @('chat', 'channel')
+        $report = $request.ObservationJson | ConvertFrom-Json -AsHashtable
+        $report.results[0]['reminderAt'] = '2025-11-07T16:00:00Z'
+        $report.results[1] = @{ targetId = $report.results[1].targetId; status = 'denied' }
+        $request.ObservationJson = $report | ConvertTo-Json -Depth 6 -Compress
+        { & $wiki -Action WriteTeamsTasks @request -DueDate '2025-11-07' } | Should -Throw '*one exact selected Teams message*'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+        $import = & $wiki -Action WriteTeamsTasks @request
+        $import.Status | Should -BeExactly partial
+        $import.Tasks.Count | Should -Be 1
+        $task = $import.Tasks[0]
+        $task.Status | Should -BeExactly created
+        $original = Get-Content -LiteralPath $task.Path -Raw
+        $original | Should -Match ([regex]::Escape("[Source](<$($teamsFixture.chat.message.webUrl)>)"))
+        $original | Should -Not -Match 'Due:|Reminder timestamp'
+        $approval = New-WorkArguments $work
+        (& $wiki -Action ListTasks @approval -Scope Work -AsOf '2025-11-07').Undated[0].Path |
+            Should -BeExactly $task.Path
+
+        $edited = $original.Replace('- [ ] Review Teams message', '- [x] Reviewed with team (Due: 2025-11-06)')
+        Set-Content -LiteralPath $task.Path -Value $edited -NoNewline
+        $retry = New-TeamsTaskFixtureRequest $work reminders @('chat')
+        $existing = & $wiki -Action WriteTeamsTasks @retry -DueDate '2025-11-08'
+        $existing.Tasks[0].Status | Should -BeExactly existing
+        $existing.Tasks[0].Path | Should -BeExactly $task.Path
+        $absence = $retry.ObservationJson | ConvertFrom-Json -AsHashtable
+        $absence.results[0] = @{ targetId = $absence.results[0].targetId; status = 'empty' }
+        $retry.ObservationJson = $absence | ConvertTo-Json -Depth 6 -Compress
+        $removed = & $wiki -Action WriteTeamsTasks @retry
+        $removed.Status | Should -BeExactly empty
+        $removed.Tasks.Count | Should -Be 0
+        Get-Content -LiteralPath $task.Path -Raw | Should -BeExactly $edited
+        $view = & $wiki -Action ListTasks @approval -Scope Work -AsOf '2025-11-07'
+        ($view.Overdue + $view.Today + $view.LaterThisWeek + $view.Undated).Count | Should -Be 0
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $task.Path) -Filter '*.md').Count | Should -Be 1
+        Select-WorkWiki (Join-Path $profile 'other work') | Out-Null
+        { & $wiki -Action WriteTeamsTasks @request } | Should -Throw '*not the approved destination*'
+    }
+
+    It 'test:PersonalWiki.TeamsTasks projects a supported reminder and an explicit date through tasks, brief and Overview' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $request = New-TeamsTaskFixtureRequest $work reminders @('chat')
+        $verified = (& $wiki -Action ReceiveTeamsLinks @request).Outcomes[0].Message
+        # Inject a synthetic supported reminder after the exact message identity has been verified.
+        $timestamp = '2025-11-08T01:00:00.1234567+00:00'
+        $verified.ReminderAt = $timestamp
+        $reminder = & {
+            . $wiki -Action ShowConfig @approval -Scope Work | Out-Null
+            . (Join-Path (Split-Path -Parent $wiki) 'TeamsIntake.ps1')
+            { Write-TeamsReviewTask (Get-ApprovedWorkVault) $verified '' 'America/Los_Angeles' } |
+                Should -Throw '*verified native-reminder evidence*'
+            $verified.Source = 'native-reminder'
+            Write-TeamsReviewTask (Get-ApprovedWorkVault) $verified '' 'America/Los_Angeles'
+        }
+        $reminder.Status | Should -BeExactly created
+        (Get-Content -LiteralPath $reminder.Path -Raw) | Should -Match ([regex]::Escape("Reminder timestamp: $timestamp"))
+        $link = New-TeamsTaskFixtureRequest $work saved @('channel')
+        { & $wiki -Action WriteTeamsTasks @link -DueDate '2025-02-30' } | Should -Throw '*chosen Teams task due date*'
+        $explicit = (& $wiki -Action WriteTeamsTasks @link -DueDate '2025-11-06').Tasks[0]
+        $explicit.Status | Should -BeExactly created
+        $explicit.Path | Should -Not -BeExactly $reminder.Path
+        $view = & $wiki -Action ListTasks @approval -Scope Work -AsOf '2025-11-07'
+        $view.Today[0].DueDate | Should -BeExactly '2025-11-07'
+        $view.Today[0].Path | Should -BeExactly $reminder.Path
+        $view.Overdue[0].Path | Should -BeExactly $explicit.Path
+        $brief = & $wiki -Action WriteMorningBrief @approval -Scope Work -AsOf '2025-11-07T16:00:00Z'
+        (& $wiki -Action ShowMorningBrief @approval -Scope Work -AsOf '2025-11-07').Path | Should -BeExactly $brief.Path
+        $briefText = Get-Content -LiteralPath $brief.Path -Raw
+        foreach ($file in $reminder, $explicit) {
+            $briefText | Should -Match ([regex]::Escape("[Task list](<../tasks/$(Split-Path -Leaf $file.Path)>)"))
+        }
+        $selection = & $wiki -Action ShowConfig -Scope Work
+        $overviewRequest = @{ view = 'tasks'; workVaultKey = $selection.VaultKey } | ConvertTo-Json -Compress
+        $output = $overviewRequest | & (Get-Process -Id $PID).Path -NoProfile -File $wiki -Action WikiOverview `
+            -TimeZone 'America/Los_Angeles' -AsOf '2025-11-07'
+        $LASTEXITCODE | Should -Be 0
+        $overview = $output | ConvertFrom-Json
+        $overview.Scope | Should -BeExactly Work
+        $overview.Data.Today[0].Text | Should -BeExactly 'Review Teams message'
+        $overview.Data.Today[0].DueDate | Should -BeExactly '2025-11-07'
+        $overview.Data.Overdue[0].DueDate | Should -BeExactly '2025-11-06'
+        $overview.Data.Brief.Status | Should -BeExactly found
+    }
+
+    It 'test:PersonalWiki.TeamsSyncFallback reports only separately approved sources without questions, work reads or checkpoint changes' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-07T16:00:00Z'
+        $empty = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @() } }
+        $never = { throw 'Unexpected meeting read.' }
+        (Invoke-FixtureSync $job $empty $never $never).Status | Should -BeExactly complete
+        $checkpoint = Join-Path $work.VaultRoot 'meeting-sync.json'
+        $before = Get-Content -LiteralPath $checkpoint -Raw
+        $files = @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).FullName -join "`n"
+
+        { & $wiki -Action ReportScheduledTeamsCoverage @job -Scope Work } | Should -Throw '*separately approved sources*'
+        $savedOnly = & $wiki -Action ReportScheduledTeamsCoverage @job -Scope Work -ApprovedTeamsSources saved
+        $savedOnly.Sources.Count | Should -Be 1
+        $savedOnly.Sources[0].Source | Should -BeExactly saved
+        $savedOnly.Sources[0].Status | Should -BeExactly unsupported
+        $both = & $wiki -Action ReportScheduledTeamsCoverage @job -Scope Work -ApprovedTeamsSources saved,reminders -DeniedTeamsSource reminders
+        $both.Status | Should -BeExactly blocked
+        $both.CheckpointAdvanced | Should -BeFalse
+        ($both.Sources.Status -join ',') | Should -BeExactly 'unsupported,denied'
+        ($both | ConvertTo-Json -Depth 4) | Should -Not -Match 'Choices|exact-links|AwaitingInput'
+        Get-Content -LiteralPath $checkpoint -Raw | Should -BeExactly $before
+        (@(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).FullName -join "`n") | Should -BeExactly $files
+        $interactive = & $wiki -Action PrepareTeamsIntake @job -Scope Work -DeniedTeamsSource reminders
+        $interactive.Sources[0].Choices | Should -Contain 'exact-links'
+        $interactive.Sources[1].Choices.Count | Should -Be 0
     }
 
     It 'test:PersonalWiki.WorkIntake requires separate approval before provider reads or work and personal writes' {
