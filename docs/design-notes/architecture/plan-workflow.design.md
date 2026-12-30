@@ -26,6 +26,19 @@ meaning. No new stage, authority or prototype work is added. Reuse a current exp
 resume only unresolved or affected choices rather than replaying settled discussion. `/ws` remains
 the optional runnable-PoC route, never a prerequisite for CIP.
 
+CIP reports remaining AI usage instead of human implementation hours/days, both at plan level and
+in approach/library comparisons. The existing RFC holds a rounded low-high credit range, confidence,
+configured model mix, dated pricing/conversion source, token-scenario or comparable-run basis and
+scope/exclusions. Include orchestration, implementation, verification, reviews and likely rework;
+exclude planning already spent. Sum estimated billable token categories at the applicable model/tier
+rates; cache reuse and uncertain retries widen the range. Uncalibrated estimates are low-confidence
+orders of magnitude, never measured spend or caps/admission gates. Missing model/rate/usage basis is
+unknown, not zero, and does not block planning. Comparable available `assets/ai-credits.json` ledgers
+can calibrate estimates without new collection, broad history scans or duplicate accounting.
+Complexity stays a separate reasoned 1-10 score; step sizes, option effort scores and model settings
+are unchanged. Historical time estimates remain history; no silent confirmed-plan migration.
+Structural tests prove the instruction contract, not forecast accuracy or live model compliance.
+
 The optional [planning and execution canvas](planning-execution-canvas.design.md) projects selected
 owner records, never writes them. Its verified criteria snapshot does not approve RFC/capture prose or
 accept execution. Use the original owner picker or ordinary `/cip` to revisit a decision; `/ci` retains

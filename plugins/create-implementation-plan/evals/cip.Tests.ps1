@@ -40,7 +40,7 @@ Describe 'planning direct structural evals' {
         $discussion | Should -Match 'two or three materially different feasible approaches'
         $discussion | Should -Match 'smallest useful change'
         $discussion | Should -Match 'only\s+one useful approach'
-        foreach ($topic in @('Change size', 'rough implementation effort', 'complexity: <1-10>',
+        foreach ($topic in @('Change size', 'estimated AI usage', 'complexity: <1-10>',
                 'Limitations, drawbacks', 'API shape', 'entities/relationships', 'UI',
                 'sequence diagram', 'Revise approaches', 'likes, dislikes', 'I need more details')) {
             $discussion | Should -Match ([regex]::Escape($topic))
@@ -52,6 +52,20 @@ Describe 'planning direct structural evals' {
         $discussion | Should -Match 'does not build prototypes'
         $discussion | Should -Match 'do not invoke it or require it automatically'
         $script:template | Should -Match 'before detailed criteria/steps'
+    }
+
+    It 'eval:PlanningEstimates.CIP uses advisory credit ranges across planning surfaces' {
+        foreach ($text in @($script:cip, $script:template, $script:decision)) {
+            $text | Should -Match '(?i)AI.credit range'
+            $text | Should -Match 'confidence'
+            $text | Should -Match 'assumptions|assumed model mix'
+            $text | Should -Not -Match 'rough implementation effort|a time range with assumptions|\d+-\d+ (hours|days)'
+        }
+        $script:cip | Should -Match '(?s)input, cached input, cache-write and output tokens.*?applicable model/tier rate'
+        $script:cip | Should -Match 'Cite the pricing source/date and conversion used'
+        $script:cip | Should -Match 'estimation never blocks planning'
+        $script:template | Should -Match 'not measured spend, spending caps'
+        $script:decision | Should -Match 'invented, uncalibrated low-confidence ranges'
     }
 
     It 'eval:ApproachDiscussion.Resume reuses selected direction and confines replanning to affected choices' {

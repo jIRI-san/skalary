@@ -466,21 +466,24 @@ Describe 'Planning and execution workflow' {
     }
     }
 
-    It 'test:PlanWorkflow.Estimates gives a small uncertain integration distinct planning estimates' {
+    It 'test:PlanWorkflow.Estimates gives advisory credit usage and distinct integration complexity' {
         $skill = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\SKILL.md') -Raw
         $template = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\assets\plan-template.md') -Raw
-        $skill | Should -Match '(?s)inventory plan-level estimates.*?Preserve each existing estimate; add only a missing'
-        $template | Should -Match '(?s)existing plan-level estimates in this RFC; preserve them and add only missing'
-        $skill | Should -Match 'Existing step sizes and\s+decision-option estimates retain their meanings; model reasoning effort remains separate'
-        $template | Should -Match 'existing step sizes and decision-option estimates retain their meanings'
+        $skill | Should -Match 'inventory plan-level estimates'
+        $template | Should -Match 'Inventory existing plan-level estimates in this RFC'
+        $skill | Should -Match '(?s)Existing step sizes and the.*?effort: <1-10>.*?retain their meanings; model reasoning effort remains separate'
+        $template | Should -Match 'existing step sizes and decision-option `effort: <1-10>` retain their meanings'
 
         $draft = [regex]::Match($skill, '(?s)```markdown\r?\n(?<draft>## Planning estimates.*?)```').Groups['draft'].Value
         $draft | Should -Not -BeNullOrEmpty
-        $effort = [regex]::Match($draft, '(?s)\*\*Rough implementation effort:\*\*\s*(?<low>\d+)-(?<high>\d+) hours\.(?<rationale>.*?)\*\*Complexity:')
-        $effort.Success | Should -BeTrue
-        [int]$effort.Groups['low'].Value | Should -BeLessThan ([int]$effort.Groups['high'].Value)
-        $effort.Groups['rationale'].Value | Should -Match '(?s)Assumes.*?adapter and focused fixtures.*?local.*?no migration'
-        $effort.Groups['rationale'].Value | Should -Match 'planning estimate, not measured duration'
+        $usage = [regex]::Match($draft, '(?s)\*\*Estimated AI usage:\*\*\s*roughly (?<low>[\d,]+)-(?<high>[\d,]+) credits,(?<rationale>.*?)\*\*Complexity:')
+        $usage.Success | Should -BeTrue
+        [int]($usage.Groups['low'].Value.Replace(',', '')) | Should -BeLessThan ([int]($usage.Groups['high'].Value.Replace(',', '')))
+        $usage.Groups['rationale'].Value | Should -Match 'low confidence'
+        $usage.Groups['rationale'].Value | Should -Match 'Illustrative only, not a calculated'
+        $usage.Groups['rationale'].Value | Should -Match '(?s)Assumes the configured implementation model, one review pass.*?limited rework'
+        $usage.Groups['rationale'].Value | Should -Match 'excludes planning already\s+spent'
+        $usage.Groups['rationale'].Value | Should -Match 'order-of-magnitude estimate, not a spending cap'
         $complexity = [regex]::Match($draft, '(?s)\*\*Complexity:\*\*\s*(?<score>\d+)/10\.(?<rationale>.*)')
         $complexity.Success | Should -BeTrue
         [int]$complexity.Groups['score'].Value | Should -BeGreaterThan 5
@@ -488,9 +491,25 @@ Describe 'Planning and execution workflow' {
         $complexity.Groups['rationale'].Value | Should -Match '(?s)code is small.*?retry semantics and failure mapping.*?uncertain'
         $draft | Should -Not -Match '<!--|execution-mode:|phase-budget-points:|reasoning_effort|timeout'
         foreach ($guidance in $skill, $template) {
-            $guidance | Should -Match 'planning prose, not measured\s+(or observed duration, )?'
-            $guidance | Should -Match 'model settings, runtime budgets or admission gates'
+            $guidance | Should -Match 'planning prose, not measured spend'
+            $guidance | Should -Match 'model settings, runtime budgets\s+or admission gates'
+            $guidance | Should -Match '(?s)Preserve\s+historical estimates as history.*?confirmed assets'
+            $guidance | Should -Not -Match 'Rough implementation effort|implementation time range|time range, assumptions'
         }
+    }
+
+    It 'test:PlanWorkflow.Estimates keeps unsupported costs unknown and reuses observed costs without new machinery' {
+        $skill = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins\create-implementation-plan\skills\cip\SKILL.md') -Raw
+        $skill | Should -Match '(?s)input, cached input, cache-write and output tokens.*?sum each category.s tokens times its applicable model/tier rate'
+        $skill | Should -Match 'Cite the pricing source/date and conversion used'
+        $skill | Should -Match '(?s)no defensible basis, report the credit estimate as unknown.*?estimation never blocks planning'
+        $skill | Should -Match 'missing usage is unknown, not\s+zero'
+        $skill | Should -Match 'do not double-count nested usage'
+        $skill | Should -Match 'Reuse existing `assets/ai-credits.json` ledgers'
+        $skill | Should -Match 'Do not add a ledger, telemetry collector, historical scan\s+or forecasting subsystem'
+        $skill | Should -Match 'not hardcode a lasting rate'
+        $skill | Should -Match 'exclude planning already spent'
+        $skill | Should -Match '(?s)remaining implementation, orchestration, verification, reviews and likely fix/retry passes'
     }
 
     It 'test:PlanWorkflow.PlanningFollowUp reopens bounded capture without granting criteria authority' {

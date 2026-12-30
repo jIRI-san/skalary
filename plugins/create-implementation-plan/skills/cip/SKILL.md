@@ -32,7 +32,7 @@ their route is used. Ground the goal and relevant code first; ask only a missing
 to make the alternatives useful, then present the lightweight RFC material in the conversation.
 Compare two or three materially different feasible approaches, including the smallest useful change.
 Explain if only one is viable; do not manufacture alternatives. Show limitations, drawbacks, change
-size, rough implementation effort and complexity, plus relevant API/entity/UI sketches and diagrams.
+size, estimated AI usage and complexity, plus relevant API/entity/UI sketches and diagrams.
 Elicit what the operator likes, dislikes or wants changed; revise the comparison before narrowing.
 Do not draft detailed requirements or implementation steps until the operator selects a direction
 or explicitly delegates that choice within stated bounds. Reuse an explicit current selection,
@@ -66,23 +66,43 @@ details-only answer never becomes effective criteria or advances a checklist. A 
 promise stops for scoped reconfirmation, not an edit justified by the capture.
 
 Before draft review, inventory plan-level estimates in the existing RFC (`assets/design.md`).
-Preserve each existing estimate; add only a missing rough implementation effort or missing complexity
-estimate. Effort is an implementation time range with assumptions and rationale; complexity is a
-separate 1-10 score with rationale for integration uncertainty, dependencies or unfamiliar behavior.
-Small implementation work can still have high complexity. Keep both as planning prose, not measured
-or observed duration, model settings, runtime budgets or admission gates. Existing step sizes and
-decision-option estimates retain their meanings; model reasoning effort remains separate.
+Use a rounded low-high AI-credit range instead of human implementation hours/days, with confidence
+and assumptions. Apply the same estimate to approach comparisons and library tradeoffs. Preserve
+historical estimates as history; do not silently rewrite confirmed assets or convert days into credits.
+Complexity remains a separate 1-10 score with rationale for integration uncertainty, dependencies or
+unfamiliar behavior. Small implementation work can still have high complexity.
+
+Estimate remaining implementation, orchestration, verification, reviews and likely fix/retry passes;
+exclude planning already spent and state any other exclusions. Resolve the configured model mix
+without changing it. Estimate billable input, cached input, cache-write and output tokens for low/high
+scenarios, then sum each category's tokens times its applicable model/tier rate and convert to credits.
+Cite the pricing source/date and conversion used; do not hardcode a lasting rate or infer billed
+tokens from file count, context capacity or a fixed reasoning-effort multiplier. Explain the main
+range drivers, such as context reuse, reasoning, integration uncertainty and rework. Round broadly,
+not to decimal credits. Without calibration, label it an order-of-magnitude estimate with low confidence.
+If model/rate or usage assumptions have no defensible basis, report the credit estimate as unknown
+and name the missing basis rather than inventing a number; estimation never blocks planning.
+
+When comparable completed-run costs are already available, use their observed coverage and model mix
+to calibrate the range. Reuse existing `assets/ai-credits.json` ledgers; missing usage is unknown, not
+zero, and do not double-count nested usage. Do not add a ledger, telemetry collector, historical scan
+or forecasting subsystem for planning. Keep estimates as advisory planning prose, not measured spend,
+spending caps, model settings, runtime budgets or admission gates. Existing step sizes and the
+decision-option `effort: <1-10>` score retain their meanings; model reasoning effort remains separate.
 
 For example, a draft involving a small adapter and an uncertain external integration can say:
 
 ```markdown
 ## Planning estimates
 
-**Rough implementation effort:** 2-4 hours. Assumes the existing adapter and focused fixtures can be
-reused; the change is local and needs no migration. This is a planning estimate, not measured duration.
+**Estimated AI usage:** roughly 500-2,000 credits, low confidence. Illustrative only, not a calculated
+quote for this adapter. Assumes the configured implementation model, one review pass, focused fixtures
+and limited rework. Includes implementation, orchestration and verification; excludes planning already
+spent. An actual estimate must cite its pricing source/date, model assumptions and token-scenario or
+comparable-run basis. Without calibration, this is an order-of-magnitude estimate, not a spending cap.
 
 **Complexity:** 7/10. The code is small, but the external service's retry semantics and failure mapping
-remain uncertain; integration investigation may change the effort estimate.
+remain uncertain; integration investigation may change the credit estimate.
 ```
 
 For unattended or issue delivery, use [the opt-in agreement](./assets/decision-protocol.md#opt-in-unattended-delivery) only when selected.

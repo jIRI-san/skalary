@@ -26,11 +26,15 @@
   Selection guides drafting; the normal final confirmation remains required.
   Caller scenarios and rough sketches link to binding requirements/decisions for changed boundaries;
   internal-only work states "No caller-visible boundary change". The normal final confirmation approves them.
-  Inventory existing plan-level estimates in this RFC; preserve them and add only missing estimates:
-  rough implementation effort (time range, assumptions and rationale) and separate complexity
-  (1-10 score and integration/uncertainty rationale). See the CIP planning estimates example.
-  These are planning prose, not measured duration, model settings, runtime budgets or admission gates;
-  existing step sizes and decision-option estimates retain their meanings.
+  Inventory existing plan-level estimates in this RFC. Use estimated AI usage instead of human
+  implementation hours/days: a rounded low-high AI-credit range, confidence, assumed model mix,
+  pricing source/date, token-scenario or comparable-run basis, scope/exclusions and main range drivers.
+  Include remaining implementation, orchestration, verification, reviews and likely fix/retry passes;
+  exclude planning already spent. Follow CIP's calculation/calibration guidance; missing usage or an
+  unsupported estimate is unknown, not zero. Preserve historical estimates as history without silently
+  rewriting confirmed assets. Keep separate complexity (1-10 with integration/uncertainty rationale).
+  These are advisory planning prose, not measured spend, spending caps, model settings, runtime budgets
+  or admission gates; existing step sizes and decision-option `effort: <1-10>` retain their meanings.
 - Requirements — [assets/requirements.md](assets/requirements.md)
   Final review presents every REQ ID, outcome, acceptable alternatives, validation and explicit
   operator-assigned Must/Should/Could priority. Missing/ambiguous priority or details-only answers
