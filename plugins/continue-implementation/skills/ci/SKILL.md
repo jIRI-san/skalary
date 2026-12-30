@@ -13,7 +13,9 @@ context: fork
 For fresh single-repository App In-context work ending at local implementation, follow
 [one implementor per run](./assets/local-implementor.md). The current session is the coordinator;
 create one implementor session and reuse its worktree. Interactive and App Autopilot use the same
-route, model policy, and acceptance rules. Autopilot handles normal in-bounds decisions without
+route, model policy, and acceptance rules. Start the implementor setup-only: request the settings
+once, read its model/effort/context report, and ask the operator about any mismatch or unknown
+before assigning work. No automatic model-setting repair loop. Autopilot handles normal in-bounds decisions without
 prompting and brings real intent, permission, and human decisions back to the operator.
 An explicitly admitted single-plan `/unattended` with this finish uses the same CI route.
 Every CI run attempts an owner journal as an operational log, including this ordinary App route.

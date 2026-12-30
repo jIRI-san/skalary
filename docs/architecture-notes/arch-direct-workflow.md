@@ -190,10 +190,13 @@ globs:
   The coordinator accepts the exact candidate once with current required proof, then owns local
   integration and the AI mark. Head drift or unknown ownership stops acceptance, not independent
   admitted work. No automatic replacement, finalizer, archive, qualification or publication.
-  If the App cannot request the ordinary implementor's exact context tier before creation, one
-  setup-only child may open without an assignment. The operator must confirm the required tier in
-  that child or explicitly accept its current tier for this run. No confirmed plan requirement,
-  coordinator setting or other gate changes.
+  Every fresh ordinary implementor starts setup-only: request the profile once and have the child
+  report host-provided model/effort/context with observation sources, then wait. Unknowns stay unknown;
+  self-report is not runtime attestation. Compare with available host observations before assigning
+  work. Mismatches or unknowns require operator confirmation of manual correction or explicit
+  acceptance of current settings for this worker/run; otherwise pause. Do not repair/retry models
+  or replace children automatically. Unsupported setting fields may be omitted only in setup.
+  No confirmed plan requirement, benchmark admission, coordinator setting or other gate changes.
   The same local-work contract applies when a fresh single-plan `/unattended` admits this route.
 - Retained coordinated in-context CI has one integration writer and disjoint dependency-ready native worktrees with
   the plugin-qualified `autopilot:autopilot` agent, interactive mode and exact source/native binding.

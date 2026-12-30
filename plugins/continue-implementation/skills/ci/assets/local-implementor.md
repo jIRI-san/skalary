@@ -13,12 +13,16 @@ Resolve the confirmed plan, exact criteria baseline, current integration branch/
 dependency-ready AI step using existing `/ci` helpers, including `Get-PhaseExecutionState.ps1
 -DependencyReady` for plan and phase admission. Report an already complete plan or a real
 blocker without creating a worker. For a fresh run, name the first runnable outcome and narrow
-acceptance check. Create one local native `create_session` worktree, coordinated with this owner,
-from that admitted branch. Request interactive mode and the admitted App `Implementor` alias
-profile using the App guide's [local session kickoff](./app-coordinator.md#local-session-kickoff).
-Pass the profile's context in `kickoff.context_tier`, even when it is `"default"` (Standard).
-Keep this coordinator's settings unchanged. If the required tier cannot be requested, follow
-[manual tier setup](#manual-tier-setup) before assigning work.
+acceptance check and declare its write paths. For a Skalary publisher assignment, apply
+[publisher write scope](./app-coordinator.md#publisher-write-scope) before creating the first
+worker or assigning another step to the existing one. Create one local native `create_session`
+worktree, coordinated with this owner, from that admitted branch, with a setup-only first turn and
+no plan assignment. Request interactive mode and the admitted App `Implementor` alias profile
+using the App guide's
+[local session kickoff](./app-coordinator.md#local-session-kickoff).
+Pass the profile's context in `kickoff.context_tier`, even when it is `"default"`.
+Keep this coordinator's settings unchanged. Always complete the
+[model settings handshake](#model-settings-handshake) before assigning work.
 The first assignment calls it **App CI plan implementor** and binds this plan, owner, criteria,
 expected starting commit, write scope and first outcome. Do not invoke coordinator `/ci` inside it.
 
@@ -46,43 +50,62 @@ inspect the known session/branch without resending blindly. If the session is lo
 worktree and commits and recover the same worker if supported; otherwise report the blocker.
 Do not silently replace it or fall back to another runtime.
 
-### Manual tier setup
+### Model settings handshake
 
-Use this only when the App schema lacks the required tier or a tier-specific validation refusal
-establishes that no worker was created. Other errors, uncertain creation and substitution after an
-assignment was sent are not eligible. Keep the admitted model, effort, agent, source and worktree
-binding. Open one coordinated child with the guide's `$stageForManualTier = $true` request. Its
-setup-only turn may inherit the coordinator's tier, but carries no plan assignment and calls no
-tools. Do not send work until the operator confirms the required tier or explicitly accepts the
-child's current tier for this run. This exception applies to the kickoff profile only, not a tier
-required by the confirmed plan or any other admission requirement.
+For every fresh ordinary App implementor, use the guide's `$stageForModelCheck = $true` request.
+Request the admitted model, effort and context once, best-effort. If the exposed creation schema
+cannot express a field/value, omit only that unsupported setting in this setup-only request and
+report the limitation. Never omit agent, ownership or source bindings. A rejected request stops
+for operator guidance; do not experiment with setting strings, retry models, edit App configuration
+or create replacement children. Uncertain creation requires inspection of the known session, not
+another launch. CLI/container and retained coordinated routes keep their existing contracts.
 
-Keep the actual child ID and pending tier in the owner conversation and, when available, the
-existing journal. Wait for setup to finish using the one-shot idle notification, not a poll loop.
-Once `get_session` shows the same child idle, tell the operator which plan/step is waiting and why
-the App cannot set the tier. Identify that child by name and ID (link it if the App supplies a URL),
-and direct them to **its** model picker to set the required tier (Standard for `default`). Name
-the model and effort to leave in place. Keep the coordinator unchanged. Use the operator question
-protocol with these choices in order:
+The child reports its host-provided model identity, effort and context, with the source of each
+observation, then ends its turn. Unknown fields stay **unknown**. It must not infer them from
+the requested profile, a default, the coordinator's settings or its capabilities. Use
+`send_session_message` to report to the coordinator when available; otherwise return the same
+report in the startup reply for owner inspection. This is the only permitted setup tool call:
+no file access, edits, commands, delegates or plan work.
 
-1. **I set the required tier** - Confirms the child setting and permits the first assignment.
-2. **Continue with the worker's current tier** - Starts work without a tier change. The child may
-   be in Long or its tier may not be observable. This overrides only the tier for this run.
+Keep the expected profile independently in the owner conversation. Wait for the one-shot idle
+notification, then inspect the same child with `get_session` and read its actual startup report
+through available host inspection or its message. Compare model, effort and context field by field;
+host-observed settings take precedence over self-report, and a conflict is a mismatch. A matching
+self-report is a best-effort check, not verified runtime telemetry. If every field is reported and
+matches, send the original assignment after the ordinary ownership/base/criteria checks. Missing
+inspection, report or fields remain unknown; do not poll or launch a diagnostic worker.
+
+On any mismatch or unknown, promptly show expected versus observed settings and their sources,
+the waiting plan/step, and the same child's name and ID (link only a supplied App URL).
+Explain self-report's limits. Use the actual context values, not picker labels: for example,
+“Expected context: `default`. Observed: unknown (the App did not report it).” Distinguish an
+unreported context from a launch tool that could not express the requested value; neither
+establishes a mismatch. Suggest manual changes only for settings exposed by **that child's**
+picker. If there is no context control, say so; do not ask the operator to select Standard or
+switch to Auto/Fusion. Keep the coordinator unchanged. Render the operator question protocol
+with these choices in order:
+
+1. **I set the expected settings** - Confirms a manual change in this child. Request one fresh
+   setup-only report from the same child; a still-reported mismatch returns to guidance, not a
+   repair loop. If fields remain unavailable, retain the operator confirmation and label them unknown.
+2. **Continue with the worker's current settings** - Accepts the displayed mismatches and unknowns
+   for this implementor in this run, without changing saved defaults.
 3. **Pause this run** - Leaves the same child idle, with the step unassigned.
-4. **I need more details** - Explains the gate without releasing it.
+4. **I need more details** - Explains the tradeoff without releasing the gate.
 
-Default to **Pause this run**. Honor an unambiguous request for this run to continue despite the
-tier limitation without asking again. A generic resume request, missing input or ambiguous reply
-does not waive the tier; keep the assignment blocked with `42` and reuse the same pending child.
-With either affirmative choice,
-recheck ownership, the child's idle state, the clean worktree at the exact base and the criteria.
-Known model or effort mismatch still stops with `42`. A reported tier mismatch stops unless the
-operator chose the current tier. When the App cannot report the tier, distinguish operator
-confirmation of a change from an override with an unknown tier. Keep the choice and observed
-tier (or unknown) in the owner conversation and, when available, the existing journal. Apply the
-choice to this same implementor for the run, not to future runs or saved defaults.
-Send the original first assignment to the same child via `send_session_message`. Do not start a
-second child, change the coordinator's settings or advance the checklist at this gate.
+Default to **Pause this run**. A generic resume, silence, dismissal, or ambiguous/details reply
+does not release the gate; preserve the pending child and return `42` when stopping for operator action.
+An explicit acceptance of current settings needs no repeat question for the same observations.
+This override covers kickoff preferences only: it cannot waive a model, effort or context required
+by the confirmed plan, benchmark admission, permissions or source/ownership checks.
+With either affirmative choice, recheck ownership, the child's idle state, the clean worktree at
+the exact base and the criteria. Keep the observed settings (including unknowns), their sources
+and any operator choice in the owner conversation and, when available, the existing journal.
+Journal failure does not block the handshake. Send the original first assignment to the same child
+via `send_session_message`; only then is it an **App CI plan implementor**.
+Do not advance the checklist at this gate. Reuse this run-scoped decision on resume; new reported
+drift returns to guidance, not automatic repair. An unattended owner unable to obtain a required
+operator choice pauses the affected work; it never self-approves the mismatch.
 
 ## Implement and steer
 
@@ -95,7 +118,8 @@ check in at a demonstrated slice, a material constraint or blocker, or observed 
 at every internal batch or demand proof for a routine next action.
 
 Select one ready step against the current accepted base; a human or unmet dependency blocks only
-affected work. Allow new touchpoints needed for the same agreed outcome when the coordinator verifies
+affected work. Check publisher write scope before dispatching the step or sending a revised assignment.
+Allow new touchpoints needed for the same agreed outcome when the coordinator verifies
 they are in bounds; likely touchpoints are not acceptance requirements. If the outcome or permission
 changes, preserve work and return to the owning operator gate. Do not ask the operator to resolve
 ordinary implementation tradeoffs. The worker may commit recoverable code at any time without

@@ -173,7 +173,7 @@ Describe 'Direct workflow skill contracts' {
         $autopilot = Get-SkillText 'plugins/autopilot/skills/autopilot/SKILL.md'
         $autopilot | Should -Match '(?s)Ordinary In-context Autopilot runs the same `/ci` route.*?one persistent implementor'
         $local = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/local-implementor.md'
-        $local | Should -Match '(?s)Create one local native\s+`create_session` worktree.*?Reuse this same\s+session and worktree'
+        $local | Should -Match '(?s)Create one local native\s+`create_session`\s+worktree.*?Reuse this same\s+session and worktree'
         $local | Should -Match '(?s)CandidateCommit <head>.*?Verify the agreed behavior once.*?Only the coordinator marks'
         $local | Should -Match 'Do not silently replace it'
         $local | Should -Match '(?s)New-CiRevisionSet.*?Open-CiCoordinationJournal'
@@ -186,6 +186,14 @@ Describe 'Direct workflow skill contracts' {
         $local | Should -Not -Match 'journal admission|assignment/base in the existing owner conversation'
         $guide = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
         $guide | Should -Match 'An unarchived plan alone is not a request for finalization'
+    }
+
+    It 'test:ci-publisher-write-scope checks publisher assignments before allocating or dispatching a worker' {
+        $local = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/local-implementor.md'
+        $local | Should -Match '(?s)\[publisher write scope\].*?before creating the first\s+worker.*?`create_session`'
+        $guide = Get-SkillText 'plugins/continue-implementation/skills/ci/assets/app-coordinator.md'
+        $guide | Should -Match '(?s)For work in the Skalary publisher only.*?before creating a worker or dispatching an assignment.*?Sync-PluginScripts\.ps1 -WritePath \$writePaths.*?withhold that assignment'
+        $guide | Should -Match '(?s)For a slice targeting the Skalary publisher,\s+apply \[publisher write scope\].*?before dispatch'
     }
 
     It 'test:local-ci-context-refresh bounds compaction and preserves acceptance authority' {

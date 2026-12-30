@@ -167,10 +167,17 @@ product writer. It reports an unchecked committed candidate, and the coordinator
 marks it independently of archive or finalization. A lost session preserves its worktree and
 commits without automatic replacement. The retained routes below do not change.
 
-When the App cannot request the ordinary implementor's context tier, its setup-only kickoff
-selects the same agent but starts no tool or plan work. The operator sets the tier in the worker
-or explicitly accepts that worker's current tier for this run. The first assignment arrives in
-the same session after that choice and starts the ordinary implementor route.
+Every fresh ordinary App implementor starts setup-only, requesting the policy profile once.
+It reports host-provided model/effort/context and observation sources through one coordinator
+message or its startup reply, then waits without other tools or plan work. Unknowns stay unknown;
+available host observations take precedence over self-report. Missing or mismatched settings go
+promptly to the operator: confirm a manual change, accept current settings for this worker/run,
+or pause (default). Report context as `default` or `long_context`, not an assumed picker label.
+An unreported value is not a mismatch. Manual correction gets one fresh report, not an automatic repair loop.
+Only schema-unsupported setting fields may be omitted in setup; rejected/uncertain launches never
+trigger model experiments or replacement children. The same worker receives the actual assignment
+after a match or explicit operator choice and normal binding checks. This changes neither confirmed
+plan/benchmark requirements nor CLI/container or retained-route policy.
 
 At accepted phase boundaries, the coordinator considers conversation compaction before the next
 assignment only for substantial accumulated investigation or a substantially different next outcome.
@@ -208,7 +215,7 @@ New coordinated local CI sessions resolve `AppKickoffRoles` from the generated a
 implementors use `primary-model-mid`; coordinators and finalizers use `primary-model-high`.
 The profile supplies the direct model and effort explicitly, without an Auto tier. Only new
 coordinators use `AppCoordinatorContext` (`default`); implementors and finalizers keep the
-shared alias context (`default`). All shipped kickoffs use Standard to limit cost and avoid
+shared alias context (`default`). All shipped kickoffs request `default` to limit cost and avoid
 long-context inheritance when the App does not reliably apply a child's requested tier.
 Explicit benchmark requests and previously admitted settings are
 unchanged. Effective routing need not be observable;
@@ -688,10 +695,10 @@ They do not qualify live app, Podman, QZ or paid analysis.
 
 ### Dubious decisions
 
-App implementors use the historically observed `auto`/`standard` request even though the same UI
-result occurred for other tier strings. The operator accepted this best-effort cost reduction;
-current effective routing and whether Standard was explicit or a default fallback remain unknown.
-No live probe or silent substitute is added.
+App implementor model checking is best-effort: a matching host-provided identity in the child's
+instructions need not identify the model actually serving requests. Effort/context may be unknown.
+The operator accepted a startup self-report and run-scoped manual guidance rather than runtime
+attestation or lengthy model-setting repair. No live model probe or silent substitute is added.
 
 Effective capability qualification is a trusted operator observation, not a general credential
 scanner. The host trusts the mutually trusted container parent's live result transport; a sibling

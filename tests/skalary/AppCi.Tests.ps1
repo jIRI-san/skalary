@@ -308,7 +308,8 @@ flowchart TD
         $integrationBranch = 'fixture-branch'
         $agentSelector = 'autopilot:autopilot'
         $workerPrompt = "Scoped kickoff`nwith exact source and native admission."
-        $stageForManualTier = $false
+        $stageForModelCheck = $false
+        $unsupportedKickoffFields = @()
         $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
         $example.Success | Should -BeTrue
         $render = [scriptblock]::Create($example.Groups['render'].Value)
@@ -337,13 +338,13 @@ flowchart TD
         { & $render } | Should -Throw '*Missing or incomplete App kickoff profile for Unknown*'
 
         $guide | Should -Match 'Never ask the operator to switch the initiating coordinator'
-        $guide | Should -Match 'For retained routes, stop the affected launch with `42`'
-        $guide | Should -Match 'Do not silently dispatch work in an inherited\s+or substituted tier'
+        $guide | Should -Match 'For retained routes,\s+stop the affected launch with `42`'
+        $guide | Should -Match 'Do not silently dispatch work in an\s+inherited\s+or substituted tier'
         $local = Get-Content (Join-Path $ciRoot 'assets\local-implementor.md') -Raw
         $local | Should -Match 'Pass the profile''s context in `kickoff\.context_tier`, even when it is `"default"`'
     }
 
-    It 'test:AppCi.ManualKickoff stages only the implementor and holds the assignment for the operator' {
+    It 'test:AppCi.ModelHandshake stages the implementor without leaking its assignment' {
         $ciRoot = Join-Path $script:repo 'plugins\continue-implementation\skills\ci'
         $projectId = 'fixture-project'
         $integrationBranch = 'fixture-branch'
@@ -353,29 +354,83 @@ flowchart TD
         $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
         $render = [scriptblock]::Create($example.Groups['render'].Value)
 
-        $stageForManualTier = $false
+        $stageForModelCheck = $false
+        $unsupportedKickoffFields = @()
         $expected = & $render | ConvertFrom-Json -AsHashtable
-        $stageForManualTier = $true
+        $stageForModelCheck = $true
         $request = & $render | ConvertFrom-Json -AsHashtable
-        $request.kickoff.Contains('context_tier') | Should -BeFalse
+        $request.kickoff.context_tier | Should -BeExactly $expected.kickoff.context_tier
         $request.notify_on_idle | Should -BeExactly 'once'
         $request.kickoff.prompt | Should -Match '^App CI implementor setup only\.'
-        $request.kickoff.prompt | Should -Not -Be $workerPrompt
-        $expected.kickoff.Remove('context_tier')
+        $request.kickoff.prompt | Should -Not -Match ([regex]::Escape($workerPrompt))
+        $request.kickoff.prompt | Should -Match 'host-provided model identity, reasoning effort and context tier'
+        $request.kickoff.prompt | Should -Match 'naming the source of each observation'
+        $request.kickoff.prompt | Should -Match 'unavailable fields as unknown'
+        $request.kickoff.prompt | Should -Match 'never infer settings'
+        $request.kickoff.prompt | Should -Match 'send_session_message.*otherwise return it in your startup reply'
+        $request.kickoff.prompt | Should -Match 'No other tools.*End this turn and wait'
         $expected.kickoff.prompt = $request.kickoff.prompt
         $expected['notify_on_idle'] = 'once'
         ($request | ConvertTo-Json -Depth 3 -Compress) |
             Should -BeExactly ($expected | ConvertTo-Json -Depth 3 -Compress)
 
         foreach ($role in 'Coordinator', 'Finalizer') {
-            { & $render } | Should -Throw '*Manual tier setup is only for the ordinary App implementor*'
+            { & $render } | Should -Throw '*Model settings setup is only for the ordinary App implementor*'
         }
+    }
+
+    It 'test:AppCi.ModelHandshake omits only unsupported setup settings without weakening retained requests' {
+        $ciRoot = Join-Path $script:repo 'plugins\continue-implementation\skills\ci'
+        $projectId = 'fixture-project'
+        $integrationBranch = 'fixture-branch'
+        $agentSelector = 'autopilot:autopilot'
+        $workerPrompt = 'App CI plan implementor. Work on the admitted step.'
+        $role = 'Implementor'
+        $stageForModelCheck = $true
+        $unsupportedKickoffFields = @()
+        $example = [regex]::Match($guide, '(?s)### Local session kickoff.*?```powershell\s*(?<render>.*?)\s*```')
+        $render = [scriptblock]::Create($example.Groups['render'].Value)
+        $expected = & $render | ConvertFrom-Json -AsHashtable
+        foreach ($field in 'model', 'reasoning_effort', 'context_tier') {
+            $unsupportedKickoffFields = @($field)
+            $request = & $render | ConvertFrom-Json -AsHashtable
+            $request.kickoff.Contains($field) | Should -BeFalse
+            $request.kickoff[$field] = $expected.kickoff[$field]
+            foreach ($key in $expected.kickoff.Keys) {
+                $request.kickoff[$key] | Should -BeExactly $expected.kickoff[$key]
+            }
+        }
+        $unsupportedKickoffFields = @('agent')
+        { & $render } | Should -Throw '*Only unsupported model settings may be omitted*'
+        $unsupportedKickoffFields = @('context_tier')
+        $stageForModelCheck = $false
+        { & $render } | Should -Throw '*Only unsupported model settings may be omitted*'
+    }
+
+    It 'test:AppCi.ModelHandshake asks promptly on unknown or mismatched settings and never self-approves' {
+        $ciRoot = Join-Path $script:repo 'plugins\continue-implementation\skills\ci'
         $local = Get-Content (Join-Path $ciRoot 'assets\local-implementor.md') -Raw
-        $local | Should -Match 'uncertain creation and substitution after an\s+assignment was sent are not eligible'
-        $local | Should -Match 'Do not send work until the operator confirms the required tier or explicitly accepts the\s+child''s current tier for this run'
-        $local | Should -Match '(?s)Continue with the worker''s current tier.*?Default to \*\*Pause this run\*\*.*?without asking again.*?generic resume request, missing input or ambiguous reply\s+does not waive the tier'
-        $local | Should -Match '(?s)With either affirmative choice,\s+recheck ownership.*?Known model or effort mismatch still stops.*?first assignment to the same child via `send_session_message`'
-        $workerInstructions | Should -Match '(?s)App CI implementor setup only.*?End\s+that turn without tools, edits or plan work'
+        $normalized = [regex]::Replace($local, '\s+', ' ')
+        $normalized | Should -Match 'For every fresh ordinary App implementor'
+        $normalized | Should -Match 'A rejected request stops for operator guidance; do not experiment.*retry models'
+        $normalized | Should -Match 'Compare model, effort and context field by field'
+        $normalized | Should -Match 'host-observed settings take precedence over self-report'
+        $normalized | Should -Match 'If every field is reported and matches, send the original assignment'
+        $normalized | Should -Match 'On any mismatch or unknown, promptly show expected versus observed settings and their sources'
+        $normalized | Should -Match 'Expected context: `default`\. Observed: unknown'
+        $normalized | Should -Match 'Distinguish an unreported context from a launch tool that could not express the requested value'
+        $normalized | Should -Match 'If there is no context control.*do not ask the operator to select Standard or switch to Auto/Fusion'
+        $normalized | Should -Match '(?s)I set the expected settings.*one fresh setup-only report.*Continue with the worker''s current settings.*Pause this run.*I need more details'
+        $normalized | Should -Match 'Default to \*\*Pause this run\*\*'
+        $normalized | Should -Match 'ambiguous/details reply does not release the gate'
+        $normalized | Should -Match 'cannot waive a model, effort or context required by the confirmed plan'
+        $normalized | Should -Match 'unattended owner.*never self-approves'
+        $normalized | Should -Match 'CLI/container and retained coordinated routes keep their existing contracts'
+        $normalized | Should -Match 'Send the original first assignment to the same child'
+        $normalizedWorker = [regex]::Replace($workerInstructions, '\s+', ' ')
+        $normalizedWorker | Should -Match 'App CI implementor setup only.*host-provided model identity.*unavailable fields are \*\*unknown\*\*'
+        $normalizedWorker | Should -Match 'Self-report is not verified runtime telemetry'
+        $normalizedWorker | Should -Match 'Make no other tool calls: no file access, edits, commands, delegates or plan work'
     }
     It 'test:AppCi.ProofCheckpoint yields before another batch and requires same-session owner verification' {
         foreach ($instructions in @($guide, $workerInstructions)) {

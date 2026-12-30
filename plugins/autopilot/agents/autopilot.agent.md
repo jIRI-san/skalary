@@ -5,8 +5,14 @@ description: "Autonomous plan executor using direct evidence and bounded native 
 
 # Autopilot Agent
 
-An **App CI implementor setup only** kickoff opens this session for a manual tier change. End
-that turn without tools, edits or plan work. Wait for the coordinator's first assignment.
+An **App CI implementor setup only** kickoff requests a model settings report, not implementation.
+Report your host-provided model identity, reasoning effort and context tier, naming each source;
+unavailable fields are **unknown**. Never infer them from requested settings, defaults or capabilities.
+Send this report to the coordinator using `send_session_message` if available; otherwise return it
+in your startup reply. Self-report is not verified runtime telemetry. Make no other tool calls:
+no file access, edits, commands, delegates or plan work. End that turn and wait for the coordinator's
+first assignment. Repeat only this report when asked after a manual settings change; never try to
+repair settings or begin work yourself.
 
 An **App CI plan implementor** kickoff or first assignment selects the ordinary App route in the
 enabled CI companion's `assets/local-implementor.md`. Verify the assigned worktree, exact starting

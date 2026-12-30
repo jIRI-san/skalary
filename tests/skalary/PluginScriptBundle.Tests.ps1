@@ -91,6 +91,51 @@ Describe 'Plugin script bundling' {
         }
     }
 
+    Context 'Publisher dispatch write scope' {
+        BeforeAll {
+            $publisher = Join-Path $TestDrive 'publisher'
+            git init -q $publisher | Out-Null
+            $plugin = Join-Path $publisher 'plugins/scope'
+            $skill = Join-Path $plugin 'skills/check'
+            New-Item -ItemType Directory -Path $skill -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $skill 'SKILL.md') `
+                -Value 'Run `.github/skills/check/scripts/Get-PlanState.ps1`.'
+            $manifestPath = Join-Path $plugin 'plugin.json'
+            @{ name = 'scope'; version = '1.0.0'; files = @(
+                @{ src = 'skills/check/SKILL.md'; dest = 'skills/logical/SKILL.md' }
+            ) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath
+            $manifestBefore = Get-Content -LiteralPath $manifestPath -Raw
+        }
+
+        It 'test:bundle-write-scope refuses missing transitive bundle, version manifest and catalog before writes' {
+            $source = 'scripts\skalary\PlanState.psm1'
+            $bundle = 'plugins/scope/skills/check/scripts/PlanState.psm1'
+            $catalog = '.github/plugin/marketplace.json'
+            $manifest = 'plugins/scope/plugin.json'
+            $errorRecord = { & $syncScript -RepoRoot $publisher -WritePath $source } |
+                Should -Throw '*missing generated paths*' -PassThru
+            ($errorRecord.Exception.Message -split '\r?\n' | Select-Object -Skip 1) |
+                Should -Be @($catalog, $manifest, $bundle)
+
+            { & $syncScript -RepoRoot $publisher -WritePath $source, "$bundle.bak", $manifest, $catalog } |
+                Should -Throw "*$bundle"
+            { & $syncScript -RepoRoot $publisher -WritePath $source, 'plugins/scope', $catalog } |
+                Should -Not -Throw
+            Test-Path -LiteralPath (Join-Path $publisher $bundle) | Should -BeFalse
+            Test-Path -LiteralPath (Join-Path $publisher $catalog) | Should -BeFalse
+            Get-Content -LiteralPath $manifestPath -Raw | Should -BeExactly $manifestBefore
+        }
+
+        It 'test:bundle-write-scope uses actual manifest source paths without requiring outputs for unrelated assignments' {
+            { & $syncScript -RepoRoot $publisher -WritePath 'plugins/scope/skills/check/SKILL.md' } |
+                Should -Throw '*plugins/scope/plugin.json'
+            { & $syncScript -RepoRoot $publisher -WritePath 'plugins/scope/skills/logical/SKILL.md', 'tests/skalary' } |
+                Should -Not -Throw
+            { & $syncScript -RepoRoot $publisher -WritePath 'plugins/new/plugin.json' } |
+                Should -Throw '*.github/plugin/marketplace.json'
+        }
+    }
+
     It 'test:bundle-version-bump bumps the plugin version when a bundled source changes' {
         $fixture = Join-Path ([System.IO.Path]::GetTempPath()) ('bundle-bump-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $fixture -Force | Out-Null
