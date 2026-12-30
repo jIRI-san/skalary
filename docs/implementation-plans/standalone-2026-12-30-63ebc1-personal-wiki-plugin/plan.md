@@ -99,7 +99,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Work meeting capture, fixture-qualified
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Find eligible occurrences and review attendance gaps (REQ-3, RISK-2, RISK-3) [after: 1.1] `L`
+- [x] 2.1 Find eligible occurrences and review attendance gaps (REQ-3, RISK-2, RISK-3) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** obtain a scoped, inspectable set of eligible or reviewable occurrences with real blockers labeled.
