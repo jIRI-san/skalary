@@ -81,7 +81,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** the path or source cannot be confined without broadening the requested access, or native loading would require a development mirror.
 
   </details>
-- [ ] 1.2 Find saved notes using plain search and an explicit deeper pass (REQ-2, RISK-1) [after: 1.1] `L`
+- [x] 1.2 Find saved notes using plain search and an explicit deeper pass (REQ-2, RISK-1) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** return linked exact and meaning-based results via their respective modes.
