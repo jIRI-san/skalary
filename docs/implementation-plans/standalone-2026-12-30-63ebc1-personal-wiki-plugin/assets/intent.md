@@ -4,7 +4,7 @@
 
 ## Goal
 
-Create one native Skalary plugin that captures and retrieves a personal, topic-based Markdown wiki under the user's home folder.
+Create one native Skalary plugin that captures and retrieves a personal, topic-based Markdown wiki in a user-selected local folder, with a default under the user's home folder.
 
 ## Desired outcome
 
@@ -40,6 +40,13 @@ Make it easy to capture a link once and find it later, and to turn selected rece
 - Source/date: operator planning conversation, 2026-12-30.
 - Request summary: add recurring meeting intake that automatically files clear matches and queues uncertain cases for review; produce a morning task summary for today and through Friday; offer one Copilot canvas for browsing wikis, reviewing meetings, and seeing daily/weekly tasks.
 - Disposition: operator selected scheduling while the local App is available, not a company-managed always-on host. See DEC-6 and REQ-5 through REQ-7. The four-hour default and weekday morning time remain proposals for final confirmation. No automation or canvas setup is authorized by the draft.
+
+### Planning follow-up: vault setup
+
+- Source/date: operator planning conversation, 2026-12-30.
+- Request summary: make the storage location explicit, allow an alternate local folder, and provide a skill for setup and later configuration.
+- Confirmed interpretation: `/pw-config` offers the home-folder default, shows current settings, and changes the selected vault only on explicit confirmation. Switching vaults does not migrate notes or redirect an approved work job. See DEC-10, REQ-1 and REQ-5.
+- Deferred: importing arbitrary Markdown directories, automatic data migration, and multiple simultaneous personal vaults.
 
 ## Definition of done
 

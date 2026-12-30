@@ -1,7 +1,7 @@
 # 63ebc1: Personal wiki plugin
 <!-- plan-id: 63ebc1 -->
 <!-- cip-stage: drafted -->
-<!-- planning-confirmed: sha256:fe51979a0838ed1650c98b271fdfabc931e43030da7d0500120c520c4bece08a -->
+<!-- planning-confirmed: sha256:2d616e87b651fdd25045b1bacdf94359bae19feba6d1d4ffe3f11f5a6eb8c389 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
 <!-- Optional runtime default for /ci: exactly two public choices; phases remain checkpoints. -->
@@ -67,16 +67,16 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Create a topic and capture a readable source note (REQ-1, RISK-3) `L`
+- [ ] 1.1 Set up a local vault and capture a readable topic note (REQ-1, RISK-3) `L`
   <details><summary>Implementation contract</summary>
 
-  **Outcome:** create a topic, read and capture one fixture link, and open the resulting topical summary with a source link.
+  **Outcome:** confirm a vault folder through `/pw-config`, create a topic, and open the captured fixture link's topical summary from that folder.
 
-  **Likely touchpoints:** native personal-wiki manifest and topic/capture skills, shared PowerShell local vault helper, generated marketplace, subsystem design note and focused fixture.
+  **Likely touchpoints:** native personal-wiki manifest and config/topic/capture skills, shared PowerShell settings and vault helper, generated marketplace, subsystem design note and focused fixtures.
 
-  **Constraints:** no home writes on install or test; explicit runtime root and a disposable test vault. Fetch only the designated allowed source, treat content as untrusted data, and keep notes usable in a regular editor.
+  **Constraints:** use disposable home and vault fixtures; no install-time vault creation. A confirmed root is required for capture; repointing changes selection without migrating data (DEC-10). Fetch only the designated allowed source, treat content as untrusted data, and keep notes usable in a regular editor.
 
-  **Verify:** `test:PersonalWiki.CaptureLocal`, one native-payload fixture through the saved note using synthetic input. Keep deterministic storage/packaging proof separate from any live model judgement.
+  **Verify:** `test:PersonalWiki.VaultConfig` for read-only inspection, default/custom setup, attachment and switching without moving notes; `test:PersonalWiki.CaptureLocal` for the native-payload capture through the selected vault. Keep deterministic storage/packaging proof separate from any live model judgement.
 
   **Stop/escalate when:** the path or source cannot be confined without broadening the requested access, or native loading would require a development mirror.
 
@@ -138,9 +138,9 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
   **Likely touchpoints:** import entry point, existing review queue and work record writer, local automation setup guidance and synthetic tick/catch-up fixtures.
 
-  **Constraints:** no timer in the extension, cloud fallback, installation side effect or live credentials in development. Keep the real job off pending explicit owner approval and scheduled-session qualification. Follow DEC-6 for bounded retries/catch-up, local-only effects, freshness and cost.
+  **Constraints:** no timer in the extension, cloud fallback, installation side effect or live credentials in development. Keep the real job off pending explicit owner approval and scheduled-session qualification. Match the configured root to the approved destination before provider access or vault writes (DEC-10). Follow DEC-6 for bounded retries/catch-up, local-only effects, freshness and cost.
 
-  **Verify:** `test:PersonalWiki.ScheduledSync`, with a clear new occurrence, unknown attendance or topic, repeat/dismissal, missed ticks, and blocked access. Distinguish injected visits from observed App scheduling and separately report live prerequisites.
+  **Verify:** `test:PersonalWiki.ScheduledSync`, with a clear new occurrence, unknown attendance or topic, repeat/dismissal, missed ticks, blocked access, and a changed work root that blocks the previously approved job without calling the provider or writing a vault. Distinguish injected visits from observed App scheduling and separately report live prerequisites.
 
   **Stop/escalate when:** local scheduled sessions cannot be bound to the intended account, tools or approved root, or reliably changing occurrences cannot be distinguished without unbounded provider reads. Manual use and synthetic verification remain independent.
 
