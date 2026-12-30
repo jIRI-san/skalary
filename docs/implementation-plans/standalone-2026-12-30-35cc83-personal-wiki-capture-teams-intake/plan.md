@@ -122,7 +122,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Find saved documents
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Expose captured guides through existing local search and Wiki Overview (REQ-3, RISK-6) [after: 1.1] `M`
+- [x] 2.1 Expose captured guides through existing local search and Wiki Overview (REQ-3, RISK-6) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a saved guide appears in title/summary search and in its topic or Inbox
