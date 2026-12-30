@@ -4,8 +4,7 @@
 <!-- planning-confirmed: sha256:8bdbbd7b687ff2d0b8fb9bb9000fd8590bf8aa47d884e742fe3791cd78eea133 -->
 <!-- Folder naming: <epic-id|standalone>-<yyyy-mm-dd>-<6hex>-<slug> · plan-id is the canonical handle (date/slug/hash all resolve via Resolve-Plan). New-Plan.ps1 fills these in. -->
 
-<!-- Optional runtime default for /ci: exactly two public choices; phases remain checkpoints. -->
-<!-- execution-mode: in-context | container -->
+<!-- execution-mode: in-context -->
 <!-- scope: plan -->
 <!-- evidence: required -->
 <!-- phase-budget-points: 6 -->
