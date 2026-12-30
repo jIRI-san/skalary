@@ -754,6 +754,41 @@ Describe 'Native personal wiki' {
         ([DateTimeOffset]$incomplete.LastSuccess.until) | Should -Be ([DateTimeOffset]$initial.Until)
     }
 
+    It 'test:PersonalWiki.ScheduledSync carries the first incomplete interval into the next visit within the catch-up bound' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $provider = { @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @($scheduleFixture.occurrences[0]) } }
+        $first = Invoke-FixtureSync $job $provider {
+            param($Occurrence)
+            @{ eventId = $Occurrence.EventId; status = 'unavailable' }
+        } { throw 'Unavailable evidence must not dispatch classification.' }
+        $first.Status | Should -BeExactly incomplete
+        $first.LastSuccess | Should -BeNullOrEmpty
+        ([DateTimeOffset]$first.Until - [DateTimeOffset]$first.From).TotalHours | Should -Be 4
+        $first.BlockedArtifacts.Count | Should -Be 1
+
+        $delayedJob = $job.Clone()
+        $delayedJob.SyncAt = '2025-11-02T18:00:00-08:00'
+        $delayed = & $wiki -Action PrepareScheduledSync @delayedJob
+        $delayed.CatchUpClipped | Should -BeTrue
+        ([DateTimeOffset]$delayed.Until - [DateTimeOffset]$delayed.From).TotalHours | Should -Be 24
+        $delayed.LastSuccess | Should -BeNullOrEmpty
+
+        $job.SyncAt = '2025-11-01T18:00:00-07:00'
+        $read = [Collections.Generic.List[string]]::new()
+        $next = Invoke-FixtureSync $job $provider {
+            param($Occurrence)
+            $read.Add($Occurrence.EventId)
+            New-SyncObservation $Occurrence
+        } { param($Candidate) @{ id = $Candidate.Id; topicId = $null } }
+        $next.Status | Should -BeExactly complete
+        $next.Coverage.CatchUpClipped | Should -BeFalse
+        ([DateTimeOffset]$next.From) | Should -Be ([DateTimeOffset]$first.From)
+        ($read -join ',') | Should -BeExactly 'calendar-confirmed'
+        $next.Records[0].Status | Should -BeExactly needs-topic
+        ([DateTimeOffset]$next.LastSuccess.until) | Should -Be ([DateTimeOffset]$next.Until)
+    }
+
     It 'test:PersonalWiki.ScheduledSync marks overflow as incomplete and never reads artifacts beyond the visit cap' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'

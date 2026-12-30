@@ -21,7 +21,9 @@ Do not enroll or sign in an account from the job. Fixture visits do not qualify 
 host, tenant, provider API, or live unattended operation.
 
 The job depends on the local App/machine being available. After a gap it reads one recent
-window, not one visit per missed tick. There is no cloud, OS-scheduler or timer fallback.
+window, not one visit per missed tick. If no visit has succeeded yet, carry forward a
+recorded incomplete window, clipping catch-up to the most recent 24 hours. An initial
+visit with no history reads four hours. There is no cloud, OS-scheduler or timer fallback.
 The host may spend credits to start a visit; the helper makes no model calls.
 
 ## One admitted visit

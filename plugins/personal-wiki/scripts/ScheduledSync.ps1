@@ -28,13 +28,16 @@ function Get-ScheduledWorkContext {
         throw 'The requested visit predates the last recorded meeting sync attempt.'
     }
     $from = $until.AddHours(-4)
-    $clipped = $false
-    if ($state.lastSuccess) {
-        $overlap = (ConvertTo-WorkInstant $state.lastSuccess.until).AddHours(-4)
-        if ($overlap -lt $from) { $from = $overlap }
-        $earliest = $until.AddHours(-24)
-        if ($from -lt $earliest) { $from = $earliest; $clipped = $true }
+    $priorStart = if ($state.lastSuccess) {
+        (ConvertTo-WorkInstant $state.lastSuccess.until).AddHours(-4)
     }
+    elseif ($state.lastAttempt -and $state.lastAttempt.status -ceq 'incomplete') {
+        ConvertTo-WorkInstant $state.lastAttempt.from
+    }
+    if ($priorStart -and $priorStart -lt $from) { $from = $priorStart }
+    $earliest = $until.AddHours(-24)
+    $clipped = $from -lt $earliest
+    if ($clipped) { $from = $earliest }
     $window = New-WorkWindow $vault $zone $from $until
     $window.WindowId = Get-WikiDigest "$($window.WindowId)`n$scope`n$(Get-WikiDigest $raw)"
     return [pscustomobject]@{
