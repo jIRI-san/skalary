@@ -179,7 +179,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   functional alternative when its preconditions hold; otherwise leave this slice open.
   </details>
 
-- [ ] 3.2 Project Teams review tasks into local views and noninteractive sync reporting (REQ-5, RISK-4, RISK-5) [after: 3.1] `M`
+- [x] 3.2 Project Teams review tasks into local views and noninteractive sync reporting (REQ-5, RISK-4, RISK-5) [after: 3.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** verified source items become canonical review tasks visible in tasks,
