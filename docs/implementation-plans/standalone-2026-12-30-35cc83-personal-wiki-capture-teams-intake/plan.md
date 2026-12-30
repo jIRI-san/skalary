@@ -96,7 +96,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   attachments or crosses the selected scope.
 
   </details>
-- [ ] 1.2 Bind topics to repositories and offer top-level destinations on no unique match (REQ-2, RISK-3) [after: 1.1] `L`
+- [x] 1.2 Bind topics to repositories and offer top-level destinations on no unique match (REQ-2, RISK-3) [after: 1.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** saves from either repository bound to a topic route there. Unmatched or
