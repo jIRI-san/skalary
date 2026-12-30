@@ -113,7 +113,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** provider identity, supported permissions, or permitted work content handling cannot be established. Keep synthetic qualification distinct.
 
   </details>
-- [ ] 2.2 File approved meeting evidence with linked actions and ideas (REQ-4, RISK-2, RISK-3, RISK-4) [after: 2.1] `L`
+- [x] 2.2 File approved meeting evidence with linked actions and ideas (REQ-4, RISK-2, RISK-3, RISK-4) [after: 2.1] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** turn one eligible synthetic meeting into a reference, editable tasks and ideas, and re-import safely.
