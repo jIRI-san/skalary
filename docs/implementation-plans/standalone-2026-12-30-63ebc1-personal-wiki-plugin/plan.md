@@ -161,7 +161,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 4: Native overview
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 4.1 Browse the wiki and manage meeting review in one canvas (REQ-7, RISK-3, RISK-6) [after: 3.2] `L`
+- [x] 4.1 Browse the wiki and manage meeting review in one canvas (REQ-7, RISK-3, RISK-6) [after: 3.2] `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** one App canvas browses scoped topics, persists an explicit meeting review decision, and shows day/week tasks and the morning brief.
