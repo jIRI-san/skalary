@@ -45,12 +45,17 @@ article, pre { border: 1px solid var(--border-color-default, #888); border-radiu
 .topic-card { position: relative; margin: .5rem 0 0; }
 .topic-card h3 { margin: 0; }
 .topic-card p { margin: .25rem 0 0; }
-.topic-card button { padding: 0; border: 0; background: transparent; font-weight: inherit; text-align: start; cursor: pointer; }
-.topic-card button::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.topic-card .topic-open { max-width: 100%; overflow-wrap: anywhere; padding: 0; border: 0; background: transparent;
+    font-weight: inherit; text-align: start; cursor: pointer; }
+.topic-open::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
 .topic-card:hover { border-color: var(--text-color-default, #1f2328); }
-.topic-card:has(button[aria-current="true"]) { border-color: var(--color-focus-outline, #0969da); }
-.topic-card button:focus-visible { outline: none; }
-.topic-card button:focus-visible::after { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+.topic-card:has(.topic-open[aria-current="true"]) { border-color: var(--color-focus-outline, #0969da); }
+.topic-open:focus-visible { outline: none; }
+.topic-open:focus-visible::after { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+.topic-card:has(.topic-toggle) { padding-inline-end: 2.6rem; }
+.topic-toggle { position: absolute; z-index: 1; inset-block-start: .35rem; inset-inline-end: .35rem;
+    min-width: 1.75rem; padding: .1rem; cursor: pointer; }
+.topic-children { padding-inline-start: .6rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 p { margin: .4rem 0; overflow-wrap: anywhere; }
 .muted { color: var(--text-color-muted, #57606a); }

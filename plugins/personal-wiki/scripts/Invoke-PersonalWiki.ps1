@@ -17,6 +17,8 @@ param(
     [string]$Url,
     [string]$Summary,
     [string]$TopicId,
+    [string]$ProjectId,
+    [string[]]$TopicPath = @(),
     [string]$ExpectedVaultRoot,
     [string]$ExpectedVaultId,
     [switch]$Unreadable,
@@ -47,6 +49,7 @@ $ErrorActionPreference = 'Stop'
 $encoding = [Text.UTF8Encoding]::new($false, $true)
 $pathComparison = if ($IsWindows -or $IsMacOS) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
 $topicPattern = '^topic-[a-z0-9-]{1,48}-[a-f0-9]{8}$'
+$maxTopicDepth = 4
 $idPattern = '^[a-f0-9]{32}$'
 
 function Resolve-LocalPath([string]$Path) {
@@ -247,12 +250,89 @@ function Get-TopicCatalog([string]$Root, [string]$OnlyTopic) {
         if ($header.Count -lt 6 -or $header[0] -notlike '# *' -or $header[4] -notlike 'Aliases:*') {
             throw "Invalid wiki topic header: '$($page.FullName)'."
         }
+        $parentId = if ($header[5] -like 'Parent:*') {
+            $parent = $header[5].Substring(7).Trim()
+            if ($parent -cnotmatch $topicPattern) { throw "Invalid wiki topic parent: '$($page.FullName)'." }
+            $parent
+        }
         [pscustomobject]@{
             Id = $folder.Name; Title = $header[0].Substring(2)
             Description = $header[2]; Aliases = $header[4].Substring(8).Trim()
-            Path = $page.FullName
+            ParentId = $parentId; Path = $page.FullName
         }
     }
+}
+
+function Get-TopicLineage($TopicsById, [string]$Id) {
+    if ($Id -cnotmatch $topicPattern) { throw 'Invalid wiki topic ID.' }
+    $lineage = @()
+    for ($current = $Id; $current; $current = $topic.ParentId) {
+        if ($lineage.Count -ge $maxTopicDepth) { throw "Wiki topic '$Id' exceeds $maxTopicDepth levels or has a parent cycle." }
+        $topic = $TopicsById[$current]
+        if (-not $topic) { throw "Wiki topic '$current' was not found." }
+        $lineage = @($topic) + $lineage
+    }
+    return $lineage
+}
+
+function New-WikiTopic([string]$Root, [string]$Name, [string]$Detail, [string[]]$TopicAliases, [string]$ParentId) {
+    $heading = ConvertTo-WikiText $Name 120
+    if (-not $heading) { throw 'Supply a topic title.' }
+    if ($TopicAliases.Count -gt 8) { throw 'Supply up to eight topic aliases.' }
+    $descriptionLine = ConvertTo-WikiText $Detail 300
+    $aliasLine = ($TopicAliases | ForEach-Object { ConvertTo-WikiText $_ 80 }) -join ', '
+    $parentLine = if ($ParentId) { "Parent: $ParentId" }
+    $slug = ($Name.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
+    if (-not $slug) { $slug = 'untitled' }
+    $slug = $slug.Substring(0, [Math]::Min(48, $slug.Length))
+    $id = 'topic-' + $slug + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $folder = Join-Path $Root 'topics' $id
+    if (Get-VaultItem $folder) { throw "Topic ID collision: '$id'." }
+    [void][IO.Directory]::CreateDirectory($folder)
+    $page = Join-Path $folder 'index.md'
+    Write-NewWikiFile $page "# $heading`n`n$descriptionLine`n`nAliases: $aliasLine`n$parentLine`n## References`n"
+    return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
+}
+
+function Get-OrCreateWikiCaptureTopic($Vault, $TopicsById, [string]$Id, [string[]]$ChildNames) {
+    if (-not $Id) { throw 'Supply an existing project root ID for the topic path.' }
+    if (-not $ChildNames -or $ChildNames.Count -ge $maxTopicDepth) {
+        throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
+    }
+    $names = @(foreach ($name in $ChildNames) {
+        $heading = ConvertTo-WikiText $name 120
+        if (-not $heading) { throw 'Every topic path segment must have a name.' }
+        ConvertFrom-WikiText $heading
+    })
+    $lineage = @(Get-TopicLineage $TopicsById $Id)
+    if ($lineage.Count -ne 1) { throw 'Select an existing project root for the topic path.' }
+    $current = $lineage[0]
+    $index = 0
+    for (; $index -lt $names.Count; $index++) {
+        $matches = @($TopicsById.Values | Where-Object {
+            if ($_.ParentId -cne $current.Id) { return $false }
+            $labels = @($_.Title) + @($_.Aliases -split ',')
+            @($labels | Where-Object { (ConvertFrom-WikiText $_).Trim() -ieq $names[$index] }).Count -gt 0
+        })
+        if ($matches.Count -gt 1) { throw "Ambiguous topic path segment '$($names[$index])' under '$($current.Id)'." }
+        if (-not $matches) { break }
+        $current = $matches[0]
+    }
+    if ($index -lt $names.Count) {
+        $null = Get-BoundCaptureVault
+        for (; $index -lt $names.Count; $index++) {
+            $current = New-WikiTopic $Vault.VaultRoot $names[$index] '' @() $current.Id
+        }
+    }
+    return $current
+}
+
+function Get-BoundCaptureVault {
+    $current = Get-CurrentVault
+    if ($current.VaultId -cne $ExpectedVaultId -or -not $current.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
+        throw 'The selected wiki vault changed after capture inspection. No note was written.'
+    }
+    return $current
 }
 
 function Resolve-SourceUrl([string]$InputUrl) {
@@ -438,28 +518,10 @@ switch ($Action) {
     }
     NewTopic {
         $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
-        $heading = ConvertTo-WikiText $Title 120
-        if (-not $heading) { throw 'Supply a topic title.' }
-        if ($Aliases.Count -gt 8) { throw 'Supply up to eight topic aliases.' }
-        $descriptionLine = ConvertTo-WikiText $Description 300
-        $aliasLine = ($Aliases | ForEach-Object { ConvertTo-WikiText $_ 80 }) -join ', '
-        $slug = ($Title.ToLowerInvariant() -replace '[^a-z0-9]+', '-').Trim('-')
-        if (-not $slug) { $slug = 'untitled' }
-        $slug = $slug.Substring(0, [Math]::Min(48, $slug.Length))
-        $id = 'topic-' + $slug + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
-        $folder = Join-Path $vault.VaultRoot 'topics' $id
-        if (Get-VaultItem $folder) { throw "Topic ID collision: '$id'." }
-        [void][IO.Directory]::CreateDirectory($folder)
-        $page = Join-Path $folder 'index.md'
-        Write-NewWikiFile $page "# $heading`n`n$descriptionLine`n`nAliases: $aliasLine`n`n## References`n"
-        return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
+        return New-WikiTopic $vault.VaultRoot $Title $Description $Aliases
     }
     { $_ -in @('InspectCapture', 'Capture') } {
-        $vault = Get-CurrentVault
-        if ($Action -eq 'Capture' -and (
-                $vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison))) {
-            throw 'The selected wiki vault changed after capture inspection. No note was written.'
-        }
+        $vault = if ($Action -eq 'Capture') { Get-BoundCaptureVault } else { Get-CurrentVault }
         $source = Resolve-SourceUrl $Url
         $hash = Get-WikiDigest $source
         $name = "ref-$hash.md"
@@ -477,23 +539,34 @@ switch ($Action) {
         }
         $summaryLine = ConvertTo-WikiText $Summary 1000
         if (-not $summaryLine) { throw 'Supply a short evidenced summary or report that the source is unreadable.' }
+        $explicitPath = $PSBoundParameters.ContainsKey('ProjectId') -or $PSBoundParameters.ContainsKey('TopicPath')
+        if ($explicitPath -and ($TopicId -or $Scope -ne 'Personal')) {
+            throw 'A project path is for personal capture only and cannot be combined with a destination topic ID.'
+        }
         $hostName = ([uri]$source).IdnHost
         $directory = Join-Path $vault.VaultRoot 'inbox'
-        if ($TopicId) {
-            if ($TopicId -cnotmatch $topicPattern) { throw 'Invalid wiki topic ID.' }
-            $directory = Join-Path $vault.VaultRoot 'topics' $TopicId
-            $topicPage = Get-VaultItem (Join-Path $directory 'index.md')
-            if ($topicPage -isnot [IO.FileInfo]) { throw "Wiki topic '$TopicId' was not found." }
+        if ($explicitPath -or $TopicId) {
+            $topicsById = @{}
+            foreach ($entry in Get-TopicCatalog $vault.VaultRoot) { $topicsById[$entry.Id] = $entry }
+            $topic = if ($explicitPath) {
+                Get-OrCreateWikiCaptureTopic $vault $topicsById $ProjectId $TopicPath
+            }
+            else { @(Get-TopicLineage $topicsById $TopicId)[-1] }
+            $TopicId = $topic.Id
+            $topicPage = Get-VaultItem $topic.Path
+            if ($topicPage -isnot [IO.FileInfo]) { throw "Wiki topic '$TopicId' is no longer available." }
+            $directory = [IO.Path]::GetDirectoryName($topicPage.FullName)
             $topicText = [IO.File]::ReadAllText($topicPage.FullName, $encoding)
         }
         $note = Join-Path $directory $name
         $topicLink = if ($TopicId) { "`n[Topic](<index.md>)`n" } else { '' }
         $sourceLink = $source.Replace('&', '&amp;')
+        if ($explicitPath) { $null = Get-BoundCaptureVault }
         Write-NewWikiFile $note "# $hostName`n`n$summaryLine`n`n[Source](<$sourceLink>)`n$topicLink"
         if ($TopicId) {
             Set-WikiFile $topicPage.FullName ($topicText.TrimEnd("`r", "`n") + "`n`n- [$hostName](<$name>)`n")
         }
-        return [pscustomobject]@{ Status = $(if ($TopicId) { 'filed' } else { 'inbox' }); Path = $note }
+        return [pscustomobject]@{ Status = $(if ($TopicId) { 'filed' } else { 'inbox' }); TopicId = $TopicId; Path = $note }
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
         $text = ($Query -replace '\s+', ' ').Trim()

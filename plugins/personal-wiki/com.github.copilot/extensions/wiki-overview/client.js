@@ -6,6 +6,7 @@ const scope = document.querySelector("#scope");
 const tabs = document.querySelectorAll("[data-view]");
 let view = "browse";
 let topicId, noteId, vaultKey;
+const expandedTopics = new Set();
 let week = false;
 let busy = false;
 
@@ -34,6 +35,36 @@ async function request(input) {
     return result;
 }
 
+function showTopicRows(parent, childrenByParent, parentId) {
+    for (const topic of childrenByParent.get(parentId) ?? []) {
+        const card = node(parent, "article", undefined, "topic-card");
+        const open = button(node(card, "h3"), topic.Title, () => browse(topic.Id));
+        open.className = "topic-open";
+        if (topic.Id === topicId) open.setAttribute("aria-current", "true");
+        if (topic.Description) node(card, "p", topic.Description, "muted");
+        if (!childrenByParent.has(topic.Id)) continue;
+
+        const children = node(parent, "div", undefined, "topic-children");
+        children.id = `wiki-children-${topic.Id}`;
+        function showChildren() {
+            const expanded = expandedTopics.has(topic.Id);
+            toggle.textContent = expanded ? "\u2212" : "+";
+            toggle.setAttribute("aria-expanded", String(expanded));
+            children.replaceChildren();
+            if (expanded) showTopicRows(children, childrenByParent, topic.Id);
+        }
+        const toggle = button(card, "+", () => {
+            if (expandedTopics.has(topic.Id)) expandedTopics.delete(topic.Id);
+            else expandedTopics.add(topic.Id);
+            showChildren();
+        });
+        toggle.className = "topic-toggle";
+        toggle.setAttribute("aria-label", `Subtopics of ${topic.Title}`);
+        toggle.setAttribute("aria-controls", children.id);
+        showChildren();
+    }
+}
+
 function showBrowse(data) {
     const bar = node(content, "nav", undefined, "tabs");
     bar.setAttribute("aria-label", "Wiki browse views");
@@ -45,25 +76,29 @@ function showBrowse(data) {
     const topicsHeading = node(topics, "h2", "Topics");
     topicsHeading.tabIndex = -1;
     if (!data.Topics.length) node(topics, "p", "No topics yet. Use /pw-topic to create one.");
+    const childrenByParent = new Map();
     for (const topic of data.Topics) {
-        const card = node(topics, "article", undefined, "topic-card");
-        const open = button(node(card, "h3"), topic.Title, () => browse(topic.Id));
-        if (topic.Id === topicId) open.setAttribute("aria-current", "true");
-        node(card, "p", topic.Description, "muted");
+        const siblings = childrenByParent.get(topic.ParentId) ?? [];
+        siblings.push(topic);
+        childrenByParent.set(topic.ParentId, siblings);
     }
+    for (const ancestor of data.Breadcrumb.slice(0, -1)) expandedTopics.add(ancestor.Id);
+    showTopicRows(topics, childrenByParent, null);
     const reader = node(layout, "section", undefined, "wiki-reader");
     reader.setAttribute("aria-label", "Wiki reader");
     if (!topicId) {
         node(reader, "p", "Choose a topic or open Inbox to browse notes.", "muted");
         return topicsHeading;
     }
-    const topicTitle = inInbox ? "Inbox" : data.Topics.find(topic => topic.Id === topicId)?.Title ?? "Topic";
+    const topicTitle = inInbox ? "Inbox" : data.Breadcrumb.at(-1).Title;
     button(reader, data.Document ? "\u2190 Back to notes" : "\u2190 Back to topics",
         () => browse(data.Document ? topicId : undefined)).className = data.Document ? "wiki-back" : "wiki-back wiki-back-to-topics";
+    if (data.Breadcrumb.length > 1 || data.Document) {
+        node(reader, "p", inInbox ? "Inbox" : data.Breadcrumb.map(topic => topic.Title).join(" / "), "muted wiki-breadcrumb");
+    }
     const heading = node(reader, "h2", data.Document?.Title ?? topicTitle);
     heading.tabIndex = -1;
     if (data.Document) {
-        if (topicTitle !== data.Document.Title) node(reader, "p", topicTitle, "muted");
         node(reader, "pre", data.Document.Text);
     } else if (data.Notes.length) {
         const notes = node(reader, "ul", undefined, "wiki-notes");
@@ -171,6 +206,7 @@ async function load(decision) {
             saved = true;
         }
         const result = await request({ view, ...(topicId ? { vaultKey, topicId, ...(noteId ? { noteId } : {}) } : {}) });
+        if (vaultKey !== result.VaultKey) expandedTopics.clear();
         vaultKey = result.VaultKey;
         scope.textContent = `${result.Scope} vault`;
         content.replaceChildren();

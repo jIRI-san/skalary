@@ -16,10 +16,10 @@ const canvas = createWikiCanvas(createCanvas, (input, zone) =>
     readWikiOverview(input, zone, "2025-11-06T16:30:00Z"));
 const manifestCanvas = JSON.parse(await readFile(join(extensionRoot, "extension.json"), "utf8")).canvases[0];
 assert.deepEqual(JSON.parse(JSON.stringify(canvas.declaration)), manifestCanvas);
+const personalView = mode === "browse" || mode === "tree";
 const context = { instanceId: "wiki-fixture", input: {
-    timeZone: "UTC", ...(mode === "browse" ? {} : { workVaultKey: fixture.WorkKey }),
+    timeZone: "UTC", ...(personalView ? {} : { workVaultKey: fixture.WorkKey }),
 } };
-const reviewPath = join(fixture.Work, "meeting-review.json");
 
 let url;
 async function open() {
@@ -95,11 +95,45 @@ async function browserFixture() {
     const topicList = () => nodes(content).find(entry => entry.className === "wiki-topics");
     const reader = () => nodes(content).find(entry => entry.className === "wiki-reader");
     const readerHeading = () => reader().children.find(entry => entry.tag === "h2");
-    const assertTopics = () => assert.deepEqual(topicList().children.filter(entry => entry.tag === "article")
-        .map(card => card.children[0].children[0].textContent), ["Coastal water", "Separate topic"]);
+    const rootTitles = () => topicList().children.filter(entry => entry.tag === "article")
+        .map(card => card.children[0].children[0].textContent);
+    const assertTopics = () => assert.deepEqual(rootTitles(), ["Coastal water", "Separate topic"]);
     const browseSelection = () => nodes(content).find(entry => entry.tag === "nav" && entry.className === "tabs")
         .children.filter(entry => entry.attributes["aria-pressed"] === "true").map(entry => entry.textContent);
     assert.deepEqual(browseSelection(), ["All topics"]);
+    if (mode === "tree") {
+        const toggle = label => nodes(topicList()).find(entry => entry.attributes["aria-label"] === `Subtopics of ${label}`);
+        const topicTitles = () => nodes(topicList()).filter(entry => entry.className === "topic-open").map(entry => entry.textContent);
+        assert.deepEqual(rootTitles(), ["Atlas", "Borealis", "Cygnus"]);
+        assert.deepEqual(topicTitles(), rootTitles());
+        assert.equal(toggle("Atlas").attributes["aria-expanded"], "false");
+        toggle("Atlas").listeners.click();
+        assert.equal(toggle("Atlas").attributes["aria-expanded"], "true");
+        assert.equal(toggle("Borealis").attributes["aria-expanded"], "false");
+        toggle("API").listeners.click();
+        toggle("Authentication").listeners.click();
+        assert.deepEqual(topicTitles(), ["Atlas", "API", "Authentication", "Tokens", "Borealis", "Cygnus"]);
+
+        await click("Tokens");
+        assert.equal(readerHeading().textContent, "Tokens");
+        assert.deepEqual(nodes(reader()).filter(entry => entry.className === "wiki-notes")[0].children
+            .map(row => row.children[0].textContent), ["example.org"]);
+        await click("example.org");
+        assert.equal(focused, readerHeading());
+        assert.equal(nodes(reader()).find(entry => entry.className === "muted wiki-breadcrumb").textContent,
+            "Atlas / API / Authentication / Tokens");
+        assert.match(nodes(reader()).find(entry => entry.tag === "pre").textContent, /Atlas reference/);
+        await click("\u2190 Back to notes");
+        assert.equal(readerHeading().textContent, "Tokens");
+        await click("\u2190 Back to topics");
+        assert.equal(focused, topicList().children[0]);
+        toggle("Atlas").listeners.click();
+        assert.deepEqual(topicTitles(), rootTitles());
+        await click("Inbox");
+        await click("example.com");
+        assert.match(nodes(reader()).find(entry => entry.tag === "pre").textContent, /Unfiled reference/);
+        return;
+    }
     assertTopics();
     const [title, description] = topicList().children.find(entry => entry.tag === "article").children;
     assert.equal(title.tag, "h3");
@@ -154,7 +188,15 @@ async function browserFixture() {
 
 await open();
 try {
-    if (mode === "browse") {
+    if (mode === "tree") {
+        const browse = await post({ view: "browse" });
+        assert.equal(browse.Scope, "Personal");
+        assert.deepEqual(browse.Data.Topics.filter(row => row.ParentId === null).map(row => row.Title), ["Atlas", "Borealis", "Cygnus"]);
+        const cross = await post({ view: "browse", vaultKey: browse.VaultKey, topicId: fixture.AtlasTopicId,
+            noteId: fixture.BorealisNoteId }, 503);
+        assert.match(cross.error, /not in the selected topic/);
+        await browserFixture();
+    } else if (mode === "browse") {
         const browse = await post({ view: "browse" });
         assert.equal(browse.Scope, "Personal");
         assert.deepEqual(browse.Data.Topics.map(row => row.Title), ["Coastal water", "Separate topic"]);
@@ -216,6 +258,7 @@ try {
             assert.equal(rows.find(candidate => candidate.Id === fixture.DeniedId).Disposition, "dismissed");
             assert.equal(rows.find(candidate => candidate.Id === fixture.ConfirmedId).TopicId, fixture.WorkTopicId);
         } else {
+            const reviewPath = join(fixture.Work, "meeting-review.json");
             const original = JSON.parse(await readFile(reviewPath, "utf8"));
             original[fixture.UncertainId].evidenceRevision = "f".repeat(64);
             const changed = JSON.stringify(original);

@@ -16,10 +16,12 @@ apostrophes). Do not write a topic unless the user requested creation.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action NewTopic -Title '<title>' -Description '<short description>' -Aliases '<alias one>','<alias two>'
 ```
 
-For `open`, resolve the topic from the list and return its Markdown page link (`Path`).
-Ask the user when multiple entries fit. Return the new page link after creation. Description
-and aliases are optional; do not infer them if the user did not supply them. On an unconfigured
-vault, direct the user to `/pw-config`; do not initialize it as part of this action.
+In the personal vault, `create` registers a project root (`ParentId` empty). For `open`,
+resolve a topic from the list by ID or by following `ParentId` for a qualified path such as
+`Atlas / API / Authentication`. Match each child only within its named parent. Do not guess
+when no entry fits or multiple entries fit. Return the resolved or newly created Markdown
+page link (`Path`). Description and aliases are optional; do not infer them. On an
+unconfigured vault, direct the user to `/pw-config`; do not initialize it here.
 
 Personal scope is the default. For an explicit work-topic request, get `ShowConfig -Scope
 Work`, confirm the approved root and applicable local work-data permission, and add

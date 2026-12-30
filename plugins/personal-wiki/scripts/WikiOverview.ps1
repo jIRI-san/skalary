@@ -12,7 +12,8 @@ function Get-WikiOverviewVault([string]$WorkVaultKey) {
 function Get-WikiOverviewTopics([string]$Root) {
     foreach ($topic in Get-TopicCatalog $Root) {
         [pscustomobject]@{
-            Id = $topic.Id; Title = ConvertFrom-WikiText $topic.Title; Description = ConvertFrom-WikiText $topic.Description
+            Id = $topic.Id; ParentId = $topic.ParentId
+            Title = ConvertFrom-WikiText $topic.Title; Description = ConvertFrom-WikiText $topic.Description
         }
     }
 }
@@ -38,6 +39,16 @@ function Get-WikiOverviewNotes([string]$Root, [string]$Topic) {
 function Get-WikiOverviewBrowse([string]$Root, $Request) {
     $topicId = $Request['topicId']
     $noteId = $Request['noteId']
+    $topics = @(Get-WikiOverviewTopics $Root)
+    $topicsById = @{}
+    foreach ($topic in $topics) { $topicsById[$topic.Id] = $topic }
+    $breadcrumb = @()
+    foreach ($topic in $topics) {
+        if ($topic.ParentId -or $topic.Id -ceq $topicId) {
+            $lineage = @(Get-TopicLineage $topicsById $topic.Id)
+            if ($topic.Id -ceq $topicId) { $breadcrumb = @($lineage | Select-Object Id, Title) }
+        }
+    }
     $notes = @(if ($topicId) { Get-WikiOverviewNotes $Root $topicId })
     $document = if ($noteId) {
         $selected = $notes | Where-Object Key -CEQ $noteId
@@ -48,7 +59,8 @@ function Get-WikiOverviewBrowse([string]$Root, $Request) {
         [pscustomobject]@{ Title = $selected.Title; Text = [IO.File]::ReadAllText($file.FullName, $encoding) }
     }
     [pscustomobject]@{
-        Topics = @(Get-WikiOverviewTopics $Root)
+        Topics = $topics
+        Breadcrumb = $breadcrumb
         Notes = @($notes | Select-Object @{n='Id';e={$_.Key}}, Title, Kind)
         Document = $document
     }
