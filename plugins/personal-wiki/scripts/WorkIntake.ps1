@@ -1,31 +1,11 @@
 #requires -Version 7.0
 
-function ConvertTo-WorkInstant($Value, [TimeZoneInfo]$Zone) {
-    if ($Value -is [datetime] -and $Value.Kind -ne [DateTimeKind]::Unspecified) {
-        return [DateTimeOffset]::new($Value)
-    }
-    $culture = [Globalization.CultureInfo]::InvariantCulture
-    $styles = [Globalization.DateTimeStyles]::None
-    $instant = [DateTimeOffset]::MinValue
-    if ($Value -is [string] -and $Value -match '^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$' -and
-        [DateTimeOffset]::TryParse($Value, $culture, $styles, [ref]$instant)) {
-        return $instant
-    }
-    $local = [datetime]::MinValue
-    $formats = [string[]]@('yyyy-MM-dd', 'yyyy-MM-ddTHH:mm', 'yyyy-MM-ddTHH:mm:ss', 'yyyy-MM-ddTHH:mm:ss.FFFFFFF')
-    if ($Zone -and [datetime]::TryParseExact($Value, $formats, $culture, $styles, [ref]$local) -and
-        -not $Zone.IsInvalidTime($local) -and -not $Zone.IsAmbiguousTime($local)) {
-        return [DateTimeOffset]::new($local, $Zone.GetUtcOffset($local))
-    }
-    throw [FormatException]::new('Supply an ISO date/time in the requested zone, or an explicit offset for an ambiguous time.')
-}
-
 function Get-WorkWindow {
     $vault = Get-ApprovedWorkVault
     if (-not $TimeZone) { throw 'Supply the named time zone for the work calendar window.' }
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById($TimeZone)
-    $start = ConvertTo-WorkInstant $From $zone
-    $end = ConvertTo-WorkInstant $Until $zone
+    $start = ConvertTo-WikiInstant $From $zone
+    $end = ConvertTo-WikiInstant $Until $zone
     return New-WorkWindow $vault $zone $start $end
 }
 
@@ -64,8 +44,8 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
         return [pscustomobject]@{ Status = 'identity-unavailable'; WindowId = $Window.WindowId; Occurrences = @() }
     }
     if ($report['occurrences'] -isnot [array]) { throw 'Supply the calendar occurrences as a JSON array, including when empty.' }
-    $start = ConvertTo-WorkInstant $Window.From
-    $end = ConvertTo-WorkInstant $Window.Until
+    $start = ConvertTo-WikiInstant $Window.From
+    $end = ConvertTo-WikiInstant $Window.Until
     $now = [DateTimeOffset]::UtcNow
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById($Window.TimeZone)
     $ids = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
@@ -89,8 +69,8 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
             continue
         }
         try {
-            $started = ConvertTo-WorkInstant $event['start']
-            $ended = ConvertTo-WorkInstant $event['end']
+            $started = ConvertTo-WikiInstant $event['start']
+            $ended = ConvertTo-WikiInstant $event['end']
         }
         catch [FormatException] {
             $unresolved++
@@ -132,7 +112,7 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
         Status = if ($unresolved -or $report.status -eq 'incomplete') { 'incomplete' } else { 'complete' }
         WindowId = $Window.WindowId; AccountId = $report.accountId; Excluded = $excluded; Unresolved = $unresolved
         Occurrences = @($ids.Values | Where-Object { -not $ambiguous.Contains($_.EventId) } |
-                Sort-Object { ConvertTo-WorkInstant $_.Start }, EventId)
+                Sort-Object { ConvertTo-WikiInstant $_.Start }, EventId)
     }
 }
 

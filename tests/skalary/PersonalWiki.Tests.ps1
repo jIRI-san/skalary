@@ -842,4 +842,104 @@ Describe 'Native personal wiki' {
         Get-Content -LiteralPath $checkpoint -Raw | Should -BeExactly $old
         @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.work-wiki'
     }
+
+    It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and stops at that workweek Friday' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $tasks = Join-Path $personal.VaultRoot 'tasks'
+        [void][IO.Directory]::CreateDirectory($tasks)
+        $list = Join-Path $tasks 'my tasks.md'
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiTasks.md') -Destination $list
+        $original = Get-Content -LiteralPath $list -Raw
+
+        $instant = '2025-11-07T04:30:00Z'
+        $thursday = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf $instant
+        $thursday.AsOf | Should -BeExactly '2025-11-06'
+        $thursday.Through | Should -BeExactly '2025-11-07'
+        ($thursday.Overdue.Text -join ',') | Should -BeExactly 'Reserve a storage shelf'
+        ($thursday.Today.Text -join ',') | Should -BeExactly 'Sort the cables'
+        ($thursday.LaterThisWeek.Text -join ',') | Should -BeExactly 'Label the bins'
+        ($thursday.Undated.Text -join ',') | Should -BeExactly 'Collect the spare adapters'
+        $thursday.Today[0].Path | Should -BeExactly $list
+        $thursday.Today[0].Line | Should -Be 4
+
+        $friday = & $wiki -Action ListTasks -TimeZone UTC -AsOf $instant
+        $friday.AsOf | Should -BeExactly '2025-11-07'
+        ($friday.Overdue.Text -join ',') | Should -BeExactly 'Reserve a storage shelf,Sort the cables'
+        ($friday.Today.Text -join ',') | Should -BeExactly 'Label the bins'
+        $friday.LaterThisWeek.Count | Should -Be 0
+        $weekend = & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-09'
+        $weekend.Through | Should -BeExactly '2025-11-07'
+        $weekend.LaterThisWeek.Count | Should -Be 0
+        Get-Content -LiteralPath $list -Raw | Should -BeExactly $original
+        Test-Path -LiteralPath (Join-Path $personal.VaultRoot 'briefs') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MorningBrief refreshes one dated snapshot from canonical meeting tasks in the approved work vault' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $meeting = New-MeetingArguments $work
+        $intake = & $wiki -Action ReceiveWorkIntake @meeting
+        $eligible = $intake.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $records = & $wiki -Action WriteMeetingRecords @meeting -CandidateId $eligible.Id -TopicId $topic.Id `
+            -RecordJson (ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress)
+        $taskPath = $records.TasksPath
+        $before = Get-Content -LiteralPath $taskPath -Raw
+        $clock = '2025-11-07T16:00:00Z'
+        { & $wiki -Action WriteMorningBrief -Scope Work -TimeZone 'America/Los_Angeles' -AsOf $clock } |
+            Should -Throw '*explicit approved processing and retention*'
+
+        $first = & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf $clock
+        $first.AsOf | Should -BeExactly '2025-11-07'
+        $first.GeneratedAt | Should -Match '^2025-11-07T08:00:00.*-08:00$'
+        $first.Path | Should -BeExactly (Join-Path $work.VaultRoot 'briefs\2025-11-07.md')
+        $brief = Get-Content -LiteralPath $first.Path -Raw
+        $brief | Should -Match '(?s)## Due today.*- Send the observation log \(Due: 2025-11-07\) \[Task list\]'
+        $brief | Should -Match '(?s)## Undated.*- Verify sensor alignment \[Task list\]'
+        $brief | Should -Match ([regex]::Escape("../tasks/$(Split-Path -Leaf $taskPath)"))
+        $brief | Should -Not -Match '\[Meeting\]|camera rental|travel budget'
+        Get-Content -LiteralPath $taskPath -Raw | Should -BeExactly $before
+
+        $edited = $before.Replace('- [ ] Send the observation log', '- [X] Send the observation log')
+        Set-Content -LiteralPath $taskPath -Value $edited -NoNewline
+        $repeat = & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf '2025-11-07T16:10:00Z'
+        $repeat.Path | Should -BeExactly $first.Path
+        $updated = Get-Content -LiteralPath $repeat.Path -Raw
+        $updated | Should -Match 'Generated at: 2025-11-07T08:10'
+        $updated | Should -Not -Match 'Send the observation log'
+        $updated | Should -Match 'Verify sensor alignment'
+        Get-Content -LiteralPath $taskPath -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $repeat.Path) -File).Count | Should -Be 1
+        Test-Path -LiteralPath (Join-Path $personal.VaultRoot 'briefs') | Should -BeFalse
+
+        (& $wiki -Action ShowMorningBrief -Scope Work @approval -AsOf '2025-11-07').Path | Should -BeExactly $repeat.Path
+        $missing = & $wiki -Action ShowMorningBrief -Scope Work @approval -AsOf '2025-11-10'
+        $missing.Status | Should -BeExactly missing
+        $missing.Path | Should -BeNullOrEmpty
+        { & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf '2025-11-08T16:00:00Z' } |
+            Should -Throw '*only on weekdays*'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'briefs\2025-11-08.md') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MorningBrief does not replace a good snapshot after a task error or redirect to a new personal vault' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $approved = @{
+            ExpectedVaultRoot = $personal.VaultRoot; ExpectedVaultId = $personal.VaultId
+            TimeZone = 'America/Los_Angeles'; AsOf = '2025-11-07T16:00:00Z'
+        }
+        $snapshot = & $wiki -Action WriteMorningBrief @approved
+        $original = Get-Content -LiteralPath $snapshot.Path -Raw
+        $tasks = Join-Path $personal.VaultRoot 'tasks'
+        [void][IO.Directory]::CreateDirectory($tasks)
+        Set-Content -LiteralPath (Join-Path $tasks 'broken.md') -Value '- [ ] Check the due date (Due: 2025-02-31)'
+        { & $wiki -Action ListTasks -TimeZone 'America/Los_Angeles' -AsOf '2025-11-07' } |
+            Should -Throw '*Invalid task deadline*line 1*'
+        { & $wiki -Action WriteMorningBrief @approved } | Should -Throw '*Invalid task deadline*line 1*'
+        Get-Content -LiteralPath $snapshot.Path -Raw | Should -BeExactly $original
+
+        $other = Select-Wiki (Join-Path $profile 'other')
+        { & $wiki -Action WriteMorningBrief @approved } | Should -Throw '*not the approved morning brief destination*'
+        Test-Path -LiteralPath (Join-Path $other.VaultRoot 'briefs') | Should -BeFalse
+    }
 }

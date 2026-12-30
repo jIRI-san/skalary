@@ -6,7 +6,7 @@ function Get-ScheduledWorkContext {
         throw 'Scheduled work requires the approved account, artifact capabilities, time zone and exact visit time.'
     }
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById($TimeZone)
-    $until = ConvertTo-WorkInstant $SyncAt
+    $until = ConvertTo-WikiInstant $SyncAt
     if ($until -gt [DateTimeOffset]::UtcNow) { throw 'A scheduled work visit cannot end in the future.' }
     $kinds = @($ApprovedArtifactKinds | Sort-Object -CaseSensitive -Unique)
     $scope = Get-WikiDigest "$($vault.VaultId)`n$ExpectedAccountId`n$($zone.Id)`n$($kinds -join ',')"
@@ -24,15 +24,15 @@ function Get-ScheduledWorkContext {
         }
         if ($saved.scope -ceq $scope) { $state = $saved }
     }
-    if ($state.lastAttempt -and $until -lt (ConvertTo-WorkInstant $state.lastAttempt.until)) {
+    if ($state.lastAttempt -and $until -lt (ConvertTo-WikiInstant $state.lastAttempt.until)) {
         throw 'The requested visit predates the last recorded meeting sync attempt.'
     }
     $from = $until.AddHours(-4)
     $priorStart = if ($state.lastSuccess) {
-        (ConvertTo-WorkInstant $state.lastSuccess.until).AddHours(-4)
+        (ConvertTo-WikiInstant $state.lastSuccess.until).AddHours(-4)
     }
     elseif ($state.lastAttempt -and $state.lastAttempt.status -ceq 'incomplete') {
-        ConvertTo-WorkInstant $state.lastAttempt.from
+        ConvertTo-WikiInstant $state.lastAttempt.from
     }
     if ($priorStart -and $priorStart -lt $from) { $from = $priorStart }
     $earliest = $until.AddHours(-24)

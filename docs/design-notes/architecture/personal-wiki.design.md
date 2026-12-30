@@ -1,5 +1,5 @@
 ---
-description: Personal wiki vault selection, local capture and search, and work meeting records.
+description: Personal wiki vault selection, local capture and search, work records, and task briefs.
 globs:
   - plugins/personal-wiki/**
   - tests/skalary/PersonalWiki.Tests.ps1
@@ -22,13 +22,16 @@ globs:
 | Repeat protection | Look up the occurrence across topics before routing. Return the existing linked set without rewriting any record files, including hand-edited checkbox state. An incomplete set is an error, not permission to rebuild or overwrite it. |
 | Scheduled work sync | Approved local App job only. Recheck exact selected work root/ID before every stage; bind the expected account, read capabilities and named zone. One four-hour window with overlap from the last successful end, or carry forward the incomplete window if no visit has succeeded. Clip to 24 hours and at most 20 new/recheck occurrences per visit. `meeting-sync.json` stores coverage/checkpoint metadata, never provider bodies, and only a fully evaluated window advances last success. |
 | Scheduled reuse | Skip existing complete records and explicit dismissals before artifact reads. Reuse an unresolved review only when an authoritative occurrence/attendance/artifact revision and local disposition match; without revision, recheck within the cap and report the gap. A selected occurrence with available evidence can proceed; pending attendance and unclear topics stay reviewable. |
+| `/pw-tasks` | One selected vault per read. Project open top-level `- [ ]` rows from `tasks/*.md`; dates are explicit `(Due: YYYY-MM-DD)` suffixes and completed rows stay out. Use the named zone's local date for overdue, today, later through the same workweek's Friday, and undated. A missing task directory means no tasks; bad input or unreadable lists are errors, not an empty view. |
+| Morning brief | An explicitly approved Local App job may refresh `briefs/YYYY-MM-DD.md` at 08:00 weekdays. Bind root/ID and scope before writing. Store date, zone and generation time, and link back to canonical task lists. A same-date repeat updates one snapshot; date lookups never fall back to yesterday. No provider, synthesis, delivery or task-state writes. |
 
 Use the packaged PowerShell helper and manifest-source layout. Enabling or loading the native
 package does not write settings or create a vault. A permitted capture reader must enforce the
 public-only, single-source boundary; without one, report unreadable instead of issuing a fallback
 request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.SearchModes`,
-`PersonalWiki.WorkIntake`, `PersonalWiki.MeetingRecords`, and `PersonalWiki.ScheduledSync` use a native-package copy and
-disposable profile. Work intake and filing use synthetic projections of the pinned Work IQ
+`PersonalWiki.WorkIntake`, `PersonalWiki.MeetingRecords`, `PersonalWiki.ScheduledSync`, and
+`PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
+Work intake and filing use synthetic projections of the pinned Work IQ
 3.7.3 read contracts. The host owns account, permissions and source reads; the helper
 owns the window, review, eligibility and local filing.
 These fixtures prove local behavior, not live provider access, App discovery, model relevance

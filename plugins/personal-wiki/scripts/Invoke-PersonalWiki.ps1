@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)]
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
-        'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync')]
+        'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
+        'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief')]
     [string]$Action,
     [string]$VaultPath,
     [ValidateSet('Personal', 'Work')][string]$Scope = 'Personal',
@@ -37,7 +38,8 @@ param(
     [string]$SyncAt,
     [string]$ExpectedAccountId,
     [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
-    [string]$RoutingJson
+    [string]$RoutingJson,
+    [string]$AsOf
 )
 
 Set-StrictMode -Version Latest
@@ -148,7 +150,7 @@ function Get-CurrentVault([string]$Kind = 'Personal') {
 
 function Get-ApprovedWorkVault {
     if (-not ($WorkScopeApproved -and $ExpectedVaultRoot -and $ExpectedVaultId)) {
-        throw 'Work intake requires explicit approved processing and retention in the selected work vault.'
+        throw 'Work wiki access requires explicit approved processing and retention in the selected work vault.'
     }
     $vault = Get-CurrentVault 'Work'
     if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
@@ -191,6 +193,26 @@ function Write-NewWikiFile([string]$Path, [string]$Content) {
         $file.Write($bytes, 0, $bytes.Length)
     }
     finally { $file.Dispose() }
+}
+
+function ConvertTo-WikiInstant($Value, [TimeZoneInfo]$Zone) {
+    if ($Value -is [datetime] -and $Value.Kind -ne [DateTimeKind]::Unspecified) {
+        return [DateTimeOffset]::new($Value)
+    }
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $styles = [Globalization.DateTimeStyles]::None
+    $instant = [DateTimeOffset]::MinValue
+    if ($Value -is [string] -and $Value -match '^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$' -and
+        [DateTimeOffset]::TryParse($Value, $culture, $styles, [ref]$instant)) {
+        return $instant
+    }
+    $local = [datetime]::MinValue
+    $formats = [string[]]@('yyyy-MM-dd', 'yyyy-MM-ddTHH:mm', 'yyyy-MM-ddTHH:mm:ss', 'yyyy-MM-ddTHH:mm:ss.FFFFFFF')
+    if ($Zone -and [datetime]::TryParseExact($Value, $formats, $culture, $styles, [ref]$local) -and
+        -not $Zone.IsInvalidTime($local) -and -not $Zone.IsAmbiguousTime($local)) {
+        return [DateTimeOffset]::new($local, $Zone.GetUtcOffset($local))
+    }
+    throw [FormatException]::new('Supply an ISO date/time in the requested zone, or an explicit offset for an ambiguous time.')
 }
 
 function Set-WikiFile([string]$Path, [string]$Content) {
@@ -534,5 +556,9 @@ switch ($Action) {
         . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
         . (Join-Path $PSScriptRoot 'ScheduledSync.ps1')
         return Invoke-ScheduledWorkSync
+    }
+    { $_ -in @('ListTasks', 'ShowMorningBrief', 'WriteMorningBrief') } {
+        . (Join-Path $PSScriptRoot 'Tasks.ps1')
+        return Invoke-WikiTasks
     }
 }
