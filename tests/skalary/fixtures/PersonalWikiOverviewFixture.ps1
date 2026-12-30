@@ -26,6 +26,8 @@ function New-PersonalWikiOverviewFixture([string]$Root, [string]$Wiki) {
             '- [ ] Today sample (Due: 2025-11-06)',
             '- [ ] Friday sample (Due: 2025-11-07)',
             '- [ ] Saturday sample (Due: 2025-11-08)',
+            '- [ ] Sunday sample (Due: 2025-11-09)',
+            '- [ ] Next Monday sample (Due: 2025-11-10)',
             '- [ ] Undated sample',
             '- [x] Completed sample (Due: 2025-11-06)'
         ) | Set-Content -LiteralPath (Join-Path $taskDir.FullName 'sample.md') -Encoding utf8

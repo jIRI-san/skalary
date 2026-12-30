@@ -23,7 +23,8 @@ For each approach, show:
 - A concrete behavior/example, expected benefit, fit with current code, and what it preserves or changes.
 - Limitations, drawbacks, assumptions, open uncertainties and the main reason not to choose it.
 - Change size: likely components/touchpoints and migration or compatibility reach, distinct from
-  rough implementation effort (a time range with assumptions) and `effort: <1-10>`.
+  estimated AI usage (a rounded AI-credit range with confidence and assumptions, following CIP's
+  calculation/calibration guidance) and `effort: <1-10>`. Do not substitute human implementation days.
   Give separate `complexity: <1-10>` with a reason; small code changes can have uncertain integration.
 - Relevant API shape and caller success/failure, entities/relationships or storage changes, and UI
   impact (layout, navigation or interaction). Include only what distinguishes the options; do not
@@ -106,7 +107,7 @@ protected `DEC-N` entries in `assets/decisions.md`; put requirement-specific alt
 in `assets/requirements.md`. Translate each selected bound into a clear implementor instruction.
 An explicit feature request does not silently amend a project contract.
 
-For a proposed library conflict, explain the need, value, alternatives, rough implementation effort
+For a proposed library conflict, explain the need, value, alternatives, estimated AI usage
 and complexity before implementation begins. Do not silently add the library or build a large bespoke
 substitute to avoid the choice. Optional work may be dropped or revised during planning rather than
 requesting a boundary exception. Actually changing a limit needs its existing owner's authorized
@@ -171,9 +172,12 @@ not invent a freshness threshold. The following complete final review reflects t
 
 **Impact and limit review (proposed DEC-1):** a realtime library would conflict with the fixture's
 project instruction "no new dependencies", owned by its project operator. Reusing the existing endpoint
-and refresh UI is estimated at 1-2 hours, complexity 2/10; adding a library at 1-2 days, complexity 5/10,
-including integration and dependency review; a bespoke push transport at 3-5 days, complexity 7/10.
-These are illustrative planning estimates, not measured durations or universal limits.
+and refresh UI is estimated at 100-500 AI credits, complexity 2/10; adding a library at 500-2,000 AI
+credits, complexity 5/10, including integration and dependency review; a bespoke push transport at
+1,000-5,000 AI credits, complexity 7/10. All three are invented, uncalibrated low-confidence ranges
+for this synthetic comparison, assuming the same configured model mix and excluding planning already
+spent. They are not calculated quotes, measured spend, spending caps or universal limits. Real
+comparisons cite the pricing source/date and token-scenario or comparable-run basis per CIP.
 Recommend the accepted refresh result and leave realtime optional within the limit. Do not add a
 library or substitute a large custom transport. Changing the project limit would need its owning
 process before any conflicting implementation; the plan alone cannot grant that exception.

@@ -56,7 +56,7 @@ function Set-TopicRepositories($Topic, [string[]]$Origins) {
 }
 
 function Resolve-DocumentDestination([string]$Root, [string]$Checkout) {
-    $topics = @(Get-TopicCatalog $Root)
+    $topics = @(Get-TopicCatalog $Root | Where-Object { -not $_.ParentId })
     $reason = 'no-source-checkout'
     if ($Checkout) {
         $path = Resolve-LocalPath $Checkout

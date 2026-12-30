@@ -62,7 +62,9 @@ Changing the plan in the picker does not change the workflow link. In the canvas
 ## Session overview
 
 The sticky header keeps the plan picker, checklist count, and refresh controls available.
-**Checklist details** sits directly below it for a quick look at phase progress.
+**Checklist**, **Sessions**, **Plan docs**, and **History** show one section at a time. Selecting
+a plan opens **Checklist** for phase progress; refresh stays on the current tab. **Sessions**
+and **History** are available without a selected plan.
 **Needs attention** lists reported session blockers and can point to the next human checklist
 step without declaring the run blocked or complete. The viewing-session tile shows App
 activity and reported AI credits before or after selecting a plan or run. Visible descendants
@@ -92,7 +94,7 @@ not discard a successful plan read.
 
 ## Reading artifacts
 
-**Reviews** is one compact tile, not a row of cards for every review. Open it for repository-wide
+**Reviews** is one compact tile under **History**, not a row of cards for every review. Open it for repository-wide
 DR/CR history, then filter by review type or **Needs decision / unfinished runs**. Expand a run to
 read its scope/source, full report, all findings, and the agent's or operator's recorded decisions
 and reasons. **Decision trail** preserves earlier dispositions when a choice changes. It records
@@ -111,11 +113,11 @@ Linked worktrees share it through their Git common-directory identity. It surviv
 not synced to another machine; moving the repository changes that identity. Logging failures are
 shown and reported, without blocking review or execution. Saved history never restores live evidence.
 
-Version `1.0.5` adds document tiles and a phase/step overview. Expand a phase to see its steps and
-pending, in-progress or done marks. Counts reflect the recorded checklist, not execution acceptance;
-empty phases are not counted as complete.
+Phases start expanded so their steps and pending, in-progress or done marks are visible. You can
+collapse a phase, and refresh preserves that choice. Counts reflect the recorded checklist, not
+execution acceptance; empty phases are not counted as complete.
 
-Click a document tile to open its contents in a read-only side pane **inside the canvas**, not a
+In **Plan docs**, click a document tile to open its contents in a read-only side pane **inside the canvas**, not a
 separate editor. On narrow panels the reader appears above the overview. **On this page** lists
 document headings; **Close document** returns focus to its tile. Refresh keeps the open document,
 while changing plans clears it. **Source and checklist details** holds secondary metadata.

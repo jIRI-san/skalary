@@ -3,7 +3,7 @@ import { cp, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout } from "node:timers/promises";
-import { runInNewContext } from "node:vm";
+import { createContext, runInContext } from "node:vm";
 
 const [mode, packageRoot, sdkRoot, fixtureFile] = process.argv.slice(2);
 const fixture = JSON.parse(await readFile(fixtureFile, "utf8"));
@@ -12,14 +12,24 @@ const manifest = JSON.parse(await readFile(join(packageRoot, "plugin.json"), "ut
 const extensionRoot = join(packageRoot, manifest.extensions, "wiki-overview");
 const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
 const { createWikiCanvas, readWikiOverview } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
-const canvas = createWikiCanvas(createCanvas, (input, zone) =>
-    readWikiOverview(input, zone, "2025-11-06T16:30:00Z"));
+const launches = [];
+const canvas = createWikiCanvas(createCanvas, (input, zone) => {
+    if (mode === "tree" && input.view === "openEditor" && input.vaultKey === fixture.PersonalKey) {
+        assert.deepEqual(input, { view: "openEditor", vaultKey: fixture.PersonalKey });
+        return { Scope: "Personal", VaultKey: fixture.PersonalKey, Data: { Status: "requested" } };
+    }
+    if (mode === "documentEdits" && input.view === "openEditor" && input.topicId === fixture.TopicId) {
+        launches.push(input);
+        return { Scope: "Personal", VaultKey: fixture.PersonalKey, Data: { Status: "requested" } };
+    }
+    return readWikiOverview(input, zone, "2025-11-06T16:30:00Z");
+});
 const manifestCanvas = JSON.parse(await readFile(join(extensionRoot, "extension.json"), "utf8")).canvases[0];
 assert.deepEqual(JSON.parse(JSON.stringify(canvas.declaration)), manifestCanvas);
+const personalView = ["browse", "tree", "taskEdits", "documentEdits"].includes(mode);
 const context = { instanceId: "wiki-fixture", input: {
-    timeZone: "UTC", ...(mode === "browse" ? {} : { workVaultKey: fixture.WorkKey }),
+    timeZone: "UTC", ...(personalView ? {} : { workVaultKey: fixture.WorkKey }),
 } };
-const reviewPath = join(fixture.Work, "meeting-review.json");
 
 let url;
 async function open() {
@@ -47,50 +57,505 @@ function command(vaultKey, row, decision, topicId) {
 async function browserFixture() {
     const page = await fetch(url);
     assert.match(page.headers.get("content-security-policy"), /default-src 'none'.*script-src 'self'.*connect-src 'self'/);
-    assert.match(await page.text(), /<script src="client.js" defer>/);
+    const html = await page.text();
+    assert.match(html, /<script src="vendor\/fuse\.basic\.min\.js" defer><\/script>\s*<script src="client\.js" defer>/);
+    assert.match(html, /<nav class="tabs" aria-label="Overview views">/);
+    assert.match(html, /<\/nav>\s*<button type="button" id="refresh">/);
+    assert.match(html, /prefers-reduced-motion: reduce/);
+    const vendor = await fetch(new URL("vendor/fuse.basic.min.js", url));
+    assert.equal(vendor.status, 200);
+    assert.match(vendor.headers.get("content-type"), /^text\/javascript/);
     const client = await (await fetch(new URL("client.js", url))).text();
+    let focused;
     function element(tag, view) {
         return {
             tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {},
-            append(child) { this.children.push(child); },
-            replaceChildren() { this.children = []; },
+            append(child) { child.parent = this; this.children.push(child); },
+            prepend(child) { child.parent = this; this.children.unshift(child); },
+            replaceChildren() { for (const child of this.children) child.parent = undefined; this.children = []; },
+            remove() { this.parent.children = this.parent.children.filter(child => child !== this); this.parent = undefined; },
+            get isConnected() { return this === content || Boolean(this.parent?.isConnected); },
+            focus() { assert.equal(content.inert, false); focused = this; },
             setAttribute(key, value) { this.attributes[key] = value; },
             addEventListener(event, callback) { this.listeners[event] = callback; },
             set innerHTML(_) { throw new Error("Source content was sent to an HTML sink"); },
         };
     }
     const content = element("main");
-    const elements = { "#content": content, "#status": element("p"), "#scope": element("p"), "#refresh": element("button") };
-    const tabs = ["browse", "review", "tasks"].map(name => element("button", name));
-    runInNewContext(client, {
-        document: { querySelector: key => elements[key], querySelectorAll: () => tabs, createElement: element },
+    const elements = { "#content": content, "#status": element("p"), "#scope": element("p"),
+        "#refresh": element("button"), "#open-editor": element("button") };
+    const tabs = [...html.matchAll(/<button type="button" data-view="([^"]+)">/g)]
+        .map(([, name]) => element("button", name));
+    let failNext = false;
+    let requestCount = 0;
+    const nodes = entry => [entry, ...entry.children.flatMap(nodes)];
+    const assertBusy = value => {
+        assert.equal(content.attributes["aria-busy"], String(value));
+        const indicators = Number(elements["#status"].dataset.loading === "true") +
+            nodes(content).filter(entry => entry.dataset.saving === "true").length;
+        assert.equal(indicators, Number(value));
+        assert.equal(elements["#refresh"].disabled, value);
+        assert.equal(elements["#open-editor"].disabled, value);
+        assert.ok(tabs.every(tab => tab.disabled === value));
+    };
+    const browser = createContext({
+        URL,
+        document: { querySelector: key => elements[key], querySelectorAll: () => tabs, createElement: element,
+            createElementNS: (_, tag) => element(tag) },
         fetch: (path, options) => {
             assert.equal(path, "request");
+            requestCount++;
+            assertBusy(true);
+            if (failNext) { failNext = false; throw new Error("Fixture transport failure"); }
             return fetch(new URL(path, url), options);
         },
     });
+    runInContext(await vendor.text(), browser);
+    runInContext(client, browser);
+    assertBusy(true);
     for (let i = 0; i < 200 && content.inert; i++) await setTimeout(25);
     assert.equal(content.inert, false, "The fixture page did not finish loading");
+    assertBusy(false);
     assert.equal(elements["#status"].textContent, "");
-    const nodes = entry => [entry, ...entry.children.flatMap(nodes)];
     const click = label => nodes(content).find(entry => entry.tag === "button" && entry.textContent === label).listeners.click();
+    async function expectInlineSave(control, save) {
+        const pending = save();
+        assert.equal(control.dataset.saving, "true");
+        assert.equal(elements["#status"].dataset.loading, "false");
+        assertBusy(true);
+        await pending;
+        assert.equal(control.dataset.saving, undefined);
+        assertBusy(false);
+    }
+    const tasksTab = tabs.find(tab => tab.dataset.view === "tasks");
+    if (mode === "taskEdits") {
+        const read = () => readFile(fixture.TaskPath, "utf8");
+        const before = await read();
+        const editor = () => nodes(content).find(entry => entry.tag === "form");
+        const open = label => nodes(content).find(entry => entry.attributes["aria-label"] === `Edit task: ${label}`).listeners.click();
+        const field = type => nodes(editor()).find(entry => entry.type === type);
+        const save = () => editor().listeners.submit({ preventDefault() {} });
+        const check = label => nodes(content).find(entry => entry.attributes["aria-label"] === `Mark done: ${label}`);
+        await tasksTab.listeners.click();
+        open("First task");
+        assert.equal(field("date").value, "2025-11-06");
+        await click("Cancel");
+        assert.equal(focused.attributes["aria-label"], "Edit task: First task");
+        assert.equal(await read(), before);
+        open("First task");
+        field("text").value = "Updated [task]";
+        field("date").value = "";
+        await expectInlineSave(nodes(editor()).find(entry => entry.type === "submit"), save);
+        const edited = before.replace("First task (Due: 2025-11-06)", "Updated \\[task\\]");
+        assert.equal(await read(), edited, "Rewrite only the chosen line and keep the BOM and mixed line endings");
+        assert.equal(elements["#status"].textContent, "Task saved.");
+        assert.ok(check("Updated [task]"));
+        open("Second task");
+        const changed = edited.replace("Second task", "Edited in VS Code");
+        await writeFile(fixture.TaskPath, changed);
+        field("text").value = "Do not overwrite";
+        await save();
+        assert.match(elements["#status"].textContent, /task list changed.*Refresh/);
+        assert.equal(await read(), changed);
+        assert.equal(focused.value, "Do not overwrite");
+        const feedback = editor().parent.children.find(entry => entry.className === "error task-feedback");
+        assert.equal(feedback.hidden, false);
+        assert.match(feedback.textContent, /task list changed.*Refresh/);
+        await elements["#refresh"].listeners.click();
+        open("Edited in VS Code");
+        field("date").value = "2025-11-09";
+        await save();
+        const rescheduled = changed.replace("Edited in VS Code", "Edited in VS Code (Due: 2025-11-09)");
+        assert.equal(await read(), rescheduled);
+        await click("Week");
+        const checked = check("Edited in VS Code");
+        checked.checked = true;
+        await expectInlineSave(checked.parent, () => checked.listeners.change());
+        assert.equal(elements["#status"].textContent, "Task marked done.");
+        assert.equal(await read(), rescheduled.replace("- [ ] Edited in VS Code", "- [x] Edited in VS Code"));
+        assert.equal(check("Edited in VS Code"), undefined);
+        return;
+    }
+    const topicList = () => nodes(content).find(entry => entry.className === "wiki-topics");
+    const topicTree = () => nodes(topicList()).find(entry => entry.className === "topic-tree");
+    const reader = () => nodes(content).find(entry => entry.className === "wiki-reader");
+    const readerHeading = () => reader().children.find(entry => entry.tag === "h2");
+    const notePreview = () => nodes(reader()).find(entry => entry.tag === "pre");
+    const noteText = () => nodes(notePreview()).map(entry => entry.textContent).join("");
+    const rootTitles = () => topicTree().children.filter(entry => entry.tag === "article")
+        .map(card => card.children[0].children[0].textContent);
+    const assertTopics = () => assert.deepEqual(rootTitles(), ["Coastal water", "Separate topic"]);
+    const browseSelection = () => nodes(content).find(entry => entry.tag === "nav" && entry.className === "tabs")
+        .children.filter(entry => entry.attributes["aria-pressed"] === "true").map(entry => entry.textContent);
+    assert.deepEqual(browseSelection(), ["All topics"]);
+    if (mode === "documentEdits") {
+        const editor = () => nodes(reader()).find(entry => entry.tag === "form");
+        const field = tag => nodes(editor()).find(entry => entry.tag === tag);
+        const save = () => editor().listeners.submit({ preventDefault() {} });
+        const { TopicId: topicId, NoteId: noteId, PersonalKey: vaultKey, TopicPath, NotePath } = fixture;
+        const topicBefore = await readFile(TopicPath, "utf8");
+        const noteBefore = await readFile(NotePath, "utf8");
+        nodes(topicList()).find(entry => entry.attributes["aria-label"] === "Subtopics of Project").listeners.click();
+        await click("Guides");
+        await click("Edit in VS Code");
+        assert.deepEqual(launches.at(-1), { view: "openEditor", vaultKey, topicId });
+        await click("Edit");
+        assert.equal(focused, field("input"));
+        field("input").value = "Do not save";
+        await click("Cancel");
+        assert.equal(focused.textContent, "Edit");
+        assert.equal(await readFile(TopicPath, "utf8"), topicBefore);
+        await click("Edit");
+        field("input").value = "Setup [guides]";
+        const description = "Updated topic description\n\nAliases: plain text";
+        field("textarea").value = description;
+        await expectInlineSave(nodes(editor()).find(entry => entry.type === "submit"), save);
+        assert.equal(readerHeading().textContent, "Setup [guides]");
+        assert.equal(await readFile(TopicPath, "utf8"),
+            topicBefore.replace("# Guides\n\n\n", "# Setup \\[guides\\]\n\nUpdated topic description\n\nAliases&#58; plain text\n"));
+        assert.equal(nodes(reader()).find(entry => entry.className === "muted wiki-description").textContent, description);
+        await click("Edit");
+        assert.equal(field("textarea").value, description);
+        await click("Cancel");
+        await click("example.org");
+        await click("Edit in VS Code");
+        assert.deepEqual(launches.at(-1), { view: "openEditor", vaultKey, topicId, noteId });
+        await click("Edit");
+        field("input").value = "First-run guide";
+        const summary = "Updated note summary\n\n[Source]\nKeep this line too.";
+        field("textarea").value = summary;
+        await save();
+        assert.equal(readerHeading().textContent, "First-run guide");
+        const changed = noteBefore.replace("# example.org", "# First-run guide")
+            .replace("Original summary", "Updated note summary\r\n\r\n\\[Source\\]\r\nKeep this line too.");
+        assert.equal(await readFile(NotePath, "utf8"), changed);
+        const sourceUrl = "https://example.org/guide?view=full&sort=recent";
+        const sourceMarkdown = "[Source](<https://example.org/guide?view=full&amp;sort=recent>)";
+        const [sourceLink] = nodes(notePreview()).filter(entry => entry.tag === "a");
+        assert.equal(sourceLink.href, sourceUrl);
+        assert.equal(sourceLink.target, "_blank");
+        assert.equal(sourceLink.rel, "noopener noreferrer");
+        assert.equal(noteText(), changed.slice(1).replace(sourceMarkdown, `Source: ${sourceUrl}`));
+        await click("Edit");
+        assert.equal(field("textarea").value, summary);
+        await writeFile(NotePath, changed + "\nExternal edit.");
+        field("input").value = "Unsaved draft";
+        await expectInlineSave(nodes(editor()).find(entry => entry.type === "submit"), save);
+        assert.equal(field("input").value, "Unsaved draft");
+        assert.match(editor().children.find(entry => entry.className === "error").textContent, /Markdown file changed.*Refresh/);
+        assert.equal(await readFile(NotePath, "utf8"), changed + "\nExternal edit.");
+        const localLink = changed.replace(sourceMarkdown, "[Source](<file:///ignored.md>)");
+        await writeFile(NotePath, localLink);
+        await elements["#refresh"].listeners.click();
+        assert.equal(noteText(), localLink.slice(1));
+        assert.ok(!nodes(notePreview()).some(entry => entry.tag === "a"));
+        return;
+    }
+    if (mode === "tree") {
+        const toggle = label => nodes(topicList()).find(entry => entry.attributes["aria-label"] === `Subtopics of ${label}`);
+        const topicTitles = () => nodes(topicList()).filter(entry => entry.className === "topic-open").map(entry => entry.textContent);
+        assert.deepEqual(rootTitles(), ["Atlas", "Borealis", "Cygnus"]);
+        assert.deepEqual(topicTitles(), rootTitles());
+        assert.equal(toggle("Atlas").attributes["aria-expanded"], "false");
+        toggle("Atlas").listeners.click();
+        assert.equal(toggle("Atlas").attributes["aria-expanded"], "true");
+        assert.equal(toggle("Borealis").attributes["aria-expanded"], "false");
+        toggle("API").listeners.click();
+        toggle("Authentication").listeners.click();
+        assert.deepEqual(topicTitles(), ["Atlas", "API", "Authentication", "Tokens", "Borealis", "Cygnus"]);
+
+        const topicSearch = () => nodes(topicList()).find(entry => entry.attributes["aria-label"] === "Search topics");
+        const clearSearch = nodes(topicList()).find(entry => entry.attributes["aria-label"] === "Clear topic search");
+        const searchTopics = value => { topicSearch().value = value; topicSearch().listeners.input(); };
+        const results = () => nodes(topicTree()).filter(entry => entry.tag === "button").map(entry => entry.textContent);
+        const pressKey = (region, key, isComposing = false) => {
+            let handled = false;
+            region.listeners.keydown({
+                key, target: focused, isComposing, preventDefault() { handled = true; }, stopPropagation() {},
+            });
+            return handled;
+        };
+        const beforeSearch = requestCount;
+        assert.equal(clearSearch.hidden, true);
+        searchTopics("API tokens");
+        assert.deepEqual(results(), ["Atlas / API / Authentication / Tokens", "Borealis / API / Authentication / Tokens"]);
+        topicSearch().focus();
+        const pressTopicKey = (key, isComposing) => pressKey(topicList(), key, isComposing);
+        assert.equal(pressTopicKey("ArrowDown", true), false);
+        assert.equal(focused, topicSearch());
+        assert.equal(pressTopicKey("ArrowDown"), true);
+        assert.equal(focused.textContent, results()[0]);
+        assert.equal(pressTopicKey("ArrowDown"), true);
+        assert.equal(focused.textContent, results()[1]);
+        assert.equal(pressTopicKey("ArrowUp"), true);
+        assert.equal(focused.textContent, results()[0]);
+        assert.equal(pressTopicKey("ArrowUp"), true);
+        assert.equal(focused, topicSearch());
+        assert.equal(pressTopicKey("Tab"), false);
+        assert.equal(pressTopicKey("ArrowUp"), true);
+        assert.equal(focused.textContent, results()[1]);
+        assert.equal(pressTopicKey("Escape"), true);
+        assert.equal(focused, topicSearch());
+        assert.equal(clearSearch.hidden, true);
+        assert.equal(requestCount, beforeSearch);
+        searchTopics("Borelas / API");
+        assert.deepEqual(results(), ["Borealis / API", "Borealis / API / Authentication", "Borealis / API / Authentication / Tokens"]);
+        searchTopics("PORTL");
+        assert.deepEqual(results(), ["Atlas"]);
+        searchTopics("PORTAL");
+        assert.deepEqual(results(), ["Atlas"]);
+        assert.equal(clearSearch.hidden, false);
+        assert.equal(clearSearch.children[0].attributes["aria-hidden"], "true");
+        clearSearch.listeners.click();
+        assert.equal(topicSearch().value, "");
+        assert.equal(focused, topicSearch());
+        assert.equal(clearSearch.hidden, true);
+        assert.deepEqual(topicTitles(), ["Atlas", "API", "Authentication", "Tokens", "Borealis", "Cygnus"]);
+        searchTopics("not in this catalog");
+        assert.deepEqual(topicTree().children.map(entry => entry.textContent), ["No matching topics."]);
+        clearSearch.listeners.click();
+        assert.deepEqual(topicTitles(), ["Atlas", "API", "Authentication", "Tokens", "Borealis", "Cygnus"]);
+        searchTopics("atlas / tokens");
+        assert.equal(requestCount, beforeSearch);
+        await click("Atlas / API / Authentication / Tokens");
+        assert.equal(readerHeading().textContent, "Tokens");
+        assert.equal(topicSearch().value, "atlas / tokens");
+        searchTopics("");
+        const noteButtons = nodes(reader()).filter(entry => entry.className === "wiki-note");
+        assert.deepEqual(noteButtons.map(entry => entry.textContent), ["Atlas guide", "example.org"]);
+        assert.equal(noteButtons[0].children[0].tag, "svg");
+        assert.equal(noteButtons[0].children[0].attributes["aria-hidden"], "true");
+        await click("example.org");
+        assert.equal(focused, readerHeading());
+        assert.equal(nodes(reader()).find(entry => entry.className === "muted wiki-breadcrumb").textContent,
+            "Atlas / API / Authentication / Tokens");
+        assert.match(noteText(), /Atlas reference/);
+        await click("\u2190 Back to notes");
+        await click("Atlas guide");
+        assert.equal(focused, readerHeading());
+        assert.equal(readerHeading().textContent, "Atlas guide");
+        assert.match(noteText(), /\[Source\]\(<https:\/\/example.org\/inert-guide-link>\)/);
+        assert.equal(nodes(reader()).find(entry => entry.tag === "a"), undefined);
+        assert.ok(nodes(reader()).some(entry => entry.textContent === `Original or explanation: ${fixture.GuidePath}`));
+        assert.ok(!nodes(reader()).some(entry => entry.textContent === "Edit in VS Code"));
+        await click("\u2190 Back to notes");
+        assert.equal(readerHeading().textContent, "Tokens");
+        await click("\u2190 Back to topics");
+        assert.equal(focused, topicList().children[0]);
+        toggle("Atlas").listeners.click();
+        assert.deepEqual(topicTitles(), rootTitles());
+        await click("Inbox");
+        await click("example.com");
+        assert.match(noteText(), /Unfiled reference/);
+        const picker = nodes(reader()).find(entry => entry.tag === "details");
+        const choice = picker.children.find(entry => entry.tag === "summary");
+        const search = nodes(picker).find(entry => entry.type === "search");
+        const clearDestination = nodes(picker).find(entry => entry.attributes["aria-label"] === "Clear destination topic search");
+        const destinationResults = nodes(picker).find(entry => entry.className === "topic-picker-results");
+        const destinations = () => nodes(destinationResults).filter(entry => entry.tag === "button").map(entry => entry.textContent);
+        const move = nodes(reader()).find(entry => entry.tag === "button" && entry.textContent === "Move to topic");
+        const allDestinations = destinations();
+        assert.equal(clearDestination.hidden, true);
+        assert.equal(move.disabled, true);
+        const openPicker = () => {
+            picker.open = true;
+            picker.listeners.toggle();
+            assert.equal(focused, search);
+        };
+        const press = key => pressKey(picker, key);
+        openPicker();
+        const filter = query => { search.value = query; search.listeners.input(); };
+        const target = "Atlas / API / Authentication / Tokens";
+        const otherTarget = "Borealis / API / Authentication / Tokens";
+        filter("api / tokens");
+        assert.deepEqual(destinations(), [target, otherTarget]);
+        assert.equal(press("ArrowDown"), true);
+        assert.equal(focused.textContent, target);
+        assert.equal(press("ArrowDown"), true);
+        assert.equal(focused.textContent, otherTarget);
+        assert.equal(press("ArrowUp"), true);
+        assert.equal(focused.textContent, target);
+        assert.equal(press("ArrowUp"), true);
+        assert.equal(focused, search);
+        assert.equal(press("Tab"), false);
+        assert.equal(press("ArrowUp"), true);
+        assert.equal(focused.textContent, otherTarget);
+        assert.equal(press("Escape"), true);
+        assert.equal(picker.open, false);
+        assert.equal(focused, choice);
+        assert.equal(search.value, "api / tokens");
+        assert.equal(move.disabled, true);
+        openPicker();
+        filter("ATLAs tokens");
+        assert.deepEqual(destinations(), [target]);
+        assert.equal(move.disabled, true);
+        await click(target);
+        assert.equal(picker.open, false);
+        assert.equal(choice.textContent, target);
+        assert.equal(focused, choice);
+        openPicker();
+        const beforeClear = requestCount;
+        assert.equal(clearDestination.hidden, false);
+        assert.equal(move.disabled, false);
+        clearDestination.listeners.click();
+        assert.equal(search.value, "");
+        assert.equal(clearDestination.hidden, true);
+        assert.equal(picker.open, true);
+        assert.equal(focused, search);
+        assert.equal(choice.textContent, "Choose a topic");
+        assert.equal(move.disabled, true);
+        assert.deepEqual(destinations(), allDestinations);
+        assert.equal(requestCount, beforeClear);
+        filter("no such topic");
+        assert.deepEqual(destinations(), []);
+        assert.equal(nodes(picker).find(entry => entry.textContent === "No matching topics.").hidden, false);
+        assert.equal(press("ArrowDown"), false);
+        assert.equal(focused, search);
+        assert.equal(move.disabled, true);
+        filter("Atls / APX / Tokns");
+        assert.deepEqual(destinations(), []);
+        const beforeFuzzyMove = requestCount;
+        filter("Atls / API / Tokns");
+        assert.deepEqual(destinations(), [target]);
+        assert.equal(move.disabled, true);
+        assert.equal(requestCount, beforeFuzzyMove);
+        await click(target);
+        assert.equal(move.disabled, false);
+        await expectInlineSave(move, () => move.listeners.click());
+        assert.equal(focused, readerHeading());
+        assert.equal(elements["#status"].textContent, "Note moved.");
+        assert.match(nodes(reader()).find(entry => entry.className === "muted wiki-breadcrumb").textContent, /^Atlas \/ API/);
+        assert.match(noteText(), /Unfiled reference/);
+        assert.ok(!nodes(reader()).some(entry => entry.textContent === "Move to topic"));
+
+        assert.equal(elements["#open-editor"].hidden, false);
+        await elements["#open-editor"].listeners.click();
+        assert.equal(elements["#status"].textContent, "VS Code launch requested.");
+        assert.equal(focused, readerHeading());
+        await click("Inbox");
+        assert.ok(!nodes(reader()).some(entry => entry.textContent === "example.com"));
+        return;
+    }
+    assertTopics();
+    const [title, description] = topicList().children.find(entry => entry.tag === "article").children;
+    assert.equal(title.tag, "h3");
+    assert.equal(description.tag, "p");
+    assert.equal(description.textContent, "<em>personal-only</em>");
     await click("Coastal water");
-    const ref = nodes(content).find(entry => entry.tag === "button" && entry.textContent === "example.org");
-    await ref.listeners.click();
-    assert.match(nodes(content).find(entry => entry.tag === "pre").textContent, /<em>Source markup remains text\.<\/em>/);
+    assertTopics();
+    assert.equal(nodes(topicList()).find(entry => entry.textContent === "Coastal water" && entry.tag === "button")
+        .attributes["aria-current"], "true");
+    assert.equal(readerHeading().textContent, "Coastal water");
+    assert.equal(focused, readerHeading());
+    await click("example.org");
+    assert.equal(focused, readerHeading());
+    assert.match(noteText(), /<em>Source markup remains text\.<\/em>/);
     assert.ok(nodes(content).every(entry => !["a", "img", "em"].includes(entry.tag)));
-    await tabs[2].listeners.click();
+    assert.deepEqual(browseSelection(), ["All topics"], "Topic details remain under All topics");
+    await click("\u2190 Back to notes");
+    assert.equal(readerHeading().textContent, "Coastal water");
+    assert.ok(nodes(reader()).some(entry => entry.tag === "button" && entry.textContent === "example.org"));
+    assert.ok(!nodes(reader()).some(entry => entry.tag === "pre"));
+    await click("\u2190 Back to topics");
+    assertTopics();
+    assert.equal(focused, topicList().children[0]);
+    await click("Inbox");
+    assert.deepEqual(browseSelection(), ["Inbox"]);
+    await click("example.org");
+    await click("\u2190 Back to notes");
+    assert.equal(readerHeading().textContent, "Inbox");
+    assert.deepEqual(browseSelection(), ["Inbox"]);
+    await click("All topics");
+    assert.deepEqual(browseSelection(), ["All topics"]);
+    assert.ok(nodes(content).some(entry => entry.tag === "button" && entry.textContent === "Coastal water"));
+    await tasksTab.listeners.click();
+    assertBusy(false);
+    assert.equal(tasksTab.attributes["aria-pressed"], "true");
     const texts = tag => nodes(content).filter(entry => entry.tag === tag).map(entry => entry.textContent);
-    assert.deepEqual(texts("li"), ["Overdue sample (2025-11-05)", "Today sample (2025-11-06)", "Undated sample"]);
+    const taskTexts = () => nodes(content).filter(entry => entry.className === "task-text").map(entry => entry.textContent);
+    assert.deepEqual(taskTexts(), ["Overdue sample (2025-11-05)", "Today sample (2025-11-06)", "Undated sample"]);
     assert.match(texts("p").join("\n"), /generated at 2025-11-06T08:00:00\.0000000-08:00/);
     await click("Week");
-    assert.deepEqual(texts("li"), ["Overdue sample (2025-11-05)", "Today sample (2025-11-06)",
-        "Friday sample (2025-11-07)", "Undated sample"]);
+    assert.equal(nodes(content).find(entry => entry.className === "controls tabs").children[1].attributes["aria-pressed"], "true");
+    assert.ok(texts("h3").includes("Later through Sunday (2025-11-09)"));
+    assert.deepEqual(taskTexts(), ["Overdue sample (2025-11-05)", "Today sample (2025-11-06)",
+        "Friday sample (2025-11-07)", "Saturday sample (2025-11-08)", "Sunday sample (2025-11-09)", "Undated sample"]);
+    assert.match(texts("pre").join("\n"), /## Later through Sunday \(2025-11-09\)[\s\S]*Sunday sample/);
+    failNext = true;
+    await elements["#refresh"].listeners.click();
+    assertBusy(false);
+    assert.match(elements["#status"].textContent, /Fixture transport failure/);
+    await elements["#refresh"].listeners.click();
+    assertBusy(false);
+    assert.equal(elements["#status"].textContent, "");
 }
 
 await open();
 try {
-    if (mode === "browse") {
+    if (mode === "taskEdits") {
+        const tasks = await post({ view: "tasks" });
+        const [task] = tasks.Data.Today;
+        assert.ok(task.Id && task.Revision);
+        assert.ok(!Object.hasOwn(task, "Path"));
+        const args = { vaultKey: tasks.VaultKey, taskId: task.Id, revision: task.Revision };
+        const invalid = await post({ ...args, view: "editTask", taskText: "Invalid date", dueDate: "2025-02-31" }, 409);
+        assert.match(invalid.error, /valid due date/);
+        await post({ ...args, view: "completeTask", path: fixture.TaskPath }, 400);
+        const workContext = { ...context, instanceId: "wiki-work-tasks", input: { ...context.input, workVaultKey: fixture.WorkKey } };
+        const personalUrl = url;
+        const workBytes = await readFile(fixture.WorkTaskPath, "utf8");
+        url = (await canvas.open(workContext)).url;
+        try {
+            const work = await post({ view: "tasks" });
+            assert.equal(work.Scope, "Work");
+            assert.deepEqual(work.Data.Today, [{ Text: "First task", DueDate: "2025-11-06" }]);
+            const denied = await post({ ...args, view: "completeTask", vaultKey: work.VaultKey }, 409);
+            assert.match(denied.error, /selected personal vault/);
+            assert.equal(await readFile(fixture.WorkTaskPath, "utf8"), workBytes);
+        } finally {
+            await canvas.onClose(workContext);
+            url = personalUrl;
+        }
+        await browserFixture();
+    } else if (mode === "documentEdits") {
+        const { PersonalKey: vaultKey, TopicId: topicId, NoteId: noteId, OtherTopicId: otherTopic, WorkTopicId, WorkTopicPath } = fixture;
+        const topic = await post({ view: "browse", vaultKey, topicId: otherTopic });
+        const edit = { view: "editDocument", vaultKey, revision: topic.Data.Editor.Revision, title: "Taken", description: "" };
+        const duplicate = await post({ ...edit, topicId: otherTopic }, 409);
+        assert.match(duplicate.error, /sibling topic/);
+        await post({ ...edit, topicId, path: fixture.TopicPath }, 400);
+        const crossed = await post({ view: "openEditor", vaultKey, topicId: otherTopic, noteId }, 409);
+        assert.match(crossed.error, /no longer in the selected topic/);
+        const workContext = { ...context, instanceId: "wiki-work-docs", input: { ...context.input, workVaultKey: fixture.WorkKey } };
+        const personalUrl = url;
+        const workBefore = await readFile(WorkTopicPath, "utf8");
+        url = (await canvas.open(workContext)).url;
+        try {
+            const work = await post({ view: "browse", vaultKey: fixture.WorkKey, topicId: WorkTopicId });
+            assert.equal(work.Data.CanOpenSelection, false);
+            assert.equal(work.Data.Editor, null);
+            await post({ ...edit, vaultKey: fixture.WorkKey, topicId: WorkTopicId }, 409);
+            await post({ view: "openEditor", vaultKey: fixture.WorkKey, topicId: WorkTopicId }, 409);
+            assert.equal(await readFile(WorkTopicPath, "utf8"), workBefore);
+        } finally {
+            await canvas.onClose(workContext);
+            url = personalUrl;
+        }
+        await browserFixture();
+    } else if (mode === "tree") {
+        const browse = await post({ view: "browse" });
+        assert.equal(browse.Scope, "Personal");
+        assert.deepEqual(browse.Data.Topics.filter(row => row.ParentId === null).map(row => row.Title), ["Atlas", "Borealis", "Cygnus"]);
+        const borealis = await post({ view: "browse", vaultKey: browse.VaultKey, topicId: fixture.BorealisTopicId });
+        const [note] = borealis.Data.Notes;
+        assert.match(note.Id, /^ref-[a-f0-9]{64}$/);
+        const cross = await post({ view: "browse", vaultKey: browse.VaultKey, topicId: fixture.AtlasTopicId,
+            noteId: note.Id }, 503);
+        assert.match(cross.error, /not in the selected topic/);
+        await post({ view: "openEditor", vaultKey: "0".repeat(64) }, 409);
+        await post({ view: "openEditor", vaultKey: browse.VaultKey, path: "not a vault selector" }, 400);
+        await browserFixture();
+    } else if (mode === "browse") {
         const browse = await post({ view: "browse" });
         assert.equal(browse.Scope, "Personal");
         assert.deepEqual(browse.Data.Topics.map(row => row.Title), ["Coastal water", "Separate topic"]);
@@ -152,6 +617,7 @@ try {
             assert.equal(rows.find(candidate => candidate.Id === fixture.DeniedId).Disposition, "dismissed");
             assert.equal(rows.find(candidate => candidate.Id === fixture.ConfirmedId).TopicId, fixture.WorkTopicId);
         } else {
+            const reviewPath = join(fixture.Work, "meeting-review.json");
             const original = JSON.parse(await readFile(reviewPath, "utf8"));
             original[fixture.UncertainId].evidenceRevision = "f".repeat(64);
             const changed = JSON.stringify(original);

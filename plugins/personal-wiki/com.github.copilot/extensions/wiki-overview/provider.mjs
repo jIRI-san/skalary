@@ -6,8 +6,10 @@ import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
 
 const script = fileURLToPath(new URL("../../../scripts/Invoke-PersonalWiki.ps1", import.meta.url));
-const limit = 2048;
-const allowedFields = new Set(["view", "vaultKey", "topicId", "noteId", "recordId", "revision", "decision"]);
+const limit = 4096;
+const allowedFields = new Set(["view", "vaultKey", "topicId", "noteId", "recordId", "revision", "decision",
+    "taskId", "taskText", "dueDate", "title", "description"]);
+const actions = ["decide", "moveInbox", "openEditor", "editDocument", "editTask", "completeTask"];
 
 export async function readWikiOverview(input, timeZone, asOf) {
     const args = ["-NoLogo", "-NoProfile", "-NonInteractive", "-File", script, "-Action", "WikiOverview",
@@ -34,9 +36,10 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
     const servers = new Map();
 
     async function start(input) {
-        const [page, client] = await Promise.all(["index.html", "client.js"].map(file =>
+        const [page, client, fuse] = await Promise.all(["index.html", "client.js", "vendor/fuse.basic.min.js"].map(file =>
             readFile(new URL(`./${file}`, import.meta.url))));
         const route = `/${randomBytes(24).toString("hex")}/`;
+        const scripts = new Map([[`${route}client.js`, client], [`${route}vendor/fuse.basic.min.js`, fuse]]);
         let origin;
         const server = createServer({ requestTimeout: 10000 }, async (request, response) => {
             response.setHeader("Cache-Control", "no-store");
@@ -53,8 +56,8 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
                 response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(page);
                 return;
             }
-            if (request.method === "GET" && request.url === `${route}client.js`) {
-                response.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" }).end(client);
+            if (request.method === "GET" && scripts.has(request.url)) {
+                response.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" }).end(scripts.get(request.url));
                 return;
             }
             if (request.method !== "POST" || request.url !== `${route}request` ||
@@ -74,12 +77,12 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
                 for await (const chunk of request) chunks.push(chunk);
                 body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
                 if (!body || typeof body !== "object" || Array.isArray(body) ||
-                    !["browse", "tasks", "review", "decide"].includes(body.view) ||
+                    !["browse", "tasks", "review", ...actions].includes(body.view) ||
                     Object.entries(body).some(([key, value]) => !allowedFields.has(key) || typeof value !== "string")) {
                     throw new Error("Invalid Wiki Overview request fields.");
                 }
             } catch {
-                response.writeHead(400).end(JSON.stringify({ error: "Use only Wiki Overview selectors." }));
+                response.writeHead(400).end(JSON.stringify({ error: "Use only Wiki Overview request fields." }));
                 return;
             }
             try {
@@ -88,7 +91,7 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
                 }, input.timeZone);
                 response.end(JSON.stringify(result));
             } catch (error) {
-                response.writeHead(body.view === "decide" ? 409 : 503)
+                response.writeHead(actions.includes(body.view) ? 409 : 503)
                     .end(JSON.stringify({ error: error.message }));
             }
         });
