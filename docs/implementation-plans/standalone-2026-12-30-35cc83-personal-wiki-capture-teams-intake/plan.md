@@ -148,7 +148,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 
 ## Phase 3: Bring Teams sources into the local task workflow
 
-- [ ] 3.1 Add supported Work IQ intake with interactive exact-message-link fallback (REQ-4, RISK-1, RISK-5) `L`
+- [x] 3.1 Add supported Work IQ intake with interactive exact-message-link fallback (REQ-4, RISK-1, RISK-5) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** an explicit approved intake attempts supported Saved/Reminders reads.
