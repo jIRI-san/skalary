@@ -1,0 +1,27 @@
+{
+  "accountId": "fixture-user",
+  "chat": {
+    "link": "https://teams.microsoft.com/l/message/19%3Afixture-chat%40thread.v2/1730000000001?context=%7B%22contextType%22%3A%22chat%22%7D",
+    "path": "/chats/19%3Afixture-chat%40thread.v2/messages/1730000000001",
+    "message": {
+      "id": "1730000000001",
+      "chatId": "19:fixture-chat@thread.v2",
+      "replyToId": null,
+      "webUrl": "https://teams.cloud.microsoft/l/message/19:fixture-chat@thread.v2/1730000000001"
+    }
+  },
+  "channel": {
+    "link": "https://teams.microsoft.com/l/message/19%3Afixture-channel%40thread.tacv2/1730000000001?groupId=11111111-2222-4333-8444-555555555555",
+    "path": "/teams/11111111-2222-4333-8444-555555555555/channels/19%3Afixture-channel%40thread.tacv2/messages/1730000000001",
+    "message": {
+      "id": "1730000000001",
+      "channelIdentity": {
+        "teamId": "11111111-2222-4333-8444-555555555555",
+        "channelId": "19:fixture-channel@thread.tacv2"
+      },
+      "replyToId": null,
+      "webUrl": "https://teams.microsoft.com/l/message/19%3Afixture-channel%40thread.tacv2/1730000000001?groupId=11111111-2222-4333-8444-555555555555&tenantId=66666666-7777-4888-8999-000000000000&parentMessageId=1730000000001"
+    }
+  },
+  "otherChatLink": "https://teams.microsoft.com/l/message/19%3Aother-fixture-chat%40thread.v2/1730000000001"
+}

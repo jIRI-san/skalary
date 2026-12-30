@@ -19,6 +19,8 @@ Describe 'Native personal wiki' {
             ConvertFrom-Json
         $scheduleFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiScheduledSync.json') -Raw |
             ConvertFrom-Json -AsHashtable
+        $teamsFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiTeamsIntake.json') -Raw |
+            ConvertFrom-Json -AsHashtable
 
         function Select-Wiki([string]$Path) {
             $preview = & $wiki -Action PreviewConfig -VaultPath $Path
@@ -709,6 +711,140 @@ Describe 'Native personal wiki' {
         $prepared.Coverage.NotesChecked | Should -Be 2
         $prepared.Coverage.NotesAvailable | Should -Be 3
         $prepared.Coverage.Complete | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.TeamsIntake offers choices only for unsupported sources in the approved work scope' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        { & $wiki -Action PrepareTeamsIntake @approval } | Should -Throw '*work wiki scope*'
+        { & $wiki -Action PrepareTeamsIntake -Scope Work } | Should -Throw '*explicit approved processing and retention*'
+        $coverage = & $wiki -Action PrepareTeamsIntake -Scope Work @approval -DeniedTeamsSource saved
+        $coverage.Sources.Count | Should -Be 2
+        $saved = $coverage.Sources | Where-Object Source -EQ saved
+        $saved.Status | Should -BeExactly denied
+        $saved.Choices.Count | Should -Be 0
+        $reminders = $coverage.Sources | Where-Object Source -EQ reminders
+        $reminders.Status | Should -BeExactly unsupported
+        ($reminders.Choices -join ',') | Should -BeExactly 'exact-links,retry-later,cancel'
+        (& $wiki -Action PrepareTeamsLinks -Scope Work @approval -TeamsSource saved -DeniedTeamsSource saved `
+            -ExpectedAccountId $teamsFixture.accountId -MessageLinks $teamsFixture.chat.link).Status | Should -BeExactly denied
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).Name -join ',' | Should -BeExactly '.work-wiki'
+    }
+
+    It 'test:PersonalWiki.TeamsIntake preserves verified messages while distinguishing denied, unavailable and confirmed empty reads' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $request = @{
+            Scope = 'Work'; TeamsSource = 'reminders'; DeniedTeamsSource = @('saved'); ExpectedAccountId = $teamsFixture.accountId
+            MessageLinks = @($teamsFixture.chat.link, $teamsFixture.channel.link, $teamsFixture.otherChatLink)
+        }
+        $batch = & $wiki -Action PrepareTeamsLinks @approval @request
+        $outcomes = @(
+            @{ targetId = $batch.Targets[0].Id; status = 'available' } + $teamsFixture.chat.message
+            @{ targetId = $batch.Targets[1].Id; status = 'denied' }
+        )
+        $report = @{ accountId = $teamsFixture.accountId; results = $outcomes }
+        $result = & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $batch.InputId `
+            -ObservationJson (ConvertTo-Json -InputObject $report -Depth 6 -Compress)
+        $result.Status | Should -BeExactly partial
+        $result.Source | Should -BeExactly reminders
+        ($result.Outcomes.Status -join ',') | Should -BeExactly 'available,denied,unavailable'
+        $result.Outcomes[0].Message.SourceUrl | Should -BeExactly $teamsFixture.chat.message.webUrl
+        $result.Outcomes[1].Message | Should -BeNullOrEmpty
+        $result.Outcomes[2].Message | Should -BeNullOrEmpty
+
+        $request.MessageLinks = @($teamsFixture.chat.link)
+        $single = & $wiki -Action PrepareTeamsLinks @approval @request
+        foreach ($status in 'empty', 'unsupported', 'denied') {
+            $report.results = @(@{ targetId = $single.Targets[0].Id; status = $status })
+            $result = & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $single.InputId `
+                -ObservationJson (ConvertTo-Json -InputObject $report -Depth 6 -Compress)
+            $result.Status | Should -BeExactly $status
+            $result.Outcomes[0].Message | Should -BeNullOrEmpty
+        }
+        $report.results = @()
+        (& $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $single.InputId `
+            -ObservationJson (ConvertTo-Json -InputObject $report -Depth 6 -Compress)).Status | Should -BeExactly unavailable
+    }
+
+    It 'test:PersonalWiki.TeamsLinkFallback prepares only operator-selected exact reads and keeps the returned links and distinct identities' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $coverage = & $wiki -Action PrepareTeamsIntake @approval -Scope Work
+        $source = $coverage.Sources | Where-Object Source -EQ saved
+        $source.Choices | Should -Contain 'exact-links'
+        { & $wiki -Action PrepareTeamsLinks @approval -Scope Work -TeamsSource saved -ExpectedAccountId $teamsFixture.accountId } |
+            Should -Throw '*explicitly selected Teams message link*'
+
+        # Simulate the operator selecting exact links and the host reading only prepared paths.
+        $request = @{
+            Scope = 'Work'; TeamsSource = $source.Source; ExpectedAccountId = $teamsFixture.accountId
+            MessageLinks = @($teamsFixture.chat.link, $teamsFixture.channel.link, $teamsFixture.chat.message.webUrl)
+        }
+        $batch = & $wiki -Action PrepareTeamsLinks @approval @request
+        ($batch.Targets.Path -join ',') | Should -BeExactly ($teamsFixture.chat.path, $teamsFixture.channel.path -join ',')
+        $available = @{ $teamsFixture.chat.path = $teamsFixture.chat.message; $teamsFixture.channel.path = $teamsFixture.channel.message }
+        $report = @{
+            accountId = $teamsFixture.accountId
+            results = @(foreach ($target in $batch.Targets) {
+                @{ targetId = $target.Id; status = 'available' } + $available[$target.Path]
+            })
+        }
+        $json = ConvertTo-Json -InputObject $report -Depth 6 -Compress
+        $result = & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $batch.InputId -ObservationJson $json
+        $result.Status | Should -BeExactly complete
+        $result.Mode | Should -BeExactly 'exact-links'
+        $messages = $result.Outcomes.Message
+        $messages.Count | Should -Be 2
+        $messages[0].MessageId | Should -BeExactly $messages[1].MessageId
+        $messages[0].Id | Should -Not -BeExactly $messages[1].Id
+        $messages[0].SourceUrl | Should -BeExactly $teamsFixture.chat.message.webUrl
+        $messages[1].SourceUrl | Should -BeExactly $teamsFixture.channel.message.webUrl
+        foreach ($message in $messages) {
+            $message.AccountId | Should -BeExactly $teamsFixture.accountId
+            $message.SavedMembership | Should -BeExactly unknown
+            $message.ReminderAt | Should -BeNullOrEmpty
+        }
+        $request.TeamsSource = 'reminders'
+        { & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $batch.InputId -ObservationJson $json } |
+            Should -Throw '*selected Teams links changed*'
+        $reminderBatch = & $wiki -Action PrepareTeamsLinks @approval @request
+        $sameMessages = & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $reminderBatch.InputId -ObservationJson $json
+        ($sameMessages.Outcomes.Message.Id -join ',') | Should -BeExactly ($messages.Id -join ',')
+        Select-WorkWiki (Join-Path $profile 'other work') | Out-Null
+        { & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $reminderBatch.InputId -ObservationJson $json } |
+            Should -Throw '*not the approved destination*'
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).Name -join ',' | Should -BeExactly '.work-wiki'
+    }
+
+    It 'test:PersonalWiki.TeamsLinkFallback rejects unsupported links and does not admit unverifiable message evidence' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $work
+        $request = @{ Scope = 'Work'; TeamsSource = 'saved'; ExpectedAccountId = $teamsFixture.accountId }
+        foreach ($link in @('https://teams.microsoft.com/l/chat/0/0', $teamsFixture.channel.link.Split('?')[0],
+                "$($teamsFixture.channel.link)&parentMessageId=1730000000000",
+                ($teamsFixture.chat.link -replace 'teams\.microsoft\.com', 'example.org'))) {
+            { & $wiki -Action PrepareTeamsLinks @approval @request -MessageLinks $link } |
+                Should -Throw '*not a supported exact Teams*'
+        }
+        $request.MessageLinks = @($teamsFixture.chat.link)
+        $batch = & $wiki -Action PrepareTeamsLinks @approval @request
+        $observation = @{ targetId = $batch.Targets[0].Id; status = 'available' } + $teamsFixture.chat.message
+        $report = @{ accountId = 'other-account'; results = @($observation) }
+        { & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $batch.InputId `
+                -ObservationJson (ConvertTo-Json -InputObject $report -Depth 6 -Compress) } |
+            Should -Throw '*approved authenticated account*'
+        $report.accountId = $teamsFixture.accountId
+        foreach ($patch in @(@{ webUrl = $null }, @{ webUrl = $teamsFixture.otherChatLink },
+                @{ chatId = '19:other-fixture-chat@thread.v2' }, @{ id = '1730000000000' }, @{ replyToId = '1730000000000' })) {
+            $resultEntry = $observation.Clone()
+            foreach ($key in $patch.Keys) { $resultEntry[$key] = $patch[$key] }
+            $report.results = @($resultEntry)
+            $result = & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $batch.InputId `
+                -ObservationJson (ConvertTo-Json -InputObject $report -Depth 6 -Compress)
+            $result.Status | Should -BeExactly unverified
+            $result.Outcomes[0].Message | Should -BeNullOrEmpty
+        }
     }
 
     It 'test:PersonalWiki.WorkIntake requires separate approval before provider reads or work and personal writes' {

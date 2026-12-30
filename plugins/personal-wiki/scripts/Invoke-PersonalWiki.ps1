@@ -5,6 +5,7 @@ param(
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture', 'SaveDocument',
         'GetTopicRepositories', 'SetTopicRepositories',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
+        'PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks',
         'WriteMeetingRecords', 'PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync',
         'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
     [string]$Action,
@@ -44,6 +45,9 @@ param(
     [string]$RecordJson,
     [string]$SyncAt,
     [string]$ExpectedAccountId,
+    [ValidateSet('saved', 'reminders', IgnoreCase = $false)][string]$TeamsSource,
+    [ValidateSet('saved', 'reminders', IgnoreCase = $false)][string[]]$DeniedTeamsSource = @(),
+    [string[]]$MessageLinks,
     [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
     [string]$RoutingJson,
     [string]$AsOf
@@ -581,6 +585,21 @@ switch ($Action) {
             Mode = 'deeper'; Status = $(if ($links.Count) { 'matched' } else { 'no-match' })
             Coverage = $coverage; Results = $links
         }
+    }
+    { $_ -in @('PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks') } {
+        if ($Scope -ne 'Work') { throw 'Teams intake requires the explicitly approved work wiki scope.' }
+        $vault = Get-ApprovedWorkVault
+        . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
+        . (Join-Path $PSScriptRoot 'TeamsIntake.ps1')
+        $sources = @(Get-TeamsCollectionCoverage $DeniedTeamsSource)
+        if ($Action -eq 'PrepareTeamsIntake') { return [pscustomobject]@{ Sources = $sources } }
+        if (-not $TeamsSource) { throw 'Choose the unavailable Teams source before submitting message links.' }
+        $source = $sources | Where-Object Source -CEQ $TeamsSource
+        if ($source.Status -ceq 'denied') { return $source }
+        $batch = New-TeamsLinkBatch $vault $ExpectedAccountId $TeamsSource $MessageLinks
+        if ($Action -eq 'PrepareTeamsLinks') { return $batch }
+        if ($batch.InputId -cne $ExpectedInputId) { throw 'The approved account, source or selected Teams links changed. No results were admitted.' }
+        return Read-TeamsLinkResults $batch $ObservationJson
     }
     { $_ -in @('PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake', 'WriteMeetingRecords') } {
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')

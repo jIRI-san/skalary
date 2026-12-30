@@ -26,6 +26,7 @@ globs:
 | Scheduled work sync | Approved local App job only. Recheck exact selected work root/ID before every stage; bind the expected account, read capabilities and named zone. One four-hour window with overlap from the last successful end, or carry forward the incomplete window if no visit has succeeded. Clip to 24 hours and at most 20 new/recheck occurrences per visit. `meeting-sync.json` stores coverage/checkpoint metadata, never provider bodies, and only a fully evaluated window advances last success. |
 | Scheduled reuse | Skip existing complete records and explicit dismissals before artifact reads. Reuse an unresolved review only when an authoritative occurrence/attendance/artifact revision and local disposition match; without revision, recheck within the cap and report the gap. A selected occurrence with available evidence can proceed; pending attendance and unclear topics stay reviewable. |
 | `/pw-tasks` | One selected vault per read. Project open top-level `- [ ]` rows from `tasks/*.md`; dates are explicit `(Due: YYYY-MM-DD)` suffixes and completed rows stay out. Use the named zone's local date for overdue, today, later through the same workweek's Friday, and undated. A missing task directory means no tasks; bad input or unreadable lists are errors, not an empty view. |
+| Explicit Teams intake | Bind approved work root/ID, authenticated profile ID, source and operator-selected exact message targets. Work IQ 3.7.3 does not establish supported Saved or native Reminders collection reads; report unsupported per source, not empty. Denied sources do not offer links. The host owns exact Work IQ reads; the helper checks returned chat/channel identity and a matching returned Teams link. Report actual per-target status, preserving verified results on partial batches. No inferred membership/dates, provider writes, or local task/schedule effects. |
 | Morning brief | An explicitly approved Local App job may refresh `briefs/YYYY-MM-DD.md` at 08:00 weekdays. Bind root/ID and scope before writing. Store date, zone and generation time, and link back to canonical task lists. A same-date repeat updates one snapshot; `ShowMorningBrief` distinguishes the requested date and zone from the validated saved date, zone and generation time. Missing or invalid snapshots never fall back to yesterday. No provider, synthesis, delivery or task-state writes. |
 | `/pw-overview` | One request-activated native `wiki-overview` type, one selected scope per panel. Open the personal view by default; work needs explicit approval and an opaque key bound to the exact selected root/ID. Browse topic/Inbox references, meeting notes and saved guides. Preview only the selected Markdown note under the existing 64 KiB cap; guide payload locations are inert text and never served. The same open-task projection covers day/week. The brief shows saved date, zone and generation time, not the age of the live task projection. Missing and invalid data are explicit. |
 | Overview transport | Serve fixed assets and JSON through a private, ephemeral IPv4 loopback route. Require the exact host and scoped route; use bounded JSON and generated controls. Render source text as text, including Markdown links. Requests contain selectors, not file paths. Closing the panel retires its route; rehydrate rereads the same approved scope without restoring transient selections. No provider or schedule actions, and no display data returned to the model through canvas actions. |
@@ -36,7 +37,8 @@ package does not write settings or create a vault. A permitted capture reader mu
 public-only, single-source boundary; without one, report unreadable instead of issuing a fallback
 request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.DocumentCapture`,
 `PersonalWiki.ProjectRouting`, `PersonalWiki.DocumentDiscovery`, `PersonalWiki.SearchModes`,
-`PersonalWiki.WorkIntake`, `PersonalWiki.MeetingRecords`, `PersonalWiki.ScheduledSync`, and
+`PersonalWiki.TeamsIntake`, `PersonalWiki.TeamsLinkFallback`, `PersonalWiki.WorkIntake`,
+`PersonalWiki.MeetingRecords`, `PersonalWiki.ScheduledSync`, and
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
 `PersonalWiki.OverviewDocuments` covers scoped guide selection, locations and size limits.
 `PersonalWiki.OverviewCanvas` also drives the staged native provider through installed SDK
@@ -45,6 +47,9 @@ discovery, iframe behavior or the host's vault permissions.
 Work intake and filing use synthetic projections of the pinned Work IQ
 3.7.3 read contracts. The host owns account, permissions and source reads; the helper
 owns the window, review, eligibility and local filing.
+[Teams source intake](../../../plugins/personal-wiki/skills/pw-tasks/assets/teams-intake.md)
+records the pinned public route evidence. The fixture drives the exact-link alternative
+with synthetic chat and root-channel projections; it cannot qualify live collection or link access.
 These fixtures prove local behavior, not live provider access, App discovery, model relevance
 or billing. [Local sync setup](../../../plugins/personal-wiki/skills/pw-meetings/assets/local-sync.md)
 requires explicit approval and separate App-local/tenant qualification before enabling an actual schedule.
