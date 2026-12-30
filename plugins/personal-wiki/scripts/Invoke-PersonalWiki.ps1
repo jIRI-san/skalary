@@ -78,11 +78,12 @@ function Resolve-LocalPath([string]$Path) {
     return $full
 }
 
-function Get-VaultItem([string]$Path) {
+function Get-VaultItem([string]$Path, [switch]$MissingBelowFile) {
     $parent = [IO.Path]::GetDirectoryName($Path)
     if ($parent) {
-        $parentItem = Get-VaultItem $parent
+        $parentItem = Get-VaultItem $parent -MissingBelowFile:$MissingBelowFile
         if (-not $parentItem) { return }
+        if ($MissingBelowFile -and $parentItem -is [IO.FileInfo]) { return }
         if ($parentItem -isnot [IO.DirectoryInfo]) { throw "Not a directory: '$parent'." }
     }
     try { $item = Get-Item -LiteralPath $Path -Force }
@@ -403,7 +404,7 @@ function Get-DeeperSearchInput($Vault, [string]$OnlyTopic, [string]$Text, [objec
     $Coverage.Complete = $Coverage.TopicsChecked -eq $Coverage.TopicsAvailable -and
         $Coverage.NotesChecked -eq $Coverage.NotesAvailable
     $binding = [ordered]@{
-        root = $Vault.VaultRoot; vault = $Vault.VaultId; topic = $OnlyTopic; input = $json
+        scope = $Scope.ToLowerInvariant(); root = $Vault.VaultRoot; vault = $Vault.VaultId; topic = $OnlyTopic; input = $json
         paths = @($packet.candidates | ForEach-Object { $mapping[$_.id].Path })
     } | ConvertTo-Json -Depth 5 -Compress
     return [pscustomobject]@{
@@ -545,6 +546,7 @@ switch ($Action) {
         return [pscustomobject]@{ TopicId = $topic.Id; Repositories = @(Get-TopicRepositories $topic) }
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
+        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
         . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         $text = ($Query -replace '\s+', ' ').Trim()
         if (-not $text -or $text.Length -gt 256) { throw 'Supply a wiki search query of 1 to 256 characters.' }
@@ -552,7 +554,6 @@ switch ($Action) {
             (-not $ExpectedInputId -or -not $PSBoundParameters.ContainsKey('MatchIds'))) {
             throw 'Supply the prepared search input ID and explicit result IDs, or an explicit empty array.'
         }
-        $vault = Get-CurrentVault
         $ranked = @(Get-RankedSearchRecords $vault.VaultRoot $TopicId $text)
         $topicCount = @($ranked | Where-Object { $_.Record.Kind -eq 'topic' }).Count
         $coverage = [pscustomobject]@{

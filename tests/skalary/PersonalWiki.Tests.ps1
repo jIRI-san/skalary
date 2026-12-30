@@ -446,6 +446,32 @@ Describe 'Native personal wiki' {
         (& $wiki -Action SaveDocument @arguments -TopicId $topic.Id -DocumentPath $original).Status | Should -BeExactly saved
     }
 
+    It 'test:PersonalWiki.DocumentCapture reports an attachment below a regular file as incomplete without weakening path checks' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $file = Join-Path $profile 'not-a-folder'
+        Set-Content -LiteralPath $file -Value 'Regular file'
+        $attachment = Join-Path $file 'nested' 'attachment.txt'
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Blocked attachment'; Summary = 'Disposable synthetic guide'; Markdown = 'Selected text'; Inbox = $true
+        }
+        $result = & $wiki -Action SaveDocument @request -AttachmentPath $attachment
+        $result.Status | Should -BeExactly incomplete
+        $result.MissingInputs.Count | Should -Be 1
+        $result.MissingInputs[0].Role | Should -BeExactly attachment
+        $result.MissingInputs[0].Path | Should -BeExactly $attachment
+        { & $wiki -Action SaveDocument @request -AttachmentPath 'relative.txt' } | Should -Throw '*absolute local path*'
+
+        $directory = Join-Path $profile 'source-directory'
+        [void][IO.Directory]::CreateDirectory($directory)
+        $link = Join-Path $profile 'linked-source'
+        $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+        New-Item -ItemType $linkType -Path $link -Target $directory | Out-Null
+        { & $wiki -Action SaveDocument @request -AttachmentPath (Join-Path $link 'missing.txt') } |
+            Should -Throw '*linked wiki path*'
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
+    }
+
     It 'test:PersonalWiki.DocumentCapture admits work only with approval and the current selected root and ID' {
         $personal = Select-Wiki (Join-Path $profile 'personal')
         $work = Select-WorkWiki (Join-Path $profile 'work')
@@ -689,6 +715,38 @@ Describe 'Native personal wiki' {
             Should -Throw '*input changed*'
     }
 
+    It 'test:PersonalWiki.SearchModes binds plain and deeper search to the same approved work root and ID' {
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        New-SearchFixtureNote (Join-Path $personal.VaultRoot 'inbox') 1 'Shared phrase, personal content.'
+        New-SearchFixtureNote (Join-Path $work.VaultRoot 'inbox') 1 'Shared phrase, work content.'
+        $query = 'Shared phrase'
+        $personalResult = & $wiki -Action Search -Query $query
+        $personalResult.MatchCount | Should -Be 1
+        ([uri]$personalResult.Results[0].Link).LocalPath | Should -BeLike "$($personal.VaultRoot)*"
+        foreach ($action in 'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') {
+            { & $wiki -Action $action -Query $query -Scope Work -ExpectedInputId 'unused' -MatchIds @() } |
+                Should -Throw '*requires explicit approved*'
+        }
+        $binding = New-WorkArguments $work
+        $result = & $wiki -Action Search @binding -Scope Work -Query $query
+        $result.MatchCount | Should -Be 1
+        ([uri]$result.Results[0].Link).LocalPath | Should -BeLike "$($work.VaultRoot)*"
+        $prepared = & $wiki -Action PrepareDeeperSearch @binding -Scope Work -Query $query
+        $prepared.ModelInput | Should -Not -Match 'personal content'
+        $candidate = ($prepared.ModelInput | ConvertFrom-Json).candidates[0]
+        $candidate.summary | Should -BeExactly 'Shared phrase, work content.'
+        $resolve = @{ Query = $query; ExpectedInputId = $prepared.InputId; MatchIds = @($candidate.id) }
+        $resolved = & $wiki -Action ResolveDeeperSearch @binding @resolve -Scope Work
+        $resolved.Results[0].Link | Should -BeExactly $result.Results[0].Link
+        { & $wiki -Action ResolveDeeperSearch @resolve } | Should -Throw '*input changed*'
+        $binding.ExpectedVaultId = $personal.VaultId
+        { & $wiki -Action Search @binding -Scope Work -Query $query } | Should -Throw '*not the approved destination*'
+        $binding.ExpectedVaultId = $work.VaultId
+        Select-WorkWiki (Join-Path $profile 'other work') | Out-Null
+        { & $wiki -Action ResolveDeeperSearch @binding @resolve -Scope Work } | Should -Throw '*not the approved destination*'
+    }
+
     It 'test:PersonalWiki.SearchModes caps candidate counts and reports incomplete coverage for additional topics and notes' {
         $root = Join-Path $profile 'vault'
         Select-Wiki $root | Out-Null
@@ -861,6 +919,53 @@ Describe 'Native personal wiki' {
             $result.Status | Should -BeExactly unverified
             $result.Outcomes[0].Message | Should -BeNullOrEmpty
         }
+    }
+
+    It 'test:PersonalWiki.TeamsLinkFallback binds explicit tenants and rejects conflicting returned tenant IDs without losing other targets' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $chat = $teamsFixture.chat.link
+        $channel = "$($teamsFixture.channel.link)&tenantId=$($teamsFixture.channelTenantId)"
+        $request = (New-WorkArguments $work) + @{
+            Scope = 'Work'; TeamsSource = 'saved'; ExpectedAccountId = $teamsFixture.accountId; MessageLinks = @($chat, $channel)
+        }
+        $batch = & $wiki -Action PrepareTeamsLinks @request
+        $equivalent = $request.Clone()
+        $equivalent.MessageLinks = @($chat, $channel.Replace($teamsFixture.channelTenantId, $teamsFixture.channelTenantId.ToUpperInvariant()))
+        (& $wiki -Action PrepareTeamsLinks @equivalent).InputId | Should -BeExactly $batch.InputId
+        $withoutTenant = $request.Clone()
+        $withoutTenant.MessageLinks = @($chat, $teamsFixture.channel.link)
+        (& $wiki -Action PrepareTeamsLinks @withoutTenant).InputId | Should -Not -BeExactly $batch.InputId
+        $other = $request.Clone()
+        $other.MessageLinks = @($chat, $channel.Replace($teamsFixture.channelTenantId, $teamsFixture.otherTenantId))
+        $otherBatch = & $wiki -Action PrepareTeamsLinks @other
+        $otherBatch.Targets[1].Path | Should -BeExactly $batch.Targets[1].Path
+        $otherBatch.InputId | Should -Not -BeExactly $batch.InputId
+        $otherBatch.Targets[1].Id | Should -Not -BeExactly $batch.Targets[1].Id
+        $report = @{
+            accountId = $teamsFixture.accountId
+            results = @(
+                @{ targetId = $batch.Targets[0].Id; status = 'available' } + $teamsFixture.chat.message
+                @{ targetId = $batch.Targets[1].Id; status = 'available' } + $teamsFixture.channel.message
+            )
+        }
+        $json = $report | ConvertTo-Json -Depth 6 -Compress
+        { & $wiki -Action ReceiveTeamsLinks @other -ExpectedInputId $batch.InputId -ObservationJson $json } |
+            Should -Throw '*selected Teams links changed*'
+        (& $wiki -Action ReceiveTeamsLinks @request -ExpectedInputId $batch.InputId -ObservationJson $json).Status |
+            Should -BeExactly complete
+        $returnedLink = $report.results[1].webUrl
+        $report.results[1].webUrl = $returnedLink.Replace("&tenantId=$($teamsFixture.channelTenantId)", '')
+        (& $wiki -Action ReceiveTeamsLinks @request -ExpectedInputId $batch.InputId `
+            -ObservationJson ($report | ConvertTo-Json -Depth 6 -Compress)).Status | Should -BeExactly complete
+        $report.results[1].webUrl = $returnedLink.Replace($teamsFixture.channelTenantId, $teamsFixture.otherTenantId)
+        $json = $report | ConvertTo-Json -Depth 6 -Compress
+        $partial = & $wiki -Action ReceiveTeamsLinks @request -ExpectedInputId $batch.InputId -ObservationJson $json
+        $partial.Status | Should -BeExactly partial
+        ($partial.Outcomes.Status -join ',') | Should -BeExactly 'available,unverified'
+        $partial.Outcomes[1].Message | Should -BeNullOrEmpty
+        $import = & $wiki -Action WriteTeamsTasks @request -ExpectedInputId $batch.InputId -ObservationJson $json
+        $import.Tasks.Count | Should -Be 1
+        $import.Tasks[0].Id | Should -BeExactly $partial.Outcomes[0].Message.Id
     }
 
     It 'test:PersonalWiki.TeamsTasks files only verified links, deduplicates across sources, and preserves edits on repeat and removal' {

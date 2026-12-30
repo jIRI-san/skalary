@@ -46,7 +46,7 @@ function Get-SavedDocumentLocations([string]$Note) {
 function Get-DocumentSource([string]$Path, [string]$Role, [string]$Folder) {
     $local = Resolve-LocalPath $Path
     try {
-        $file = Get-VaultItem $local
+        $file = Get-VaultItem $local -MissingBelowFile
         if ($file -is [IO.FileInfo]) {
             return [pscustomobject]@{
                 Source = $file.FullName; Relative = "$Folder/$($file.Name)"

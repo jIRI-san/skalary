@@ -54,7 +54,10 @@ function Get-TeamsMessageTarget($Link) {
         $path = "/chats/$containerSegment/messages/$messageSegment"
     }
     else { return }
-    return [pscustomobject]@{ Kind = $kind; TeamId = $teamId; ContainerId = $container; MessageId = $messageId; Path = $path }
+    $tenantId = if ($parameters.ContainsKey('tenantId')) { $parameters.tenantId.ToLowerInvariant() }
+    return [pscustomobject]@{
+        Kind = $kind; TeamId = $teamId; ContainerId = $container; MessageId = $messageId; Path = $path; TenantId = $tenantId
+    }
 }
 
 function New-TeamsLinkBatch($Vault, [string]$AccountId, [string]$Source, [string[]]$Links) {
@@ -64,12 +67,13 @@ function New-TeamsLinkBatch($Vault, [string]$AccountId, [string]$Source, [string
     $targets = @(foreach ($link in $Links) {
         $target = Get-TeamsMessageTarget $link
         if (-not $target) { throw 'A selected link is not a supported exact Teams chat or root channel message URL. No read was prepared.' }
-        if ($seen.Add($target.Path)) {
-            $target | Add-Member -NotePropertyName Id -NotePropertyValue (Get-WikiDigest $target.Path)
+        $identity = if ($target.TenantId) { "$($target.Path)`n$($target.TenantId)" } else { $target.Path }
+        if ($seen.Add($identity)) {
+            $target | Add-Member -NotePropertyName Id -NotePropertyValue (Get-WikiDigest $identity)
             $target
         }
     })
-    $binding = ConvertTo-Json -InputObject @((Get-WikiVaultKey $Vault), $AccountId, $Source, $targets.Path) -Depth 3 -Compress
+    $binding = ConvertTo-Json -InputObject @((Get-WikiVaultKey $Vault), $AccountId, $Source, $targets.Id) -Depth 3 -Compress
     return [pscustomobject]@{
         Status = 'ready'; Source = $Source; AccountId = $AccountId
         InputId = Get-WikiDigest $binding; Targets = $targets
@@ -108,7 +112,10 @@ function Read-TeamsLinkResults($Batch, [string]$Json) {
                     $channel['channelId'] -is [string] -and $channel['channelId'] -ceq $target.ContainerId
             }
             if (-not ($entry['id'] -is [string] -and $entry.id -ceq $target.MessageId -and $null -eq $entry['replyToId'] -and $containerMatches -and
-                    $link -and $link.Path -ceq $target.Path)) { $state = 'unverified' }
+                    $link -and $link.Path -ceq $target.Path -and
+                    (-not $target.TenantId -or -not $link.TenantId -or $link.TenantId -ceq $target.TenantId))) {
+                $state = 'unverified'
+            }
             else {
                 $message = [pscustomobject]@{
                     Id = Get-WikiDigest "$($Batch.AccountId)`n$($target.Path)"

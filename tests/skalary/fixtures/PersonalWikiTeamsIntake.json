@@ -1,5 +1,7 @@
 {
   "accountId": "fixture-user",
+  "channelTenantId": "abcdef12-7777-4888-8999-000000000000",
+  "otherTenantId": "abcdef34-7777-4888-8999-000000000000",
   "chat": {
     "link": "https://teams.microsoft.com/l/message/19%3Afixture-chat%40thread.v2/1730000000001?context=%7B%22contextType%22%3A%22chat%22%7D",
     "path": "/chats/19%3Afixture-chat%40thread.v2/messages/1730000000001",
@@ -20,7 +22,7 @@
         "channelId": "19:fixture-channel@thread.tacv2"
       },
       "replyToId": null,
-      "webUrl": "https://teams.microsoft.com/l/message/19%3Afixture-channel%40thread.tacv2/1730000000001?groupId=11111111-2222-4333-8444-555555555555&tenantId=66666666-7777-4888-8999-000000000000&parentMessageId=1730000000001"
+      "webUrl": "https://teams.microsoft.com/l/message/19%3Afixture-channel%40thread.tacv2/1730000000001?groupId=11111111-2222-4333-8444-555555555555&tenantId=abcdef12-7777-4888-8999-000000000000&parentMessageId=1730000000001"
     }
   },
   "otherChatLink": "https://teams.microsoft.com/l/message/19%3Aother-fixture-chat%40thread.v2/1730000000001"
