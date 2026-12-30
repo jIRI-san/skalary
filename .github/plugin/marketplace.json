@@ -112,7 +112,7 @@
       "version": "0.1.85"
     },
     {
-      "description": "Set up a local Markdown wiki, capture source-linked notes, and search saved topics and summaries.",
+      "description": "Capture and search a local Markdown wiki, and review scoped work meeting intake.",
       "license": "MIT",
       "name": "personal-wiki",
       "source": "plugins/personal-wiki",
@@ -122,7 +122,7 @@
         "skill",
         "wiki"
       ],
-      "version": "0.1.1"
+      "version": "0.1.2"
     },
     {
       "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",

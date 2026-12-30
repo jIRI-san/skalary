@@ -13,6 +13,8 @@ Describe 'Native personal wiki' {
             ConvertFrom-Json
         $searchFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiSearch.json') -Raw |
             ConvertFrom-Json
+        $workFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiWorkIntake.json') -Raw |
+            ConvertFrom-Json
 
         function Select-Wiki([string]$Path) {
             $preview = & $wiki -Action PreviewConfig -VaultPath $Path
@@ -30,6 +32,25 @@ Describe 'Native personal wiki' {
             Set-Content -LiteralPath (Join-Path $Directory $name) -Encoding utf8 -Value @(
                 '# example.org', '', $Text, '', "[Source](<https://example.org/fixtures/$Number>)"
             )
+        }
+
+        function Select-WorkWiki([string]$Path) {
+            $preview = & $wiki -Action PreviewConfig -Scope Work -VaultPath $Path
+            & $wiki -Action SetConfig -Scope Work -VaultPath $preview.VaultRoot -Mode $preview.Mode `
+                -ExpectedVaultId $preview.VaultId -Confirmed -WorkScopeApproved
+        }
+
+        function New-WorkArguments($Selection) {
+            return @{
+                WorkScopeApproved = $true; ExpectedVaultRoot = $Selection.VaultRoot; ExpectedVaultId = $Selection.VaultId
+                From = '2025-11-01'; Until = '2025-11-04'; TimeZone = 'America/Los_Angeles'
+            }
+        }
+
+        function Read-FixtureCalendar($Approval, [scriptblock]$Provider) {
+            $window = & $wiki -Action PrepareWorkIntake @Approval
+            $calendar = & $Provider
+            return & $wiki -Action ScreenWorkCalendar @Approval -ExpectedWindowId $window.WindowId -CalendarJson $calendar
         }
     }
 
@@ -304,5 +325,134 @@ Describe 'Native personal wiki' {
         $prepared.Coverage.NotesChecked | Should -Be 2
         $prepared.Coverage.NotesAvailable | Should -Be 3
         $prepared.Coverage.Complete | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.WorkIntake requires separate approval before provider reads or work and personal writes' {
+        (& $wiki -Action ShowConfig -Scope Work).ProposedRoot | Should -BeNullOrEmpty
+        { & $wiki -Action PreviewConfig -Scope Work } | Should -Throw '*no default work vault*'
+        $personal = Select-Wiki (Join-Path $profile 'personal')
+        $work = Join-Path $profile 'work'
+        $fake = [pscustomobject]@{ VaultRoot = $work; VaultId = $personal.VaultId }
+        $approval = New-WorkArguments $fake
+        $reads = @{ Count = 0 }
+        $provider = { $reads.Count++; '{"status":"denied"}' }
+        { Read-FixtureCalendar $approval $provider } | Should -Throw '*no work wiki is selected*'
+        { & $wiki -Action SetConfig -Scope Work -VaultPath $work -Mode Setup -Confirmed } |
+            Should -Throw '*destination must be explicitly approved*'
+        { Select-WorkWiki (Join-Path $personal.VaultRoot 'work') } | Should -Throw '*overlaps*'
+        $checkout = Join-Path $profile 'checkout'
+        [void][IO.Directory]::CreateDirectory((Join-Path $checkout '.git'))
+        { Select-WorkWiki (Join-Path $checkout 'work') } | Should -Throw '*outside any Git repository*'
+        Test-Path -LiteralPath $work | Should -BeFalse
+        $reads.Count | Should -Be 0
+
+        $approved = New-WorkArguments (Select-WorkWiki $work)
+        $window = & $wiki -Action PrepareWorkIntake @approved
+        $unapproved = $approved.Clone()
+        $unapproved.WorkScopeApproved = $false
+        { Read-FixtureCalendar $unapproved $provider } | Should -Throw '*explicit approved processing and retention*'
+        { & $wiki -Action ReceiveWorkIntake @unapproved -ExpectedWindowId $window.WindowId -CalendarJson '{}' -ObservationJson '[]' } |
+            Should -Throw '*explicit approved processing and retention*'
+        $newWork = Select-WorkWiki (Join-Path $profile 'other work')
+        { Read-FixtureCalendar $approved $provider } | Should -Throw '*not the approved destination*'
+        $reads.Count | Should -Be 0
+        foreach ($root in @($personal.VaultRoot, $work, $newWork.VaultRoot)) {
+            Test-Path -LiteralPath (Join-Path $root 'meeting-review.json') | Should -BeFalse
+        }
+        (& $wiki -Action ShowConfig).VaultRoot | Should -BeExactly $personal.VaultRoot
+    }
+
+    It 'test:PersonalWiki.WorkIntake screens the named-zone window and keeps distinct recurring occurrences' {
+        $selection = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $selection
+        $window = & $wiki -Action PrepareWorkIntake @approval
+        $window.From | Should -BeLike '2025-11-01T00:00:00*-07:00'
+        $window.Until | Should -BeLike '2025-11-04T00:00:00*-08:00'
+        $ambiguous = $approval.Clone()
+        $ambiguous.From = '2025-11-02T01:30'
+        { & $wiki -Action PrepareWorkIntake @ambiguous } | Should -Throw '*ambiguous time*'
+
+        $calendarJson = $workFixture.calendar | ConvertTo-Json -Depth 8 -Compress
+        $screen = & $wiki -Action ScreenWorkCalendar @approval -ExpectedWindowId $window.WindowId -CalendarJson $calendarJson
+        $screen.Status | Should -BeExactly complete
+        $screen.Excluded | Should -Be 3
+        $screen.Occurrences.EventId | Should -Not -Contain 'calendar-outside'
+        $screen.Occurrences.EventId | Should -Not -Contain 'calendar-cancelled'
+        $screen.Occurrences.EventId | Should -Not -Contain 'calendar-non-teams'
+        $recurring = @($screen.Occurrences | Where-Object SeriesMasterId -EQ 'calendar-series')
+        ($recurring.EventId -join ',') | Should -BeExactly 'calendar-series-a,calendar-series-b'
+        $recurring[0].JoinUrl | Should -BeExactly $recurring[1].JoinUrl
+        Test-Path -LiteralPath (Join-Path $selection.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.WorkIntake persists pending and explicit selections without treating an invite or denial as evidence' {
+        $selection = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $selection
+        $window = & $wiki -Action PrepareWorkIntake @approval
+        $argsForReceipt = @{
+            ExpectedWindowId = $window.WindowId
+            CalendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
+            ObservationJson = ConvertTo-Json -InputObject $workFixture.observations -Depth 8 -Compress
+        }
+        $batch = & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt
+        $confirmed = $batch.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $confirmed.State | Should -BeExactly eligible
+        $confirmed.Attendance | Should -BeExactly confirmed
+        $confirmed.Artifact.Id | Should -BeExactly 'transcript-field'
+        $invited = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-a'
+        $denied = $batch.Candidates | Where-Object EventId -EQ 'calendar-series-b'
+        $denied.Attendance | Should -BeExactly unknown
+        $invited.Id | Should -Not -Be $denied.Id
+        $invited.State | Should -BeExactly review
+        $invited.Attendance | Should -BeExactly unknown
+        foreach ($state in @('denied', 'missing', 'incomplete', 'unavailable')) {
+            $blocked = $batch.Candidates | Where-Object ArtifactStatus -EQ $state
+            $blocked.State | Should -BeExactly blocked
+        }
+        $queuePath = Join-Path $selection.VaultRoot 'meeting-review.json'
+        $pending = Get-Content -LiteralPath $queuePath -Raw
+        ($pending | ConvertFrom-Json -AsHashtable)[$invited.Id].disposition | Should -BeExactly pending
+        $pending | Should -Not -Match 'FIXTURE-BODY-MUST-NOT-BE-PERSISTED|transcript-field|https://'
+        { & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt -SelectIds $denied.Id -ExpectedReviewId $batch.ReviewId } |
+            Should -Throw '*not selectable*'
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $pending
+
+        $incomplete = $batch.Candidates | Where-Object EventId -EQ 'calendar-incomplete'
+        $selected = & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt `
+            -SelectIds $invited.Id,$incomplete.Id -ExpectedReviewId $batch.ReviewId
+        $accepted = $selected.Candidates | Where-Object Id -EQ $invited.Id
+        $accepted.State | Should -BeExactly eligible
+        $accepted.Disposition | Should -BeExactly selected
+        $accepted.Attendance | Should -BeExactly unknown
+        $stillBlocked = $selected.Candidates | Where-Object Id -EQ $incomplete.Id
+        $stillBlocked.Disposition | Should -BeExactly selected
+        $stillBlocked.State | Should -BeExactly blocked
+        $reviewed = Get-Content -LiteralPath $queuePath -Raw
+        ($reviewed | ConvertFrom-Json -AsHashtable)[$invited.Id].disposition | Should -BeExactly selected
+        $repeated = & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt
+        ($repeated.Candidates | Where-Object Id -EQ $invited.Id).Disposition | Should -BeExactly selected
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $reviewed
+        { & $wiki -Action ReceiveWorkIntake @approval @argsForReceipt -SelectIds $invited.Id -ExpectedReviewId $batch.ReviewId } |
+            Should -Throw '*review changed*'
+    }
+
+    It 'test:PersonalWiki.WorkIntake distinguishes blocked calendar reads from incomplete coverage and refuses unscreened artifacts' {
+        $selection = Select-WorkWiki (Join-Path $profile 'work')
+        $approval = New-WorkArguments $selection
+        $window = & $wiki -Action PrepareWorkIntake @approval
+        foreach ($status in @('denied', 'missing', 'unavailable', 'incomplete')) {
+            $report = @{ status = $status; accountId = 'fixture-user'; occurrences = @() } | ConvertTo-Json -Compress
+            $result = & $wiki -Action ReceiveWorkIntake @approval -ExpectedWindowId $window.WindowId `
+                -CalendarJson $report -ObservationJson '[]'
+            $result.Status | Should -BeExactly $status
+        }
+        $noIdentity = '{"status":"complete","occurrences":[]}'
+        (& $wiki -Action ScreenWorkCalendar @approval -ExpectedWindowId $window.WindowId -CalendarJson $noIdentity).Status |
+            Should -BeExactly identity-unavailable
+        $calendarJson = ConvertTo-Json -InputObject $workFixture.calendar -Depth 8 -Compress
+        $outside = '[{"eventId":"calendar-outside","status":"missing"}]'
+        { & $wiki -Action ReceiveWorkIntake @approval -ExpectedWindowId $window.WindowId `
+                -CalendarJson $calendarJson -ObservationJson $outside } | Should -Throw '*unique screened occurrences*'
+        Test-Path -LiteralPath (Join-Path $selection.VaultRoot 'meeting-review.json') | Should -BeFalse
     }
 }

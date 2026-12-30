@@ -1,7 +1,7 @@
 ---
 name: pw-config
-description: "Show the personal wiki selection, or explicitly set up, attach, or switch its local Markdown vault."
-argument-hint: "show | setup [absolute folder] | attach <absolute folder> | switch <absolute folder>"
+description: "Show or explicitly set up, attach, or switch a local personal or work wiki vault."
+argument-hint: "show [work] | setup [work] <folder> | attach [work] <folder> | switch [work] <folder>"
 user-invocable: true
 ---
 
@@ -39,4 +39,16 @@ setup or try another folder on error.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SetConfig -VaultPath '<preview VaultRoot>' -Mode Attach -ExpectedVaultId '<preview VaultId>' -Confirmed
 ```
 
-Report the selected folder and any error. This skill manages the personal vault only.
+## Work vault
+
+Only when the user explicitly requests work configuration, use `-Scope Work` on every
+config call. There is no default work root. Show its current state read-only; a separate
+work marker is required for attachment, and work paths cannot overlap personal storage
+or be inside a Git repository.
+
+For work setup or switching, preview an explicit path as above with `-Scope Work`. Confirm
+the resolved destination and whether creating or attaching it is authorized. Apply with
+`-Scope Work -WorkScopeApproved` only after that explicit destination approval, in addition
+to the normal `-Confirmed` and the attachment ID check. Configuring a work folder does not
+grant company permission to process or retain content, carry forward an intake approval,
+or enable a schedule. Report the selected folder and any error.
