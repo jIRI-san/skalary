@@ -1,0 +1,12 @@
+# Risks
+
+<!-- For uncertain or high-impact work, the mitigation names the concrete stop/escalation condition. -->
+
+| ID | Risk | Likelihood | Impact | Mitigation | Steps |
+|----|------|------------|--------|------------|-------|
+| RISK-1 | Work IQ exposes ordinary messages but not authoritative Saved/Reminders enumeration. | High | High | Use a documented supported route if verified; otherwise deliver the selected exact-link alternative and report the missing automation. Stop on denial or if source identity cannot be verified; do not broaden permissions or invent membership. | 3.1 |
+| RISK-2 | Session artifacts disappear, attachments are unavailable, or links still point at temporary files. | Medium | High | Copy explicitly associated files into the selected vault; exercise opening after source deletion. An unavailable declared attachment reports incomplete and asks about exclusion. Stop before claiming a complete bundle if an included dependency remains temporary or unreadable. | 1.1 |
+| RISK-3 | Repository aliases or multiple bindings silently route work into the wrong scope/topic. | Medium | High | Match sanitized origin identity within the selected scope, preserve equivalent worktree identity, and use the explicit top-level-topic/Inbox picker on no unique match. Recheck root/ID before writing; stop on changed binding. | 1.2 |
+| RISK-4 | Repeated saves or provider intake overwrite hand edits or duplicate completion state. | Medium | High | Return unchanged captures, preserve old captures on changed content, and match tasks by verified account/message identity. Keep local edited text/date/completion; source removal is not local deletion or completion. | 1.1, 3.2 |
+| RISK-5 | Fixtures are mistaken for live integration or a failed source silently looks empty. | Medium | High | Separate synthetic proof, supported contract evidence and tenant qualification. Surface unavailable/partial/denied per source. Source expansion of scheduled jobs needs approval; a scheduled fixture cannot enable a job or wait for links. | 3.1, 3.2 |
+| RISK-6 | Document capture expands into a renderer, crawler or full conversation archive. | Medium | Medium | Preserve the selected original or explanation and its associated attachments. Use a lightweight Markdown index and existing scoped previews; defer binary rendering, attachment-content search and recursive external fetching. | 1.1, 2.1 |
