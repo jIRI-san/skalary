@@ -13,9 +13,12 @@ Resolve the confirmed plan, exact criteria baseline, current integration branch/
 dependency-ready AI step using existing `/ci` helpers, including `Get-PhaseExecutionState.ps1
 -DependencyReady` for plan and phase admission. Report an already complete plan or a real
 blocker without creating a worker. For a fresh run, name the first runnable outcome and narrow
-acceptance check. Create one local native `create_session` worktree, coordinated with this owner,
-from that admitted branch, with a setup-only first turn and no plan assignment. Request interactive
-mode and the admitted App `Implementor` alias profile using the App guide's
+acceptance check and declare its write paths. For a Skalary publisher assignment, apply
+[publisher write scope](./app-coordinator.md#publisher-write-scope) before creating the first
+worker or assigning another step to the existing one. Create one local native `create_session`
+worktree, coordinated with this owner, from that admitted branch, with a setup-only first turn and
+no plan assignment. Request interactive mode and the admitted App `Implementor` alias profile
+using the App guide's
 [local session kickoff](./app-coordinator.md#local-session-kickoff).
 Pass the profile's context in `kickoff.context_tier`, even when it is `"default"`.
 Keep this coordinator's settings unchanged. Always complete the
@@ -115,7 +118,8 @@ check in at a demonstrated slice, a material constraint or blocker, or observed 
 at every internal batch or demand proof for a routine next action.
 
 Select one ready step against the current accepted base; a human or unmet dependency blocks only
-affected work. Allow new touchpoints needed for the same agreed outcome when the coordinator verifies
+affected work. Check publisher write scope before dispatching the step or sending a revised assignment.
+Allow new touchpoints needed for the same agreed outcome when the coordinator verifies
 they are in bounds; likely touchpoints are not acceptance requirements. If the outcome or permission
 changes, preserve work and return to the owning operator gate. Do not ask the operator to resolve
 ordinary implementation tradeoffs. The worker may commit recoverable code at any time without

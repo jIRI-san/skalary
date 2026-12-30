@@ -427,6 +427,9 @@ unchanged. Missing effective routing evidence alone does not stop work; unapprov
 `Get-PlanExecutionWave` selects dependency-ready AI steps
 across checkpoints; active IDs prevent duplicate dispatch, declared overlapping path prefixes or
 unknown write scope serialize. Scope is a per-assignment conversation map, not a new plan schema.
+For Skalary publisher work, the owner runs the read-only [publisher scope check](plugin-registry.design.md)
+before creating a worker or sending an assignment. A missing generated path withholds the affected
+assignment; only the owner can reconcile the declared scope, and actual diff checks still apply.
 The coordinator alone runs current scope/combined evidence, then fast-forwards or locally merges exact
 sibling commits; conflicts stop with both results retained. `Test-AppCiWorkerResult -StepId -WritePath
 -ExpectedIntegrationCommit` checks one ready AI step against its dispatch-base checklist, source scope

@@ -1,8 +1,9 @@
 #requires -Version 7.0
-[CmdletBinding(SupportsShouldProcess)]
+[CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Sync')]
 param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path,
-    [string[]]$ChangedPath = @()
+    [Parameter(ParameterSetName = 'Sync')][string[]]$ChangedPath = @(),
+    [Parameter(Mandatory, ParameterSetName = 'WriteScope')][string[]]$WritePath
 )
 
 Set-StrictMode -Version Latest
@@ -13,6 +14,28 @@ $ErrorActionPreference = 'Stop'
 $repoRootPath = Resolve-RepoRoot -StartPath $RepoRoot
 $scriptsSource = $PSScriptRoot
 $pluginsRoot = Join-Path $repoRootPath 'plugins'
+
+if ($PSCmdlet.ParameterSetName -eq 'WriteScope') {
+    $writeScope = @(foreach ($path in $WritePath) {
+        $relative = $path.Replace('\', '/').TrimEnd('/')
+        if ($relative -notmatch '^[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$' -or
+            $relative -match '(^|/)\.\.?(/|$)') {
+            throw 'Publisher write paths must be repository-relative files or directories.'
+        }
+        $relative
+    })
+    if (-not ($writeScope -match '^(?:plugins(?:/|$)|scripts(?:$|/skalary(?:/|$)))')) { return }
+}
+
+function Test-DeclaredWritePath {
+    param([string]$Path)
+    foreach ($prefix in $writeScope) {
+        if ($Path -ieq $prefix -or $Path.StartsWith("$prefix/", [System.StringComparison]::OrdinalIgnoreCase)) {
+            return $true
+        }
+    }
+    return $false
+}
 
 # Logical manifest references to bundled workflow scripts/modules, e.g.
 # `.github/skills/ci/scripts/Test-Plan.ps1`. The <skill> segment selects the
@@ -751,6 +774,34 @@ foreach ($manifestPath in $manifestPaths) {
             }
         }
     }
+}
+
+if ($PSCmdlet.ParameterSetName -eq 'WriteScope') {
+    $required = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $expected.Values) {
+        $bundleDir = [System.IO.Path]::GetRelativePath($repoRootPath, $entry.Dir).Replace('\', '/')
+        $manifest = [System.IO.Path]::GetRelativePath($repoRootPath, $entry.ManifestPath).Replace('\', '/')
+        foreach ($name in $entry.Files.Keys) {
+            if (Test-DeclaredWritePath "scripts/skalary/$name") {
+                [void]$required.Add("$bundleDir/$name")
+                [void]$required.Add($manifest)
+            }
+        }
+    }
+    foreach ($path in $payloadOwners.Keys) {
+        if (Test-DeclaredWritePath $path) {
+            $manifest = [System.IO.Path]::GetRelativePath($repoRootPath, $payloadOwners[$path].ManifestPath).Replace('\', '/')
+            [void]$required.Add($manifest)
+        }
+    }
+    if ($required.Count -or ($writeScope -match '^plugins/[^/]+/plugin\.json$')) {
+        [void]$required.Add('.github/plugin/marketplace.json')
+    }
+    $missing = @($required | Where-Object { -not (Test-DeclaredWritePath $_) } | Sort-Object)
+    if ($missing.Count) {
+        throw "Publisher write scope is missing generated paths:`n$($missing -join "`n")"
+    }
+    return
 }
 
 $changedCount = 0
