@@ -11,6 +11,8 @@ Describe 'Native personal wiki' {
         $wiki = Join-Path $native 'personal-wiki' 'scripts' 'Invoke-PersonalWiki.ps1'
         $fixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiCapture.json') -Raw |
             ConvertFrom-Json
+        $searchFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiSearch.json') -Raw |
+            ConvertFrom-Json
 
         function Select-Wiki([string]$Path) {
             $preview = & $wiki -Action PreviewConfig -VaultPath $Path
@@ -21,6 +23,13 @@ Describe 'Native personal wiki' {
         function Save-FixtureCapture($Inspection, [string]$Summary, [string]$TopicId, [switch]$Unreadable) {
             & $wiki -Action Capture -Url $Inspection.SourceUrl -ExpectedVaultRoot $Inspection.VaultRoot `
                 -ExpectedVaultId $Inspection.VaultId -Summary $Summary -TopicId $TopicId -Unreadable:$Unreadable
+        }
+
+        function New-SearchFixtureNote([string]$Directory, [int]$Number, [string]$Text) {
+            $name = 'ref-{0:x64}.md' -f $Number
+            Set-Content -LiteralPath (Join-Path $Directory $name) -Encoding utf8 -Value @(
+                '# example.org', '', $Text, '', "[Source](<https://example.org/fixtures/$Number>)"
+            )
         }
     }
 
@@ -187,5 +196,113 @@ Describe 'Native personal wiki' {
         $text | Should -Match ([regex]::Escape('1\. Read'))
         $text | Should -Match ([regex]::Escape('\[the diagram\]'))
         $text | Should -Match '&lt;figure&gt;'
+    }
+
+    It 'test:PersonalWiki.SearchModes returns local exact and partial links and keeps a miss in plain mode' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title $searchFixture.topic -Description $searchFixture.description
+        $inspection = & $wiki -Action InspectCapture -Url $searchFixture.url
+        $note = Save-FixtureCapture $inspection $searchFixture.summary $topic.Id
+        New-SearchFixtureNote (Join-Path $root 'inbox') 1 "An unrelated use of $($searchFixture.exact)."
+        Add-Content -LiteralPath $note.Path -Value $searchFixture.bodyOnly
+
+        $exact = & $wiki -Action Search -Query $searchFixture.exact -TopicId $topic.Id
+        $exact.Mode | Should -BeExactly plain
+        $exact.MatchCount | Should -Be 1
+        $exact.Results[0].Match | Should -BeExactly phrase
+        ([uri]$exact.Results[0].Link).LocalPath | Should -BeExactly $note.Path
+        $exact.Coverage.NotesChecked | Should -Be 1
+        $plain = & $wiki -Action Search -Query $searchFixture.partial
+        $plain.Results[0].Match | Should -BeExactly partial
+        $plain.Coverage.NotesChecked | Should -Be 2
+        foreach ($query in @($searchFixture.paraphrase, $searchFixture.bodyOnly)) {
+            $miss = & $wiki -Action Search -Query $query
+            $miss.Mode | Should -BeExactly plain
+            $miss.Status | Should -BeExactly no-match
+            $miss.Results.Count | Should -Be 0
+            $miss.Coverage.Complete | Should -BeTrue
+            $miss.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
+        }
+        $plain.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
+    }
+
+    It 'test:PersonalWiki.SearchModes resolves only bounded synthetic Copilot selections and reports an unrelated no-match' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $topic = & $wiki -Action NewTopic -Title $searchFixture.topic -Description $searchFixture.description
+        $note = Save-FixtureCapture (& $wiki -Action InspectCapture -Url $searchFixture.url) $searchFixture.summary $topic.Id
+        Add-Content -LiteralPath $note.Path -Value $searchFixture.bodyOnly
+
+        $prepared = & $wiki -Action PrepareDeeperSearch -Query $searchFixture.paraphrase
+        $prepared.Status | Should -BeExactly ready
+        $prepared.ModelInput | Should -Not -Match ([regex]::Escape($searchFixture.bodyOnly))
+        $prepared.ModelInput | Should -Not -Match ([regex]::Escape($searchFixture.url))
+        $prepared.ModelInput | Should -Not -Match 'file:|"path":'
+        $packet = $prepared.ModelInput | ConvertFrom-Json
+        $packet.query | Should -BeExactly $searchFixture.paraphrase
+        # Feed the intended result ID from the delivered packet, not an actual model call.
+        $selected = @($packet.candidates | Where-Object { $_.kind -eq 'note' -and $_.summary -ceq $searchFixture.summary })
+        $selected.Count | Should -Be 1
+        $result = & $wiki -Action ResolveDeeperSearch -Query $searchFixture.paraphrase -ExpectedInputId $prepared.InputId `
+            -MatchIds $selected[0].id
+        $result.Status | Should -BeExactly matched
+        ([uri]$result.Results[0].Link).LocalPath | Should -BeExactly $note.Path
+        $result.Coverage.NotesChecked | Should -Be 1
+        { & $wiki -Action ResolveDeeperSearch -Query $searchFixture.paraphrase -ExpectedInputId $prepared.InputId -MatchIds 'r999' } |
+            Should -Throw '*not a prepared candidate*'
+
+        $unrelated = & $wiki -Action PrepareDeeperSearch -Query $searchFixture.unrelated
+        $miss = & $wiki -Action ResolveDeeperSearch -Query $searchFixture.unrelated -ExpectedInputId $unrelated.InputId `
+            -MatchIds $searchFixture.unrelatedMatchIds
+        $miss.Status | Should -BeExactly no-match
+        $miss.Results.Count | Should -Be 0
+        $miss.Coverage.TopicsChecked | Should -Be 1
+        $miss.Coverage.NotesChecked | Should -Be 1
+        $miss.Coverage.Complete | Should -BeTrue
+
+        Select-Wiki (Join-Path $profile 'other') | Out-Null
+        { & $wiki -Action ResolveDeeperSearch -Query $searchFixture.unrelated -ExpectedInputId $unrelated.InputId -MatchIds @() } |
+            Should -Throw '*input changed*'
+    }
+
+    It 'test:PersonalWiki.SearchModes caps candidate counts and reports incomplete coverage for additional topics and notes' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        foreach ($number in 1..21) {
+            $folder = Join-Path $root 'topics' "topic-budget-$number-00000000"
+            [void][IO.Directory]::CreateDirectory($folder)
+            Set-Content -LiteralPath (Join-Path $folder 'index.md') -Encoding utf8 -Value @(
+                "# Inventory $number", '', 'An inventory entry.', '', 'Aliases: catalog', '', '## References'
+            )
+        }
+        foreach ($number in 1..13) {
+            New-SearchFixtureNote (Join-Path $root 'inbox') $number "A short source summary $number."
+        }
+
+        $prepared = & $wiki -Action PrepareDeeperSearch -Query 'inventory'
+        $candidates = ($prepared.ModelInput | ConvertFrom-Json).candidates
+        @($candidates | Where-Object kind -EQ topic).Count | Should -Be 20
+        @($candidates | Where-Object kind -EQ note).Count | Should -Be 12
+        $prepared.Coverage.TopicsChecked | Should -Be 20
+        $prepared.Coverage.TopicsAvailable | Should -Be 21
+        $prepared.Coverage.NotesChecked | Should -Be 12
+        $prepared.Coverage.NotesAvailable | Should -Be 13
+        $prepared.Coverage.Complete | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.SearchModes caps the complete UTF-8 packet even below the candidate count limits' {
+        $root = Join-Path $profile 'vault'
+        Select-Wiki $root | Out-Null
+        $summary = [string][char]0x754C * 1000
+        foreach ($number in 1..3) { New-SearchFixtureNote (Join-Path $root 'inbox') $number $summary }
+        $prepared = & $wiki -Action PrepareDeeperSearch -Query 'snow'
+        $packet = $prepared.ModelInput | ConvertFrom-Json
+        $packet.candidates.Count | Should -Be 2
+        $packet.candidates[0].summary | Should -BeExactly $summary
+        [Text.Encoding]::UTF8.GetByteCount($prepared.ModelInput) | Should -BeLessOrEqual 6144
+        $prepared.Coverage.NotesChecked | Should -Be 2
+        $prepared.Coverage.NotesAvailable | Should -Be 3
+        $prepared.Coverage.Complete | Should -BeFalse
     }
 }

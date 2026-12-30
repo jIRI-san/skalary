@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture')]
+    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'Capture',
+        'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch')]
     [string]$Action,
     [string]$VaultPath,
     [ValidateSet('Setup', 'Attach')][string]$Mode,
@@ -15,7 +16,10 @@ param(
     [string]$TopicId,
     [string]$ExpectedVaultRoot,
     [string]$ExpectedVaultId,
-    [switch]$Unreadable
+    [switch]$Unreadable,
+    [string]$Query,
+    [string]$ExpectedInputId,
+    [string[]]$MatchIds
 )
 
 Set-StrictMode -Version Latest
@@ -149,8 +153,16 @@ function ConvertTo-WikiText([string]$Text, [int]$Limit) {
         -replace '^(\d{1,9})(\.)(?= |$)', '$1\$2'
 }
 
-function Get-TopicCatalog([string]$Root) {
-    foreach ($folder in Get-ChildItem -LiteralPath (Join-Path $Root 'topics') -Force | Sort-Object Name) {
+function Get-TopicCatalog([string]$Root, [string]$OnlyTopic) {
+    $topicRoot = Join-Path $Root 'topics'
+    $folders = if ($OnlyTopic) {
+        if ($OnlyTopic -cnotmatch $topicPattern) { throw 'Invalid wiki topic ID.' }
+        $folder = Get-VaultItem (Join-Path $topicRoot $OnlyTopic)
+        if ($folder -isnot [IO.DirectoryInfo]) { throw "Wiki topic '$OnlyTopic' was not found." }
+        $folder
+    }
+    else { Get-ChildItem -LiteralPath $topicRoot -Force | Sort-Object Name }
+    foreach ($folder in $folders) {
         if ($folder.Name -cnotmatch $topicPattern) { continue }
         $page = Get-VaultItem (Join-Path $folder.FullName 'index.md')
         if ($page -isnot [IO.FileInfo]) { throw "Topic page is missing: '$($folder.FullName)'." }
@@ -190,6 +202,102 @@ function Get-ExistingCapture([string]$Root, [string]$Name) {
             return [pscustomobject]@{ Status = 'duplicate'; Path = $note.FullName }
         }
         if ($note) { throw "Capture path is not a file: '$($note.FullName)'." }
+    }
+}
+
+function Get-WikiDigest([string]$Text) {
+    return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($encoding.GetBytes($Text))).ToLowerInvariant()
+}
+
+function ConvertFrom-WikiText([string]$Text) {
+    return [Net.WebUtility]::HtmlDecode(($Text -replace '\\([\\`*_\[\]{}~|#()+=.-])', '$1'))
+}
+
+function Get-SearchRecords([string]$Root, [string]$OnlyTopic) {
+    $directories = @()
+    foreach ($topic in Get-TopicCatalog $Root $OnlyTopic) {
+        [pscustomobject]@{
+            Kind = 'topic'; Path = $topic.Path; Title = ConvertFrom-WikiText $topic.Title
+            Text = ConvertFrom-WikiText $topic.Description; Aliases = ConvertFrom-WikiText $topic.Aliases
+            Source = ''; Key = $topic.Id
+        }
+        $directories += [IO.Path]::GetDirectoryName($topic.Path)
+    }
+    if (-not $OnlyTopic) { $directories += Join-Path $Root 'inbox' }
+    foreach ($directory in $directories) {
+        foreach ($file in Get-ChildItem -LiteralPath $directory -Force -Filter 'ref-*.md') {
+            if ($file.Name -cnotmatch '^ref-[a-f0-9]{64}\.md$') { continue }
+            if ((Get-VaultItem $file.FullName) -isnot [IO.FileInfo]) { throw "Wiki note is not a file: '$($file.FullName)'." }
+            $header = @(Get-Content -LiteralPath $file.FullName -Encoding utf8 -TotalCount 5)
+            if ($header.Count -lt 5 -or $header[0] -notlike '# *' -or -not $header[2].Trim()) {
+                throw "Invalid wiki note header: '$($file.FullName)'."
+            }
+            $source = [regex]::Match($header[4], '^\[Source\]\(<(.+)>\)$')
+            if (-not $source.Success) { throw "Invalid wiki note source: '$($file.FullName)'." }
+            [pscustomobject]@{
+                Kind = 'note'; Path = $file.FullName; Title = ConvertFrom-WikiText $header[0].Substring(2)
+                Text = ConvertFrom-WikiText $header[2]; Aliases = ''
+                Source = [Net.WebUtility]::HtmlDecode($source.Groups[1].Value); Key = $file.BaseName
+            }
+        }
+    }
+}
+
+function Get-RankedSearchRecords([string]$Root, [string]$OnlyTopic, [string]$Text) {
+    $terms = @($Text.Split(' ') | Sort-Object -Unique)
+    $rows = foreach ($record in Get-SearchRecords $Root $OnlyTopic) {
+        $haystack = @($record.Title, $record.Text, $record.Aliases, $record.Source, $record.Key) -join "`n"
+        $phrase = $haystack.Contains($Text, [StringComparison]::OrdinalIgnoreCase)
+        $termCount = @($terms | Where-Object { $haystack.Contains($_, [StringComparison]::OrdinalIgnoreCase) }).Count
+        [pscustomobject]@{
+            Record = $record
+            Score = if ($phrase) { 1000 } else { $termCount }
+            Match = if ($phrase) { 'phrase' } elseif ($termCount -eq $terms.Count) { 'all-terms' }
+                    elseif ($termCount) { 'partial' } else { 'none' }
+        }
+    }
+    $rows | Sort-Object @{ Expression = 'Score'; Descending = $true }, { $_.Record.Path }
+}
+
+function New-SearchLink($Record, [string]$Match) {
+    return [pscustomobject]@{
+        Kind = $Record.Kind; Title = $Record.Title; Link = ([uri]$Record.Path).AbsoluteUri; Match = $Match
+    }
+}
+
+function Get-DeeperSearchInput($Vault, [string]$OnlyTopic, [string]$Text, [object[]]$Ranked, $Coverage) {
+    $packet = [ordered]@{ query = $Text; candidates = @() }
+    $json = $packet | ConvertTo-Json -Depth 5 -Compress
+    $mapping = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
+    foreach ($row in $Ranked) {
+        $record = $row.Record
+        $id = 'r' + ($packet.candidates.Count + 1)
+        if ($record.Kind -eq 'topic') {
+            if ($Coverage.TopicsChecked -ge 20) { continue }
+            $candidate = [ordered]@{ id = $id; kind = 'topic'; title = $record.Title; description = $record.Text; aliases = $record.Aliases }
+        }
+        else {
+            if ($Coverage.NotesChecked -ge 12) { continue }
+            $candidate = [ordered]@{ id = $id; kind = 'note'; summary = $record.Text }
+        }
+        $packet.candidates += $candidate
+        $proposed = $packet | ConvertTo-Json -Depth 5 -Compress
+        if ($encoding.GetByteCount($proposed) -gt 6KB) {
+            $packet.candidates = @($packet.candidates | Select-Object -SkipLast 1)
+            continue
+        }
+        $json = $proposed
+        $mapping.Add($id, $record)
+        if ($record.Kind -eq 'topic') { $Coverage.TopicsChecked++ } else { $Coverage.NotesChecked++ }
+    }
+    $Coverage.Complete = $Coverage.TopicsChecked -eq $Coverage.TopicsAvailable -and
+        $Coverage.NotesChecked -eq $Coverage.NotesAvailable
+    $binding = [ordered]@{
+        root = $Vault.VaultRoot; vault = $Vault.VaultId; topic = $OnlyTopic; input = $json
+        paths = @($packet.candidates | ForEach-Object { $mapping[$_.id].Path })
+    } | ConvertTo-Json -Depth 5 -Compress
+    return [pscustomobject]@{
+        ModelInput = $json; InputId = Get-WikiDigest $binding; Mapping = $mapping
     }
 }
 
@@ -258,7 +366,7 @@ switch ($Action) {
             throw 'The selected wiki vault changed after capture inspection. No note was written.'
         }
         $source = Resolve-SourceUrl $Url
-        $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($encoding.GetBytes($source))).ToLowerInvariant()
+        $hash = Get-WikiDigest $source
         $name = "ref-$hash.md"
         $existing = Get-ExistingCapture $vault.VaultRoot $name
         if ($existing) { return $existing }
@@ -291,5 +399,48 @@ switch ($Action) {
             Set-WikiFile $topicPage.FullName ($topicText.TrimEnd("`r", "`n") + "`n`n- [$hostName](<$name>)`n")
         }
         return [pscustomobject]@{ Status = $(if ($TopicId) { 'filed' } else { 'inbox' }); Path = $note }
+    }
+    { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
+        $text = ($Query -replace '\s+', ' ').Trim()
+        if (-not $text -or $text.Length -gt 256) { throw 'Supply a wiki search query of 1 to 256 characters.' }
+        if ($Action -eq 'ResolveDeeperSearch' -and
+            (-not $ExpectedInputId -or -not $PSBoundParameters.ContainsKey('MatchIds'))) {
+            throw 'Supply the prepared search input ID and explicit result IDs, or an explicit empty array.'
+        }
+        $vault = Get-CurrentVault
+        $ranked = @(Get-RankedSearchRecords $vault.VaultRoot $TopicId $text)
+        $topicCount = @($ranked | Where-Object { $_.Record.Kind -eq 'topic' }).Count
+        $coverage = [pscustomobject]@{
+            TopicId = $TopicId; TopicsAvailable = $topicCount; NotesAvailable = $ranked.Count - $topicCount
+            TopicsChecked = 0; NotesChecked = 0; Complete = $false
+        }
+        if ($Action -eq 'Search') {
+            $coverage.TopicsChecked = $coverage.TopicsAvailable
+            $coverage.NotesChecked = $coverage.NotesAvailable
+            $coverage.Complete = $true
+            $hits = @($ranked | Where-Object Score -GT 0)
+            $links = @($hits | Select-Object -First 20 | ForEach-Object { New-SearchLink $_.Record $_.Match })
+            return [pscustomobject]@{
+                Mode = 'plain'; Status = $(if ($hits.Count) { 'matched' } else { 'no-match' })
+                Coverage = $coverage; MatchCount = $hits.Count; Results = $links
+            }
+        }
+        $snapshot = Get-DeeperSearchInput $vault $TopicId $text $ranked $coverage
+        if ($Action -eq 'PrepareDeeperSearch') {
+            return [pscustomobject]@{
+                Mode = 'deeper'; Status = $(if ($snapshot.Mapping.Count) { 'ready' } else { 'no-candidates' })
+                ModelInput = $snapshot.ModelInput; InputId = $snapshot.InputId; Coverage = $coverage
+            }
+        }
+        if ($ExpectedInputId -cne $snapshot.InputId) { throw 'The prepared deeper search input changed. No result was applied.' }
+        $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $links = @(foreach ($id in $MatchIds) {
+            if (-not $snapshot.Mapping.ContainsKey($id)) { throw "Deeper search result '$id' was not a prepared candidate." }
+            if ($seen.Add($id)) { New-SearchLink $snapshot.Mapping[$id] 'semantic' }
+        })
+        return [pscustomobject]@{
+            Mode = 'deeper'; Status = $(if ($links.Count) { 'matched' } else { 'no-match' })
+            Coverage = $coverage; Results = $links
+        }
     }
 }
