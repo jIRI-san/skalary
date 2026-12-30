@@ -18,7 +18,7 @@ operator supplies personal scheduling and project-owned live provider commands. 
 Skalary workflows, services, databases, agent swarms, or cross-plugin path frameworks.
 
 Loopback adapters and demo providers are simulated and cannot represent live deployments. Live ADO and GitHub PR/deployment integrations are not bundled. The native skill owns shared
-GitHub issue discovery/authoring and lifecycle comments; see below. Explicit setup can create consumer-owned Podman
+GitHub issue and Azure Boards discovery/authoring and lifecycle comments; see below. Explicit setup can create consumer-owned Podman
 and Kubernetes test starters; their offline fixtures do not qualify a live host. A project-owned adapter is an explicit command
 configured by the consumer and must honor the shared JSON contract in the operator guide.
 The adapter keeps operational evidence separate from the PR description: the reviewer needs the
@@ -75,7 +75,16 @@ current open head and configured check name. Green requires both the passed chec
 waiting-envelope green is a contradiction, not success. Green completes as `ready-for-human-merge`; failures
 terminate without repair, merge, deployment, closing links or work-item closure.
 
-### Shared skill-owned GitHub issues
+### Shared skill-owned issues
+
+`FactoryLoop.AzureBoards.ps1` uses the bundled `AzureBoards.psm1` transport for project-scoped
+WIQL and paginated comment reads. The operator can select a separate `-BoardsProject` (organization/project)
+for discovery and publication without a Git association. A nondefault target participates in the
+operation key and personal scope digest; default targets retain their original keys.
+`Publish-FactoryLoopAzureBoardsIssue` previews by default.
+Creation tags and Markdown comment markers bind operation identity; `.factory-loop/boards-issues.json`
+retains hashed scope, request, actor and receipt identities. Pending creations and known automation
+feed the same personal-intake checks as GitHub. Never copy live provider details into repository artifacts.
 
 The operator selected shared skill ownership rather than per-consumer issue orchestration.
 `/factory-loop issues` discovers and selects work, authors populated issues from a known goal,

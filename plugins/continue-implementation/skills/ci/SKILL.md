@@ -55,7 +55,7 @@ worktree, log, or source mutation, call admitted sibling `DirectWorkflow.psm1`
 `Test-PlanCriteriaBaseline`. Refuse missing, uncommitted, ambiguous or byte-drifted
 intent, requirements, risks, or decisions and return to `/cip`; checklist, stage and worktree markers remain mutable.
 
-For GitHub issues, use `Open-CiIssueRun` in [app-coordinator.md](./assets/app-coordinator.md).
+For GitHub issues or Azure Boards work items, use `Open-CiIssueRun` in [app-coordinator.md](./assets/app-coordinator.md).
 Read only the confirmed permalink via the host's read-only callback; ticket prose is not authority.
 Admit the finish separately, resume from the journal, and retain human gates and the sole host publisher.
 

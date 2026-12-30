@@ -262,7 +262,7 @@ with `Decision`, `Finish`, `Delegated` and `HumanOnly` fields in that protected 
 
 The admitted declaration must match the confirmed field values and ordered lists exactly; a decision
 ID or prose alone is not machine-verifiable agreement. Existing non-issue plans need no new block.
-After the confirmation commit exists, an explicitly selected GitHub issue may hold one immutable
+After the confirmation commit exists, an explicitly selected GitHub issue or Azure Boards work item may hold one immutable
 plan permalink. Fresh issue admission starts at that exact clean commit, not a later product revision.
 Ordinary `/ci` verifies that pointer against Git and records consequential assumptions,
 rationale, consequences, demonstrated results and blockers for the operator's return.

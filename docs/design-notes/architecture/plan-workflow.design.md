@@ -331,10 +331,14 @@ checks or terminal feedback; no duplicate aggregate PR. Container publication wa
 return. `tests/skalary/fixtures/Invoke-ReviewLayersDemo.ps1` is an offline, real-Git demonstration;
 lower-layer recovery/restack and live GitHub/ADO qualification remain separate.
 
-Selected-issue entry uses `CiIssue.psm1` `Open-CiIssueRun`: one explicit GitHub URL and host-supplied
+Selected-issue entry uses `CiIssue.psm1` `Open-CiIssueRun`: one explicit GitHub issue or Azure Boards work item URL and host-supplied
 read-only provider, one immutable plan permalink, the checkout origin, reachable commit and exact
 Git criteria baseline. Fresh admission requires both clean HEAD and revision-set base to equal the
 permalink commit; verified same-run descendant progress remains resumable.
+The selected Boards URL determines the work item project independently of the checkout, even across
+organizations. Only the Azure Repos `path` plus `version=GC<commit>` permalink must match the checkout.
+Count Git file pointers before validating revisions; wiki and search references are not plan pointers.
+Store digest bindings for Azure target identities and PR/build references, not raw provider URLs.
 Wrong/missing/multiple/stale/unconfirmed/unrelated pointers refuse before
 effects. The ticket body is never execution input. The result is ordinary CI plan state plus the
 existing owner journal; there is no second launcher, poller, credential flow or publisher.

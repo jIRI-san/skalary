@@ -122,7 +122,7 @@ admitted visit gets a fresh worker, not a repeated integration. Bounded choices 
 `assets/unattended-decissions.md`; material intent/acceptance changes still require CIP reconfirmation.
 Exhaustion returns an incomplete decision/blocker handoff.
 
-For one explicitly selected GitHub issue, put the plan's immutable Git permalink in the issue after
+For one explicitly selected GitHub issue or Azure Boards work item, put the plan's immutable Git permalink in its description after
 the plan confirmation is committed. The admitted owner verifies the repository, plan and reachable
 commit against the checkout and confirmed Git criteria; missing, multiple, mutable or stale pointers
 start nothing. Start fresh at that exact clean permalink commit, not a later product revision.

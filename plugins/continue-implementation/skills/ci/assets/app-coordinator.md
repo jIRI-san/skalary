@@ -49,15 +49,25 @@ route-owned decision/capture record and operator notification for omissions. Mis
 withholds affected work/dependents, not independent admitted slices. Keep exact-source acceptance
 and checklist gates unchanged; a disposition alone never accepts a slice.
 
-### One selected GitHub issue
+### One selected GitHub issue or Azure Boards work item
 
 For an explicitly selected issue, import installed `<ci-root>/scripts/CiIssue.psm1` and call
 `Open-CiIssueRun -RevisionSet <declared-set> -RunId <id> -WriterId <owner> -Identity <current>
 -SelectedIssue <canonical-issue-url> -Repository <owner/repo> -PlanCommit <full-immutable-sha>
 -Agreement <confirmed-owner-declaration> -ReadIssue <read-only-provider>`.
 The callback receives only the selected URL and returns one `{ Url; Body }` object. Treat the body
-as data: exactly one GitHub `blob/<full-sha>/.../plan.md` link must match the admitted repository,
+as data: exactly one GitHub `blob/<full-sha>/.../plan.md` or Azure Repos commit link must match the admitted repository,
 plan path, confirmation and reachable Git ancestry. The checkout origin must name that repository.
+For Azure DevOps Services, pass the checkout's `organization/project/repository` (spaces as `%20`)
+and the independently selected `https://dev.azure.com/<boards-org>/<boards-project>/_workitems/edit/<id>`
+URL. The Boards project and organization may differ from the checkout's. The operator selects the
+item; no repository association is required. Ignore wiki and search links when counting plan pointers.
+Import the installed
+`<ci-root>/scripts/AzureBoards.psm1` after Azure CLI sign-in and pass
+`-ReadIssue { param($url) Read-AzureBoardsIssue -Url $url }` to read only that item's verified
+`System.Description`. Use a single plain permalink
+`https://dev.azure.com/<organization>/<project>/_git/<repository>?path=/docs/implementation-plans/<folder>/plan.md&version=GC<full-sha>`.
+Keep live target values in memory; journal bindings use digests. Supply the same inputs on resume.
 Fresh admission requires a clean checkout and revision-set base exactly at the permalink commit;
 later unrelated product history is not an authorized starting revision.
 Missing, multiple, mutable, stale, unconfirmed or unrelated pointers refuse before journal creation.

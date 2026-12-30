@@ -312,8 +312,9 @@ function Assert-CiIssueMetadata {
         $agreementFields = @('Decision', 'Finish', 'Delegated', 'HumanOnly')
         if (@($Admission.PSObject.Properties.Name | Where-Object { $_ -cnotin $fields }).Count -or
             @($fields | Where-Object { $_ -cnotin $Admission.PSObject.Properties.Name }).Count -or
-            $Admission.Repository -cnotmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or
-            $Admission.IssueUrl -cnotmatch ('^https://github\.com/' + [regex]::Escape($Admission.Repository) + '/issues/[1-9][0-9]*$') -or
+            -not (($Admission.Repository -cmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -and
+                $Admission.IssueUrl -cmatch ('^https://github\.com/' + [regex]::Escape($Admission.Repository) + '/issues/[1-9][0-9]*$')) -or
+                ($Admission.Repository -cmatch '\Aboards:[a-f0-9]{64}\z' -and $Admission.IssueUrl -cmatch '\Aboards:[a-f0-9]{64}\z')) -or
             $Admission.PlanCommit -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
             $Admission.PlanPath -cnotmatch '^docs/implementation-plans/[A-Za-z0-9_./-]+/plan\.md$' -or
             $Admission.PlanPath.Split('/') -contains '..' -or
@@ -532,8 +533,8 @@ function Get-CiJournalRecords {
                 commit { $reference.Value -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -and [bool]$reference.Repo }
                 evidence { $reference.Value -cmatch '^(?:test:[A-Za-z0-9._-]+|review:(?:cr|dr))$' }
                 session { $reference.Value -cmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$' }
-                'pull-request' { $reference.Value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*$' }
-                check { $reference.Value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:actions/runs|runs)/[1-9][0-9]*$' }
+                'pull-request' { $reference.Value -cmatch '^(?:azure:[a-f0-9]{64}|https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pull/[1-9][0-9]*)$' }
+                check { $reference.Value -cmatch '^(?:azure:[a-f0-9]{64}|https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:actions/runs|runs)/[1-9][0-9]*)$' }
                 default { $reference.Value -cmatch '^assets/[A-Za-z0-9._-]+\.(?:md|json|jsonl)$' }
             }
             $withheld = $reference.Value -ceq '[WITHHELD:invalid-or-sensitive-reference]' -and
@@ -839,6 +840,9 @@ function Add-CiJournalEvent {
         if ($repo -and $repo -cnotin $Journal.Header.Repositories.Id) { throw 'Undeclared journal repository.' }
         $value = [string]$ref.Value
         $available = $true
+        $azureProject = '^https://dev\.azure\.com/[A-Za-z0-9-]+/[A-Za-z0-9_-](?:[A-Za-z0-9_.-]|%20)*'
+        $azureRef = ($ref.Kind -ceq 'pull-request' -and $value -cmatch ($azureProject + '/_git/[A-Za-z0-9_-](?:[A-Za-z0-9_.-]|%20)*/pullrequest/[1-9][0-9]*$')) -or
+            ($ref.Kind -ceq 'check' -and $value -cmatch ($azureProject + '/_build/results\?buildId=[1-9][0-9]*(?:&view=results)?$'))
         $valid = switch ($ref.Kind) {
             commit { $value -cmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -and [bool]$repo }
             evidence { $value -cmatch '^(?:test:[A-Za-z0-9._-]+|review:(?:cr|dr))$' }
@@ -847,7 +851,11 @@ function Add-CiJournalEvent {
             check { $value -cmatch '^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:actions/runs|runs)/[1-9][0-9]*$' }
             default { $value -cmatch '^assets/[A-Za-z0-9._-]+\.(?:md|json|jsonl)$' }
         }
-        if (-not $valid -or @(Find-HighConfidenceSecret $value).Count) {
+        if ($azureRef) {
+            $value = 'azure:' + [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+                [Text.Encoding]::UTF8.GetBytes($value))).ToLowerInvariant()
+        }
+        elseif (-not $valid -or @(Find-HighConfidenceSecret $value).Count) {
             $value = '[WITHHELD:invalid-or-sensitive-reference]'
             $available = $false
             $withheld += "reference:$($ref.Kind)"

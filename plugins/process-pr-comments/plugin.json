@@ -1,11 +1,12 @@
 {
   "name": "process-pr-comments",
-  "version": "1.0.7",
+  "version": "1.0.9",
   "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
     "github",
+    "azure-devops",
     "pr",
     "review",
     "skill"
@@ -17,8 +18,12 @@
       "dest": "skills/process-pr-comments/SKILL.md"
     },
     {
-      "src": "skills/process-pr-comments/scripts/GitHubPr.psm1",
-      "dest": "skills/process-pr-comments/scripts/GitHubPr.psm1"
+      "src": "skills/process-pr-comments/scripts/PullRequests.psm1",
+      "dest": "skills/process-pr-comments/scripts/PullRequests.psm1"
+    },
+    {
+      "src": "skills/process-pr-comments/scripts/AzureReposPr.ps1",
+      "dest": "skills/process-pr-comments/scripts/AzureReposPr.ps1"
     }
   ]
 }

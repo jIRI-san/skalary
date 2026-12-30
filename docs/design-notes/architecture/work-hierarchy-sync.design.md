@@ -1,5 +1,5 @@
 ---
-description: Deterministic local epic and plan projection plus the narrow provider boundary used by GitHub work hierarchy synchronization
+description: Deterministic local epic and plan projection for GitHub issues and Azure Boards
 globs:
   - scripts/skalary/*WorkHierarchy*
   - plugins/work-hierarchy-sync/**
@@ -40,13 +40,17 @@ the current host. The remote action preview and exact-digest approval are still 
 
 ## Provider Boundary
 
-The boundary stays deliberately small until a second provider exists:
+Both adapters implement the same boundary:
 
 - `read(request)` obtains inert remote state.
 - `write(operation)` performs one explicit mutation.
 
-GitHub v1 supports issue reads and create/update/sub-issue-link writes through `gh api`. Azure DevOps
-has no implementation, capability layer, compatibility protocol, or shared provider framework.
+GitHub uses `gh api`. `AzureBoardsWorkHierarchy.psm1` uses `AzureBoards.psm1` for Azure DevOps
+Services REST calls with Azure CLI sign-in. The mapping scope is `organization/project/repository`;
+work items are project-wide. Creation types are included in the preview digest. Descriptions use
+HTML-encoded managed text inside `pre`; edits retain surrounding HTML and test `/rev` atomically.
+Hierarchy-forward links connect children and dependency-reverse links identify predecessors.
+The project lookup refuses more than 1,000 items or incomplete batches rather than risking duplicates.
 
 ## Dry Run
 
@@ -104,7 +108,7 @@ dry run again performs no mutations.
 ## Mapping File
 
 `Read-WorkHierarchyMappingFile` and `Save-WorkHierarchyMappingFile` own one JSON mapping from canonical
-local IDs to GitHub issue numbers and immutable provider IDs. Entries retain the issue kind, URL, and
+local IDs to issue numbers and immutable provider IDs (both are the work item ID on Boards). Entries retain the issue kind, URL, and
 last-synchronized title and managed-body hashes. Serialization sorts local IDs ordinally and is capped
 at 1 MiB.
 
@@ -161,7 +165,7 @@ or run it against production planning issues.
 
 The native `work-hierarchy-sync` plugin contains the interactive skill and a byte-identical module
 closure under `skills/work-hierarchy-sync/`. `Sync-PluginScripts.ps1` is the only writer of the bundled
-`GitHubWorkHierarchy.psm1`, `WorkHierarchy.psm1`, and `PlanState.psm1` copies. The manifest and marketplace
+provider modules, `WorkHierarchy.psm1`, and `PlanState.psm1` copies. The manifest and marketplace
 use the existing generators; no project-local mirror or feature-specific installer exists.
 
 `WorkHierarchyConsumerInstall.Tests.ps1` loads a native plugin fixture beside an isolated repository,

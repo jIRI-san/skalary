@@ -1,6 +1,6 @@
 ---
 name: factory-loop
-description: "Pick up and author GitHub issues, report delivery progress, and operate a bounded factory loop with restart-safe publication and human merge and promotion gates."
+description: "Pick up and author GitHub issues or Azure Boards work items, report delivery progress, and operate a bounded factory loop with restart-safe publication and human merge and promotion gates."
 argument-hint: "issues|setup|demo|tick|resume plus an explicit consumer repository path"
 user-invocable: true
 context: fork
@@ -26,14 +26,16 @@ consumer from the plugin installation directory.
 The native skill owns issue discovery, populated issue authoring and operator-facing lifecycle
 updates across consumers. Do not ask each project to implement these in an adapter. Use the
 [shared GitHub issue workflow](./assets/operator-guide.md#shared-github-issue-workflow) and native
-`scripts/Publish-FactoryLoopGitHubIssue.ps1`; project adapters still own builds, deployment and
+`scripts/Publish-FactoryLoopGitHubIssue.ps1` for GitHub, or the
+[Azure Boards workflow](./assets/operator-guide.md#azure-boards-workflow) for Azure DevOps Services.
+Project adapters still own builds, deployment and
 telemetry. This agent workflow is separate from the deterministic zero-AI tick.
-For every agent-driven live tick/resume with a tracked GitHub issue, also read the shared workflow
+For every agent-driven live tick/resume with a tracked GitHub issue or Azure Boards work item, also read the shared workflow
 section and report newly verified transitions before handback under the existing publication
 delegation. Reporting is not limited to the `issues` entry point. Raw script-only ticks do not
 invoke this agent workflow or gain publication permission.
 
-Select the consumer root, GitHub host/repository, owner and run explicitly. Reuse an existing
+Select the consumer root, provider/repository, owner and run explicitly. Reuse an existing
 issue when it covers the work; otherwise author its intent, acceptance criteria and relevant
 context from the operator's request or verified regression. Never invent work from an empty
 placeholder. If the goal is missing, ask for it rather than treating issue text as execution

@@ -1,8 +1,32 @@
 # Factory loop operator guide
 
-The plugin ships local loopback adapters, shared GitHub issue publication, and contracts for
+The plugin ships local loopback adapters, GitHub issue and Azure Boards publication, and contracts for
 project-owned delivery scripts. It does not ship live ADO or GitHub PR/deployment integrations.
 A loopback result is labeled simulated and cannot be presented as live deployment or production evidence.
+
+## Azure Boards workflow
+
+Use Azure CLI sign-in (`az login`) and import `<factory-root>/scripts/FactoryLoop.Runtime.psm1`.
+Supply `-Repository organization/project/repository` for the code checkout (encode spaces as `%20`).
+For both discovery and publication, set `-BoardsProject organization/project` when the work items
+live in a different project or organization. Omit it to use the repository's project. The operator
+selects the work item; no repository link is required. Keep all live identities and provider
+payloads out of repository documents, fixtures and logs. Use `Get-FactoryLoopAzureBoardsIssue`
+with that repository to list candidates, or add `-IssueNumber` for a selected work item and all
+comments. Check state against the project's process; do not infer open status from the title.
+Use `azure-boards`, the lowercase repository identity and the owner's lowercase identity GUID for
+personal intake. For a separate target, include the same lowercase `boardsProject` (`organization/project`)
+on the scope, issue and approval facts. Keep both targets fixed for retries and resume.
+Normalize work item ID, content revision, creator ID and independently verified
+comment ID, creator and version under the same provenance and approval rules as GitHub below.
+
+Use `Publish-FactoryLoopAzureBoardsIssue` with the same root, repository, owner, operation,
+kind, title/body or comment target arguments as the GitHub examples, without `-Hostname`.
+Set `-WorkItemType` to the project type (default `Product Backlog Item`). Preview first; only
+add `-Publish` within the same scoped delegation. Keep the operation tag on created items.
+Preserve `.factory-loop/boards-issues.json` outside version control; it contains hashes, not
+provider URLs or bodies. Reconcile lost responses with the original operation and account.
+The approval, lifecycle, incident and no-blind-retry rules below apply to both providers.
 
 ## Shared GitHub issue workflow
 

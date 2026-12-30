@@ -26,6 +26,52 @@ function Read-CiIssueGit {
     ($output -join "`n").Trim()
 }
 
+function Get-CiBoardsBinding {
+    param([string]$Value)
+    'boards:' + [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+        [Text.Encoding]::UTF8.GetBytes($Value))).ToLowerInvariant()
+}
+
+function Get-CiBoardsOrigin {
+    param([string]$Origin)
+    $part = '[A-Za-z0-9_-](?:[A-Za-z0-9_.-]|%20)*'
+    if ($Origin -match "^https://(?:[A-Za-z0-9._-]+@)?dev\.azure\.com/([A-Za-z0-9-]+)/($part)/_git/($part)/?$" -or
+        $Origin -match "^https://([A-Za-z0-9-]+)\.visualstudio\.com/($part)/_git/($part)/?$" -or
+        $Origin -match "^(?:git@ssh\.dev\.azure\.com:v3/|ssh://git@ssh\.dev\.azure\.com/v3/)([A-Za-z0-9-]+)/($part)/($part)$") {
+        return Get-CiBoardsBinding "$($Matches[1])/$($Matches[2])/$($Matches[3])".ToLowerInvariant()
+    }
+    throw 'Selected Azure Boards work item requires an Azure Repos origin.'
+}
+
+function Get-CiIssuePlanPath {
+    param([string]$Body, [string]$Repository, [string]$PlanCommit)
+    $text = [Net.WebUtility]::HtmlDecode($Body)
+    # Count Git file pointers before validating their revisions, not wiki or search results.
+    $links = @([regex]::Matches($text, 'https://(?:github\.com|dev\.azure\.com)/[^\s<>"''()\[\]]+', 'IgnoreCase') |
+        Where-Object {
+            $_.Value -match '^https://github\.com/[^/?#]+/[^/?#]+/blob/[^?#]+/plan\.md(?:[?#]|$)' -or
+            $_.Value -match '^https://dev\.azure\.com/[^/?#]+/[^/?#]+/_git/[^/?#]+\?(?:[^&#]*&)*path=[^&#]*(?:/|%2F)plan\.md(?:[&#]|$)'
+        })
+    if ($links.Count -ne 1) { throw 'Issue must contain exactly one immutable Git plan permalink.' }
+    $link = $links[0].Value
+    $path = 'docs/implementation-plans/[A-Za-z0-9_./-]+/plan\.md'
+    if ($Repository.Split('/').Count -eq 3) {
+        $org, $project, $repo = $Repository.Split('/')
+        $base = [regex]::Escape("https://dev.azure.com/$org/$project/_git/$repo")
+        $link = $link -replace '%2[fF]', '/'
+        $pattern = "^$base\?(?:path=/(?<path>$path)&version=GC(?<commit>[a-f0-9]{40})|version=GC(?<commit>[a-f0-9]{40})&path=/(?<path>$path))(?:&_a=contents)?$"
+        if ($link -cnotmatch $pattern) { throw 'Issue must contain exactly one immutable Git plan permalink.' }
+    }
+    elseif ($link -cnotmatch "^https://github\.com/(?<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/blob/(?<commit>[0-9a-f]{40}|[0-9a-f]{64})/(?<path>$path)$" -or
+        $Matches.repo -cne $Repository) {
+        throw 'Issue must contain exactly one immutable Git plan permalink.'
+    }
+    if ($Matches.commit -cne $PlanCommit -or $Matches.path.Split('/') -contains '..') {
+        throw 'Issue permalink repository or commit differs from explicit run admission.'
+    }
+    $Matches.path
+}
+
 function Assert-CiIssueSource {
     param($RevisionSet, $Admission, [switch]$Handback)
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
@@ -34,7 +80,12 @@ function Assert-CiIssueSource {
         throw 'Issue criteria authority changed.'
     }
     $origin = Read-CiIssueGit $owner.Root @('remote', 'get-url', 'origin')
-    if ($origin -inotmatch ('^(?:https://github\.com/|git@github\.com:)' +
+    if ($Admission.Repository.StartsWith('boards:')) {
+        if ((Get-CiBoardsOrigin $origin) -cne $Admission.Repository) {
+            throw 'Selected issue repository is not this checkout origin.'
+        }
+    }
+    elseif ($origin -inotmatch ('^(?:https://github\.com/|git@github\.com:)' +
             [regex]::Escape($Admission.Repository) + '(?:\.git)?$')) {
         throw 'Selected issue repository is not this checkout origin.'
     }
@@ -78,8 +129,8 @@ function Open-CiIssueRun {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
         [Parameter(Mandatory)][string]$WriterId,
         [Parameter(Mandatory)][object]$Identity,
-        [Parameter(Mandatory)][ValidatePattern('^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/[1-9][0-9]*$')][string]$SelectedIssue,
-        [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')][string]$Repository,
+        [Parameter(Mandatory)][string]$SelectedIssue,
+        [Parameter(Mandatory)][string]$Repository,
         [Parameter(Mandatory)][ValidatePattern('^(?:[0-9a-f]{40}|[0-9a-f]{64})$')][string]$PlanCommit,
         [Parameter(Mandatory)][hashtable]$Agreement,
         [scriptblock]$ReadIssue,
@@ -87,7 +138,20 @@ function Open-CiIssueRun {
         [switch]$Resume
     )
     $owner = @($RevisionSet.Repositories | Where-Object Id -CEQ $RevisionSet.Owner)[0]
-    if ($SelectedIssue -cnotmatch ('^https://github\.com/' + [regex]::Escape($Repository) + '/issues/[1-9][0-9]*$')) {
+    $issueBinding = $SelectedIssue
+    $repoBinding = $Repository
+    if ($Repository -cmatch '\A[A-Za-z0-9-]+(?:/[A-Za-z0-9_-](?:[A-Za-z0-9_.-]|%20)*){2}\z') {
+        if ($SelectedIssue -cnotmatch '\Ahttps://dev\.azure\.com/[A-Za-z0-9-]+/[A-Za-z0-9_-](?:[A-Za-z0-9_.-]|%20)*/_workitems/edit/[1-9][0-9]*\z') {
+            throw 'Select one canonical Azure Boards work item URL.'
+        }
+        $repoBinding = Get-CiBoardsBinding $Repository.ToLowerInvariant()
+        $issueBinding = Get-CiBoardsBinding $SelectedIssue
+        if ((Get-CiBoardsOrigin (Read-CiIssueGit $owner.Root @('remote','get-url','origin'))) -cne $repoBinding) {
+            throw 'Selected issue repository is not this checkout origin.'
+        }
+    }
+    elseif ($Repository -cnotmatch '\A[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z' -or
+        $SelectedIssue -cnotmatch ('\Ahttps://github\.com/' + [regex]::Escape($Repository) + '/issues/[1-9][0-9]*\z')) {
         throw 'Selected issue belongs to a different repository.'
     }
     $plan = Resolve-Plan -Reference $RevisionSet.PlanId -RepoRoot $owner.Root
@@ -105,7 +169,7 @@ function Open-CiIssueRun {
             throw 'Resume requires the original issue admission.'
         }
         $admission = $records[0].IssueAdmission
-        if ($admission.IssueUrl -cne $SelectedIssue -or $admission.Repository -cne $Repository -or
+        if ($admission.IssueUrl -cne $issueBinding -or $admission.Repository -cne $repoBinding -or
             $admission.PlanCommit -cne $PlanCommit -or
             ($admission.Agreement | ConvertTo-Json -Depth 6 -Compress) -cne
             ((ConvertTo-CiIssueAgreement $Agreement) | ConvertTo-Json -Depth 6 -Compress)) {
@@ -121,16 +185,9 @@ function Open-CiIssueRun {
             throw 'Issue provider returned a different issue or invalid bounded body.'
         }
         # The body supplies only a pointer. No other ticket text reaches execution.
-        $links = @([regex]::Matches($response[0].Body, 'https://github\.com/[^\s<>()\[\]]+/blob/[^\s<>()\[\]]*plan\.md[^\s<>()\[\]]*'))
-        if ($links.Count -ne 1 -or $links[0].Value -cnotmatch
-            '^https://github\.com/(?<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/blob/(?<commit>[0-9a-f]{40}|[0-9a-f]{64})/(?<path>docs/implementation-plans/[A-Za-z0-9_./-]+/plan\.md)$') {
-            throw 'Issue must contain exactly one immutable Git plan permalink.'
-        }
-        if ($Matches.repo -cne $Repository -or $Matches.commit -cne $PlanCommit) {
-            throw 'Issue permalink repository or commit differs from explicit run admission.'
-        }
         $admission = [pscustomobject][ordered]@{
-            IssueUrl = $SelectedIssue; Repository = $Repository; PlanCommit = $PlanCommit; PlanPath = $Matches.path
+            IssueUrl = $issueBinding; Repository = $repoBinding; PlanCommit = $PlanCommit
+            PlanPath = Get-CiIssuePlanPath $response[0].Body $Repository $PlanCommit
             Agreement = ConvertTo-CiIssueAgreement $Agreement
         }
     }
