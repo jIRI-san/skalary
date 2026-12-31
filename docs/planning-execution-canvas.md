@@ -1,8 +1,9 @@
 # Planning and execution canvas
 
-The optional native `planning-execution-canvas` plugin is a read-only viewer for App session status
-and selected plans in the local Windows Copilot App. It does not start `/ci`, confirm criteria,
-answer questions, or edit owner records. Native package `1.0.7` was human-qualified on local Windows
+The optional native `planning-execution-canvas` plugin shows App session status and selected plans
+in the local Windows Copilot App. It can queue an explicit question about a selected passage;
+the owning conversation answers it. It does not start `/ci`, confirm criteria, or edit owner
+records. Native package `1.0.7` was human-qualified on local Windows
 Copilot App `1.7.0`;
 see the [exact revision, observations and limits](implementation-plans/archived/210d10-2026-12-05-559ac3-planning-and-execution-canvas/assets/references.md#human-app-qualification-2026-12-12).
 That record does not qualify a different installed package or a live worker/container path.
@@ -136,6 +137,21 @@ light or dark theme without a refresh. Expand **Mermaid source** to read the ori
 preview cannot render, the canvas shows its source instead. Artifact and diagram links are inactive,
 and images do not load remote content.
 Only the viewer's generated contents links navigate.
+
+Select text in an open Markdown document, right-click inside the selection, and choose **Ask Copilot**.
+The reader toolbar offers the same action from the keyboard. The composer previews the quote and
+its source. Type a question or action request and choose **Send**, or press **Ctrl+Enter** from
+the question field, to queue it in this panel's conversation without interrupting current work.
+**Enter** alone adds a newline. **Cancel** or **Esc** before sending queues nothing. The quote
+is limited to 4,000 characters and the request to 1,000; no file is attached or edited.
+
+The chat message shows what you typed, followed by `Selected passage · <filename>`.
+Copilot also receives the quote and full plan file reference as context.
+
+Refresh keeps a draft for the same source. If the document changes or can't be refreshed, the
+composer keeps the draft and blocks sending against the old snapshot. If queuing can't be
+confirmed, the draft stays open and isn't retried; check the conversation before sending again.
+A queued status confirms submission, not an answer.
 
 ## Execution at a glance
 

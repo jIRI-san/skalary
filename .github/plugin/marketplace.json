@@ -122,10 +122,10 @@
         "skill",
         "wiki"
       ],
-      "version": "0.1.24"
+      "version": "0.1.26"
     },
     {
-      "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
+      "description": "Native canvas for plan documents, execution snapshots, structured DR/CR history, and selected-passage questions in the owning conversation.",
       "license": "MIT",
       "name": "planning-execution-canvas",
       "source": "plugins/planning-execution-canvas",
@@ -135,7 +135,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.45"
+      "version": "1.0.48"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",

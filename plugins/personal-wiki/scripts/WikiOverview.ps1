@@ -43,9 +43,17 @@ function Get-WikiOverviewFile([string]$Root, [string]$Topic, [string]$Note) {
         if (-not $Note) { return Get-VaultItem $page.Path }
         $directory = [IO.Path]::GetDirectoryName($page.Path)
     }
-    $file = Find-WikiCaptureFile $directory "$Note.md"
-    if (-not $file) { throw 'The note is no longer in the selected topic or Inbox. Refresh the wiki.' }
+    $file = if ($Note -cmatch $documentPattern) { Get-VaultItem (Join-Path $directory $Note 'guide.md') }
+            else { Find-WikiCaptureFile $directory "$Note.md" }
+    if ($file -isnot [IO.FileInfo]) { throw 'The note is no longer in the selected topic or Inbox. Refresh the wiki.' }
     return $file
+}
+
+function Get-WikiOverviewDocumentBinding([string]$Root, [IO.FileInfo]$File, [string]$Revision) {
+    [pscustomobject]@{
+        Path = [IO.Path]::GetRelativePath($Root, $File.FullName).Replace('\', '/')
+        Revision = $Revision
+    }
 }
 
 function Get-WikiOverviewEditFields($Snapshot, [int]$DetailLimit, [switch]$Reference) {
@@ -137,14 +145,16 @@ function Get-WikiOverviewBrowse([string]$Root, $Request) {
         $file = Get-VaultItem $selected.Path
         if ($file -isnot [IO.FileInfo]) { throw 'The selected note is no longer available. Refresh the wiki.' }
         if ($file.Length -gt 65536) { throw 'The note exceeds the 64 KiB overview limit. Read it in the vault instead.' }
+        $previewSnapshot = Read-WikiTextSnapshot $file.FullName
         if ($selected.Kind -ceq 'note') {
             $canOpenSelection = $true
             $canMoveInboxNote = $topicId -ceq 'inbox'
-            $snapshot = Read-WikiTextSnapshot $file.FullName
+            $snapshot = $previewSnapshot
         }
         $preview = [ordered]@{
             Title = $selected.Title
-            Text = if ($snapshot) { $snapshot.Text } else { [IO.File]::ReadAllText($file.FullName, $encoding) }
+            Text = $previewSnapshot.Text
+            Binding = Get-WikiOverviewDocumentBinding $Root $file $previewSnapshot.Revision
         }
         if ($selected.Kind -ceq 'document') { $preview.Locations = Get-SavedDocumentLocations $file.FullName }
         [pscustomobject]$preview
@@ -240,7 +250,8 @@ function Invoke-WikiOverview {
     if ($request -isnot [System.Collections.IDictionary]) { throw 'Expected a Wiki Overview request object.' }
     $digest = '^[a-f0-9]{64}$'
     $patterns = @{
-        view = '^(browse|tasks|review|decide|moveInbox|openEditor|editDocument|editTask|completeTask)$'; workVaultKey = $digest; vaultKey = $digest
+        view = '^(browse|tasks|review|decide|moveInbox|openEditor|editDocument|editTask|completeTask|verifyQuestionSource)$'
+        workVaultKey = $digest; vaultKey = $digest
         topicId = $topicPattern; noteId = '^(ref|meeting|doc)-[a-f0-9]{64}$'
         recordId = $digest; revision = $digest; decision = '^(select|dismiss|topic)$'
         taskId = '\A[a-f0-9]{64}:[1-9][0-9]{0,9}\z'
@@ -251,7 +262,7 @@ function Invoke-WikiOverview {
     foreach ($key in $request.Keys) {
         if ($request[$key] -isnot [string] -or -not $patterns.ContainsKey($key) -or
             ($request[$key] -cnotmatch $patterns[$key] -and
-                -not ($key -ceq 'topicId' -and $request['view'] -cin @('browse', 'openEditor', 'editDocument') -and
+                -not ($key -ceq 'topicId' -and $request['view'] -cin @('browse', 'openEditor', 'editDocument', 'verifyQuestionSource') -and
                     $request[$key] -ceq 'inbox'))) {
             throw 'Invalid Wiki Overview fields. Use visible selectors and valid edit values only.'
         }
@@ -278,6 +289,14 @@ function Invoke-WikiOverview {
                 throw 'Refresh the selected vault before opening a topic or note.'
             }
             Get-WikiOverviewBrowse $root $request
+        }
+        verifyQuestionSource {
+            if ($request.Count -ne 4 -or -not ($request['vaultKey'] -and $request['topicId'] -and $request['noteId'])) {
+                throw 'Check only the selected wiki note.'
+            }
+            $file = Get-WikiOverviewFile $root $request['topicId'] $request['noteId']
+            if ($file.Length -gt 64KB) { throw 'The note exceeds the 64 KiB overview limit.' }
+            Get-WikiOverviewDocumentBinding $root $file ((Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant())
         }
         moveInbox {
             if ($request.Count -ne 4 -or -not ($request['vaultKey'] -and $request['topicId'] -and $request['noteId'])) {

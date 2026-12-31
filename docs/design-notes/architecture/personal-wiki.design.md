@@ -46,6 +46,7 @@ request, account, destination and capability approvals. Package and `pw-*` names
 | Overview topic and reference edits | Edit only the title and description or summary in place. Descriptions and summaries keep line breaks; their header ends at the blank line before `Aliases:` or the source link. Use VS Code for other Markdown changes. Resolve the selected topic or reference by ID, reject a conflicting sibling topic name or alias, and compare exact-file revisions under the capture writer mutex and again before replacement. Keep the ID, parent, aliases, links, other Markdown, encoding, and line endings outside the edited field. A rejected save keeps the form draft. No inline meeting note writes. |
 | Overview task edits | All open tasks, including meeting and Teams tasks, have a completion checkbox and inline text/date editor. Resolve the opaque list/line selector inside the current bound vault. Compare the exact source file revision before editing and again before replacing. Update the one Markdown row, preserving encoding, line endings, meeting links and other rows. Saved briefs remain read-only. Conflicts ask for refresh; an unconfirmed save keeps the form draft or restores the checkbox. |
 | Overview transport | Serve fixed assets and JSON through a private, ephemeral IPv4 loopback route. Require the exact host and scoped route; use bounded JSON and generated controls. The provider renders the selected note's Markdown with bundled Marked and headless Mermaid, retaining original Text separately from generated Html. Escape raw HTML, omit comments, disable ordinary links and external images; allow only generated disclosures, disabled checkboxes and inert data-SVG diagrams. A standalone HTTPS Source link without credentials opens only on user activation, in a new tab without a referrer or opener; saved-guide links stay inactive. CSP permits images from data only. Requests contain selectors and validated edit fields, not file paths. Closing the panel retires its route; rehydrate binds the input key without restoring transient selections. Saves, Inbox moves and editor launches require explicit controls. No provider or schedule actions, and no display data returned to the model through canvas actions. |
+| Overview document questions | Select text inside the visible rendered preview or Markdown source, not topic summaries, attachment lists or other controls. **Ask Copilot** previews the exact quote and vault-relative note reference. Only **Send** posts the bounded draft to the private route. The provider rechecks the panel's vault and the selected file's exact revision, then queues the request and reference data through the owning session SDK. An unchanged refresh keeps the draft; a stale source cannot be retargeted. Cancel sends nothing, and an unconfirmed send keeps the draft without retrying. No attachments, linked content, vault writes or separate question store. |
 | Overview meeting decisions | Compare the wiki binding and current `meeting-review.json` row revision inside the shared meeting writer lock. Local review needs no separate work gate. Pick only pending records with available artifacts; dismiss eligible review rows; accept an existing topic only for a row awaiting routing. Keep choices in the canonical queue, not panel state. A saved topic bypasses the scheduled unchanged-review shortcut but still needs exact artifact, source and ownership evidence to file. Refresh after stale or replaced state; no write on rejection. |
 
 On Windows, the shared path guard accepts Cloud Files reparse tags on local files and
@@ -76,6 +77,22 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 `PersonalWiki.MeetingRecords`, `PersonalWiki.ExplicitHierarchyMeetings`, `PersonalWiki.ScheduledSync`, and
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
 `PersonalWiki.OverviewDocuments` covers scoped guide selection, locations and size limits.
+`PersonalWiki.DocumentQuestion` drives the packaged filed and Inbox readers and checks the exact
+owning-session SDK `prompt` and `displayPrompt`, stale-source refusals, and unchanged vault files.
+A fixture receipt does not qualify message display or reply in the App.
+
+**Ask Copilot** is available only from the context menu. Right-click inside a selected passage,
+or press **Shift+F10** or the **Context Menu** key with the reader focused. Outside a valid
+selection, the normal context menu remains available. The menu captures the quote before focus
+changes and closes on Escape, outside clicks, navigation, refresh, or switching Source/Preview.
+Closing the draft restores focus to the reader without scrolling.
+**Ctrl+Enter** from the question field uses the same guarded send path as the
+right-aligned **Send** button. Plain Enter adds a newline; IME composition and repeated keys do not submit.
+The SDK `displayPrompt` contains the typed question or action request and the inline-code label
+`Selected passage · <filename>`. The filename comes from the revalidated vault-relative note
+path, not the title or browser input. The model-facing prompt frames the typed request
+separately from the exact quote and full note reference as JSON reference data. The provider
+does not read any additional content or attach the note.
 
 Overview reads show a spinner beside the live status. Writes put it on the action used to save,
 complete, move or decide, so it stays visible when the header is offscreen. Content is busy and

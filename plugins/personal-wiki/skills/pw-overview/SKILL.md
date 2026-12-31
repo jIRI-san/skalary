@@ -17,6 +17,16 @@ Use the **Clear** button (X) in the search field or press Escape to return to th
 Notes and saved guides open as rendered Markdown, including Mermaid diagrams. **Source** shows
 the unchanged Markdown; **Preview** returns to reading mode. Edits remain plain text.
 The standalone HTTPS source link opens in a new tab. Other links, images and raw HTML stay inactive.
+Select a passage in the visible preview or Markdown source. Right-click inside the
+selection, or press **Shift+F10** or the **Context Menu** key with the reader focused,
+then choose **Ask Copilot**.
+Review the quote and note reference, then type a question or action request. Choose **Send**
+or press **Ctrl+Enter** from the question field to queue it in this conversation. **Enter** alone
+adds a newline; **Cancel** sends nothing. Chat shows the typed message followed by
+`Selected passage · <filename>`. Copilot also receives the quote and full vault-relative note
+reference as context. Topic descriptions, attachment lists, tasks, and briefs are not sources.
+An unchanged refresh keeps the draft. For a stale selection, refresh and select the passage again.
+If queuing is unconfirmed, check the conversation before trying again.
 Open an Inbox note, search or browse its destination picker, and choose
 **Move to topic**. The picker's **Clear** button (X) resets the search and any selected destination.
 Use **Open in VS Code** to open the selected vault folder in a new editor window.
