@@ -12,6 +12,21 @@ let topicQuery = "";
 const expandedTopics = new Set();
 let week = false;
 let busy = false;
+let zoomPercent = 100;
+
+function setZoom(percent) {
+    zoomPercent = Math.min(200, Math.max(50, percent));
+    content.style.zoom = zoomPercent + "%";
+    document.querySelector("#zoom-out").disabled = zoomPercent === 50;
+    document.querySelector("#zoom-in").disabled = zoomPercent === 200;
+    document.querySelector("#zoom-reset").disabled = zoomPercent === 100;
+    document.querySelector("#zoom-level").textContent = zoomPercent + "%";
+}
+
+document.querySelector("#zoom-out").addEventListener("click", () => setZoom(zoomPercent - 10));
+document.querySelector("#zoom-in").addEventListener("click", () => setZoom(zoomPercent + 10));
+document.querySelector("#zoom-reset").addEventListener("click", () => setZoom(100));
+setZoom(100);
 
 function node(parent, tag, text, className) {
     const element = document.createElement(tag);
@@ -300,21 +315,18 @@ function showWikiEditActions(reader, reading, data) {
     button(controls, "Edit in VS Code", () => load({ view: "openEditor", ...selection }));
 }
 
-function showWikiDocument(parent, text) {
-    const source = /^\[Source\]\(<(https:\/\/[^\s<>\\\p{Cc}]+)>\)(?=\r?$)/imu.exec(text);
-    const href = source?.[1].replaceAll("&amp;", "&");
-    const url = href && URL.canParse(href) ? new URL(href) : null;
-    if (!url || url.protocol !== "https:" || url.username || url.password) {
-        node(parent, "pre", text);
-        return;
-    }
-    const preview = node(parent, "pre");
-    node(preview, "span", text.slice(0, source.index) + "Source: ");
-    const link = node(preview, "a", url.href, "wiki-source");
-    link.href = url.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    node(preview, "span", text.slice(source.index + source[0].length));
+function showWikiDocument(parent, document) {
+    if (typeof document.Html !== "string") throw new Error("Rendered Markdown is unavailable. Refresh to read the note.");
+    const controls = node(parent, "div", undefined, "controls wiki-reading-controls");
+    const toggle = button(controls, "Source", () => {
+        source.hidden = !source.hidden;
+        preview.hidden = !source.hidden;
+        toggle.textContent = source.hidden ? "Source" : "Preview";
+    });
+    const preview = node(parent, "div", undefined, "wiki-markdown");
+    preview.innerHTML = document.Html;
+    const source = node(parent, "pre", document.Text, "wiki-source-code");
+    source.hidden = true;
 }
 
 function showBrowse(data) {
@@ -355,8 +367,8 @@ function showBrowse(data) {
     reader.append(reading);
     if (data.Document) {
         if (data.CanMoveInboxNote && data.Topics.length) showInboxMove(reading, childrenByParent);
+        showWikiDocument(reading, data.Document);
         if (data.Document.Locations) {
-            node(reading, "pre", data.Document.Text);
             const { Document: original, Attachments: attachments } = data.Document.Locations;
             node(reading, "p", `Original or explanation: ${original}`);
             if (attachments.length) {
@@ -364,8 +376,6 @@ function showBrowse(data) {
                 const list = node(reading, "ul");
                 for (const path of attachments) node(list, "li", path);
             }
-        } else {
-            showWikiDocument(reading, data.Document.Text);
         }
     } else {
         const description = data.Topics.find(topic => topic.Id === topicId)?.Description;

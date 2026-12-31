@@ -67,6 +67,11 @@ globs:
 - Plan selection, recorded-run selection and refresh show a spinner beside the live status and mark
   the snapshot busy until success or failure. Reduced-motion mode keeps a static indicator.
   Document tiles and history links remain document-opening actions, not tab controls.
+- Top-right header zoom-out/in icon buttons, a percentage and **Reset**, at 75% control size,
+  scale the snapshot with CSS `zoom`
+  from 50% to 200% in 10-point steps. Text and rendered Mermaid images scale together; the header
+  stays unscaled. Zoom survives refresh, plan/run selection and document navigation in the same page,
+  but resets on reopening. It is local display state, with no provider requests or saved preference.
 - The reader preflights the corpus, archive directory, candidate directories and regular plan files
   with existing confinement helpers before the normal inventory reader consumes metadata, including
   direct root-and-ID opens. Enumeration errors stop the read rather than becoming an empty list.

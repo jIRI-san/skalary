@@ -14,7 +14,9 @@ Use **Search topics** to filter the topic tree by name, path, or description wit
 Both topic searches try typo-tolerant matching locally if there are no literal matches.
 In the topic sidebar, use Up/Down to focus a search result and Enter or Space to open it.
 Use the **Clear** button (X) in the search field or press Escape to return to the topic tree.
-In an opened note, the HTTPS **Source** link opens in a new tab. Other Markdown stays as text.
+Notes and saved guides open as rendered Markdown, including Mermaid diagrams. **Source** shows
+the unchanged Markdown; **Preview** returns to reading mode. Edits remain plain text.
+The standalone HTTPS source link opens in a new tab. Other links, images and raw HTML stay inactive.
 Open an Inbox note, search or browse its destination picker, and choose
 **Move to topic**. The picker's **Clear** button (X) resets the search and any selected destination.
 Use **Open in VS Code** to open the selected vault folder in a new editor window.

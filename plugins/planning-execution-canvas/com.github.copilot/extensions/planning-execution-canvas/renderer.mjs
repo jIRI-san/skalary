@@ -127,6 +127,19 @@ let activeTab = null;
 let reviewKind = "all";
 let reviewFocus = "all";
 let historyBackdropPressed = false;
+let zoomPercent = 100;
+function setZoom(percent) {
+    zoomPercent = Math.min(200, Math.max(50, percent));
+    document.getElementById("canvas-snapshot").style.zoom = zoomPercent + "%";
+    document.getElementById("canvas-zoom-out").disabled = zoomPercent === 50;
+    document.getElementById("canvas-zoom-in").disabled = zoomPercent === 200;
+    document.getElementById("canvas-zoom-reset").disabled = zoomPercent === 100;
+    document.getElementById("canvas-zoom-level").textContent = zoomPercent + "%";
+}
+document.getElementById("canvas-zoom-out").addEventListener("click", () => setZoom(zoomPercent - 10));
+document.getElementById("canvas-zoom-in").addEventListener("click", () => setZoom(zoomPercent + 10));
+document.getElementById("canvas-zoom-reset").addEventListener("click", () => setZoom(100));
+setZoom(100);
 function currentReader() {
     const drawer = document.getElementById("canvas-history-drawer");
     return drawer?.open ? drawer : document.getElementById("canvas-reader");
@@ -1073,13 +1086,17 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .cockpit-header {
     position: sticky; top: 0; z-index: 3; margin: -24px -24px 20px; padding: 14px 24px;
     background: var(--background-color-default, #ffffff); border-bottom: 1px solid var(--border-color-default, #d1d9e0);
-    display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 20px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 20px;
 }
 .cockpit-header h1 { margin: 0; font-size: 20px; }
 .cockpit-header p { margin: 2px 0 0; }
 .cockpit-header p:empty { display: none; }
-.cockpit-heading { flex: 1 1 16rem; min-width: 0; }
-.cockpit-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.cockpit-heading { min-width: 0; }
+.cockpit-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.canvas-zoom { display: flex; align-items: center; gap: 4px; zoom: .75; }
+.canvas-zoom button { padding: 3px 8px; line-height: 24px; }
+.canvas-zoom svg { width: 1em; height: 1em; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.canvas-zoom output { min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
 .cockpit-actions details { position: relative; margin: 0; }
 .cockpit-actions details > summary, .cockpit-actions > button {
     padding: 3px 10px; line-height: 24px; white-space: nowrap;
@@ -1093,7 +1110,7 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 }
 .cockpit-actions #canvas-last-checked { flex-basis: 100%; }
 .cockpit-actions details:has(#canvas-refresh-interval) { border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
-.cockpit-header #canvas-refresh-status { flex-basis: 100%; }
+.cockpit-header #canvas-refresh-status { grid-column: 1 / -1; }
 #canvas-refresh-status[data-loading="true"]::before {
     content: ""; display: inline-block; width: .85em; height: .85em; margin-right: .5rem;
     border: 2px solid var(--border-color-default, #d1d9e0);
@@ -1312,6 +1329,12 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focu
 <main id="canvas-main">
 <header class="cockpit-header">
 <div class="cockpit-heading"><h1 tabindex="-1">${label}</h1><p id="canvas-plan-summary" class="tile-source"></p></div>
+<div class="canvas-zoom" role="group" aria-label="Content zoom">
+<button id="canvas-zoom-out" type="button" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10"/></svg></button>
+<output id="canvas-zoom-level" aria-label="Zoom level">100%</output>
+<button id="canvas-zoom-in" type="button" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M8 3v10"/></svg></button>
+<button id="canvas-zoom-reset" type="button">Reset</button>
+</div>
 <div class="cockpit-actions"><div id="canvas-plan-control"></div>
 <button id="canvas-refresh" type="button">
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5v4h-4M13.3 6.5a5.5 5.5 0 1 0-.4 4.5"/></svg>

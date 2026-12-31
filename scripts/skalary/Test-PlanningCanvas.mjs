@@ -18,6 +18,8 @@ function assertReadOnlyHtml(html) {
     for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
         assert.ok([
             /^<button id="canvas-(?:refresh|reader-close|history-close)" type="button">$/,
+            /^<button id="canvas-zoom-(out|in)" type="button" aria-label="Zoom (?:out|in)" title="Zoom (?:out|in)">$/,
+            /^<button id="canvas-zoom-reset" type="button">$/,
             /^<button id="canvas-plan-clear" type="button" aria-label="Clear plan search" hidden>$/,
             /^<button id="canvas-plan-choice-([0-9a-f]{6})" type="button" data-plan-id="\1" data-plan-name="[^"<>]*">$/,
             /^<button id="(?:artifact-[a-z]+|canvas-execution|canvas-review-history)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution|canvas-review-history)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
@@ -96,6 +98,7 @@ function mountRefresh(html, url) {
     };
     const snapshot = {
         attributes: {},
+        style: {},
         setAttribute(name, value) { this.attributes[name] = value; },
         get innerHTML() { return this.html; },
         set innerHTML(value) {
@@ -180,6 +183,12 @@ function mountRefresh(html, url) {
         "canvas-refresh-interval": { value: html.match(/id="canvas-refresh-interval"[^>]*><option value="(\d+)" selected/)?.[1],
             addEventListener: (_type, handler) => { onInterval = handler; } },
     };
+    for (const action of ["out", "in", "reset"]) {
+        elements["canvas-zoom-" + action] = {
+            addEventListener(type, handler) { assert.equal(type, "click"); this.click = handler; },
+        };
+    }
+    elements["canvas-zoom-level"] = {};
     const document = {
             hidden: false,
             addEventListener(type, handler) { if (type === "keydown") onKey = handler; },
@@ -226,6 +235,8 @@ function mountRefresh(html, url) {
     const tabTarget = name => ({ closest: selector => selector === "[data-canvas-tab]" ?
         tabs.find(tab => tab.id === `canvas-tab-${name}`) : null });
     return { snapshot, status, execution, requests, click: () => settled(() => onClick({ currentTarget: button })),
+        zoom: action => elements["canvas-zoom-" + action].click(),
+        zoomControl: action => elements["canvas-zoom-" + action],
         tab: name => onSelect({ target: tabTarget(name) }),
         tabKey: (name, key) => onKey({ target: tabTarget(name), key, preventDefault() {} }),
         tabFocus: () => tabFocus,
@@ -358,6 +369,22 @@ if (mode === "activity") {
         try {
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             assert.deepEqual(reads, [undefined]);
+            assert.equal(page.snapshot.style.zoom, "100%");
+            assert.equal(page.zoomControl("reset").disabled, true);
+            for (let i = 0; i < 20; i++) page.zoom("out");
+            assert.equal(page.snapshot.style.zoom, "50%");
+            assert.equal(page.zoomControl("out").disabled, true);
+            for (let i = 0; i < 30; i++) page.zoom("in");
+            assert.equal(page.snapshot.style.zoom, "200%");
+            assert.equal(page.zoomControl("in").disabled, true);
+            assert.equal(page.zoomControl("level").textContent, "200%");
+            page.zoom("reset");
+            page.zoom("in");
+            assert.equal(page.snapshot.style.zoom, "110%");
+            assert.equal(page.zoomControl("reset").disabled, false);
+            assert.equal(page.zoomControl("out").disabled, false);
+            assert.equal(page.zoomControl("in").disabled, false);
+            assert.deepEqual(page.requests, [], "Zoom must not call the provider");
             assert.deepEqual(page.activePanels(), ["canvas-panel-checklist"]);
             const phase = () => page.reading().details.find(detail => detail.className === "phase");
             assert.equal(phase().open, true, "Checklist steps are visible by default");
@@ -391,6 +418,7 @@ if (mode === "activity") {
             page.busy(false);
             await page.tick();
             assert.equal(page.reading().reader.scrollTop, 123);
+            assert.equal(page.snapshot.style.zoom, "110%", "Zoom survives navigation and snapshot replacement");
             assert.equal(sources().open, true);
             assert.equal(phase().open, false, "Refresh keeps a manually collapsed phase closed");
             assert.deepEqual(page.document().selected, ["artifact-plan"]);

@@ -70,7 +70,7 @@ async function browserFixture() {
     let focused;
     function element(tag, view) {
         return {
-            tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {},
+            tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {}, style: {},
             append(child) { child.parent = this; this.children.push(child); },
             prepend(child) { child.parent = this; this.children.unshift(child); },
             replaceChildren() { for (const child of this.children) child.parent = undefined; this.children = []; },
@@ -79,12 +79,17 @@ async function browserFixture() {
             focus() { assert.equal(content.inert, false); focused = this; },
             setAttribute(key, value) { this.attributes[key] = value; },
             addEventListener(event, callback) { this.listeners[event] = callback; },
-            set innerHTML(_) { throw new Error("Source content was sent to an HTML sink"); },
+            set innerHTML(html) {
+                assert.equal(this.className, "wiki-markdown", "Only the provider-rendered document may use HTML");
+                this.html = html;
+            },
         };
     }
     const content = element("main");
     const elements = { "#content": content, "#status": element("p"), "#scope": element("p"),
         "#refresh": element("button"), "#open-editor": element("button") };
+    for (const action of ["out", "in", "reset"]) elements["#zoom-" + action] = element("button");
+    elements["#zoom-level"] = element("output");
     const tabs = [...html.matchAll(/<button type="button" data-view="([^"]+)">/g)]
         .map(([, name]) => element("button", name));
     let failNext = false;
@@ -118,6 +123,27 @@ async function browserFixture() {
     assert.equal(content.inert, false, "The fixture page did not finish loading");
     assertBusy(false);
     assert.equal(elements["#status"].textContent, "");
+    const zoom = action => elements["#zoom-" + action].listeners.click();
+    const beforeZoom = requestCount;
+    assert.equal(content.style.zoom, "100%");
+    assert.equal(elements["#zoom-reset"].disabled, true);
+    for (let i = 0; i < 20; i++) zoom("out");
+    assert.equal(content.style.zoom, "50%");
+    assert.equal(elements["#zoom-out"].disabled, true);
+    for (let i = 0; i < 30; i++) zoom("in");
+    assert.equal(content.style.zoom, "200%");
+    assert.equal(elements["#zoom-in"].disabled, true);
+    assert.equal(elements["#zoom-level"].textContent, "200%");
+    zoom("reset");
+    assert.equal(content.style.zoom, "100%");
+    zoom("in");
+    assert.equal(content.style.zoom, "110%");
+    assert.equal(elements["#zoom-reset"].disabled, false);
+    assert.equal(elements["#zoom-out"].disabled, false);
+    assert.equal(elements["#zoom-in"].disabled, false);
+    assert.equal(requestCount, beforeZoom, "Zoom is local display state");
+    await elements["#refresh"].listeners.click();
+    assert.equal(content.style.zoom, "110%", "Zoom survives content replacement");
     const click = label => nodes(content).find(entry => entry.tag === "button" && entry.textContent === label).listeners.click();
     async function expectInlineSave(control, save) {
         const pending = save();
@@ -183,6 +209,7 @@ async function browserFixture() {
     const readerHeading = () => reader().children.find(entry => entry.tag === "h2");
     const notePreview = () => nodes(reader()).find(entry => entry.tag === "pre");
     const noteText = () => nodes(notePreview()).map(entry => entry.textContent).join("");
+    const noteRendered = () => nodes(reader()).find(entry => entry.className === "wiki-markdown");
     const rootTitles = () => topicTree().children.filter(entry => entry.tag === "article")
         .map(card => card.children[0].children[0].textContent);
     const assertTopics = () => assert.deepEqual(rootTitles(), ["Coastal water", "Field review", "Separate topic"]);
@@ -234,11 +261,8 @@ async function browserFixture() {
         assert.equal(await readFile(NotePath, "utf8"), changed);
         const sourceUrl = "https://example.org/guide?view=full&sort=recent";
         const sourceMarkdown = "[Source](<https://example.org/guide?view=full&amp;sort=recent>)";
-        const [sourceLink] = nodes(notePreview()).filter(entry => entry.tag === "a");
-        assert.equal(sourceLink.href, sourceUrl);
-        assert.equal(sourceLink.target, "_blank");
-        assert.equal(sourceLink.rel, "noopener noreferrer");
-        assert.equal(noteText(), changed.slice(1).replace(sourceMarkdown, `Source: ${sourceUrl}`));
+        assert.ok(noteRendered().html.includes(`href="${sourceUrl.replaceAll("&", "&amp;")}" target="_blank" rel="noopener noreferrer"`));
+        assert.equal(noteText(), changed.slice(1));
         await click("Edit");
         assert.equal(field("textarea").value, summary);
         await writeFile(NotePath, changed + "\nExternal edit.");
@@ -251,7 +275,7 @@ async function browserFixture() {
         await writeFile(NotePath, localLink);
         await elements["#refresh"].listeners.click();
         assert.equal(noteText(), localLink.slice(1));
-        assert.ok(!nodes(notePreview()).some(entry => entry.tag === "a"));
+        assert.doesNotMatch(noteRendered().html, /<a\b/);
         return;
     }
     if (mode === "tree") {
@@ -454,8 +478,18 @@ async function browserFixture() {
     assert.equal(focused, readerHeading());
     assert.match(noteText(), /<em>Source markup remains text\.<\/em>/);
     assert.ok(nodes(content).every(entry => !["img", "em"].includes(entry.tag)));
-    const [source] = nodes(notePreview()).filter(entry => entry.tag === "a");
-    assert.equal(source.href, `https://example.org/wiki/${fixture.TopicId}`);
+    assert.ok(noteRendered().html.includes(`href="https://example.org/wiki/${fixture.TopicId}"`));
+    assert.match(noteRendered().html, /&lt;em&gt;Source markup remains text\.&lt;\/em&gt;/);
+    assert.equal(notePreview().hidden, true, "Rendered Markdown is the default reading mode");
+    const beforeToggle = requestCount;
+    await click("Source");
+    assert.equal(notePreview().hidden, false);
+    assert.equal(noteRendered().hidden, true);
+    assert.ok(nodes(reader()).some(entry => entry.tag === "button" && entry.textContent === "Preview"));
+    await click("Preview");
+    assert.equal(notePreview().hidden, true);
+    assert.equal(noteRendered().hidden, false);
+    assert.equal(requestCount, beforeToggle, "Source toggle must not read or write the vault");
     assert.deepEqual(browseSelection(), ["All topics"], "Topic details remain under All topics");
     await click("\u2190 Back to notes");
     assert.equal(readerHeading().textContent, "Coastal water");

@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
+import { renderWikiMarkdown } from "./markdown.mjs";
 
 const script = fileURLToPath(new URL("../../../scripts/Invoke-PersonalWiki.ps1", import.meta.url));
 const limit = 4096;
@@ -47,7 +48,7 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
             response.setHeader("X-Content-Type-Options", "nosniff");
             response.setHeader("Referrer-Policy", "no-referrer");
             response.setHeader("Content-Security-Policy",
-                "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'");
+                "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'");
             if (request.headers.host !== new URL(origin).host ||
                 (request.headers.origin && request.headers.origin !== origin)) {
                 response.writeHead(404).end("Not found");
@@ -93,6 +94,11 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
                 const result = await load({
                     ...body, ...(vaultKey ? { vaultKey } : {}),
                 }, input.timeZone);
+                if (body.view === "browse" && result.Data.Document) {
+                    result.Data.Document.Html = renderWikiMarkdown(result.Data.Document.Text, {
+                        sourceLink: !result.Data.Document.Locations,
+                    });
+                }
                 vaultKey ??= result.VaultKey;
                 response.end(JSON.stringify(result));
             } catch (error) {

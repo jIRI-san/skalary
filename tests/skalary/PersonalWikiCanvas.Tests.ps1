@@ -34,7 +34,7 @@ Describe 'Native Wiki Overview' {
 
     AfterEach { $env:COPILOT_HOME = $original }
 
-    It 'test:PersonalWiki.OverviewCanvas browses scoped references as inert text and switches day and week with the exact dated brief' {
+    It 'test:PersonalWiki.OverviewCanvas browses scoped rendered notes and source text and switches day and week with the exact dated brief' {
         Invoke-OverviewFixture 'browse' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 

@@ -1,6 +1,6 @@
 {
   "name": "personal-wiki",
-  "version": "0.1.19",
+  "version": "0.1.22",
   "description": "One local Markdown wiki for capture, search, meeting review, editable tasks, and dated briefs.",
   "author": "jIRI-san",
   "license": "MIT",
@@ -34,10 +34,15 @@
     { "src": "com.github.copilot/extensions/wiki-overview/extension.json", "dest": "extensions/wiki-overview/extension.json" },
     { "src": "com.github.copilot/extensions/wiki-overview/extension.mjs", "dest": "extensions/wiki-overview/extension.mjs" },
     { "src": "com.github.copilot/extensions/wiki-overview/provider.mjs", "dest": "extensions/wiki-overview/provider.mjs" },
+    { "src": "com.github.copilot/extensions/wiki-overview/markdown.mjs", "dest": "extensions/wiki-overview/markdown.mjs" },
     { "src": "com.github.copilot/extensions/wiki-overview/index.html", "dest": "extensions/wiki-overview/index.html" },
     { "src": "com.github.copilot/extensions/wiki-overview/client.js", "dest": "extensions/wiki-overview/client.js" },
     { "src": "com.github.copilot/extensions/wiki-overview/vendor/fuse.basic.min.js", "dest": "extensions/wiki-overview/vendor/fuse.basic.min.js" },
     { "src": "com.github.copilot/extensions/wiki-overview/vendor/fuse.LICENSE", "dest": "extensions/wiki-overview/vendor/fuse.LICENSE" },
+    { "src": "com.github.copilot/extensions/wiki-overview/vendor/marked.mjs", "dest": "extensions/wiki-overview/vendor/marked.mjs" },
+    { "src": "com.github.copilot/extensions/wiki-overview/vendor/marked.LICENSE", "dest": "extensions/wiki-overview/vendor/marked.LICENSE" },
+    { "src": "com.github.copilot/extensions/wiki-overview/vendor/mermaid.cjs", "dest": "extensions/wiki-overview/vendor/mermaid.cjs" },
+    { "src": "com.github.copilot/extensions/wiki-overview/vendor/mermaid.LICENSE", "dest": "extensions/wiki-overview/vendor/mermaid.LICENSE" },
     { "src": "skills/pw-meetings/assets/local-sync.md", "dest": "skills/pw-meetings/assets/local-sync.md" },
     { "src": "skills/pw-tasks/assets/teams-intake.md", "dest": "skills/pw-tasks/assets/teams-intake.md" }
   ],
