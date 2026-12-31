@@ -34,3 +34,11 @@
 - Operator choice: **Acknowledge and proceed (Recommended)**.
 - Meaning: environment observations are advisory, not compatibility, review evidence, or permission to publish. The separate operator request names the archive and push to `main`.
 - Source: `951bb405ed0d81c2e712054258540e29eabbfc40` preserves both approved upstream Wiki changes through `e16929b3ca388c8de6b38e73ce355bae01e50ffd`. The preceding finalization stopped before review when the first upstream change was detected. No prior review is reused.
+
+## Finalization admission after reconciled review corrections
+
+- Run: `pw-35cc83-final-5d80df08`
+- Owner: `b1473a67-3092-4283-bce4-d67cd683f0d9`
+- Operator choice: **Acknowledge and proceed (Recommended)**.
+- Meaning: environment observations are advisory, not compatibility, review evidence, or permission to publish. The separate operator request names the archive and push to `main`.
+- Source: `5d80df08edc5d786525c52eede3f2fe7616ae12f` addresses the four findings from review `4056108b0f534989b7b317116485b33a` on top of the same reconciled `main`. Neither earlier review is reused.
