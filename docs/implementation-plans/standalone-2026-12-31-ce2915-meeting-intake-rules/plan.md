@@ -103,7 +103,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Show why the task exists
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Show saved rule matches in Wiki Overview (REQ-3, RISK-3) [after: 1.2] `M`
+- [x] 2.1 Show saved rule matches in Wiki Overview (REQ-3, RISK-3) [after: 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** identify the rule, meeting and short reason together in the bound vault's Meeting review view, including after task completion or a rule rename.
