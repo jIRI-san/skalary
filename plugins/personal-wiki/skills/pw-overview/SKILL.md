@@ -17,10 +17,11 @@ Use the **Clear** button (X) in the search field or press Escape to return to th
 In an opened note, the HTTPS **Source** link opens in a new tab. Other Markdown stays as text.
 Select a passage inside an open reference, meeting note, or saved guide. Right-click inside the
 selection and choose **Ask Copilot**, or use the reader toolbar from the keyboard.
-Review the quote and note reference, then type a question. Choose **Send** or press **Ctrl+Enter**
-from the question field to queue it in this conversation. **Enter** alone adds a newline;
-**Cancel** sends nothing. Only the question, quote, and note reference are sent.
-Topic descriptions, attachment lists, tasks, and briefs are not question sources.
+Review the quote and note reference, then type a question or action request. Choose **Send**
+or press **Ctrl+Enter** from the question field to queue it in this conversation. **Enter** alone
+adds a newline; **Cancel** sends nothing. Chat shows the typed message followed by
+`Selected passage · <filename>`. Copilot also receives the quote and full vault-relative note
+reference as context. Topic descriptions, attachment lists, tasks, and briefs are not sources.
 An unchanged refresh keeps the draft. For a stale selection, refresh and select the passage again.
 If queuing is unconfirmed, check the conversation before trying again.
 Open an Inbox note, search or browse its destination picker, and choose

@@ -38,7 +38,7 @@ Describe 'Native Wiki Overview' {
         Invoke-OverviewFixture 'browse' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 
-    It 'test:PersonalWiki.DocumentQuestion sends only the selected filed or Inbox passage to the owning conversation' {
+    It 'test:PersonalWiki.DocumentQuestion sends filed and Inbox contextual requests with compact display in the owning conversation' {
         $env:COPILOT_HOME = Join-Path $root 'copilot'
         $vault = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed
         $topic = & $wiki -Action NewTopic -Title 'Question topic' -Description 'Not part of the selected note.'

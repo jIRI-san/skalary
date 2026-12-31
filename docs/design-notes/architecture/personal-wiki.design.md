@@ -73,8 +73,8 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
 `PersonalWiki.OverviewDocuments` covers scoped guide selection, locations and size limits.
 `PersonalWiki.DocumentQuestion` drives the packaged filed and Inbox readers and checks the exact
-owning-session SDK request, stale-source refusals, and unchanged vault files. A fixture receipt
-does not qualify message display or reply in the App.
+owning-session SDK `prompt` and `displayPrompt`, stale-source refusals, and unchanged vault files.
+A fixture receipt does not qualify message display or reply in the App.
 
 Right-click inside a selected passage to open the canvas-local **Ask Copilot** menu beside it.
 Outside the selected passage, the normal context menu remains available. The toolbar action
@@ -82,6 +82,11 @@ remains the keyboard fallback. The menu captures the quote before focus changes 
 on Escape, outside clicks, navigation, or refresh. Closing a contextual draft keeps the reader's
 scroll position. **Ctrl+Enter** from the question field uses the same guarded send path as the
 right-aligned **Send** button. Plain Enter adds a newline; IME composition and repeated keys do not submit.
+The SDK `displayPrompt` contains the typed question or action request and the inline-code label
+`Selected passage · <filename>`. The filename comes from the revalidated vault-relative note
+path, not the title or browser input. The model-facing prompt frames the typed request
+separately from the exact quote and full note reference as JSON reference data. The provider
+does not read any additional content or attach the note.
 
 Overview reads show a spinner beside the live status. Writes put it on the action used to save,
 complete, move or decide, so it stays visible when the header is offscreen. Content is busy and
