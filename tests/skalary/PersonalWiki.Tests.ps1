@@ -2834,13 +2834,14 @@ else { '[999]' }
         $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
         $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
         $exact = ($scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId).Clone()
+        $exact.subject = 'Synthetic'
         $variants = @(
             @{ isCancelled = $true }, @{ isOnlineMeeting = $false }, @{ isAllDay = $true },
             @{ type = 'seriesMaster' }, @{ start = '2025-11-01T09:00:00-07:00' },
             @{ isCancelled = @($false) }, @{ isOnlineMeeting = 'true' },
             @{ start = @($exact.start) }, @{ end = 'not-a-time' }, @{ end = $exact.start },
             @{ joinUrl = 'http://example.org/fixtures/meeting' }, @{ type = 'occurrence' },
-            @{ evidenceRevision = @('untyped-revision') }
+            @{ evidenceRevision = @('untyped-revision') }, @{ subject = @('Synthetic') }
         )
         $pairs = @(for ($i = 0; $i -lt $variants.Count; $i++) {
             foreach ($reverse in $false, $true) {
@@ -2856,19 +2857,32 @@ else { '[999]' }
         $excluded.isCancelled = $true
         $pending = $exact.Clone()
         $pending.id = 'lone-pending'
-        $visit = New-MeetingRuleVisit $job ($pairs + @($excluded, $excluded.Clone(), $exact, $exact.Clone(), $pending)) {
+        $pending.subject = $null
+        $pending.seriesMasterId = $null
+        $nested = @(foreach ($entry in @(
+                @{ id = 'nested-object'; seriesMasterId = @{ nested = 'object' } }
+                @{ id = 'nested-array'; seriesMasterId = @('array') }
+            )) {
+            $bad = $pending.Clone()
+            $bad.id = $entry.id
+            $bad.seriesMasterId = $entry.seriesMasterId
+            $bad
+        })
+        $visit = New-MeetingRuleVisit $job ($pairs + $nested + @($excluded, $excluded.Clone(), $exact, $exact.Clone(), $pending)) {
             param($Occurrence)
             if ($Occurrence.EventId -ceq $pending.id) { return New-SyncObservation $Occurrence }
             if ($Occurrence.EventId -cne $exact.id) { throw 'A contradictory or excluded event reached the artifact reader.' }
             return New-RuleFixtureObservation $Occurrence
         }
         $visit.Evidence.Coverage.CalendarStatus | Should -BeExactly incomplete
-        $visit.Evidence.Coverage.Unresolved | Should -Be ($variants.Count * 2)
+        $visit.Evidence.Coverage.Unresolved | Should -Be ($variants.Count * 2 + $nested.Count)
         $visit.Evidence.Coverage.Excluded | Should -Be 1
         $visit.Evidence.Coverage.ToRead | Should -Be 2
         $valid = $visit.Evidence.Candidates | Where-Object EventId -CEQ $exact.id
         $pendingCandidate = $visit.Evidence.Candidates | Where-Object EventId -CEQ $pending.id
         $pendingCandidate.State | Should -BeExactly review
+        $pendingCandidate.Subject | Should -BeExactly ''
+        $pendingCandidate.SeriesMasterId | Should -BeNullOrEmpty
         $result = Complete-FixtureRuleVisit $job $visit @((New-FixtureRuleOutcome $valid $rule $ruleFixture.matchReason))
         $result.Status | Should -BeExactly incomplete
         $result.RuleTasks.CandidateId | Should -BeExactly $valid.Id
@@ -2876,6 +2890,8 @@ else { '[999]' }
         $result.LastSuccess | Should -BeNullOrEmpty
         $state = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') -Raw | ConvertFrom-Json -AsHashtable
         @($state.revisions.Keys | Sort-Object) | Should -Be (@($valid.Id, $pendingCandidate.Id) | Sort-Object)
+        $queue = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') -Raw | ConvertFrom-Json -AsHashtable
+        @($queue.Values.eventId | Sort-Object) | Should -Be (@($exact.id, $pending.id) | Sort-Object)
     }
 
     It 'test:PersonalWiki.ScheduledRuleIsolation refuses excess for one occurrence without discarding a valid sibling' {

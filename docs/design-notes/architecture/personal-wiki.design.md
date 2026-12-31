@@ -91,6 +91,8 @@ and filing draft identities and action owners compare ordinally. Group calendar 
 event ID before screening: conflicting or malformed peers block that occurrence, while exact
 repeats collapse and unaffected occurrences remain usable. Occurrence types and action
 ownership/date statuses must be exact strings; a supplied all-day flag must be Boolean.
+Before projection, require non-null subjects to be strings and require a valid scalar
+series ID on recurring occurrences or whenever one is supplied.
 Trim meeting titles to the display cap without splitting a Unicode surrogate pair. Scheduled
 receipts bind the screened provider projection, including evidence revisions. Excess results for
 a known candidate leave only that candidate incomplete. An eligible occurrence without a usable

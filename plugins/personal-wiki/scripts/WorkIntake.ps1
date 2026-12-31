@@ -67,7 +67,11 @@ function Get-WorkCalendarOccurrence($Event, $Start, $End, $Now, $Zone, [switch]$
     if ($Event['type'] -isnot [string] -or $Event.type -cnotmatch '\A(?:singleInstance|occurrence|exception|seriesMaster)\z' -or
         ($Event.Contains('isAllDay') -and $Event['isAllDay'] -isnot [bool])) { return 'unresolved' }
     if ($Event['isAllDay'] -eq $true -or $Event.type -ceq 'seriesMaster') { return 'excluded' }
-    if ($Event.type -cne 'singleInstance' -and -not (Test-WorkId $Event['seriesMasterId'])) { return 'unresolved' }
+    $seriesMasterId = $Event['seriesMasterId']
+    if (($null -ne $seriesMasterId -or $Event.type -cne 'singleInstance') -and -not (Test-WorkId $seriesMasterId)) {
+        return 'unresolved'
+    }
+    if ($null -ne $Event['subject'] -and $Event['subject'] -isnot [string]) { return 'unresolved' }
     try {
         $started = ConvertTo-WikiInstant $Event['start']
         $ended = ConvertTo-WikiInstant $Event['end']
@@ -89,7 +93,7 @@ function Get-WorkCalendarOccurrence($Event, $Start, $End, $Now, $Zone, [switch]$
         $subject = $subject.Substring(0, $limit)
     }
     $row = [pscustomobject]@{
-        EventId = $Event.id; SeriesMasterId = $Event['seriesMasterId']; Subject = $subject; Type = $Event.type
+        EventId = $Event.id; SeriesMasterId = $seriesMasterId; Subject = $subject; Type = $Event.type
         Start = [TimeZoneInfo]::ConvertTime($started, $Zone).ToString('o')
         End = [TimeZoneInfo]::ConvertTime($ended, $Zone).ToString('o')
         JoinUrl = $link
