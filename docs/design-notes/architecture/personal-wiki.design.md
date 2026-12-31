@@ -45,6 +45,12 @@ request, account, destination and capability approvals. Package and `pw-*` names
 | Overview transport | Serve fixed assets and JSON through a private, ephemeral IPv4 loopback route. Require the exact host and scoped route; use bounded JSON and generated controls. Render note content as text except for a standalone HTTPS Source link without credentials. Open it only on user activation, in a new tab without a referrer or opener. Other Markdown, including relative links, stays text. Requests contain selectors and validated edit fields, not file paths. Closing the panel retires its route; rehydrate binds the input key without restoring transient selections. Saves, Inbox moves and editor launches require explicit controls. No provider or schedule actions, and no display data returned to the model through canvas actions. |
 | Overview meeting decisions | Compare the wiki binding and current `meeting-review.json` row revision inside the shared meeting writer lock. Local review needs no separate work gate. Pick only pending records with available artifacts; dismiss eligible review rows; accept an existing topic only for a row awaiting routing. Keep choices in the canonical queue, not panel state. A saved topic bypasses the scheduled unchanged-review shortcut but still needs exact artifact, source and ownership evidence to file. Refresh after stale or replaced state; no write on rejection. |
 
+On Windows, the shared path guard accepts Cloud Files reparse tags on local files and
+folders, including a OneDrive vault's parents and synced marker. It reads tag metadata rather
+than assuming every reparse point redirects the path. Junctions, symlinks, other reparse tags
+and network paths remain unsupported. OneDrive owns replication and file availability; wait
+for the vault to sync before explicitly attaching its local copy on each machine.
+
 Use the packaged PowerShell helper and manifest-source layout. Enabling or loading the native
 package does not write settings or create a vault. Local chat search optionally invokes
 `scripts/Search-Wiki.mjs` with a UTF-8 stdin JSON projection of searchable fields, never paths

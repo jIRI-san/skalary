@@ -45,6 +45,10 @@ The selected vault supports capture, guides, topics, search, editing, meetings, 
 briefs. Do not ask for a personal/work scope. The operator owns content separation and
 storage choices, including Git. Configuration does not approve provider access or schedules.
 
+On Windows, a local OneDrive-synced folder can contain the vault. Use its absolute local
+path, not a OneDrive URL. On another machine, let OneDrive sync the vault, then preview
+and attach that machine's local copy. Symlinks and junctions are not supported.
+
 Existing `.personal-wiki` and `.work-wiki` vaults can be attached without rewriting their
 markers or content. A single legacy selection remains usable. If both legacy selections
 exist, report both configured destinations from the error and ask which absolute folder

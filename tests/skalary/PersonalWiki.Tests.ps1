@@ -254,6 +254,38 @@ Describe 'Native personal wiki' {
         Get-Content -LiteralPath $settings -Raw | Should -BeExactly $original
     }
 
+    It 'test:PersonalWiki.VaultConfig accepts Cloud Files parents and markers but rejects unrelated reparse points' -Skip:(-not $IsWindows) {
+        $syncParent = Join-Path $profile 'Synced'
+        $vault = Select-Wiki (Join-Path $syncParent 'existing')
+        $newVault = Join-Path $syncParent 'new'
+        $marker = Join-Path $vault.VaultRoot '.wiki'
+        $unsupported = Join-Path $profile 'projected'
+        [void][IO.Directory]::CreateDirectory($unsupported)
+        . $wiki -Action ShowConfig | Out-Null
+
+        Mock Get-Item {
+            $item = if ($LiteralPath -eq $marker) { [IO.FileInfo]::new($LiteralPath) }
+                else { [IO.DirectoryInfo]::new($LiteralPath) }
+            $item | Add-Member -NotePropertyName Attributes -NotePropertyValue (
+                $item.Attributes -bor [IO.FileAttributes]::ReparsePoint
+            ) -Force -PassThru
+        } -ParameterFilter { $LiteralPath -in @($syncParent, $marker, $unsupported) }
+        Mock Get-WindowsWikiReparseTag {
+            if ($Path -eq $syncParent) { return 0x9000701Au }
+            if ($Path -eq $marker) { return 0x9000001Au }
+            return 0x9000001Cu
+        }
+
+        $proposal = Get-VaultProposal $newVault (Get-Settings)
+        $proposal.Mode | Should -BeExactly Setup
+        Test-Path -LiteralPath $newVault | Should -BeFalse
+        $attachment = Get-VaultProposal $vault.VaultRoot (Get-Settings)
+        $attachment.Mode | Should -BeExactly Attach
+        $attachment.VaultId | Should -BeExactly $vault.VaultId
+        (Get-CurrentVault).VaultId | Should -BeExactly $vault.VaultId
+        { Get-VaultProposal (Join-Path $unsupported 'wiki') (Get-Settings) } | Should -Throw '*linked wiki path*'
+    }
+
     It 'test:PersonalWiki.UnifiedWiki reads a single legacy selection and attaches either old marker without migrating content' {
         foreach ($kind in 'personal', 'work') {
             $vault = Select-Wiki (Join-Path $profile $kind)

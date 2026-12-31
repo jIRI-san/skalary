@@ -88,6 +88,53 @@ function Resolve-LocalPath([string]$Path) {
     return $full
 }
 
+function Get-WindowsWikiReparseTag([string]$Path) {
+    if (-not ('Skalary.PersonalWiki.WindowsReparsePoint' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+
+namespace Skalary.PersonalWiki
+{
+    public static class WindowsReparsePoint
+    {
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct FindData
+        {
+            public FileAttributes Attributes;
+            public FILETIME CreationTime, LastAccessTime, LastWriteTime;
+            public uint FileSizeHigh, FileSizeLow, ReparseTag, Reserved;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string FileName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 14)]
+            public string AlternateFileName;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+        private static extern IntPtr FindFirstFileW(string path, out FindData data);
+
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool FindClose(IntPtr handle);
+
+        public static uint ReadTag(string path)
+        {
+            var handle = FindFirstFileW(@"\\?\" + path, out var data);
+            if (handle == new IntPtr(-1) || !FindClose(handle))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+
+            return (data.Attributes & FileAttributes.ReparsePoint) != 0 ? data.ReparseTag : 0;
+        }
+    }
+}
+'@
+    }
+    return [Skalary.PersonalWiki.WindowsReparsePoint]::ReadTag($Path)
+}
+
 function Get-VaultItem([string]$Path, [switch]$MissingBelowFile) {
     $parent = [IO.Path]::GetDirectoryName($Path)
     if ($parent) {
@@ -98,7 +145,11 @@ function Get-VaultItem([string]$Path, [switch]$MissingBelowFile) {
     }
     try { $item = Get-Item -LiteralPath $Path -Force }
     catch [System.Management.Automation.ItemNotFoundException] { return }
-    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked wiki path is not allowed: '$Path'." }
+    # Only Cloud Files placeholders (including tags CLOUD_1 through CLOUD_F) are not treated as links.
+    if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and
+        (-not $IsWindows -or ((Get-WindowsWikiReparseTag $Path) -band 0xFFFF0FFFu) -ne 0x9000001Au)) {
+        throw "Linked wiki path is not allowed: '$Path'."
+    }
     return $item
 }
 
