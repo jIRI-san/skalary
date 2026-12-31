@@ -1226,6 +1226,17 @@ flowchart LR
         Write-Host ($output -join "`n")
     }
 
+    It 'test:PlanningCanvas.DocumentQuestion queues only the selected passage and protects unsent drafts' {
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'document-question') -SourceOnly
+        $sdkRoot = if ($env:COPILOT_CANVAS_SDK_ROOT) { $env:COPILOT_CANVAS_SDK_ROOT } else {
+            Join-Path $env:LOCALAPPDATA 'Programs\GitHub Copilot\copilot-sdk'
+        }
+        $output = & node $nodeFixture document-question $package $fixture.Root $fixture.Plan $sdkRoot 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+        Write-Host ($output -join "`n")
+        (Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain')) | Should -BeNullOrEmpty
+    }
+
     It 'test:CanvasNativePackage input-free omitted requires explicit choice and rejects stale selection' {
         Test-CanvasSelector omitted
     }

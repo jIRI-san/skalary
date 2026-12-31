@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Marked, Renderer } from "./vendor/marked.mjs";
 import "./vendor/mermaid.cjs";
 
@@ -117,6 +118,9 @@ export function planLabel(plan) {
     return `${plan.PlanId} \u2014 ${plan.Slug}`;
 }
 
+export const maxDocumentQuote = 4000;
+export const maxDocumentQuestion = 1000;
+
 // The provider's CSP allows only this fixed script, not content from the snapshot.
 export const refreshScript = `let planFilter = "active";
 let planSearch = "";
@@ -126,6 +130,115 @@ let activeTab = null;
 let reviewKind = "all";
 let reviewFocus = "all";
 let historyBackdropPressed = false;
+const questionDialog = document.getElementById("canvas-question-dialog");
+const questionInput = document.getElementById("canvas-question-input");
+const questionSend = document.getElementById("canvas-question-send");
+const questionCancel = document.getElementById("canvas-question-cancel");
+const questionStatus = document.getElementById("canvas-question-status");
+const questionFeedback = document.getElementById("canvas-question-feedback");
+const staleQuestion = "This selection is no longer current. Cancel and select the passage again.";
+const failedQuestionRefresh = "The document could not be refreshed. The question has not been sent.";
+let questionDraft = null;
+let questionSending = false;
+let questionReadFailed = false;
+function questionSource() {
+    return activeTab === "canvas-tab-documents" && selectedArtifact
+        ? document.getElementById(selectedArtifact)?.querySelector("[data-question-source]")
+        : null;
+}
+function updateQuestionSource() {
+    const source = questionSource()?.dataset?.questionSource;
+    const ask = document.getElementById("canvas-ask-copilot");
+    if (ask) ask.hidden = !source || questionReadFailed;
+    if (!questionDraft) return;
+    if (!questionReadFailed) questionDraft.stale ||= source !== questionDraft.source;
+    questionSend.disabled = questionSending || questionDraft.attempted || questionDraft.stale || questionReadFailed ||
+        document.getElementById("canvas-refresh").disabled;
+    if (!questionDraft.attempted) {
+        if (questionDraft.stale) questionStatus.textContent = staleQuestion;
+        else if (questionReadFailed) questionStatus.textContent = failedQuestionRefresh;
+        else if (questionStatus.textContent === failedQuestionRefresh) questionStatus.textContent = "";
+    }
+}
+function askAboutSelection() {
+    if (questionDraft) return;
+    const body = questionSource();
+    const selection = window.getSelection();
+    const range = selection?.rangeCount === 1 && selection.getRangeAt(0);
+    const quote = range && body?.contains(range.startContainer) && body.contains(range.endContainer)
+        ? selection.toString() : "";
+    if (!quote.trim() || questionReadFailed || document.getElementById("canvas-refresh").disabled) {
+        questionFeedback.textContent = questionReadFailed
+            ? "Refresh the document before asking about a passage."
+            : "Select text inside the open document and wait for any refresh to finish.";
+        return;
+    }
+    if (quote.length > ${maxDocumentQuote}) {
+        questionFeedback.textContent = "Select at most ${maxDocumentQuote} characters to ask about.";
+        return;
+    }
+    questionDraft = { source: body.dataset.questionSource, quote, attempt: crypto.randomUUID() };
+    document.getElementById("canvas-question-source").textContent = body.dataset.questionLabel;
+    document.getElementById("canvas-question-quote").textContent = quote;
+    questionInput.value = "";
+    questionStatus.textContent = "";
+    questionFeedback.textContent = "";
+    updateQuestionSource();
+    questionDialog.showModal();
+    questionInput.focus();
+}
+function closeQuestion() {
+    if (questionSending) return;
+    questionDraft = null;
+    questionInput.value = "";
+    document.getElementById("canvas-question-source").textContent = "";
+    document.getElementById("canvas-question-quote").textContent = "";
+    questionDialog.close();
+    const ask = document.getElementById("canvas-ask-copilot");
+    (ask && !ask.hidden ? ask : document.getElementById("canvas-refresh")).focus();
+}
+async function sendQuestion() {
+    if (!questionDraft || questionSend.disabled) return;
+    const question = questionInput.value.trim();
+    if (!question || question.length > ${maxDocumentQuestion}) {
+        questionStatus.textContent = "Enter a question of 1 to ${maxDocumentQuestion} characters.";
+        questionInput.focus();
+        return;
+    }
+    const { source, quote, attempt } = questionDraft;
+    questionDraft.attempted = questionSending = questionInput.readOnly = questionCancel.disabled = true;
+    updateQuestionSource();
+    questionStatus.textContent = "Queuing question in this conversation...";
+    try {
+        const response = await fetch("./question", {
+            method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
+            headers: { "X-Skalary-Canvas-Question": "1", "Content-Type": "application/json" },
+            body: JSON.stringify({ source, quote, question, attempt }),
+            signal: AbortSignal.timeout(15000),
+        });
+        if (response.status === 204) {
+            questionSending = false;
+            closeQuestion();
+            questionFeedback.textContent = "Question queued in this conversation.";
+        } else if (response.headers.get("content-type") === "text/plain; charset=utf-8") {
+            questionStatus.textContent = await response.text();
+            questionDraft.attempted = ![400, 409, 413].includes(response.status);
+        } else {
+            throw new Error("Unrecognized question response");
+        }
+    } catch {
+        questionStatus.textContent = "Could not confirm queuing the question. Check this conversation before sending again.";
+    } finally {
+        questionSending = questionInput.readOnly = questionCancel.disabled = false;
+        updateQuestionSource();
+    }
+}
+questionSend?.addEventListener("click", sendQuestion);
+questionCancel?.addEventListener("click", closeQuestion);
+questionDialog?.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeQuestion();
+});
 function currentReader() {
     const drawer = document.getElementById("canvas-history-drawer");
     return drawer?.open ? drawer : document.getElementById("canvas-reader");
@@ -140,6 +253,7 @@ function showTab(id, focus = false) {
         tab.tabIndex = current ? 0 : -1;
         document.getElementById(tab.getAttribute("aria-controls")).hidden = !current;
     }
+    updateQuestionSource();
     if (focus) selected?.focus();
 }
 function showArtifact(id, focus = false, triggerId = null) {
@@ -160,6 +274,7 @@ function showArtifact(id, focus = false, triggerId = null) {
     for (const tile of document.querySelectorAll("button[data-artifact-id]")) {
         tile.setAttribute("aria-pressed", String(tile.dataset.artifactId === selectedArtifact));
     }
+    updateQuestionSource();
     if (focus && selected) {
         currentReader().scrollTop = 0;
         selected.querySelector("h2").focus({ preventScroll: true });
@@ -185,7 +300,7 @@ document.addEventListener("keydown", event => {
         showTab(tabs[next].id, true);
         return;
     }
-    if (event.key === "Escape" && selectedArtifact &&
+    if (event.key === "Escape" && selectedArtifact && !questionDialog?.open &&
         (activeTab === "canvas-tab-documents" || document.getElementById("canvas-history-drawer")?.open) &&
         !event.defaultPrevented && !event.target.closest?.("select")) {
         event.preventDefault();
@@ -204,6 +319,7 @@ function historyBackdrop(event) {
         event.clientY < rect.top || event.clientY > rect.bottom;
 }
 document.addEventListener("pointerdown", event => {
+    if (event.target.id === "canvas-ask-copilot") event.preventDefault();
     historyBackdropPressed = historyBackdrop(event);
 });
 document.addEventListener("toggle", event => {
@@ -308,6 +424,7 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
     const status = document.getElementById("canvas-refresh-status");
     const snapshot = document.getElementById("canvas-snapshot");
     button.disabled = true;
+    updateQuestionSource();
     const runSelect = document.getElementById("canvas-run");
     if (runSelect) runSelect.disabled = true;
     if (path.startsWith("./run/")) {
@@ -331,12 +448,14 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         const html = await response.text();
         const state = viewState();
         if (snapshot.innerHTML !== html) snapshot.innerHTML = html;
+        if (response.status !== 409) questionReadFailed = response.status === 503;
         updateView();
         restoreView(state);
         status.textContent = response.status === 200 ? "" :
             response.status === 409 ? "Another read took priority. Try Refresh again." : "Refresh failed.";
         return response.status === 200;
     } catch {
+        questionReadFailed = true;
         status.textContent = "Canvas provider unavailable. Displayed snapshot is stale / unverified. Reconnect before relying on it.";
         document.getElementById("canvas-last-checked").textContent = "";
         const attention = document.getElementById("canvas-needs-attention");
@@ -354,6 +473,7 @@ async function refreshView(path = "./refresh", header = "X-Skalary-Canvas-Refres
         status.dataset.loading = "false";
         snapshot.setAttribute("aria-busy", "false");
         button.disabled = false;
+        updateQuestionSource();
         const run = document.getElementById("canvas-run");
         if (run) run.disabled = false;
     }
@@ -381,6 +501,10 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
     const tab = event.target.closest("[data-canvas-tab]");
     if (tab) {
         showTab(tab.id);
+        return;
+    }
+    if (event.target.id === "canvas-ask-copilot") {
+        askAboutSelection();
         return;
     }
     const focusButton = event.target.closest("button[data-session-focus]");
@@ -437,6 +561,7 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
             throw new Error("Plan selection response unavailable");
         }
         snapshot.innerHTML = await response.text();
+        questionReadFailed = response.status === 503;
         updateView(response.status === 200);
         status.textContent = response.status === 200 ? "Plan selected. No run inferred." : "Selection failed. Refresh the list and choose again.";
     } catch {
@@ -446,6 +571,7 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
         status.dataset.loading = "false";
         snapshot.setAttribute("aria-busy", "false");
         refresh.disabled = false;
+        updateQuestionSource();
     }
 });`;
 
@@ -455,7 +581,7 @@ function escapeHtml(value) {
     })[char]);
 }
 
-function renderRecord(id, title, record, explanation, missing) {
+function renderRecord(id, title, record, explanation, missing, question) {
     const document = markdownDocument(record?.Text, id, { stackTables: true });
     return `<section id="${id}" class="artifact" data-artifact-panel hidden>
 <h2 tabindex="-1">${escapeHtml(title)}</h2>
@@ -463,7 +589,7 @@ function renderRecord(id, title, record, explanation, missing) {
 ${record?.Source ? `<p class="document-source">Source: <code>${escapeHtml(record.Source)}</code></p>` : ""}
 ${!record?.Error && document.headings.length ? `<details class="document-toc"><summary>On this page (${document.headings.length})</summary><nav aria-label="${escapeHtml(title)} contents">${document.headings.map(heading => `<a href="#${heading.id}"${heading.depth > 1 ? ' class="nested-heading"' : ""}>${heading.content}</a>`).join("")}</nav></details>` : ""}
 ${record?.Error || record?.Text == null ? `<p>${escapeHtml(record?.Error ?? missing)}</p>` :
-        `<div class="markdown">${document.html}</div>`}
+        `<div class="markdown"${question ? ` data-question-source="${question.source}" data-question-label="${escapeHtml(question.label)}"` : ""}>${document.html}</div>`}
 </section>`;
 }
 
@@ -649,21 +775,10 @@ ${plan.Progress.Total > 0 ? `<progress max="${Number(plan.Progress.Total)}" valu
 </section>`;
 }
 
-function renderPlanDocuments(plan, freshness) {
-    const stale = freshness === "stale";
-    const wasVerified = plan.Baseline?.Status === "ready";
-    const verified = wasVerified && !stale;
-    const criteria = verified ? "Verified criteria baseline" :
-        wasVerified ? "Previously verified criteria baseline" : "Draft / unverified criteria";
-    const detail = stale ? "The latest read failed; none of this snapshot was reverified." : verified
-        ? `Git baseline ${plan.Baseline.BaselineCommit}. This verifies protected criteria, not execution acceptance or current RFC/capture prose.`
-        : plan.BaselineError;
-    const freshnessLabel = stale ? "Stale / unverified snapshot. Retained from the last read of this plan." :
-        freshness === "refreshed" ? "Read-only snapshot. Selected sources were re-read; live freshness is not established." :
-            "Read-only snapshot. Freshness is unverified; source changes are not watched.";
+function planDocumentRecords(plan, verified) {
     const planning = plan.Planning;
     const protectedNote = verified ? "Protected criteria at the verified baseline." : "Draft / unverified criteria.";
-    const artifacts = [
+    return [
         ["plan", "Plan", planning?.Plan, "Phases and implementation checklist. Marks are not execution acceptance."],
         ["intent", "Intent", { Text: plan.Intent, Error: plan.IntentError, Source: planning?.Intent?.Source },
             "Captured wording and interpretation, as recorded."],
@@ -679,6 +794,39 @@ function renderPlanDocuments(plan, freshness) {
         ["capture", "Captured follow-ups", planning?.Capture,
             "Context only, not baseline-protected criteria. Pending questions, later answers and dispositions remain as recorded; this is not a live picker or approval."],
     ];
+}
+
+function questionBinding(plan, freshness, id, record) {
+    if (freshness === "stale" || record?.Error || !record?.Source || !record.Text?.trim()) return null;
+    const label = `${planLabel(plan)} / ${record.Source}`;
+    const source = createHash("sha256").update(JSON.stringify([
+        plan.Root, plan.FolderName, plan.IsArchived, id, label, record.Text,
+    ])).digest("hex");
+    return { source, label };
+}
+
+export function planDocumentQuestion(plan, freshness, source) {
+    if (!plan) return null;
+    for (const [id, , record] of planDocumentRecords(plan)) {
+        const binding = questionBinding(plan, freshness, id, record);
+        if (binding?.source === source) return binding;
+    }
+    return null;
+}
+
+function renderPlanDocuments(plan, freshness) {
+    const stale = freshness === "stale";
+    const wasVerified = plan.Baseline?.Status === "ready";
+    const verified = wasVerified && !stale;
+    const criteria = verified ? "Verified criteria baseline" :
+        wasVerified ? "Previously verified criteria baseline" : "Draft / unverified criteria";
+    const detail = stale ? "The latest read failed; none of this snapshot was reverified." : verified
+        ? `Git baseline ${plan.Baseline.BaselineCommit}. This verifies protected criteria, not execution acceptance or current RFC/capture prose.`
+        : plan.BaselineError;
+    const freshnessLabel = stale ? "Stale / unverified snapshot. Retained from the last read of this plan." :
+        freshness === "refreshed" ? "Read-only snapshot. Selected sources were re-read; live freshness is not established." :
+            "Read-only snapshot. Freshness is unverified; source changes are not watched.";
+    const artifacts = planDocumentRecords(plan, verified);
     const tile = (id, title, subtitle, state = "Read document") => `<button id="${id}-trigger" type="button" data-artifact-id="${id}" aria-controls="${id}" aria-pressed="false" class="artifact-tile"><strong>${escapeHtml(title)}</strong><span class="tile-source">${escapeHtml(subtitle)}</span><span class="tile-state">${escapeHtml(state)} <span aria-hidden="true">&rarr;</span></span></button>`;
     return `<div class="workspace-layout canvas-section">
 <div class="plan-overview">
@@ -707,10 +855,12 @@ ${tile("canvas-execution", "Execution snapshot", "Owner-bound results, separate 
 </details>
 </div>
 <aside id="canvas-reader" class="document-reader" aria-label="Document reader" hidden>
-<div class="reader-toolbar"><span>Read-only viewer</span><button id="canvas-reader-close" type="button">Close</button></div>
+<div class="reader-toolbar"><span>Read-only viewer</span><div class="question-actions">
+<button id="canvas-ask-copilot" type="button" aria-haspopup="dialog" hidden>Ask Copilot</button><button id="canvas-reader-close" type="button">Close</button>
+</div></div>
 ${artifacts.map(([id, title, record, note]) => renderRecord(`artifact-${id}`, title, record, note,
         id === "capture" ? "No captured follow-ups found. Pending questions are unknown, not assumed resolved. Consult any follow-ups recorded in intent or decisions." :
-            `No ${title.toLowerCase()} found.`)).join("")}
+            `No ${title.toLowerCase()} found.`, questionBinding(plan, freshness, id, record))).join("")}
 ${renderReturn(plan)}
 ${renderExecution(plan)}
 </aside>
@@ -1133,6 +1283,11 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .history-drawer::backdrop { background: rgb(0 0 0 / 35%); }
 .reader-toolbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-color-default, #d1d9e0); background: var(--background-color-default, #ffffff); z-index: 1; font-size: 12px; }
 .reader-toolbar button { cursor: pointer; white-space: nowrap; }
+.question-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#canvas-question-dialog { box-sizing: border-box; inline-size: min(36rem, calc(100% - 32px)); max-block-size: 85vh; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; background: var(--background-color-default, #ffffff); color: inherit; }
+#canvas-question-dialog::backdrop { background: rgb(0 0 0 / 35%); }
+#canvas-question-dialog blockquote { margin: 8px 0 16px; padding-inline-start: 12px; border-inline-start: 2px solid var(--canvas-divider); white-space: pre-wrap; max-block-size: 10rem; overflow: auto; }
+#canvas-question-dialog textarea { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 12px; font: inherit; color: inherit; background: inherit; resize: vertical; }
 .artifact { padding: 24px; max-width: 75ch; margin-inline: auto; }
 .artifact > h2 { margin-top: 0; }
 .document-source { color: var(--text-color-muted, #59636e); font-size: 12px; }
@@ -1232,6 +1387,7 @@ Refresh</button>
 </section></details>
 <p id="canvas-last-checked" class="tile-source"></p></div>
 <p id="canvas-refresh-status" role="status" class="muted"></p>
+<p id="canvas-question-feedback" role="status" class="muted"></p>
 </header>
 <div id="canvas-snapshot">${renderView(plan, freshness, inventory, overview)}</div>
 <footer class="canvas-footer tile-source" aria-label="Canvas auto-open settings">
@@ -1239,6 +1395,18 @@ Refresh</button>
 <p>Disable: <code>/skalary-config disable planning canvas auto-open</code><br>
 Enable: <code>/skalary-config enable planning canvas auto-open</code></p>
 </footer>
+<dialog id="canvas-question-dialog" aria-labelledby="canvas-question-title">
+<h2 id="canvas-question-title">Ask Copilot</h2>
+<p class="document-source">Source: <code id="canvas-question-source"></code></p>
+<blockquote id="canvas-question-quote" tabindex="0"></blockquote>
+<label for="canvas-question-input">Question for this conversation</label>
+<textarea id="canvas-question-input" rows="3" maxlength="${maxDocumentQuestion}"></textarea>
+<div class="question-actions">
+<button id="canvas-question-send" type="button">Send</button>
+<button id="canvas-question-cancel" type="button">Cancel</button>
+</div>
+<p id="canvas-question-status" role="status" class="muted"></p>
+</dialog>
 </main>
 <script>${refreshScript}</script>
 </body>

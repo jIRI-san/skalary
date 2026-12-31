@@ -1,7 +1,7 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.43",
-  "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",
+  "version": "1.0.44",
+  "description": "Native canvas for plan documents, execution snapshots, structured DR/CR history, and selected-passage questions in the owning conversation.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": ["canvas", "planning", "skalary"],

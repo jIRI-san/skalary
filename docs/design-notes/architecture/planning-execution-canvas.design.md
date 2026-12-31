@@ -24,6 +24,7 @@ globs:
 | App session overview | Open and refresh read one bounded, offered `get_sessions_status` snapshot through `ctx.session.rpc.tools.execute`, without plan or run selection. Require a unique row matching `ctx.session.sessionId`; traverse descendants only along exact, unique `coordinating_creator_session_id` edges. |
 | Runtime observations | `ctx.session.rpc` reads current conversation usage/activity/tasks for the overview, with or without a plan. The offered App `get_session` tool runs separately through `tools.execute`, only for unique UUID session references in an App journal. Worker checklist reads require a distinct linked worktree in the selected Git repository. |
 | Review history | `ReviewHistory.ps1 -ReadOnly` reads local, repository-scoped DR/CR records independently of plan/run selection. The offered `record_review_history` tool is a separate advisory writer, never an iframe endpoint. Existing selected-plan Markdown reviews remain confined and secret-screened. |
+| Plan docs question | The fixed reader script captures a selection within the open rendered Markdown. Explicit **Send** posts a bounded JSON request to the private panel route; the provider matches its document binding against the latest snapshot and calls the owning `ctx.session.send` with `mode: "enqueue"`. No target argument, extra file read, attachment or workflow write. |
 
 ## Design decisions
 
@@ -106,6 +107,16 @@ globs:
   A click opens one read-only document in a side pane inside the canvas; narrow panels place it above
   the overview. Heading-based contents links navigate within that document. Closing restores focus to
   its tile; refresh retains the document choice, while switching plans clears it.
+- **Ask Copilot** snapshots the displayed selection and source before focusing the composer. The
+  transient draft lives outside the replaced snapshot, and same-document refresh keeps it. The
+  binding covers the worktree, plan folder and artifact identity, source label, and Markdown content.
+  Changed or unavailable bindings block the draft without retargeting it. The send accepts only
+  the bound source key, attempt ID, excerpt (4,000 characters) and question (1,000 characters).
+  It uses the existing loopback host/route checks, a dedicated header and a bounded JSON body.
+  The source label is provider-owned. A per-panel replay guard consumes the attempt before the SDK
+  call, even if delivery is uncertain. A confirmed SDK receipt closes the composer; a refused or
+  uncertain send preserves it. A client deadline reports uncertainty without cancelling or
+  retrying SDK delivery. The interaction stores nothing outside the normal conversation.
   Phase totals and completed counts come from owner-parsed `PhaseSteps`; empty phases are not complete.
   Step totals use owner checklist progress. Per-phase lists start expanded, preserve
   pending/in-progress/done marks, and retain manual collapse state on refresh.
@@ -223,6 +234,10 @@ reconnection or a reason to trust retained content.
 `CanvasReadOnlyBoundary` exercises the connected refresh path through the native package fixture and
 verifies that owner files are not changed by the viewer. This is not App installation, App rendering
 or live observation qualification. See the [operator guide](../../planning-execution-canvas.md).
+`PlanningCanvas.DocumentQuestion` drives the exported native package's reader and loopback route
+with synthetic Markdown and a fixture owning-session send. It proves the exact queued request,
+cancel/invalid/stale refusal, duplicate suppression, and draft retention. A live App reply
+requires a separate human walkthrough.
 Selector fixtures split omitted input, empty/null input, source switches, inventory errors and
 confinement into focused cases to stay within the existing 60-second command limit.
 Ordinary App history proof likewise runs its main read/render selector separately from missing-file
