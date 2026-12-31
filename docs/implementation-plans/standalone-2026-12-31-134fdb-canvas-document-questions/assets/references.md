@@ -14,10 +14,15 @@
 
 ## Live App checks
 
-- Plan docs (1.2): partial. On 2026-12-31, the operator reported success with the compact message
-  in Copilot App 1.8.0. In the native dev canvas (Plan docs 1.0.47 source at
-  `3cb02f0924423acfde5665f81740fdde911d2b6a`), the owning conversation received the request and
-  returned the selected passage with the correct file reference available to the assistant.
-  This used the active plan and worktree provider, not the prescribed disposable fixture with
-  the candidate package. The pending queue card was not checked.
-- Wiki Overview (2.2): pending.
+- Plan docs (1.2): the operator confirmed the compact message (`Selected passage · intent.md`)
+  and contextual reply in the disposable Copilot App 1.8.0 session on 2026-12-31. The native
+  session loaded Plan docs 1.0.48 package bytes from `01d2755498e4d3c7968cac2edb810eb3ec3661f4`,
+  unchanged at `185cf07a12d3b5662976e54f2d9b52ac6daba0d0`. The assistant received and quoted the
+  synthetic selection with its full Plan docs file reference. The fixture bytes were unchanged.
+- Wiki Overview (2.2): the operator confirmed the compact message (`Selected passage · guide.md`)
+  and contextual reply in the same disposable App session after Wiki 0.1.25 was loaded from
+  `185cf07a12d3b5662976e54f2d9b52ac6daba0d0`. That version removed the standalone button and kept
+  the context menu. Earlier, the assistant observed contextual delivery and unchanged vault bytes
+  on Wiki 0.1.24; the 0.1.25 walkthrough result is operator-reported.
+- The pending queue card was not verified. The walkthrough used the exact candidate payloads
+  through the native SDK in a disposable session, without a global installation.

@@ -85,7 +85,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** The App cannot separate display text from the full model context. Do not drop the context or substitute another delivery route.
 
   </details>
-- [ ] 1.2 Check the Plan docs interaction in the local Copilot App (REQ-1, RISK-1) @human [after: 1.1a] `S`
+- [x] 1.2 Check the Plan docs interaction in the local Copilot App (REQ-1, RISK-1) @human [after: 1.1a] `S`
   <details><summary>Details</summary>
 
   **Steps:**
@@ -129,7 +129,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** The compact label cannot be derived from the verified note binding or the App does not support the display split. Do not expose an absolute path or drop the quote.
 
   </details>
-- [ ] 2.2 Check the Wiki Overview interaction in the local Copilot App (REQ-2, RISK-1) @human [after: 2.1a] `S`
+- [x] 2.2 Check the Wiki Overview interaction in the local Copilot App (REQ-2, RISK-1) @human [after: 2.1a] `S`
   <details><summary>Details</summary>
 
   **Steps:**
