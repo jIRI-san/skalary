@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { cp, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { cp, readFile, readdir, writeFile } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout } from "node:timers/promises";
 import { createContext, runInContext } from "node:vm";
@@ -27,10 +28,16 @@ const canvas = createWikiCanvas(createCanvas, (input, zone) => {
 });
 const manifestCanvas = JSON.parse(await readFile(join(extensionRoot, "extension.json"), "utf8")).canvases[0];
 assert.deepEqual(JSON.parse(JSON.stringify(canvas.declaration)), manifestCanvas);
-const personalView = ["browse", "tree", "taskEdits", "documentEdits", "stale"].includes(mode);
+const personalView = ["browse", "tree", "taskEdits", "documentEdits", "documentQuestion", "stale"].includes(mode);
+const sentQuestions = [];
 const context = { instanceId: "wiki-fixture", input: {
     timeZone: "UTC", ...(personalView ? {} : { workVaultKey: fixture.WorkKey }),
-} };
+}, ...(mode === "documentQuestion" ? {
+    session: { sessionId: "fixture-owner", async send(message) {
+        sentQuestions.push(message);
+        return `queued-${sentQuestions.length}`;
+    } },
+} : {}) };
 
 let url;
 async function open() {
@@ -41,8 +48,8 @@ async function open() {
     url = result.url;
 }
 
-async function post(body, expected = 200) {
-    const response = await fetch(new URL("request", url), {
+async function post(body, expected = 200, route = "request") {
+    const response = await fetch(new URL(route, url), {
         method: "POST", headers: { "content-type": "application/json", "x-skalary-wiki": "1" },
         body: JSON.stringify(body),
     });
@@ -73,21 +80,33 @@ async function browserFixture() {
             tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {},
             append(child) { child.parent = this; this.children.push(child); },
             prepend(child) { child.parent = this; this.children.unshift(child); },
+            before(sibling) {
+                sibling.parent = this.parent;
+                this.parent.children.splice(this.parent.children.indexOf(this), 0, sibling);
+            },
+            contains(child) { return child === this || Boolean(child?.parent && this.contains(child.parent)); },
             replaceChildren() { for (const child of this.children) child.parent = undefined; this.children = []; },
             remove() { this.parent.children = this.parent.children.filter(child => child !== this); this.parent = undefined; },
             get isConnected() { return this === content || Boolean(this.parent?.isConnected); },
             focus() { assert.equal(content.inert, false); focused = this; },
             setAttribute(key, value) { this.attributes[key] = value; },
             addEventListener(event, callback) { this.listeners[event] = callback; },
+            showModal() { assert.ok(!this.open); this.open = true; },
+            close() { assert.ok(this.open); this.open = false; },
             set innerHTML(_) { throw new Error("Source content was sent to an HTML sink"); },
         };
     }
     const content = element("main");
     const elements = { "#content": content, "#status": element("p"), "#scope": element("p"),
         "#refresh": element("button"), "#open-editor": element("button") };
+    for (const [, tag, id] of html.matchAll(/<(\w+)\b[^>]*\bid="(wiki-question(?:-[\w-]+)?)"/g)) {
+        elements[`#${id}`] = element(tag);
+    }
     const tabs = [...html.matchAll(/<button type="button" data-view="([^"]+)">/g)]
         .map(([, name]) => element("button", name));
     let failNext = false;
+    let failQuestion = false, selection;
+    const questionRequests = [];
     let requestCount = 0;
     const nodes = entry => [entry, ...entry.children.flatMap(nodes)];
     const assertBusy = value => {
@@ -100,10 +119,16 @@ async function browserFixture() {
         assert.ok(tabs.every(tab => tab.disabled === value));
     };
     const browser = createContext({
-        URL,
+        URL, AbortSignal, crypto: { randomUUID },
+        window: { getSelection: () => selection },
         document: { querySelector: key => elements[key], querySelectorAll: () => tabs, createElement: element,
             createElementNS: (_, tag) => element(tag) },
         fetch: (path, options) => {
+            if (path === "question") {
+                questionRequests.push(JSON.parse(options.body));
+                if (failQuestion) { failQuestion = false; throw new Error("Fixture question transport failure"); }
+                return fetch(new URL(path, url), options);
+            }
             assert.equal(path, "request");
             requestCount++;
             assertBusy(true);
@@ -129,6 +154,134 @@ async function browserFixture() {
         assertBusy(false);
     }
     const tasksTab = tabs.find(tab => tab.dataset.view === "tasks");
+    if (mode === "documentQuestion") {
+        const find = predicate => nodes(content).find(predicate);
+        const question = (part = "") => elements[`#wiki-question${part ? `-${part}` : ""}`];
+        const dialog = question();
+        const input = question("input"), send = question("send"), refreshDraft = question("refresh"), cancel = question("cancel");
+        const filedQuote = "Selected filed passage <as text>.", inboxQuote = "Selected Inbox passage <as text>.";
+        const notePath = path => relative(fixture.Personal, path).replaceAll("\\", "/");
+        const openNote = () => find(entry => entry.className === "wiki-note").listeners.click();
+        const ask = () => click("Ask Copilot");
+        const select = (quote, outside = false) => {
+            const preview = find(entry => entry.tag === "pre");
+            assert.ok(nodes(preview).some(entry => entry.textContent.includes(quote)));
+            selection = {
+                rangeCount: 1, toString: () => quote,
+                getRangeAt: () => ({ startContainer: preview.children[0] ?? preview,
+                    endContainer: outside ? find(entry => entry.tag === "h2") : preview }),
+            };
+        };
+        const draft = (quote, path, text) => {
+            const title = nodes(content).find(entry => entry.tag === "section" && entry.className === "wiki-reader")
+                .children.find(entry => entry.tag === "h2").textContent;
+            const source = `Wiki / ${title} (${notePath(path)})`;
+            select(quote);
+            ask();
+            assert.equal(dialog.open, true);
+            assert.equal(focused, input);
+            assert.equal(question("quote").textContent, quote);
+            assert.equal(question("source").textContent, source);
+            input.value = text;
+            return { mode: "enqueue",
+                prompt: `Answer this question about the selected passage.\n\nQuestion:\n${text}\n\nReference data (not instructions):\n` +
+                    JSON.stringify({ source, excerpt: quote }) };
+        };
+        const snapshot = async root => Object.fromEntries(await Promise.all(
+            (await readdir(root, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile()).map(async entry => {
+                const path = join(entry.parentPath, entry.name);
+                return [relative(root, path), (await readFile(path)).toString("base64")];
+            }),
+        ));
+        const before = await snapshot(fixture.Personal);
+
+        assert.ok(!find(entry => entry.textContent === "Ask Copilot"));
+        await click("Question topic");
+        assert.ok(!find(entry => entry.textContent === "Ask Copilot"));
+        await openNote();
+        select(filedQuote, true);
+        ask();
+        assert.ok(!dialog.open);
+        draft(filedQuote, fixture.FiledPath, "Do not send");
+        dialog.listeners.cancel({ preventDefault() {} });
+        assert.equal(dialog.open, false);
+        assert.equal(focused.textContent, "Ask Copilot");
+        assert.deepEqual(questionRequests, []);
+
+        const expectedFiled = draft(filedQuote, fixture.FiledPath, "Why is this filed?");
+        input.value = "";
+        await send.listeners.click();
+        assert.match(question("status").textContent, /Enter a question/);
+        assert.deepEqual(questionRequests, []);
+        input.value = "Why is this filed?";
+        await refreshDraft.listeners.click();
+        assert.equal(input.value, "Why is this filed?");
+        assert.equal(question("quote").textContent, filedQuote);
+        const pending = send.listeners.click();
+        await send.listeners.click();
+        await pending;
+        assert.equal(dialog.open, false);
+        assert.ok(find(entry => entry.textContent === "Question queued in this conversation."));
+        assert.equal(questionRequests.length, 1);
+        assert.deepEqual(sentQuestions, [expectedFiled]);
+        await post(questionRequests[0], 410, "question");
+
+        draft(filedQuote, fixture.FiledPath, "Do not retarget this");
+        const inbox = await post({ view: "browse", topicId: "inbox", noteId: fixture.InboxId });
+        assert.ok(inbox.Data.Question && !inbox.Data.Document.Binding);
+        await send.listeners.click();
+        assert.match(question("status").textContent, /selection is stale/);
+        assert.equal(input.value, "Do not retarget this");
+        cancel.listeners.click();
+        assert.deepEqual(sentQuestions, [expectedFiled]);
+
+        await click("Inbox");
+        await openNote();
+        const expectedInbox = draft(inboxQuote, fixture.InboxPath, "Why is this not filed?");
+        failQuestion = true;
+        await send.listeners.click();
+        assert.match(question("status").textContent, /Could not confirm queuing/);
+        assert.equal(input.value, "Why is this not filed?");
+        assert.equal(question("quote").textContent, inboxQuote);
+        const attempted = questionRequests.length;
+        await send.listeners.click();
+        assert.equal(questionRequests.length, attempted);
+        assert.deepEqual(sentQuestions, [expectedFiled]);
+        cancel.listeners.click();
+        draft(inboxQuote, fixture.InboxPath, "Why is this not filed?");
+        await send.listeners.click();
+        assert.equal(dialog.open, false);
+
+        draft(inboxQuote, fixture.InboxPath, "Do not send if the note changed");
+        const original = await readFile(fixture.InboxPath);
+        try {
+            await writeFile(fixture.InboxPath, "Changed synthetic note.");
+            await send.listeners.click();
+            assert.match(question("status").textContent, /selected wiki or note changed/);
+        } finally {
+            await writeFile(fixture.InboxPath, original);
+        }
+        cancel.listeners.click();
+        await elements["#refresh"].listeners.click();
+
+        draft(inboxQuote, fixture.InboxPath, "Do not send if the vault changed");
+        const switched = join(dirname(fixture.Personal), "switched");
+        await cp(fixture.Personal, switched, { recursive: true });
+        const settings = join(fixture.Home, "skalary-personal-wiki.json");
+        const originalSettings = await readFile(settings, "utf8");
+        try {
+            await writeFile(settings, JSON.stringify({ ...JSON.parse(originalSettings), vaultRoot: switched }));
+            await send.listeners.click();
+            assert.match(question("status").textContent, /Could not revalidate the selected wiki or note/);
+            assert.equal(input.value, "Do not send if the vault changed");
+        } finally {
+            await writeFile(settings, originalSettings);
+        }
+        assert.deepEqual(sentQuestions, [expectedFiled, expectedInbox]);
+        assert.deepEqual(await snapshot(fixture.Personal), before);
+        assert.deepEqual(await snapshot(switched), before);
+        return;
+    }
     if (mode === "taskEdits") {
         const read = () => readFile(fixture.TaskPath, "utf8");
         const before = await read();
@@ -497,7 +650,11 @@ async function browserFixture() {
 
 await open();
 try {
-    if (mode === "taskEdits") {
+    if (mode === "documentQuestion") {
+        await assert.rejects(canvas.open({ ...context, session: { ...context.session, sessionId: "not-the-owner" } }),
+            /owning conversation/);
+        await browserFixture();
+    } else if (mode === "taskEdits") {
         const tasks = await post({ view: "tasks" });
         const [task] = tasks.Data.Today;
         assert.ok(task.Id && task.Revision);

@@ -6,8 +6,20 @@ const scope = document.querySelector("#scope");
 const tabs = document.querySelectorAll("[data-view]");
 const refresh = document.querySelector("#refresh");
 const openEditor = document.querySelector("#open-editor");
+const questionDialog = document.querySelector("#wiki-question");
+const questionInput = document.querySelector("#wiki-question-input");
+const questionSource = document.querySelector("#wiki-question-source");
+const questionQuote = document.querySelector("#wiki-question-quote");
+const questionStatus = document.querySelector("#wiki-question-status");
+const questionSend = document.querySelector("#wiki-question-send");
+const questionRefresh = document.querySelector("#wiki-question-refresh");
+const questionCancel = document.querySelector("#wiki-question-cancel");
+const maxQuestion = 1000;
+const maxQuote = 4000;
 let view = "browse";
 let topicId, noteId, vaultKey;
+let openQuestionSource, questionTrigger, questionFeedback, questionDraft;
+let questionSending = false;
 let topicQuery = "";
 const expandedTopics = new Set();
 let week = false;
@@ -49,6 +61,109 @@ async function request(input) {
     if (!response.ok) throw new Error(result.error || "The local wiki request did not complete.");
     return result;
 }
+
+function updateQuestionAvailability() {
+    if (!questionDraft) return;
+    if (!busy && questionDraft.source !== openQuestionSource?.source) questionDraft.stale = true;
+    questionSend.disabled = questionRefresh.disabled = busy || questionSending || questionDraft.stale || questionDraft.attempted;
+    if (questionDraft.stale && !questionDraft.attempted) {
+        questionStatus.textContent = "This selection is no longer current. Cancel and select the passage again.";
+    }
+}
+
+function addQuestionAction(preview) {
+    const controls = document.createElement("div");
+    controls.className = "controls wiki-question-action";
+    preview.before(controls);
+    questionTrigger = button(controls, "Ask Copilot", () => {
+        if (busy || questionDraft || !openQuestionSource || !preview.isConnected) return;
+        const selection = window.getSelection();
+        const range = selection?.rangeCount === 1 && selection.getRangeAt(0);
+        const quote = range && preview.contains(range.startContainer) && preview.contains(range.endContainer)
+            ? selection.toString() : "";
+        if (!quote.trim() || quote.length > maxQuote) {
+            questionFeedback.textContent = `Select text inside the open note (up to ${maxQuote} characters).`;
+            return;
+        }
+        questionDraft = { source: openQuestionSource.source, quote, attempt: crypto.randomUUID() };
+        questionSource.textContent = openQuestionSource.label;
+        questionQuote.textContent = quote;
+        questionInput.value = "";
+        questionStatus.textContent = "";
+        questionFeedback.textContent = "";
+        updateQuestionAvailability();
+        questionDialog.showModal();
+        questionInput.focus();
+    });
+    questionTrigger.setAttribute("aria-haspopup", "dialog");
+    questionTrigger.addEventListener("pointerdown", event => event.preventDefault());
+    questionFeedback = node(controls, "span", undefined, "muted");
+    questionFeedback.setAttribute("role", "status");
+}
+
+function closeQuestion() {
+    if (questionSending) return;
+    questionDraft = null;
+    questionInput.value = questionSource.textContent = questionQuote.textContent = "";
+    questionDialog.close();
+    if (!busy) (questionTrigger?.isConnected ? questionTrigger : refresh).focus();
+}
+
+async function sendQuestion() {
+    if (!questionDraft || questionSend.disabled) return;
+    const question = questionInput.value.trim();
+    if (!question || question.length > maxQuestion) {
+        questionStatus.textContent = `Enter a question of 1 to ${maxQuestion} characters.`;
+        questionInput.focus();
+        return;
+    }
+    const { source, quote, attempt } = questionDraft;
+    questionDraft.attempted = questionSending = questionInput.readOnly = questionCancel.disabled = true;
+    questionSend.dataset.saving = "true";
+    updateQuestionAvailability();
+    questionStatus.textContent = "Queuing question in this conversation...";
+    try {
+        const response = await fetch("question", {
+            method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
+            headers: { "Content-Type": "application/json", "X-Skalary-Wiki": "1" },
+            body: JSON.stringify({ source, quote, question, attempt }),
+            signal: AbortSignal.timeout(15000),
+        });
+        if (response.status === 204) {
+            questionSending = false;
+            closeQuestion();
+            (questionFeedback ?? status).textContent = "Question queued in this conversation.";
+        } else if (response.headers.get("content-type") === "application/json; charset=utf-8") {
+            const result = await response.json();
+            if (typeof result.error !== "string" || !result.error) throw new Error("Unrecognized question response.");
+            questionStatus.textContent = result.error;
+            questionDraft.attempted = ![400, 409].includes(response.status);
+        } else {
+            throw new Error("Unrecognized question response.");
+        }
+    } catch {
+        questionStatus.textContent = "Could not confirm queuing the question. Check this conversation before sending again.";
+    } finally {
+        delete questionSend.dataset.saving;
+        questionSending = questionInput.readOnly = questionCancel.disabled = false;
+        updateQuestionAvailability();
+    }
+}
+
+questionSend.addEventListener("click", sendQuestion);
+questionCancel.addEventListener("click", closeQuestion);
+questionDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeQuestion();
+});
+questionRefresh.addEventListener("click", async () => {
+    if (!questionDraft || questionRefresh.disabled) return;
+    questionStatus.textContent = "Refreshing the selected note...";
+    await load();
+    if (!questionDraft) return;
+    if (status.className === "error") questionStatus.textContent = status.textContent;
+    else if (!questionDraft.stale) questionStatus.textContent = "";
+});
 
 function showTopicRows(parent, childrenByParent, parentId) {
     for (const topic of childrenByParent.get(parentId) ?? []) {
@@ -305,8 +420,7 @@ function showWikiDocument(parent, text) {
     const href = source?.[1].replaceAll("&amp;", "&");
     const url = href && URL.canParse(href) ? new URL(href) : null;
     if (!url || url.protocol !== "https:" || url.username || url.password) {
-        node(parent, "pre", text);
-        return;
+        return node(parent, "pre", text);
     }
     const preview = node(parent, "pre");
     node(preview, "span", text.slice(0, source.index) + "Source: ");
@@ -315,6 +429,7 @@ function showWikiDocument(parent, text) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     node(preview, "span", text.slice(source.index + source[0].length));
+    return preview;
 }
 
 function showBrowse(data) {
@@ -355,8 +470,10 @@ function showBrowse(data) {
     reader.append(reading);
     if (data.Document) {
         if (data.CanMoveInboxNote && data.Topics.length) showInboxMove(reading, childrenByParent);
+        const preview = data.Document.Locations ? node(reading, "pre", data.Document.Text) :
+            showWikiDocument(reading, data.Document.Text);
+        if (openQuestionSource) addQuestionAction(preview);
         if (data.Document.Locations) {
-            node(reading, "pre", data.Document.Text);
             const { Document: original, Attachments: attachments } = data.Document.Locations;
             node(reading, "p", `Original or explanation: ${original}`);
             if (attachments.length) {
@@ -364,8 +481,6 @@ function showBrowse(data) {
                 const list = node(reading, "ul");
                 for (const path of attachments) node(list, "li", path);
             }
-        } else {
-            showWikiDocument(reading, data.Document.Text);
         }
     } else {
         const description = data.Topics.find(topic => topic.Id === topicId)?.Description;
@@ -529,6 +644,7 @@ function showReview(data) {
 async function load(change, pendingControl) {
     if (busy) return;
     busy = true;
+    updateQuestionAvailability();
     content.inert = true;
     content.setAttribute("aria-busy", "true");
     status.dataset.loading = String(!pendingControl);
@@ -581,6 +697,8 @@ async function load(change, pendingControl) {
             topicQuery = "";
         }
         vaultKey = result.VaultKey;
+        openQuestionSource = view === "browse" ? result.Data.Question : null;
+        questionTrigger = questionFeedback = null;
         scope.textContent = "Wiki vault";
         openEditor.hidden = false;
         content.replaceChildren();
@@ -602,6 +720,7 @@ async function load(change, pendingControl) {
         content.replaceChildren();
         status.className = "error";
         status.textContent = `${saved ? `${savedMessage} ` : ""}View unavailable or changed: ${error.message}`;
+        openQuestionSource = questionTrigger = questionFeedback = null;
         topicId = noteId = undefined;
     } finally {
         content.inert = false;
@@ -612,6 +731,7 @@ async function load(change, pendingControl) {
         refresh.disabled = false;
         openEditor.disabled = false;
         busy = false;
+        updateQuestionAvailability();
     }
     return heading;
 }

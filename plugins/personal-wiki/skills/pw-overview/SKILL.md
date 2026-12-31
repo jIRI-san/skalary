@@ -15,6 +15,12 @@ Both topic searches try typo-tolerant matching locally if there are no literal m
 In the topic sidebar, use Up/Down to focus a search result and Enter or Space to open it.
 Use the **Clear** button (X) in the search field or press Escape to return to the topic tree.
 In an opened note, the HTTPS **Source** link opens in a new tab. Other Markdown stays as text.
+Select a passage inside an open reference, meeting note, or saved guide and choose **Ask Copilot**.
+Review the quote and note reference, type a question, and choose **Send** to queue it in this
+conversation or **Cancel** to send nothing. Only the question, quote, and note reference are sent.
+Topic descriptions, attachment lists, tasks, and briefs are not question sources.
+An unchanged refresh keeps the draft. For a stale selection, refresh and select the passage again.
+If queuing is unconfirmed, check the conversation before trying again.
 Open an Inbox note, search or browse its destination picker, and choose
 **Move to topic**. The picker's **Clear** button (X) resets the search and any selected destination.
 Use **Open in VS Code** to open the selected vault folder in a new editor window.

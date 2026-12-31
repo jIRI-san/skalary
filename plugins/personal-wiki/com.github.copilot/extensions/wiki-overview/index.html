@@ -38,6 +38,17 @@ article, pre { border: 1px solid var(--border-color-default, #888); border-radiu
 .wiki-topics, .wiki-reader { min-width: 0; overflow-wrap: anywhere; }
 .wiki-reader { border: 1px solid var(--border-color-default, #888); border-radius: 8px; padding: 1rem; }
 .wiki-reader pre { border: 0; padding: 0; }
+.wiki-question-action { position: sticky; inset-block-start: 0; z-index: 1; padding-block: .4rem;
+    background: var(--background-color-default, #fff); }
+#wiki-question { box-sizing: border-box; inline-size: min(36rem, calc(100% - 32px)); max-block-size: 85vh;
+    border: 1px solid var(--border-color-default, #888); border-radius: 8px;
+    background: var(--background-color-default, #fff); color: inherit; }
+#wiki-question::backdrop { background: rgb(0 0 0 / 35%); }
+#wiki-question blockquote { margin: .5rem 0 1rem; padding-inline-start: .75rem;
+    border-inline-start: 2px solid var(--border-color-default, #888);
+    white-space: pre-wrap; max-block-size: 10rem; overflow: auto; }
+#wiki-question textarea { box-sizing: border-box; display: block; width: 100%; margin-block: .25rem .75rem;
+    font: inherit; color: inherit; background: inherit; resize: vertical; }
 .wiki-source { color: var(--true-color-blue, #0969da); text-underline-offset: .14em; }
 .wiki-description { white-space: pre-wrap; }
 .wiki-edit-actions { margin-block: .55rem .8rem; }
@@ -151,5 +162,18 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
     <p id="status" role="status" aria-live="polite"></p>
 </header>
 <main id="content"></main>
+<dialog id="wiki-question" aria-labelledby="wiki-question-title">
+    <h2 id="wiki-question-title">Ask Copilot</h2>
+    <p class="muted">Source: <code id="wiki-question-source"></code></p>
+    <blockquote id="wiki-question-quote" tabindex="0"></blockquote>
+    <label for="wiki-question-input">Question for this conversation</label>
+    <textarea id="wiki-question-input" rows="3" maxlength="1000"></textarea>
+    <div class="controls">
+        <button type="button" id="wiki-question-send">Send</button>
+        <button type="button" id="wiki-question-cancel">Cancel</button>
+        <button type="button" id="wiki-question-refresh">Refresh document</button>
+    </div>
+    <p id="wiki-question-status" role="status"></p>
+</dialog>
 </body>
 </html>
