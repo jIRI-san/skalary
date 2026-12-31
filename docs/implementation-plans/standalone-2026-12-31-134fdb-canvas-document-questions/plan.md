@@ -115,7 +115,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** The reader cannot distinguish the selected source from attachment listings, neighboring notes, or a stale vault. Do not broaden source access to unblock the send.
 
   </details>
-- [ ] 2.1a Send contextual requests with a compact chat label from Wiki Overview (REQ-2, RISK-1, RISK-2) [after: 2.1] `S`
+- [x] 2.1a Send contextual requests with a compact chat label from Wiki Overview (REQ-2, RISK-1, RISK-2) [after: 2.1] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The existing Wiki reader sends questions or action requests with the same compact display and the full vault-relative source and quote as model context.
