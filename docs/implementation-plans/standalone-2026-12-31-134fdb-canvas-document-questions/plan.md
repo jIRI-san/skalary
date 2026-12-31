@@ -71,7 +71,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** The target App rejects sending through the owning session or cannot keep a pending draft bound to its source. Do not silently switch to a new session, immediate steering, or copy-to-chat.
 
   </details>
-- [ ] 1.1a Send contextual requests with a compact chat label from Plan docs (REQ-1, RISK-1, RISK-2) [after: 1.1] `S`
+- [x] 1.1a Send contextual requests with a compact chat label from Plan docs (REQ-1, RISK-1, RISK-2) [after: 1.1] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The existing composer queues questions or action requests. Chat displays the typed message and a short filename label; the model still receives the exact quote and full plan file reference as data.
