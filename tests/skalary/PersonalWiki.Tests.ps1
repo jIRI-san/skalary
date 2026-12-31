@@ -1144,6 +1144,100 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
     }
 
+    It 'test:PersonalWiki.ExplicitHierarchyCommands creates or reuses named destinations for topic creation, capture and Inbox filing' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $topic = & $wiki -Action NewTopic @bound -TopicPath 'Atlas','API'
+        $topic.Status | Should -BeExactly created
+        $same = & $wiki -Action NewTopic @bound -TopicPath 'atlas','api'
+        $same.Status | Should -BeExactly existing
+        $same.Id | Should -BeExactly $topic.Id
+        $same.Path | Should -BeExactly $topic.Path
+
+        $filed = & $wiki -Action Capture @bound -Url 'https://example.org/fieldwork/survey' `
+            -Summary 'Readable survey evidence.' -TopicPath 'Fieldwork','Survey / Tools','Meters'
+        $filed.Status | Should -BeExactly filed
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 5
+        $fieldwork = $topics | Where-Object Title -CEQ 'Fieldwork'
+        $survey = $topics | Where-Object ParentId -CEQ $fieldwork.Id
+        $survey.Title | Should -BeExactly 'Survey / Tools'
+        $meters = $topics | Where-Object Id -CEQ $filed.TopicId
+        $meters.Title | Should -BeExactly Meters
+        $meters.ParentId | Should -BeExactly $survey.Id
+        (Split-Path -Parent $filed.Path) | Should -BeExactly (Split-Path -Parent $meters.Path)
+        $filedName = Split-Path -Leaf $filed.Path
+        Get-Content -LiteralPath $meters.Path -Raw | Should -Match ([regex]::Escape("](<$filedName>)"))
+
+        $source = 'https://example.org/atlas/signing'
+        $unfiled = & $wiki -Action Capture @bound -Url $source -Summary 'Readable signing evidence.'
+        $unfiled.Status | Should -BeExactly inbox
+        Add-Content -LiteralPath $unfiled.Path -Value 'Keep my edits.'
+        $hash = (Get-FileHash -LiteralPath $unfiled.Path).Hash
+        $inspection = & $wiki -Action InspectInbox
+        $noteId = $inspection.Notes[0].Id
+        $move = @{ VaultKey = $inspection.VaultKey; NoteId = $noteId }
+        $moved = & $wiki -Action MoveInboxNote @move -TopicPath 'ATLAS','api','Signing','Keys'
+        $moved.Status | Should -BeExactly moved
+        $moved.NoteId | Should -BeExactly $noteId
+        (Get-FileHash -LiteralPath $moved.Path).Hash | Should -BeExactly $hash
+        Test-Path -LiteralPath $unfiled.Path | Should -BeFalse
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 7
+        $signing = $topics | Where-Object ParentId -CEQ $topic.Id
+        $signing.Title | Should -BeExactly Signing
+        $keys = $topics | Where-Object Id -CEQ $moved.TopicId
+        $keys.Title | Should -BeExactly Keys
+        $keys.ParentId | Should -BeExactly $signing.Id
+        (Split-Path -Parent $moved.Path) | Should -BeExactly (Split-Path -Parent $keys.Path)
+        $movedName = Split-Path -Leaf $moved.Path
+        Get-Content -LiteralPath $keys.Path -Raw | Should -Match ([regex]::Escape("](<$movedName>)"))
+        (& $wiki -Action InspectCapture -Url "$source#repeat").Path | Should -BeExactly $moved.Path
+
+        { & $wiki -Action MoveInboxNote @move -TopicPath 'Unwritten','Child' } | Should -Throw '*no longer in Inbox*'
+        $duplicate = & $wiki -Action Capture @bound -Url $source -Summary 'A repeat.' -TopicPath 'Unwritten','Child'
+        $duplicate.Status | Should -BeExactly duplicate
+        $duplicate.Path | Should -BeExactly $moved.Path
+        @(& $wiki -Action ListTopics).Count | Should -Be 7
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards rejects mixed paths, invalid capture evidence and mismatched Inbox sources without creating topics' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $first = & $wiki -Action NewTopic -Title 'Shared'
+        $null = & $wiki -Action NewTopic -Title 'Other' -Aliases 'Shared'
+        $path = @('Unwritten','Child')
+        $capture = $bound + @{ Url = 'https://example.org/native/path'; TopicPath = $path }
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -TopicId $first.Id } |
+            Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -Inbox } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -TopicPath @() } |
+            Should -Throw '*one to 4 names*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -ProjectId $first.Id -TopicPath 'A','B','C','D' } |
+            Should -Throw '*one to 3 child names*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -Url 'http://example.org/unsafe' } |
+            Should -Throw '*public HTTPS*'
+        { & $wiki -Action Capture @capture -Summary ' ' } | Should -Throw '*short evidenced summary*'
+        (& $wiki -Action Capture @capture -Unreadable).Status | Should -BeExactly unreadable
+
+        { & $wiki -Action NewTopic @bound -TopicPath $path -Title 'Mixed' } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action NewTopic @bound -TopicPath 'Shared','Unwritten' } | Should -Throw '*ambiguous topic path segment*'
+        { & $wiki -Action NewTopic @bound -ExpectedVaultId ('0' * 32) -TopicPath $path } | Should -Throw '*vault changed*'
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
+
+        $inbox = & $wiki -Action Capture @bound -Url 'https://example.org/native/inbox' -Summary 'Saved before filing.'
+        $inspection = & $wiki -Action InspectInbox
+        $move = @{ VaultKey = $inspection.VaultKey; NoteId = $inspection.Notes[0].Id; TopicPath = $path }
+        { & $wiki -Action MoveInboxNote @move -TopicId $first.Id } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action MoveInboxNote @move -TopicPath 'Unwritten',' ' } | Should -Throw '*every topic path segment*'
+        { & $wiki -Action MoveInboxNote @move -VaultKey ('0' * 64) } | Should -Throw '*vault changed*'
+        $text = Get-Content -LiteralPath $inbox.Path -Raw
+        Set-Content -LiteralPath $inbox.Path -NoNewline -Value ($text.Replace('/native/inbox', '/native/changed'))
+        { & $wiki -Action MoveInboxNote @move } | Should -Throw '*does not match its saved source*'
+        Test-Path -LiteralPath $inbox.Path -PathType Leaf | Should -BeTrue
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
+    }
+
     It 'test:PersonalWiki.ProjectRouting binds two repositories and resolves equivalent origins from real linked worktrees' {
         $vault = Select-Wiki (Join-Path $profile 'vault')
         $project = & $wiki -Action NewTopic -Title 'Project'

@@ -481,12 +481,13 @@ function Get-OrCreateWikiTopicPath($Vault, $TopicsById, [string[]]$Names, [scrip
         $current = $matches[0]
         $parentId = $current.Id
     }
-    if ($index -lt $Names.Count) {
-        $null = & $CheckBinding
-        for (; $index -lt $Names.Count; $index++) {
-            $current = New-WikiTopic $Vault.VaultRoot $Names[$index] '' @() $parentId
-            $parentId = $current.Id
-        }
+    if ($index -eq $Names.Count) {
+        return [pscustomobject]@{ Status = 'existing'; Id = $current.Id; Path = $current.Path }
+    }
+    $null = & $CheckBinding
+    for (; $index -lt $Names.Count; $index++) {
+        $current = New-WikiTopic $Vault.VaultRoot $Names[$index] '' @() $parentId
+        $parentId = $current.Id
     }
     return $current
 }
@@ -598,8 +599,9 @@ function Get-BoundPersonalVault([string]$Key) {
     return $vault
 }
 
-function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId) {
-    if ($Id -cnotmatch '^ref-[a-f0-9]{64}$' -or $DestinationId -cnotmatch $topicPattern) {
+function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId, [string[]]$Names) {
+    if ($Id -cnotmatch '^ref-[a-f0-9]{64}$' -or (-not $Names -and $DestinationId -cnotmatch $topicPattern)) {
+        if ($Names) { throw 'Select a saved Inbox reference.' }
         throw 'Select a saved Inbox reference and an existing destination topic.'
     }
     $vault = Get-BoundPersonalVault $Key
@@ -614,7 +616,12 @@ function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId) {
         $url = Resolve-SourceUrl $reference.Source
         $digest = Get-WikiDigest $url
         if ($Id -cne "ref-$digest") { throw 'The Inbox note does not match its saved source.' }
-        $topic = @(Get-TopicLineage (Get-WikiTopicIndex $root) $DestinationId)[-1]
+        $topicsById = Get-WikiTopicIndex $root
+        $topic = if ($Names) {
+            Get-OrCreateWikiTopicPath $current $topicsById $Names { Get-BoundPersonalVault $Key }
+        }
+        else { @(Get-TopicLineage $topicsById $DestinationId)[-1] }
+        $destinationId = $topic.Id
         $directory = [IO.Path]::GetDirectoryName($topic.Path)
         if (Find-WikiCaptureFile $directory $identityName) {
             throw 'A note with that source already exists in the destination. Nothing was moved.'
@@ -893,11 +900,34 @@ switch ($Action) {
         return Get-TopicCatalog $vault.VaultRoot
     }
     NewTopic {
+        if ($PSBoundParameters.ContainsKey('TopicPath')) {
+            if ($Inbox -or $PSBoundParameters.ContainsKey('Title') -or $PSBoundParameters.ContainsKey('Description') -or
+                $PSBoundParameters.ContainsKey('Aliases') -or $PSBoundParameters.ContainsKey('TopicId') -or
+                $PSBoundParameters.ContainsKey('ProjectId') -or $PSBoundParameters.ContainsKey('NewTopicTitle') -or
+                $PSBoundParameters.ContainsKey('EvidenceId')) {
+                throw 'An explicit topic path cannot be combined with another topic selector or single-topic metadata.'
+            }
+            $vault = Get-BoundWikiVault
+            $names = @(ConvertTo-WikiTopicPath $TopicPath)
+            return Invoke-PersonalWikiWrite $vault {
+                $current = Get-BoundWikiVault
+                Get-OrCreateWikiTopicPath $current (Get-WikiTopicIndex $current.VaultRoot) $names { Get-BoundWikiVault }
+            }
+        }
         $vault = Get-CurrentVault
         return New-WikiTopic $vault.VaultRoot $Title $Description $Aliases
     }
     { $_ -in @('InspectInbox', 'MoveInboxNote') } {
-        if ($Action -eq 'MoveInboxNote') { return Move-WikiInboxNote $VaultKey $NoteId $TopicId }
+        if ($Action -eq 'MoveInboxNote') {
+            $names = @(if ($PSBoundParameters.ContainsKey('TopicPath')) {
+                if ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $PSBoundParameters.ContainsKey('ProjectId') -or
+                    $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')) {
+                    throw 'An explicit topic path cannot be combined with a topic ID, Inbox, project ID or inferred routing evidence.'
+                }
+                ConvertTo-WikiTopicPath $TopicPath
+            })
+            return Move-WikiInboxNote $VaultKey $NoteId $TopicId $names
+        }
         $vault = Get-CurrentVault
         return [pscustomobject]@{
             VaultKey = Get-WikiVaultKey $vault
@@ -945,8 +975,8 @@ switch ($Action) {
                 Summaries = $prepared.Summaries; SummariesCapped = $prepared.SummariesCapped
             }
         }
-        if ($explicitPath -and ($TopicId -or $inferredBranch)) {
-            throw 'An explicit path cannot be combined with a destination topic ID or inferred branch evidence.'
+        if ($explicitPath -and ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $inferredBranch)) {
+            throw 'An explicit path cannot be combined with a destination topic ID, Inbox or inferred branch evidence.'
         }
         if ($inferredBranch -and -not ($ProjectId -and $TopicId -and $NewTopicTitle -and $EvidenceId)) {
             throw 'An inferred child needs a project root, parent topic, child name and saved capture evidence.'
@@ -963,8 +993,8 @@ switch ($Action) {
             if ($explicitPath -or $destinationId) {
                 $topicsById = Get-WikiTopicIndex $current.VaultRoot
                 $topic = if ($explicitPath) {
-                    $names = @(ConvertTo-WikiTopicPath $TopicPath -ChildPath)
-                    $project = Get-WikiProjectRoot $topicsById $ProjectId
+                    $names = @(ConvertTo-WikiTopicPath $TopicPath -ChildPath:$projectRoute)
+                    $project = if ($projectRoute) { Get-WikiProjectRoot $topicsById $ProjectId }
                     Get-OrCreateWikiTopicPath $current $topicsById $names { Get-BoundCaptureVault } $project
                 }
                 elseif ($inferredBranch) {
