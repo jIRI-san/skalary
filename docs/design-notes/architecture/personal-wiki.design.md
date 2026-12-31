@@ -80,8 +80,11 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 `PersonalWiki.MeetingRuleTask`, `PersonalWiki.MeetingRuleLifecycle`, `PersonalWiki.MeetingRuleAdmission`, and
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
 `PersonalWiki.OverviewDocuments` covers scoped guide selection, locations and size limits.
-Rule JSON preserves timestamp-like text as strings; result admission compares opaque evidence IDs
-ordinally. `PersonalWiki.MeetingRuleOverview` covers saved attribution after filing, task completion and rename,
+Rule JSON preserves timestamp-like text and rejects duplicate fields before filing. Rule selectors
+and scheduled account and evidence IDs compare ordinally. Match tasks publish by same-directory
+no-overwrite move; incomplete existing records stay untouched and block settlement of that occurrence.
+The preview uses the same numbered confirmation choices without a picker.
+`PersonalWiki.MeetingRuleOverview` covers saved attribution after filing, task completion and rename,
 plus read-only paging through history too large for one canvas helper response.
 `PersonalWiki.DocumentQuestion` drives the packaged filed and Inbox readers and checks the exact
 owning-session SDK `prompt` and `displayPrompt`, stale-source refusals, and unchanged vault files.

@@ -313,12 +313,13 @@ function ConvertTo-WikiInstant($Value, [TimeZoneInfo]$Zone) {
     throw [FormatException]::new('Supply an ISO date/time in the requested zone, or an explicit offset for an ambiguous time.')
 }
 
-function Set-WikiFile([string]$Path, [string]$Content, [Text.Encoding]$FileEncoding = $encoding, [scriptblock]$BeforeReplace) {
+function Set-WikiFile([string]$Path, [string]$Content, [Text.Encoding]$FileEncoding = $encoding,
+    [scriptblock]$BeforeReplace, [switch]$NoClobber) {
     $temporary = Join-Path ([IO.Path]::GetDirectoryName($Path)) ('.pw-' + [guid]::NewGuid().ToString('N') + '.tmp')
     Write-NewWikiFile $temporary $Content $FileEncoding
     try {
         if ($BeforeReplace) { & $BeforeReplace }
-        [IO.File]::Move($temporary, $Path, $true)
+        [IO.File]::Move($temporary, $Path, (-not $NoClobber))
     }
     finally { if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) } }
 }

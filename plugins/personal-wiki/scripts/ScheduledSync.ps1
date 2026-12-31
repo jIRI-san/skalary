@@ -44,7 +44,7 @@ function Get-ScheduledWorkContext {
         if ('transcript' -cnotin $kinds) { throw 'Meeting rule approval requires an approved transcript capability.' }
         Read-WikiMeetingRuleSet $vault
     }
-    $rules = @{}
+    $rules = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
     if ($ruleSet) {
         $window.WindowId = Get-WikiDigest "$($window.WindowId)`n$($ruleSet.Revision)"
         foreach ($rule in $ruleSet.Rules) {
@@ -65,14 +65,10 @@ function Get-ScheduledReviewRevision($Context, [string]$Disposition, [string]$Re
 }
 
 function Get-ScheduledCalendar($Context, [string]$Json) {
-    $calendar = Read-WorkCalendar $Context.Window $Json -IncludeEvidenceRevision
+    $calendar = Read-WorkCalendar $Context.Window $Json -IncludeEvidenceRevision -ExpectedAccountId $ExpectedAccountId
     if ($calendar.Status -notin @('complete', 'incomplete')) {
         return [pscustomobject]@{ Status = 'blocked'; Reason = $calendar.Status; LastSuccess = $Context.State.lastSuccess }
     }
-    if ($calendar.AccountId -cne $ExpectedAccountId) {
-        return [pscustomobject]@{ Status = 'blocked'; Reason = 'account-mismatch'; LastSuccess = $Context.State.lastSuccess }
-    }
-
     $root = $Context.Window.VaultRoot
     $queue = Read-WorkReview (Join-Path $root 'meeting-review.json')
     $revisions = @{}
@@ -164,7 +160,7 @@ function Save-ScheduledWorkVisit($Context, $Screen, $Evidence, [string]$RoutingJ
     $ruleGaps = [Collections.Generic.List[object]]::new()
     $ruleTasks = [Collections.Generic.List[object]]::new()
     $unrouted = 0
-    $records = @(foreach ($candidate in $intake.Candidates) {
+    $records = @(:occurrence foreach ($candidate in $intake.Candidates) {
         if ($candidate.State -eq 'eligible') {
             if ($Context.MeetingRules.Count) {
                 $outcomes = $ruleResults[$candidate.Id]
@@ -174,9 +170,13 @@ function Save-ScheduledWorkVisit($Context, $Screen, $Evidence, [string]$RoutingJ
                     continue
                 }
                 foreach ($outcome in $outcomes) {
-                    if ($outcome.status -ceq 'match') {
-                        $ruleTasks.Add((Write-MeetingRuleTask $Context.Window.VaultRoot $Context.MeetingRules[$outcome.ruleId] $candidate $outcome.reason))
+                    if ($outcome.status -cne 'match') { continue }
+                    $task = Write-MeetingRuleTask $Context.Window.VaultRoot $Context.MeetingRules[$outcome.ruleId] $candidate $outcome.reason
+                    if ($task.Status -ceq 'invalid-existing') {
+                        $ruleGaps.Add([pscustomobject]@{ CandidateId = $candidate.Id; RuleId = $outcome.ruleId; Reason = 'invalid-existing-task' })
+                        continue occurrence
                     }
+                    $ruleTasks.Add($task)
                 }
             }
             $route = $routes[$candidate.Id]

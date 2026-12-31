@@ -51,7 +51,8 @@ list the rules read-only, with their names, stable IDs, prompts and enabled/paus
 For `/pw-config rules add <name>`, use the operator's prompt for what discussion to review.
 For `rules edit`, `rules pause`, or `rules resume` with a name or ID, resolve one existing
 rule from the list and use its ID. An edit preserves any field the operator did not ask to change:
-pass the existing value for that field. Preview the exact operation:
+pass the existing value for that field. Copy the exact stored ID; do not normalize or reconstruct it.
+Preview the exact operation:
 
 ```powershell
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PreviewMeetingRule -VaultKey '<VaultKey>' -RuleChange Add -Title '<name>' -RulePrompt '<prompt>'
@@ -65,10 +66,19 @@ Explain that the next previously approved transcript-rule visit uses the new set
 excludes the rule from future classification; resuming re-enables it under the same ID.
 Previous tasks and their saved labels stay untouched. Saving changes local settings only;
 it does not qualify Work IQ, approve or enable a visit, or backfill settled meetings.
-Render **Save this change**, **Do not save**, and **I need more details** in that order, then
-use the host's input tool with **Do not save** as the default. Details are not consent;
-explain the existing visit's scope and re-offer the same choices. Only explicit **Save this
-change** authorizes applying the exact preview:
+Render the question in Markdown with this numbered list:
+
+1. **Save this change** - Apply the exact preview to the selected wiki.
+
+2. **Do not save** - Leave the current rules unchanged.
+
+3. **I need more details** - Explain the effect before choosing.
+
+Use the host's input tool when available, with **Do not save** as the default. Without a
+picker, keep the rendered list and accept only the number or exact label. Details are not
+consent; explain the existing visit's scope and re-offer the same choices. Missing, ambiguous
+or declined responses never save. Only explicit selection of **Save this change** authorizes
+applying the exact preview:
 
 ```powershell
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action AddMeetingRule -VaultKey '<preview VaultKey>' -Title '<preview Name>' -RulePrompt '<preview Prompt>' -ExpectedInputId '<preview InputId>' -Confirmed

@@ -1,14 +1,21 @@
 #requires -Version 7.0
 
 $maxMeetingRules = 10
+$meetingRuleIdPattern = '\A[a-f0-9]{32}\z'
 
 function ConvertFrom-MeetingRuleJson([string]$Json) {
     # Use PowerShell's bundled JSON library so ISO-looking strings also survive on 7.0-7.4.
-    $settings = [Newtonsoft.Json.JsonSerializerSettings]@{
-        DateParseHandling = 'None'
-        MetadataPropertyHandling = 'Ignore'
+    $reader = [Newtonsoft.Json.JsonTextReader]::new([IO.StringReader]::new($Json))
+    try {
+        $reader.DateParseHandling = 'None'
+        $settings = [Newtonsoft.Json.Linq.JsonLoadSettings]@{ DuplicatePropertyNameHandling = 'Error' }
+        $value = [Newtonsoft.Json.Linq.JToken]::Load($reader, $settings)
+        if ($reader.Read()) { throw 'Expected a single meeting rule JSON value.' }
+        $serializer = [Newtonsoft.Json.JsonSerializer]::Create(
+            [Newtonsoft.Json.JsonSerializerSettings]@{ MetadataPropertyHandling = 'Ignore' })
+        return ,($value.ToObject([Collections.Generic.Dictionary[string, object][]], $serializer))
     }
-    return ,([Newtonsoft.Json.JsonConvert]::DeserializeObject($Json, [Collections.Generic.Dictionary[string, object][]], $settings))
+    finally { $reader.Close() }
 }
 
 function Test-MeetingRuleText($Name, $Prompt) {
@@ -32,7 +39,7 @@ function Read-WikiMeetingRuleSet($Vault) {
         $ids = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         $names = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         foreach ($rule in $rules) {
-            if ($rule -isnot [System.Collections.IDictionary] -or $rule['id'] -isnot [string] -or $rule.id -cnotmatch $idPattern -or
+            if ($rule -isnot [System.Collections.IDictionary] -or $rule['id'] -isnot [string] -or $rule.id -cnotmatch $meetingRuleIdPattern -or
                 -not (Test-MeetingRuleText $rule['name'] $rule['prompt']) -or
                 ($rule.ContainsKey('paused') -and $rule['paused'] -isnot [bool]) -or
                 -not $ids.Add($rule.id) -or -not $names.Add($rule.name.Trim())) {
@@ -56,7 +63,7 @@ function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
         if ($Set.Rules.Count -ge $maxMeetingRules) { throw "This wiki already has $maxMeetingRules meeting rules." }
     }
     else {
-        $prior = $Set.Rules | Where-Object id -CEQ $RuleId
+        $prior = $Set.Rules | Where-Object { [string]::Equals($_.id, $RuleId, [StringComparison]::Ordinal) }
         if (-not $prior) { throw 'Select an existing meeting rule ID in this wiki.' }
     }
     $draft = if ($Change -in @('Pause', 'Resume')) {
@@ -69,9 +76,15 @@ function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
         [ordered]@{ id = $prior.id; name = $prior.name; prompt = $prior.prompt; paused = $paused }
     }
     else {
-        [ordered]@{ id = $RuleId; name = $Title.Trim(); prompt = $RulePrompt.Trim(); paused = [bool]($prior -and $prior.paused) }
+        [ordered]@{
+            id = if ($prior) { $prior.id }
+            name = $Title.Trim(); prompt = $RulePrompt.Trim(); paused = [bool]($prior -and $prior.paused)
+        }
     }
-    if (@($Set.Rules | Where-Object { $_.id -cne $RuleId -and $_.name -ieq $draft.name }).Count) {
+    if (@($Set.Rules | Where-Object {
+        -not [string]::Equals($_.id, $draft.id, [StringComparison]::Ordinal) -and
+            [string]::Equals($_.name, $draft.name, [StringComparison]::OrdinalIgnoreCase)
+    }).Count) {
         throw 'A meeting rule with that name already exists in this wiki.'
     }
     $proposal = ConvertTo-Json -InputObject $draft -Compress
@@ -97,7 +110,7 @@ function Invoke-WikiMeetingRuleConfig {
         if ($preview.InputId -cne $ExpectedInputId) { throw 'The meeting rule differs from the preview. Preview it again before saving.' }
         $id = if ($change -eq 'Add') { [guid]::NewGuid().ToString('N') } else { $preview.RuleId }
         $rule = [ordered]@{ id = $id; name = $preview.Name; prompt = $preview.Prompt; paused = $preview.Paused }
-        $rules = @($set.Rules | Where-Object id -CNE $id) + @($rule)
+        $rules = @($set.Rules | Where-Object { -not [string]::Equals($_.id, $id, [StringComparison]::Ordinal) }) + @($rule)
         $json = ConvertTo-Json -InputObject $rules -Compress
         Set-WikiFile $set.Path "$json`n" -BeforeReplace {
             if ((Read-WikiMeetingRuleSet (Get-BoundPersonalVault $VaultKey)).Revision -cne $set.Revision) {
@@ -118,7 +131,7 @@ function Read-ScheduledMeetingRuleResults($Rules, $Eligible, [string]$Json) {
     }
     foreach ($entry in $outcomes) {
         if ($entry -isnot [System.Collections.IDictionary] -or $entry['id'] -isnot [string] -or
-            $entry.id -cnotmatch '^[a-f0-9]{64}$' -or -not $Eligible.ContainsKey($entry.id)) {
+            $entry.id -cnotmatch '\A[a-f0-9]{64}\z' -or -not $Eligible.ContainsKey($entry.id)) {
             throw 'Meeting rule results must identify eligible occurrences in this visit.'
         }
         if (-not $results.ContainsKey($entry.id)) { $results[$entry.id] = [Collections.Generic.List[object]]::new() }
@@ -136,12 +149,12 @@ function Get-MeetingRuleResultGap($Candidate, $Result) {
         -not [string]::Equals($Result['artifactId'], $Candidate.Artifact.Id, [StringComparison]::Ordinal)) {
         return 'identity-mismatch'
     }
-    if (@($Result.psbase.Keys | Where-Object { $_ -cnotin @('id', 'ruleId', 'eventId', 'onlineMeetingId', 'artifactId', 'status', 'reason') }).Count) {
+    if (@($Result.psbase.Keys | Where-Object { $_ -cnotmatch '\A(?:id|ruleId|eventId|onlineMeetingId|artifactId|status|reason)\z' }).Count) {
         return 'invalid-result'
     }
-    if ($Result['status'] -ceq 'no-match' -and $null -eq $Result['reason']) { return }
+    if ([string]::Equals($Result['status'], 'no-match', [StringComparison]::Ordinal) -and $null -eq $Result['reason']) { return }
     $reason = $Result['reason']
-    if ($Result['status'] -cne 'match' -or $reason -isnot [string] -or -not $reason.Trim() -or
+    if (-not [string]::Equals($Result['status'], 'match', [StringComparison]::Ordinal) -or $reason -isnot [string] -or -not $reason.Trim() -or
         $reason.Length -gt 280 -or $reason -match '[\p{Cc}\p{Zl}\p{Zp}]') {
         return 'invalid-result'
     }
@@ -150,16 +163,32 @@ function Get-MeetingRuleResultGap($Candidate, $Result) {
 
 function Get-ScheduledMeetingRuleGap($Rules, $Candidate, $Results) {
     if ($Candidate.Artifact.Kind -cne 'transcript') { return 'transcript-required' }
-    $seen = @{}
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($outcome in $Results) {
         $id = $outcome['ruleId']
-        if ($id -isnot [string] -or $id -cnotmatch $idPattern -or -not $Rules.ContainsKey($id)) { return 'unexpected-rule' }
-        if ($seen.ContainsKey($id)) { return 'duplicate-result' }
-        $seen[$id] = $true
+        if ($id -isnot [string] -or -not $Rules.ContainsKey($id)) { return 'unexpected-rule' }
+        if (-not $seen.Add($id)) { return 'duplicate-result' }
         $gap = Get-MeetingRuleResultGap $Candidate $outcome
         if ($gap) { return $gap }
     }
     if ($seen.Count -ne $Rules.Count) { return 'missing-result' }
+}
+
+function Test-ExistingMeetingRuleTask([IO.FileSystemInfo]$Item, [string]$Id) {
+    if ($Item -isnot [IO.FileInfo]) { return $false }
+    $lines = @(Get-Content -LiteralPath $Item.FullName -Encoding utf8 -TotalCount 11)
+    if ($lines.Count -ne 11 -or
+        $lines[1] -or $lines[5] -or $lines[7] -or $lines[9] -or
+        $lines[0] -cnotmatch '\A# Meeting rule: \S.*\z' -or
+        -not [string]::Equals($lines[2], "Rule ID: $Id", [StringComparison]::Ordinal) -or
+        $lines[3] -cnotmatch '\AMeeting: \S.*\z' -or
+        $lines[4] -cnotmatch '\AOccurred: (?<time>\S+)\z') { return $false }
+    $instant = [DateTimeOffset]::MinValue
+    if (-not [DateTimeOffset]::TryParseExact($Matches.time, 'o', [Globalization.CultureInfo]::InvariantCulture,
+        [Globalization.DateTimeStyles]::None, [ref]$instant) -or
+        $lines[6] -cnotmatch '\AMatch: \S.*\z' -or
+        $lines[8] -cnotmatch '\A\[Source\]\(<(?<link>[^<>]+)>\)\z') { return $false }
+    return (Test-WorkSourceLink $Matches.link.Replace('&amp;', '&')) -and $lines[10] -cmatch '\A- \[[ xX]\][ \t]+\S'
 }
 
 function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason) {
@@ -168,7 +197,7 @@ function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason
     $path = Join-Path $directory "meeting-rule-$id.md"
     $item = Get-VaultItem $path
     if ($item) {
-        if ($item -isnot [IO.FileInfo]) { throw 'The existing meeting rule task path is not a regular file.' }
+        if (-not (Test-ExistingMeetingRuleTask $item $Rule.Id)) { return [pscustomobject]@{ Status = 'invalid-existing' } }
         return [pscustomobject]@{ Status = 'existing'; CandidateId = $Candidate.Id; RuleId = $Rule.Id; Path = $path }
     }
     $label = ConvertTo-WikiText $Rule.Name 80
@@ -180,6 +209,6 @@ function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason
         "Match: $note", '', "[Source](<$source>)", '', "- [ ] Review meeting match: $label - $subject"
     ) -join "`n"
     [void][IO.Directory]::CreateDirectory($directory)
-    Write-NewWikiFile $path "$content`n"
+    Set-WikiFile $path "$content`n" -NoClobber
     return [pscustomobject]@{ Status = 'created'; CandidateId = $Candidate.Id; RuleId = $Rule.Id; Path = $path }
 }

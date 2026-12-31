@@ -31,7 +31,7 @@ function Test-WorkSourceLink($Value) {
         -not $uri.UserInfo -and $uri.Query -notmatch '(?:[?&])(?:sig|token|access_token|authkey|x-amz-signature)='
 }
 
-function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevision) {
+function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevision, [string]$ExpectedAccountId) {
     $report = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($report -isnot [System.Collections.IDictionary] -or
         $report['status'] -cnotin @('complete', 'incomplete', 'denied', 'missing', 'unavailable')) {
@@ -42,6 +42,9 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
     }
     if (-not (Test-WorkId $report['accountId'])) {
         return [pscustomobject]@{ Status = 'identity-unavailable'; WindowId = $Window.WindowId; Occurrences = @() }
+    }
+    if ($ExpectedAccountId -and -not [string]::Equals($report.accountId, $ExpectedAccountId, [StringComparison]::Ordinal)) {
+        return [pscustomobject]@{ Status = 'account-mismatch'; WindowId = $Window.WindowId; Occurrences = @() }
     }
     if ($report['occurrences'] -isnot [array]) { throw 'Supply the calendar occurrences as a JSON array, including when empty.' }
     $start = ConvertTo-WikiInstant $Window.From

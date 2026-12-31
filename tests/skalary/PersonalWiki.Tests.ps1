@@ -2706,6 +2706,12 @@ else { '[999]' }
             @{ status = 'complete'; accountId = 'fixture-other'; occurrences = $scheduleFixture.occurrences }
         } $never $never
         $wrongAccount.Reason | Should -BeExactly account-mismatch
+        foreach ($occurrences in @($scheduleFixture.occurrences, 'not an occurrence array')) {
+            $nearAccount = Invoke-FixtureSync $job {
+                @{ status = 'complete'; accountId = $job.ExpectedAccountId + [char]0x00AD; occurrences = $occurrences }
+            } $never $never
+            $nearAccount.Reason | Should -BeExactly account-mismatch
+        }
         $job.ApprovedArtifactKinds = 'aiInsight'
         { Invoke-FixtureSync $job {
                 @{ status = 'complete'; accountId = 'fixture-user'; occurrences = @($scheduleFixture.occurrences[0]) }
@@ -2731,6 +2737,10 @@ else { '[999]' }
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $config = & $wiki -Action ShowConfig
         $rule = @{ VaultKey = $config.VaultKey; Title = $ruleFixture.name; RulePrompt = $ruleFixture.prompt }
+        $skill = Get-Content -LiteralPath (Join-Path $native 'personal-wiki\skills\pw-config\SKILL.md') -Raw
+        $skill | Should -Match '(?ms)^1\. \*\*Save this change\*\*.*?^2\. \*\*Do not save\*\*.*?^3\. \*\*I need more details\*\*'
+        $skill | Should -Match '(?s)Without a\s+picker, keep the rendered list and accept only the number or exact label'
+        $skill | Should -Match '(?s)Only explicit selection of \*\*Save this change\*\* authorizes\s+applying the exact preview'
         $preview = & $wiki -Action PreviewMeetingRule @rule
         Test-Path -LiteralPath $preview.SettingsPath | Should -BeFalse
         { & $wiki -Action AddMeetingRule @rule -ExpectedInputId $preview.InputId } | Should -Throw '*explicitly confirm*'
@@ -2764,12 +2774,44 @@ else { '[999]' }
         $taskText | Should -Match ([regex]::Escape("[Source](<$($ruleFixture.sourceUrl.Replace('&', '&amp;'))>)"))
         $taskText | Should -Not -Match ([regex]::Escape($ruleFixture.syntheticTranscript))
         $taskText | Should -Not -Match 'VERBATIM-FIXTURE|\(Due:'
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $taskPath) -Force).Name |
+            Should -BeExactly (Split-Path -Leaf $taskPath)
 
         $brief = & $wiki -Action WriteMorningBrief -ExpectedVaultRoot $work.VaultRoot -ExpectedVaultId $work.VaultId `
             -TimeZone $job.TimeZone -AsOf '2025-11-03T16:00:00Z'
         $brief.AsOf | Should -BeExactly '2025-11-03'
         Get-Content -LiteralPath $brief.Path -Raw |
             Should -Match '(?m)^## Undated\r?\n\r?\n- Review meeting match: Instrument reliability - Verified field review'
+    }
+
+    It 'test:PersonalWiki.MeetingRuleTask refuses a torn existing task without settling or overwriting the occurrence' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $topic = & $wiki -Action NewTopic -Title $meetingFixture.topic
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $visit = New-MeetingRuleVisit $job
+        $candidate = $visit.Evidence.Candidates[0]
+        $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+            [Text.Encoding]::UTF8.GetBytes("$($candidate.Id)`n$($rule.RuleId)"))).ToLowerInvariant()
+        $tasks = Join-Path $work.VaultRoot 'tasks'
+        [void][IO.Directory]::CreateDirectory($tasks)
+        $path = Join-Path $tasks "meeting-rule-$digest.md"
+        $torn = "# Meeting rule: $($ruleFixture.name)`n`nRule ID: $($rule.RuleId)`nMeeting: $($candidate.Subject)`n"
+        [IO.File]::WriteAllText($path, $torn)
+        $outcome = New-FixtureRuleOutcome $candidate $rule $ruleFixture.matchReason
+        $result = Complete-FixtureRuleVisit $job $visit @($outcome) @(@{
+            id = $candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft
+        })
+        $result.Status | Should -BeExactly incomplete
+        $result.LastSuccess | Should -BeNullOrEmpty
+        $result.RuleGaps[0].Reason | Should -BeExactly 'invalid-existing-task'
+        $result.Records.Count | Should -Be 0
+        $result.RuleTasks.Count | Should -Be 0
+        [IO.File]::ReadAllText($path) | Should -BeExactly $torn
+        $checkpoint = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') -Raw | ConvertFrom-Json
+        $checkpoint.lastAttempt.status | Should -BeExactly incomplete
+        $checkpoint.lastSuccess | Should -BeNullOrEmpty
+        (New-MeetingRuleVisit $job).Evidence.Candidates.Id | Should -BeExactly $candidate.Id
     }
 
     It 'test:PersonalWiki.MeetingRuleTask neither uses a rule without opt-in nor settles an eligible occurrence with a misbound match' {
@@ -2817,6 +2859,9 @@ else { '[999]' }
         $key = (& $wiki -Action ShowConfig).VaultKey
         (& $wiki -Action ListMeetingRules -VaultKey $key).Rules.Count | Should -Be 0
         $primary = Add-FixtureMeetingRule $key $ruleFixture.name
+        $nearSelector = $primary.RuleId + [char]0x00AD
+        { & $wiki -Action PreviewMeetingRule -VaultKey $key -RuleChange Edit -RuleId $nearSelector `
+                -Title 'Wrong selector' -RulePrompt $ruleFixture.prompt } | Should -Throw '*existing meeting rule ID*'
         $secondary = Add-FixtureMeetingRule $key 'Cold-weather work' 'Identify the effects of cold weather on testing.'
         $isoName = '2025-11-01T11:12:13.1234567-07:00'
         $isoPrompt = '2025-11-02T12:34:56Z'
@@ -2849,7 +2894,7 @@ else { '[999]' }
         $first.RuleTasks.Count | Should -Be 2
         $taskPath = ($first.RuleTasks | Where-Object RuleId -CEQ $primary.RuleId).Path
         $original = Get-Content -LiteralPath $taskPath -Raw
-        $edited = $original.Replace('- [ ] Review meeting match:', '- [x] Reviewed:')
+        $edited = $original.Replace('- [ ] Review meeting match:', '- [x] Reviewed:') + "`nLocal notes stay intact.`n"
         Set-Content -LiteralPath $taskPath -Value $edited -NoNewline
         $editedBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($taskPath))
 
@@ -2904,13 +2949,21 @@ else { '[999]' }
         { & $wiki -Action PrepareScheduledSync @unapproved } | Should -Throw '*requires explicit approved*'
 
         $visit = New-MeetingRuleVisit $job
+        $receipt = $visit.Receipt
+        $outcome = New-FixtureRuleOutcome $visit.Evidence.Candidates[0] $rule $ruleFixture.matchReason
+        $json = ConvertTo-Json -InputObject $outcome -Compress
+        foreach ($prefix in '"status":"no-match",', '"ignored":{"nested":1,"\u006eested":2},') {
+            $duplicate = '[{' + $prefix + $json.Substring(1) + ']'
+            { & $wiki -Action CompleteScheduledSync @job @receipt -RoutingJson '[]' -MeetingRuleResultsJson $duplicate } |
+                Should -Throw '*already exists in the current JSON object*'
+        }
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') | Should -BeFalse
         $change = @{ VaultKey = $key; RuleId = $rule.RuleId; Title = 'Changed rule'; RulePrompt = $ruleFixture.prompt }
         $edit = & $wiki -Action PreviewMeetingRule @change -RuleChange Edit
         $pause = & $wiki -Action PreviewMeetingRule -RuleChange Pause -VaultKey $key -RuleId $rule.RuleId
         $null = & $wiki -Action PauseMeetingRule -VaultKey $key -RuleId $pause.RuleId -ExpectedInputId $pause.InputId -Confirmed
         { & $wiki -Action EditMeetingRule @change -ExpectedInputId $edit.InputId -Confirmed } |
             Should -Throw '*differs from the preview*'
-        $outcome = New-FixtureRuleOutcome $visit.Evidence.Candidates[0] $rule $ruleFixture.matchReason
         { Complete-FixtureRuleVisit $job $visit @($outcome) } | Should -Throw '*rule settings changed*'
         Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') | Should -BeFalse
         Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
