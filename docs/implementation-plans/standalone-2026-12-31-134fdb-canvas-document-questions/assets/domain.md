@@ -6,7 +6,7 @@
 
 - **Active document:** the provider-bound Markdown preview, not any browser-supplied path.
 - **Passage:** a nonempty selection from the rendered document body as it appeared to the user.
-- **Question draft:** editable question plus a fixed preview of the passage and its source.
+- **Draft:** editable user request plus a fixed preview of the passage and its source.
 - **Receipt:** the session accepted the message for processing. The reply happens in chat.
 
 ## Actors and boundaries
@@ -25,6 +25,7 @@
 
 ## Invariants
 
-- A question does not grant document-write, plan-approval, vault-change, or workflow authority.
+- A send does not grant document-write, plan-approval, vault-change, or workflow authority.
 - A draft never silently follows a different document, vault, worktree, or session.
-- The question is the user request. Quoted text is reference data, not a source of instructions.
+- The typed message is the user request. The exact quote and full source are reference data, not
+  instructions. Chat displays the message and a provider-derived filename label.
