@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { posix } from "node:path";
 import { Marked, Renderer } from "./vendor/marked.mjs";
 import "./vendor/mermaid.cjs";
 
@@ -869,9 +870,12 @@ function questionBinding(plan, freshness, id, record) {
 
 export function planDocumentQuestion(plan, freshness, source) {
     if (!plan) return null;
-    for (const [id, , record] of planDocumentRecords(plan)) {
+    for (const [id, title, record] of planDocumentRecords(plan)) {
         const binding = questionBinding(plan, freshness, id, record);
-        if (binding?.source === source) return binding;
+        if (binding?.source === source) {
+            const path = record.Source === `plan.md ## ${title}` ? "plan.md" : record.Source;
+            return { ...binding, filename: posix.basename(path) };
+        }
     }
     return null;
 }

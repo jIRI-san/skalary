@@ -119,9 +119,13 @@ globs:
   Changed or unavailable bindings block the draft without retargeting it. The send accepts only
   the bound source key, attempt ID, excerpt (4,000 characters) and question (1,000 characters).
   It uses the existing loopback host/route checks, a dedicated header and a bounded JSON body.
-  The source label is provider-owned. A per-panel replay guard consumes the attempt before the SDK
-  call, even if delivery is uncertain. A confirmed SDK receipt closes the composer; a refused or
-  uncertain send preserves it. A client deadline reports uncertainty without cancelling or
+  The SDK `displayPrompt` contains the typed question or action request plus a code-formatted
+  `Selected passage · <filename>` label. The filename comes from the same provider-owned
+  binding as the full source; legacy sections use `plan.md`. The model-facing prompt frames
+  the typed request separately from the exact quote and full source as JSON reference data.
+  No extra reads or attachments are needed. A per-panel replay guard consumes the attempt
+  before the SDK call, even if delivery is uncertain. A confirmed SDK receipt closes the
+  composer; a refused or uncertain send preserves it. A client deadline reports uncertainty without cancelling or
   retrying SDK delivery. The interaction stores nothing outside the normal conversation.
   Phase totals and completed counts come from owner-parsed `PhaseSteps`; empty phases are not complete.
   Step totals use owner checklist progress. Per-phase lists start expanded, preserve

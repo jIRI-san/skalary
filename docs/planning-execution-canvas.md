@@ -136,10 +136,13 @@ Only the viewer's generated contents links navigate.
 
 Select text in an open Markdown document, right-click inside the selection, and choose **Ask Copilot**.
 The reader toolbar offers the same action from the keyboard. The composer previews the quote and
-its source. Type a question and choose **Send**, or press **Ctrl+Enter** from the question field,
-to queue it in this panel's conversation without interrupting current work. **Enter** alone adds a
-newline. **Cancel** or **Esc** before sending queues nothing. The quote is limited to 4,000
-characters and the question to 1,000; no file is attached or edited.
+its source. Type a question or action request and choose **Send**, or press **Ctrl+Enter** from
+the question field, to queue it in this panel's conversation without interrupting current work.
+**Enter** alone adds a newline. **Cancel** or **Esc** before sending queues nothing. The quote
+is limited to 4,000 characters and the request to 1,000; no file is attached or edited.
+
+The chat message shows what you typed, followed by `Selected passage · <filename>`.
+Copilot also receives the quote and full plan file reference as context.
 
 Refresh keeps a draft for the same source. If the document changes or can't be refreshed, the
 composer keeps the draft and blocks sending against the old snapshot. If queuing can't be
