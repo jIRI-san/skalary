@@ -71,7 +71,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Run one live disposable App handoff through the installed profile (REQ-1, RISK-1, RISK-2) `M`
+- [x] 1.1 Run one live disposable App handoff through the installed profile (REQ-1, RISK-1, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** The operator-selected, authorized analyzer session returns one validated assessment for one terminal feedback request generated from disposable evidence.
