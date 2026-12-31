@@ -340,8 +340,12 @@ function Read-WikiTextSnapshot([string]$Path) {
     finally { $reader.Dispose() }
 }
 
+function ConvertTo-WikiSingleLineText([string]$Text) {
+    return ($Text -replace '[\s\p{Cc}]+', ' ').Trim()
+}
+
 function ConvertTo-WikiText([string]$Text, [int]$Limit) {
-    $text = ($Text -replace '[\s\p{Cc}]+', ' ').Trim()
+    $text = ConvertTo-WikiSingleLineText $Text
     if ($text.Length -gt $Limit) { throw "Wiki text must be at most $Limit characters." }
     $text = $text.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
     return ($text -replace '([\\`*_\[\]{}~|#()])', '\$1') -replace '^(-|\+|=)', '\$1' `

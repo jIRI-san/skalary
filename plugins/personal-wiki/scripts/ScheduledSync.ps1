@@ -64,6 +64,14 @@ function Get-ScheduledReviewRevision($Context, [string]$Disposition, [string]$Re
     return "${Disposition}:$Revision"
 }
 
+function Test-ScheduledReviewRevision($Context, [string]$Disposition, [string]$Revision, $SavedRevision) {
+    if ($SavedRevision -isnot [string]) { return $false }
+    $expected = Get-ScheduledReviewRevision $Context $Disposition $Revision
+    if ([string]::Equals($SavedRevision, $expected, [StringComparison]::Ordinal)) { return $true }
+    return -not $Context.RuleRevision -and $Disposition -cne 'pending' -and
+        $SavedRevision -cmatch ('\A' + [regex]::Escape($expected) + ':[a-f0-9]{64}\z')
+}
+
 function Get-ScheduledCalendar($Context, [string]$Json) {
     $calendar = Read-WorkCalendar $Context.Window $Json -IncludeEvidenceRevision -ExpectedAccountId $ExpectedAccountId
     if ($calendar.Status -notin @('complete', 'incomplete')) {
@@ -88,8 +96,10 @@ function Get-ScheduledCalendar($Context, [string]$Json) {
             Get-WikiDigest (ConvertTo-Json -InputObject $occurrence -Compress)
         }
         if ($revision) {
-            if ($prior -and -not $prior['topicId'] -and ($prior['disposition'] -ceq 'pending' -or $prior['needsTopic']) -and
-                $Context.State.revisions[$id] -ceq (Get-ScheduledReviewRevision $Context $prior['disposition'] $revision)) {
+            if ($prior -and -not $prior['topicId'] -and $prior['artifactStatus'] -is [string] -and
+                [string]::Equals($prior.artifactStatus, 'available', [StringComparison]::Ordinal) -and
+                ($prior['disposition'] -ceq 'pending' -or $prior['needsTopic']) -and
+                (Test-ScheduledReviewRevision $Context $prior['disposition'] $revision $Context.State.revisions[$id])) {
                 $retained[$id] = $Context.State.revisions[$id]
                 $unchanged++
                 continue

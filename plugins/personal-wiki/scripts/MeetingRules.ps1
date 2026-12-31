@@ -24,7 +24,7 @@ function Test-MeetingRuleText($Name, $Prompt) {
         ($Prompt -replace '[\r\n\t]') -notmatch '\p{Cc}'
 }
 
-function Read-WikiMeetingRuleSet($Vault) {
+function Read-WikiMeetingRuleSet($Vault, [switch]$PreserveStoredNames) {
     $path = Join-Path $configRoot "skalary-personal-wiki-meeting-rules-$(Get-WikiVaultKey $Vault).json"
     $file = Get-VaultItem $path
     $raw = ''
@@ -47,7 +47,8 @@ function Read-WikiMeetingRuleSet($Vault) {
             }
         }
         $rules = @(foreach ($rule in $rules) {
-            [ordered]@{ id = $rule.id; name = $rule.name.Trim(); prompt = $rule.prompt; paused = $rule['paused'] -eq $true }
+            $name = if ($PreserveStoredNames) { $rule.name } else { ConvertTo-WikiSingleLineText $rule.name }
+            [ordered]@{ id = $rule.id; name = $name; prompt = $rule.prompt; paused = $rule['paused'] -eq $true }
         })
     }
     return [pscustomobject]@{ Path = $path; Revision = Get-WikiDigest $raw; Rules = $rules }
@@ -66,6 +67,7 @@ function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
         $prior = $Set.Rules | Where-Object { [string]::Equals($_.id, $RuleId, [StringComparison]::Ordinal) }
         if (-not $prior) { throw 'Select an existing meeting rule ID in this wiki.' }
     }
+    $priorLabel = if ($prior) { ConvertTo-WikiSingleLineText $prior.name }
     $draft = if ($Change -in @('Pause', 'Resume')) {
         $paused = $Change -eq 'Pause'
         if ($Title -or $RulePrompt) { throw 'Change the pause state by rule ID without changing its name or prompt.' }
@@ -73,17 +75,17 @@ function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
             if ($paused) { throw 'This rule is already paused.' }
             throw 'This rule is already enabled.'
         }
-        [ordered]@{ id = $prior.id; name = $prior.name; prompt = $prior.prompt; paused = $paused }
+        [ordered]@{ id = $prior.id; name = $priorLabel; prompt = $prior.prompt; paused = $paused }
     }
     else {
         [ordered]@{
             id = if ($prior) { $prior.id }
-            name = $Title.Trim(); prompt = $RulePrompt.Trim(); paused = [bool]($prior -and $prior.paused)
+            name = ConvertTo-WikiSingleLineText $Title; prompt = $RulePrompt; paused = [bool]($prior -and $prior.paused)
         }
     }
-    if (@($Set.Rules | Where-Object {
+    if (-not [string]::Equals($priorLabel, $draft.name, [StringComparison]::Ordinal) -and @($Set.Rules | Where-Object {
         -not [string]::Equals($_.id, $draft.id, [StringComparison]::Ordinal) -and
-            [string]::Equals($_.name, $draft.name, [StringComparison]::OrdinalIgnoreCase)
+            [string]::Equals((ConvertTo-WikiSingleLineText $_.name), $draft.name, [StringComparison]::OrdinalIgnoreCase)
     }).Count) {
         throw 'A meeting rule with that name already exists in this wiki.'
     }
@@ -100,16 +102,22 @@ function Invoke-WikiMeetingRuleConfig {
     if ($Action -eq 'ListMeetingRules') {
         return [pscustomobject]@{ VaultRoot = $vault.VaultRoot; Rules = (Read-WikiMeetingRuleSet $vault).Rules }
     }
-    if ($Action -eq 'PreviewMeetingRule') { return Get-WikiMeetingRulePreview $vault (Read-WikiMeetingRuleSet $vault) $RuleChange }
+    if ($Action -eq 'PreviewMeetingRule') {
+        return Get-WikiMeetingRulePreview $vault (Read-WikiMeetingRuleSet $vault -PreserveStoredNames) $RuleChange
+    }
     if (-not ($Confirmed -and $ExpectedInputId)) { throw 'Preview and explicitly confirm the meeting rule before saving.' }
     $change = $Action -replace 'MeetingRule$', ''
     return Invoke-WorkMeetingWrite $vault {
         $current = Get-BoundPersonalVault $VaultKey
-        $set = Read-WikiMeetingRuleSet $current
+        $set = Read-WikiMeetingRuleSet $current -PreserveStoredNames
         $preview = Get-WikiMeetingRulePreview $current $set $change
         if ($preview.InputId -cne $ExpectedInputId) { throw 'The meeting rule differs from the preview. Preview it again before saving.' }
         $id = if ($change -eq 'Add') { [guid]::NewGuid().ToString('N') } else { $preview.RuleId }
-        $rule = [ordered]@{ id = $id; name = $preview.Name; prompt = $preview.Prompt; paused = $preview.Paused }
+        $prior = $set.Rules | Where-Object { [string]::Equals($_.id, $id, [StringComparison]::Ordinal) }
+        # Do not collapse distinct legacy names on an edit that leaves the displayed label unchanged.
+        $name = if ($prior -and [string]::Equals((ConvertTo-WikiSingleLineText $prior.name), $preview.Name,
+                [StringComparison]::Ordinal)) { $prior.name } else { $preview.Name }
+        $rule = [ordered]@{ id = $id; name = $name; prompt = $preview.Prompt; paused = $preview.Paused }
         $rules = @($set.Rules | Where-Object { -not [string]::Equals($_.id, $id, [StringComparison]::Ordinal) }) + @($rule)
         $json = ConvertTo-Json -InputObject $rules -Compress
         Set-WikiFile $set.Path "$json`n" -BeforeReplace {
@@ -117,7 +125,7 @@ function Invoke-WikiMeetingRuleConfig {
                 throw 'Meeting rule settings changed during the save. Preview the change again.'
             }
         }
-        return [pscustomobject]@{ Status = 'saved'; VaultKey = $VaultKey; RuleId = $rule.id; Name = $rule.name; Paused = $rule.paused }
+        return [pscustomobject]@{ Status = 'saved'; VaultKey = $VaultKey; RuleId = $rule.id; Name = $preview.Name; Paused = $rule.paused }
     }
 }
 

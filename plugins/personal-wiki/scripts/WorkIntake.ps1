@@ -34,7 +34,7 @@ function Test-WorkSourceLink($Value) {
 function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevision, [string]$ExpectedAccountId) {
     $report = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($report -isnot [System.Collections.IDictionary] -or
-        $report['status'] -cnotin @('complete', 'incomplete', 'denied', 'missing', 'unavailable')) {
+        $report['status'] -isnot [string] -or $report.status -cnotmatch '\A(?:complete|incomplete|denied|missing|unavailable)\z') {
         throw 'Supply the read-only Work IQ calendar result with its actual coverage or failure status.'
     }
     if ($report.status -notin @('complete', 'incomplete')) {
@@ -128,12 +128,12 @@ function Read-WorkObservations([string]$Json, $Calendar) {
     foreach ($entry in $reported) {
         if ($entry -isnot [System.Collections.IDictionary] -or -not (Test-WorkId $entry['eventId']) -or
             -not $allowed.Contains($entry.eventId) -or $observations.ContainsKey($entry.eventId) -or
-            $entry['status'] -cnotin @('available', 'missing', 'denied', 'incomplete', 'unavailable')) {
+            $entry['status'] -isnot [string] -or $entry.status -cnotmatch '\A(?:available|missing|denied|incomplete|unavailable)\z') {
             throw 'Artifact observations must identify unique screened occurrences and their actual access status.'
         }
         if ($entry.status -eq 'available' -and
             (-not (Test-WorkId $entry['meetingId']) -or -not (Test-WorkId $entry['artifactId']) -or
-                $entry['artifactKind'] -cnotin @('transcript', 'aiInsight'))) {
+                $entry['artifactKind'] -isnot [string] -or $entry.artifactKind -cnotmatch '\A(?:transcript|aiInsight)\z')) {
             throw 'An available artifact requires a resolved online meeting and exact transcript or AI insight identity.'
         }
         if ($null -ne $entry['sourceUrl'] -and ($entry.status -cne 'available' -or -not (Test-WorkSourceLink $entry['sourceUrl']))) {
@@ -203,14 +203,14 @@ function Get-WorkAttendance($Observation, [string]$EventId, [string]$AccountId) 
     if (-not $Observation) { return 'unknown' }
     $evidence = $Observation['attendance']
     if ($evidence -isnot [System.Collections.IDictionary] -or $evidence['eventId'] -isnot [string] -or
-        $evidence['accountId'] -isnot [string] -or $evidence['joined'] -isnot [bool] -or
+        $evidence['accountId'] -isnot [string] -or $evidence['kind'] -isnot [string] -or $evidence['joined'] -isnot [bool] -or
         -not [string]::Equals($evidence['eventId'], $EventId, [StringComparison]::Ordinal) -or
         -not [string]::Equals($evidence['accountId'], $AccountId, [StringComparison]::Ordinal)) { return 'unknown' }
-    if ($evidence['kind'] -ceq 'organizer-report') {
+    if ([string]::Equals($evidence.kind, 'organizer-report', [StringComparison]::Ordinal)) {
         if ($evidence.joined) { return 'confirmed' }
         return 'not-attended'
     }
-    if ($evidence['kind'] -ceq 'transcript-participation' -and $evidence.joined) { return 'confirmed' }
+    if ([string]::Equals($evidence.kind, 'transcript-participation', [StringComparison]::Ordinal) -and $evidence.joined) { return 'confirmed' }
     return 'unknown'
 }
 
