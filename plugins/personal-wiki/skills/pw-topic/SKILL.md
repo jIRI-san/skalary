@@ -1,7 +1,7 @@
 ---
 name: pw-topic
 description: "Create or browse wiki topics and manage their optional repository bindings."
-argument-hint: "list | create <title> | open <topic> | repos <topic> | bind <topic> <repository URL(s)>"
+argument-hint: "list | create <title or topic path> | open <topic> | repos <topic> | bind <topic> <repository URL(s)>"
 user-invocable: true
 ---
 
@@ -16,11 +16,22 @@ apostrophes). Do not write a topic or change its bindings unless requested.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action NewTopic -Title '<title>' -Description '<short description>' -Aliases '<alias one>','<alias two>'
 ```
 
-In the selected wiki, `create` registers a project root (`ParentId` empty). For `open`,
-resolve a topic from the list by ID or by following `ParentId` for a qualified path such as
+In the selected wiki, `create <title>` registers a project root (`ParentId` empty).
+Description and aliases are optional for this single-title route; do not infer them.
+For explicit hierarchy creation, inspect `ShowConfig`, bind its root and ID, and use
+`-TopicPath` with the literal operator-supplied names instead of `-Title`, `-Description`,
+or `-Aliases`. The helper reuses sibling names or aliases and creates missing levels up
+to four, including the root. Return the leaf `Path`, whether created or already present.
+
+```powershell
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action ShowConfig
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action NewTopic -ExpectedVaultRoot '<root>' -ExpectedVaultId '<id>' -TopicPath @('Atlas', 'API', 'Authentication')
+```
+
+For `open`, resolve a topic from the list by ID or by following `ParentId` for a qualified path such as
 `Atlas / API / Authentication`. Match each child only within its named parent. Do not guess
-when no entry fits or multiple entries fit. Return the resolved or newly created Markdown
-page link (`Path`). Description and aliases are optional; do not infer them. On an
+when no entry fits or multiple entries fit, and never create topics to satisfy `open`.
+Return the resolved Markdown page link (`Path`). On an
 unconfigured vault, direct the user to `/pw-config`; do not initialize it here.
 
 For `repos` or `bind`, inspect `ShowConfig` in the selected scope, resolve the existing topic
@@ -37,4 +48,6 @@ To keep an existing `host/path` binding in a replacement list, pass `https://hos
 ```
 
 All topics share the selected wiki, including meeting destinations. Do not ask for a
-personal/work scope or create a missing topic as part of meeting filing.
+personal/work scope. An explicitly requested manual hierarchy belongs to `/pw-meetings`,
+which checks eligible evidence and saved review choices before creating topics. Do not
+pre-create topics for it or create topics for inferred or scheduled meeting routing.

@@ -88,7 +88,8 @@ function Get-ExistingMeetingRecords([string]$Root, [string]$Id) {
     if ($tasks -or $ideas) { throw "Partial meeting records exist for '$Id'. Existing files were not overwritten." }
 }
 
-function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId, [string]$Topic, [string]$Json) {
+function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId, [string]$Topic, [string]$Json,
+    [string[]]$TopicNames, [scriptblock]$CheckBinding) {
     $existing = Get-ExistingMeetingRecords $Root $Candidate.Id
     if ($existing) {
         Set-MeetingTopicReview $Root $Candidate $false
@@ -100,22 +101,28 @@ function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId,
         }
         $Topic = $Candidate.SelectedTopicId
     }
-    if (-not $Topic) {
+    if (-not ($Topic -or $TopicNames)) {
         if ($Json) { throw 'Defer topic routing without passing a meeting draft.' }
         Set-MeetingTopicReview $Root $Candidate $true
         return [pscustomobject]@{ Status = 'needs-topic'; CandidateId = $Candidate.Id }
     }
 
-    $catalog = Get-TopicCatalog $Root $Topic
+    $catalog = if (-not $TopicNames) { Get-TopicCatalog $Root $Topic }
+    if ($TopicNames -and -not $Json) { throw 'An explicit meeting topic path requires an evidenced draft.' }
+    if (-not $Candidate.Artifact.SourceUrl) { throw 'No exact, usable source link was returned for the eligible occurrence.' }
+    $draft = Get-MeetingRecordDraft $Candidate $AccountId $Json
+    $heading = if ($Candidate.Subject) { ConvertTo-WikiText $Candidate.Subject 160 } else { 'Meeting' }
+    if ($TopicNames) {
+        $vault = & $CheckBinding
+        $catalog = Get-OrCreateWikiTopicPath $vault (Get-WikiTopicIndex $Root) $TopicNames $CheckBinding `
+            -RequiredTopicId $Candidate.SelectedTopicId
+    }
     $pageText = [IO.File]::ReadAllText($catalog.Path, $encoding)
     $folder = [IO.Path]::GetDirectoryName($catalog.Path)
     $fileName = "meeting-$($Candidate.Id).md"
     $notePath = Join-Path $folder $fileName
     $tasksPath = Join-Path $Root 'tasks' $fileName
     $ideasPath = Join-Path $Root 'ideas' $fileName
-    if (-not $Candidate.Artifact.SourceUrl) { throw 'No exact, usable source link was returned for the eligible occurrence.' }
-    $draft = Get-MeetingRecordDraft $Candidate $AccountId $Json
-    $heading = if ($Candidate.Subject) { ConvertTo-WikiText $Candidate.Subject 160 } else { 'Meeting' }
     $source = $Candidate.Artifact.SourceUrl.Replace('&', '&amp;')
     $toTasks = [IO.Path]::GetRelativePath($folder, $tasksPath).Replace('\', '/')
     $toIdeas = [IO.Path]::GetRelativePath($folder, $ideasPath).Replace('\', '/')
@@ -123,6 +130,7 @@ function Write-WorkMeetingRecords([string]$Root, $Candidate, [string]$AccountId,
     $meetingLink = "[Meeting](<$toNote>)"
     $taskLines = @($draft.Tasks | ForEach-Object { "- [ ] $_ $meetingLink" }) -join "`n"
     $ideaLines = @($draft.Ideas | ForEach-Object { "- $_ $meetingLink" }) -join "`n"
+    if ($TopicNames) { $null = & $CheckBinding }
     foreach ($path in @($tasksPath, $ideasPath)) { [void][IO.Directory]::CreateDirectory((Split-Path -Parent $path)) }
     Write-NewWikiFile $tasksPath "# Tasks: $heading`n`n$meetingLink`n`n$taskLines`n"
     Write-NewWikiFile $ideasPath "# Ideas: $heading`n`n$meetingLink`n`n$ideaLines`n"

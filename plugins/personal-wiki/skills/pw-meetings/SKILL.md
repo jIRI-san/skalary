@@ -119,17 +119,19 @@ does not mean notes were imported. A manual request does not authorize unattende
 Call `ListTopics` in the same selected wiki. If the operator
 has saved a topic in Wiki Overview, use the candidate's `SelectedTopicId`; do not
 override it with a guess or contradictory choice. If the saved topic is missing or the
-operator wants to change it, return to review before drafting. Otherwise resolve an
-explicitly named topic or require one clear topic match from the already permitted
-evidence. Do not create a topic implicitly.
-With unknown or ambiguous routing, call
+operator wants a different path, return to review before drafting. Without a saved topic,
+use one clear existing topic or the literal names of an explicitly requested root-to-leaf
+path. Only manual filing with that explicit request may create missing levels, up to
+four including the root. Do not infer a new path from meeting evidence or pre-create
+topics. If the requested path is ambiguous, ask rather than trying another destination.
+If no destination is clear and the operator did not supply a path, call
 `WriteMeetingRecords` with the same window and receipt arguments and `-CandidateId '<Id>'`,
 but no topic or draft. This queues only the occurrence metadata for review; do not generate
 or persist draft notes. An operator can create a topic with `/pw-topic` and choose it on a
 later approved pass.
 
-For a resolved topic, read one eligible occurrence's permitted content through the
-documented AI insight or exact transcript content route. Read the transcript only if
+For a selected existing topic or explicit path, read one eligible occurrence's permitted
+content through the documented AI insight or exact transcript content route. Read the transcript only if
 the host can provide it without saving or attaching raw content. Verify account,
 occurrence, artifact, readable content and the returned source link. An available pointer,
 a different recording, or policy denial is not evidence. Report missing readable evidence
@@ -137,7 +139,11 @@ or a missing link without writing or trying another provider.
 
 Add the returned `sourceUrl` to the matched available observation if it was not already
 included. Then call `WriteMeetingRecords` with the same window and scoped receipt data,
-`-CandidateId '<Id>' -TopicId '<topic ID>' -RecordJson '<JSON>'`. The draft fields are
+`-CandidateId '<Id>' -RecordJson '<JSON>'` and either `-TopicId '<topic ID>'` or
+`-TopicPath @('Atlas', 'Reviews', 'Fieldwork')` for an explicitly requested path.
+The helper checks the eligible occurrence, source link, draft and any saved topic before
+creating missing levels. Scheduled visits and inferred routing still use existing topic IDs
+only. The draft fields are
 `eventId`, `onlineMeetingId`, `artifactId`, `artifactKind`, `summary`, `actions`, and `ideas`.
 Use the eligible artifact IDs exactly. Write a concise factual paraphrase and separate actual
 ideas (a JSON string array), not raw source body, attributed decisions not made, or implied
@@ -149,5 +155,7 @@ unowned suggestions do not establish it. Use a relative deadline only if the occ
 context fixes an unambiguous date; otherwise keep it undated.
 
 Return the existing or new meeting, task and idea links plus any unresolved topic or evidence.
-An already-filed occurrence is not rewritten or moved. To update a task status, edit its
-local Markdown checkbox; filing never resets it and never writes an Outlook task.
+An already-filed occurrence is not rewritten, moved, or used to create an unused path.
+If a write fails after creating topics, report the failure; empty requested levels may remain.
+To update a task status, edit its local Markdown checkbox; filing never resets it and never
+writes an Outlook task.

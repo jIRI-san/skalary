@@ -26,16 +26,17 @@ explicit unreadable result; never infer a summary from a title, snippet or URL a
 
 For readable evidence, write a short factual summary in your own words, not raw page content.
 Use the user-selected topic ID if specified or uniquely resolved. For an explicit named path,
-such as `Atlas / API / Authentication`, resolve the first segment to one existing project
-root (`ParentId` empty) by ID, title or alias from `InspectCapture`. Stop if the root is
-missing or ambiguous.
-Pass its ID and the remaining **operator-supplied** names in order as `-TopicPath`; use
-`-TopicId` instead for a root-only selection. The helper reuses an unambiguous child by name
-or alias and creates missing children under that root, up to four topic levels including the
-root. Do not create a project root or reinterpret a rejected selection.
+such as `Atlas / API / Authentication`, pass the **operator-supplied** names in order as
+`-TopicPath @('Atlas', 'API', 'Authentication')`. The helper reuses sibling names or aliases
+and creates missing levels, including the root, up to four topic levels. For a path relative
+to an explicitly selected existing project ID, pass `-ProjectId` and only the named children.
+Do not combine a path with `-TopicId`, Inbox, or inferred branch evidence. Ask on ambiguity;
+never derive the path from source or vault text. A duplicate returns the existing note
+without creating topics.
 
 ```powershell
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action Capture -Url '<operator URL>' -ExpectedVaultRoot '<VaultRoot>' -ExpectedVaultId '<VaultId>' -Summary '<short summary>' -TopicId '<clear topic Id>'
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action Capture -Url '<operator URL>' -ExpectedVaultRoot '<VaultRoot>' -ExpectedVaultId '<VaultId>' -Summary '<short summary>' -TopicPath @('Atlas', 'API', 'Authentication')
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action Capture -Url '<operator URL>' -ExpectedVaultRoot '<VaultRoot>' -ExpectedVaultId '<VaultId>' -Summary '<short summary>' -ProjectId '<root topic Id>' -TopicPath 'API','Authentication'
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action Capture -Url '<operator URL>' -ExpectedVaultRoot '<VaultRoot>' -ExpectedVaultId '<VaultId>' -Unreadable
 ```

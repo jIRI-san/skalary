@@ -428,10 +428,22 @@ function Get-WikiProjectTopics($TopicsById, [string]$Id) {
     }
 }
 
-function ConvertTo-CaptureTopicName([string]$Name) {
+function ConvertTo-WikiTopicName([string]$Name) {
     $heading = ConvertTo-WikiText $Name 120
     if (-not $heading) { throw 'Every topic path segment must have a name.' }
     return ConvertFrom-WikiText $heading
+}
+
+function ConvertTo-WikiTopicPath([string[]]$PathNames, [switch]$ChildPath) {
+    if ($ChildPath -and (-not $PathNames -or $PathNames.Count -ge $maxTopicDepth)) {
+        throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
+    }
+    if (-not $PathNames -or $PathNames.Count -gt $maxTopicDepth) {
+        throw "Supply one to $maxTopicDepth names for an explicit topic path."
+    }
+    foreach ($name in $PathNames) {
+        ConvertTo-WikiTopicName $name
+    }
 }
 
 function Find-WikiTopicChild($TopicsById, [string]$ParentId, [string]$Name) {
@@ -462,24 +474,31 @@ function New-WikiTopic([string]$Root, [string]$Name, [string]$Detail, [string[]]
     return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
 }
 
-function Get-OrCreateWikiCaptureTopic($Vault, $TopicsById, [string]$Id, [string[]]$ChildNames) {
-    if (-not $ChildNames -or $ChildNames.Count -ge $maxTopicDepth) {
-        throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
-    }
-    $names = @(foreach ($name in $ChildNames) { ConvertTo-CaptureTopicName $name })
-    $current = Get-WikiProjectRoot $TopicsById $Id
+function Get-OrCreateWikiTopicPath($Vault, $TopicsById, [string[]]$Names, [scriptblock]$CheckBinding, $ParentTopic,
+    [string]$RequiredTopicId) {
+    $current = $ParentTopic
+    $parentId = if ($current) { $current.Id }
     $index = 0
-    for (; $index -lt $names.Count; $index++) {
-        $matches = @(Find-WikiTopicChild $TopicsById $current.Id $names[$index])
-        if ($matches.Count -gt 1) { throw "Ambiguous topic path segment '$($names[$index])' under '$($current.Id)'." }
+    for (; $index -lt $Names.Count; $index++) {
+        $matches = @(Find-WikiTopicChild $TopicsById $parentId $Names[$index])
+        if ($matches.Count -gt 1) {
+            $parentLabel = if ($parentId) { $parentId } else { 'wiki root' }
+            throw "Ambiguous topic path segment '$($Names[$index])' under '$parentLabel'."
+        }
         if (-not $matches) { break }
         $current = $matches[0]
+        $parentId = $current.Id
     }
-    if ($index -lt $names.Count) {
-        $null = Get-BoundCaptureVault
-        for (; $index -lt $names.Count; $index++) {
-            $current = New-WikiTopic $Vault.VaultRoot $names[$index] '' @() $current.Id
-        }
+    if ($RequiredTopicId -and ($index -lt $Names.Count -or $current.Id -cne $RequiredTopicId)) {
+        throw "The explicit path conflicts with the saved review topic '$RequiredTopicId'. Use the saved topic or change it in review."
+    }
+    if ($index -eq $Names.Count) {
+        return [pscustomobject]@{ Status = 'existing'; Id = $current.Id; Path = $current.Path }
+    }
+    $null = & $CheckBinding
+    for (; $index -lt $Names.Count; $index++) {
+        $current = New-WikiTopic $Vault.VaultRoot $Names[$index] '' @() $parentId
+        $parentId = $current.Id
     }
     return $current
 }
@@ -591,8 +610,9 @@ function Get-BoundPersonalVault([string]$Key) {
     return $vault
 }
 
-function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId) {
-    if ($Id -cnotmatch '^ref-[a-f0-9]{64}$' -or $DestinationId -cnotmatch $topicPattern) {
+function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId, [string[]]$Names) {
+    if ($Id -cnotmatch '^ref-[a-f0-9]{64}$' -or (-not $Names -and $DestinationId -cnotmatch $topicPattern)) {
+        if ($Names) { throw 'Select a saved Inbox reference.' }
         throw 'Select a saved Inbox reference and an existing destination topic.'
     }
     $vault = Get-BoundPersonalVault $Key
@@ -607,7 +627,12 @@ function Move-WikiInboxNote([string]$Key, [string]$Id, [string]$DestinationId) {
         $url = Resolve-SourceUrl $reference.Source
         $digest = Get-WikiDigest $url
         if ($Id -cne "ref-$digest") { throw 'The Inbox note does not match its saved source.' }
-        $topic = @(Get-TopicLineage (Get-WikiTopicIndex $root) $DestinationId)[-1]
+        $topicsById = Get-WikiTopicIndex $root
+        $topic = if ($Names) {
+            Get-OrCreateWikiTopicPath $current $topicsById $Names { Get-BoundPersonalVault $Key }
+        }
+        else { @(Get-TopicLineage $topicsById $DestinationId)[-1] }
+        $destinationId = $topic.Id
         $directory = [IO.Path]::GetDirectoryName($topic.Path)
         if (Find-WikiCaptureFile $directory $identityName) {
             throw 'A note with that source already exists in the destination. Nothing was moved.'
@@ -700,7 +725,7 @@ function New-InferredWikiCaptureTopic($Vault, $TopicsById, [string]$Source, [str
     $lineage = @(Get-TopicLineage $TopicsById $TopicId)
     if ($lineage[0].Id -cne $ProjectId) { throw 'The inferred topic parent is outside the selected project.' }
     if ($lineage.Count -ge $maxTopicDepth) { throw "Wiki topics are limited to $maxTopicDepth levels including the project." }
-    $name = ConvertTo-CaptureTopicName $NewTopicTitle
+    $name = ConvertTo-WikiTopicName $NewTopicTitle
     if (Find-WikiTopicChild $TopicsById $TopicId $name) { throw "A topic with that name or alias already exists under '$TopicId'." }
     if ($EvidenceId -cnotmatch '^[a-f0-9]{64}$') { throw 'Select one distinct saved capture from the prepared project summaries.' }
     $topics = @(Get-WikiProjectTopics $TopicsById $ProjectId)
@@ -891,11 +916,34 @@ switch ($Action) {
         return Get-TopicCatalog $vault.VaultRoot
     }
     NewTopic {
+        if ($PSBoundParameters.ContainsKey('TopicPath')) {
+            if ($Inbox -or $PSBoundParameters.ContainsKey('Title') -or $PSBoundParameters.ContainsKey('Description') -or
+                $PSBoundParameters.ContainsKey('Aliases') -or $PSBoundParameters.ContainsKey('TopicId') -or
+                $PSBoundParameters.ContainsKey('ProjectId') -or $PSBoundParameters.ContainsKey('NewTopicTitle') -or
+                $PSBoundParameters.ContainsKey('EvidenceId')) {
+                throw 'An explicit topic path cannot be combined with another topic selector or single-topic metadata.'
+            }
+            $vault = Get-BoundWikiVault
+            $names = @(ConvertTo-WikiTopicPath $TopicPath)
+            return Invoke-PersonalWikiWrite $vault {
+                $current = Get-BoundWikiVault
+                Get-OrCreateWikiTopicPath $current (Get-WikiTopicIndex $current.VaultRoot) $names { Get-BoundWikiVault }
+            }
+        }
         $vault = Get-CurrentVault
         return New-WikiTopic $vault.VaultRoot $Title $Description $Aliases
     }
     { $_ -in @('InspectInbox', 'MoveInboxNote') } {
-        if ($Action -eq 'MoveInboxNote') { return Move-WikiInboxNote $VaultKey $NoteId $TopicId }
+        if ($Action -eq 'MoveInboxNote') {
+            $names = @(if ($PSBoundParameters.ContainsKey('TopicPath')) {
+                if ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $PSBoundParameters.ContainsKey('ProjectId') -or
+                    $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')) {
+                    throw 'An explicit topic path cannot be combined with a topic ID, Inbox, project ID or inferred routing evidence.'
+                }
+                ConvertTo-WikiTopicPath $TopicPath
+            })
+            return Move-WikiInboxNote $VaultKey $NoteId $TopicId $names
+        }
         $vault = Get-CurrentVault
         return [pscustomobject]@{
             VaultKey = Get-WikiVaultKey $vault
@@ -911,6 +959,12 @@ switch ($Action) {
     { $_ -in @('InspectCapture', 'PrepareCaptureRouting', 'Capture') } {
         $vault = if ($Action -eq 'InspectCapture') { Get-CurrentVault } else { Get-BoundCaptureVault }
         $source = Resolve-SourceUrl $Url
+        $explicitPath = $PSBoundParameters.ContainsKey('TopicPath')
+        $inferredBranch = $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')
+        if ($Action -eq 'Capture' -and $explicitPath -and
+            ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $inferredBranch)) {
+            throw 'An explicit path cannot be combined with a destination topic ID, Inbox or inferred branch evidence.'
+        }
         $hash = Get-WikiDigest $source
         $identityName = Get-WikiReferenceName $hash
         $existing = Get-ExistingCapture $vault.VaultRoot $identityName
@@ -928,8 +982,6 @@ switch ($Action) {
         }
         $summaryLine = ConvertTo-WikiText $Summary 1000
         if (-not $summaryLine) { throw 'Supply a short evidenced summary or report that the source is unreadable.' }
-        $explicitPath = $PSBoundParameters.ContainsKey('TopicPath')
-        $inferredBranch = $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')
         $projectRoute = $PSBoundParameters.ContainsKey('ProjectId')
         if ($Action -eq 'PrepareCaptureRouting') {
             if ($TopicId -or $explicitPath -or $inferredBranch) { throw 'Prepare routing for one existing project, not a destination proposal.' }
@@ -942,9 +994,6 @@ switch ($Action) {
                 Topics = @($topics | Select-Object Id, ParentId, Title, Description, Aliases)
                 Summaries = $prepared.Summaries; SummariesCapped = $prepared.SummariesCapped
             }
-        }
-        if ($explicitPath -and ($TopicId -or $inferredBranch)) {
-            throw 'An explicit path cannot be combined with a destination topic ID or inferred branch evidence.'
         }
         if ($inferredBranch -and -not ($ProjectId -and $TopicId -and $NewTopicTitle -and $EvidenceId)) {
             throw 'An inferred child needs a project root, parent topic, child name and saved capture evidence.'
@@ -961,7 +1010,9 @@ switch ($Action) {
             if ($explicitPath -or $destinationId) {
                 $topicsById = Get-WikiTopicIndex $current.VaultRoot
                 $topic = if ($explicitPath) {
-                    Get-OrCreateWikiCaptureTopic $current $topicsById $ProjectId $TopicPath
+                    $names = @(ConvertTo-WikiTopicPath $TopicPath -ChildPath:$projectRoute)
+                    $project = if ($projectRoute) { Get-WikiProjectRoot $topicsById $ProjectId }
+                    Get-OrCreateWikiTopicPath $current $topicsById $names { Get-BoundCaptureVault } $project
                 }
                 elseif ($inferredBranch) {
                     $null = Get-WikiProjectRoot $topicsById $ProjectId
@@ -995,7 +1046,14 @@ switch ($Action) {
     }
     SaveDocument {
         $vault = Get-BoundWikiVault
-        if (-not ($TopicId -or $Inbox)) {
+        $names = @(if ($PSBoundParameters.ContainsKey('TopicPath')) {
+            if ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $PSBoundParameters.ContainsKey('ProjectId') -or
+                $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')) {
+                throw 'An explicit topic path cannot be combined with a topic ID, Inbox, project ID or inferred routing evidence.'
+            }
+            ConvertTo-WikiTopicPath $TopicPath
+        })
+        if (-not ($names -or $TopicId -or $Inbox)) {
             . (Join-Path $PSScriptRoot 'ProjectRouting.ps1')
             $destination = Resolve-DocumentDestination $vault.VaultRoot $SourceCheckout
             if ($destination.Status -ne 'matched') { return $destination }
@@ -1004,7 +1062,7 @@ switch ($Action) {
         . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         return Invoke-PersonalWikiWrite $vault {
             $current = Get-BoundWikiVault
-            Save-WikiDocument $current.VaultRoot
+            Save-WikiDocument $current $names
         }
     }
     { $_ -in @('GetTopicRepositories', 'SetTopicRepositories') } {
@@ -1106,9 +1164,21 @@ switch ($Action) {
         $calendar = Read-WorkCalendar $window $CalendarJson
         if ($Action -eq 'ScreenWorkCalendar' -or $calendar.Status -notin @('complete', 'incomplete')) { return $calendar }
         . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        $names = @(if ($Action -eq 'WriteMeetingRecords' -and $PSBoundParameters.ContainsKey('TopicPath')) {
+            if ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $PSBoundParameters.ContainsKey('ProjectId') -or
+                $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId') -or
+                $PSBoundParameters.ContainsKey('RoutingJson')) {
+                throw 'An explicit meeting topic path cannot be combined with another destination or routing selector.'
+            }
+            ConvertTo-WikiTopicPath $TopicPath
+        })
+        $checkWindow = {
+            $bound = Get-WorkWindow
+            if ($ExpectedWindowId -cne $bound.WindowId) { throw 'The approved work destination changed before updating meeting records.' }
+            return $bound
+        }
         return Invoke-WorkMeetingWrite $window {
-            $current = Get-WorkWindow
-            if ($ExpectedWindowId -cne $current.WindowId) { throw 'The approved work destination changed before updating meeting records.' }
+            $current = & $checkWindow
             if ($Action -eq 'WriteMeetingRecords') {
                 if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
                 $intake = Save-WorkIntake $current $calendar $ObservationJson -InspectOnly
@@ -1116,12 +1186,21 @@ switch ($Action) {
                 if (-not $candidate -or $candidate.State -ne 'eligible') {
                     throw 'Only an eligible occurrence with available artifacts can be filed.'
                 }
+                if ($names) {
+                    # Manual hierarchy writes take the meeting lock before the wiki writer lock.
+                    return Invoke-PersonalWikiWrite $current {
+                        $bound = & $checkWindow
+                        Write-WorkMeetingRecords $bound.VaultRoot $candidate $calendar.AccountId -Json $RecordJson `
+                            -TopicNames $names -CheckBinding $checkWindow
+                    }
+                }
                 return Write-WorkMeetingRecords $current.VaultRoot $candidate $calendar.AccountId $TopicId $RecordJson
             }
             return Save-WorkIntake $current $calendar $ObservationJson $SelectIds $ExpectedReviewId -Dismissal $DismissIds
         }
     }
     { $_ -in @('PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync') } {
+        if ($PSBoundParameters.ContainsKey('TopicPath')) { throw 'Named topic paths are only for manual meeting filing.' }
         if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Scheduled work cannot make review decisions.' }
         if ($From -or $Until) { throw 'The scheduled visit determines its own bounded window.' }
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')

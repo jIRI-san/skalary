@@ -129,19 +129,18 @@ function Add-DocumentTopicLink([string]$Directory, [string]$Guide, [string]$Head
     Set-WikiFile $page.FullName $text $snapshot.Encoding -BeforeReplace { $null = Get-BoundWikiVault }
 }
 
-function Save-WikiDocument([string]$Root) {
-    if ([bool]$TopicId -eq [bool]$Inbox) { throw 'Choose exactly one existing topic or Inbox before saving.' }
+function Save-WikiDocument($Vault, [string[]]$Names) {
+    if (-not $Names -and [bool]$TopicId -eq [bool]$Inbox) {
+        throw 'Choose exactly one existing topic or Inbox before saving.'
+    }
     if ([bool]$DocumentPath -eq (-not [string]::IsNullOrWhiteSpace($Markdown))) {
         throw 'Select exactly one generated original file or conversation explanation.'
     }
     $heading = ConvertTo-WikiText $Title 120
     $summaryLine = ConvertTo-WikiText $Summary 1000
     if (-not ($heading -and $summaryLine)) { throw 'Supply a document title and short summary.' }
-    $directory = Join-Path $Root 'inbox'
-    if ($TopicId) {
-        $topic = Get-TopicCatalog $Root $TopicId
-        $directory = [IO.Path]::GetDirectoryName($topic.Path)
-    }
+    $root = $Vault.VaultRoot
+    $topic = if ($TopicId) { Get-TopicCatalog $root $TopicId }
 
     $sources = @(if ($DocumentPath) { Get-DocumentSource $DocumentPath 'original' 'original' }
         for ($i = 0; $i -lt $AttachmentPath.Count; $i++) {
@@ -160,16 +159,21 @@ function Save-WikiDocument([string]$Root) {
     $attachments = @(foreach ($source in $sources) {
         if ($source.Relative -ne $primary) { $source.Relative }
     })
-    $existing = Get-ExistingCapture $Root (Join-Path $name 'guide.md')
+    $existing = Get-ExistingCapture $root (Join-Path $name 'guide.md')
     if ($existing) {
         $result = Get-DocumentResult 'duplicate' $existing.Path $primary $attachments
         $owner = [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($existing.Path))
-        if (-not $owner.Equals((Join-Path $Root 'inbox'), $pathComparison)) {
+        if (-not $owner.Equals((Join-Path $root 'inbox'), $pathComparison)) {
             Add-DocumentTopicLink $owner $existing.Path $heading
         }
         return $result
     }
 
+    if ($Names) {
+        $topicsById = Get-WikiTopicIndex $root
+        $topic = Get-OrCreateWikiTopicPath $Vault $topicsById $Names { Get-BoundWikiVault }
+    }
+    $directory = if ($topic) { [IO.Path]::GetDirectoryName($topic.Path) } else { Join-Path $root 'inbox' }
     $bundle = Join-Path $directory $name
     $stage = Join-Path $directory ('.pw-' + [guid]::NewGuid().ToString('N') + '.tmp')
     if (Get-VaultItem $stage) { throw "Document staging path already exists: '$stage'." }
@@ -203,7 +207,7 @@ function Save-WikiDocument([string]$Root) {
             }
             $body += "`n"
         }
-        if ($TopicId) { $body += "`n[Topic](<../index.md>)`n" }
+        if ($topic) { $body += "`n[Topic](<../index.md>)`n" }
         Write-NewWikiFile (Join-Path $stage 'guide.md') $body
         $null = Get-BoundWikiVault
         [IO.Directory]::Move($stage, $bundle)
@@ -212,6 +216,6 @@ function Save-WikiDocument([string]$Root) {
         if ([IO.Directory]::Exists($stage)) { [IO.Directory]::Delete($stage, $true) }
     }
     $guide = Join-Path $bundle 'guide.md'
-    if ($TopicId) { Add-DocumentTopicLink $directory $guide $heading }
+    if ($topic) { Add-DocumentTopicLink $directory $guide $heading }
     return Get-DocumentResult 'saved' $guide $primary $attachments
 }

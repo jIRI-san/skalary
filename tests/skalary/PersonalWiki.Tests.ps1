@@ -1103,6 +1103,278 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath (Join-Path $personal.VaultRoot 'inbox') -Force).Count | Should -Be 0
     }
 
+    It 'test:PersonalWiki.ExplicitHierarchySave creates a flat chain, links byte-identical payloads, and reuses the leaf for explanations' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $other = & $wiki -Action NewTopic -Title 'section B'
+        $checkout = Join-Path $profile 'checkout'
+        $origin = 'https://example.org/guides/demo.git'
+        New-ProjectCheckout $checkout $origin
+        $null = & $wiki -Action SetTopicRepositories @bound -TopicId $other.Id -Repository $origin
+
+        $original = Join-Path $profile 'Original guide.bin'
+        $attachment = Join-Path $profile 'Figure (1).png'
+        [IO.File]::WriteAllBytes($original, [byte[]]@(0, 255, 13, 10))
+        [IO.File]::WriteAllBytes($attachment, [byte[]]@(137, 80, 78, 71))
+        $saved = & $wiki -Action SaveDocument @bound -SourceCheckout $checkout `
+            -Title 'Generated guide' -Summary 'Selected guide and figure.' -DocumentPath $original `
+            -AttachmentPath $attachment -TopicPath 'topicA','section B','subsection X'
+        $saved.Status | Should -BeExactly saved
+
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 4
+        $root = $topics | Where-Object Title -CEQ 'topicA'
+        $root.ParentId | Should -BeNullOrEmpty
+        $section = $topics | Where-Object ParentId -CEQ $root.Id
+        $section.Title | Should -BeExactly 'section B'
+        $leaf = $topics | Where-Object ParentId -CEQ $section.Id
+        $leaf.Title | Should -BeExactly 'subsection X'
+        foreach ($topic in @($root, $section, $leaf)) {
+            $topic.Path | Should -BeExactly (Join-Path $vault.VaultRoot 'topics' $topic.Id 'index.md')
+        }
+
+        $leafFolder = Split-Path -Parent $leaf.Path
+        $bundle = Split-Path -Parent $saved.Path
+        Split-Path -Parent $bundle | Should -BeExactly $leafFolder
+        $guideLink = [IO.Path]::GetRelativePath($leafFolder, $saved.Path).Replace('\', '/')
+        Get-Content -LiteralPath $leaf.Path -Raw | Should -Match ([regex]::Escape("- [Generated guide](<$guideLink>)"))
+        $guide = Get-Content -LiteralPath $saved.Path -Raw
+        $guide | Should -Match ([regex]::Escape('[Topic](<../index.md>)'))
+        foreach ($payload in @($saved.Document) + $saved.Attachments) {
+            $guide | Should -Match ([regex]::Escape("](<$($payload.Link)>)"))
+            [IO.Path]::GetFullPath((Join-Path $bundle ([uri]::UnescapeDataString($payload.Link)))) |
+                Should -BeExactly $payload.Path
+        }
+        (Get-FileHash -LiteralPath $saved.Document.Path).Hash | Should -BeExactly (Get-FileHash -LiteralPath $original).Hash
+        (Get-FileHash -LiteralPath $saved.Attachments[0].Path).Hash | Should -BeExactly (Get-FileHash -LiteralPath $attachment).Hash
+
+        $page = Get-Content -LiteralPath $section.Path -Raw
+        Set-Content -LiteralPath $section.Path -NoNewline -Value ($page.Replace('Aliases: ', 'Aliases: Detail'))
+        $explanation = 'Selected **explanation**.'
+        $second = & $wiki -Action SaveDocument @bound -Title 'Walkthrough' -Summary 'Selected explanation.' `
+            -Markdown $explanation -TopicPath 'TOPICA','detail','Subsection X'
+        $second.Status | Should -BeExactly saved
+        Split-Path -Parent (Split-Path -Parent $second.Path) | Should -BeExactly $leafFolder
+        Get-Content -LiteralPath $second.Document.Path -Raw | Should -BeExactly $explanation
+        @(& $wiki -Action ListTopics).Count | Should -Be 4
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards creates no topics or bundles for invalid paths, selections, inputs or vault binding' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Blocked guide'; Summary = 'Disposable synthetic guide.'
+        }
+        $path = @('Unwritten','Child')
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath @() } |
+            Should -Throw '*one to 4 names*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath 'Unwritten',' ' } |
+            Should -Throw '*every topic path segment must have a name*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath 'Unwritten','B','C','D','E' } |
+            Should -Throw '*one to 4 names*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path -TopicId 'topic-gone-1234abcd' } |
+            Should -Throw '*cannot be combined*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path -Inbox } |
+            Should -Throw '*cannot be combined*'
+        { & $wiki -Action SaveDocument @request -TopicPath $path } | Should -Throw '*select exactly one*'
+
+        $missing = Join-Path $profile 'missing.png'
+        $result = & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path -AttachmentPath $missing
+        $result.Status | Should -BeExactly incomplete
+        $result.MissingInputs[0].Path | Should -BeExactly $missing
+        { & $wiki -Action SaveDocument @request -DocumentPath 'relative.txt' -TopicPath $path } |
+            Should -Throw '*absolute local path*'
+        $request.ExpectedVaultId = '0' * 32
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path } | Should -Throw '*vault changed*'
+        @(Get-ChildItem -LiteralPath @((Join-Path $vault.VaultRoot 'topics'), (Join-Path $vault.VaultRoot 'inbox')) -Force).Count |
+            Should -Be 0
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards rejects ambiguous siblings and returns a duplicate without an unused branch' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Duplicate guide'; Summary = 'Disposable synthetic guide.'
+        }
+        $null = & $wiki -Action NewTopic -Title 'Shared'
+        $null = & $wiki -Action NewTopic -Title 'Other' -Aliases 'Shared'
+        { & $wiki -Action SaveDocument @request -Markdown 'New text' -TopicPath 'Shared','Unwritten' } |
+            Should -Throw "*ambiguous topic path segment 'Shared'*"
+
+        $first = & $wiki -Action SaveDocument @request -Markdown 'Existing text' -Inbox
+        $first.Status | Should -BeExactly saved
+        Add-Content -LiteralPath $first.Path -Value 'Keep my edits.'
+        $edited = Get-Content -LiteralPath $first.Path -Raw
+        $repeat = & $wiki -Action SaveDocument @request -Markdown 'Existing text' -TopicPath 'Unwritten','Child'
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.Path | Should -BeExactly $first.Path
+        Get-Content -LiteralPath $first.Path -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards surfaces a real staging write failure after topic creation without publishing a bundle' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $fault = @{ Collision = $null }
+        Mock Join-Path {
+            $guide = [IO.Path]::Combine([string]$Path[0], $ChildPath)
+            [IO.File]::WriteAllText($guide, 'A competing file occupies the staged guide path.')
+            $fault.Collision = $guide
+            return $guide
+        } -ParameterFilter { $Path -like '*.pw-*.tmp' -and $ChildPath -ceq 'guide.md' }
+
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Interrupted guide'; Summary = 'Disposable synthetic guide.'; Markdown = 'Selected text.'
+            TopicPath = @('Atlas','API')
+        }
+        $output = [Collections.Generic.List[object]]::new()
+        { & $wiki -Action SaveDocument @request | ForEach-Object { $output.Add($_) } } | Should -Throw '*already exists*'
+        $fault.Collision | Should -Not -BeNullOrEmpty
+        $output.Count | Should -Be 0
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 2
+        $root = $topics | Where-Object Title -CEQ 'Atlas'
+        $leaf = $topics | Where-Object ParentId -CEQ $root.Id
+        $leaf.Title | Should -BeExactly API
+        $leafDirectory = Split-Path -Parent $leaf.Path
+        (Split-Path -Parent (Split-Path -Parent $fault.Collision)) | Should -BeExactly $leafDirectory
+        (Get-ChildItem -LiteralPath $leafDirectory -Force).Name | Should -BeExactly 'index.md'
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyContracts ships explicit path guidance for all five writers without granting automatic creation' {
+        $automaticGuards = @{
+            'pw-capture' = 'Never pass inferred names via `-TopicPath`'
+            'pw-save' = 'do not infer a new hierarchy'
+            'pw-file' = 'do not infer\s+a destination'
+            'pw-topic' = 'never create topics to satisfy `open`'
+            'pw-meetings' = 'Scheduled visits and inferred routing still use existing topic IDs\s+only'
+        }
+        foreach ($skill in $automaticGuards.Keys) {
+            $guidance = Get-Content -LiteralPath (Join-Path $native 'personal-wiki' 'skills' $skill 'SKILL.md') -Raw
+            $guidance | Should -Match '-TopicPath\s+@\(' -Because "$skill ships a literal named-path example"
+            $guidance | Should -Match '\bcreat(?:e|es|ing) missing levels\b' -Because "$skill describes named-path creation"
+            $guidance | Should -Match $automaticGuards[$skill] -Because "$skill retains its automatic routing limit"
+        }
+
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $request = $bound + @{ Title = 'Review guide'; Summary = 'Guide for Atlas / Reviews.'; Markdown = 'Selected text.' }
+        (& $wiki -Action SaveDocument @request).Status | Should -BeExactly needs-destination
+        (& $wiki -Action Capture @bound -Url 'https://example.org/guides/review' -Summary $request.Summary).Status |
+            Should -BeExactly inbox
+        @(& $wiki -Action ListTopics).Count | Should -Be 0
+
+        (& $wiki -Action SaveDocument @request -TopicPath @('Atlas', 'Reviews')).Status | Should -BeExactly saved
+        @(& $wiki -Action ListTopics).Count | Should -Be 2
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyCommands creates or reuses named destinations for topic creation, capture and Inbox filing' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $topic = & $wiki -Action NewTopic @bound -TopicPath 'Atlas','API'
+        $topic.Status | Should -BeExactly created
+        $same = & $wiki -Action NewTopic @bound -TopicPath 'atlas','api'
+        $same.Status | Should -BeExactly existing
+        $same.Id | Should -BeExactly $topic.Id
+        $same.Path | Should -BeExactly $topic.Path
+
+        $filed = & $wiki -Action Capture @bound -Url 'https://example.org/fieldwork/survey' `
+            -Summary 'Readable survey evidence.' -TopicPath 'Fieldwork','Survey / Tools','Meters'
+        $filed.Status | Should -BeExactly filed
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 5
+        $fieldwork = $topics | Where-Object Title -CEQ 'Fieldwork'
+        $survey = $topics | Where-Object ParentId -CEQ $fieldwork.Id
+        $survey.Title | Should -BeExactly 'Survey / Tools'
+        $meters = $topics | Where-Object Id -CEQ $filed.TopicId
+        $meters.Title | Should -BeExactly Meters
+        $meters.ParentId | Should -BeExactly $survey.Id
+        (Split-Path -Parent $filed.Path) | Should -BeExactly (Split-Path -Parent $meters.Path)
+        $filedName = Split-Path -Leaf $filed.Path
+        Get-Content -LiteralPath $meters.Path -Raw | Should -Match ([regex]::Escape("](<$filedName>)"))
+
+        $source = 'https://example.org/atlas/signing'
+        $unfiled = & $wiki -Action Capture @bound -Url $source -Summary 'Readable signing evidence.'
+        $unfiled.Status | Should -BeExactly inbox
+        Add-Content -LiteralPath $unfiled.Path -Value 'Keep my edits.'
+        $hash = (Get-FileHash -LiteralPath $unfiled.Path).Hash
+        $inspection = & $wiki -Action InspectInbox
+        $noteId = $inspection.Notes[0].Id
+        $move = @{ VaultKey = $inspection.VaultKey; NoteId = $noteId }
+        $moved = & $wiki -Action MoveInboxNote @move -TopicPath 'ATLAS','api','Signing','Keys'
+        $moved.Status | Should -BeExactly moved
+        $moved.NoteId | Should -BeExactly $noteId
+        (Get-FileHash -LiteralPath $moved.Path).Hash | Should -BeExactly $hash
+        Test-Path -LiteralPath $unfiled.Path | Should -BeFalse
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 7
+        $signing = $topics | Where-Object ParentId -CEQ $topic.Id
+        $signing.Title | Should -BeExactly Signing
+        $keys = $topics | Where-Object Id -CEQ $moved.TopicId
+        $keys.Title | Should -BeExactly Keys
+        $keys.ParentId | Should -BeExactly $signing.Id
+        (Split-Path -Parent $moved.Path) | Should -BeExactly (Split-Path -Parent $keys.Path)
+        $movedName = Split-Path -Leaf $moved.Path
+        Get-Content -LiteralPath $keys.Path -Raw | Should -Match ([regex]::Escape("](<$movedName>)"))
+        (& $wiki -Action InspectCapture -Url "$source#repeat").Path | Should -BeExactly $moved.Path
+
+        { & $wiki -Action MoveInboxNote @move -TopicPath 'Unwritten','Child' } | Should -Throw '*no longer in Inbox*'
+        $duplicate = & $wiki -Action Capture @bound -Url $source -Summary 'A repeat.' -TopicPath 'Unwritten','Child'
+        $duplicate.Status | Should -BeExactly duplicate
+        $duplicate.Path | Should -BeExactly $moved.Path
+        @(& $wiki -Action ListTopics).Count | Should -Be 7
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards rejects mixed paths, invalid capture evidence and mismatched Inbox sources without creating topics' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $first = & $wiki -Action NewTopic -Title 'Shared'
+        $null = & $wiki -Action NewTopic -Title 'Other' -Aliases 'Shared'
+        $path = @('Unwritten','Child')
+        $capture = $bound + @{ Url = 'https://example.org/native/path'; TopicPath = $path }
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -TopicId $first.Id } |
+            Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -Inbox } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -TopicPath @() } |
+            Should -Throw '*one to 4 names*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -ProjectId $first.Id -TopicPath 'A','B','C','D' } |
+            Should -Throw '*one to 3 child names*'
+        { & $wiki -Action Capture @capture -Summary 'Readable evidence' -Url 'http://example.org/unsafe' } |
+            Should -Throw '*public HTTPS*'
+        { & $wiki -Action Capture @capture -Summary ' ' } | Should -Throw '*short evidenced summary*'
+        (& $wiki -Action Capture @capture -Unreadable).Status | Should -BeExactly unreadable
+
+        { & $wiki -Action NewTopic @bound -TopicPath $path -Title 'Mixed' } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action NewTopic @bound -TopicPath 'Shared','Unwritten' } | Should -Throw '*ambiguous topic path segment*'
+        { & $wiki -Action NewTopic @bound -ExpectedVaultId ('0' * 32) -TopicPath $path } | Should -Throw '*vault changed*'
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
+
+        $inboxUrl = 'https://example.org/native/inbox'
+        $inbox = & $wiki -Action Capture @bound -Url $inboxUrl -Summary 'Saved before filing.'
+        $text = Get-Content -LiteralPath $inbox.Path -Raw
+        $repeat = $bound + @{ Url = $inboxUrl; TopicPath = $path; Summary = 'Repeat evidence.' }
+        { & $wiki -Action Capture @repeat -TopicId $first.Id } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @repeat -Inbox } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @repeat -NewTopicTitle 'Inferred' } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @repeat -EvidenceId 'saved-evidence' } | Should -Throw '*cannot be combined*'
+        $duplicate = & $wiki -Action Capture @repeat
+        $duplicate.Status | Should -BeExactly duplicate
+        $duplicate.Path | Should -BeExactly $inbox.Path
+        Get-Content -LiteralPath $inbox.Path -Raw | Should -BeExactly $text
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 1
+
+        $inspection = & $wiki -Action InspectInbox
+        $move = @{ VaultKey = $inspection.VaultKey; NoteId = $inspection.Notes[0].Id; TopicPath = $path }
+        { & $wiki -Action MoveInboxNote @move -TopicId $first.Id } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action MoveInboxNote @move -TopicPath 'Unwritten',' ' } | Should -Throw '*every topic path segment*'
+        { & $wiki -Action MoveInboxNote @move -VaultKey ('0' * 64) } | Should -Throw '*vault changed*'
+        Set-Content -LiteralPath $inbox.Path -NoNewline -Value ($text.Replace('/native/inbox', '/native/changed'))
+        { & $wiki -Action MoveInboxNote @move } | Should -Throw '*does not match its saved source*'
+        Test-Path -LiteralPath $inbox.Path -PathType Leaf | Should -BeTrue
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
+    }
+
     It 'test:PersonalWiki.ProjectRouting binds two repositories and resolves equivalent origins from real linked worktrees' {
         $vault = Select-Wiki (Join-Path $profile 'vault')
         $project = & $wiki -Action NewTopic -Title 'Project'
@@ -2134,6 +2406,117 @@ else { '[999]' }
         { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
             Should -Throw '*not the approved destination*'
         Test-Path -LiteralPath (Join-Path $newWork.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyMeetings files a manual hierarchy with linked records and makes no new topics on repeat' {
+        $vault = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = New-MeetingArguments $vault
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $eligible = $batch.Candidates | Where-Object EventId -CEQ 'calendar-confirmed'
+        $request = $arguments + @{
+            CandidateId = $eligible.Id
+            RecordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+        }
+        $result = & $wiki -Action WriteMeetingRecords @request -TopicPath 'Atlas','Reviews','Fieldwork'
+        $result.Status | Should -BeExactly filed
+        $result.TaskCount | Should -Be 2
+        $result.IdeaCount | Should -Be 1
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 3
+        $root = $topics | Where-Object Title -CEQ 'Atlas'
+        $root.ParentId | Should -BeNullOrEmpty
+        $reviews = $topics | Where-Object ParentId -CEQ $root.Id
+        $reviews.Title | Should -BeExactly Reviews
+        $leaf = $topics | Where-Object ParentId -CEQ $reviews.Id
+        $leaf.Title | Should -BeExactly Fieldwork
+        $folder = Join-Path $vault.VaultRoot 'topics' $leaf.Id
+        $name = "meeting-$($eligible.Id).md"
+        $result.NotePath | Should -BeExactly (Join-Path $folder $name)
+        $result.TasksPath | Should -BeExactly (Join-Path $vault.VaultRoot 'tasks' $name)
+        $result.IdeasPath | Should -BeExactly (Join-Path $vault.VaultRoot 'ideas' $name)
+        Get-Content -LiteralPath $leaf.Path -Raw | Should -Match ([regex]::Escape("](<$name>)"))
+        Get-Content -LiteralPath $result.NotePath -Raw |
+            Should -Match ([regex]::Escape("[Topic](<index.md>) | [Tasks](<../../tasks/$name>) | [Ideas](<../../ideas/$name>)"))
+        foreach ($file in @($result.TasksPath, $result.IdeasPath)) {
+            Get-Content -LiteralPath $file -Raw | Should -Match ([regex]::Escape("[Meeting](<../topics/$($leaf.Id)/$name>)"))
+        }
+
+        Add-Content -LiteralPath $result.TasksPath -Value 'Keep my edits.'
+        $before = @(Get-FileHash -LiteralPath @($result.NotePath, $result.TasksPath, $result.IdeasPath))
+        $repeat = & $wiki -Action WriteMeetingRecords @request -TopicPath 'Unwritten','Child'
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.NotePath | Should -BeExactly $result.NotePath
+        $after = @(Get-FileHash -LiteralPath @($repeat.NotePath, $repeat.TasksPath, $repeat.IdeasPath))
+        Compare-Object -ReferenceObject $before -DifferenceObject $after -Property Path, Hash | Should -BeNullOrEmpty
+        @(& $wiki -Action ListTopics).Count | Should -Be 3
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards validates meeting admission, selectors, source and draft before creating topics' {
+        $vault = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = New-MeetingArguments $vault
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $first = & $wiki -Action NewTopic -Title 'Shared'
+        $null = & $wiki -Action NewTopic -Title 'Other' -Aliases 'Shared'
+        $eligible = $batch.Candidates | Where-Object EventId -CEQ 'calendar-confirmed'
+        $request = $arguments + @{
+            CandidateId = $eligible.Id
+            RecordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+            TopicPath = @('Unwritten','Child')
+        }
+        $queuePath = Join-Path $vault.VaultRoot 'meeting-review.json'
+        $queueBefore = Get-Content -LiteralPath $queuePath -Raw
+        foreach ($eventId in 'calendar-series-a','calendar-series-b') {
+            $rejected = $batch.Candidates | Where-Object EventId -CEQ $eventId
+            { & $wiki -Action WriteMeetingRecords @request -CandidateId $rejected.Id } | Should -Throw '*only an eligible occurrence*'
+        }
+        { & $wiki -Action WriteMeetingRecords @request -ExpectedWindowId ('0' * 64) } | Should -Throw '*work window or approved destination changed*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicId $first.Id } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'A','B','C','D','E' } | Should -Throw '*one to 4 names*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'Shared','Child' } | Should -Throw '*ambiguous topic path segment*'
+        { & $wiki -Action WriteMeetingRecords @request -RecordJson '' } | Should -Throw '*requires an evidenced draft*'
+        $wrongArtifact = $request.RecordJson.Replace('"transcript-field"', '"different-occurrence"')
+        { & $wiki -Action WriteMeetingRecords @request -RecordJson $wrongArtifact } | Should -Throw '*does not match the eligible occurrence*'
+        $noSource = New-MeetingArguments $vault -WithoutSource
+        { & $wiki -Action WriteMeetingRecords @request -ObservationJson $noSource.ObservationJson } |
+            Should -Throw '*no exact, usable source link*'
+        { & $wiki -Action CompleteScheduledSync -TopicPath $request.TopicPath } | Should -Throw '*only for manual meeting filing*'
+
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $queueBefore
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
+        Test-Path -LiteralPath (Join-Path $vault.VaultRoot 'tasks') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $vault.VaultRoot 'ideas') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyMeetings preserves the saved review topic and rejects a path that would change it' {
+        $vault = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = New-MeetingArguments $vault
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $eligible = $batch.Candidates | Where-Object EventId -CEQ 'calendar-confirmed'
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $eligible.Id).Status | Should -BeExactly needs-topic
+        $topic = & $wiki -Action NewTopic -Title 'Saved' -Aliases 'Chosen'
+        $other = & $wiki -Action NewTopic -Title 'Different'
+        $queuePath = Join-Path $vault.VaultRoot 'meeting-review.json'
+        $queue = Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable
+        $queue[$eligible.Id]['topicId'] = $topic.Id
+        Set-Content -LiteralPath $queuePath -Value (ConvertTo-Json -InputObject $queue -Depth 6 -Compress)
+        $before = Get-Content -LiteralPath $queuePath -Raw
+        $request = $arguments + @{
+            CandidateId = $eligible.Id
+            RecordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+        }
+
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'Chosen','Unwritten' } | Should -Throw '*conflicts with the saved review topic*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'Different' } | Should -Throw '*conflicts with the saved review topic*'
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $before
+        @(& $wiki -Action ListTopics).Count | Should -Be 2
+        @(Get-ChildItem -LiteralPath $vault.VaultRoot -Recurse -File -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $result = & $wiki -Action WriteMeetingRecords @request -TopicPath 'Chosen'
+        $result.Status | Should -BeExactly filed
+        Split-Path -Parent $result.NotePath | Should -BeExactly (Split-Path -Parent $topic.Path)
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $other.Path) -File).Count | Should -Be 1
+        $updated = Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable
+        $updated.Contains($eligible.Id) | Should -BeFalse
     }
 
     It 'test:PersonalWiki.ScheduledSync files a clear meeting once, queues uncertain routing, and skips settled or reliably unchanged work' {
