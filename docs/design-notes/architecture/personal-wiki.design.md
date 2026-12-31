@@ -68,7 +68,8 @@ and does not depend on Node. A permitted capture reader must enforce the
 public-only, single-source boundary; without one, report unreadable instead of issuing a fallback
 request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.DocumentCapture`,
 `PersonalWiki.ExplicitHierarchySave`, `PersonalWiki.ExplicitHierarchyCommands`, `PersonalWiki.ExplicitHierarchyGuards`,
-`PersonalWiki.ProjectRouting`, `PersonalWiki.ProjectRoutingGuards`, `PersonalWiki.InboxMove`,
+`PersonalWiki.ExplicitHierarchyContracts`, `PersonalWiki.ProjectRouting`, `PersonalWiki.ProjectRoutingGuards`,
+`PersonalWiki.InboxMove`,
 `PersonalWiki.OpenEditor`, `PersonalWiki.DocumentDiscovery`, `PersonalWiki.SearchModes`,
 `PersonalWiki.TeamsIntake`, `PersonalWiki.TeamsLinkFallback`, `PersonalWiki.TeamsTasks`,
 `PersonalWiki.TeamsSyncFallback`, `PersonalWiki.WorkIntake`,
@@ -145,9 +146,8 @@ the current topic index under the selected vault's shared writer mutex. If index
 the unchanged retry adds a missing link in the bundle's owning topic without rewriting the guide,
 refiling it, or duplicating an existing link, including one with an optional Markdown title.
 If a declared input disappears or becomes unreadable during copying, the save reports it as
-incomplete and removes the stage without publishing a bundle. Destination write errors still surface.
-An interrupted save may leave newly created empty topics; the document writer does not roll back
-the topic chain.
+incomplete. A staging write failure surfaces as an error. Both remove the stage without publishing
+a bundle, but newly created empty topics may remain.
 It cannot rewrite an original file's internal links without violating byte preservation; the
 guide links directly to each durable copy instead.
 Repository routing recognizes ordinary HTTPS/SSH syntax, not Git URL rewrites, local/file

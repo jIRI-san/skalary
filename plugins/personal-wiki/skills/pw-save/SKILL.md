@@ -29,9 +29,9 @@ requested hierarchy such as `topicA -> section B -> subsection X`, pass the lite
 in order as `-TopicPath @('topicA', 'section B', 'subsection X')`. The helper reuses names or
 aliases within each parent and creates missing levels, including the root, up to four levels.
 Ask on ambiguity; do not infer a new hierarchy or combine the path with `-TopicId` or `-Inbox`.
-For an existing-topic choice, resolve its ID with `ListTopics`. Otherwise pass `-SourceCheckout '<absolute
-active checkout path>'` from the host context of the selected content, not its temporary
-artifact directory or a guessed repository. Omit that argument when the source checkout is
+For an existing-topic choice, resolve its ID with `ListTopics`. When no destination is requested,
+pass `-SourceCheckout '<absolute active checkout path>'` from the host context of the selected
+content, not its temporary artifact directory or a guessed repository. Omit it when the checkout is
 unknown. The packaged helper reads the checkout's local `origin` and saves to its one bound
 topic, if found. Do not retrieve or print the raw remote.
 

@@ -1144,6 +1144,63 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
     }
 
+    It 'test:PersonalWiki.ExplicitHierarchyGuards surfaces a real staging write failure after topic creation without publishing a bundle' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $fault = @{ Collision = $null }
+        Mock Join-Path {
+            $guide = [IO.Path]::Combine([string]$Path[0], $ChildPath)
+            [IO.File]::WriteAllText($guide, 'A competing file occupies the staged guide path.')
+            $fault.Collision = $guide
+            return $guide
+        } -ParameterFilter { $Path -like '*.pw-*.tmp' -and $ChildPath -ceq 'guide.md' }
+
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Interrupted guide'; Summary = 'Disposable synthetic guide.'; Markdown = 'Selected text.'
+            TopicPath = @('Atlas','API')
+        }
+        $output = [Collections.Generic.List[object]]::new()
+        { & $wiki -Action SaveDocument @request | ForEach-Object { $output.Add($_) } } | Should -Throw '*already exists*'
+        $fault.Collision | Should -Not -BeNullOrEmpty
+        $output.Count | Should -Be 0
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 2
+        $root = $topics | Where-Object Title -CEQ 'Atlas'
+        $leaf = $topics | Where-Object ParentId -CEQ $root.Id
+        $leaf.Title | Should -BeExactly API
+        $leafDirectory = Split-Path -Parent $leaf.Path
+        (Split-Path -Parent (Split-Path -Parent $fault.Collision)) | Should -BeExactly $leafDirectory
+        (Get-ChildItem -LiteralPath $leafDirectory -Force).Name | Should -BeExactly 'index.md'
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyContracts ships explicit path guidance for all five writers without granting automatic creation' {
+        $automaticGuards = @{
+            'pw-capture' = 'Never pass inferred names via `-TopicPath`'
+            'pw-save' = 'do not infer a new hierarchy'
+            'pw-file' = 'do not infer\s+a destination'
+            'pw-topic' = 'never create topics to satisfy `open`'
+            'pw-meetings' = 'Scheduled visits and inferred routing still use existing topic IDs\s+only'
+        }
+        foreach ($skill in $automaticGuards.Keys) {
+            $guidance = Get-Content -LiteralPath (Join-Path $native 'personal-wiki' 'skills' $skill 'SKILL.md') -Raw
+            $guidance | Should -Match '-TopicPath\s+@\(' -Because "$skill ships a literal named-path example"
+            $guidance | Should -Match '\bcreat(?:e|es|ing) missing levels\b' -Because "$skill describes named-path creation"
+            $guidance | Should -Match $automaticGuards[$skill] -Because "$skill retains its automatic routing limit"
+        }
+
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $request = $bound + @{ Title = 'Review guide'; Summary = 'Guide for Atlas / Reviews.'; Markdown = 'Selected text.' }
+        (& $wiki -Action SaveDocument @request).Status | Should -BeExactly needs-destination
+        (& $wiki -Action Capture @bound -Url 'https://example.org/guides/review' -Summary $request.Summary).Status |
+            Should -BeExactly inbox
+        @(& $wiki -Action ListTopics).Count | Should -Be 0
+
+        (& $wiki -Action SaveDocument @request -TopicPath @('Atlas', 'Reviews')).Status | Should -BeExactly saved
+        @(& $wiki -Action ListTopics).Count | Should -Be 2
+    }
+
     It 'test:PersonalWiki.ExplicitHierarchyCommands creates or reuses named destinations for topic creation, capture and Inbox filing' {
         $vault = Select-Wiki (Join-Path $profile 'vault')
         $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }

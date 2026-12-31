@@ -130,8 +130,8 @@ but no topic or draft. This queues only the occurrence metadata for review; do n
 or persist draft notes. An operator can create a topic with `/pw-topic` and choose it on a
 later approved pass.
 
-For a resolved topic, read one eligible occurrence's permitted content through the
-documented AI insight or exact transcript content route. Read the transcript only if
+For a selected existing topic or explicit path, read one eligible occurrence's permitted
+content through the documented AI insight or exact transcript content route. Read the transcript only if
 the host can provide it without saving or attaching raw content. Verify account,
 occurrence, artifact, readable content and the returned source link. An available pointer,
 a different recording, or policy denial is not evidence. Report missing readable evidence
