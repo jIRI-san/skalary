@@ -18,7 +18,8 @@ Notes and saved guides open as rendered Markdown, including Mermaid diagrams. **
 the unchanged Markdown; **Preview** returns to reading mode. Edits remain plain text.
 The standalone HTTPS source link opens in a new tab. Other links, images and raw HTML stay inactive.
 Select a passage in the visible preview or Markdown source. Right-click inside the
-selection and choose **Ask Copilot**, or use the reader toolbar from the keyboard.
+selection, or press **Shift+F10** or the **Context Menu** key with the reader focused,
+then choose **Ask Copilot**.
 Review the quote and note reference, then type a question or action request. Choose **Send**
 or press **Ctrl+Enter** from the question field to queue it in this conversation. **Enter** alone
 adds a newline; **Cancel** sends nothing. Chat shows the typed message followed by

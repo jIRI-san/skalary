@@ -76,11 +76,12 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 owning-session SDK `prompt` and `displayPrompt`, stale-source refusals, and unchanged vault files.
 A fixture receipt does not qualify message display or reply in the App.
 
-Right-click inside a selected passage to open the canvas-local **Ask Copilot** menu beside it.
-Outside the selected passage, the normal context menu remains available. The toolbar action
-remains the keyboard fallback. The menu captures the quote before focus changes and closes
-on Escape, outside clicks, navigation, refresh, or switching Source/Preview. Closing a contextual draft keeps the reader's
-scroll position. **Ctrl+Enter** from the question field uses the same guarded send path as the
+**Ask Copilot** is available only from the context menu. Right-click inside a selected passage,
+or press **Shift+F10** or the **Context Menu** key with the reader focused. Outside a valid
+selection, the normal context menu remains available. The menu captures the quote before focus
+changes and closes on Escape, outside clicks, navigation, refresh, or switching Source/Preview.
+Closing the draft restores focus to the reader without scrolling.
+**Ctrl+Enter** from the question field uses the same guarded send path as the
 right-aligned **Send** button. Plain Enter adds a newline; IME composition and repeated keys do not submit.
 The SDK `displayPrompt` contains the typed question or action request and the inline-code label
 `Selected passage · <filename>`. The filename comes from the revalidated vault-relative note

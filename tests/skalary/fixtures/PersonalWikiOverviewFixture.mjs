@@ -81,10 +81,6 @@ async function browserFixture() {
             tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {}, style: {},
             append(child) { child.parent = this; this.children.push(child); },
             prepend(child) { child.parent = this; this.children.unshift(child); },
-            before(sibling) {
-                sibling.parent = this.parent;
-                this.parent.children.splice(this.parent.children.indexOf(this), 0, sibling);
-            },
             contains(child) { return child === this || Boolean(child?.parent && this.contains(child.parent)); },
             replaceChildren() { for (const child of this.children) child.parent = undefined; this.children = []; },
             remove() { this.parent.children = this.parent.children.filter(child => child !== this); this.parent = undefined; },
@@ -204,7 +200,6 @@ async function browserFixture() {
         const inboxRequest = "Turn the passage into a checklist in chat.";
         const notePath = path => relative(fixture.Personal, path).replaceAll("\\", "/");
         const openNote = () => find(entry => entry.className === "wiki-note").listeners.click();
-        const ask = () => click("Ask Copilot");
         const preview = () => find(entry => entry.className === "wiki-markdown");
         const raw = () => find(entry => entry.className === "wiki-source-code");
         const select = (quote, outside = false, body = preview()) => {
@@ -228,19 +223,22 @@ async function browserFixture() {
             for (let node = target; node; node = node.parent) node.listeners.contextmenu?.(event);
             return Boolean(event.defaultPrevented);
         };
-        const draft = (quote, path, text, contextual = false) => {
+        const contextKey = (key, shiftKey, target = preview()) => {
+            const event = { key, shiftKey, target, preventDefault() { this.defaultPrevented = true; } };
+            target.listeners.keydown(event);
+            return Boolean(event.defaultPrevented);
+        };
+        const draft = (quote, path, text) => {
             const title = nodes(content).find(entry => entry.tag === "section" && entry.className === "wiki-reader")
                 .children.find(entry => entry.tag === "h2").textContent;
             const source = `Wiki / ${title} (${notePath(path)})`;
             const selectedNode = select(quote);
-            if (contextual) {
-                assert.equal(contextAt(146, selectedNode), true);
-                assert.equal(menu.hidden, false);
-                assert.equal(dialog.open, false);
-                selection = null;
-                menu.listeners.click();
-                assert.equal(menu.hidden, true);
-            } else ask();
+            assert.equal(contextAt(146, selectedNode), true);
+            assert.equal(menu.hidden, false);
+            assert.equal(dialog.open, false);
+            selection = null;
+            menu.listeners.click();
+            assert.equal(menu.hidden, true);
             assert.equal(dialog.open, true);
             assert.equal(focused, input);
             assert.equal(question("quote").textContent, quote);
@@ -264,11 +262,13 @@ async function browserFixture() {
         await click("Question topic");
         assert.ok(!find(entry => entry.textContent === "Ask Copilot"));
         await openNote();
+        assert.ok(!find(entry => entry.textContent === "Ask Copilot"), "No persistent Ask Copilot button in the note reader");
         assert.equal(raw().hidden, true, "The preview is the default question surface");
         assert.equal(contextAt(), false, "No selection keeps the ordinary context menu");
+        assert.equal(contextKey("F10", true), false, "Keyboard context menu is not intercepted without a selection");
         select(filedQuote, true);
         assert.equal(contextAt(), false, "A selection crossing the preview keeps the ordinary context menu");
-        ask();
+        assert.equal(contextKey("ContextMenu", false), false);
         assert.ok(!dialog.open);
         select(filedQuote);
         assert.equal(contextAt(146, find(entry => entry.tag === "h2")), false, "The heading keeps its ordinary context menu");
@@ -296,28 +296,31 @@ async function browserFixture() {
         menu.listeners.click();
         assert.equal(dialog.open, false);
         assert.equal(contextAt(), false, "The hidden preview cannot open its context menu");
-        ask();
-        assert.equal(dialog.open, false, "The toolbar cannot reuse a hidden selection");
+        assert.ok(!find(entry => entry.textContent === "Ask Copilot"), "No persistent Ask Copilot button in Source mode");
+        assert.equal(contextKey("ContextMenu", false, raw()), false, "Source cannot reuse a hidden preview selection");
         select(filedQuote, false, raw());
-        assert.equal(contextAt(146, raw()), true);
+        assert.equal(contextKey("ContextMenu", false, raw()), true);
         menu.listeners.click();
         assert.equal(question("quote").textContent, filedQuote);
         cancel.listeners.click();
         assert.equal(focused, raw(), "Contextual cancel returns to the active Markdown source");
         await click("Preview");
         assert.deepEqual(questionRequests, []);
-        draft(filedQuote, fixture.FiledPath, "Do not send");
+        select(filedQuote);
+        assert.equal(contextKey("F10", true), true);
+        menu.listeners.click();
+        assert.equal(question("quote").textContent, filedQuote);
         dialog.listeners.cancel({ preventDefault() {} });
         assert.equal(dialog.open, false);
-        assert.equal(focused.textContent, "Ask Copilot");
+        assert.equal(focused, preview());
         assert.deepEqual(questionRequests, []);
-        draft(filedQuote, fixture.FiledPath, "Cancel contextual draft", true);
+        draft(filedQuote, fixture.FiledPath, "Cancel contextual draft");
         cancel.listeners.click();
         assert.equal(focused, preview());
         assert.equal(focusOptions?.preventScroll, true);
         assert.deepEqual(questionRequests, []);
 
-        const expectedFiled = draft(filedQuote, fixture.FiledPath, filedRequest, true);
+        const expectedFiled = draft(filedQuote, fixture.FiledPath, filedRequest);
         input.value = "";
         await questionEnter({ ctrlKey: true }, true);
         assert.match(question("status").textContent, /Enter a question/);
@@ -338,7 +341,7 @@ async function browserFixture() {
         await send.listeners.click();
         await pending;
         assert.equal(dialog.open, false);
-        assert.ok(find(entry => entry.textContent === "Question queued in this conversation."));
+        assert.equal(elements["#status"].textContent, "Question queued in this conversation.");
         assert.equal(questionRequests.length, 1);
         assert.deepEqual(sentQuestions, [expectedFiled]);
         await post(questionRequests[0], 410, "question");
