@@ -109,8 +109,9 @@ failed write can leave a partial set; the error is surfaced, not silently retrie
 Document capture checks for an existing bundle, publishes the staged copy, and appends its link to
 the current topic index under the selected vault's shared writer mutex. If index replacement fails,
 the unchanged retry adds a missing link in the bundle's owning topic without rewriting the guide,
-refiling it, or duplicating an existing link. If a declared input disappears before it can be copied,
-the save reports it as incomplete and removes the stage before returning, without publishing a bundle.
+refiling it, or duplicating an existing link, including one with an optional Markdown title.
+If a declared input disappears or becomes unreadable during copying, the save reports it as
+incomplete and removes the stage without publishing a bundle. Destination write errors still surface.
 It cannot rewrite an original file's internal links without violating byte preservation; the
 guide links directly to each durable copy instead.
 Repository routing recognizes ordinary HTTPS/SSH syntax, not Git URL rewrites, local/file

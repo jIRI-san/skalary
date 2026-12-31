@@ -704,6 +704,84 @@ Describe 'Native personal wiki' {
         (Get-ChildItem -LiteralPath $topicDirectory -Force).Name | Should -BeExactly 'index.md'
     }
 
+    It 'test:PersonalWiki.DocumentCapture reports an exclusively locked source after hashing but surfaces a destination write failure' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Unchanged'
+        $topicDirectory = Split-Path -Parent $topic.Path
+        $before = Get-Content -LiteralPath $topic.Path -Raw
+        $original = Join-Path $profile 'original.txt'
+        $attachment = Join-Path $profile 'selected.txt'
+        foreach ($file in $original, $attachment) { Set-Content -LiteralPath $file -Value 'Selected bytes.' }
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Locked input'; Summary = 'Disposable synthetic guide.'; TopicId = $topic.Id
+            DocumentPath = $original; AttachmentPath = $attachment
+        }
+        $fault = @{ Handle = $null; BlockDestination = $false; DestinationCreated = $false }
+        Mock Join-Path {
+            $copy = [IO.Path]::Combine([string]$Path[0], $ChildPath)
+            if ($fault.BlockDestination) {
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy))
+                [IO.File]::WriteAllText($copy, 'The destination file already exists.')
+                $fault.DestinationCreated = $true
+            }
+            else { $fault.Handle = [IO.File]::Open($attachment, 'Open', 'ReadWrite', 'None') }
+            $copy
+        } -ParameterFilter { $Path -like '*.pw-*.tmp' -and $ChildPath -ceq 'attachments/1/selected.txt' }
+        try {
+            $result = & $wiki -Action SaveDocument @request
+            $fault.Handle | Should -Not -BeNullOrEmpty
+        }
+        finally { if ($fault.Handle) { $fault.Handle.Dispose() } }
+        $result.Status | Should -BeExactly incomplete
+        $result.MissingInputs.Count | Should -Be 1
+        $result.MissingInputs[0].Role | Should -BeExactly attachment
+        $result.MissingInputs[0].Path | Should -BeExactly $attachment
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $before
+        (Get-ChildItem -LiteralPath $topicDirectory -Force).Name | Should -BeExactly 'index.md'
+
+        $fault.BlockDestination = $true
+        { & $wiki -Action SaveDocument @request } | Should -Throw '*already exists*'
+        $fault.DestinationCreated | Should -BeTrue
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $before
+        (Get-ChildItem -LiteralPath $topicDirectory -Force).Name | Should -BeExactly 'index.md'
+    }
+
+    It 'test:PersonalWiki.DocumentCapture preserves existing exact links with Markdown titles on retry' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Owning topic'
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Saved guide'; Summary = 'Disposable synthetic guide.'; Markdown = 'Selected text.'
+        }
+        $saved = & $wiki -Action SaveDocument @request -TopicId $topic.Id
+        $directory = Split-Path -Parent $topic.Path
+        $link = [IO.Path]::GetRelativePath($directory, $saved.Path).Replace('\', '/')
+        $index = Get-Content -LiteralPath $topic.Path -Raw
+        $titled = @(
+            ('[Manual label](<{0}> "Double \"quoted\" title")' -f $link)
+            ('[Manual label](./{0} "Bare destination")' -f $link)
+            ('[Manual label](<./{0}> ''Single quoted title'')' -f $link)
+            ('[Manual label]({0} ''A title with an escaped \''quote'')' -f $link)
+            ('[Manual label](<{0}> (Parenthesized \(title\)))' -f $link)
+            ("[Manual label]({0}`n  (Title on`n another line))" -f $link)
+        )
+        foreach ($reference in $titled) {
+            $edited = $index.Replace("[Saved guide](<$link>)", $reference) + "`n- [Elsewhere](<other/guide.md>)`n"
+            [IO.File]::WriteAllText($topic.Path, $edited)
+            $repeat = & $wiki -Action SaveDocument @request -Inbox
+            $repeat.Status | Should -BeExactly duplicate
+            $repeat.Path | Should -BeExactly $saved.Path
+            Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $edited -Because $reference
+        }
+        $unrelated = '- [Other](<{0}.bak> "Backup")' -f $link
+        $malformed = '- [Not a link](<{0}> "Title" extra)' -f $link
+        $unlinked = $index.Replace("- [Saved guide](<$link>)", "$unrelated`n$malformed")
+        [IO.File]::WriteAllText($topic.Path, $unlinked)
+        (& $wiki -Action SaveDocument @request -Inbox).Path | Should -BeExactly $saved.Path
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly "$unlinked`n- [Saved guide](<$link>)`n"
+    }
+
     It 'test:PersonalWiki.DocumentCapture rejects ambiguous selections and writes nothing for missing or unreadable declared inputs' {
         $vault = Select-Wiki (Join-Path $profile 'vault')
         $topic = & $wiki -Action NewTopic -Title 'Unchanged'

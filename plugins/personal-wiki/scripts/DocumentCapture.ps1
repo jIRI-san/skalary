@@ -62,6 +62,30 @@ function Get-DocumentSource([string]$Path, [string]$Role, [string]$Folder) {
     return [pscustomobject]@{ Issue = [pscustomobject]@{ Role = $Role; Path = $local; Reason = $reason } }
 }
 
+function Copy-DocumentSource([string]$Source, [string]$Destination, [byte[]]$Buffer) {
+    try {
+        if ((Get-VaultItem $Source -MissingBelowFile) -isnot [IO.FileInfo]) {
+            return 'The declared path disappeared during capture.'
+        }
+        $reader = [IO.File]::OpenRead($Source)
+    }
+    catch [IO.IOException], [UnauthorizedAccessException] { return $_.Exception.Message }
+    try {
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Destination))
+        $writer = [IO.File]::Open($Destination, 'CreateNew', 'Write', 'None')
+        try {
+            while ($true) {
+                try { $count = $reader.Read($Buffer, 0, $Buffer.Length) }
+                catch [IO.IOException], [UnauthorizedAccessException] { return $_.Exception.Message }
+                if ($count -eq 0) { break }
+                $writer.Write($Buffer, 0, $count)
+            }
+        }
+        finally { $writer.Dispose() }
+    }
+    finally { $reader.Dispose() }
+}
+
 function ConvertTo-DocumentLink([string]$Relative) {
     return (($Relative -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/')
 }
@@ -83,7 +107,12 @@ function Add-DocumentTopicLink([string]$Directory, [string]$Guide, [string]$Head
     $page = Get-VaultItem (Join-Path $Directory 'index.md')
     if ($page -isnot [IO.FileInfo]) { throw "Topic page is missing: '$Directory'." }
     $link = [IO.Path]::GetRelativePath($Directory, $Guide).Replace('\', '/')
-    $pattern = '\]\((?:<(?:\./)?{0}>|(?:\./)?{0})\)' -f [regex]::Escape($link)
+    $space = '[ \t]*(?:(?>\r\n|\r|\n)[ \t]*)?'
+    # Titles allow escaped delimiters and line endings, but not blank lines.
+    $titleBody = '(?:\\(?:[^\r\n]|(?=[\r\n]))|[^{0}\\\r\n]|(?>\r\n|\r|\n)(?![ \t]*[\r\n]))*'
+    $title = '"{0}"|''{1}''|\({2}\)' -f ($titleBody -f '"'), ($titleBody -f "'"), ($titleBody -f '()')
+    $pattern = '\]\({0}(?:<(?:\./)?{1}>|(?:\./)?{1})(?:(?=[ \t\r\n]){0}(?:{2}))?{0}\)' -f `
+        $space, [regex]::Escape($link), $title
     $snapshot = Read-WikiTextSnapshot $page.FullName
     if ($snapshot.Text -cmatch $pattern) { return }
     if (-not $snapshot.CanRewrite) { throw "Cannot safely update the topic index: '$($page.FullName)'." }
@@ -146,24 +175,18 @@ function Save-WikiDocument([string]$Root) {
     if (Get-VaultItem $stage) { throw "Document staging path already exists: '$stage'." }
     [void][IO.Directory]::CreateDirectory($stage)
     try {
-        $copyIssues = @(foreach ($source in $sources) {
-            $sourceFile = Get-VaultItem $source.Source -MissingBelowFile
-            if ($sourceFile -is [IO.FileInfo]) {
+        $copyIssues = @(if ($sources.Count) {
+            $buffer = [byte[]]::new(64KB)
+            foreach ($source in $sources) {
                 $copy = Join-Path $stage $source.Relative
-                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy))
-                try { [IO.File]::Copy($source.Source, $copy) }
-                catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
-                    # Copy can also report a missing destination.
-                    $sourceFile = Get-VaultItem $source.Source -MissingBelowFile
-                    if ($sourceFile -is [IO.FileInfo]) { throw }
+                $reason = Copy-DocumentSource $source.Source $copy $buffer
+                if ($reason) {
+                    [pscustomobject]@{ Role = $source.Role; Path = $source.Source; Reason = $reason }
+                    continue
                 }
-            }
-            if ($sourceFile -isnot [IO.FileInfo]) {
-                [pscustomobject]@{ Role = $source.Role; Path = $source.Source; Reason = 'The declared path disappeared during capture.' }
-                continue
-            }
-            if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -cne $source.Digest) {
-                throw "A declared document input changed during capture: '$($source.Source)'. No document was saved."
+                if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -cne $source.Digest) {
+                    throw "A declared document input changed during capture: '$($source.Source)'. No document was saved."
+                }
             }
         })
         if ($copyIssues.Count) {
