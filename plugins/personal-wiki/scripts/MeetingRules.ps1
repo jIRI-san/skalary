@@ -133,16 +133,15 @@ function Read-ScheduledMeetingRuleResults($Rules, $Eligible, [string]$Json) {
     if (-not $Json) { return $results }
     if (-not $Rules.Count) { throw 'Meeting rule results require an opted-in transcript visit and an enabled rule.' }
     $outcomes = ConvertFrom-WorkMeetingJson $Json
-    if ($outcomes -isnot [array] -or $outcomes.Count -gt ($Eligible.Count * $maxMeetingRules)) {
-        throw "Supply the meeting rule results as a JSON array of at most $maxMeetingRules results per eligible occurrence."
-    }
+    if ($outcomes -isnot [array]) { throw 'Supply the meeting rule results as a JSON array.' }
     foreach ($entry in $outcomes) {
         if ($entry -isnot [System.Collections.IDictionary] -or $entry['id'] -isnot [string] -or
             $entry.id -cnotmatch '\A[a-f0-9]{64}\z' -or -not $Eligible.ContainsKey($entry.id)) {
             throw 'Meeting rule results must identify eligible occurrences in this visit.'
         }
         if (-not $results.ContainsKey($entry.id)) { $results[$entry.id] = [Collections.Generic.List[object]]::new() }
-        $results[$entry.id].Add($entry)
+        # Keep one excess row to prove this candidate's result set is invalid without filling its group.
+        if ($results[$entry.id].Count -le $Rules.Count) { $results[$entry.id].Add($entry) }
     }
     return $results
 }
@@ -165,7 +164,6 @@ function Get-MeetingRuleResultGap($Candidate, $Result) {
         $reason.Length -gt 280 -or $reason -match '[\p{Cc}\p{Zl}\p{Zp}]') {
         return 'invalid-result'
     }
-    if (-not $Candidate.Artifact.SourceUrl) { return 'missing-source' }
 }
 
 function Get-ScheduledMeetingRuleGap($Rules, $Candidate, $Results) {

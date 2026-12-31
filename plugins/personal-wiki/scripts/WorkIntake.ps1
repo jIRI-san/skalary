@@ -61,6 +61,46 @@ function Test-WorkSourceLink($Value) {
         -not $uri.UserInfo -and $uri.Query -notmatch '(?:[?&])(?:sig|token|access_token|authkey|x-amz-signature)='
 }
 
+function Get-WorkCalendarOccurrence($Event, $Start, $End, $Now, $Zone, [switch]$IncludeEvidenceRevision) {
+    if ($Event['isCancelled'] -isnot [bool] -or $Event['isOnlineMeeting'] -isnot [bool]) { return 'unresolved' }
+    if ($Event.isCancelled -or -not $Event.isOnlineMeeting) { return 'excluded' }
+    if ($Event['type'] -isnot [string] -or $Event.type -cnotmatch '\A(?:singleInstance|occurrence|exception|seriesMaster)\z' -or
+        ($Event.Contains('isAllDay') -and $Event['isAllDay'] -isnot [bool])) { return 'unresolved' }
+    if ($Event['isAllDay'] -eq $true -or $Event.type -ceq 'seriesMaster') { return 'excluded' }
+    if ($Event.type -cne 'singleInstance' -and -not (Test-WorkId $Event['seriesMasterId'])) { return 'unresolved' }
+    try {
+        $started = ConvertTo-WikiInstant $Event['start']
+        $ended = ConvertTo-WikiInstant $Event['end']
+    }
+    catch [FormatException] { return 'unresolved' }
+    if ($ended -le $started) { return 'unresolved' }
+    if ($started -lt $Start -or $ended -gt $End -or $ended -gt $Now) { return 'excluded' }
+    $link = $Event['joinUrl']
+    if ($null -ne $link) {
+        $uri = $null
+        if ($link -isnot [string] -or $link -match '[\s\p{Cc}]' -or
+            -not [uri]::TryCreate($link, [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -cne 'https' -or $uri.UserInfo) {
+            return 'unresolved'
+        }
+    }
+    $subject = ConvertTo-WikiSingleLineText ([string]$Event['subject'])
+    if ($subject.Length -gt 160) {
+        $limit = if ([char]::IsHighSurrogate($subject[159])) { 159 } else { 160 }
+        $subject = $subject.Substring(0, $limit)
+    }
+    $row = [pscustomobject]@{
+        EventId = $Event.id; SeriesMasterId = $Event['seriesMasterId']; Subject = $subject; Type = $Event.type
+        Start = [TimeZoneInfo]::ConvertTime($started, $Zone).ToString('o')
+        End = [TimeZoneInfo]::ConvertTime($ended, $Zone).ToString('o')
+        JoinUrl = $link
+    }
+    if ($IncludeEvidenceRevision) {
+        if ($null -ne $Event['evidenceRevision'] -and -not (Test-WorkId $Event['evidenceRevision'])) { return 'unresolved' }
+        $row | Add-Member -NotePropertyName EvidenceRevision -NotePropertyValue $Event['evidenceRevision']
+    }
+    return $row
+}
+
 function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevision, [string]$ExpectedAccountId) {
     $report = ConvertFrom-WorkMeetingJson $Json
     if ($report -isnot [System.Collections.IDictionary] -or
@@ -82,78 +122,28 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
     $now = [DateTimeOffset]::UtcNow
     $zone = [TimeZoneInfo]::FindSystemTimeZoneById($Window.TimeZone)
     $ids = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
-    $ambiguous = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $unresolved = 0
-    $excluded = 0
+    # Keep excluded and unresolved rows in each exact-ID group until screening is complete.
     foreach ($event in $report.occurrences) {
-        if ($event -isnot [System.Collections.IDictionary] -or -not (Test-WorkId $event['id']) -or
-            $event['isCancelled'] -isnot [bool] -or $event['isOnlineMeeting'] -isnot [bool]) {
+        if ($event -isnot [System.Collections.IDictionary] -or -not (Test-WorkId $event['id'])) {
             $unresolved++
             continue
         }
-        if ($event.isCancelled -or -not $event.isOnlineMeeting) {
-            $excluded++
+        $row = Get-WorkCalendarOccurrence $event $start $end $now $zone -IncludeEvidenceRevision:$IncludeEvidenceRevision
+        if (-not $ids.ContainsKey($event.id)) {
+            $ids.Add($event.id, $row)
             continue
         }
-        if ($event['type'] -isnot [string] -or $event.type -cnotmatch '\A(?:singleInstance|occurrence|exception|seriesMaster)\z' -or
-            ($event.Contains('isAllDay') -and $event['isAllDay'] -isnot [bool])) {
-            [void]$ambiguous.Add($event.id)
-            $unresolved++
-            continue
-        }
-        if ($event['isAllDay'] -eq $true -or $event.type -ceq 'seriesMaster') {
-            $excluded++
-            continue
-        }
-        if ($event.type -cne 'singleInstance' -and -not (Test-WorkId $event['seriesMasterId'])) {
-            $unresolved++
-            continue
-        }
-        try {
-            $started = ConvertTo-WikiInstant $event['start']
-            $ended = ConvertTo-WikiInstant $event['end']
-        }
-        catch [FormatException] {
-            $unresolved++
-            continue
-        }
-        if ($ended -le $started) { $unresolved++; continue }
-        if ($started -lt $start -or $ended -gt $end -or $ended -gt $now) { $excluded++; continue }
-        $subject = ([string]$event['subject'] -replace '[\s\p{Cc}]+', ' ').Trim()
-        if ($subject.Length -gt 160) { $subject = $subject.Substring(0, 160) }
-        $link = $event['joinUrl']
-        if ($link) {
-            $uri = $null
-            if ($link -isnot [string] -or $link -match '[\s\p{Cc}]' -or
-                -not [uri]::TryCreate($link, [UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -cne 'https' -or $uri.UserInfo) {
-                $unresolved++
-                continue
-            }
-        }
-        $row = [pscustomobject]@{
-            EventId = $event.id; SeriesMasterId = $event['seriesMasterId']; Subject = $subject; Type = $event.type
-            Start = [TimeZoneInfo]::ConvertTime($started, $zone).ToString('o')
-            End = [TimeZoneInfo]::ConvertTime($ended, $zone).ToString('o')
-            JoinUrl = $link
-        }
-        if ($IncludeEvidenceRevision) {
-            if ($null -ne $event['evidenceRevision'] -and -not (Test-WorkId $event['evidenceRevision'])) {
-                throw 'An evidence revision must be an opaque provider value, or omitted when unknown.'
-            }
-            $row | Add-Member -NotePropertyName EvidenceRevision -NotePropertyValue $event['evidenceRevision']
-        }
-        if ($ids.ContainsKey($event.id)) {
-            if (-not [string]::Equals(($ids[$event.id] | ConvertTo-Json -Compress), ($row | ConvertTo-Json -Compress),
-                    [StringComparison]::Ordinal) -and
-                $ambiguous.Add($event.id)) { $unresolved++ }
-            continue
-        }
-        $ids.Add($event.id, $row)
+        $prior = $ids[$event.id]
+        if (-not [string]::Equals((ConvertTo-Json -InputObject $prior -Compress), (ConvertTo-Json -InputObject $row -Compress),
+                [StringComparison]::Ordinal)) { $ids[$event.id] = 'unresolved' }
     }
+    $unresolved += @($ids.Values | Where-Object { $_ -is [string] -and $_ -ceq 'unresolved' }).Count
     return [pscustomobject]@{
         Status = if ($unresolved -or $report.status -eq 'incomplete') { 'incomplete' } else { 'complete' }
-        WindowId = $Window.WindowId; AccountId = $report.accountId; Excluded = $excluded; Unresolved = $unresolved
-        Occurrences = @($ids.Values | Where-Object { -not $ambiguous.Contains($_.EventId) } |
+        WindowId = $Window.WindowId; AccountId = $report.accountId; Unresolved = $unresolved
+        Excluded = @($ids.Values | Where-Object { $_ -is [string] -and $_ -ceq 'excluded' }).Count
+        Occurrences = @($ids.Values | Where-Object { $_ -isnot [string] } |
                 Sort-Object { ConvertTo-WikiInstant $_.Start }, EventId)
     }
 }

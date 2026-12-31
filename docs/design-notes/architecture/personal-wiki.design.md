@@ -87,8 +87,15 @@ attribution. Prompts stay unchanged. Validate text as strict UTF-8 before previe
 80 KiB read/write cap sized for ten maximum rules, including serialized escapes and final newline.
 Legacy rules keep their IDs and stored names until renamed, even if two legacy names now display
 alike; select them by ID. Rule selectors, scheduled account IDs, calendar duplicate projections,
-and filing draft identities and action owners compare ordinally. Calendar occurrence types and
-action ownership/date evidence statuses must be exact strings, and a supplied all-day flag a Boolean.
+and filing draft identities and action owners compare ordinally. Group calendar rows by exact
+event ID before screening: conflicting or malformed peers block that occurrence, while exact
+repeats collapse and unaffected occurrences remain usable. Occurrence types and action
+ownership/date statuses must be exact strings; a supplied all-day flag must be Boolean.
+Trim meeting titles to the display cap without splitting a Unicode surrogate pair. Scheduled
+receipts bind the screened provider projection, including evidence revisions. Excess results for
+a known candidate leave only that candidate incomplete. An eligible occurrence without a usable
+source cannot file, publish a match, or cache a result, even when no rule applies. Older eligible
+reuse revisions that did not require a source are rechecked.
 Match tasks publish by same-directory
 no-overwrite move; validate every enabled rule's existing task before creating any match task
 for the occurrence. A torn record stays untouched and blocks settlement even on a later no-match.

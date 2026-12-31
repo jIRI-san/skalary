@@ -92,9 +92,10 @@ intake unchanged.
    Submit one result per enabled rule for each eligible readable transcript. Only a verified
    read with no match uses `status: "no-match"` and omits `reason`. Omit unavailable or
    unverified results and report why. An expected missing or rejected result leaves the
-   occurrence incomplete and prevents ordinary filing from settling it. A recap projection
-   cannot settle an eligible occurrence in a transcript-rule visit. A rule-set change
-   invalidates the visit receipt.
+   occurrence incomplete and prevents ordinary filing from settling it. Excess results
+   for one known occurrence do not discard valid results for another. A recap projection
+   cannot settle an eligible occurrence in a transcript-rule visit. A rule-set or screened
+   calendar evidence change invalidates the inspection receipt.
    A match creates a source-linked, undated review task even if no topic resolves.
    Ordinary action drafts still require their existing ownership evidence.
 5. Route against `ListTopics` in the same selected wiki. Do not invent a topic.
@@ -102,10 +103,12 @@ intake unchanged.
    using the manual record draft fields, or `{"id":"<candidate ID>","topicId":null}` for a
    genuinely unclear topic. When `SelectedTopicId` is present, use that saved review choice;
    if it is unavailable, report it and omit the route rather than guessing another.
-   A missing read, denied artifact or missing source is not topic
-   uncertainty. Report the reason and omit the route so coverage is incomplete. If rerendering
-   the scoped observations with a returned source URL, inspect the final projection again
-   before submitting its `InputId`. Do not draft for skipped, dismissed or unknown-attendance
+   A missing read, denied artifact or missing source is not topic uncertainty. Report the
+   reason and omit the route so coverage is incomplete. The helper reports `missing-source`
+   for eligible occurrences without a usable link, does not reuse that result, and can still
+   file other valid occurrences. If rerendering the scoped observations with a returned
+   source URL, inspect the final projection again before submitting its `InputId`.
+   Do not draft for skipped, dismissed or unknown-attendance
    occurrences. Call `CompleteScheduledSync -ExpectedInputId '<InputId>' -RoutingJson '<JSON array>'`
    with those same receipt arguments, using `[]` for no classifications.
 6. Lead with the actual window and coverage, including blocked artifacts, unprocessed occurrences,
