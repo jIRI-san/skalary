@@ -139,6 +139,7 @@ function Save-WikiDocument([string]$Root) {
         }
         if ($TopicId) { $body += "`n[Topic](<../index.md>)`n" }
         Write-NewWikiFile (Join-Path $stage 'guide.md') $body
+        $null = Get-BoundWikiVault
         [IO.Directory]::Move($stage, $bundle)
     }
     finally {

@@ -671,6 +671,73 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
     }
 
+    It 'test:PersonalWiki.DocumentCapture shares the scoped writer lock and preserves current index links and edits' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        $topic = & $wiki -Action NewTopic -Title 'Guides'
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            TopicId = $topic.Id; Title = 'First guide'; Summary = 'Disposable synthetic guide.'
+        }
+        $first = & $wiki -Action SaveDocument @request -Markdown 'First explanation.'
+        $first.Status | Should -BeExactly saved
+        $request.Title = 'Second guide'
+        $ready = [Threading.ManualResetEventSlim]::new()
+        $release = [Threading.ManualResetEventSlim]::new()
+        $writer = [powershell]::Create()
+        try {
+            $hold = {
+                param($Name, $Page, $Ready, $Release)
+                $mutex = [Threading.Mutex]::new($false, $Name)
+                try {
+                    if (-not $mutex.WaitOne(0)) { throw 'Fixture could not acquire the writer lock.' }
+                    try {
+                        Add-Content -LiteralPath $Page -Value 'Keep the latest topic edit.' -ErrorAction Stop
+                        $Ready.Set()
+                        if (-not $Release.Wait(10000)) { throw 'Fixture did not release the writer lock.' }
+                    }
+                    finally { $mutex.ReleaseMutex() }
+                }
+                finally { $mutex.Dispose() }
+            }
+            $null = $writer.AddScript($hold.ToString()).AddArgument("skalary-personal-wiki-capture-$key").
+                AddArgument($topic.Path).AddArgument($ready).AddArgument($release)
+            $running = $writer.BeginInvoke()
+            try {
+                $ready.Wait(10000) | Should -BeTrue
+                $edited = Get-Content -LiteralPath $topic.Path -Raw
+                { & $wiki -Action SaveDocument @request -Markdown 'Second explanation.' } |
+                    Should -Throw '*another wiki write is active*'
+                Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $edited
+                @(Get-ChildItem -LiteralPath (Split-Path -Parent $topic.Path) -Directory).Count | Should -Be 1
+            }
+            finally {
+                $release.Set()
+                $null = $writer.EndInvoke($running)
+            }
+        }
+        finally {
+            $writer.Dispose()
+            $release.Dispose()
+            $ready.Dispose()
+        }
+
+        $second = & $wiki -Action SaveDocument @request -Markdown 'Second explanation.'
+        $second.Status | Should -BeExactly saved
+        $firstBundle = Split-Path -Leaf (Split-Path -Parent $first.Path)
+        $secondBundle = Split-Path -Leaf (Split-Path -Parent $second.Path)
+        $index = Get-Content -LiteralPath $topic.Path -Raw
+        $index | Should -Match 'Keep the latest topic edit\.'
+        $index | Should -Match ([regex]::Escape("- [First guide](<$firstBundle/guide.md>)"))
+        $index | Should -Match ([regex]::Escape("- [Second guide](<$secondBundle/guide.md>)"))
+        Test-Path -LiteralPath $first.Document.Path -PathType Leaf | Should -BeTrue
+        Test-Path -LiteralPath $second.Document.Path -PathType Leaf | Should -BeTrue
+        $repeat = & $wiki -Action SaveDocument @request -Markdown 'Second explanation.'
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.Path | Should -BeExactly $second.Path
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $index
+    }
+
     It 'test:PersonalWiki.DocumentCapture admits work only with approval and the current selected root and ID' {
         $personal = Select-Wiki (Join-Path $profile 'personal')
         $work = Select-WorkWiki (Join-Path $profile 'work')
@@ -797,6 +864,29 @@ Describe 'Native personal wiki' {
         $nestedSave = & $wiki -Action SaveDocument @bound @save -SourceCheckout $checkout
         $nestedSave.Status | Should -BeExactly saved
         Split-Path -Parent (Split-Path -Parent $nestedSave.Path) | Should -BeExactly (Split-Path -Parent $nested.Path)
+    }
+
+    It 'test:PersonalWiki.ProjectRouting offers destinations for a checkout below a regular file but rejects linked and unsafe paths' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Unbound project'
+        $file = Join-Path $profile 'not-a-folder'
+        Set-Content -LiteralPath $file -Value 'Regular file'
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Unrouted guide'; Summary = 'Disposable synthetic guide'; Markdown = 'Selected text.'
+        }
+        $result = & $wiki -Action SaveDocument @request -SourceCheckout (Join-Path $file 'nested' 'checkout')
+        $result.Status | Should -BeExactly needs-destination
+        $result.Reason | Should -BeExactly origin-unavailable
+        $result.Destinations.Title | Should -Be @('Unbound project', 'Inbox')
+        $result.Destinations[0].TopicId | Should -BeExactly $topic.Id
+        { & $wiki -Action SaveDocument @request -SourceCheckout 'relative-checkout' } | Should -Throw '*absolute local path*'
+        $link = Join-Path $profile 'linked-source'
+        $linkType = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+        New-Item -ItemType $linkType -Path $link -Target $vault.VaultRoot | Out-Null
+        { & $wiki -Action SaveDocument @request -SourceCheckout (Join-Path $link 'unavailable') } |
+            Should -Throw '*linked wiki path*'
+        @(Get-ChildItem -LiteralPath $vault.VaultRoot -Recurse -Filter 'guide.md').Count | Should -Be 0
     }
 
     It 'test:PersonalWiki.ProjectRouting confines origin detection and pending choices to the originally selected scope and vault' {
@@ -960,6 +1050,10 @@ Describe 'Native personal wiki' {
         $workResult.Results[0].Locations.Document | Should -BeExactly $workGuide.Document.Path
         $workResult.PSObject.Properties.Name | Should -Not -Contain 'ModelInput'
         (& $wiki -Action Search @workBinding -Scope Work -Query 'astrnomy').Status | Should -BeExactly no-match
+        $bundleId = Split-Path -Leaf (Split-Path -Parent $workGuide.Path)
+        $keySearch = & $wiki -Action Search @workBinding -Scope Work -Query $bundleId
+        $keySearch.Mode | Should -BeExactly fuzzy
+        $keySearch.Status | Should -BeExactly no-match
     }
 
     It 'test:PersonalWiki.SearchModes falls back for unsupported Node but surfaces version and runner failures' {
@@ -1284,6 +1378,66 @@ else { '[999]' }
         $import = & $wiki -Action WriteTeamsTasks @request -ExpectedInputId $batch.InputId -ObservationJson $json
         $import.Tasks.Count | Should -Be 1
         $import.Tasks[0].Id | Should -BeExactly $partial.Outcomes[0].Message.Id
+    }
+
+    It 'test:PersonalWiki.TeamsLinkFallback withholds conflicting tenant selections while admitting other exact paths' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $chat = $teamsFixture.chat.link
+        $channel = $teamsFixture.channel.link
+        $tenantA = "$channel&tenantId=$($teamsFixture.channelTenantId)"
+        $tenantB = "$channel&tenantId=$($teamsFixture.otherTenantId)"
+        $request = (New-WorkArguments $work) + @{
+            Scope = 'Work'; TeamsSource = 'saved'; ExpectedAccountId = $teamsFixture.accountId
+            MessageLinks = @($chat, $tenantA, $tenantA, $channel, $tenantB)
+        }
+        $batch = & $wiki -Action PrepareTeamsLinks @request
+        $batch.Status | Should -BeExactly ready
+        $batch.Targets.Count | Should -Be 1
+        $batch.Targets[0].Path | Should -BeExactly $teamsFixture.chat.path
+        $batch.Unresolved.Count | Should -Be 3
+        @($batch.Unresolved | Where-Object Status -CEQ unverified).Count | Should -Be 3
+        @($batch.Unresolved | Where-Object Reason -CEQ 'conflicting-tenant-ids').Count | Should -Be 3
+        @($batch.Unresolved | Where-Object Path -CEQ $teamsFixture.channel.path).Count | Should -Be 3
+
+        $withoutConflict = $request.Clone()
+        $withoutConflict.MessageLinks = @($chat, $tenantA, $channel)
+        (& $wiki -Action PrepareTeamsLinks @withoutConflict).InputId | Should -Not -BeExactly $batch.InputId
+        $deduped = $request.Clone()
+        $deduped.MessageLinks = @($chat, $tenantA, $channel, $tenantB)
+        (& $wiki -Action PrepareTeamsLinks @deduped).InputId | Should -BeExactly $batch.InputId
+
+        $report = @{
+            accountId = $teamsFixture.accountId
+            results = @(@{ targetId = $batch.Targets[0].Id; status = 'available' } + $teamsFixture.chat.message)
+        }
+        $json = $report | ConvertTo-Json -Depth 6 -Compress
+        $receipt = & $wiki -Action ReceiveTeamsLinks @request -ExpectedInputId $batch.InputId -ObservationJson $json
+        $receipt.Status | Should -BeExactly partial
+        ($receipt.Outcomes.Status -join ',') | Should -BeExactly 'available,unverified,unverified,unverified'
+        @($receipt.Outcomes | Where-Object Message).Count | Should -Be 1
+        { & $wiki -Action WriteTeamsTasks @request -ExpectedInputId $batch.InputId -ObservationJson $json -DueDate '2026-12-30' } |
+            Should -Throw '*one exact selected Teams message*'
+        $import = & $wiki -Action WriteTeamsTasks @request -ExpectedInputId $batch.InputId -ObservationJson $json
+        $import.Tasks.Count | Should -Be 1
+        $import.Tasks[0].Id | Should -BeExactly $receipt.Outcomes[0].Message.Id
+        $forged = @{ targetId = $batch.Unresolved[0].TargetId; status = 'available' } + $teamsFixture.channel.message
+        $forged.webUrl = $channel
+        $report.results += $forged
+        $badJson = $report | ConvertTo-Json -Depth 6 -Compress
+        { & $wiki -Action WriteTeamsTasks @request -ExpectedInputId $batch.InputId -ObservationJson $badJson } |
+            Should -Throw '*one outcome per exact selected target*'
+        @(Get-ChildItem -LiteralPath (Join-Path $work.VaultRoot 'tasks') -Filter 'teams-*.md').Count | Should -Be 1
+
+        $blocked = $request.Clone()
+        $blocked.MessageLinks = @($tenantA, $tenantB)
+        $blockedBatch = & $wiki -Action PrepareTeamsLinks @blocked
+        $blockedBatch.Status | Should -BeExactly unverified
+        $blockedBatch.Targets.Count | Should -Be 0
+        $empty = @{ accountId = $teamsFixture.accountId; results = @() } | ConvertTo-Json -Compress
+        $noTasks = & $wiki -Action WriteTeamsTasks @blocked -ExpectedInputId $blockedBatch.InputId -ObservationJson $empty
+        $noTasks.Status | Should -BeExactly unverified
+        $noTasks.Outcomes.Count | Should -Be 2
+        $noTasks.Tasks.Count | Should -Be 0
     }
 
     It 'test:PersonalWiki.TeamsTasks files only verified links, deduplicates across sources, and preserves edits on repeat and removal' {

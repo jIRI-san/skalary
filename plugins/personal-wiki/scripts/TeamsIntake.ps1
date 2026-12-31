@@ -64,7 +64,7 @@ function New-TeamsLinkBatch($Vault, [string]$AccountId, [string]$Source, [string
     if (-not (Test-WorkId $AccountId)) { throw 'Bind the exact approved authenticated Work IQ profile ID before reading Teams links.' }
     if (-not $Links) { throw 'Supply at least one explicitly selected Teams message link. No read was prepared.' }
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-    $targets = @(foreach ($link in $Links) {
+    $selected = @(foreach ($link in $Links) {
         $target = Get-TeamsMessageTarget $link
         if (-not $target) { throw 'A selected link is not a supported exact Teams chat or root channel message URL. No read was prepared.' }
         $identity = if ($target.TenantId) { "$($target.Path)`n$($target.TenantId)" } else { $target.Path }
@@ -73,10 +73,25 @@ function New-TeamsLinkBatch($Vault, [string]$AccountId, [string]$Source, [string
             $target
         }
     })
-    $binding = ConvertTo-Json -InputObject @((Get-WikiVaultKey $Vault), $AccountId, $Source, $targets.Id) -Depth 3 -Compress
+    $binding = ConvertTo-Json -InputObject @((Get-WikiVaultKey $Vault), $AccountId, $Source, $selected.Id) -Depth 3 -Compress
+    $conflicts = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    foreach ($group in ($selected | Group-Object Path -CaseSensitive)) {
+        $tenants = @($group.Group | Where-Object TenantId | ForEach-Object TenantId | Select-Object -Unique)
+        if ($tenants.Count -gt 1) { $null = $conflicts.Add($group.Name) }
+    }
+    $targets = @($selected | Where-Object { -not $conflicts.Contains($_.Path) })
+    $unresolved = @(foreach ($target in $selected) {
+        if ($conflicts.Contains($target.Path)) {
+            [pscustomobject]@{
+                TargetId = $target.Id; Path = $target.Path
+                Status = 'unverified'; Reason = 'conflicting-tenant-ids'; Message = $null
+            }
+        }
+    })
     return [pscustomobject]@{
-        Status = 'ready'; Source = $Source; AccountId = $AccountId
-        InputId = Get-WikiDigest $binding; Targets = $targets
+        Status = if ($targets.Count) { 'ready' } else { 'unverified' }
+        Source = $Source; AccountId = $AccountId
+        InputId = Get-WikiDigest $binding; Targets = $targets; Unresolved = $unresolved
     }
 }
 
@@ -86,7 +101,7 @@ function Read-TeamsLinkResults($Batch, [string]$Json) {
         $report.accountId -cne $Batch.AccountId) { throw 'Teams read results do not identify the approved authenticated account.' }
     if ($report['results'] -isnot [array]) { throw 'Supply a JSON array of exact message read results, including when none were returned.' }
     $results = [Collections.Generic.Dictionary[string, object]]::new([StringComparer]::Ordinal)
-    $ids = $Batch.Targets.Id
+    $ids = @($Batch.Targets | ForEach-Object Id)
     foreach ($entry in $report.results) {
         if ($entry -isnot [System.Collections.IDictionary] -or $entry['targetId'] -isnot [string] -or
             $entry.targetId -cnotin $ids -or $entry['status'] -isnot [string] -or
@@ -126,7 +141,7 @@ function Read-TeamsLinkResults($Batch, [string]$Json) {
             }
         }
         [pscustomobject]@{ TargetId = $target.Id; Status = $state; Message = $message }
-    })
+    }) + $Batch.Unresolved
     $states = @($outcomes.Status | Select-Object -Unique)
     $status = if ($states.Count -eq 1 -and $states[0] -ne 'available') { $states[0] }
               elseif (@($states | Where-Object { $_ -cnotin @('available', 'empty') }).Count) { 'partial' }

@@ -60,9 +60,10 @@ function Resolve-DocumentDestination([string]$Root, [string]$Checkout) {
     $reason = 'no-source-checkout'
     if ($Checkout) {
         $path = Resolve-LocalPath $Checkout
+        $checkoutItem = Get-VaultItem $path -MissingBelowFile
         $git = Get-Command git -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         $reason = 'origin-unavailable'
-        if ($git -and (Get-VaultItem $path) -is [IO.DirectoryInfo] -and
+        if ($git -and $checkoutItem -is [IO.DirectoryInfo] -and
             -not ($env:GIT_DIR -or $env:GIT_COMMON_DIR -or $env:GIT_WORK_TREE -or $env:GIT_CONFIG)) {
             $PSNativeCommandUseErrorActionPreference = $false
             $origins = @(& $git.Source -C $path config --local --get-all remote.origin.url 2>$null)

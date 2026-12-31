@@ -1,6 +1,6 @@
 {
   "name": "personal-wiki",
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "Capture and search a local Markdown wiki, file reviewed work meetings, and browse local tasks and briefs in Wiki Overview.",
   "author": "jIRI-san",
   "license": "MIT",

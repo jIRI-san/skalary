@@ -434,9 +434,9 @@ function Invoke-PersonalWikiWrite($Vault, [scriptblock]$Apply) {
         try { $acquired = $mutex.WaitOne(0) }
         catch [Threading.AbandonedMutexException] {
             $mutex.ReleaseMutex()
-            throw 'An earlier wiki write was interrupted. Inspect the personal vault before retrying.'
+            throw 'An earlier wiki write was interrupted. Inspect the selected vault before retrying.'
         }
-        if (-not $acquired) { throw 'Another wiki write is active. Inspect the personal vault before retrying.' }
+        if (-not $acquired) { throw 'Another wiki write is active. Inspect the selected vault before retrying.' }
         try { & $Apply }
         finally { $mutex.ReleaseMutex() }
     }
@@ -712,7 +712,10 @@ function Get-LocalSearchHits([object[]]$Ranked, [string]$Text) {
     }
     $packet = @{
         query = $Text
-        records = @($Ranked | ForEach-Object { $_.Record | Select-Object Title, Text, Aliases, Source, Key })
+        records = @(foreach ($row in $Ranked) {
+            if ($row.Record.Kind -ceq 'document') { $row.Record | Select-Object Title, Text }
+            else { $row.Record | Select-Object Title, Text, Aliases, Source, Key }
+        })
     } | ConvertTo-Json -Depth 5 -Compress
     $OutputEncoding = $encoding
     $output = $packet | & $node.Source (Join-Path $PSScriptRoot 'Search-Wiki.mjs')
@@ -933,11 +936,13 @@ switch ($Action) {
             . (Join-Path $PSScriptRoot 'ProjectRouting.ps1')
             $destination = Resolve-DocumentDestination $vault.VaultRoot $SourceCheckout
             if ($destination.Status -ne 'matched') { return $destination }
-            $vault = Get-BoundWikiVault
             $TopicId = $destination.TopicId
         }
         . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
-        return Save-WikiDocument $vault.VaultRoot
+        return Invoke-PersonalWikiWrite $vault {
+            $current = Get-BoundWikiVault
+            Save-WikiDocument $current.VaultRoot
+        }
     }
     { $_ -in @('GetTopicRepositories', 'SetTopicRepositories') } {
         $vault = Get-BoundWikiVault
@@ -1020,7 +1025,9 @@ switch ($Action) {
         if ($batch.InputId -cne $ExpectedInputId) { throw 'The approved account, source or selected Teams links changed. No results were admitted.' }
         $receipt = Read-TeamsLinkResults $batch $ObservationJson
         if ($Action -eq 'ReceiveTeamsLinks') { return $receipt }
-        if ($DueDate -and $batch.Targets.Count -ne 1) { throw 'A user-supplied due date must apply to one exact selected Teams message.' }
+        if ($DueDate -and ($batch.Targets.Count + $batch.Unresolved.Count) -ne 1) {
+            throw 'A user-supplied due date must apply to one exact selected Teams message.'
+        }
         $vault = Get-ApprovedWorkVault
         $receipt | Add-Member -NotePropertyName Tasks -NotePropertyValue @(
             foreach ($outcome in $receipt.Outcomes) {
