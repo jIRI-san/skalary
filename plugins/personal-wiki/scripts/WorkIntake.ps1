@@ -1,5 +1,35 @@
 #requires -Version 7.0
 
+function ConvertFrom-WorkMeetingToken([Newtonsoft.Json.Linq.JToken]$Token) {
+    if ($Token -is [Newtonsoft.Json.Linq.JObject]) {
+        $fields = [Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordinal)
+        foreach ($property in $Token.Properties()) {
+            $fields.Add($property.Name, (ConvertFrom-WorkMeetingToken $property.Value))
+        }
+        return ,$fields
+    }
+    if ($Token -is [Newtonsoft.Json.Linq.JArray]) {
+        $items = [Collections.Generic.List[object]]::new($Token.Count)
+        foreach ($item in $Token) { $items.Add((ConvertFrom-WorkMeetingToken $item)) }
+        return ,$items.ToArray()
+    }
+    if ($Token -is [Newtonsoft.Json.Linq.JValue]) { return $Token.Value }
+    throw 'Expected a JSON object, array, or scalar in work meeting input.'
+}
+
+function ConvertFrom-WorkMeetingJson([string]$Json) {
+    # Use PowerShell's bundled reader so ISO-looking strings also survive on 7.0-7.4.
+    $reader = [Newtonsoft.Json.JsonTextReader]::new([IO.StringReader]::new($Json))
+    try {
+        $reader.DateParseHandling = 'None'
+        $settings = [Newtonsoft.Json.Linq.JsonLoadSettings]@{ DuplicatePropertyNameHandling = 'Error' }
+        $value = [Newtonsoft.Json.Linq.JToken]::Load($reader, $settings)
+        if ($reader.Read()) { throw 'Expected a single work meeting JSON value.' }
+        return ,(ConvertFrom-WorkMeetingToken $value)
+    }
+    finally { $reader.Close() }
+}
+
 function Get-WorkWindow {
     $vault = Get-ApprovedWorkVault
     if (-not $TimeZone) { throw 'Supply the named time zone for the work calendar window.' }
@@ -32,7 +62,7 @@ function Test-WorkSourceLink($Value) {
 }
 
 function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevision, [string]$ExpectedAccountId) {
-    $report = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
+    $report = ConvertFrom-WorkMeetingJson $Json
     if ($report -isnot [System.Collections.IDictionary] -or
         $report['status'] -isnot [string] -or $report.status -cnotmatch '\A(?:complete|incomplete|denied|missing|unavailable)\z') {
         throw 'Supply the read-only Work IQ calendar result with its actual coverage or failure status.'
@@ -120,7 +150,7 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
 }
 
 function Read-WorkObservations([string]$Json, $Calendar) {
-    $reported = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
+    $reported = ConvertFrom-WorkMeetingJson $Json
     if ($reported -isnot [array]) { throw 'Supply the Work IQ artifact observations as a JSON array, including when empty.' }
     $allowed = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($occurrence in $Calendar.Occurrences) { [void]$allowed.Add($occurrence.EventId) }

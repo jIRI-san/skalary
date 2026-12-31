@@ -80,7 +80,8 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 `PersonalWiki.MeetingRuleTask`, `PersonalWiki.MeetingRuleLifecycle`, `PersonalWiki.MeetingRuleAdmission`, and
 `PersonalWiki.MorningBrief` use a native-package copy and disposable profile.
 `PersonalWiki.OverviewDocuments` covers scoped guide selection, locations and size limits.
-Rule JSON preserves timestamp-like text and rejects duplicate fields before filing. New or renamed
+The same JSON reader preserves timestamp-like text and rejects duplicate fields at every level
+of calendar, artifact/attendance, routing, record drafts and rule input before filing. New or renamed
 rule labels use the same single-line spacing in preview, storage, uniqueness checks and saved
 attribution. Prompts stay unchanged. Legacy rules keep their IDs and stored names until renamed,
 even if two legacy names now display alike; select them by ID. Rule selectors and scheduled

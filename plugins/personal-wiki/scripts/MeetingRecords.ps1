@@ -20,7 +20,7 @@ function Set-MeetingTopicReview([string]$Root, $Candidate, [bool]$NeedsTopic) {
 }
 
 function Get-MeetingRecordDraft($Candidate, [string]$AccountId, [string]$Json) {
-    $draft = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
+    $draft = ConvertFrom-WorkMeetingJson $Json
     if ($draft -isnot [System.Collections.IDictionary]) { throw 'Supply a meeting record draft object.' }
     $identity = @{
         eventId = $Candidate.EventId; onlineMeetingId = $Candidate.Artifact.MeetingId

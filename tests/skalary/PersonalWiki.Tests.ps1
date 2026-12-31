@@ -3085,6 +3085,63 @@ else { '[999]' }
         Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
     }
 
+    It 'test:PersonalWiki.MeetingRuleAdmission refuses duplicate provider and routing fields before any scheduled writes' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $topic = & $wiki -Action NewTopic -Title $meetingFixture.topic
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $artifactId = '2025-11-01T11:12:13.1234567-07:00'
+        $visit = New-MeetingRuleVisit $job -Observe {
+            param($Occurrence)
+            $observation = New-RuleFixtureObservation $Occurrence
+            $observation.artifactId = $artifactId
+            return $observation
+        }
+        $candidate = $visit.Evidence.Candidates[0]
+        $candidate.Artifact.Id | Should -BeExactly $artifactId
+        $receipt = $visit.Receipt
+        $draft = $meetingFixture.draft | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+        $draft.artifactId = $artifactId
+        $routes = @(@{ id = $candidate.Id; topicId = $topic.Id; draft = $draft })
+        $routing = ConvertTo-Json -InputObject $routes -Depth 10 -Compress
+        $outcomes = @((New-FixtureRuleOutcome $candidate $rule $ruleFixture.matchReason))
+        $resultJson = ConvertTo-Json -InputObject $outcomes -Compress
+        $duplicate = '*already exists in the current JSON object*'
+
+        $badCalendar = '{"status":"denied",' + $receipt.CalendarJson.Substring(1)
+        { & $wiki -Action ScreenScheduledCalendar @job -ExpectedWindowId $receipt.ExpectedWindowId -CalendarJson $badCalendar } |
+            Should -Throw $duplicate
+        $replay = $receipt.Clone()
+        $replay.CalendarJson = $badCalendar
+        { & $wiki -Action CompleteScheduledSync @job @replay -RoutingJson $routing -MeetingRuleResultsJson $resultJson } |
+            Should -Throw $duplicate
+
+        foreach ($badObservation in @(
+                '[{"status":"denied",' + $receipt.ObservationJson.Substring(2)
+                $receipt.ObservationJson.Replace('"joined":true', '"joined":false,"\u006aoined":true')
+            )) {
+            { & $wiki -Action InspectScheduledEvidence @job -ExpectedWindowId $receipt.ExpectedWindowId `
+                    -CalendarJson $receipt.CalendarJson -ObservationJson $badObservation } | Should -Throw $duplicate
+            $replay.ObservationJson = $badObservation
+            $replay.CalendarJson = $receipt.CalendarJson
+            { & $wiki -Action CompleteScheduledSync @job @replay -RoutingJson $routing -MeetingRuleResultsJson $resultJson } |
+                Should -Throw $duplicate
+        }
+        $badRoute = '[{"topicId":null,' + $routing.Substring(2)
+        { & $wiki -Action CompleteScheduledSync @job @receipt -RoutingJson $badRoute -MeetingRuleResultsJson $resultJson } |
+            Should -Throw $duplicate
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $result = Complete-FixtureRuleVisit $job $visit $outcomes $routes
+        $result.Status | Should -BeExactly complete
+        $result.RuleTasks[0].Status | Should -BeExactly created
+        $result.Records[0].Status | Should -BeExactly filed
+        $result.LastSuccess.status | Should -BeExactly complete
+    }
+
     It 'test:PersonalWiki.MeetingRuleAdmission keeps gaps incomplete without discarding valid outcomes for another occurrence' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $key = (& $wiki -Action ShowConfig).VaultKey

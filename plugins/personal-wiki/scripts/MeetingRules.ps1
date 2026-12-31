@@ -3,21 +3,6 @@
 $maxMeetingRules = 10
 $meetingRuleIdPattern = '\A[a-f0-9]{32}\z'
 
-function ConvertFrom-MeetingRuleJson([string]$Json) {
-    # Use PowerShell's bundled JSON library so ISO-looking strings also survive on 7.0-7.4.
-    $reader = [Newtonsoft.Json.JsonTextReader]::new([IO.StringReader]::new($Json))
-    try {
-        $reader.DateParseHandling = 'None'
-        $settings = [Newtonsoft.Json.Linq.JsonLoadSettings]@{ DuplicatePropertyNameHandling = 'Error' }
-        $value = [Newtonsoft.Json.Linq.JToken]::Load($reader, $settings)
-        if ($reader.Read()) { throw 'Expected a single meeting rule JSON value.' }
-        $serializer = [Newtonsoft.Json.JsonSerializer]::Create(
-            [Newtonsoft.Json.JsonSerializerSettings]@{ MetadataPropertyHandling = 'Ignore' })
-        return ,($value.ToObject([Collections.Generic.Dictionary[string, object][]], $serializer))
-    }
-    finally { $reader.Close() }
-}
-
 function Test-MeetingRuleText($Name, $Prompt) {
     return $Name -is [string] -and $Name.Trim() -and $Name.Length -le 80 -and $Name -notmatch '[\p{Cc}\p{Zl}\p{Zp}]' -and
         $Prompt -is [string] -and $Prompt.Trim() -and $Prompt.Length -le 1200 -and
@@ -32,7 +17,7 @@ function Read-WikiMeetingRuleSet($Vault, [switch]$PreserveStoredNames) {
     if ($file) {
         if ($file -isnot [IO.FileInfo] -or $file.Length -gt 65536) { throw 'Invalid wiki meeting rule settings file.' }
         $raw = [IO.File]::ReadAllText($path, $encoding)
-        $rules = ConvertFrom-MeetingRuleJson $raw
+        $rules = ConvertFrom-WorkMeetingJson $raw
         if ($rules -isnot [array] -or $rules.Count -gt $maxMeetingRules) {
             throw "Invalid wiki meeting rule settings: expected an array of up to $maxMeetingRules rules."
         }
@@ -41,7 +26,7 @@ function Read-WikiMeetingRuleSet($Vault, [switch]$PreserveStoredNames) {
         foreach ($rule in $rules) {
             if ($rule -isnot [System.Collections.IDictionary] -or $rule['id'] -isnot [string] -or $rule.id -cnotmatch $meetingRuleIdPattern -or
                 -not (Test-MeetingRuleText $rule['name'] $rule['prompt']) -or
-                ($rule.ContainsKey('paused') -and $rule['paused'] -isnot [bool]) -or
+                ($rule.Contains('paused') -and $rule['paused'] -isnot [bool]) -or
                 -not $ids.Add($rule.id) -or -not $names.Add($rule.name.Trim())) {
                 throw 'Invalid wiki meeting rule settings: expected unique IDs and names, bounded prompts and a Boolean pause state.'
             }
@@ -133,7 +118,7 @@ function Read-ScheduledMeetingRuleResults($Rules, $Eligible, [string]$Json) {
     $results = @{}
     if (-not $Json) { return $results }
     if (-not $Rules.Count) { throw 'Meeting rule results require an opted-in transcript visit and an enabled rule.' }
-    $outcomes = ConvertFrom-MeetingRuleJson $Json
+    $outcomes = ConvertFrom-WorkMeetingJson $Json
     if ($outcomes -isnot [array] -or $outcomes.Count -gt ($Eligible.Count * $maxMeetingRules)) {
         throw "Supply the meeting rule results as a JSON array of at most $maxMeetingRules results per eligible occurrence."
     }

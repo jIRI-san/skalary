@@ -136,7 +136,7 @@ function Get-ScheduledWorkEvidence($Context, $Screen, [string]$Json) {
 
 function Save-ScheduledWorkVisit($Context, $Screen, $Evidence, [string]$RoutingJson) {
     if ($ExpectedInputId -cne $Evidence.InputId) { throw 'Scheduled evidence changed. Inspect the current evidence before applying.' }
-    $routing = $RoutingJson | ConvertFrom-Json -AsHashtable -NoEnumerate
+    $routing = ConvertFrom-WorkMeetingJson $RoutingJson
     if ($routing -isnot [array]) { throw 'Supply scheduled topic outcomes as a JSON array, including when empty.' }
     $eligible = @{}
     foreach ($candidate in $Evidence.Candidates) {
