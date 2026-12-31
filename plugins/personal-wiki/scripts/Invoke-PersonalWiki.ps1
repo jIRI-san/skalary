@@ -421,6 +421,12 @@ function Get-WikiProjectTopics($TopicsById, [string]$Id) {
     }
 }
 
+function ConvertTo-WikiTopicName([string]$Name) {
+    $heading = ConvertTo-WikiText $Name 120
+    if (-not $heading) { throw 'Every topic path segment must have a name.' }
+    return ConvertFrom-WikiText $heading
+}
+
 function ConvertTo-WikiTopicPath([string[]]$PathNames, [switch]$ChildPath) {
     if ($ChildPath -and (-not $PathNames -or $PathNames.Count -ge $maxTopicDepth)) {
         throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
@@ -429,9 +435,7 @@ function ConvertTo-WikiTopicPath([string[]]$PathNames, [switch]$ChildPath) {
         throw "Supply one to $maxTopicDepth names for an explicit topic path."
     }
     foreach ($name in $PathNames) {
-        $heading = ConvertTo-WikiText $name 120
-        if (-not $heading) { throw 'Every topic path segment must have a name.' }
-        ConvertFrom-WikiText $heading
+        ConvertTo-WikiTopicName $name
     }
 }
 
@@ -703,7 +707,7 @@ function New-InferredWikiCaptureTopic($Vault, $TopicsById, [string]$Source, [str
     $lineage = @(Get-TopicLineage $TopicsById $TopicId)
     if ($lineage[0].Id -cne $ProjectId) { throw 'The inferred topic parent is outside the selected project.' }
     if ($lineage.Count -ge $maxTopicDepth) { throw "Wiki topics are limited to $maxTopicDepth levels including the project." }
-    $name = ConvertTo-CaptureTopicName $NewTopicTitle
+    $name = ConvertTo-WikiTopicName $NewTopicTitle
     if (Find-WikiTopicChild $TopicsById $TopicId $name) { throw "A topic with that name or alias already exists under '$TopicId'." }
     if ($EvidenceId -cnotmatch '^[a-f0-9]{64}$') { throw 'Select one distinct saved capture from the prepared project summaries.' }
     $topics = @(Get-WikiProjectTopics $TopicsById $ProjectId)
