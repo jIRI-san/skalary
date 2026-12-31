@@ -467,7 +467,8 @@ function New-WikiTopic([string]$Root, [string]$Name, [string]$Detail, [string[]]
     return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
 }
 
-function Get-OrCreateWikiTopicPath($Vault, $TopicsById, [string[]]$Names, [scriptblock]$CheckBinding, $ParentTopic) {
+function Get-OrCreateWikiTopicPath($Vault, $TopicsById, [string[]]$Names, [scriptblock]$CheckBinding, $ParentTopic,
+    [string]$RequiredTopicId) {
     $current = $ParentTopic
     $parentId = if ($current) { $current.Id }
     $index = 0
@@ -480,6 +481,9 @@ function Get-OrCreateWikiTopicPath($Vault, $TopicsById, [string[]]$Names, [scrip
         if (-not $matches) { break }
         $current = $matches[0]
         $parentId = $current.Id
+    }
+    if ($RequiredTopicId -and ($index -lt $Names.Count -or $current.Id -cne $RequiredTopicId)) {
+        throw "The explicit path conflicts with the saved review topic '$RequiredTopicId'. Use the saved topic or change it in review."
     }
     if ($index -eq $Names.Count) {
         return [pscustomobject]@{ Status = 'existing'; Id = $current.Id; Path = $current.Path }
@@ -1147,9 +1151,21 @@ switch ($Action) {
         $calendar = Read-WorkCalendar $window $CalendarJson
         if ($Action -eq 'ScreenWorkCalendar' -or $calendar.Status -notin @('complete', 'incomplete')) { return $calendar }
         . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        $names = @(if ($Action -eq 'WriteMeetingRecords' -and $PSBoundParameters.ContainsKey('TopicPath')) {
+            if ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $PSBoundParameters.ContainsKey('ProjectId') -or
+                $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId') -or
+                $PSBoundParameters.ContainsKey('RoutingJson')) {
+                throw 'An explicit meeting topic path cannot be combined with another destination or routing selector.'
+            }
+            ConvertTo-WikiTopicPath $TopicPath
+        })
+        $checkWindow = {
+            $bound = Get-WorkWindow
+            if ($ExpectedWindowId -cne $bound.WindowId) { throw 'The approved work destination changed before updating meeting records.' }
+            return $bound
+        }
         return Invoke-WorkMeetingWrite $window {
-            $current = Get-WorkWindow
-            if ($ExpectedWindowId -cne $current.WindowId) { throw 'The approved work destination changed before updating meeting records.' }
+            $current = & $checkWindow
             if ($Action -eq 'WriteMeetingRecords') {
                 if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Complete attendance review separately before filing meeting records.' }
                 $intake = Save-WorkIntake $current $calendar $ObservationJson -InspectOnly
@@ -1157,12 +1173,21 @@ switch ($Action) {
                 if (-not $candidate -or $candidate.State -ne 'eligible') {
                     throw 'Only an eligible occurrence with available artifacts can be filed.'
                 }
+                if ($names) {
+                    # Manual hierarchy writes take the meeting lock before the wiki writer lock.
+                    return Invoke-PersonalWikiWrite $current {
+                        $bound = & $checkWindow
+                        Write-WorkMeetingRecords $bound.VaultRoot $candidate $calendar.AccountId -Json $RecordJson `
+                            -TopicNames $names -CheckBinding $checkWindow
+                    }
+                }
                 return Write-WorkMeetingRecords $current.VaultRoot $candidate $calendar.AccountId $TopicId $RecordJson
             }
             return Save-WorkIntake $current $calendar $ObservationJson $SelectIds $ExpectedReviewId -Dismissal $DismissIds
         }
     }
     { $_ -in @('PrepareScheduledSync', 'ScreenScheduledCalendar', 'InspectScheduledEvidence', 'CompleteScheduledSync') } {
+        if ($PSBoundParameters.ContainsKey('TopicPath')) { throw 'Named topic paths are only for manual meeting filing.' }
         if ($SelectIds -or $DismissIds -or $ExpectedReviewId) { throw 'Scheduled work cannot make review decisions.' }
         if ($From -or $Until) { throw 'The scheduled visit determines its own bounded window.' }
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')

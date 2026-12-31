@@ -2271,6 +2271,117 @@ else { '[999]' }
         Test-Path -LiteralPath (Join-Path $newWork.VaultRoot 'meeting-review.json') | Should -BeFalse
     }
 
+    It 'test:PersonalWiki.ExplicitHierarchyMeetings files a manual hierarchy with linked records and makes no new topics on repeat' {
+        $vault = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = New-MeetingArguments $vault
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $eligible = $batch.Candidates | Where-Object EventId -CEQ 'calendar-confirmed'
+        $request = $arguments + @{
+            CandidateId = $eligible.Id
+            RecordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+        }
+        $result = & $wiki -Action WriteMeetingRecords @request -TopicPath 'Atlas','Reviews','Fieldwork'
+        $result.Status | Should -BeExactly filed
+        $result.TaskCount | Should -Be 2
+        $result.IdeaCount | Should -Be 1
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 3
+        $root = $topics | Where-Object Title -CEQ 'Atlas'
+        $root.ParentId | Should -BeNullOrEmpty
+        $reviews = $topics | Where-Object ParentId -CEQ $root.Id
+        $reviews.Title | Should -BeExactly Reviews
+        $leaf = $topics | Where-Object ParentId -CEQ $reviews.Id
+        $leaf.Title | Should -BeExactly Fieldwork
+        $folder = Join-Path $vault.VaultRoot 'topics' $leaf.Id
+        $name = "meeting-$($eligible.Id).md"
+        $result.NotePath | Should -BeExactly (Join-Path $folder $name)
+        $result.TasksPath | Should -BeExactly (Join-Path $vault.VaultRoot 'tasks' $name)
+        $result.IdeasPath | Should -BeExactly (Join-Path $vault.VaultRoot 'ideas' $name)
+        Get-Content -LiteralPath $leaf.Path -Raw | Should -Match ([regex]::Escape("](<$name>)"))
+        Get-Content -LiteralPath $result.NotePath -Raw |
+            Should -Match ([regex]::Escape("[Topic](<index.md>) | [Tasks](<../../tasks/$name>) | [Ideas](<../../ideas/$name>)"))
+        foreach ($file in @($result.TasksPath, $result.IdeasPath)) {
+            Get-Content -LiteralPath $file -Raw | Should -Match ([regex]::Escape("[Meeting](<../topics/$($leaf.Id)/$name>)"))
+        }
+
+        Add-Content -LiteralPath $result.TasksPath -Value 'Keep my edits.'
+        $before = @(Get-FileHash -LiteralPath @($result.NotePath, $result.TasksPath, $result.IdeasPath))
+        $repeat = & $wiki -Action WriteMeetingRecords @request -TopicPath 'Unwritten','Child'
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.NotePath | Should -BeExactly $result.NotePath
+        $after = @(Get-FileHash -LiteralPath @($repeat.NotePath, $repeat.TasksPath, $repeat.IdeasPath))
+        Compare-Object -ReferenceObject $before -DifferenceObject $after -Property Path, Hash | Should -BeNullOrEmpty
+        @(& $wiki -Action ListTopics).Count | Should -Be 3
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards validates meeting admission, selectors, source and draft before creating topics' {
+        $vault = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = New-MeetingArguments $vault
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $first = & $wiki -Action NewTopic -Title 'Shared'
+        $null = & $wiki -Action NewTopic -Title 'Other' -Aliases 'Shared'
+        $eligible = $batch.Candidates | Where-Object EventId -CEQ 'calendar-confirmed'
+        $request = $arguments + @{
+            CandidateId = $eligible.Id
+            RecordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+            TopicPath = @('Unwritten','Child')
+        }
+        $queuePath = Join-Path $vault.VaultRoot 'meeting-review.json'
+        $queueBefore = Get-Content -LiteralPath $queuePath -Raw
+        foreach ($eventId in 'calendar-series-a','calendar-series-b') {
+            $rejected = $batch.Candidates | Where-Object EventId -CEQ $eventId
+            { & $wiki -Action WriteMeetingRecords @request -CandidateId $rejected.Id } | Should -Throw '*only an eligible occurrence*'
+        }
+        { & $wiki -Action WriteMeetingRecords @request -ExpectedWindowId ('0' * 64) } | Should -Throw '*work window or approved destination changed*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicId $first.Id } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'A','B','C','D','E' } | Should -Throw '*one to 4 names*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'Shared','Child' } | Should -Throw '*ambiguous topic path segment*'
+        { & $wiki -Action WriteMeetingRecords @request -RecordJson '' } | Should -Throw '*requires an evidenced draft*'
+        $wrongArtifact = $request.RecordJson.Replace('"transcript-field"', '"different-occurrence"')
+        { & $wiki -Action WriteMeetingRecords @request -RecordJson $wrongArtifact } | Should -Throw '*does not match the eligible occurrence*'
+        $noSource = New-MeetingArguments $vault -WithoutSource
+        { & $wiki -Action WriteMeetingRecords @request -ObservationJson $noSource.ObservationJson } |
+            Should -Throw '*no exact, usable source link*'
+        { & $wiki -Action CompleteScheduledSync -TopicPath $request.TopicPath } | Should -Throw '*only for manual meeting filing*'
+
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $queueBefore
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
+        Test-Path -LiteralPath (Join-Path $vault.VaultRoot 'tasks') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $vault.VaultRoot 'ideas') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyMeetings preserves the saved review topic and rejects a path that would change it' {
+        $vault = Select-WorkWiki (Join-Path $profile 'work')
+        $arguments = New-MeetingArguments $vault
+        $batch = & $wiki -Action ReceiveWorkIntake @arguments
+        $eligible = $batch.Candidates | Where-Object EventId -CEQ 'calendar-confirmed'
+        (& $wiki -Action WriteMeetingRecords @arguments -CandidateId $eligible.Id).Status | Should -BeExactly needs-topic
+        $topic = & $wiki -Action NewTopic -Title 'Saved' -Aliases 'Chosen'
+        $other = & $wiki -Action NewTopic -Title 'Different'
+        $queuePath = Join-Path $vault.VaultRoot 'meeting-review.json'
+        $queue = Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable
+        $queue[$eligible.Id]['topicId'] = $topic.Id
+        Set-Content -LiteralPath $queuePath -Value (ConvertTo-Json -InputObject $queue -Depth 6 -Compress)
+        $before = Get-Content -LiteralPath $queuePath -Raw
+        $request = $arguments + @{
+            CandidateId = $eligible.Id
+            RecordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
+        }
+
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'Chosen','Unwritten' } | Should -Throw '*conflicts with the saved review topic*'
+        { & $wiki -Action WriteMeetingRecords @request -TopicPath 'Different' } | Should -Throw '*conflicts with the saved review topic*'
+        Get-Content -LiteralPath $queuePath -Raw | Should -BeExactly $before
+        @(& $wiki -Action ListTopics).Count | Should -Be 2
+        @(Get-ChildItem -LiteralPath $vault.VaultRoot -Recurse -File -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $result = & $wiki -Action WriteMeetingRecords @request -TopicPath 'Chosen'
+        $result.Status | Should -BeExactly filed
+        Split-Path -Parent $result.NotePath | Should -BeExactly (Split-Path -Parent $topic.Path)
+        @(Get-ChildItem -LiteralPath (Split-Path -Parent $other.Path) -File).Count | Should -Be 1
+        $updated = Get-Content -LiteralPath $queuePath -Raw | ConvertFrom-Json -AsHashtable
+        $updated.Contains($eligible.Id) | Should -BeFalse
+    }
+
     It 'test:PersonalWiki.ScheduledSync files a clear meeting once, queues uncertain routing, and skips settled or reliably unchanged work' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $approval = New-WorkArguments $work

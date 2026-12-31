@@ -48,4 +48,6 @@ To keep an existing `host/path` binding in a replacement list, pass `https://hos
 ```
 
 All topics share the selected wiki, including meeting destinations. Do not ask for a
-personal/work scope or create a missing topic as part of meeting filing.
+personal/work scope. An explicitly requested manual hierarchy belongs to `/pw-meetings`,
+which checks eligible evidence and saved review choices before creating topics. Do not
+pre-create topics for it or create topics for inferred or scheduled meeting routing.
