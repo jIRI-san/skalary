@@ -142,7 +142,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   a changed review-selection promise or relaxed provider admission.
 
   </details>
-- [ ] 2.2 Prove preserved behavior and publish the consistent native payload locally (REQ-4, REQ-5, RISK-4) [after: 2.1] `M`
+- [x] 2.2 Prove preserved behavior and publish the consistent native payload locally (REQ-4, REQ-5, RISK-4) [after: 2.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** focused native-package regressions prove hierarchy reuse/rejections,
