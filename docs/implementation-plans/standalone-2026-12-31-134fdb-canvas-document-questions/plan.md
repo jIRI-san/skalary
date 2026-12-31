@@ -87,7 +87,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Ask from Wiki Overview
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Add the same interaction to the Wiki Overview reader (REQ-2, RISK-1, RISK-2) [after: 1.1] `M`
+- [x] 2.1 Add the same interaction to the Wiki Overview reader (REQ-2, RISK-1, RISK-2) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Ask about a selected passage in an open Wiki Overview document using the same control and delivery behavior as Plan docs.
