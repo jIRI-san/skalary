@@ -120,7 +120,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Manual meeting destination and shipped consistency
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Apply explicit hierarchy resolution to eligible manual meeting filing (REQ-3, REQ-4, REQ-5, RISK-1, RISK-2, RISK-3) [after: 1.2] `M`
+- [x] 2.1 Apply explicit hierarchy resolution to eligible manual meeting filing (REQ-3, REQ-4, REQ-5, RISK-1, RISK-2, RISK-3) [after: 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a synthetic admitted meeting request files its linked notes/tasks/ideas with
