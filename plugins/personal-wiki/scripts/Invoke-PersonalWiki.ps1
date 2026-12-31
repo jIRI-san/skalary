@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'PrepareCaptureRouting', 'Capture',
+    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'PreviewMeetingRule', 'AddMeetingRule',
+        'ListTopics', 'NewTopic', 'InspectCapture', 'PrepareCaptureRouting', 'Capture',
         'InspectInbox', 'MoveInboxNote', 'OpenPersonalWiki',
         'SaveDocument', 'GetTopicRepositories', 'SetTopicRepositories',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
@@ -60,6 +61,9 @@ param(
     [string]$DueDate,
     [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
     [string]$RoutingJson,
+    [string]$RulePrompt,
+    [switch]$MeetingRulesApproved,
+    [string]$MeetingRuleResultsJson,
     [string]$AsOf
 )
 
@@ -874,6 +878,11 @@ switch ($Action) {
         Set-WikiFile $settingsPath "$json`n"
         return [pscustomobject]@{ Status = 'configured'; VaultRoot = $root; VaultId = $id }
     }
+    { $_ -in @('PreviewMeetingRule', 'AddMeetingRule') } {
+        . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
+        . (Join-Path $PSScriptRoot 'MeetingRules.ps1')
+        return Invoke-WikiMeetingRuleConfig
+    }
     ListTopics {
         $vault = Get-CurrentVault
         return Get-TopicCatalog $vault.VaultRoot
@@ -1114,6 +1123,7 @@ switch ($Action) {
         if ($From -or $Until) { throw 'The scheduled visit determines its own bounded window.' }
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        . (Join-Path $PSScriptRoot 'MeetingRules.ps1')
         . (Join-Path $PSScriptRoot 'ScheduledSync.ps1')
         return Invoke-ScheduledWorkSync
     }

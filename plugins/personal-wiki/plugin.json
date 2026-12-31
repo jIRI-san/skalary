@@ -27,6 +27,7 @@
     { "src": "scripts/vendor/fuse.js-7.1.0/LICENSE", "dest": "scripts/vendor/fuse.js-7.1.0/LICENSE" },
     { "src": "scripts/WorkIntake.ps1", "dest": "scripts/WorkIntake.ps1" },
     { "src": "scripts/MeetingRecords.ps1", "dest": "scripts/MeetingRecords.ps1" },
+    { "src": "scripts/MeetingRules.ps1", "dest": "scripts/MeetingRules.ps1" },
     { "src": "scripts/ScheduledSync.ps1", "dest": "scripts/ScheduledSync.ps1" },
     { "src": "scripts/Tasks.ps1", "dest": "scripts/Tasks.ps1" },
     { "src": "scripts/TeamsIntake.ps1", "dest": "scripts/TeamsIntake.ps1" },

@@ -1,0 +1,8 @@
+{
+  "name": "Instrument reliability",
+  "prompt": "Identify discussion of a measurement procedure that needs another reliability check.",
+  "eventId": "calendar-confirmed",
+  "sourceUrl": "https://example.org/fixtures/meetings/field-review?occurrence=1&view=details",
+  "syntheticTranscript": "VERBATIM-FIXTURE: I'd run the aperture measurements again after the unit has been left outside in the cold.",
+  "matchReason": "The aperture measurement procedure needs another check in cold conditions."
+}

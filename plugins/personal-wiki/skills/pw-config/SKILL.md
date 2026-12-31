@@ -1,7 +1,7 @@
 ---
 name: pw-config
 description: "Show or explicitly set up, attach, or switch the local wiki vault."
-argument-hint: "show | setup <folder> | attach <folder> | switch <folder>"
+argument-hint: "show | setup <folder> | attach <folder> | switch <folder> | rules add <name>"
 user-invocable: true
 ---
 
@@ -38,6 +38,29 @@ setup or try another folder on error.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SetConfig -VaultPath '<preview VaultRoot>' -Mode Setup -Confirmed
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SetConfig -VaultPath '<preview VaultRoot>' -Mode Attach -ExpectedVaultId '<preview VaultId>' -Confirmed
 ```
+
+## Add a meeting rule
+
+For `/pw-config rules add <name>`, use the operator's prompt for what discussion to review.
+Get the selected `VaultKey` from `ShowConfig`. Preview the exact name and prompt:
+
+```powershell
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PreviewMeetingRule -VaultKey '<VaultKey>' -Title '<name>' -RulePrompt '<prompt>'
+```
+
+Show the selected wiki, proposed name and prompt, and explain that the next previously
+approved transcript-rule visit can use the rule to create an undated review task. Saving
+changes local settings only; it does not qualify Work IQ or approve or enable a visit.
+Render **Save this rule**, **Do not save**, and **I need more details** in that order, then
+use the host's input tool with **Do not save** as the default. Details are not consent;
+explain the existing visit's scope and re-offer the same choices. Only explicit **Save this
+rule** authorizes adding the exact preview:
+
+```powershell
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action AddMeetingRule -VaultKey '<preview VaultKey>' -Title '<preview Name>' -RulePrompt '<preview Prompt>' -ExpectedInputId '<preview InputId>' -Confirmed
+```
+
+A stale preview, changed wiki, or existing rule is not overwritten. Report the refusal.
 
 ## One wiki
 

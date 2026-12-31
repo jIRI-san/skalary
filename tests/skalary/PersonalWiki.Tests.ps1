@@ -20,6 +20,8 @@ Describe 'Native personal wiki' {
             ConvertFrom-Json
         $scheduleFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiScheduledSync.json') -Raw |
             ConvertFrom-Json -AsHashtable
+        $ruleFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiMeetingRules.json') -Raw |
+            ConvertFrom-Json
         $teamsFixture = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fixtures\PersonalWikiTeamsIntake.json') -Raw |
             ConvertFrom-Json -AsHashtable
 
@@ -163,6 +165,25 @@ Describe 'Native personal wiki' {
                 artifactId = "artifact-$($Occurrence.EventId)"; artifactKind = 'aiInsight'
                 sourceUrl = "https://example.org/fixtures/recaps/$($Occurrence.EventId)"
             }
+        }
+
+        function New-MeetingRuleVisit($Job) {
+            $prepared = & $wiki -Action PrepareScheduledSync @Job
+            $calendar = @{
+                status = 'complete'; accountId = $Job.ExpectedAccountId
+                occurrences = @($scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId)
+            }
+            $receipt = @{
+                ExpectedWindowId = $prepared.WindowId
+                CalendarJson = ConvertTo-Json -InputObject $calendar -Depth 10 -Compress
+            }
+            $screen = & $wiki -Action ScreenScheduledCalendar @Job @receipt
+            $observation = New-SyncObservation $screen.Occurrences[0]
+            $observation.sourceUrl = $ruleFixture.sourceUrl
+            $receipt.ObservationJson = ConvertTo-Json -InputObject @($observation) -Depth 10 -Compress
+            $evidence = & $wiki -Action InspectScheduledEvidence @Job @receipt
+            $receipt.ExpectedInputId = $evidence.InputId
+            return [pscustomobject]@{ Receipt = $receipt; Evidence = $evidence }
         }
     }
 
@@ -2274,6 +2295,85 @@ else { '[999]' }
         { Invoke-FixtureSync $job $never $never $never } | Should -Throw '*not the approved destination*'
         Get-Content -LiteralPath $checkpoint -Raw | Should -BeExactly $old
         @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.wiki'
+    }
+
+    It 'test:PersonalWiki.MeetingRuleTask saves a confirmed chat rule and surfaces its synthetic transcript match in the next brief without a topic' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $config = & $wiki -Action ShowConfig
+        $rule = @{ VaultKey = $config.VaultKey; Title = $ruleFixture.name; RulePrompt = $ruleFixture.prompt }
+        $preview = & $wiki -Action PreviewMeetingRule @rule
+        Test-Path -LiteralPath $preview.SettingsPath | Should -BeFalse
+        { & $wiki -Action AddMeetingRule @rule -ExpectedInputId $preview.InputId } | Should -Throw '*explicitly confirm*'
+        $saved = & $wiki -Action AddMeetingRule @rule -ExpectedInputId $preview.InputId -Confirmed
+        $saved.Name | Should -BeExactly $ruleFixture.name
+
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $visit = New-MeetingRuleVisit $job
+        $receipt = $visit.Receipt
+        $candidate = $visit.Evidence.Candidates[0]
+        $candidate.State | Should -BeExactly eligible
+        $visit.Evidence.MeetingRule.Id | Should -BeExactly $saved.RuleId
+        $visit.Evidence.MeetingRule.Prompt | Should -BeExactly $ruleFixture.prompt
+        $resultJson = ConvertTo-Json -InputObject @(@{
+                id = $candidate.Id; ruleId = $saved.RuleId; eventId = $candidate.EventId
+                onlineMeetingId = $candidate.Artifact.MeetingId; artifactId = $candidate.Artifact.Id
+                status = 'match'; reason = $ruleFixture.matchReason
+            }) -Compress
+        $result = & $wiki -Action CompleteScheduledSync @job @receipt -MeetingRuleResultsJson $resultJson `
+            -RoutingJson ('[{"id":"' + $candidate.Id + '","topicId":null}]')
+
+        $result.Status | Should -BeExactly complete
+        $result.Records[0].Status | Should -BeExactly 'needs-topic'
+        $result.RuleTasks.Count | Should -Be 1
+        $taskPath = $result.RuleTasks[0].Path
+        @(Get-ChildItem -LiteralPath (Join-Path $work.VaultRoot 'tasks') -Filter '*.md').Count | Should -Be 1
+        $taskText = Get-Content -LiteralPath $taskPath -Raw
+        $taskText | Should -Match '(?m)^- \[ \] Review meeting match: Instrument reliability - Verified field review$'
+        $taskText | Should -Match ([regex]::Escape("Match: $($ruleFixture.matchReason)"))
+        $taskText | Should -Match ([regex]::Escape("[Source](<$($ruleFixture.sourceUrl.Replace('&', '&amp;'))>)"))
+        $taskText | Should -Not -Match ([regex]::Escape($ruleFixture.syntheticTranscript))
+        $taskText | Should -Not -Match 'VERBATIM-FIXTURE|\(Due:'
+
+        $brief = & $wiki -Action WriteMorningBrief -ExpectedVaultRoot $work.VaultRoot -ExpectedVaultId $work.VaultId `
+            -TimeZone $job.TimeZone -AsOf '2025-11-03T16:00:00Z'
+        $brief.AsOf | Should -BeExactly '2025-11-03'
+        Get-Content -LiteralPath $brief.Path -Raw |
+            Should -Match '(?m)^## Undated\r?\n\r?\n- Review meeting match: Instrument reliability - Verified field review'
+    }
+
+    It 'test:PersonalWiki.MeetingRuleTask neither uses a rule without opt-in nor settles an eligible occurrence with a misbound match' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = @{
+            VaultKey = (& $wiki -Action ShowConfig).VaultKey; Title = $ruleFixture.name; RulePrompt = $ruleFixture.prompt
+        }
+        $preview = & $wiki -Action PreviewMeetingRule @rule
+        $saved = & $wiki -Action AddMeetingRule @rule -ExpectedInputId $preview.InputId -Confirmed
+        $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
+        $ordinary = New-MeetingRuleVisit $job
+        $ordinary.Evidence.PSObject.Properties.Name | Should -Not -Contain MeetingRule
+        $ordinaryReceipt = $ordinary.Receipt
+        { & $wiki -Action CompleteScheduledSync @job @ordinaryReceipt -RoutingJson '[]' -MeetingRuleResultsJson '[]' } |
+            Should -Throw '*opted-in transcript visit*'
+
+        $topic = & $wiki -Action NewTopic -Title $meetingFixture.topic
+        $job.MeetingRulesApproved = $true
+        $visit = New-MeetingRuleVisit $job
+        $receipt = $visit.Receipt
+        $candidate = $visit.Evidence.Candidates[0]
+        $resultJson = ConvertTo-Json -InputObject @(@{
+                id = $candidate.Id; ruleId = $saved.RuleId; eventId = $candidate.EventId
+                onlineMeetingId = $candidate.Artifact.MeetingId; artifactId = 'wrong-transcript'
+                status = 'match'; reason = $ruleFixture.matchReason
+            }) -Compress
+        $routing = ConvertTo-Json -InputObject @(@{
+                id = $candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft
+            }) -Depth 8 -Compress
+        $result = & $wiki -Action CompleteScheduledSync @job @receipt -MeetingRuleResultsJson $resultJson -RoutingJson $routing
+        $result.Status | Should -BeExactly incomplete
+        $result.LastSuccess | Should -BeNullOrEmpty
+        $result.RuleGaps[0].Reason | Should -BeExactly 'identity-mismatch'
+        $result.Records.Count | Should -Be 0
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
     }
 
     It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and includes the full Monday to Sunday week' {
