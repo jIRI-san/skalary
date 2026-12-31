@@ -185,3 +185,22 @@ fixture/replay. `no-change` requires a reason why the evidence warrants no machi
 Missing artifacts/unknown authority yields explicit insufficient evidence, not a guessed fix.
 Keep proposals advisory in the authorized Skalary session. Repeat `Key` in the result; a proposal
 does not authorize edits. Queue admission alone is not an assessment.
+
+### Native App receiver
+
+`continue-implementation:terminal-feedback-analyzer` uses this contract for terminal requests
+only. For the existing `skalary/terminal-feedback@1` request, require an admitted read-only
+binding to this session's `Destination`, the request `Key` and the exact refs. Reuse an existing
+assessment for the same binding rather than analyzing it again.
+
+Import `TerminalFeedback.psm1` from this native CI plugin's `skills/ci/scripts` directory.
+For each authorized reference, resolve `Root` from the admitted host mapping for its `Repo`
+and call `Read-CiFeedbackArtifact -Root <root> -Reference <ref> -GitSnapshot`. A refusal or
+unavailable artifact is a gap; never fall back to a working copy or broader read. Shell use is
+limited to the installed read and validation helpers; tool filtering is not a sandbox.
+
+Check the result with `Assert-CiFeedbackAssessment -Assessment <assessment> -Artifact <request refs>`.
+Return `Key`, `Destination`, `Status = assessed` and the validated `Assessment` in this
+session for the owner to observe. The owner validates the exact binding and observes it
+through existing transport. The receiver does not invoke `Invoke-CiTerminalFeedback`, write a
+journal, dispatch, or act on advice.
