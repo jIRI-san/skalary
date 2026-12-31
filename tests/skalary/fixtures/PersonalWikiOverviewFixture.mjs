@@ -74,7 +74,8 @@ async function browserFixture() {
     assert.equal(vendor.status, 200);
     assert.match(vendor.headers.get("content-type"), /^text\/javascript/);
     const client = await (await fetch(new URL("client.js", url))).text();
-    let focused;
+    let focused, focusOptions;
+    const documentEvents = {};
     function element(tag, view) {
         return {
             tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {},
@@ -88,7 +89,7 @@ async function browserFixture() {
             replaceChildren() { for (const child of this.children) child.parent = undefined; this.children = []; },
             remove() { this.parent.children = this.parent.children.filter(child => child !== this); this.parent = undefined; },
             get isConnected() { return this === content || Boolean(this.parent?.isConnected); },
-            focus() { assert.equal(content.inert, false); focused = this; },
+            focus(options) { assert.equal(content.inert, false); focused = this; focusOptions = options; },
             setAttribute(key, value) { this.attributes[key] = value; },
             addEventListener(event, callback) { this.listeners[event] = callback; },
             showModal() { assert.ok(!this.open); this.open = true; },
@@ -102,6 +103,10 @@ async function browserFixture() {
     for (const [, tag, id] of html.matchAll(/<(\w+)\b[^>]*\bid="(wiki-question(?:-[\w-]+)?)"/g)) {
         elements[`#${id}`] = element(tag);
     }
+    assert.match(html, /<button[^>]* id="wiki-question-menu"[^>]* hidden>Ask Copilot<\/button>/);
+    elements["#wiki-question"].open = false;
+    Object.assign(elements["#wiki-question-menu"], { hidden: true, style: {},
+        getBoundingClientRect: () => ({ width: 100, height: 26 }) });
     const tabs = [...html.matchAll(/<button type="button" data-view="([^"]+)">/g)]
         .map(([, name]) => element("button", name));
     let failNext = false;
@@ -120,9 +125,10 @@ async function browserFixture() {
     };
     const browser = createContext({
         URL, AbortSignal, crypto: { randomUUID },
-        window: { getSelection: () => selection },
+        window: { getSelection: () => selection, addEventListener() {} },
         document: { querySelector: key => elements[key], querySelectorAll: () => tabs, createElement: element,
-            createElementNS: (_, tag) => element(tag) },
+            createElementNS: (_, tag) => element(tag), documentElement: { clientWidth: 150, clientHeight: 100 },
+            addEventListener: (type, handler) => { documentEvents[type] = handler; } },
         fetch: (path, options) => {
             if (path === "question") {
                 questionRequests.push(JSON.parse(options.body));
@@ -158,6 +164,7 @@ async function browserFixture() {
         const find = predicate => nodes(content).find(predicate);
         const question = (part = "") => elements[`#wiki-question${part ? `-${part}` : ""}`];
         const dialog = question();
+        const menu = question("menu");
         const input = question("input"), send = question("send"), refreshDraft = question("refresh"), cancel = question("cancel");
         const filedQuote = "Selected filed passage <as text>.", inboxQuote = "Selected Inbox passage <as text>.";
         const notePath = path => relative(fixture.Personal, path).replaceAll("\\", "/");
@@ -169,15 +176,30 @@ async function browserFixture() {
             selection = {
                 rangeCount: 1, toString: () => quote,
                 getRangeAt: () => ({ startContainer: preview.children[0] ?? preview,
-                    endContainer: outside ? find(entry => entry.tag === "h2") : preview }),
+                    endContainer: outside ? find(entry => entry.tag === "h2") : preview,
+                    getClientRects: () => [{ left: 125, right: 148, top: 84, bottom: 98 }] }),
             };
         };
-        const draft = (quote, path, text) => {
+        const contextAt = (clientX = 146, insideReader = true) => {
+            const target = find(entry => entry.tag === (insideReader ? "pre" : "h2"));
+            const event = { button: 2, target, clientX, clientY: 96,
+                preventDefault() { this.defaultPrevented = true; } };
+            for (let node = target; node; node = node.parent) node.listeners.contextmenu?.(event);
+            return Boolean(event.defaultPrevented);
+        };
+        const draft = (quote, path, text, contextual = false) => {
             const title = nodes(content).find(entry => entry.tag === "section" && entry.className === "wiki-reader")
                 .children.find(entry => entry.tag === "h2").textContent;
             const source = `Wiki / ${title} (${notePath(path)})`;
             select(quote);
-            ask();
+            if (contextual) {
+                assert.equal(contextAt(), true);
+                assert.equal(menu.hidden, false);
+                assert.equal(dialog.open, false);
+                selection = null;
+                menu.listeners.click();
+                assert.equal(menu.hidden, true);
+            } else ask();
             assert.equal(dialog.open, true);
             assert.equal(focused, input);
             assert.equal(question("quote").textContent, quote);
@@ -199,16 +221,43 @@ async function browserFixture() {
         await click("Question topic");
         assert.ok(!find(entry => entry.textContent === "Ask Copilot"));
         await openNote();
+        assert.equal(contextAt(), false, "No selection keeps the ordinary context menu");
         select(filedQuote, true);
+        assert.equal(contextAt(), false, "A selection crossing the preview keeps the ordinary context menu");
         ask();
         assert.ok(!dialog.open);
+        select(filedQuote);
+        assert.equal(contextAt(146, false), false, "The heading keeps its ordinary context menu");
+        assert.equal(contextAt(23), false, "Unselected text keeps its ordinary context menu");
+        for (const dismiss of [
+            () => documentEvents.keydown({ key: "Escape", preventDefault() {} }),
+            () => documentEvents.pointerdown({ target: content }),
+            () => elements["#refresh"].listeners.click(),
+            () => click("\u2190 Back to notes"),
+        ]) {
+            assert.equal(contextAt(), true);
+            assert.equal(menu.style.left, "46px");
+            assert.equal(menu.style.top, "70px");
+            await dismiss();
+            assert.equal(menu.hidden, true);
+            menu.listeners.click();
+            assert.equal(dialog.open, false);
+            assert.deepEqual(questionRequests, []);
+            if (!find(entry => entry.tag === "pre")) await openNote();
+            select(filedQuote);
+        }
         draft(filedQuote, fixture.FiledPath, "Do not send");
         dialog.listeners.cancel({ preventDefault() {} });
         assert.equal(dialog.open, false);
         assert.equal(focused.textContent, "Ask Copilot");
         assert.deepEqual(questionRequests, []);
+        draft(filedQuote, fixture.FiledPath, "Cancel contextual draft", true);
+        cancel.listeners.click();
+        assert.equal(focused.tag, "pre");
+        assert.equal(focusOptions?.preventScroll, true);
+        assert.deepEqual(questionRequests, []);
 
-        const expectedFiled = draft(filedQuote, fixture.FiledPath, "Why is this filed?");
+        const expectedFiled = draft(filedQuote, fixture.FiledPath, "Why is this filed?", true);
         input.value = "";
         await send.listeners.click();
         assert.match(question("status").textContent, /Enter a question/);

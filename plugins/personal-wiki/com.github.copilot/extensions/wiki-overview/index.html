@@ -40,6 +40,7 @@ article, pre { border: 1px solid var(--border-color-default, #888); border-radiu
 .wiki-reader pre { border: 0; padding: 0; }
 .wiki-question-action { position: sticky; inset-block-start: 0; z-index: 1; padding-block: .4rem;
     background: var(--background-color-default, #fff); }
+#wiki-question-menu { position: fixed; z-index: 5; inline-size: max-content; max-inline-size: calc(100vw - 8px); overflow-wrap: anywhere; }
 #wiki-question { box-sizing: border-box; inline-size: min(36rem, calc(100% - 32px)); max-block-size: 85vh;
     border: 1px solid var(--border-color-default, #888); border-radius: 8px;
     background: var(--background-color-default, #fff); color: inherit; }
@@ -162,6 +163,7 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
     <p id="status" role="status" aria-live="polite"></p>
 </header>
 <main id="content"></main>
+<button type="button" id="wiki-question-menu" aria-haspopup="dialog" hidden>Ask Copilot</button>
 <dialog id="wiki-question" aria-labelledby="wiki-question-title">
     <h2 id="wiki-question-title">Ask Copilot</h2>
     <p class="muted">Source: <code id="wiki-question-source"></code></p>

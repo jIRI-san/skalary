@@ -136,17 +136,20 @@ const questionSend = document.getElementById("canvas-question-send");
 const questionCancel = document.getElementById("canvas-question-cancel");
 const questionStatus = document.getElementById("canvas-question-status");
 const questionFeedback = document.getElementById("canvas-question-feedback");
+const questionMenu = document.getElementById("canvas-question-menu");
 const staleQuestion = "This selection is no longer current. Cancel and select the passage again.";
 const failedQuestionRefresh = "The document could not be refreshed. The question has not been sent.";
 let questionDraft = null;
 let questionSending = false;
 let questionReadFailed = false;
+let menuSelection = null;
 function questionSource() {
     return activeTab === "canvas-tab-documents" && selectedArtifact
         ? document.getElementById(selectedArtifact)?.querySelector("[data-question-source]")
         : null;
 }
 function updateQuestionSource() {
+    dismissQuestionMenu();
     const source = questionSource()?.dataset?.questionSource;
     const ask = document.getElementById("canvas-ask-copilot");
     if (ask) ask.hidden = !source || questionReadFailed;
@@ -160,13 +163,21 @@ function updateQuestionSource() {
         else if (questionStatus.textContent === failedQuestionRefresh) questionStatus.textContent = "";
     }
 }
+function selectedQuote(body, point) {
+    const selection = window.getSelection();
+    const range = selection?.rangeCount === 1 && selection.getRangeAt(0);
+    if (!range || !body?.contains(range.startContainer) || !body.contains(range.endContainer)) return "";
+    if (point && !Array.from(range.getClientRects()).some(rect => point.clientX >= rect.left &&
+        point.clientX <= rect.right && point.clientY >= rect.top && point.clientY <= rect.bottom)) return "";
+    return selection.toString();
+}
+function canComposeQuestion() {
+    return !questionDraft && !questionReadFailed && !document.getElementById("canvas-refresh").disabled;
+}
 function askAboutSelection() {
     if (questionDraft) return;
     const body = questionSource();
-    const selection = window.getSelection();
-    const range = selection?.rangeCount === 1 && selection.getRangeAt(0);
-    const quote = range && body?.contains(range.startContainer) && body.contains(range.endContainer)
-        ? selection.toString() : "";
+    const quote = selectedQuote(body);
     if (!quote.trim() || questionReadFailed || document.getElementById("canvas-refresh").disabled) {
         questionFeedback.textContent = questionReadFailed
             ? "Refresh the document before asking about a passage."
@@ -177,7 +188,10 @@ function askAboutSelection() {
         questionFeedback.textContent = "Select at most ${maxDocumentQuote} characters to ask about.";
         return;
     }
-    questionDraft = { source: body.dataset.questionSource, quote, attempt: crypto.randomUUID() };
+    openQuestion(body, quote, false);
+}
+function openQuestion(body, quote, contextual) {
+    questionDraft = { source: body.dataset.questionSource, quote, attempt: crypto.randomUUID(), contextual };
     document.getElementById("canvas-question-source").textContent = body.dataset.questionLabel;
     document.getElementById("canvas-question-quote").textContent = quote;
     questionInput.value = "";
@@ -189,14 +203,50 @@ function askAboutSelection() {
 }
 function closeQuestion() {
     if (questionSending) return;
+    const contextual = questionDraft?.contextual;
     questionDraft = null;
     questionInput.value = "";
     document.getElementById("canvas-question-source").textContent = "";
     document.getElementById("canvas-question-quote").textContent = "";
     questionDialog.close();
+    if (contextual) {
+        (questionSource() ?? document.getElementById("canvas-refresh")).focus({ preventScroll: true });
+        return;
+    }
     const ask = document.getElementById("canvas-ask-copilot");
     (ask && !ask.hidden ? ask : document.getElementById("canvas-refresh")).focus();
 }
+function dismissQuestionMenu(restoreFocus = false) {
+    if (!menuSelection) return false;
+    const { body } = menuSelection;
+    menuSelection = null;
+    questionMenu.hidden = true;
+    if (restoreFocus && body === questionSource()) body.focus({ preventScroll: true });
+    return true;
+}
+document.addEventListener("contextmenu", event => {
+    dismissQuestionMenu();
+    const body = questionSource();
+    if (event.defaultPrevented || event.button !== 2 || !body?.contains(event.target) || !canComposeQuestion()) return;
+    const quote = selectedQuote(body, event);
+    if (!quote.trim() || quote.length > ${maxDocumentQuote}) return;
+    event.preventDefault();
+    menuSelection = { body, quote, source: body.dataset.questionSource };
+    questionMenu.hidden = false;
+    const { width, height } = questionMenu.getBoundingClientRect();
+    const viewport = document.documentElement;
+    questionMenu.style.left = Math.max(4, Math.min(event.clientX + 4, viewport.clientWidth - width - 4)) + "px";
+    questionMenu.style.top = Math.max(4, Math.min(event.clientY + 4, viewport.clientHeight - height - 4)) + "px";
+    questionMenu.focus({ preventScroll: true });
+});
+questionMenu.addEventListener("click", () => {
+    const selection = menuSelection;
+    dismissQuestionMenu();
+    if (selection && selection.body === questionSource() && selection.source === selection.body.dataset.questionSource &&
+        canComposeQuestion()) openQuestion(selection.body, selection.quote, true);
+});
+document.addEventListener("scroll", () => dismissQuestionMenu(), true);
+window.addEventListener("resize", () => dismissQuestionMenu());
 async function sendQuestion() {
     if (!questionDraft || questionSend.disabled) return;
     const question = questionInput.value.trim();
@@ -290,6 +340,10 @@ function closeArtifact() {
     (origin || trigger || document.getElementById("canvas-run"))?.focus();
 }
 document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && dismissQuestionMenu(true)) {
+        event.preventDefault();
+        return;
+    }
     const tab = event.target.closest?.("[data-canvas-tab]");
     if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
         const tabs = Array.from(document.querySelectorAll("[data-canvas-tab]"));
@@ -319,6 +373,7 @@ function historyBackdrop(event) {
         event.clientY < rect.top || event.clientY > rect.bottom;
 }
 document.addEventListener("pointerdown", event => {
+    if (!questionMenu.contains(event.target)) dismissQuestionMenu();
     if (event.target.id === "canvas-ask-copilot") event.preventDefault();
     historyBackdropPressed = historyBackdrop(event);
 });
@@ -547,6 +602,7 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
     }
     selectedArtifact = null;
     refresh.disabled = true;
+    updateQuestionSource();
     snapshot.textContent = "";
     status.textContent = "Reading selected plan... Previous plan and run data cleared.";
     status.dataset.loading = "true";
@@ -589,7 +645,7 @@ function renderRecord(id, title, record, explanation, missing, question) {
 ${record?.Source ? `<p class="document-source">Source: <code>${escapeHtml(record.Source)}</code></p>` : ""}
 ${!record?.Error && document.headings.length ? `<details class="document-toc"><summary>On this page (${document.headings.length})</summary><nav aria-label="${escapeHtml(title)} contents">${document.headings.map(heading => `<a href="#${heading.id}"${heading.depth > 1 ? ' class="nested-heading"' : ""}>${heading.content}</a>`).join("")}</nav></details>` : ""}
 ${record?.Error || record?.Text == null ? `<p>${escapeHtml(record?.Error ?? missing)}</p>` :
-        `<div class="markdown"${question ? ` data-question-source="${question.source}" data-question-label="${escapeHtml(question.label)}"` : ""}>${document.html}</div>`}
+        `<div class="markdown"${question ? ` tabindex="-1" data-question-source="${question.source}" data-question-label="${escapeHtml(question.label)}"` : ""}>${document.html}</div>`}
 </section>`;
 }
 
@@ -1284,6 +1340,7 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .reader-toolbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-color-default, #d1d9e0); background: var(--background-color-default, #ffffff); z-index: 1; font-size: 12px; }
 .reader-toolbar button { cursor: pointer; white-space: nowrap; }
 .question-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#canvas-question-menu { position: fixed; z-index: 5; inline-size: max-content; max-inline-size: calc(100vw - 8px); overflow-wrap: anywhere; }
 #canvas-question-dialog { box-sizing: border-box; inline-size: min(36rem, calc(100% - 32px)); max-block-size: 85vh; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 8px; background: var(--background-color-default, #ffffff); color: inherit; }
 #canvas-question-dialog::backdrop { background: rgb(0 0 0 / 35%); }
 #canvas-question-dialog blockquote { margin: 8px 0 16px; padding-inline-start: 12px; border-inline-start: 2px solid var(--canvas-divider); white-space: pre-wrap; max-block-size: 10rem; overflow: auto; }
@@ -1408,6 +1465,7 @@ Enable: <code>/skalary-config enable planning canvas auto-open</code></p>
 <p id="canvas-question-status" role="status" class="muted"></p>
 </dialog>
 </main>
+<button id="canvas-question-menu" type="button" aria-haspopup="dialog" hidden>Ask Copilot</button>
 <script>${refreshScript}</script>
 </body>
 </html>`;

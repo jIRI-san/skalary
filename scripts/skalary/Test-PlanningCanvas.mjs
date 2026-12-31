@@ -18,7 +18,7 @@ function assertReadOnlyHtml(html) {
     for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
         assert.ok([
             /^<button id="canvas-(?:refresh|reader-close|history-close)" type="button">$/,
-            /^<button id="canvas-ask-copilot" type="button" aria-haspopup="dialog" hidden>$/,
+            /^<button id="canvas-(?:ask-copilot|question-menu)" type="button" aria-haspopup="dialog" hidden>$/,
             /^<button id="canvas-question-(?:send|cancel)" type="button">$/,
             /^<button type="button" data-plan-id="[0-9a-f]{6}">$/,
             /^<button id="(?:artifact-[a-z]+|canvas-execution|canvas-review-history)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution|canvas-review-history)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
@@ -76,6 +76,8 @@ function mountRefresh(html, url) {
     let runSelect;
     let selection = null;
     let askButton;
+    let passageFocus;
+    const documentEvents = {};
     const heading = { focus: () => { focused = true; }, scrollIntoView: () => { scrolled = true; } };
     const button = {
         addEventListener(type, handler) {
@@ -108,6 +110,7 @@ function mountRefresh(html, url) {
                     const body = source && {
                         dataset: { questionSource: source[1], questionLabel: source[2] },
                         contains: node => node === selectionNode,
+                        focus: options => { passageFocus = options; },
                     };
                     return { id, hidden: true, selectionNode, querySelector: selector =>
                         selector === "[data-question-source]" ? body : { focus: () => { documentFocus = id; } } };
@@ -160,7 +163,7 @@ function mountRefresh(html, url) {
     const questionRequests = [];
     const questionHandlers = {};
     const composer = {};
-    for (const key of ["dialog", "input", "source", "quote", "send", "cancel", "status", "feedback"]) {
+    for (const key of ["dialog", "input", "source", "quote", "send", "cancel", "status", "feedback", "menu"]) {
         assert.ok(html.includes(`id="canvas-question-${key}"`));
         composer[key] = {
             addEventListener: (_type, handler) => { questionHandlers[key] = handler; },
@@ -169,6 +172,10 @@ function mountRefresh(html, url) {
             focus() {},
         };
     }
+    assert.match(html, /<button id="canvas-question-menu"[^>]* hidden>Ask Copilot<\/button>/);
+    composer.dialog.open = false;
+    Object.assign(composer.menu, { hidden: true, style: {},
+        contains: node => node === composer.menu, getBoundingClientRect: () => ({ width: 100, height: 26 }) });
     const elements = {
         "canvas-refresh": button, "canvas-refresh-status": status,
         "canvas-main": snapshot, "canvas-snapshot": snapshot, "canvas-execution": execution,
@@ -181,7 +188,11 @@ function mountRefresh(html, url) {
     };
     const document = {
             hidden: false,
-            addEventListener(type, handler) { if (type === "keydown") onKey = handler; },
+            documentElement: { clientWidth: 150, clientHeight: 100 },
+            addEventListener(type, handler) {
+                documentEvents[type] = handler;
+                if (type === "keydown") onKey = handler;
+            },
             getElementById: id => tabPanels.get(id) ??
                 (id === "canvas-run" ? runSelect : id === "canvas-plan-filter" ? filter :
                 id === "canvas-review-kind" ? reviewKind : id === "canvas-review-focus" ? reviewFocus :
@@ -201,7 +212,7 @@ function mountRefresh(html, url) {
     };
     runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
         document,
-        window: { getSelection: () => selection },
+        window: { getSelection: () => selection, addEventListener() {} },
         crypto: { randomUUID },
         AbortSignal,
         setInterval: (handler, delay) => { interval = { handler, delay }; return 1; },
@@ -235,9 +246,22 @@ function mountRefresh(html, url) {
             const node = panels.find(panel => !panel.hidden)?.selectionNode;
             selection = quote == null ? null : {
                 rangeCount: 1, toString: () => quote,
-                getRangeAt: () => ({ startContainer: node, endContainer: endInDocument ? node : {} }),
+                getRangeAt: () => ({ startContainer: node, endContainer: endInDocument ? node : {},
+                    getClientRects: () => [{ left: 125, right: 148, top: 84, bottom: 98 }] }),
             };
         },
+        contextAt: (clientX = 146, insideReader = true) => {
+            const node = panels.find(panel => !panel.hidden)?.selectionNode;
+            const event = { button: 2, target: insideReader ? node : {}, clientX, clientY: 96,
+                preventDefault() { this.defaultPrevented = true; } };
+            documentEvents.contextmenu(event);
+            return Boolean(event.defaultPrevented);
+        },
+        dismissContext: key => key === "Escape"
+            ? onKey({ key, target: composer.menu, preventDefault() {} })
+            : documentEvents.pointerdown({ target: {} }),
+        chooseContext: () => questionHandlers.menu(),
+        passageFocus: () => passageFocus,
         ask: () => onSelect({ target: { ...askButton, closest: () => null } }),
         send: () => questionHandlers.send(), cancel: () => questionHandlers.cancel(),
         tab: name => onSelect({ target: tabTarget(name) }),
@@ -1279,7 +1303,7 @@ const value = "<script>";
         try {
             const { url } = await canvas.open(ctx);
             const page = mountRefresh(await (await fetch(url)).text(), url);
-            const { dialog, input, source, quote, send, status, feedback } = page.composer;
+            const { dialog, input, source, quote, send, status, feedback, menu } = page.composer;
             const questionUrl = new URL("question", url);
             const firstQuote = "DEC-1: Trust the local worker";
             const typedQuestion = 'What does "local worker" mean here?';
@@ -1292,12 +1316,33 @@ const value = "<script>";
             assert.match(page.snapshot.innerHTML, /DEC-1: Trust the local worker/);
             for (const [text, contained] of [[null, true], [firstQuote, false], ["x".repeat(4001), true]]) {
                 page.selectText(text, contained);
+                assert.equal(page.contextAt(), false, "Invalid selections keep the ordinary context menu");
                 await page.ask();
                 assert.ok(!dialog.open);
                 assert.match(feedback.textContent, /Select/);
             }
             page.selectText(firstQuote);
-            await page.ask();
+            assert.equal(page.contextAt(146, false), false, "A valid selection must not intercept outside the reader");
+            assert.equal(page.contextAt(23), false, "A right-click outside the selected passage keeps the ordinary menu");
+            for (const dismiss of [() => page.dismissContext("Escape"), () => page.dismissContext(), () => page.tick(),
+                () => page.openDocument("artifact-plan")]) {
+                assert.equal(page.contextAt(), true);
+                assert.equal(menu.hidden, false);
+                assert.equal(dialog.open, false);
+                assert.equal(menu.style.left, "46px");
+                assert.equal(menu.style.top, "70px");
+                await dismiss();
+                assert.equal(menu.hidden, true);
+                page.chooseContext();
+                assert.equal(dialog.open, false);
+                assert.deepEqual(page.questionRequests, []);
+                await page.openDocument("artifact-decisions");
+                page.selectText(firstQuote);
+            }
+            assert.equal(page.contextAt(), true);
+            page.selectText(null);
+            page.chooseContext();
+            assert.equal(menu.hidden, true);
             assert.equal(dialog.open, true);
             assert.equal(source.textContent, sourceLabel);
             assert.equal(quote.textContent, firstQuote);
@@ -1306,11 +1351,15 @@ const value = "<script>";
             input.value = "Do not send this";
             page.cancel();
             assert.equal(dialog.open, false);
+            assert.equal(page.passageFocus()?.preventScroll, true);
             assert.deepEqual(page.questionRequests, []);
             assert.deepEqual(calls, []);
 
             page.selectText(firstQuote);
-            await page.ask();
+            assert.equal(page.contextAt(), true);
+            page.selectText(null);
+            page.chooseContext();
+            assert.equal(page.questionRequests.length, 0, "Opening the contextual composer must not send");
             input.value = typedQuestion;
 
             const moved = `${planPath}.hidden`;

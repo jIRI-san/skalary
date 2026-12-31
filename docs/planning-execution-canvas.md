@@ -134,8 +134,9 @@ preview cannot render, the canvas shows its source instead. Artifact and diagram
 and images do not load remote content.
 Only the viewer's generated contents links navigate.
 
-Select text in an open Markdown document and choose **Ask Copilot** in the reader toolbar. The
-composer previews the selected quote and its source. Type a question and choose **Send** to queue it
+Select text in an open Markdown document, right-click inside the selection, and choose **Ask Copilot**.
+The reader toolbar offers the same action from the keyboard. The composer previews the quote and
+its source. Type a question and choose **Send** to queue it
 in this panel's conversation without interrupting current work. **Cancel** or **Esc** before sending
 queues nothing. The quote is limited to 4,000 characters and the question to 1,000; no file is
 attached or edited.

@@ -107,7 +107,11 @@ globs:
   A click opens one read-only document in a side pane inside the canvas; narrow panels place it above
   the overview. Heading-based contents links navigate within that document. Closing restores focus to
   its tile; refresh retains the document choice, while switching plans clears it.
-- **Ask Copilot** snapshots the displayed selection and source before focusing the composer. The
+- Right-click inside a valid selected passage to open a canvas-local **Ask Copilot** menu;
+  right-click elsewhere retains the normal menu. Escape, outside clicks, navigation, and refresh
+  dismiss the menu without opening a draft. The toolbar remains the keyboard fallback. The menu
+  snapshots the quote and source before focus changes; both entries use the same composer.
+  Closing a contextual draft restores reader focus without changing scroll position. The
   transient draft lives outside the replaced snapshot, and same-document refresh keeps it. The
   binding covers the worktree, plan folder and artifact identity, source label, and Markdown content.
   Changed or unavailable bindings block the draft without retargeting it. The send accepts only

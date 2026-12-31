@@ -76,6 +76,12 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 owning-session SDK request, stale-source refusals, and unchanged vault files. A fixture receipt
 does not qualify message display or reply in the App.
 
+Right-click inside a selected passage to open the canvas-local **Ask Copilot** menu beside it.
+Outside the selected passage, the normal context menu remains available. The toolbar action
+remains the keyboard fallback. The menu captures the quote before focus changes and closes
+on Escape, outside clicks, navigation, or refresh. Closing a contextual draft keeps the reader's
+scroll position.
+
 Overview reads show a spinner beside the live status. Writes put it on the action used to save,
 complete, move or decide, so it stays visible when the header is offscreen. Content is busy and
 view/refresh controls stay disabled until success or failure. Reduced-motion mode keeps a static indicator.

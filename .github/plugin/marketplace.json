@@ -122,7 +122,7 @@
         "skill",
         "wiki"
       ],
-      "version": "0.1.20"
+      "version": "0.1.21"
     },
     {
       "description": "Native canvas for plan documents, execution snapshots, structured DR/CR history, and selected-passage questions in the owning conversation.",
@@ -135,7 +135,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.44"
+      "version": "1.0.45"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
