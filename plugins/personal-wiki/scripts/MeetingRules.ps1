@@ -174,21 +174,24 @@ function Get-ScheduledMeetingRuleGap($Rules, $Candidate, $Results) {
     if ($seen.Count -ne $Rules.Count) { return 'missing-result' }
 }
 
-function Test-ExistingMeetingRuleTask([IO.FileSystemInfo]$Item, [string]$Id) {
-    if ($Item -isnot [IO.FileInfo]) { return $false }
+function Read-MeetingRuleTask([IO.FileSystemInfo]$Item, [string]$ExpectedRuleId) {
+    if ($Item -isnot [IO.FileInfo] -or $Item.Length -gt 64KB) { return }
     $lines = @(Get-Content -LiteralPath $Item.FullName -Encoding utf8 -TotalCount 11)
-    if ($lines.Count -ne 11 -or
-        $lines[1] -or $lines[5] -or $lines[7] -or $lines[9] -or
-        $lines[0] -cnotmatch '\A# Meeting rule: \S.*\z' -or
-        -not [string]::Equals($lines[2], "Rule ID: $Id", [StringComparison]::Ordinal) -or
-        $lines[3] -cnotmatch '\AMeeting: \S.*\z' -or
-        $lines[4] -cnotmatch '\AOccurred: (?<time>\S+)\z') { return $false }
+    if ($lines.Count -ne 11 -or ($lines -join "`n") -cnotmatch (
+            '\A# Meeting rule: (?<label>\S[^\n]*)\n\nRule ID: (?<id>[a-f0-9]{32})\n' +
+            'Meeting: (?<subject>\S[^\n]*)\nOccurred: (?<time>\S+)\n\nMatch: (?<reason>\S[^\n]*)\n\n' +
+            '\[Source\]\(<(?<link>[^<>\n]+)>\)\n\n- \[[ xX]\][ \t]+\S[^\n]*\z')) { return }
+    if (($ExpectedRuleId -and -not [string]::Equals($Matches.id, $ExpectedRuleId, [StringComparison]::Ordinal)) -or
+        -not (Test-WorkSourceLink $Matches.link.Replace('&amp;', '&'))) { return }
     $instant = [DateTimeOffset]::MinValue
     if (-not [DateTimeOffset]::TryParseExact($Matches.time, 'o', [Globalization.CultureInfo]::InvariantCulture,
-        [Globalization.DateTimeStyles]::None, [ref]$instant) -or
-        $lines[6] -cnotmatch '\AMatch: \S.*\z' -or
-        $lines[8] -cnotmatch '\A\[Source\]\(<(?<link>[^<>]+)>\)\z') { return $false }
-    return (Test-WorkSourceLink $Matches.link.Replace('&amp;', '&')) -and $lines[10] -cmatch '\A- \[[ xX]\][ \t]+\S'
+        [Globalization.DateTimeStyles]::None, [ref]$instant)) { return }
+    $label = ConvertFrom-WikiText $Matches.label
+    $subject = ConvertFrom-WikiText $Matches.subject
+    $reason = ConvertFrom-WikiText $Matches.reason
+    if (-not $label.Trim() -or $label.Length -gt 80 -or -not $subject.Trim() -or $subject.Length -gt 160 -or
+        -not $reason.Trim() -or $reason.Length -gt 280) { return }
+    return [pscustomobject]@{ RuleLabel = $label; Subject = $subject; Occurred = $Matches.time; Context = $reason }
 }
 
 function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason) {
@@ -197,7 +200,7 @@ function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason
     $path = Join-Path $directory "meeting-rule-$id.md"
     $item = Get-VaultItem $path
     if ($item) {
-        if (-not (Test-ExistingMeetingRuleTask $item $Rule.Id)) { return [pscustomobject]@{ Status = 'invalid-existing' } }
+        if (-not (Read-MeetingRuleTask $item $Rule.Id)) { return [pscustomobject]@{ Status = 'invalid-existing' } }
         return [pscustomobject]@{ Status = 'existing'; CandidateId = $Candidate.Id; RuleId = $Rule.Id; Path = $path }
     }
     $label = ConvertTo-WikiText $Rule.Name 80

@@ -223,29 +223,12 @@ function Get-WikiOverviewRuleMatches([string]$Root, [int]$Page) {
     $pageCount = [int][Math]::Ceiling($entries.Count / $pageSize)
     if (-not $pageCount) { return [pscustomobject]@{ Rows = @(); Invalid = 0; Page = 1; PageCount = 0 } }
     $page = [Math]::Min($Page, $pageCount)
-    $headerPattern = [regex]::new(
-        '\A# Meeting rule: (?<label>[^\n]+)\n\nRule ID: [a-f0-9]{32}\nMeeting: (?<subject>[^\n]+)\nOccurred: (?<time>[^\n]+)\n\nMatch: (?<reason>[^\n]+)\z')
     $invalid = 0
     $first = ($page - 1) * $pageSize
     $last = [Math]::Min($entries.Count, $first + $pageSize) - 1
     $rows = @(foreach ($entry in $entries[$first..$last]) {
-        $file = Get-VaultItem $entry.FullName
-        if ($file -isnot [IO.FileInfo] -or $file.Length -gt 64KB) { $invalid++; continue }
-        $header = $headerPattern.Match((Get-Content -LiteralPath $file.FullName -Encoding utf8 -TotalCount 7) -join "`n")
-        if (-not $header.Success) { $invalid++; continue }
-        $label = ConvertFrom-WikiText $header.Groups['label'].Value
-        $subject = ConvertFrom-WikiText $header.Groups['subject'].Value
-        $reason = ConvertFrom-WikiText $header.Groups['reason'].Value
-        $time = $header.Groups['time'].Value
-        $instant = [DateTimeOffset]::MinValue
-        if (-not $label.Trim() -or $label.Length -gt 80 -or -not $subject.Trim() -or $subject.Length -gt 160 -or
-            -not $reason.Trim() -or $reason.Length -gt 280 -or
-            -not [DateTimeOffset]::TryParseExact($time, 'o', [Globalization.CultureInfo]::InvariantCulture,
-                [Globalization.DateTimeStyles]::None, [ref]$instant)) {
-            $invalid++
-            continue
-        }
-        [pscustomobject]@{ RuleLabel = $label; Subject = $subject; Occurred = $time; Context = $reason }
+        $row = Read-MeetingRuleTask (Get-VaultItem $entry.FullName)
+        if ($row) { $row } else { $invalid++ }
     })
     return [pscustomobject]@{ Rows = $rows; Invalid = $invalid; Page = $page; PageCount = $pageCount }
 }
@@ -390,6 +373,7 @@ function Invoke-WikiOverview {
             if ($request.Count -ne 3 -or -not ($request['vaultKey'] -and $request['rulePage'])) {
                 throw 'Request one page of saved meeting rule matches in the selected wiki.'
             }
+            . (Join-Path $PSScriptRoot 'MeetingRules.ps1')
             Get-WikiOverviewRuleMatches $root ([int]$request['rulePage'])
         }
         decide {

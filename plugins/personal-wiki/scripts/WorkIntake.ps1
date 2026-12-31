@@ -202,8 +202,10 @@ function Set-WorkReviewDisposition($Entry, [string]$Decision) {
 function Get-WorkAttendance($Observation, [string]$EventId, [string]$AccountId) {
     if (-not $Observation) { return 'unknown' }
     $evidence = $Observation['attendance']
-    if ($evidence -isnot [System.Collections.IDictionary] -or $evidence['eventId'] -cne $EventId -or
-        $evidence['accountId'] -cne $AccountId -or $evidence['joined'] -isnot [bool]) { return 'unknown' }
+    if ($evidence -isnot [System.Collections.IDictionary] -or $evidence['eventId'] -isnot [string] -or
+        $evidence['accountId'] -isnot [string] -or $evidence['joined'] -isnot [bool] -or
+        -not [string]::Equals($evidence['eventId'], $EventId, [StringComparison]::Ordinal) -or
+        -not [string]::Equals($evidence['accountId'], $AccountId, [StringComparison]::Ordinal)) { return 'unknown' }
     if ($evidence['kind'] -ceq 'organizer-report') {
         if ($evidence.joined) { return 'confirmed' }
         return 'not-attended'

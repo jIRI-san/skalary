@@ -931,11 +931,14 @@ try {
         assert.equal(done, before.replace("- [ ] Review meeting match:", "- [x] Review meeting match:"));
         await rename(fixture.RuleSettingsPath, `${fixture.RuleSettingsPath}.fixture`);
 
-        await writeFile(fixture.RuleTaskPath, done.replace("\nMatch:", "\nInvalid:"));
+        const torn = done.split("\n").slice(0, 7).join("\n") + "\n";
+        await writeFile(fixture.RuleTaskPath, torn);
         const damaged = await getPage(1);
         assert.equal(damaged.Invalid, 1);
         assert.deepEqual(damaged.Rows, [otherMatch]);
-        await writeFile(fixture.RuleTaskPath, done);
+        assert.equal(await readFile(fixture.RuleTaskPath, "utf8"), torn);
+        const edited = done.replace(/^- \[x\].*$/m, "- [x] Reviewed the measurement notes");
+        await writeFile(fixture.RuleTaskPath, edited);
 
         const historyCount = 1500;
         const lastKey = "f".repeat(64);
@@ -965,10 +968,11 @@ try {
         const lastPage = await getPage(999999999);
         assert.equal(lastPage.Page, lastPage.PageCount);
         assert.ok(lastPage.Page > 1);
+        assert.equal(lastPage.Invalid, 0);
         assert.deepEqual(lastPage.Rows.at(-1), historic);
         assert.ok(lastPage.Rows.length <= 100);
         assert.deepEqual(await readFile(queuePath), queueBefore);
-        assert.equal(await readFile(fixture.RuleTaskPath, "utf8"), done);
+        assert.equal(await readFile(fixture.RuleTaskPath, "utf8"), edited);
         assert.equal(await readFile(join(tasksDir, `meeting-rule-${lastKey}.md`), "utf8"), historyRecord(lastKey));
     } else if (mode === "filed") {
         const wiki = await post({ view: "browse" });

@@ -2796,7 +2796,10 @@ else { '[999]' }
         $tasks = Join-Path $work.VaultRoot 'tasks'
         [void][IO.Directory]::CreateDirectory($tasks)
         $path = Join-Path $tasks "meeting-rule-$digest.md"
-        $torn = "# Meeting rule: $($ruleFixture.name)`n`nRule ID: $($rule.RuleId)`nMeeting: $($candidate.Subject)`n"
+        $torn = @(
+            "# Meeting rule: $($ruleFixture.name)", '', "Rule ID: $($rule.RuleId)", "Meeting: $($candidate.Subject)",
+            "Occurred: $($candidate.Start)", '', "Match: $($ruleFixture.matchReason)", ''
+        ) -join "`n"
         [IO.File]::WriteAllText($path, $torn)
         $outcome = New-FixtureRuleOutcome $candidate $rule $ruleFixture.matchReason
         $result = Complete-FixtureRuleVisit $job $visit @($outcome) @(@{
@@ -3030,6 +3033,49 @@ else { '[999]' }
         $result.Records[0].CandidateId | Should -BeExactly $valid.Id
         $retry = New-MeetingRuleVisit $job @($original, $ruleFixture.nextOccurrence)
         $retry.Evidence.Candidates.EventId | Should -BeExactly $original.id
+    }
+
+    It 'test:PersonalWiki.MeetingRuleAdmission keeps available transcripts with misbound attendance pending without writing' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $events = @($scheduleFixture.occurrences | ForEach-Object { $_.Clone() })
+        $events[2].id = '123'
+        $visit = New-MeetingRuleVisit $job $events {
+            param($Occurrence)
+            $observation = New-RuleFixtureObservation $Occurrence
+            switch ($Occurrence.EventId) {
+                'calendar-confirmed' { $observation.attendance.eventId += [char]0x00AD }
+                'sync-pending' {
+                    $observation.attendance.accountId += [char]0x00AD
+                    $observation.attendance.joined = $false
+                }
+                '123' { $observation.attendance.eventId = 123 }
+                'sync-selected' { $observation.attendance.joined = $false }
+            }
+            return $observation
+        }
+        $candidates = $visit.Evidence.Candidates
+        $pending = @($candidates | Where-Object State -CEQ 'review')
+        $pending.EventId | Should -Be @('calendar-confirmed', 'sync-pending', '123')
+        $pending.Attendance | Should -Be @('unknown', 'unknown', 'unknown')
+        $pending.ArtifactStatus | Should -Be @('available', 'available', 'available')
+        ($candidates | Where-Object EventId -CEQ 'sync-selected').State | Should -BeExactly 'not-attended'
+        $exact = $candidates | Where-Object State -CEQ 'eligible'
+        $exact.EventId | Should -BeExactly 'sync-unversioned'
+        $exact.Attendance | Should -BeExactly confirmed
+        $misbound = $pending[0]
+        $misboundOutcome = New-FixtureRuleOutcome $misbound $rule $ruleFixture.matchReason
+        { Complete-FixtureRuleVisit $job $visit @($misboundOutcome) } | Should -Throw '*must identify eligible occurrences*'
+        { Complete-FixtureRuleVisit $job $visit -Routes @(@{ id = $misbound.Id; topicId = $null }) } |
+            Should -Throw '*must identify unique eligible candidates*'
+
+        $result = Complete-FixtureRuleVisit $job $visit @((New-FixtureRuleOutcome $exact $rule $ruleFixture.matchReason))
+        $result.PendingAttendance | Should -Be 3
+        $result.RuleTasks.CandidateId | Should -BeExactly $exact.Id
+        $result.Records.CandidateId | Should -BeExactly $exact.Id
+        $queue = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') -Raw | ConvertFrom-Json -AsHashtable
+        foreach ($candidate in $pending) { $queue[$candidate.Id].disposition | Should -BeExactly pending }
     }
 
     It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and includes the full Monday to Sunday week' {
