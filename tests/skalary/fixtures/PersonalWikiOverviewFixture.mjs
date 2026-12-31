@@ -218,6 +218,8 @@ async function browserFixture() {
         assert.equal(field("textarea").value, description);
         await click("Cancel");
         await click("example.org");
+        assert.equal(elements["#status"].textContent, "");
+        assert.equal(readerHeading().textContent, "example.org");
         await click("Edit in VS Code");
         assert.deepEqual(launches.at(-1), { view: "openEditor", vaultKey, topicId, noteId });
         await click("Edit");
@@ -437,7 +439,7 @@ async function browserFixture() {
         return;
     }
     assertTopics();
-    const [title, description] = topicList().children.find(entry => entry.tag === "article").children;
+    const [title, description] = topicTree().children.find(entry => entry.tag === "article").children;
     assert.equal(title.tag, "h3");
     assert.equal(description.tag, "p");
     assert.equal(description.textContent, "<em>personal-only</em>");
@@ -450,7 +452,9 @@ async function browserFixture() {
     await click("example.org");
     assert.equal(focused, readerHeading());
     assert.match(noteText(), /<em>Source markup remains text\.<\/em>/);
-    assert.ok(nodes(content).every(entry => !["a", "img", "em"].includes(entry.tag)));
+    assert.ok(nodes(content).every(entry => !["img", "em"].includes(entry.tag)));
+    const [source] = nodes(notePreview()).filter(entry => entry.tag === "a");
+    assert.equal(source.href, `https://example.org/wiki/${fixture.TopicId}`);
     assert.deepEqual(browseSelection(), ["All topics"], "Topic details remain under All topics");
     await click("\u2190 Back to notes");
     assert.equal(readerHeading().textContent, "Coastal water");
