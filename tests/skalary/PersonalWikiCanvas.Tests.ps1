@@ -63,6 +63,10 @@ Describe 'Native Wiki Overview' {
         Invoke-OverviewFixture 'stale' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 
+    It 'test:PersonalWiki.MeetingRuleOverview shows saved rule attribution after filing, rename and task completion' {
+        Invoke-OverviewFixture 'ruleMatches' (New-PersonalWikiRuleOverviewFixture $root $wiki)
+    }
+
     It 'test:PersonalWiki.TaskEditing changes only the selected Markdown row across legacy scope entry points and refuses stale writes' {
         $env:COPILOT_HOME = Join-Path $root 'copilot'
         $personal = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed

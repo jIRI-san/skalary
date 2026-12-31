@@ -202,6 +202,36 @@ function Get-WikiOverviewReviewRow([string]$Root, [string]$Id, $Entry) {
     }
 }
 
+function Get-WikiOverviewRuleMatches([string]$Root) {
+    $directory = Get-VaultItem (Join-Path $Root 'tasks')
+    if (-not $directory) { return [pscustomobject]@{ Rows = @(); Invalid = 0 } }
+    if ($directory -isnot [IO.DirectoryInfo]) { throw 'The wiki task path is not a directory.' }
+    $headerPattern = [regex]::new(
+        '\A# Meeting rule: (?<label>[^\n]+)\n\nRule ID: [a-f0-9]{32}\nMeeting: (?<subject>[^\n]+)\nOccurred: (?<time>[^\n]+)\n\nMatch: (?<reason>[^\n]+)\z')
+    $invalid = 0
+    $rows = @(foreach ($entry in Get-ChildItem -LiteralPath $directory.FullName -Filter 'meeting-rule-*.md' -Force | Sort-Object Name) {
+        if ($entry.Name -cnotmatch '^meeting-rule-[a-f0-9]{64}\.md$') { continue }
+        $file = Get-VaultItem $entry.FullName
+        if ($file -isnot [IO.FileInfo] -or $file.Length -gt 64KB) { $invalid++; continue }
+        $header = $headerPattern.Match((Get-Content -LiteralPath $file.FullName -Encoding utf8 -TotalCount 7) -join "`n")
+        if (-not $header.Success) { $invalid++; continue }
+        $label = ConvertFrom-WikiText $header.Groups['label'].Value
+        $subject = ConvertFrom-WikiText $header.Groups['subject'].Value
+        $reason = ConvertFrom-WikiText $header.Groups['reason'].Value
+        $time = $header.Groups['time'].Value
+        $instant = [DateTimeOffset]::MinValue
+        if (-not $label.Trim() -or $label.Length -gt 80 -or -not $subject.Trim() -or $subject.Length -gt 160 -or
+            -not $reason.Trim() -or $reason.Length -gt 280 -or
+            -not [DateTimeOffset]::TryParseExact($time, 'o', [Globalization.CultureInfo]::InvariantCulture,
+                [Globalization.DateTimeStyles]::None, [ref]$instant)) {
+            $invalid++
+            continue
+        }
+        [pscustomobject]@{ RuleLabel = $label; Subject = $subject; Occurred = $time; Context = $reason }
+    })
+    return [pscustomobject]@{ Rows = $rows; Invalid = $invalid }
+}
+
 function Save-WikiOverviewDecision($Vault, $Request, [string]$Key) {
     return Invoke-WorkMeetingWrite $Vault {
         $current = Get-WikiOverviewVault $Key
@@ -320,9 +350,12 @@ function Invoke-WikiOverview {
         review {
             $queue = Read-WorkReview (Join-Path $root 'meeting-review.json')
             $rows = foreach ($id in $queue.Keys) { Get-WikiOverviewReviewRow $root $id $queue[$id] }
+            $ruleMatches = Get-WikiOverviewRuleMatches $root
             [pscustomobject]@{
                 Topics = @(Get-WikiOverviewTopics $root)
                 Rows = @($rows | Where-Object { $_ } | Sort-Object Start, Id)
+                RuleMatches = $ruleMatches.Rows
+                InvalidRuleMatches = $ruleMatches.Invalid
             }
         }
         decide {

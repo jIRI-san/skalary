@@ -534,6 +534,22 @@ function showReview(data) {
             topics.addEventListener("change", () => { save.disabled = !topics.value; });
         }
     }
+    if (data.RuleMatches.length || data.InvalidRuleMatches) {
+        const section = node(content, "section");
+        node(section, "h3", "Saved rule matches");
+        if (data.InvalidRuleMatches) {
+            node(section, "p", `Invalid saved match records: ${data.InvalidRuleMatches}.`, "error");
+        }
+        if (data.RuleMatches.length) {
+            const list = node(section, "ul");
+            for (const match of data.RuleMatches) {
+                const item = node(list, "li");
+                node(item, "strong", match.RuleLabel);
+                node(item, "p", `${match.Subject} - ${match.Occurred}`, "muted");
+                node(item, "p", match.Context);
+            }
+        }
+    }
 }
 
 async function load(change, pendingControl) {

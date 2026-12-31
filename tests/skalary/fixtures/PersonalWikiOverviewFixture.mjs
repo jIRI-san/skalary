@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, readFile, writeFile } from "node:fs/promises";
+import { cp, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { setTimeout } from "node:timers/promises";
@@ -155,6 +155,23 @@ async function browserFixture() {
         assertBusy(false);
     }
     const tasksTab = tabs.find(tab => tab.dataset.view === "tasks");
+    if (mode === "ruleMatches") {
+        await tabs.find(tab => tab.dataset.view === "review").listeners.click();
+        assertBusy(false);
+        assert.equal(elements["#status"].textContent, "");
+        const section = content.children.find(entry => entry.tag === "section");
+        assert.equal(section.children[0].textContent, "Saved rule matches");
+        const matches = section.children.find(entry => entry.tag === "ul");
+        assert.equal(matches.children.length, 2);
+        for (const match of fixture.ExpectedMatches) {
+            const item = matches.children.find(entry => entry.children[0].textContent === match.RuleLabel);
+            assert.deepEqual(item?.children.map(entry => entry.textContent),
+                [match.RuleLabel, `${match.Subject} - ${match.Occurred}`, match.Context]);
+            assert.ok(!nodes(item).some(entry => ["a", "button", "input"].includes(entry.tag)));
+        }
+        assert.ok(nodes(content).some(entry => entry.tag === "button" && entry.textContent === "Select for import"));
+        return;
+    }
     if (mode === "taskEdits") {
         const read = () => readFile(fixture.TaskPath, "utf8");
         const before = await read();
@@ -617,10 +634,37 @@ try {
         let response = await post({ view: "tasks" });
         assert.equal(response.Data.Brief.Status, "unavailable");
         assert.equal(response.Data.Brief.GeneratedAt, undefined);
-        const { rename } = await import("node:fs/promises");
         await rename(briefFile, `${briefFile}.fixture`);
         response = await post({ view: "tasks" });
         assert.equal(response.Data.Brief.Status, "missing");
+    } else if (mode === "ruleMatches") {
+        const saved = await post({ view: "review" });
+        const byLabel = entries => [...entries].sort((a, b) => a.RuleLabel.localeCompare(b.RuleLabel));
+        assert.deepEqual(byLabel(saved.Data.RuleMatches), byLabel(fixture.ExpectedMatches));
+        assert.equal(saved.Data.InvalidRuleMatches, 0);
+        assert.ok(!saved.Data.Rows.some(row => row.Id === fixture.ConfirmedId));
+        assert.equal(saved.Data.Rows.find(row => row.Id === fixture.UncertainId).CanSelect, true);
+
+        const tasks = await post({ view: "tasks" });
+        const [match, otherMatch] = fixture.ExpectedMatches;
+        const taskText = `Review meeting match: ${match.RuleLabel} - ${match.Subject}`;
+        const task = tasks.Data.Undated.find(item => item.Text === taskText);
+        assert.ok(task?.Id && task.Revision);
+        const before = await readFile(fixture.RuleTaskPath, "utf8");
+        await post({ view: "completeTask", vaultKey: tasks.VaultKey, taskId: task.Id, revision: task.Revision });
+        const done = await readFile(fixture.RuleTaskPath, "utf8");
+        assert.equal(done, before.replace("- [ ] Review meeting match:", "- [x] Review meeting match:"));
+        await rename(fixture.RuleSettingsPath, `${fixture.RuleSettingsPath}.fixture`);
+
+        const withoutSettings = await post({ view: "review" });
+        assert.deepEqual(withoutSettings.Data.RuleMatches, saved.Data.RuleMatches);
+        await browserFixture();
+
+        await writeFile(fixture.RuleTaskPath, done.replace("\nMatch:", "\nInvalid:"));
+        const damaged = await post({ view: "review" });
+        assert.equal(damaged.Data.InvalidRuleMatches, 1);
+        assert.deepEqual(damaged.Data.RuleMatches, [otherMatch]);
+        assert.deepEqual(damaged.Data.Rows, saved.Data.Rows);
     } else if (mode === "filed") {
         const wiki = await post({ view: "browse" });
         const topic = await post({ view: "browse", topicId: fixture.WorkTopicId, vaultKey: wiki.VaultKey });
@@ -641,6 +685,8 @@ try {
     } else {
         const review = await post({ view: "review" });
         assert.equal(review.Scope, "Wiki");
+        assert.deepEqual(review.Data.RuleMatches, []);
+        assert.equal(review.Data.InvalidRuleMatches, 0);
         assert.ok(review.Data.Topics.some(row => row.Id === fixture.WorkTopicId));
         const row = id => review.Data.Rows.find(candidate => candidate.Id === id);
         const select = command(review.VaultKey, row(fixture.UncertainId), "select");
