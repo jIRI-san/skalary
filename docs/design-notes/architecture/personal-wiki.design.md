@@ -80,7 +80,8 @@ Right-click inside a selected passage to open the canvas-local **Ask Copilot** m
 Outside the selected passage, the normal context menu remains available. The toolbar action
 remains the keyboard fallback. The menu captures the quote before focus changes and closes
 on Escape, outside clicks, navigation, or refresh. Closing a contextual draft keeps the reader's
-scroll position.
+scroll position. **Ctrl+Enter** from the question field uses the same guarded send path as the
+right-aligned **Send** button. Plain Enter adds a newline; IME composition and repeated keys do not submit.
 
 Overview reads show a spinner beside the live status. Writes put it on the action used to save,
 complete, move or decide, so it stays visible when the header is offscreen. Content is busy and

@@ -161,11 +161,18 @@ async function browserFixture() {
     }
     const tasksTab = tabs.find(tab => tab.dataset.view === "tasks");
     if (mode === "documentQuestion") {
+        assert.match(html, /id="wiki-question-cancel">Cancel<\/button>\s*<button type="button" id="wiki-question-send" aria-keyshortcuts="Control\+Enter">Send\s*<span class="question-shortcut" aria-hidden="true"><kbd>Ctrl<\/kbd><kbd>&#8629;<\/kbd><\/span>/);
         const find = predicate => nodes(content).find(predicate);
         const question = (part = "") => elements[`#wiki-question${part ? `-${part}` : ""}`];
         const dialog = question();
         const menu = question("menu");
         const input = question("input"), send = question("send"), refreshDraft = question("refresh"), cancel = question("cancel");
+        const questionEnter = (keys, intercepted = false) => {
+            const event = { key: "Enter", ...keys, preventDefault() { this.defaultPrevented = true; } };
+            const pending = input.listeners.keydown(event);
+            assert.equal(Boolean(event.defaultPrevented), intercepted);
+            return pending;
+        };
         const filedQuote = "Selected filed passage <as text>.", inboxQuote = "Selected Inbox passage <as text>.";
         const notePath = path => relative(fixture.Personal, path).replaceAll("\\", "/");
         const openNote = () => find(entry => entry.className === "wiki-note").listeners.click();
@@ -259,14 +266,22 @@ async function browserFixture() {
 
         const expectedFiled = draft(filedQuote, fixture.FiledPath, "Why is this filed?", true);
         input.value = "";
-        await send.listeners.click();
+        await questionEnter({ ctrlKey: true }, true);
         assert.match(question("status").textContent, /Enter a question/);
         assert.deepEqual(questionRequests, []);
         input.value = "Why is this filed?";
         await refreshDraft.listeners.click();
         assert.equal(input.value, "Why is this filed?");
         assert.equal(question("quote").textContent, filedQuote);
-        const pending = send.listeners.click();
+        await questionEnter({});
+        await questionEnter({ ctrlKey: true, isComposing: true });
+        await questionEnter({ ctrlKey: true, keyCode: 229 });
+        await questionEnter({ ctrlKey: true, repeat: true }, true);
+        assert.deepEqual(questionRequests, []);
+        assert.deepEqual(sentQuestions, []);
+        const pending = questionEnter({ ctrlKey: true }, true);
+        await questionEnter({ ctrlKey: true }, true);
+        await questionEnter({ ctrlKey: true, repeat: true }, true);
         await send.listeners.click();
         await pending;
         assert.equal(dialog.open, false);

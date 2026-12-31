@@ -284,6 +284,12 @@ async function sendQuestion() {
     }
 }
 questionSend?.addEventListener("click", sendQuestion);
+questionInput?.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat) return sendQuestion();
+});
 questionCancel?.addEventListener("click", closeQuestion);
 questionDialog?.addEventListener("cancel", event => {
     event.preventDefault();
@@ -1345,6 +1351,16 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 #canvas-question-dialog::backdrop { background: rgb(0 0 0 / 35%); }
 #canvas-question-dialog blockquote { margin: 8px 0 16px; padding-inline-start: 12px; border-inline-start: 2px solid var(--canvas-divider); white-space: pre-wrap; max-block-size: 10rem; overflow: auto; }
 #canvas-question-dialog textarea { display: block; box-sizing: border-box; width: 100%; margin: 4px 0 12px; font: inherit; color: inherit; background: inherit; resize: vertical; }
+#canvas-question-dialog .question-actions { justify-content: flex-end; }
+#canvas-question-send { --question-send-bg: #1f883d; display: inline-flex; align-items: center; gap: 8px;
+    color: #fff; background: var(--question-send-bg); border-color: rgb(255 255 255 / 16%); }
+:root:is([data-theme-tone="dark"], [data-color-mode="dark"]:not([data-theme-tone])) #canvas-question-send { --question-send-bg: #238636; }
+#canvas-question-send:hover:not(:disabled) { background: color-mix(in srgb, var(--question-send-bg) 90%, #000); }
+#canvas-question-send:disabled { cursor: not-allowed; }
+.question-shortcut { display: inline-flex; gap: 3px; }
+.question-shortcut kbd { display: grid; place-items: center; min-inline-size: 1.2rem; min-block-size: 1.1rem;
+    padding-inline: 3px; border: 1px solid rgb(255 255 255 / 32%); border-radius: 4px;
+    background: rgb(0 0 0 / 15%); font: inherit; font-size: .8em; line-height: 1; }
 .artifact { padding: 24px; max-width: 75ch; margin-inline: auto; }
 .artifact > h2 { margin-top: 0; }
 .document-source { color: var(--text-color-muted, #59636e); font-size: 12px; }
@@ -1459,8 +1475,9 @@ Enable: <code>/skalary-config enable planning canvas auto-open</code></p>
 <label for="canvas-question-input">Question for this conversation</label>
 <textarea id="canvas-question-input" rows="3" maxlength="${maxDocumentQuestion}"></textarea>
 <div class="question-actions">
-<button id="canvas-question-send" type="button">Send</button>
 <button id="canvas-question-cancel" type="button">Cancel</button>
+<button id="canvas-question-send" type="button" aria-keyshortcuts="Control+Enter">Send
+<span class="question-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>&#8629;</kbd></span></button>
 </div>
 <p id="canvas-question-status" role="status" class="muted"></p>
 </dialog>

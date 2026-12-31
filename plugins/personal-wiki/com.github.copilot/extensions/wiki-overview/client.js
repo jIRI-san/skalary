@@ -207,6 +207,12 @@ async function sendQuestion() {
 }
 
 questionSend.addEventListener("click", sendQuestion);
+questionInput.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat) return sendQuestion();
+});
 questionCancel.addEventListener("click", closeQuestion);
 questionDialog.addEventListener("cancel", event => {
     event.preventDefault();

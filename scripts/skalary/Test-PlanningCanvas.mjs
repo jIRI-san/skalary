@@ -19,7 +19,8 @@ function assertReadOnlyHtml(html) {
         assert.ok([
             /^<button id="canvas-(?:refresh|reader-close|history-close)" type="button">$/,
             /^<button id="canvas-(?:ask-copilot|question-menu)" type="button" aria-haspopup="dialog" hidden>$/,
-            /^<button id="canvas-question-(?:send|cancel)" type="button">$/,
+            /^<button id="canvas-question-cancel" type="button">$/,
+            /^<button id="canvas-question-send" type="button" aria-keyshortcuts="Control\+Enter">$/,
             /^<button type="button" data-plan-id="[0-9a-f]{6}">$/,
             /^<button id="(?:artifact-[a-z]+|canvas-execution|canvas-review-history)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution|canvas-review-history)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
             /^<button (?:id="canvas-journal-timeline" )?type="button" class="history-link" data-artifact-id="(canvas-plan-decisions|canvas-run-journal)" aria-controls="\1" aria-pressed="false">$/,
@@ -161,12 +162,12 @@ function mountRefresh(html, url) {
     const execution = {};
     const requests = [];
     const questionRequests = [];
-    const questionHandlers = {};
     const composer = {};
     for (const key of ["dialog", "input", "source", "quote", "send", "cancel", "status", "feedback", "menu"]) {
         assert.ok(html.includes(`id="canvas-question-${key}"`));
         composer[key] = {
-            addEventListener: (_type, handler) => { questionHandlers[key] = handler; },
+            addEventListener(type, handler) { this.listeners[type] = handler; },
+            listeners: {},
             showModal() { this.open = true; },
             close() { this.open = false; },
             focus() {},
@@ -260,10 +261,16 @@ function mountRefresh(html, url) {
         dismissContext: key => key === "Escape"
             ? onKey({ key, target: composer.menu, preventDefault() {} })
             : documentEvents.pointerdown({ target: {} }),
-        chooseContext: () => questionHandlers.menu(),
+        chooseContext: () => composer.menu.listeners.click(),
         passageFocus: () => passageFocus,
         ask: () => onSelect({ target: { ...askButton, closest: () => null } }),
-        send: () => questionHandlers.send(), cancel: () => questionHandlers.cancel(),
+        send: () => composer.send.listeners.click(), cancel: () => composer.cancel.listeners.click(),
+        questionEnter: (keys, intercepted = false) => {
+            const event = { key: "Enter", ...keys, preventDefault() { this.defaultPrevented = true; } };
+            const pending = composer.input.listeners.keydown(event);
+            assert.equal(Boolean(event.defaultPrevented), intercepted);
+            return pending;
+        },
         tab: name => onSelect({ target: tabTarget(name) }),
         tabKey: (name, key) => onKey({ target: tabTarget(name), key, preventDefault() {} }),
         tabFocus: () => tabFocus,
@@ -1302,7 +1309,9 @@ const value = "<script>";
         const originalDecisions = await readFile(decisionsPath);
         try {
             const { url } = await canvas.open(ctx);
-            const page = mountRefresh(await (await fetch(url)).text(), url);
+            const html = await (await fetch(url)).text();
+            assert.match(html, /id="canvas-question-cancel"[^>]*>Cancel<\/button>\s*<button id="canvas-question-send"[^>]*>Send\s*<span class="question-shortcut" aria-hidden="true"><kbd>Ctrl<\/kbd><kbd>&#8629;<\/kbd><\/span>/);
+            const page = mountRefresh(html, url);
             const { dialog, input, source, quote, send, status, feedback, menu } = page.composer;
             const questionUrl = new URL("question", url);
             const firstQuote = "DEC-1: Trust the local worker";
@@ -1346,7 +1355,7 @@ const value = "<script>";
             assert.equal(dialog.open, true);
             assert.equal(source.textContent, sourceLabel);
             assert.equal(quote.textContent, firstQuote);
-            await page.send();
+            await page.questionEnter({ ctrlKey: true }, true);
             assert.match(status.textContent, /Enter a question/);
             input.value = "Do not send this";
             page.cancel();
@@ -1380,10 +1389,18 @@ const value = "<script>";
             assert.equal(quote.textContent, firstQuote);
             assert.equal(dialog.open, true);
             assert.equal(send.disabled, false, "A recovered identical source can still be sent explicitly");
-            const inFlight = page.send();
+            await page.questionEnter({});
+            await page.questionEnter({ ctrlKey: true, isComposing: true });
+            await page.questionEnter({ ctrlKey: true, keyCode: 229 });
+            await page.questionEnter({ ctrlKey: true, repeat: true }, true);
+            assert.deepEqual(page.questionRequests, []);
+            assert.deepEqual(calls, []);
+            const inFlight = page.questionEnter({ ctrlKey: true }, true);
             await Promise.race([entered.promise, inFlight.then(() => {
                 if (calls.length === 0) assert.fail("Send did not call the owning session.");
             })]);
+            await page.questionEnter({ ctrlKey: true }, true);
+            await page.questionEnter({ ctrlKey: true, repeat: true }, true);
             await page.send();
             assert.equal(page.questionRequests.length, 1);
             const request = page.questionRequests[0];

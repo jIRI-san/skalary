@@ -50,6 +50,17 @@ article, pre { border: 1px solid var(--border-color-default, #888); border-radiu
     white-space: pre-wrap; max-block-size: 10rem; overflow: auto; }
 #wiki-question textarea { box-sizing: border-box; display: block; width: 100%; margin-block: .25rem .75rem;
     font: inherit; color: inherit; background: inherit; resize: vertical; }
+.wiki-question-submit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; margin-inline-start: auto; }
+#wiki-question-send { --question-send-bg: #1f883d; display: inline-flex; align-items: center; gap: 8px;
+    color: #fff; background: var(--question-send-bg); border-color: rgb(255 255 255 / 16%); }
+:root:is([data-theme-tone="dark"], [data-color-mode="dark"]:not([data-theme-tone])) #wiki-question-send { --question-send-bg: #238636; }
+#wiki-question-send:hover:not(:disabled) { background: color-mix(in srgb, var(--question-send-bg) 90%, #000); }
+#wiki-question-send:disabled { cursor: not-allowed; }
+#wiki-question-send[data-saving="true"]::before { margin-inline-end: 0; }
+.question-shortcut { display: inline-flex; gap: 3px; }
+.question-shortcut kbd { display: grid; place-items: center; min-inline-size: 1.2rem; min-block-size: 1.1rem;
+    padding-inline: 3px; border: 1px solid rgb(255 255 255 / 32%); border-radius: 4px;
+    background: rgb(0 0 0 / 15%); font: inherit; font-size: .8em; line-height: 1; }
 .wiki-source { color: var(--true-color-blue, #0969da); text-underline-offset: .14em; }
 .wiki-description { white-space: pre-wrap; }
 .wiki-edit-actions { margin-block: .55rem .8rem; }
@@ -171,9 +182,13 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
     <label for="wiki-question-input">Question for this conversation</label>
     <textarea id="wiki-question-input" rows="3" maxlength="1000"></textarea>
     <div class="controls">
-        <button type="button" id="wiki-question-send">Send</button>
-        <button type="button" id="wiki-question-cancel">Cancel</button>
         <button type="button" id="wiki-question-refresh">Refresh document</button>
+        <div class="wiki-question-submit">
+            <button type="button" id="wiki-question-cancel">Cancel</button>
+            <button type="button" id="wiki-question-send" aria-keyshortcuts="Control+Enter">Send
+                <span class="question-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>&#8629;</kbd></span>
+            </button>
+        </div>
     </div>
     <p id="wiki-question-status" role="status"></p>
 </dialog>
