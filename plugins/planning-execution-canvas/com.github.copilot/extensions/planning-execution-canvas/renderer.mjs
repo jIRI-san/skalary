@@ -37,7 +37,7 @@ function renderMermaid(text, source, id) {
 }
 
 // Marked 15.0.12 (MIT), bundled locally; artifact content never supplies active HTML or URLs.
-function markdownDocument(text, prefix, decisionHistory = false) {
+function markdownDocument(text, prefix, { decisionHistory = false, stackTables = false } = {}) {
     const headings = [];
     let diagrams = 0;
     const markdown = new Marked({
@@ -53,7 +53,16 @@ function markdownDocument(text, prefix, decisionHistory = false) {
             link({ tokens }) { return this.parser.parseInline(tokens); },
             image({ text }) { return escapeHtml(text); },
             table(token) {
-                return Renderer.prototype.table.call(this, token).replace("<table>", '<table tabindex="0" aria-label="Document table">');
+                if (!stackTables || !token.rows.length) {
+                    return Renderer.prototype.table.call(this, token).replace("<table>", '<table tabindex="0" aria-label="Document table">');
+                }
+                const labels = token.header.map(({ tokens }, index) => this.parser.parseInline(tokens) || `Column ${index + 1}`);
+                const rows = token.rows.map(row => {
+                    const fields = row.map(({ tokens }, index) =>
+                        `<div><dt>${labels[index]}:</dt> <dd>${this.parser.parseInline(tokens)}</dd></div>`).join("\n");
+                    return `<li><dl>${fields}</dl></li>`;
+                });
+                return `<ul class="markdown-table-rows">\n${rows.join("\n")}\n</ul>\n`;
             },
             code(token) {
                 if (decisionHistory && token.lang?.trim() === "requirement-disposition") return renderDecisionEntry(token.text);
@@ -447,7 +456,7 @@ function escapeHtml(value) {
 }
 
 function renderRecord(id, title, record, explanation, missing) {
-    const document = markdownDocument(record?.Text, id);
+    const document = markdownDocument(record?.Text, id, { stackTables: true });
     return `<section id="${id}" class="artifact" data-artifact-panel hidden>
 <h2 tabindex="-1">${escapeHtml(title)}</h2>
 <p class="muted">${escapeHtml(explanation)}</p>
@@ -619,7 +628,7 @@ function renderPlanDecisions(history) {
 ${history?.Error || !text?.trim()
         ? `<p>${history?.Error ? "Decision history is unavailable." : history?.Missing
             ? `No ${escapeHtml(history.Source)} found.` : "No decisions recorded."}</p>`
-        : markdownDocument(text, "canvas-plan-decisions", true).html}
+        : markdownDocument(text, "canvas-plan-decisions", { decisionHistory: true }).html}
 <details class="source-details"><summary>Source details</summary>
 <p><code>${escapeHtml(history?.Source ?? "assets/unattended-decissions.md")}</code></p>
 ${history?.Error ? `<p class="observation-error">${escapeHtml(history.Error)}</p>` : ""}
@@ -1139,6 +1148,13 @@ progress { display: block; width: 100%; height: 6px; margin-block: 16px 8px; acc
 .markdown h4, .markdown h5, .markdown h6 { font-size: 1em; margin: 20px 0 8px; }
 .markdown ul, .markdown ol { padding-left: 24px; }
 .markdown li { margin-block: 6px; }
+.markdown .markdown-table-rows { margin-block: 16px; padding-inline-start: 20px; overflow-wrap: anywhere; }
+.markdown-table-rows > li { margin: 0; padding-block: 8px; }
+.markdown-table-rows > li + li { border-block-start: 1px solid var(--canvas-divider); }
+.markdown-table-rows dl { display: block; margin: 0; }
+.markdown-table-rows dl > div + div { margin-block-start: 4px; }
+.markdown-table-rows dt, .markdown-table-rows dd { display: inline; margin: 0; }
+.markdown-table-rows dt { color: inherit; font-weight: 600; }
 .markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin-block: 16px; }
 .markdown th, .markdown td { min-width: 16ch; padding: 8px 12px; border: 1px solid var(--border-color-default, #d1d9e0); text-align: left; vertical-align: top; overflow-wrap: normal; }
 .markdown th:first-child, .markdown td:first-child { min-width: 6ch; }

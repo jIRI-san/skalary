@@ -112,6 +112,10 @@ globs:
   These are structural counts, never execution acceptance. File metadata is collapsed separately.
   Artifact Markdown renders headings, lists, tables, quotes, disabled checkboxes and code with a
   vendored MIT Marked 15.0.12 parser (`marked@15.0.12`, `lib/marked.esm.js` plus `LICENSE.md`).
+  Plan docs project parsed table rows to bullets with stacked label/value pairs in column order,
+  so requirements and risks wrap within the reader without changing owner Markdown or criteria
+  parsing. Labels and values use the same inert inline renderer; header-only and review tables
+  retain the table view.
   No runtime package installation or CDN is needed. HTML comments are hidden; bare details/summary
   contract wrappers render as generated disclosures with escaped summary text. Other raw HTML is
   escaped; artifact links and images render as text without URLs. Mermaid fences render headlessly

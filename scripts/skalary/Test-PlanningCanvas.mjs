@@ -970,7 +970,7 @@ const value = "<script>";
         assert.match(html, /Earlier question: Should the host publish\? Disposition: resolved by DEC-1/);
         assert.match(html, /DEC-1: Trust the local worker; only host publishes/);
         assert.match(html, /Verified criteria baseline/);
-        assert.match(html, /<strong>1 \/ 3<\/strong> phases complete/);
+        assert.match(html, /1 of 3 phases marked complete/);
         assert.match(html, /2 of 4 checklist steps marked/);
         assert.match(html, /class="phase-count">1 \/ 3 done/);
         assert.match(html, /class="phase-count">0 \/ 0 done/);
@@ -986,6 +986,41 @@ const value = "<script>";
         assert.match(unverified, /Draft \/ unverified decisions/);
         assert.doesNotMatch(unverified, /Protected criteria at the verified baseline/);
         assert.match(unverified, /Open question: Should the proof include a second result\?/);
+    });
+    test("requirements and risks render as one bullet per row with labeled fields", async () => {
+        const plan = JSON.parse(await readFile(consumerRoot, "utf8"));
+        const html = renderPlan(plan);
+        const rows = id => {
+            const panel = html.match(new RegExp(`<section id="artifact-${id}"[^>]*>([\\s\\S]*?)</section>`))[1];
+            assert.doesNotMatch(panel, /<table\b/);
+            const list = panel.match(/<ul class="markdown-table-rows">([\s\S]*?)<\/ul>/)[1];
+            return Array.from(list.matchAll(/<li><dl>([\s\S]*?)<\/dl><\/li>/g), ([, fields]) =>
+                Array.from(fields.matchAll(/<dt>(.*?)<\/dt> <dd>(.*?)<\/dd>/g), match => match.slice(1)));
+        };
+        assert.deepEqual(rows("requirements"), [
+            [["ID:", "REQ-1"], ["Requirement:", "Exact context"], ["Acceptance Criteria:", "Observe source"], ["Phases/Steps:", "1.1"]],
+            [["ID:", "REQ-2"], ["Requirement:", "Progress"], ["Acceptance Criteria:", "Demonstrate a local result"], ["Phases/Steps:", "1.1"]],
+        ]);
+        assert.deepEqual(rows("risks"), [
+            [["ID:", "RISK-1"], ["Risk:", "Reminder mistaken for control"], ["Likelihood:", "High"], ["Impact:", "High"],
+                ["Mitigation:", "Withhold actual command"], ["Steps:", "1.1"]],
+        ]);
+    });
+    test("stacked fields preserve inline Markdown and empty values without activating links or HTML", () => {
+        const Text = [
+            "| **Label** |  | Notes |",
+            "| --- | --- | --- |",
+            "| `one\\|two` | [source](https://example.invalid) <img src=x> | |",
+        ].join("\n");
+        const html = renderPlan({
+            PlanId: "abc123", Slug: "readable", Progress: { Completed: 0, Total: 0 },
+            Planning: { Design: { Text } },
+        });
+        assert.match(html, /<dt><strong>Label<\/strong>:<\/dt> <dd><code>one\|two<\/code><\/dd>/);
+        assert.match(html, /<dt>Column 2:<\/dt> <dd>source &lt;img src=x&gt;<\/dd>/);
+        assert.match(html, /<dt>Notes:<\/dt> <dd><\/dd>/);
+        assert.doesNotMatch(html, /example\.invalid/);
+        assertReadOnlyHtml(html);
     });
 } else if (mode === "return") {
     test("missing live owner uses selectable references, not answers, links or invented questions", () => {

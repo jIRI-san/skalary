@@ -122,7 +122,10 @@ separate editor. On narrow panels the reader appears above the overview. **On th
 document headings; **Close document** returns focus to its tile. Refresh keeps the open document,
 while changing plans clears it. **Source and checklist details** holds secondary metadata.
 
-Markdown headings, lists, tables, quotes and code are formatted for reading. Checkboxes are disabled.
+Markdown headings, lists, quotes and code are formatted for reading. In **Plan docs**, each
+table row becomes a bullet with bold column labels (such as **ID**, **Requirement** and
+**Acceptance Criteria**) and values that wrap to fit the pane. The source Markdown stays unchanged.
+Checkboxes are disabled.
 HTML comments stay hidden and plain implementation-contract disclosures can expand; other raw HTML
 is displayed as text. Mermaid fences render locally as static diagrams and switch with the App's
 light or dark theme without a refresh. Expand **Mermaid source** to read the original code. If a
