@@ -26,6 +26,21 @@ let topicQuery = "";
 const expandedTopics = new Set();
 let week = false;
 let busy = false;
+let zoomPercent = 100;
+
+function setZoom(percent) {
+    zoomPercent = Math.min(200, Math.max(50, percent));
+    content.style.zoom = zoomPercent + "%";
+    document.querySelector("#zoom-out").disabled = zoomPercent === 50;
+    document.querySelector("#zoom-in").disabled = zoomPercent === 200;
+    document.querySelector("#zoom-reset").disabled = zoomPercent === 100;
+    document.querySelector("#zoom-level").textContent = zoomPercent + "%";
+}
+
+document.querySelector("#zoom-out").addEventListener("click", () => setZoom(zoomPercent - 10));
+document.querySelector("#zoom-in").addEventListener("click", () => setZoom(zoomPercent + 10));
+document.querySelector("#zoom-reset").addEventListener("click", () => setZoom(100));
+setZoom(100);
 
 function node(parent, tag, text, className) {
     const element = document.createElement(tag);
@@ -82,7 +97,7 @@ function selectedQuote(preview, point) {
     return selection.toString();
 }
 function canComposeQuestion(preview) {
-    return !busy && !questionDraft && openQuestionSource && preview === questionPreview && preview.isConnected;
+    return !busy && !questionDraft && openQuestionSource && preview === questionPreview && preview.isConnected && !preview.hidden;
 }
 function openQuestion(quote, contextual) {
     questionDraft = { source: openQuestionSource.source, quote, attempt: crypto.randomUUID(), contextual };
@@ -103,15 +118,14 @@ function dismissQuestionMenu(restoreFocus = false) {
     if (restoreFocus && preview === questionPreview && preview.isConnected) preview.focus({ preventScroll: true });
     return true;
 }
-function addQuestionAction(preview) {
+function addQuestionAction(preview, source) {
     questionPreview = preview;
-    preview.tabIndex = -1;
     const controls = document.createElement("div");
     controls.className = "controls wiki-question-action";
     preview.before(controls);
     questionTrigger = button(controls, "Ask Copilot", () => {
-        if (!canComposeQuestion(preview)) return;
-        const quote = selectedQuote(preview);
+        if (!canComposeQuestion(questionPreview)) return;
+        const quote = selectedQuote(questionPreview);
         if (!quote.trim() || quote.length > maxQuote) {
             questionFeedback.textContent = `Select text inside the open note (up to ${maxQuote} characters).`;
             return;
@@ -122,20 +136,23 @@ function addQuestionAction(preview) {
     questionTrigger.addEventListener("pointerdown", event => event.preventDefault());
     questionFeedback = node(controls, "span", undefined, "muted");
     questionFeedback.setAttribute("role", "status");
-    preview.addEventListener("contextmenu", event => {
-        dismissQuestionMenu();
-        if (event.defaultPrevented || event.button !== 2 || !canComposeQuestion(preview)) return;
-        const quote = selectedQuote(preview, event);
-        if (!quote.trim() || quote.length > maxQuote) return;
-        event.preventDefault();
-        menuSelection = { preview, quote, source: openQuestionSource.source };
-        questionMenu.hidden = false;
-        const { width, height } = questionMenu.getBoundingClientRect();
-        const viewport = document.documentElement;
-        questionMenu.style.left = Math.max(4, Math.min(event.clientX + 4, viewport.clientWidth - width - 4)) + "px";
-        questionMenu.style.top = Math.max(4, Math.min(event.clientY + 4, viewport.clientHeight - height - 4)) + "px";
-        questionMenu.focus({ preventScroll: true });
-    });
+    for (const body of [preview, source]) {
+        body.tabIndex = -1;
+        body.addEventListener("contextmenu", event => {
+            dismissQuestionMenu();
+            if (event.defaultPrevented || event.button !== 2 || !canComposeQuestion(body)) return;
+            const quote = selectedQuote(body, event);
+            if (!quote.trim() || quote.length > maxQuote) return;
+            event.preventDefault();
+            menuSelection = { preview: body, quote, source: openQuestionSource.source };
+            questionMenu.hidden = false;
+            const { width, height } = questionMenu.getBoundingClientRect();
+            const viewport = document.documentElement;
+            questionMenu.style.left = Math.max(4, Math.min(event.clientX + 4, viewport.clientWidth - width - 4)) + "px";
+            questionMenu.style.top = Math.max(4, Math.min(event.clientY + 4, viewport.clientHeight - height - 4)) + "px";
+            questionMenu.focus({ preventScroll: true });
+        });
+    }
 }
 
 questionMenu.addEventListener("click", () => {
@@ -477,21 +494,23 @@ function showWikiEditActions(reader, reading, data) {
     button(controls, "Edit in VS Code", () => load({ view: "openEditor", ...selection }));
 }
 
-function showWikiDocument(parent, text) {
-    const source = /^\[Source\]\(<(https:\/\/[^\s<>\\\p{Cc}]+)>\)(?=\r?$)/imu.exec(text);
-    const href = source?.[1].replaceAll("&amp;", "&");
-    const url = href && URL.canParse(href) ? new URL(href) : null;
-    if (!url || url.protocol !== "https:" || url.username || url.password) {
-        return node(parent, "pre", text);
-    }
-    const preview = node(parent, "pre");
-    node(preview, "span", text.slice(0, source.index) + "Source: ");
-    const link = node(preview, "a", url.href, "wiki-source");
-    link.href = url.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    node(preview, "span", text.slice(source.index + source[0].length));
-    return preview;
+function showWikiDocument(parent, document) {
+    if (typeof document.Html !== "string") throw new Error("Rendered Markdown is unavailable. Refresh to read the note.");
+    const controls = node(parent, "div", undefined, "controls wiki-reading-controls");
+    const toggle = button(controls, "Source", () => {
+        dismissQuestionMenu();
+        source.hidden = !source.hidden;
+        preview.hidden = !source.hidden;
+        toggle.textContent = source.hidden ? "Source" : "Preview";
+        if (questionPreview === preview || questionPreview === source) {
+            questionPreview = source.hidden ? preview : source;
+        }
+    });
+    const preview = node(parent, "div", undefined, "wiki-markdown");
+    preview.innerHTML = document.Html;
+    const source = node(parent, "pre", document.Text, "wiki-source-code");
+    source.hidden = true;
+    if (openQuestionSource) addQuestionAction(preview, source);
 }
 
 function showBrowse(data) {
@@ -532,9 +551,7 @@ function showBrowse(data) {
     reader.append(reading);
     if (data.Document) {
         if (data.CanMoveInboxNote && data.Topics.length) showInboxMove(reading, childrenByParent);
-        const preview = data.Document.Locations ? node(reading, "pre", data.Document.Text) :
-            showWikiDocument(reading, data.Document.Text);
-        if (openQuestionSource) addQuestionAction(preview);
+        showWikiDocument(reading, data.Document);
         if (data.Document.Locations) {
             const { Document: original, Attachments: attachments } = data.Document.Locations;
             node(reading, "p", `Original or explanation: ${original}`);

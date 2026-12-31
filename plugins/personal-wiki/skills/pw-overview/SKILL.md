@@ -14,8 +14,10 @@ Use **Search topics** to filter the topic tree by name, path, or description wit
 Both topic searches try typo-tolerant matching locally if there are no literal matches.
 In the topic sidebar, use Up/Down to focus a search result and Enter or Space to open it.
 Use the **Clear** button (X) in the search field or press Escape to return to the topic tree.
-In an opened note, the HTTPS **Source** link opens in a new tab. Other Markdown stays as text.
-Select a passage inside an open reference, meeting note, or saved guide. Right-click inside the
+Notes and saved guides open as rendered Markdown, including Mermaid diagrams. **Source** shows
+the unchanged Markdown; **Preview** returns to reading mode. Edits remain plain text.
+The standalone HTTPS source link opens in a new tab. Other links, images and raw HTML stay inactive.
+Select a passage in the visible preview or Markdown source. Right-click inside the
 selection and choose **Ask Copilot**, or use the reader toolbar from the keyboard.
 Review the quote and note reference, then type a question or action request. Choose **Send**
 or press **Ctrl+Enter** from the question field to queue it in this conversation. **Enter** alone

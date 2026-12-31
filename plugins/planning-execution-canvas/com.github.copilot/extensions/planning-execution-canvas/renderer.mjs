@@ -125,6 +125,7 @@ export const maxDocumentQuestion = 1000;
 // The provider's CSP allows only this fixed script, not content from the snapshot.
 export const refreshScript = `let planFilter = "active";
 let planSearch = "";
+let planRows = [];
 let selectedArtifact = null;
 let selectedTrigger = null;
 let activeTab = null;
@@ -296,6 +297,19 @@ questionDialog?.addEventListener("cancel", event => {
     event.preventDefault();
     closeQuestion();
 });
+let zoomPercent = 100;
+function setZoom(percent) {
+    zoomPercent = Math.min(200, Math.max(50, percent));
+    document.getElementById("canvas-snapshot").style.zoom = zoomPercent + "%";
+    document.getElementById("canvas-zoom-out").disabled = zoomPercent === 50;
+    document.getElementById("canvas-zoom-in").disabled = zoomPercent === 200;
+    document.getElementById("canvas-zoom-reset").disabled = zoomPercent === 100;
+    document.getElementById("canvas-zoom-level").textContent = zoomPercent + "%";
+}
+document.getElementById("canvas-zoom-out").addEventListener("click", () => setZoom(zoomPercent - 10));
+document.getElementById("canvas-zoom-in").addEventListener("click", () => setZoom(zoomPercent + 10));
+document.getElementById("canvas-zoom-reset").addEventListener("click", () => setZoom(100));
+setZoom(100);
 function currentReader() {
     const drawer = document.getElementById("canvas-history-drawer");
     return drawer?.open ? drawer : document.getElementById("canvas-reader");
@@ -347,10 +361,13 @@ function closeArtifact() {
     (origin || trigger || document.getElementById("canvas-run"))?.focus();
 }
 document.addEventListener("keydown", event => {
+    if (event.isComposing || event.defaultPrevented) return;
     if (event.key === "Escape" && dismissQuestionMenu(true)) {
         event.preventDefault();
         return;
     }
+    const picker = event.target.closest?.(".plan-picker[open]");
+    if (picker && handlePlanKey(event, picker)) return;
     const tab = event.target.closest?.("[data-canvas-tab]");
     if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
         const tabs = Array.from(document.querySelectorAll("[data-canvas-tab]"));
@@ -363,7 +380,7 @@ document.addEventListener("keydown", event => {
     }
     if (event.key === "Escape" && selectedArtifact && !questionDialog?.open &&
         (activeTab === "canvas-tab-documents" || document.getElementById("canvas-history-drawer")?.open) &&
-        !event.defaultPrevented && !event.target.closest?.("select")) {
+        !event.target.closest?.("select")) {
         event.preventDefault();
         closeArtifact();
     }
@@ -390,22 +407,85 @@ document.addEventListener("toggle", event => {
         if (other !== event.target) other.open = false;
     }
 }, true);
+function planSearchTerms(value) {
+    return value.toLowerCase().split(/[\\s_\\p{Pd}]+/u).filter(Boolean);
+}
+function oneTypoAway(term, word) {
+    if (Math.abs(term.length - word.length) > 1) return false;
+    if (term.length > word.length) [term, word] = [word, term];
+    let i = 0;
+    while (i < term.length && term[i] === word[i]) i++;
+    if (term.length < word.length) return term.slice(i) === word.slice(i + 1);
+    return term.slice(i + 1) === word.slice(i + 1) ||
+        (term[i] === word[i + 1] && term[i + 1] === word[i] && term.slice(i + 2) === word.slice(i + 2));
+}
+function planMatchScore(button, terms) {
+    if (!terms.length) return 0;
+    const id = button.dataset.planId.toLowerCase();
+    const words = planSearchTerms(button.dataset.planName);
+    const query = terms.join(" ");
+    if (query === id || query === words.join(" ")) return 0;
+    let score = 1;
+    for (const term of terms) {
+        if (id.startsWith(term) || words.some(word => word.startsWith(term))) continue;
+        if (id.includes(term) || words.some(word => word.includes(term))) score++;
+        else if (term.length >= 4 && words.some(word => oneTypoAway(term, word))) score += terms.length + 1;
+        else return Infinity;
+    }
+    return score;
+}
 function applyPlanFilter() {
     const filter = document.getElementById("canvas-plan-filter");
     if (!filter) return;
     filter.value = planFilter;
-    document.getElementById("canvas-plan-search").value = planSearch;
-    let visible = 0;
-    for (const row of document.querySelectorAll("[data-plan-state]")) {
-        row.hidden = (planFilter !== "all" && row.dataset.planState !== planFilter) ||
-            !row.textContent.toLowerCase().includes(planSearch.trim().toLowerCase());
-        if (!row.hidden) visible++;
+    const search = document.getElementById("canvas-plan-search");
+    if (search.value !== planSearch) search.value = planSearch;
+    document.getElementById("canvas-plan-clear").hidden = !planSearch;
+    const terms = planSearchTerms(planSearch);
+    const matches = [];
+    for (const row of planRows) {
+        const score = planFilter === "all" || row.dataset.planState === planFilter
+            ? planMatchScore(row.firstElementChild, terms) : Infinity;
+        row.hidden = !Number.isFinite(score);
+        if (!row.hidden) matches.push({ row, score });
     }
-    document.getElementById("canvas-filter-empty").hidden = visible !== 0;
+    const list = document.getElementById("canvas-plan-options");
+    list.append(...matches.sort((a, b) => a.score - b.score).map(match => match.row));
+    list.scrollTop = 0;
+    document.getElementById("canvas-filter-empty").hidden = matches.length > 0;
+}
+function handlePlanKey(event, picker) {
+    const { key, target } = event;
+    if (key === "Escape" && !target.closest?.("select")) {
+        event.preventDefault();
+        picker.open = false;
+        picker.querySelector("summary").focus();
+        return true;
+    }
+    const search = document.getElementById("canvas-plan-search");
+    const fromSearch = target === search;
+    if (event.altKey || event.ctrlKey || event.metaKey ||
+        !(fromSearch ? ["ArrowUp", "ArrowDown", "Enter"].includes(key) :
+            target.matches?.("button[data-plan-id]") && ["ArrowUp", "ArrowDown", "Home", "End"].includes(key))) return false;
+    const buttons = Array.from(document.querySelectorAll("#canvas-plan-options li:not([hidden]) > button"));
+    if (!buttons.length || (key === "Enter" && !planSearchTerms(planSearch).length)) return false;
+    event.preventDefault();
+    if (key === "Enter") buttons[0].click();
+    else {
+        const index = buttons.indexOf(target);
+        const next = key === "Home" ? buttons[0] : key === "End" ? buttons.at(-1) :
+            key === "ArrowDown" ? buttons[index + 1] ?? buttons.at(-1) :
+            fromSearch ? buttons.at(-1) : buttons[index - 1] ?? search;
+        next.focus();
+    }
+    return true;
 }
 function updateView(focusPlan = false) {
     const picker = document.querySelector("#canvas-snapshot > .plan-picker");
-    if (picker) document.getElementById("canvas-plan-control").replaceChildren(picker);
+    if (picker) {
+        document.getElementById("canvas-plan-control").replaceChildren(picker);
+        planRows = Array.from(picker.querySelectorAll("[data-plan-state]"));
+    }
     applyPlanFilter();
     applyReviewFilter();
     showTab(focusPlan ? null : activeTab);
@@ -558,6 +638,19 @@ document.getElementById("canvas-main").addEventListener("click", async event => 
     historyBackdropPressed = false;
     if (dismissHistory) {
         closeArtifact();
+        return;
+    }
+    const summary = event.target.closest("#canvas-plan-picker-summary");
+    if (summary && !summary.parentElement.open) {
+        event.preventDefault();
+        summary.parentElement.open = true;
+        document.getElementById("canvas-plan-search").focus();
+        return;
+    }
+    if (event.target.closest("#canvas-plan-clear")) {
+        planSearch = "";
+        applyPlanFilter();
+        document.getElementById("canvas-plan-search").focus();
         return;
     }
     const tab = event.target.closest("[data-canvas-tab]");
@@ -998,7 +1091,10 @@ function renderReviewTile(history) {
 export function renderSelector(inventory) {
     return `<section aria-label="Plan selection">
 <label for="canvas-plan-search">Find a plan</label>
+<div class="plan-search-field">
 <input id="canvas-plan-search" type="search" placeholder="Search by ID or name" autocomplete="off">
+<button id="canvas-plan-clear" type="button" aria-label="Clear plan search" hidden>Clear</button>
+</div>
 <p class="muted">Choose a plan explicitly, even when only one is listed. Archived plans are historical.
 No alternate folders are discovered. A recorded run requires its own explicit selection.</p>
 ${inventory.LinkWarning ? `<p class="observation-error" role="status">${escapeHtml(inventory.LinkWarning)}</p>` : ""}
@@ -1009,8 +1105,11 @@ ${inventory.LinkWarning ? `<p class="observation-error" role="status">${escapeHt
 <option value="archived">Archived</option>
 <option value="all">All</option>
 </select>
-<p id="canvas-filter-empty"${(inventory.Plans ?? []).some(plan => !plan.IsArchived) ? " hidden" : ""}>No plans match this filter.</p>
-<ul class="plan-options">${(inventory.Plans ?? []).map(plan => `<li data-plan-state="${plan.IsArchived ? "archived" : "active"}"${plan.IsArchived ? " hidden" : ""}><button type="button" data-plan-id="${escapeHtml(plan.PlanId)}">${escapeHtml(planLabel(plan))}${plan.IsArchived ? " (archived)" : ""}</button></li>`).join("")}</ul>
+<p id="canvas-filter-empty" role="status"${(inventory.Plans ?? []).some(plan => !plan.IsArchived) ? " hidden" : ""}>No plans match this search and filter.</p>
+<ul id="canvas-plan-options" class="plan-options" aria-label="Matching plans">${(inventory.Plans ?? []).map(plan => {
+        const id = escapeHtml(plan.PlanId);
+        return `<li data-plan-state="${plan.IsArchived ? "archived" : "active"}"${plan.IsArchived ? " hidden" : ""}><button id="canvas-plan-choice-${id}" type="button" data-plan-id="${id}" data-plan-name="${escapeHtml(plan.Slug)}">${escapeHtml(planLabel(plan))}${plan.IsArchived ? " (archived)" : ""}</button></li>`;
+    }).join("")}</ul>
 </section>`;
 }
 
@@ -1166,7 +1265,7 @@ export function renderView(plan, freshness, inventory, overview) {
         ...(plan ? [["documents", "Plan docs", renderPlanDocuments(plan, freshness)]] : []),
         ["history", "History", `${plan ? renderHistory(plan) + renderActivity(plan) : "<h2>History</h2>"}${renderReviewTile(reviews)}`],
     ];
-    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary>${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderPlanIdentity(plan, freshness) : ""}${renderAttention(plan, freshness, overview?.App)}
+    return `${selector ? `<details class="plan-picker"${failed ? " open" : ""}><summary id="canvas-plan-picker-summary">${plan ? "Change plan" : "Choose a plan"}</summary>${selector}</details>` : ""}${plan ? renderPlanIdentity(plan, freshness) : ""}${renderAttention(plan, freshness, overview?.App)}
 <div class="canvas-tablist" role="tablist" aria-label="Planning and execution views">
 ${tabs.map(([id, label], index) => `<button type="button" role="tab" data-canvas-tab id="canvas-tab-${id}" aria-controls="canvas-panel-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${label}</button>`).join("\n")}
 </div>
@@ -1203,13 +1302,17 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 .cockpit-header {
     position: sticky; top: 0; z-index: 3; margin: -24px -24px 20px; padding: 14px 24px;
     background: var(--background-color-default, #ffffff); border-bottom: 1px solid var(--border-color-default, #d1d9e0);
-    display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 8px 20px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 20px;
 }
 .cockpit-header h1 { margin: 0; font-size: 20px; }
 .cockpit-header p { margin: 2px 0 0; }
 .cockpit-header p:empty { display: none; }
-.cockpit-heading { flex: 1 1 16rem; min-width: 0; }
-.cockpit-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.cockpit-heading { min-width: 0; }
+.cockpit-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: start; }
+.canvas-zoom { display: flex; align-items: center; gap: 4px; zoom: .75; }
+.canvas-zoom button { padding: 3px 8px; line-height: 24px; }
+.canvas-zoom svg { width: 1em; height: 1em; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.canvas-zoom output { min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
 .cockpit-actions details { position: relative; margin: 0; }
 .cockpit-actions details > summary, .cockpit-actions > button {
     padding: 3px 10px; line-height: 24px; white-space: nowrap;
@@ -1223,7 +1326,7 @@ main { max-width: 1240px; margin-inline: auto; overflow-wrap: anywhere; }
 }
 .cockpit-actions #canvas-last-checked { flex-basis: 100%; }
 .cockpit-actions details:has(#canvas-refresh-interval) { border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
-.cockpit-header #canvas-refresh-status { flex-basis: 100%; }
+.cockpit-header #canvas-refresh-status { grid-column: 1 / -1; }
 #canvas-refresh-status[data-loading="true"]::before {
     content: ""; display: inline-block; width: .85em; height: .85em; margin-right: .5rem;
     border: 2px solid var(--border-color-default, #d1d9e0);
@@ -1421,6 +1524,9 @@ textarea { display: block; box-sizing: border-box; width: 100%; margin-top: 6px;
 button { padding: 4px 12px; border-radius: 6px; }
 select { padding: 4px 8px; }
 input[type="search"] { box-sizing: border-box; width: 100%; padding: 8px; }
+.plan-search-field { display: flex; gap: 6px; }
+#canvas-plan-search { min-width: 0; }
+#canvas-plan-search::-webkit-search-cancel-button { display: none; }
 .plan-picker { margin-block: 16px; border: 1px solid var(--border-color-default, #d1d9e0); border-radius: 6px; }
 .plan-picker > summary { padding: 8px 12px; }
 .plan-picker > section { padding: 0 12px 12px; }
@@ -1430,6 +1536,7 @@ button:disabled { opacity: 0.6; }
 button[data-plan-id] { margin-block: 4px; text-align: start; overflow-wrap: anywhere; max-width: 100%; }
 summary { cursor: pointer; padding-block: 8px; }
 textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, table:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid var(--color-focus-outline, #0969da); outline-offset: 2px; }
+.plan-options button:focus-visible { outline-offset: -2px; }
 @media (max-width: 520px) {
     .history-drawer { inline-size: calc(100% - 24px); }
     .cockpit-actions details { position: static; }
@@ -1454,6 +1561,12 @@ textarea:focus-visible, summary:focus-visible, button:focus-visible, select:focu
 <main id="canvas-main">
 <header class="cockpit-header">
 <div class="cockpit-heading"><h1 tabindex="-1">${label}</h1><p id="canvas-plan-summary" class="tile-source"></p></div>
+<div class="canvas-zoom" role="group" aria-label="Content zoom">
+<button id="canvas-zoom-out" type="button" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10"/></svg></button>
+<output id="canvas-zoom-level" aria-label="Zoom level">100%</output>
+<button id="canvas-zoom-in" type="button" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8h10M8 3v10"/></svg></button>
+<button id="canvas-zoom-reset" type="button">Reset</button>
+</div>
 <div class="cockpit-actions"><div id="canvas-plan-control"></div>
 <button id="canvas-refresh" type="button">
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 2.5v4h-4M13.3 6.5a5.5 5.5 0 1 0-.4 4.5"/></svg>

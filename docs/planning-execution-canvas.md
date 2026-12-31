@@ -29,7 +29,11 @@ Changing the plan in the picker does not change the workflow link. In the canvas
 2. With version `1.0.3` or later, **Open** without input lists plans from the current Git worktree's
    `docs/implementation-plans`, including archived history. If there is no valid session link,
    choose an ID-and-slug button even when only one plan is listed. Open **Choose a plan** or
-   **Change plan** and search by ID or name.
+   **Change plan** and search by ID or name. Exact matches rank first; the picker also
+   matches partial terms and tolerates one typo per name term of at least four characters.
+   **Clear** resets the text and keeps the selected filter. From the search field, use ↑/↓
+   to focus a result or Enter to select the top match for a typed query. In the list, use
+   ↑/↓ or Home/End to move and Enter to select. Esc closes the picker and returns focus.
    The filter starts at **Active**; choose **Archived** or **All** to view
    history. After selection, the picker collapses under **Change plan** and the loaded plan receives
    focus. No document or run is selected automatically; there is no file picker

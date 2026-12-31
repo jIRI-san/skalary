@@ -21,7 +21,10 @@ function assertReadOnlyHtml(html) {
             /^<button id="canvas-(?:ask-copilot|question-menu)" type="button" aria-haspopup="dialog" hidden>$/,
             /^<button id="canvas-question-cancel" type="button">$/,
             /^<button id="canvas-question-send" type="button" aria-keyshortcuts="Control\+Enter">$/,
-            /^<button type="button" data-plan-id="[0-9a-f]{6}">$/,
+            /^<button id="canvas-zoom-(out|in)" type="button" aria-label="Zoom (?:out|in)" title="Zoom (?:out|in)">$/,
+            /^<button id="canvas-zoom-reset" type="button">$/,
+            /^<button id="canvas-plan-clear" type="button" aria-label="Clear plan search" hidden>$/,
+            /^<button id="canvas-plan-choice-([0-9a-f]{6})" type="button" data-plan-id="\1" data-plan-name="[^"<>]*">$/,
             /^<button id="(?:artifact-[a-z]+|canvas-execution|canvas-review-history)-trigger" type="button" data-artifact-id="(artifact-[a-z]+|canvas-execution|canvas-review-history)" aria-controls="\1" aria-pressed="false" class="artifact-tile">$/,
             /^<button (?:id="canvas-journal-timeline" )?type="button" class="history-link" data-artifact-id="(canvas-plan-decisions|canvas-run-journal)" aria-controls="\1" aria-pressed="false">$/,
             /^<button id="canvas-view-human-step" type="button" data-artifact-id="artifact-plan" aria-controls="artifact-plan" aria-pressed="false">$/,
@@ -50,6 +53,9 @@ function mountRefresh(html, url) {
     let title;
     let filter;
     let search;
+    let clear;
+    let planOptions;
+    let planClick;
     let empty;
     let focused = false;
     let scrolled = false;
@@ -79,6 +85,17 @@ function mountRefresh(html, url) {
     let askButton;
     let passageFocus;
     const documentEvents = {};
+    const planPicker = () => details.find(node => node.className === "plan-picker");
+    const planControl = (id, fields = {}) => ({
+        id, ...fields,
+        closest(selector) {
+            if (selector === "#" + id || this.matches(selector)) return this;
+            if (selector === ".plan-picker" || (selector === ".plan-picker[open]" && planPicker()?.open)) return planPicker();
+        },
+        matches: selector => selector === "button[data-plan-id]" && Boolean(fields.dataset?.planId),
+        focus() { document.activeElement = this; },
+        click() { planClick = onSelect({ target: this, preventDefault() {} }); },
+    });
     const heading = { focus: () => { focused = true; }, scrollIntoView: () => { scrolled = true; } };
     const button = {
         addEventListener(type, handler) {
@@ -88,14 +105,20 @@ function mountRefresh(html, url) {
     };
     const snapshot = {
         attributes: {},
+        style: {},
         setAttribute(name, value) { this.attributes[name] = value; },
         get innerHTML() { return this.html; },
         set innerHTML(value) {
             this.html = value;
-            rows = [...value.matchAll(/<li data-plan-state="(active|archived)"( hidden)?><button[^>]+>([^<]+)<\/button>/g)]
-                .map(match => ({ dataset: { planState: match[1] }, hidden: Boolean(match[2]), textContent: match[3] }));
+            rows = [...value.matchAll(/<li data-plan-state="(active|archived)"( hidden)?><button id="([^"]*)" type="button" data-plan-id="([^"]*)" data-plan-name="([^"]*)">/g)]
+                .map(([, planState, hidden, id, planId, planName]) => ({
+                    dataset: { planState }, hidden: Boolean(hidden),
+                    firstElementChild: planControl(id, { dataset: { planId, planName } }),
+                }));
             filter = value.includes('id="canvas-plan-filter"') ? { value: "active" } : null;
-            search = filter ? { value: "" } : null;
+            search = filter ? planControl("canvas-plan-search", { value: "" }) : null;
+            clear = filter ? planControl("canvas-plan-clear", { hidden: true }) : null;
+            planOptions = filter ? { append(...matches) { rows = rows.filter(row => !matches.includes(row)).concat(matches); } } : null;
             empty = filter ? { hidden: false } : null;
             const label = value.match(/<h2 id="canvas-plan-title" data-title="([^"]*)" tabindex="-1">([^<]+)<\/h2>/);
             title = label ? { textContent: label[2], dataset: { title: label[1] }, focus: () => { focused = true; },
@@ -127,12 +150,20 @@ function mountRefresh(html, url) {
             } : null;
             sessionData = value.includes('id="canvas-session-status-data"') ? { hidden: false } : null;
             sessionStale = value.includes('id="canvas-session-status-stale"') ? { hidden: true } : null;
-            details = [...value.matchAll(/<details\b([^>]*)>\s*<summary>([\s\S]*?)<\/summary>/g)].map(match => ({
+            details = [...value.matchAll(/<details\b([^>]*)>\s*<summary\b[^>]*>([\s\S]*?)<\/summary>/g)].map(match => ({
                 id: match[1].match(/\bid="([^"]+)"/)?.[1],
                 className: match[1].match(/\bclass="([^"]+)"/)?.[1],
                 open: /(?:^|\s)open(?:\s|$)/.test(match[1]),
                 querySelector: () => ({ textContent: match[2].replace(/<[^>]*>/g, ""), focus() {} }),
             }));
+            const picker = planPicker();
+            if (picker) {
+                const summary = planControl("canvas-plan-picker-summary", {
+                    textContent: picker.querySelector().textContent, parentElement: picker,
+                });
+                picker.querySelector = () => summary;
+                picker.querySelectorAll = () => rows;
+            }
             reviewKind = value.includes('id="canvas-review-kind"') ? { value: "all" } : null;
             reviewFocus = reviewKind ? { value: "all" } : null;
             reviewEmpty = reviewKind ? { hidden: false } : null;
@@ -187,6 +218,12 @@ function mountRefresh(html, url) {
             addEventListener: (_type, handler) => { onInterval = handler; } },
         ...Object.fromEntries(Object.entries(composer).map(([key, element]) => [`canvas-question-${key}`, element])),
     };
+    for (const action of ["out", "in", "reset"]) {
+        elements["canvas-zoom-" + action] = {
+            addEventListener(type, handler) { assert.equal(type, "click"); this.click = handler; },
+        };
+    }
+    elements["canvas-zoom-level"] = {};
     const document = {
             hidden: false,
             documentElement: { clientWidth: 150, clientHeight: 100 },
@@ -198,16 +235,20 @@ function mountRefresh(html, url) {
                 (id === "canvas-run" ? runSelect : id === "canvas-plan-filter" ? filter :
                 id === "canvas-review-kind" ? reviewKind : id === "canvas-review-focus" ? reviewFocus :
                 id === "canvas-review-empty" ? reviewEmpty :
-                id === "canvas-plan-search" ? search :
+                id === "canvas-plan-search" ? search : id === "canvas-plan-clear" ? clear :
+                id === "canvas-plan-options" ? planOptions : id === "canvas-plan-picker-summary" ? planPicker()?.querySelector() :
                 id === "canvas-filter-empty" ? empty : id === "canvas-plan-title" ? title :
                 id === "canvas-reader" ? reader : id === "canvas-session-status-data" ? sessionData :
                 id === "canvas-history-drawer" ? drawer : id === "canvas-plan-summary-data" ? { textContent: summary } :
                 id === "canvas-app-observed" && observed ? { dateTime: observed } :
                 id === "canvas-session-status-stale" ? sessionStale : id === "canvas-ask-copilot" ? askButton :
+                id.startsWith("canvas-plan-choice-") ? rows.find(row => row.firstElementChild.id === id)?.firstElementChild :
                 elements[id] ?? panels.find(panel => panel.id === id)),
             querySelector: selector => selector === "h1" ? heading :
+                selector === "#canvas-snapshot > .plan-picker" ? planPicker() :
                 tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
-            querySelectorAll: selector => selector === "[data-canvas-tab]" ? tabs : selector === "[data-plan-state]" ? rows :
+            querySelectorAll: selector => selector === "[data-canvas-tab]" ? tabs :
+                selector === "#canvas-plan-options li:not([hidden]) > button" ? rows.filter(row => !row.hidden).map(row => row.firstElementChild) :
                 selector === "[data-review-kind]" ? reviewRows :
                 selector === "[data-artifact-panel]" ? panels : selector === "details" ? details : tiles,
     };
@@ -238,7 +279,6 @@ function mountRefresh(html, url) {
         assert.equal(status.dataset.loading, "false", "Loading feedback must clear after success or failure");
         assert.equal(snapshot.attributes["aria-busy"], "false");
     }
-    const planPicker = () => details.find(node => node.className === "plan-picker");
     const tabTarget = name => ({ closest: selector => selector === "[data-canvas-tab]" ?
         tabs.find(tab => tab.id === `canvas-tab-${name}`) : null });
     return { snapshot, status, execution, requests, click: () => settled(() => onClick({ currentTarget: button })),
@@ -271,6 +311,8 @@ function mountRefresh(html, url) {
             assert.equal(Boolean(event.defaultPrevented), intercepted);
             return pending;
         },
+        zoom: action => elements["canvas-zoom-" + action].click(),
+        zoomControl: action => elements["canvas-zoom-" + action],
         tab: name => onSelect({ target: tabTarget(name) }),
         tabKey: (name, key) => onKey({ target: tabTarget(name), key, preventDefault() {} }),
         tabFocus: () => tabFocus,
@@ -283,6 +325,16 @@ function mountRefresh(html, url) {
             return settled(() => onSelect({ target: { closest: selector => selector === "button[data-plan-id]" ? choice : null } }));
         },
         planPickerOpen: () => planPicker()?.open,
+        openPlanPicker: () => planPicker().querySelector().click(),
+        planKey: (key, fields = {}) => {
+            planClick = undefined;
+            let prevented = false;
+            onKey({ key, target: document.activeElement, preventDefault() { prevented = true; }, ...fields });
+            return { prevented, selection: planClick };
+        },
+        planFocus: () => document.activeElement?.id,
+        clearPlanSearch: () => clear.click(),
+        clearHidden: () => clear.hidden,
         openDocument: id => onSelect({ target: { closest: selector => selector === "button[data-artifact-id]" ? { dataset: { artifactId: id } } : null } }),
         closeDocument: () => onSelect({ target: { closest: selector => selector.includes("#canvas-reader-close") ? {} : null } }),
         document: () => ({ selected: panels.filter(panel => !panel.hidden).map(panel => panel.id),
@@ -302,8 +354,9 @@ function mountRefresh(html, url) {
         sessionStatus: () => ({ dataHidden: sessionData?.hidden, staleHidden: sessionStale?.hidden }),
         busy: value => { button.disabled = value; },
         lastChecked: () => elements["canvas-last-checked"].textContent,
-        search: value => onSearch({ target: { id: "canvas-plan-search", value } }),
+        search: value => { search.value = value; onSearch({ target: search }); },
         visible: () => rows.filter(row => !row.hidden).map(row => row.dataset.planState),
+        visiblePlanIds: () => rows.filter(row => !row.hidden).map(row => row.firstElementChild.dataset.planId),
         empty: () => empty.hidden === false,
         focused: () => focused && scrolled,
         heading };
@@ -392,6 +445,22 @@ if (mode === "activity") {
         try {
             const page = mountRefresh(await (await fetch(opened.url)).text(), opened.url);
             assert.deepEqual(reads, [undefined]);
+            assert.equal(page.snapshot.style.zoom, "100%");
+            assert.equal(page.zoomControl("reset").disabled, true);
+            for (let i = 0; i < 20; i++) page.zoom("out");
+            assert.equal(page.snapshot.style.zoom, "50%");
+            assert.equal(page.zoomControl("out").disabled, true);
+            for (let i = 0; i < 30; i++) page.zoom("in");
+            assert.equal(page.snapshot.style.zoom, "200%");
+            assert.equal(page.zoomControl("in").disabled, true);
+            assert.equal(page.zoomControl("level").textContent, "200%");
+            page.zoom("reset");
+            page.zoom("in");
+            assert.equal(page.snapshot.style.zoom, "110%");
+            assert.equal(page.zoomControl("reset").disabled, false);
+            assert.equal(page.zoomControl("out").disabled, false);
+            assert.equal(page.zoomControl("in").disabled, false);
+            assert.deepEqual(page.requests, [], "Zoom must not call the provider");
             assert.deepEqual(page.activePanels(), ["canvas-panel-checklist"]);
             const phase = () => page.reading().details.find(detail => detail.className === "phase");
             assert.equal(phase().open, true, "Checklist steps are visible by default");
@@ -425,6 +494,7 @@ if (mode === "activity") {
             page.busy(false);
             await page.tick();
             assert.equal(page.reading().reader.scrollTop, 123);
+            assert.equal(page.snapshot.style.zoom, "110%", "Zoom survives navigation and snapshot replacement");
             assert.equal(sources().open, true);
             assert.equal(phase().open, false, "Refresh keeps a manually collapsed phase closed");
             assert.deepEqual(page.document().selected, ["artifact-plan"]);
@@ -483,7 +553,7 @@ if (mode === "activity") {
             const opened = await canvas.open(ctx);
             const html = await (await fetch(opened.url)).text();
             assert.match(html, /id="canvas-plan-title"[^>]*>abc123/);
-            assert.match(html, /<summary>Change plan<\/summary>/);
+            assert.match(html, /<summary id="canvas-plan-picker-summary">Change plan<\/summary>/);
             assert.match(html, /No runs recorded for this plan/);
             assert.match(html, /<footer[\s\S]*\/skalary-config disable planning canvas auto-open[\s\S]*\/skalary-config enable planning canvas auto-open/);
             assert.equal((await canvas.open(ctx)).url, opened.url);
@@ -493,7 +563,7 @@ if (mode === "activity") {
             const linked = { ...ctx, instanceId: "linked", input: {} };
             const reopened = await canvas.open(linked);
             try {
-                assert.match(await (await fetch(reopened.url)).text(), /<summary>Change plan<\/summary>/);
+                assert.match(await (await fetch(reopened.url)).text(), /<summary id="canvas-plan-picker-summary">Change plan<\/summary>/);
             } finally { await canvas.onClose(linked); }
             await writeFile(config, '{"autoOpen":false}');
             await assert.rejects(canvas.open(ctx), /auto-open is disabled/);
@@ -505,7 +575,7 @@ if (mode === "activity") {
             await writeFile(config, '{"autoOpen":true}');
             await assert.rejects(canvas.open({ ...ctx, input: { ...ctx.input, root: home } }), /current Git worktree/);
             const reenabled = await canvas.open(ctx);
-            assert.match(await (await fetch(reenabled.url)).text(), /<summary>Change plan<\/summary>/);
+            assert.match(await (await fetch(reenabled.url)).text(), /<summary id="canvas-plan-picker-summary">Change plan<\/summary>/);
         } finally {
             if (previousHome === undefined) delete process.env.COPILOT_HOME;
             else process.env.COPILOT_HOME = previousHome;
@@ -1571,7 +1641,7 @@ const value = "<script>";
             for (const input of [mode === "selector-empty" ? {} : mode === "selector-null" ? null : undefined]) {
                 const opened = await canvas.open({ ...ctx, input });
                 const initial = await page(opened.url);
-                assert.match(initial, /data-plan-id="abc123">abc123 \u2014 intent/);
+                assert.match(initial, /<button[^>]*data-plan-id="abc123"[^>]*>abc123 \u2014 intent/);
                 assert.doesNotMatch(initial, /Show one authorized local result|Execution snapshot/);
                 if (mode !== "selector-omitted") continue;
                 const selected = await choose(opened.url);
@@ -1618,6 +1688,56 @@ const value = "<script>";
     });
 } else if (mode === "selector-switch") {
     const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("fuzzy plan search ranks matches and only navigates visible choices", () => {
+        const plans = [
+            ["abc123", "canvss-tool"],
+            ["abc234", "webcanvas"],
+            ["abc345", "canvas-guide"],
+            ["abc456", "planning-canvas"],
+            ["abc567", "canvas"],
+            ["def456", "planning-canvas", true],
+        ].map(([PlanId, Slug, IsArchived]) => ({ PlanId, Slug, IsArchived }));
+        const page = mountRefresh(renderPlan(null, "initial", { Status: "ready", Plans: plans }));
+        page.openPlanPicker();
+        assert.equal(page.planFocus(), "canvas-plan-search");
+        assert.equal(page.clearHidden(), true);
+        assert.equal(page.planKey("Enter").prevented, false, "An empty search never selects a default plan");
+        page.search("  CANVAS  ");
+        assert.deepEqual(page.visiblePlanIds(), ["abc567", "abc345", "abc456", "abc234", "abc123"]);
+        assert.equal(page.planKey("ArrowDown", { isComposing: true }).prevented, false);
+        page.planKey("ArrowDown");
+        assert.equal(page.planFocus(), "canvas-plan-choice-abc567");
+        page.planKey("ArrowDown");
+        assert.equal(page.planFocus(), "canvas-plan-choice-abc345");
+        page.planKey("End");
+        assert.equal(page.planFocus(), "canvas-plan-choice-abc123");
+        page.planKey("Home");
+        page.planKey("ArrowUp");
+        assert.equal(page.planFocus(), "canvas-plan-search");
+        page.planKey("ArrowUp");
+        assert.equal(page.planFocus(), "canvas-plan-choice-abc123");
+        page.planKey("Escape");
+        assert.equal(page.planPickerOpen(), false);
+        assert.equal(page.planFocus(), "canvas-plan-picker-summary");
+        page.openPlanPicker();
+        for (const typo of ["cavnas", "canvs", "canvvas", "canvaz"]) {
+            page.search(typo + "-planning");
+            assert.deepEqual(page.visiblePlanIds(), ["abc456"]);
+        }
+        page.filter("all");
+        assert.deepEqual(page.visiblePlanIds(), ["abc456", "def456"]);
+        page.search("DEF456 \u2014 planning-canvas");
+        assert.deepEqual(page.visiblePlanIds(), ["def456"], "The copied ID-and-slug label is searchable");
+        page.search("def457");
+        assert.equal(page.empty(), true, "Canonical IDs are not typo-matched");
+        assert.equal(page.planKey("Enter").prevented, false);
+        assert.equal(page.clearHidden(), false);
+        page.clearPlanSearch();
+        assert.deepEqual(page.visiblePlanIds(), plans.map(plan => plan.PlanId), "Clear keeps All and restores inventory order");
+        assert.equal(page.clearHidden(), true);
+        assert.equal(page.planFocus(), "canvas-plan-search");
+        assert.deepEqual(page.requests, []);
+    });
     test("selection transport sends only identity and clears transferred execution, including failed switches", async () => {
         const plans = ["abc123", "def456"].map((PlanId, index) => ({
             PlanId, Slug: "intent", Identity: PlanId, IsArchived: index === 1,
@@ -1643,15 +1763,17 @@ const value = "<script>";
             assert.deepEqual(page.visible(), ["active", "archived"]);
             page.search("not-a-plan");
             assert.equal(page.empty(), true);
-            page.search("");
             page.filter("active");
-            const selection = page.choose("abc123");
+            page.openPlanPicker();
+            page.search("itnent");
+            const { prevented, selection } = page.planKey("Enter");
+            assert.equal(prevented, true);
             assert.equal(page.planPickerOpen(), false, "Close the plan picker while the selection request is pending");
             await selection;
             assert.deepEqual(page.activePanels(), ["canvas-panel-checklist"]);
             assert.deepEqual(page.requests, ["./select/abc123"]);
             assert.match(page.status.textContent, /Plan selected. No run inferred/);
-            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
+            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary id="canvas-plan-picker-summary">Change plan<\/summary>/);
             assert.equal(page.focused(), true, "Selection must bring the loaded plan into view");
             assert.equal(page.heading.textContent, "abc123 \u2014 intent");
             await page.openDocument("artifact-plan");
@@ -1659,8 +1781,11 @@ const value = "<script>";
             assert.equal(page.document().documentFocus, "artifact-plan");
             assert.equal(page.requests.length, 1, "Document selection is local, never a read or mutation request");
             page.filter("archived");
+            page.openPlanPicker();
             page.search("def456");
+            page.planKey("ArrowDown");
             await page.click();
+            assert.equal(page.planFocus(), "canvas-plan-choice-def456", "Refresh retains keyboard focus on a surviving choice");
             assert.deepEqual(page.document().selected, ["artifact-plan"], "Refresh retains the open document");
             await page.openDocument("artifact-requirements");
             assert.deepEqual(page.document().selected, ["artifact-requirements"]);
@@ -1671,7 +1796,7 @@ const value = "<script>";
             assert.deepEqual(page.visible(), ["archived"], "Refresh retains the filter");
             page.filter("all");
             assert.deepEqual(page.visible(), ["archived"], "Refresh retains the search");
-            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary>Change plan<\/summary>/);
+            assert.match(page.snapshot.innerHTML, /^<details class="plan-picker"><summary id="canvas-plan-picker-summary">Change plan<\/summary>/);
             await canvas.actions[0].handler({ ...ctx, input: { source: {} } });
             assert.match(await (await fetch(opened.url)).text(), /previous-owner-run/);
             await page.choose("def456");

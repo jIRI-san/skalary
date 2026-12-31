@@ -68,6 +68,11 @@ globs:
 - Plan selection, recorded-run selection and refresh show a spinner beside the live status and mark
   the snapshot busy until success or failure. Reduced-motion mode keeps a static indicator.
   Document tiles and history links remain document-opening actions, not tab controls.
+- Top-right header zoom-out/in icon buttons, a percentage and **Reset**, at 75% control size,
+  scale the snapshot with CSS `zoom`
+  from 50% to 200% in 10-point steps. Text and rendered Mermaid images scale together; the header
+  stays unscaled. Zoom survives refresh, plan/run selection and document navigation in the same page,
+  but resets on reopening. It is local display state, with no provider requests or saved preference.
 - The reader preflights the corpus, archive directory, candidate directories and regular plan files
   with existing confinement helpers before the normal inventory reader consumes metadata, including
   direct root-and-ID opens. Enumeration errors stop the read rather than becoming an empty list.
@@ -96,9 +101,13 @@ globs:
   The in-panel choice and owner run are not persisted. Incomplete explicit input is rejected rather
   than silently entering discovery.
 - The compact picker button opens a searchable dropdown with a bounded, scrolling list.
-  Search matches ID or name, ignoring case and surrounding whitespace. The picker defaults to
-  Active, with Archived and All filters applied to the existing inventory.
-  Filtering does not read or select a plan. Choosing a plan collapses the picker immediately so
+  Search ranks exact ID/name before prefix and substring matches; name terms of at least four
+  characters allow one insertion, deletion, substitution or adjacent swap. IDs do not get typo
+  matching. Ties and empty search preserve inventory order. Clear refocuses search without
+  changing the Active (default), Archived or All filter. Arrow keys move actual focus among
+  visible result buttons, Enter from a nonempty search selects the top match, and Escape
+  returns focus to the picker trigger. Matching never reads or selects a plan on its own.
+  Choosing a plan collapses the picker immediately so
   the loading indicator remains visible. Success keeps it collapsed under **Change plan** and
   focuses the loaded plan heading. Failed reads reopen the picker alongside the error. Refresh
   retains the filter and search.

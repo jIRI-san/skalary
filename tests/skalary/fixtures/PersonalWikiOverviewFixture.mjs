@@ -78,7 +78,7 @@ async function browserFixture() {
     const documentEvents = {};
     function element(tag, view) {
         return {
-            tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {},
+            tag, children: [], dataset: { view }, textContent: "", inert: false, attributes: {}, listeners: {}, style: {},
             append(child) { child.parent = this; this.children.push(child); },
             prepend(child) { child.parent = this; this.children.unshift(child); },
             before(sibling) {
@@ -94,7 +94,10 @@ async function browserFixture() {
             addEventListener(event, callback) { this.listeners[event] = callback; },
             showModal() { assert.ok(!this.open); this.open = true; },
             close() { assert.ok(this.open); this.open = false; },
-            set innerHTML(_) { throw new Error("Source content was sent to an HTML sink"); },
+            set innerHTML(html) {
+                assert.equal(this.className, "wiki-markdown", "Only the provider-rendered document may use HTML");
+                this.html = html;
+            },
         };
     }
     const content = element("main");
@@ -107,6 +110,8 @@ async function browserFixture() {
     elements["#wiki-question"].open = false;
     Object.assign(elements["#wiki-question-menu"], { hidden: true, style: {},
         getBoundingClientRect: () => ({ width: 100, height: 26 }) });
+    for (const action of ["out", "in", "reset"]) elements["#zoom-" + action] = element("button");
+    elements["#zoom-level"] = element("output");
     const tabs = [...html.matchAll(/<button type="button" data-view="([^"]+)">/g)]
         .map(([, name]) => element("button", name));
     let failNext = false;
@@ -149,6 +154,27 @@ async function browserFixture() {
     assert.equal(content.inert, false, "The fixture page did not finish loading");
     assertBusy(false);
     assert.equal(elements["#status"].textContent, "");
+    const zoom = action => elements["#zoom-" + action].listeners.click();
+    const beforeZoom = requestCount;
+    assert.equal(content.style.zoom, "100%");
+    assert.equal(elements["#zoom-reset"].disabled, true);
+    for (let i = 0; i < 20; i++) zoom("out");
+    assert.equal(content.style.zoom, "50%");
+    assert.equal(elements["#zoom-out"].disabled, true);
+    for (let i = 0; i < 30; i++) zoom("in");
+    assert.equal(content.style.zoom, "200%");
+    assert.equal(elements["#zoom-in"].disabled, true);
+    assert.equal(elements["#zoom-level"].textContent, "200%");
+    zoom("reset");
+    assert.equal(content.style.zoom, "100%");
+    zoom("in");
+    assert.equal(content.style.zoom, "110%");
+    assert.equal(elements["#zoom-reset"].disabled, false);
+    assert.equal(elements["#zoom-out"].disabled, false);
+    assert.equal(elements["#zoom-in"].disabled, false);
+    assert.equal(requestCount, beforeZoom, "Zoom is local display state");
+    await elements["#refresh"].listeners.click();
+    assert.equal(content.style.zoom, "110%", "Zoom survives content replacement");
     const click = label => nodes(content).find(entry => entry.tag === "button" && entry.textContent === label).listeners.click();
     async function expectInlineSave(control, save) {
         const pending = save();
@@ -179,18 +205,24 @@ async function browserFixture() {
         const notePath = path => relative(fixture.Personal, path).replaceAll("\\", "/");
         const openNote = () => find(entry => entry.className === "wiki-note").listeners.click();
         const ask = () => click("Ask Copilot");
-        const select = (quote, outside = false) => {
-            const preview = find(entry => entry.tag === "pre");
-            assert.ok(nodes(preview).some(entry => entry.textContent.includes(quote)));
+        const preview = () => find(entry => entry.className === "wiki-markdown");
+        const raw = () => find(entry => entry.className === "wiki-source-code");
+        const select = (quote, outside = false, body = preview()) => {
+            let start = body;
+            if (body === preview()) {
+                assert.ok(body.html.includes(quote.replace("<as text>", "&lt;as text&gt;")));
+                start = element("p");
+                body.append(start);
+            } else assert.ok(body.textContent.includes(quote));
             selection = {
                 rangeCount: 1, toString: () => quote,
-                getRangeAt: () => ({ startContainer: preview.children[0] ?? preview,
-                    endContainer: outside ? find(entry => entry.tag === "h2") : preview,
+                getRangeAt: () => ({ startContainer: start,
+                    endContainer: outside ? find(entry => entry.tag === "h2") : body,
                     getClientRects: () => [{ left: 125, right: 148, top: 84, bottom: 98 }] }),
             };
+            return start;
         };
-        const contextAt = (clientX = 146, insideReader = true) => {
-            const target = find(entry => entry.tag === (insideReader ? "pre" : "h2"));
+        const contextAt = (clientX = 146, target = preview()) => {
             const event = { button: 2, target, clientX, clientY: 96,
                 preventDefault() { this.defaultPrevented = true; } };
             for (let node = target; node; node = node.parent) node.listeners.contextmenu?.(event);
@@ -200,9 +232,9 @@ async function browserFixture() {
             const title = nodes(content).find(entry => entry.tag === "section" && entry.className === "wiki-reader")
                 .children.find(entry => entry.tag === "h2").textContent;
             const source = `Wiki / ${title} (${notePath(path)})`;
-            select(quote);
+            const selectedNode = select(quote);
             if (contextual) {
-                assert.equal(contextAt(), true);
+                assert.equal(contextAt(146, selectedNode), true);
                 assert.equal(menu.hidden, false);
                 assert.equal(dialog.open, false);
                 selection = null;
@@ -232,13 +264,14 @@ async function browserFixture() {
         await click("Question topic");
         assert.ok(!find(entry => entry.textContent === "Ask Copilot"));
         await openNote();
+        assert.equal(raw().hidden, true, "The preview is the default question surface");
         assert.equal(contextAt(), false, "No selection keeps the ordinary context menu");
         select(filedQuote, true);
         assert.equal(contextAt(), false, "A selection crossing the preview keeps the ordinary context menu");
         ask();
         assert.ok(!dialog.open);
         select(filedQuote);
-        assert.equal(contextAt(146, false), false, "The heading keeps its ordinary context menu");
+        assert.equal(contextAt(146, find(entry => entry.tag === "h2")), false, "The heading keeps its ordinary context menu");
         assert.equal(contextAt(23), false, "Unselected text keeps its ordinary context menu");
         for (const dismiss of [
             () => documentEvents.keydown({ key: "Escape", preventDefault() {} }),
@@ -254,9 +287,25 @@ async function browserFixture() {
             menu.listeners.click();
             assert.equal(dialog.open, false);
             assert.deepEqual(questionRequests, []);
-            if (!find(entry => entry.tag === "pre")) await openNote();
+            if (!preview()) await openNote();
             select(filedQuote);
         }
+        assert.equal(contextAt(), true);
+        await click("Source");
+        assert.equal(menu.hidden, true, "Changing the visible reading surface dismisses a pending context menu");
+        menu.listeners.click();
+        assert.equal(dialog.open, false);
+        assert.equal(contextAt(), false, "The hidden preview cannot open its context menu");
+        ask();
+        assert.equal(dialog.open, false, "The toolbar cannot reuse a hidden selection");
+        select(filedQuote, false, raw());
+        assert.equal(contextAt(146, raw()), true);
+        menu.listeners.click();
+        assert.equal(question("quote").textContent, filedQuote);
+        cancel.listeners.click();
+        assert.equal(focused, raw(), "Contextual cancel returns to the active Markdown source");
+        await click("Preview");
+        assert.deepEqual(questionRequests, []);
         draft(filedQuote, fixture.FiledPath, "Do not send");
         dialog.listeners.cancel({ preventDefault() {} });
         assert.equal(dialog.open, false);
@@ -264,7 +313,7 @@ async function browserFixture() {
         assert.deepEqual(questionRequests, []);
         draft(filedQuote, fixture.FiledPath, "Cancel contextual draft", true);
         cancel.listeners.click();
-        assert.equal(focused.tag, "pre");
+        assert.equal(focused, preview());
         assert.equal(focusOptions?.preventScroll, true);
         assert.deepEqual(questionRequests, []);
 
@@ -405,6 +454,7 @@ async function browserFixture() {
     const readerHeading = () => reader().children.find(entry => entry.tag === "h2");
     const notePreview = () => nodes(reader()).find(entry => entry.tag === "pre");
     const noteText = () => nodes(notePreview()).map(entry => entry.textContent).join("");
+    const noteRendered = () => nodes(reader()).find(entry => entry.className === "wiki-markdown");
     const rootTitles = () => topicTree().children.filter(entry => entry.tag === "article")
         .map(card => card.children[0].children[0].textContent);
     const assertTopics = () => assert.deepEqual(rootTitles(), ["Coastal water", "Field review", "Separate topic"]);
@@ -456,11 +506,8 @@ async function browserFixture() {
         assert.equal(await readFile(NotePath, "utf8"), changed);
         const sourceUrl = "https://example.org/guide?view=full&sort=recent";
         const sourceMarkdown = "[Source](<https://example.org/guide?view=full&amp;sort=recent>)";
-        const [sourceLink] = nodes(notePreview()).filter(entry => entry.tag === "a");
-        assert.equal(sourceLink.href, sourceUrl);
-        assert.equal(sourceLink.target, "_blank");
-        assert.equal(sourceLink.rel, "noopener noreferrer");
-        assert.equal(noteText(), changed.slice(1).replace(sourceMarkdown, `Source: ${sourceUrl}`));
+        assert.ok(noteRendered().html.includes(`href="${sourceUrl.replaceAll("&", "&amp;")}" target="_blank" rel="noopener noreferrer"`));
+        assert.equal(noteText(), changed.slice(1));
         await click("Edit");
         assert.equal(field("textarea").value, summary);
         await writeFile(NotePath, changed + "\nExternal edit.");
@@ -473,7 +520,7 @@ async function browserFixture() {
         await writeFile(NotePath, localLink);
         await elements["#refresh"].listeners.click();
         assert.equal(noteText(), localLink.slice(1));
-        assert.ok(!nodes(notePreview()).some(entry => entry.tag === "a"));
+        assert.doesNotMatch(noteRendered().html, /<a\b/);
         return;
     }
     if (mode === "tree") {
@@ -676,8 +723,18 @@ async function browserFixture() {
     assert.equal(focused, readerHeading());
     assert.match(noteText(), /<em>Source markup remains text\.<\/em>/);
     assert.ok(nodes(content).every(entry => !["img", "em"].includes(entry.tag)));
-    const [source] = nodes(notePreview()).filter(entry => entry.tag === "a");
-    assert.equal(source.href, `https://example.org/wiki/${fixture.TopicId}`);
+    assert.ok(noteRendered().html.includes(`href="https://example.org/wiki/${fixture.TopicId}"`));
+    assert.match(noteRendered().html, /&lt;em&gt;Source markup remains text\.&lt;\/em&gt;/);
+    assert.equal(notePreview().hidden, true, "Rendered Markdown is the default reading mode");
+    const beforeToggle = requestCount;
+    await click("Source");
+    assert.equal(notePreview().hidden, false);
+    assert.equal(noteRendered().hidden, true);
+    assert.ok(nodes(reader()).some(entry => entry.tag === "button" && entry.textContent === "Preview"));
+    await click("Preview");
+    assert.equal(notePreview().hidden, true);
+    assert.equal(noteRendered().hidden, false);
+    assert.equal(requestCount, beforeToggle, "Source toggle must not read or write the vault");
     assert.deepEqual(browseSelection(), ["All topics"], "Topic details remain under All topics");
     await click("\u2190 Back to notes");
     assert.equal(readerHeading().textContent, "Coastal water");
