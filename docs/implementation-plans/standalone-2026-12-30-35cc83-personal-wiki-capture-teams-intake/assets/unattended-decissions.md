@@ -50,3 +50,11 @@
 - Operator choice: **Acknowledge and proceed (Recommended)**.
 - Meaning: environment observations are advisory, not compatibility, review evidence, or permission to publish. The separate operator request names the archive and push to `main`.
 - Source: `c65d859d8eb02890c9031fea60d8a716bc4f573f` addresses the two findings from review `052cecd25a7e499c9b33895d4e4a9d71` on top of the same reconciled `main`. No prior review is reused.
+
+## Finalization admission after locked-input and titled-link fixes
+
+- Run: `pw-35cc83-final-73932ef3`
+- Owner: `b1473a67-3092-4283-bce4-d67cd683f0d9`
+- Operator choice: **Acknowledge and proceed (Recommended)**.
+- Meaning: environment observations are advisory, not compatibility, review evidence, or permission to publish. The separate operator request names the archive and push to `main`.
+- Source: `73932ef30bbc2297275d29ab3fe3cf0807480cba` addresses the two findings from review `cff69e201ad1424da7d6b87d0c0c1134` on top of the same reconciled `main`. No prior review is reused.
