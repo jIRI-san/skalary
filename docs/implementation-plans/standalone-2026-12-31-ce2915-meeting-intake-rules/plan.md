@@ -85,7 +85,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** the documented host route cannot read the exact eligible transcript without saving or attaching raw content. Report the gap; do not route around it with a different evidence source.
 
   </details>
-- [ ] 1.2 Manage and apply multiple rules without duplicate tasks or broader access (REQ-2, RISK-1, RISK-2) [after: 1.1] `M`
+- [x] 1.2 Manage and apply multiple rules without duplicate tasks or broader access (REQ-2, RISK-1, RISK-2) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** list, add, edit, and pause rules in chat; apply all enabled rules to each admitted transcript; leave existing edited or completed tasks unchanged during overlaps, retries, and renames.
