@@ -2408,20 +2408,25 @@ else { '[999]' }
         $visit = New-MeetingRuleVisit $job
         $receipt = $visit.Receipt
         $candidate = $visit.Evidence.Candidates[0]
-        $resultJson = ConvertTo-Json -InputObject @(@{
-                id = $candidate.Id; ruleId = $saved.RuleId; eventId = $candidate.EventId
-                onlineMeetingId = $candidate.Artifact.MeetingId; artifactId = 'wrong-transcript'
-                status = 'match'; reason = $ruleFixture.matchReason
-            }) -Compress
         $routing = ConvertTo-Json -InputObject @(@{
                 id = $candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft
             }) -Depth 8 -Compress
-        $result = & $wiki -Action CompleteScheduledSync @job @receipt -MeetingRuleResultsJson $resultJson -RoutingJson $routing
-        $result.Status | Should -BeExactly incomplete
-        $result.LastSuccess | Should -BeNullOrEmpty
-        $result.RuleGaps[0].Reason | Should -BeExactly 'identity-mismatch'
-        $result.Records.Count | Should -Be 0
-        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+        foreach ($field in 'eventId', 'onlineMeetingId', 'artifactId') {
+            $outcome = New-FixtureRuleOutcome $candidate $saved $ruleFixture.matchReason
+            # Soft hyphen is ignored by linguistic comparison, but changes the opaque ID.
+            $outcome[$field] += [char]0x00AD
+            $resultJson = ConvertTo-Json -InputObject @($outcome) -Compress
+            $result = & $wiki -Action CompleteScheduledSync @job @receipt -MeetingRuleResultsJson $resultJson -RoutingJson $routing
+            $result.Status | Should -BeExactly incomplete
+            $result.LastSuccess | Should -BeNullOrEmpty
+            $result.RuleGaps[0].Reason | Should -BeExactly 'identity-mismatch' -Because $field
+            $result.Records.Count | Should -Be 0
+            $result.RuleTasks.Count | Should -Be 0
+            Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+            $visit = New-MeetingRuleVisit $job
+            $visit.Evidence.Candidates.Id | Should -BeExactly $candidate.Id
+            $receipt = $visit.Receipt
+        }
     }
 
     It 'test:PersonalWiki.MeetingRuleLifecycle matches enabled rules and preserves existing tasks through rename and pause or resume' {
@@ -2430,19 +2435,27 @@ else { '[999]' }
         (& $wiki -Action ListMeetingRules -VaultKey $key).Rules.Count | Should -Be 0
         $primary = Add-FixtureMeetingRule $key $ruleFixture.name
         $secondary = Add-FixtureMeetingRule $key 'Cold-weather work' 'Identify the effects of cold weather on testing.'
-        $unrelated = Add-FixtureMeetingRule $key 'Release approvals' 'Flag approvals of a new release.'
+        $isoName = '2025-11-01T11:12:13.1234567-07:00'
+        $isoPrompt = '2025-11-02T12:34:56Z'
+        $unrelated = Add-FixtureMeetingRule $key $isoName $isoPrompt
         $inactive = Add-FixtureMeetingRule $key 'Paused reminders'
         $pause = & $wiki -Action PreviewMeetingRule -RuleChange Pause -VaultKey $key -RuleId $inactive.RuleId
         $null = & $wiki -Action PauseMeetingRule -VaultKey $key -RuleId $pause.RuleId -ExpectedInputId $pause.InputId -Confirmed
         $rules = (& $wiki -Action ListMeetingRules -VaultKey $key).Rules
         $rules.Count | Should -Be 4
         ($rules | Where-Object id -CEQ $inactive.RuleId).paused | Should -BeTrue
+        $listed = $rules | Where-Object id -CEQ $unrelated.RuleId
+        $listed.name | Should -BeExactly $isoName
+        $listed.prompt | Should -BeExactly $isoPrompt
 
         $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
         $visit = New-MeetingRuleVisit $job
         $visit.Prepared.UseMeetingRules | Should -BeTrue
         $visit.Evidence.MeetingRules.Count | Should -Be 3
         $visit.Evidence.MeetingRules.Id | Should -Not -Contain $inactive.RuleId
+        $admitted = $visit.Evidence.MeetingRules | Where-Object Id -CEQ $unrelated.RuleId
+        $admitted.Name | Should -BeExactly $isoName
+        $admitted.Prompt | Should -BeExactly $isoPrompt
         $candidate = $visit.Evidence.Candidates[0]
         $first = Complete-FixtureRuleVisit $job $visit @(
             (New-FixtureRuleOutcome $candidate $primary $ruleFixture.matchReason)

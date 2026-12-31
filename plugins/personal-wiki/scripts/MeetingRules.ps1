@@ -2,6 +2,15 @@
 
 $maxMeetingRules = 10
 
+function ConvertFrom-MeetingRuleJson([string]$Json) {
+    # Use PowerShell's bundled JSON library so ISO-looking strings also survive on 7.0-7.4.
+    $settings = [Newtonsoft.Json.JsonSerializerSettings]@{
+        DateParseHandling = 'None'
+        MetadataPropertyHandling = 'Ignore'
+    }
+    return ,([Newtonsoft.Json.JsonConvert]::DeserializeObject($Json, [Collections.Generic.Dictionary[string, object][]], $settings))
+}
+
 function Test-MeetingRuleText($Name, $Prompt) {
     return $Name -is [string] -and $Name.Trim() -and $Name.Length -le 80 -and $Name -notmatch '[\p{Cc}\p{Zl}\p{Zp}]' -and
         $Prompt -is [string] -and $Prompt.Trim() -and $Prompt.Length -le 1200 -and
@@ -16,7 +25,7 @@ function Read-WikiMeetingRuleSet($Vault) {
     if ($file) {
         if ($file -isnot [IO.FileInfo] -or $file.Length -gt 65536) { throw 'Invalid wiki meeting rule settings file.' }
         $raw = [IO.File]::ReadAllText($path, $encoding)
-        $rules = $raw | ConvertFrom-Json -AsHashtable -NoEnumerate
+        $rules = ConvertFrom-MeetingRuleJson $raw
         if ($rules -isnot [array] -or $rules.Count -gt $maxMeetingRules) {
             throw "Invalid wiki meeting rule settings: expected an array of up to $maxMeetingRules rules."
         }
@@ -25,7 +34,7 @@ function Read-WikiMeetingRuleSet($Vault) {
         foreach ($rule in $rules) {
             if ($rule -isnot [System.Collections.IDictionary] -or $rule['id'] -isnot [string] -or $rule.id -cnotmatch $idPattern -or
                 -not (Test-MeetingRuleText $rule['name'] $rule['prompt']) -or
-                ($rule.Contains('paused') -and $rule.paused -isnot [bool]) -or
+                ($rule.ContainsKey('paused') -and $rule['paused'] -isnot [bool]) -or
                 -not $ids.Add($rule.id) -or -not $names.Add($rule.name.Trim())) {
                 throw 'Invalid wiki meeting rule settings: expected unique IDs and names, bounded prompts and a Boolean pause state.'
             }
@@ -103,7 +112,7 @@ function Read-ScheduledMeetingRuleResults($Rules, $Eligible, [string]$Json) {
     $results = @{}
     if (-not $Json) { return $results }
     if (-not $Rules.Count) { throw 'Meeting rule results require an opted-in transcript visit and an enabled rule.' }
-    $outcomes = $Json | ConvertFrom-Json -AsHashtable -NoEnumerate
+    $outcomes = ConvertFrom-MeetingRuleJson $Json
     if ($outcomes -isnot [array] -or $outcomes.Count -gt ($Eligible.Count * $maxMeetingRules)) {
         throw "Supply the meeting rule results as a JSON array of at most $maxMeetingRules results per eligible occurrence."
     }
@@ -122,8 +131,9 @@ function Get-MeetingRuleResultGap($Candidate, $Result) {
     foreach ($field in 'eventId', 'onlineMeetingId', 'artifactId', 'status') {
         if ($Result[$field] -isnot [string]) { return 'invalid-result' }
     }
-    if ($Result['eventId'] -cne $Candidate.EventId -or
-        $Result['onlineMeetingId'] -cne $Candidate.Artifact.MeetingId -or $Result['artifactId'] -cne $Candidate.Artifact.Id) {
+    if (-not [string]::Equals($Result['eventId'], $Candidate.EventId, [StringComparison]::Ordinal) -or
+        -not [string]::Equals($Result['onlineMeetingId'], $Candidate.Artifact.MeetingId, [StringComparison]::Ordinal) -or
+        -not [string]::Equals($Result['artifactId'], $Candidate.Artifact.Id, [StringComparison]::Ordinal)) {
         return 'identity-mismatch'
     }
     if (@($Result.psbase.Keys | Where-Object { $_ -cnotin @('id', 'ruleId', 'eventId', 'onlineMeetingId', 'artifactId', 'status', 'reason') }).Count) {

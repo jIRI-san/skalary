@@ -212,15 +212,23 @@ function Get-WikiOverviewReviewRow([string]$Root, [string]$Id, $Entry) {
     }
 }
 
-function Get-WikiOverviewRuleMatches([string]$Root) {
+function Get-WikiOverviewRuleMatches([string]$Root, [int]$Page) {
     $directory = Get-VaultItem (Join-Path $Root 'tasks')
-    if (-not $directory) { return [pscustomobject]@{ Rows = @(); Invalid = 0 } }
-    if ($directory -isnot [IO.DirectoryInfo]) { throw 'The wiki task path is not a directory.' }
+    if ($directory -and $directory -isnot [IO.DirectoryInfo]) { throw 'The wiki task path is not a directory.' }
+    $entries = @(if ($directory) {
+        Get-ChildItem -LiteralPath $directory.FullName -Filter 'meeting-rule-*.md' -Force |
+            Where-Object Name -CMatch '\Ameeting-rule-[a-f0-9]{64}\.md\z' | Sort-Object Name
+    })
+    $pageSize = 100
+    $pageCount = [int][Math]::Ceiling($entries.Count / $pageSize)
+    if (-not $pageCount) { return [pscustomobject]@{ Rows = @(); Invalid = 0; Page = 1; PageCount = 0 } }
+    $page = [Math]::Min($Page, $pageCount)
     $headerPattern = [regex]::new(
         '\A# Meeting rule: (?<label>[^\n]+)\n\nRule ID: [a-f0-9]{32}\nMeeting: (?<subject>[^\n]+)\nOccurred: (?<time>[^\n]+)\n\nMatch: (?<reason>[^\n]+)\z')
     $invalid = 0
-    $rows = @(foreach ($entry in Get-ChildItem -LiteralPath $directory.FullName -Filter 'meeting-rule-*.md' -Force | Sort-Object Name) {
-        if ($entry.Name -cnotmatch '^meeting-rule-[a-f0-9]{64}\.md$') { continue }
+    $first = ($page - 1) * $pageSize
+    $last = [Math]::Min($entries.Count, $first + $pageSize) - 1
+    $rows = @(foreach ($entry in $entries[$first..$last]) {
         $file = Get-VaultItem $entry.FullName
         if ($file -isnot [IO.FileInfo] -or $file.Length -gt 64KB) { $invalid++; continue }
         $header = $headerPattern.Match((Get-Content -LiteralPath $file.FullName -Encoding utf8 -TotalCount 7) -join "`n")
@@ -239,7 +247,7 @@ function Get-WikiOverviewRuleMatches([string]$Root) {
         }
         [pscustomobject]@{ RuleLabel = $label; Subject = $subject; Occurred = $time; Context = $reason }
     })
-    return [pscustomobject]@{ Rows = $rows; Invalid = $invalid }
+    return [pscustomobject]@{ Rows = $rows; Invalid = $invalid; Page = $page; PageCount = $pageCount }
 }
 
 function Save-WikiOverviewDecision($Vault, $Request, [string]$Key) {
@@ -280,7 +288,7 @@ function Invoke-WikiOverview {
     if ($request -isnot [System.Collections.IDictionary]) { throw 'Expected a Wiki Overview request object.' }
     $digest = '^[a-f0-9]{64}$'
     $patterns = @{
-        view = '^(browse|tasks|review|decide|moveInbox|openEditor|editDocument|editTask|completeTask|verifyQuestionSource)$'
+        view = '^(browse|tasks|review|ruleMatches|decide|moveInbox|openEditor|editDocument|editTask|completeTask|verifyQuestionSource)$'
         workVaultKey = $digest; vaultKey = $digest
         topicId = $topicPattern; noteId = '^(ref|meeting|doc)-[a-f0-9]{64}$'
         recordId = $digest; revision = $digest; decision = '^(select|dismiss|topic)$'
@@ -288,6 +296,7 @@ function Invoke-WikiOverview {
         taskText = '\A[^\p{Cc}\p{Zl}\p{Zp}]{0,500}\z'; dueDate = '\A(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?\z'
         title = '\A[^\p{Cc}\p{Zl}\p{Zp}]{0,120}\z'
         description = '\A(?:[^\p{Cc}]|[\r\n\t]){0,1000}\z'
+        rulePage = '\A[1-9][0-9]{0,8}\z'
     }
     foreach ($key in $request.Keys) {
         if ($request[$key] -isnot [string] -or -not $patterns.ContainsKey($key) -or
@@ -304,6 +313,9 @@ function Invoke-WikiOverview {
     if ($legacyKey) {
         $request['vaultKey'] = $legacyKey
         $request.Remove('workVaultKey')
+    }
+    if ($request.Contains('rulePage') -and $request['view'] -cne 'ruleMatches') {
+        throw 'Page only saved meeting rule matches.'
     }
     $vault = Get-WikiOverviewVault $request['vaultKey']
     $key = Get-WikiVaultKey $vault
@@ -369,13 +381,16 @@ function Invoke-WikiOverview {
         review {
             $queue = Read-WorkReview (Join-Path $root 'meeting-review.json')
             $rows = foreach ($id in $queue.Keys) { Get-WikiOverviewReviewRow $root $id $queue[$id] }
-            $ruleMatches = Get-WikiOverviewRuleMatches $root
             [pscustomobject]@{
                 Topics = @(Get-WikiOverviewTopics $root)
                 Rows = @($rows | Where-Object { $_ } | Sort-Object Start, Id)
-                RuleMatches = $ruleMatches.Rows
-                InvalidRuleMatches = $ruleMatches.Invalid
             }
+        }
+        ruleMatches {
+            if ($request.Count -ne 3 -or -not ($request['vaultKey'] -and $request['rulePage'])) {
+                throw 'Request one page of saved meeting rule matches in the selected wiki.'
+            }
+            Get-WikiOverviewRuleMatches $root ([int]$request['rulePage'])
         }
         decide {
             if (-not ($request['vaultKey'] -and $request['recordId'] -and $request['revision'] -and $request['decision']) -or

@@ -62,7 +62,7 @@ function command(vaultKey, row, decision, topicId) {
     return { view: "decide", vaultKey, recordId: row.Id, revision: row.Revision, decision, ...(topicId ? { topicId } : {}) };
 }
 
-async function browserFixture() {
+async function browserFixture(addMatchHistory) {
     const page = await fetch(url);
     assert.match(page.headers.get("content-security-policy"), /default-src 'none'.*script-src 'self'.*connect-src 'self'/);
     const html = await page.text();
@@ -196,7 +196,28 @@ async function browserFixture() {
                 [match.RuleLabel, `${match.Subject} - ${match.Occurred}`, match.Context]);
             assert.ok(!nodes(item).some(entry => ["a", "button", "input"].includes(entry.tag)));
         }
-        assert.ok(nodes(content).some(entry => entry.tag === "button" && entry.textContent === "Select for import"));
+        const findButton = label => nodes(content).find(entry => entry.tag === "button" && entry.textContent === label);
+        assert.ok(findButton("Select for import"));
+        assert.equal(findButton("Next matches"), undefined);
+        await addMatchHistory();
+        await elements["#refresh"].listeners.click();
+        const label = () => nodes(content).find(entry => entry.tag === "span" && entry.textContent.startsWith("Page ")).textContent;
+        const firstLabel = label();
+        const ordinary = findButton("Select for import");
+        assert.match(firstLabel, /^Page 1 of /);
+        const pageRows = () => content.children.find(entry => entry.tag === "section")
+            .children.find(entry => entry.tag === "ul").children;
+        const firstRow = pageRows()[0].children[0].textContent;
+        assert.equal(pageRows().length, 100);
+        assert.equal(findButton("Previous matches").disabled, true);
+        await click("Next matches");
+        assert.match(label(), /^Page 2 of /);
+        assert.equal(pageRows().length, 100);
+        assert.notEqual(pageRows()[0].children[0].textContent, firstRow);
+        assert.equal(findButton("Select for import"), ordinary, "Paging does not replace normal review controls");
+        await click("Previous matches");
+        assert.equal(label(), firstLabel);
+        assert.equal(pageRows()[0].children[0].textContent, firstRow);
         return;
     }
     if (mode === "documentQuestion") {
@@ -890,12 +911,14 @@ try {
         response = await post({ view: "tasks" });
         assert.equal(response.Data.Brief.Status, "missing");
     } else if (mode === "ruleMatches") {
-        const saved = await post({ view: "review" });
+        const review = await post({ view: "review" });
+        const getPage = async page => (await post({ view: "ruleMatches", vaultKey: review.VaultKey, rulePage: String(page) })).Data;
+        const saved = await getPage(1);
         const byLabel = entries => [...entries].sort((a, b) => a.RuleLabel.localeCompare(b.RuleLabel));
-        assert.deepEqual(byLabel(saved.Data.RuleMatches), byLabel(fixture.ExpectedMatches));
-        assert.equal(saved.Data.InvalidRuleMatches, 0);
-        assert.ok(!saved.Data.Rows.some(row => row.Id === fixture.ConfirmedId));
-        assert.equal(saved.Data.Rows.find(row => row.Id === fixture.UncertainId).CanSelect, true);
+        assert.deepEqual(byLabel(saved.Rows), byLabel(fixture.ExpectedMatches));
+        assert.equal(saved.Invalid, 0);
+        assert.ok(!review.Data.Rows.some(row => row.Id === fixture.ConfirmedId));
+        assert.equal(review.Data.Rows.find(row => row.Id === fixture.UncertainId).CanSelect, true);
 
         const tasks = await post({ view: "tasks" });
         const [match, otherMatch] = fixture.ExpectedMatches;
@@ -908,15 +931,45 @@ try {
         assert.equal(done, before.replace("- [ ] Review meeting match:", "- [x] Review meeting match:"));
         await rename(fixture.RuleSettingsPath, `${fixture.RuleSettingsPath}.fixture`);
 
-        const withoutSettings = await post({ view: "review" });
-        assert.deepEqual(withoutSettings.Data.RuleMatches, saved.Data.RuleMatches);
-        await browserFixture();
-
         await writeFile(fixture.RuleTaskPath, done.replace("\nMatch:", "\nInvalid:"));
-        const damaged = await post({ view: "review" });
-        assert.equal(damaged.Data.InvalidRuleMatches, 1);
-        assert.deepEqual(damaged.Data.RuleMatches, [otherMatch]);
-        assert.deepEqual(damaged.Data.Rows, saved.Data.Rows);
+        const damaged = await getPage(1);
+        assert.equal(damaged.Invalid, 1);
+        assert.deepEqual(damaged.Rows, [otherMatch]);
+        await writeFile(fixture.RuleTaskPath, done);
+
+        const historyCount = 1500;
+        const lastKey = "f".repeat(64);
+        const historic = {
+            RuleLabel: "\u754c".repeat(76) + lastKey.slice(-4), Subject: "\u8a18".repeat(160),
+            Occurred: "2024-01-01T09:00:00.0000000+00:00", Context: "\u9332".repeat(280),
+        };
+        const escaped = JSON.stringify(historic).replace(/[^\x00-\x7f]/g, c => `\\u${c.charCodeAt(0).toString(16)}`);
+        assert.ok(Buffer.byteLength(escaped) * historyCount > 4 * 1024 * 1024, "Unpaged helper JSON would exceed maxBuffer");
+        const tasksDir = dirname(fixture.RuleTaskPath);
+        const historyRecord = key => [
+            `# Meeting rule: ${historic.RuleLabel.slice(0, -4)}${key.slice(-4)}`, "", `Rule ID: ${"a".repeat(32)}`,
+            `Meeting: ${historic.Subject}`, `Occurred: ${key === lastKey ? historic.Occurred : historic.Occurred.replace("2024", "2025")}`,
+            "", `Match: ${historic.Context}`,
+            "", "[Source](<https://example.org/fixture/history>)", "", `- [x] Reviewed fixture ${key}`, "",
+        ].join("\n");
+        const writeHistory = key => writeFile(join(tasksDir, `meeting-rule-${key}.md`), historyRecord(key));
+        const queuePath = join(fixture.Work, "meeting-review.json");
+        const queueBefore = await readFile(queuePath);
+        await browserFixture(async () => {
+            for (let offset = 0; offset < historyCount; offset += 100) {
+                await Promise.all(Array.from({ length: Math.min(100, historyCount - offset) }, (_, index) =>
+                    writeHistory((offset + index).toString(16).padStart(64, "0"))));
+            }
+            await writeHistory(lastKey);
+        });
+        const lastPage = await getPage(999999999);
+        assert.equal(lastPage.Page, lastPage.PageCount);
+        assert.ok(lastPage.Page > 1);
+        assert.deepEqual(lastPage.Rows.at(-1), historic);
+        assert.ok(lastPage.Rows.length <= 100);
+        assert.deepEqual(await readFile(queuePath), queueBefore);
+        assert.equal(await readFile(fixture.RuleTaskPath, "utf8"), done);
+        assert.equal(await readFile(join(tasksDir, `meeting-rule-${lastKey}.md`), "utf8"), historyRecord(lastKey));
     } else if (mode === "filed") {
         const wiki = await post({ view: "browse" });
         const topic = await post({ view: "browse", topicId: fixture.WorkTopicId, vaultKey: wiki.VaultKey });
@@ -937,8 +990,6 @@ try {
     } else {
         const review = await post({ view: "review" });
         assert.equal(review.Scope, "Wiki");
-        assert.deepEqual(review.Data.RuleMatches, []);
-        assert.equal(review.Data.InvalidRuleMatches, 0);
         assert.ok(review.Data.Topics.some(row => row.Id === fixture.WorkTopicId));
         const row = id => review.Data.Rows.find(candidate => candidate.Id === id);
         const select = command(review.VaultKey, row(fixture.UncertainId), "select");
@@ -949,6 +1000,8 @@ try {
         assert.equal(row(fixture.ConfirmedId).CanChooseTopic, true);
         assert.ok(!JSON.stringify(review).includes("FIXTURE-BODY-MUST-NOT-BE-PERSISTED"));
         if (mode === "decide") {
+            const matches = await post({ view: "ruleMatches", vaultKey: review.VaultKey, rulePage: "1" });
+            assert.deepEqual(matches.Data, { Rows: [], Invalid: 0, Page: 1, PageCount: 0 });
             const denied = await post(command(review.VaultKey, row(fixture.DeniedId), "select"), 409);
             assert.match(denied.error, /available artifact/);
             const cross = await post({ ...select, vaultKey: "0".repeat(64) }, 409);
