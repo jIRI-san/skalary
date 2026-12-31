@@ -38,7 +38,7 @@ function Read-WikiMeetingRuleSet($Vault) {
 }
 
 function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
-    if ($Change -ne 'Pause' -and -not (Test-MeetingRuleText $Title $RulePrompt)) {
+    if ($Change -in @('Add', 'Edit') -and -not (Test-MeetingRuleText $Title $RulePrompt)) {
         throw 'Supply a single-line rule name (up to 80 characters) and a rule prompt (up to 1200 characters).'
     }
     $prior = $null
@@ -50,9 +50,14 @@ function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
         $prior = $Set.Rules | Where-Object id -CEQ $RuleId
         if (-not $prior) { throw 'Select an existing meeting rule ID in this wiki.' }
     }
-    $draft = if ($Change -eq 'Pause') {
-        if ($Title -or $RulePrompt -or $prior.paused) { throw 'Pause an enabled rule by ID without changing its name or prompt.' }
-        [ordered]@{ id = $prior.id; name = $prior.name; prompt = $prior.prompt; paused = $true }
+    $draft = if ($Change -in @('Pause', 'Resume')) {
+        $paused = $Change -eq 'Pause'
+        if ($Title -or $RulePrompt) { throw 'Change the pause state by rule ID without changing its name or prompt.' }
+        if ($prior.paused -eq $paused) {
+            if ($paused) { throw 'This rule is already paused.' }
+            throw 'This rule is already enabled.'
+        }
+        [ordered]@{ id = $prior.id; name = $prior.name; prompt = $prior.prompt; paused = $paused }
     }
     else {
         [ordered]@{ id = $RuleId; name = $Title.Trim(); prompt = $RulePrompt.Trim(); paused = [bool]($prior -and $prior.paused) }

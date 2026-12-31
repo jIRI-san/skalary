@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)]
     [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListMeetingRules', 'PreviewMeetingRule',
-        'AddMeetingRule', 'EditMeetingRule', 'PauseMeetingRule',
+        'AddMeetingRule', 'EditMeetingRule', 'PauseMeetingRule', 'ResumeMeetingRule',
         'ListTopics', 'NewTopic', 'InspectCapture', 'PrepareCaptureRouting', 'Capture',
         'InspectInbox', 'MoveInboxNote', 'OpenPersonalWiki',
         'SaveDocument', 'GetTopicRepositories', 'SetTopicRepositories',
@@ -62,7 +62,7 @@ param(
     [string]$DueDate,
     [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
     [string]$RoutingJson,
-    [ValidateSet('Add', 'Edit', 'Pause')][string]$RuleChange = 'Add',
+    [ValidateSet('Add', 'Edit', 'Pause', 'Resume')][string]$RuleChange = 'Add',
     [string]$RuleId,
     [string]$RulePrompt,
     [switch]$MeetingRulesApproved,
@@ -881,7 +881,7 @@ switch ($Action) {
         Set-WikiFile $settingsPath "$json`n"
         return [pscustomobject]@{ Status = 'configured'; VaultRoot = $root; VaultId = $id }
     }
-    { $_ -in @('ListMeetingRules', 'PreviewMeetingRule', 'AddMeetingRule', 'EditMeetingRule', 'PauseMeetingRule') } {
+    { $_ -in @('ListMeetingRules', 'PreviewMeetingRule', 'AddMeetingRule', 'EditMeetingRule', 'PauseMeetingRule', 'ResumeMeetingRule') } {
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         . (Join-Path $PSScriptRoot 'MeetingRules.ps1')
         return Invoke-WikiMeetingRuleConfig

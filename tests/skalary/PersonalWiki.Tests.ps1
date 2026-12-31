@@ -2424,7 +2424,7 @@ else { '[999]' }
         Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
     }
 
-    It 'test:PersonalWiki.MeetingRuleLifecycle matches enabled rules independently and keeps the original tasks through overlap and rename' {
+    It 'test:PersonalWiki.MeetingRuleLifecycle matches enabled rules and preserves existing tasks through rename and pause or resume' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $key = (& $wiki -Action ShowConfig).VaultKey
         (& $wiki -Action ListMeetingRules -VaultKey $key).Rules.Count | Should -Be 0
@@ -2461,15 +2461,26 @@ else { '[999]' }
         $unchanged = New-MeetingRuleVisit $job
         $unchanged.Evidence.Coverage.UnchangedReview | Should -Be 1
         $unchanged.Evidence.Candidates.Count | Should -Be 0
+        $pausePrimary = & $wiki -Action PreviewMeetingRule -RuleChange Pause -VaultKey $key -RuleId $primary.RuleId
+        $null = & $wiki -Action PauseMeetingRule -VaultKey $key -RuleId $primary.RuleId -ExpectedInputId $pausePrimary.InputId -Confirmed
+        $staleResume = & $wiki -Action PreviewMeetingRule -RuleChange Resume -VaultKey $key -RuleId $primary.RuleId
         $edit = @{ VaultKey = $key; RuleId = $primary.RuleId; Title = 'Reliability follow-ups'; RulePrompt = $ruleFixture.prompt }
         $preview = & $wiki -Action PreviewMeetingRule @edit -RuleChange Edit
         $renamed = & $wiki -Action EditMeetingRule @edit -ExpectedInputId $preview.InputId -Confirmed
         $renamed.RuleId | Should -BeExactly $primary.RuleId
+        $renamed.Paused | Should -BeTrue
+        { & $wiki -Action ResumeMeetingRule -VaultKey $key -RuleId $primary.RuleId -ExpectedInputId $staleResume.InputId -Confirmed } |
+            Should -Throw '*differs from the preview*'
+        $resume = & $wiki -Action PreviewMeetingRule -RuleChange Resume -VaultKey $key -RuleId $primary.RuleId
+        $resumed = & $wiki -Action ResumeMeetingRule -VaultKey $key -RuleId $primary.RuleId -ExpectedInputId $resume.InputId -Confirmed
+        $resumed.RuleId | Should -BeExactly $primary.RuleId
+        $resumed.Paused | Should -BeFalse
 
         $originalOccurrence = $scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId
         $visit = New-MeetingRuleVisit $job @($originalOccurrence, $ruleFixture.nextOccurrence)
+        $visit.Evidence.MeetingRules.Id | Should -Contain $primary.RuleId
         $retry = Complete-FixtureRuleVisit $job $visit @(foreach ($item in $visit.Evidence.Candidates) {
-            New-FixtureRuleOutcome $item $renamed $ruleFixture.matchReason
+            New-FixtureRuleOutcome $item $resumed $ruleFixture.matchReason
             New-FixtureRuleOutcome $item $secondary
             New-FixtureRuleOutcome $item $unrelated
         })
