@@ -408,6 +408,11 @@ path creation rejects symlink/reparse-point traversal. The recording timestamp i
 before commit so crash recovery reuses the same immutable record. Evidence publication and each
 close operation have separate replay checkpoints.
 
+Local validation slot retirement is separate from test completion. The
+[operator guide](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#recycle-a-local-validation-slot)
+defines consumer-owned preview, exact approval, and a verified-empty receipt before reuse.
+Active runs or unresolved operations block retirement; no native tick performs it.
+
 ## Tests
 
 `RepositoryIntegrations.Tests.ps1` uses a short private temporary root, tiny committed criteria and

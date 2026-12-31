@@ -499,7 +499,8 @@ The route ends at `test-accepted`, `test-failed` or an actionable blocked reason
 repair, issue closure or evidence publication action, regardless of any production approval.
 Default pre-merge and simulated loopback behavior remain unchanged. Current tests are offline
 command/Git proofs, not real Podman, Kubernetes or QZ qualification. Real runtime resources and
-cleanup need separate explicit authorization; never start a machine or prune shared state implicitly.
+cleanup need separate explicit authorization; see [slot recycling](#recycle-a-local-validation-slot).
+Never start a machine or prune shared state implicitly.
 
 ### Opt-in consumer-owned Kubernetes test route
 
@@ -530,6 +531,53 @@ Kubernetes remains offline-tested only; no live cluster, registry or builder is 
 Real Podman proof also remains incomplete after uncertain demo dispatch. The rejected Podman
 `--log-opt=max-size=-1` flag needs a separate correction and fresh real proof; offline success
 does not resolve it. QZ status/completed-job examples are recipes, not QZ deployment acceptance.
+
+### Recycle a local validation slot
+
+A terminal test verdict does not release the slot. The factory tick does not retire a run or
+delete its resources. Use the selected consumer's retirement adapter or runbook, not a factory tick
+or a shared-runtime prune.
+
+| Run state | Retain or recycle |
+|---|---|
+| Accepted | Retain while needed for review, follow-up validation, or required evidence. Eligible for recycling once those needs are met. |
+| Failed | Retain for diagnosis until the consumer has captured required evidence and can give up the live environment. A failure is not permission to discard it. |
+| Expired | Treat expiry under the consumer's retention policy as a reason to review the slot, not proof that the run stopped. Recycle only after confirming it is inactive and retention obligations are met. |
+
+An active run or an unresolved operation blocks cleanup in every case, even after failure or expiry.
+A blocked or unreachable run is not necessarily inactive. Keep the slot unavailable if run state,
+resource ownership, or operation outcomes cannot be verified.
+
+1. **Preview (read-only).** Inspect the consumer record and the exact runtime target. Report the
+   consumer repository, run ID, any assigned deployment ID, slot, pinned runtime identity
+   (the full Podman target or Kubernetes context/server/namespace), and any blockers. List the
+   exact run-owned resources by identity and the effect on each. For a two-replica slot, account
+   for both replicas, slot-owned dependencies, the disposable database **and its contents**,
+   volumes and local logs that will be deleted, and run-scoped worker access that will be revoked.
+   List what stays, including acceptance records and any required private log archive or planned
+   archive destination. Do not stop, revoke, archive, or delete anything during preview.
+2. **Approve and apply.** Get separate explicit operator approval bound to the exact run, target,
+   and reviewed preview (for example, by digest). A verdict, expiry, or deployment approval cannot
+   grant it. Keep the slot reserved against other runs. Before effects, recheck inactivity, resolved
+   operations, ownership, and the approved identities and scope. If they changed, stop for a fresh
+   preview and approval. Record the approved cleanup intent under a stable operation ID. Create
+   and verify any required private log archive before deleting its source. Keep acceptance records,
+   the original checkpoint, and the private archive outside the deletion scope; do not copy raw
+   logs into Git, factory evidence, or work items. Only the consumer removes listed run-owned
+   resources and access. Leave shared infrastructure and all other slots untouched.
+3. **Verify and record.** Use fresh reads on the same target to verify the slot is empty: run-owned
+   workloads, dependencies, and disposable data are gone, run-scoped access is revoked, and no
+   operation is unresolved. A command's exit status is not proof. Save a durable receipt outside
+   the slot with the run and target identities, approval and operation reference, verification time,
+   observed absence/revocation, and references to retained evidence and any required private
+   archive. Release the slot for reuse only after that receipt is saved. An incomplete or
+   inconclusive receipt does not release it.
+
+If cleanup is interrupted, keep the slot reserved. Read the original intent and inspect the same
+target read-only; record verified outcomes without replaying deletions. If all effects are verified,
+finish the receipt. If anything is unknown, stop and reconcile it before further deletion. Known
+remaining resources require a fresh preview and explicit approval for those effects; never rerun
+the original deletion list blindly.
 
 ### Opt-in review layers
 

@@ -161,7 +161,9 @@ consumer command hashes. At readiness it retains the chain reservation. Only exp
 `-ContinueTestDelivery` plus authoritative human merge/source proof admits the test path. Ordinary
 ticks then verify merge snapshot/image identity, functional acceptance and bounded observations,
 ending at test-accepted or failure. No production, repair, publication, closure or second feedback
-handoff follows. A default chain cannot be upgraded later.
+handoff follows. A default chain cannot be upgraded later. To free a local validation slot, follow
+the [consumer-owned recycling procedure](./assets/operator-guide.md#recycle-a-local-validation-slot);
+the test verdict does not authorize cleanup.
 
 Factory repair uses the existing host-mode `/ci` launcher only after ordinary initial admission and
 explicit repair authorization. Pass `-FactoryRepair -FactoryRepairPhase <phase-number>` for one
