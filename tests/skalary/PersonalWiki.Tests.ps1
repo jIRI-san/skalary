@@ -167,23 +167,70 @@ Describe 'Native personal wiki' {
             }
         }
 
-        function New-MeetingRuleVisit($Job) {
+        function Add-FixtureMeetingRule($Key, [string]$Name, [string]$Prompt = $ruleFixture.prompt) {
+            $rule = @{ VaultKey = $Key; Title = $Name; RulePrompt = $Prompt }
+            $preview = & $wiki -Action PreviewMeetingRule @rule
+            return & $wiki -Action AddMeetingRule @rule -ExpectedInputId $preview.InputId -Confirmed
+        }
+
+        function New-RuleFixtureObservation($Occurrence) {
+            $observation = New-SyncObservation $Occurrence
+            if ($Occurrence.EventId -ceq $ruleFixture.eventId) {
+                $observation.sourceUrl = $ruleFixture.sourceUrl
+            }
+            else {
+                $observation.artifactKind = 'transcript'
+                $observation.sourceUrl = "https://example.org/fixtures/meetings/$($Occurrence.EventId)"
+                $observation.attendance = @{
+                    kind = 'organizer-report'; eventId = $Occurrence.EventId; accountId = 'fixture-user'; joined = $true
+                }
+            }
+            return $observation
+        }
+
+        function New-MeetingRuleVisit($Job, [object[]]$Occurrences, [scriptblock]$Observe) {
             $prepared = & $wiki -Action PrepareScheduledSync @Job
+            if (-not $Occurrences) { $Occurrences = @($scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId) }
             $calendar = @{
                 status = 'complete'; accountId = $Job.ExpectedAccountId
-                occurrences = @($scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId)
+                occurrences = $Occurrences
             }
             $receipt = @{
                 ExpectedWindowId = $prepared.WindowId
                 CalendarJson = ConvertTo-Json -InputObject $calendar -Depth 10 -Compress
             }
             $screen = & $wiki -Action ScreenScheduledCalendar @Job @receipt
-            $observation = New-SyncObservation $screen.Occurrences[0]
-            $observation.sourceUrl = $ruleFixture.sourceUrl
-            $receipt.ObservationJson = ConvertTo-Json -InputObject @($observation) -Depth 10 -Compress
+            $observations = @(foreach ($occurrence in $screen.Occurrences) {
+                if ($Observe) { & $Observe $occurrence } else { New-RuleFixtureObservation $occurrence }
+            })
+            $receipt.ObservationJson = ConvertTo-Json -InputObject $observations -Depth 10 -Compress
             $evidence = & $wiki -Action InspectScheduledEvidence @Job @receipt
             $receipt.ExpectedInputId = $evidence.InputId
-            return [pscustomobject]@{ Receipt = $receipt; Evidence = $evidence }
+            return [pscustomobject]@{ Prepared = $prepared; Receipt = $receipt; Evidence = $evidence }
+        }
+
+        function New-FixtureRuleOutcome($Candidate, $Rule, [string]$Reason) {
+            $outcome = @{
+                id = $Candidate.Id; ruleId = $Rule.RuleId; eventId = $Candidate.EventId
+                onlineMeetingId = $Candidate.Artifact.MeetingId; artifactId = $Candidate.Artifact.Id; status = 'no-match'
+            }
+            if ($Reason) {
+                $outcome.status = 'match'
+                $outcome.reason = $Reason
+            }
+            return $outcome
+        }
+
+        function Complete-FixtureRuleVisit($Job, $Visit, [object[]]$Outcomes, [object[]]$Routes) {
+            $receipt = $Visit.Receipt
+            if (-not $Routes) {
+                $Routes = @(foreach ($candidate in $Visit.Evidence.Candidates) {
+                    if ($candidate.State -eq 'eligible') { @{ id = $candidate.Id; topicId = $null } }
+                })
+            }
+            $resultJson = if ($null -ne $Outcomes) { ConvertTo-Json -InputObject $Outcomes -Depth 6 -Compress }
+            return & $wiki -Action CompleteScheduledSync @Job @receipt -MeetingRuleResultsJson $resultJson `
+                -RoutingJson (ConvertTo-Json -InputObject $Routes -Depth 10 -Compress)
         }
     }
 
@@ -2312,8 +2359,9 @@ else { '[999]' }
         $receipt = $visit.Receipt
         $candidate = $visit.Evidence.Candidates[0]
         $candidate.State | Should -BeExactly eligible
-        $visit.Evidence.MeetingRule.Id | Should -BeExactly $saved.RuleId
-        $visit.Evidence.MeetingRule.Prompt | Should -BeExactly $ruleFixture.prompt
+        $visit.Evidence.MeetingRules.Count | Should -Be 1
+        $visit.Evidence.MeetingRules[0].Id | Should -BeExactly $saved.RuleId
+        $visit.Evidence.MeetingRules[0].Prompt | Should -BeExactly $ruleFixture.prompt
         $resultJson = ConvertTo-Json -InputObject @(@{
                 id = $candidate.Id; ruleId = $saved.RuleId; eventId = $candidate.EventId
                 onlineMeetingId = $candidate.Artifact.MeetingId; artifactId = $candidate.Artifact.Id
@@ -2350,7 +2398,7 @@ else { '[999]' }
         $saved = & $wiki -Action AddMeetingRule @rule -ExpectedInputId $preview.InputId -Confirmed
         $job = New-SyncArguments $work '2025-11-01T14:00:00-07:00'
         $ordinary = New-MeetingRuleVisit $job
-        $ordinary.Evidence.PSObject.Properties.Name | Should -Not -Contain MeetingRule
+        $ordinary.Evidence.PSObject.Properties.Name | Should -Not -Contain MeetingRules
         $ordinaryReceipt = $ordinary.Receipt
         { & $wiki -Action CompleteScheduledSync @job @ordinaryReceipt -RoutingJson '[]' -MeetingRuleResultsJson '[]' } |
             Should -Throw '*opted-in transcript visit*'
@@ -2374,6 +2422,154 @@ else { '[999]' }
         $result.RuleGaps[0].Reason | Should -BeExactly 'identity-mismatch'
         $result.Records.Count | Should -Be 0
         Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRuleLifecycle matches enabled rules independently and keeps the original tasks through overlap and rename' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        (& $wiki -Action ListMeetingRules -VaultKey $key).Rules.Count | Should -Be 0
+        $primary = Add-FixtureMeetingRule $key $ruleFixture.name
+        $secondary = Add-FixtureMeetingRule $key 'Cold-weather work' 'Identify the effects of cold weather on testing.'
+        $unrelated = Add-FixtureMeetingRule $key 'Release approvals' 'Flag approvals of a new release.'
+        $inactive = Add-FixtureMeetingRule $key 'Paused reminders'
+        $pause = & $wiki -Action PreviewMeetingRule -RuleChange Pause -VaultKey $key -RuleId $inactive.RuleId
+        $null = & $wiki -Action PauseMeetingRule -VaultKey $key -RuleId $pause.RuleId -ExpectedInputId $pause.InputId -Confirmed
+        $rules = (& $wiki -Action ListMeetingRules -VaultKey $key).Rules
+        $rules.Count | Should -Be 4
+        ($rules | Where-Object id -CEQ $inactive.RuleId).paused | Should -BeTrue
+
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $visit = New-MeetingRuleVisit $job
+        $visit.Prepared.UseMeetingRules | Should -BeTrue
+        $visit.Evidence.MeetingRules.Count | Should -Be 3
+        $visit.Evidence.MeetingRules.Id | Should -Not -Contain $inactive.RuleId
+        $candidate = $visit.Evidence.Candidates[0]
+        $first = Complete-FixtureRuleVisit $job $visit @(
+            (New-FixtureRuleOutcome $candidate $primary $ruleFixture.matchReason)
+            (New-FixtureRuleOutcome $candidate $secondary 'Cold conditions may change the observed measurements.')
+            (New-FixtureRuleOutcome $candidate $unrelated)
+        )
+        $first.Status | Should -BeExactly complete
+        $first.RuleTasks.Count | Should -Be 2
+        $taskPath = ($first.RuleTasks | Where-Object RuleId -CEQ $primary.RuleId).Path
+        $original = Get-Content -LiteralPath $taskPath -Raw
+        $edited = $original.Replace('- [ ] Review meeting match:', '- [x] Reviewed:')
+        Set-Content -LiteralPath $taskPath -Value $edited -NoNewline
+        $editedBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($taskPath))
+
+        $job.SyncAt = '2025-11-01T18:00:00-07:00'
+        $unchanged = New-MeetingRuleVisit $job
+        $unchanged.Evidence.Coverage.UnchangedReview | Should -Be 1
+        $unchanged.Evidence.Candidates.Count | Should -Be 0
+        $edit = @{ VaultKey = $key; RuleId = $primary.RuleId; Title = 'Reliability follow-ups'; RulePrompt = $ruleFixture.prompt }
+        $preview = & $wiki -Action PreviewMeetingRule @edit -RuleChange Edit
+        $renamed = & $wiki -Action EditMeetingRule @edit -ExpectedInputId $preview.InputId -Confirmed
+        $renamed.RuleId | Should -BeExactly $primary.RuleId
+
+        $originalOccurrence = $scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId
+        $visit = New-MeetingRuleVisit $job @($originalOccurrence, $ruleFixture.nextOccurrence)
+        $retry = Complete-FixtureRuleVisit $job $visit @(foreach ($item in $visit.Evidence.Candidates) {
+            New-FixtureRuleOutcome $item $renamed $ruleFixture.matchReason
+            New-FixtureRuleOutcome $item $secondary
+            New-FixtureRuleOutcome $item $unrelated
+        })
+        $retry.Status | Should -BeExactly complete
+        $retry.RuleTasks.Count | Should -Be 2
+        $existing = $retry.RuleTasks | Where-Object Status -CEQ existing
+        $existing.Path | Should -BeExactly $taskPath
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($taskPath)) | Should -BeExactly $editedBytes
+        Get-Content -LiteralPath $taskPath -Raw | Should -Match '(?m)^# Meeting rule: Instrument reliability$'
+        $created = $retry.RuleTasks | Where-Object Status -CEQ created
+        Get-Content -LiteralPath $created.Path -Raw | Should -Match '(?m)^# Meeting rule: Reliability follow-ups$'
+        @(Get-ChildItem -LiteralPath (Join-Path $work.VaultRoot 'tasks') -Filter 'meeting-rule-*.md').Count | Should -Be 3
+    }
+
+    It 'test:PersonalWiki.MeetingRuleAdmission rejects stale approval receipts and keeps paused or recap-only jobs out of classification' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        $rule = Add-FixtureMeetingRule $key $ruleFixture.name
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $recapOnly = $job.Clone()
+        $recapOnly.ApprovedArtifactKinds = @('aiInsight')
+        { & $wiki -Action PrepareScheduledSync @recapOnly } | Should -Throw '*approved transcript capability*'
+        $unapproved = $job.Clone()
+        $unapproved.Remove('WorkScopeApproved')
+        { & $wiki -Action PrepareScheduledSync @unapproved } | Should -Throw '*requires explicit approved*'
+
+        $visit = New-MeetingRuleVisit $job
+        $change = @{ VaultKey = $key; RuleId = $rule.RuleId; Title = 'Changed rule'; RulePrompt = $ruleFixture.prompt }
+        $edit = & $wiki -Action PreviewMeetingRule @change -RuleChange Edit
+        $pause = & $wiki -Action PreviewMeetingRule -RuleChange Pause -VaultKey $key -RuleId $rule.RuleId
+        $null = & $wiki -Action PauseMeetingRule -VaultKey $key -RuleId $pause.RuleId -ExpectedInputId $pause.InputId -Confirmed
+        { & $wiki -Action EditMeetingRule @change -ExpectedInputId $edit.InputId -Confirmed } |
+            Should -Throw '*differs from the preview*'
+        $outcome = New-FixtureRuleOutcome $visit.Evidence.Candidates[0] $rule $ruleFixture.matchReason
+        { Complete-FixtureRuleVisit $job $visit @($outcome) } | Should -Throw '*rule settings changed*'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+        (& $wiki -Action PrepareScheduledSync @job).PSObject.Properties.Name | Should -Not -Contain UseMeetingRules
+
+        $recapOnly.Remove('MeetingRulesApproved')
+        $ordinary = New-MeetingRuleVisit $recapOnly -Observe {
+            param($Occurrence)
+            $observation = New-RuleFixtureObservation $Occurrence
+            $observation.artifactKind = 'aiInsight'
+            return $observation
+        }
+        $ordinary.Prepared.PSObject.Properties.Name | Should -Not -Contain UseMeetingRules
+        $ordinary.Evidence.PSObject.Properties.Name | Should -Not -Contain MeetingRules
+        $result = Complete-FixtureRuleVisit $recapOnly $ordinary
+        $result.Status | Should -BeExactly complete
+        $result.Records[0].Status | Should -BeExactly 'needs-topic'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRuleAdmission keeps gaps incomplete without discarding valid outcomes for another occurrence' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        $firstRule = Add-FixtureMeetingRule $key $ruleFixture.name
+        $secondRule = Add-FixtureMeetingRule $key 'Additional measurements'
+        $topic = & $wiki -Action NewTopic -Title $meetingFixture.topic
+        $job = (New-SyncArguments $work '2025-11-01T18:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $original = ($scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId).Clone()
+        $original.start = '2025-11-01T14:00:00-07:00'
+        $original.end = '2025-11-01T14:50:00-07:00'
+        $denied = ($scheduleFixture.occurrences | Where-Object id -CEQ 'sync-pending').Clone()
+        $denied.start = '2025-11-01T16:00:00-07:00'
+        $denied.end = '2025-11-01T16:30:00-07:00'
+        $recap = ($scheduleFixture.occurrences | Where-Object id -CEQ 'sync-selected').Clone()
+        $recap.start = '2025-11-01T17:00:00-07:00'
+        $recap.end = '2025-11-01T17:30:00-07:00'
+        $visit = New-MeetingRuleVisit $job @($original, $denied, $recap, $ruleFixture.nextOccurrence) {
+            param($Occurrence)
+            if ($Occurrence.EventId -ceq $denied.id) { return @{ eventId = $Occurrence.EventId; status = 'denied' } }
+            $observation = New-RuleFixtureObservation $Occurrence
+            if ($Occurrence.EventId -ceq $recap.id) { $observation.artifactKind = 'aiInsight' }
+            return $observation
+        }
+        $candidates = @{}
+        foreach ($candidate in $visit.Evidence.Candidates) { $candidates[$candidate.EventId] = $candidate }
+        $incomplete = $candidates[$original.id]
+        $valid = $candidates[$ruleFixture.nextOccurrence.id]
+        $result = Complete-FixtureRuleVisit $job $visit @(
+            (New-FixtureRuleOutcome $incomplete $firstRule $ruleFixture.matchReason)
+            (New-FixtureRuleOutcome $valid $firstRule $ruleFixture.matchReason)
+            (New-FixtureRuleOutcome $valid $secondRule)
+        ) @(
+            @{ id = $incomplete.Id; topicId = $topic.Id; draft = $meetingFixture.draft }
+            @{ id = $valid.Id; topicId = $null }
+        )
+        $result.Status | Should -BeExactly incomplete
+        $result.LastSuccess | Should -BeNullOrEmpty
+        $result.BlockedArtifacts.ArtifactStatus | Should -BeExactly denied
+        ($result.RuleGaps | Where-Object CandidateId -CEQ $incomplete.Id).Reason | Should -BeExactly 'missing-result'
+        ($result.RuleGaps | Where-Object CandidateId -CEQ $candidates[$recap.id].Id).Reason | Should -BeExactly 'transcript-required'
+        $result.RuleTasks.Count | Should -Be 1
+        $result.RuleTasks[0].CandidateId | Should -BeExactly $valid.Id
+        $result.Records.Count | Should -Be 1
+        $result.Records[0].CandidateId | Should -BeExactly $valid.Id
+        $retry = New-MeetingRuleVisit $job @($original, $ruleFixture.nextOccurrence)
+        $retry.Evidence.Candidates.EventId | Should -BeExactly $original.id
     }
 
     It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and includes the full Monday to Sunday week' {

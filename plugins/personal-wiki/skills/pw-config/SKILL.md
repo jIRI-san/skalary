@@ -1,7 +1,7 @@
 ---
 name: pw-config
-description: "Show or explicitly set up, attach, or switch the local wiki vault."
-argument-hint: "show | setup <folder> | attach <folder> | switch <folder> | rules add <name>"
+description: "Show, set up, attach, or switch the local wiki vault and manage its meeting rules."
+argument-hint: "show | setup <folder> | attach <folder> | switch <folder> | rules [list | add | edit | pause]"
 user-invocable: true
 ---
 
@@ -39,28 +39,43 @@ setup or try another folder on error.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SetConfig -VaultPath '<preview VaultRoot>' -Mode Attach -ExpectedVaultId '<preview VaultId>' -Confirmed
 ```
 
-## Add a meeting rule
+## Manage meeting rules
 
-For `/pw-config rules add <name>`, use the operator's prompt for what discussion to review.
-Get the selected `VaultKey` from `ShowConfig`. Preview the exact name and prompt:
+Get the selected `VaultKey` from `ShowConfig`. For `/pw-config rules` or `rules list`,
+list the rules read-only, with their names, stable IDs, prompts and enabled/paused states:
 
 ```powershell
-<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PreviewMeetingRule -VaultKey '<VaultKey>' -Title '<name>' -RulePrompt '<prompt>'
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action ListMeetingRules -VaultKey '<VaultKey>'
 ```
 
-Show the selected wiki, proposed name and prompt, and explain that the next previously
-approved transcript-rule visit can use the rule to create an undated review task. Saving
-changes local settings only; it does not qualify Work IQ or approve or enable a visit.
-Render **Save this rule**, **Do not save**, and **I need more details** in that order, then
+For `/pw-config rules add <name>`, use the operator's prompt for what discussion to review.
+For `rules edit <name or ID>` and `rules pause <name or ID>`, resolve one existing rule
+from the list and use its ID. An edit preserves any field the operator did not ask to change:
+pass the existing value for that field. Preview the exact operation:
+
+```powershell
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PreviewMeetingRule -VaultKey '<VaultKey>' -RuleChange Add -Title '<name>' -RulePrompt '<prompt>'
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PreviewMeetingRule -VaultKey '<VaultKey>' -RuleChange Edit -RuleId '<existing ID>' -Title '<name>' -RulePrompt '<prompt>'
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PreviewMeetingRule -VaultKey '<VaultKey>' -RuleChange Pause -RuleId '<existing ID>'
+```
+
+Show the selected wiki and the exact proposed change, including the name, prompt and pause state.
+Explain that the next previously approved transcript-rule visit uses the new set. A rename or
+pause leaves previous tasks and their saved labels untouched; pausing excludes the rule from
+future classification. Saving changes local settings only; it does not qualify Work IQ, approve
+or enable a visit, or backfill settled meetings.
+Render **Save this change**, **Do not save**, and **I need more details** in that order, then
 use the host's input tool with **Do not save** as the default. Details are not consent;
 explain the existing visit's scope and re-offer the same choices. Only explicit **Save this
-rule** authorizes adding the exact preview:
+change** authorizes applying the exact preview:
 
 ```powershell
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action AddMeetingRule -VaultKey '<preview VaultKey>' -Title '<preview Name>' -RulePrompt '<preview Prompt>' -ExpectedInputId '<preview InputId>' -Confirmed
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action EditMeetingRule -VaultKey '<preview VaultKey>' -RuleId '<preview RuleId>' -Title '<preview Name>' -RulePrompt '<preview Prompt>' -ExpectedInputId '<preview InputId>' -Confirmed
+<plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action PauseMeetingRule -VaultKey '<preview VaultKey>' -RuleId '<preview RuleId>' -ExpectedInputId '<preview InputId>' -Confirmed
 ```
 
-A stale preview, changed wiki, or existing rule is not overwritten. Report the refusal.
+Report a rejected stale preview, changed wiki or duplicate name without retrying the mutation.
 
 ## One wiki
 
