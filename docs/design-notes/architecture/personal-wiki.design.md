@@ -107,7 +107,10 @@ mounting a remote filesystem at an otherwise local path. File writes use no-clob
 same-folder replacement, not a transaction across a note, topic link, and meeting lists. A
 failed write can leave a partial set; the error is surfaced, not silently retried or overwritten.
 Document capture checks for an existing bundle, publishes the staged copy, and appends its link to
-the current topic index under the selected vault's shared writer mutex.
+the current topic index under the selected vault's shared writer mutex. If index replacement fails,
+the unchanged retry adds a missing link in the bundle's owning topic without rewriting the guide,
+refiling it, or duplicating an existing link. If a declared input disappears before it can be copied,
+the save reports it as incomplete and removes the stage before returning, without publishing a bundle.
 It cannot rewrite an original file's internal links without violating byte preservation; the
 guide links directly to each durable copy instead.
 Repository routing recognizes ordinary HTTPS/SSH syntax, not Git URL rewrites, local/file

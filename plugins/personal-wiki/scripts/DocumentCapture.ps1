@@ -49,7 +49,7 @@ function Get-DocumentSource([string]$Path, [string]$Role, [string]$Folder) {
         $file = Get-VaultItem $local -MissingBelowFile
         if ($file -is [IO.FileInfo]) {
             return [pscustomobject]@{
-                Source = $file.FullName; Relative = "$Folder/$($file.Name)"
+                Source = $file.FullName; Role = $Role; Relative = "$Folder/$($file.Name)"
                 Digest = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
                 Issue = $null
             }
@@ -77,6 +77,27 @@ function Get-DocumentResult([string]$Status, [string]$Note, [string]$Primary, [s
         Status = $Status; Path = $Note; Document = $payload[0]
         Attachments = @($payload | Select-Object -Skip 1)
     }
+}
+
+function Add-DocumentTopicLink([string]$Directory, [string]$Guide, [string]$Heading) {
+    $page = Get-VaultItem (Join-Path $Directory 'index.md')
+    if ($page -isnot [IO.FileInfo]) { throw "Topic page is missing: '$Directory'." }
+    $link = [IO.Path]::GetRelativePath($Directory, $Guide).Replace('\', '/')
+    $pattern = '\]\((?:<(?:\./)?{0}>|(?:\./)?{0})\)' -f [regex]::Escape($link)
+    $snapshot = Read-WikiTextSnapshot $page.FullName
+    if ($snapshot.Text -cmatch $pattern) { return }
+    if (-not $snapshot.CanRewrite) { throw "Cannot safely update the topic index: '$($page.FullName)'." }
+
+    $guideTitle = Get-Content -LiteralPath $Guide -Encoding utf8 -TotalCount 1
+    if ($guideTitle -clike '# *') {
+        $label = ConvertFrom-WikiText $guideTitle.Substring(2)
+        if ($label.Trim() -and $label.Length -le 120) { $Heading = ConvertTo-WikiText $label 120 }
+    }
+    $newline = [regex]::Match($snapshot.Text, '\r\n|\n|\r').Value
+    if (-not $newline) { $newline = "`n" }
+    $separator = if ($snapshot.Text -cmatch '[\r\n]\z') { $newline } else { $newline + $newline }
+    $text = $snapshot.Text + "$separator- [$Heading](<$link>)$newline"
+    Set-WikiFile $page.FullName $text $snapshot.Encoding -BeforeReplace { $null = Get-BoundWikiVault }
 }
 
 function Save-WikiDocument([string]$Root) {
@@ -111,20 +132,42 @@ function Save-WikiDocument([string]$Root) {
         if ($source.Relative -ne $primary) { $source.Relative }
     })
     $existing = Get-ExistingCapture $Root (Join-Path $name 'guide.md')
-    if ($existing) { return Get-DocumentResult 'duplicate' $existing.Path $primary $attachments }
+    if ($existing) {
+        $result = Get-DocumentResult 'duplicate' $existing.Path $primary $attachments
+        $owner = [IO.Path]::GetDirectoryName([IO.Path]::GetDirectoryName($existing.Path))
+        if (-not $owner.Equals((Join-Path $Root 'inbox'), $pathComparison)) {
+            Add-DocumentTopicLink $owner $existing.Path $heading
+        }
+        return $result
+    }
 
     $bundle = Join-Path $directory $name
     $stage = Join-Path $directory ('.pw-' + [guid]::NewGuid().ToString('N') + '.tmp')
     if (Get-VaultItem $stage) { throw "Document staging path already exists: '$stage'." }
     [void][IO.Directory]::CreateDirectory($stage)
     try {
-        foreach ($source in $sources) {
-            $copy = Join-Path $stage $source.Relative
-            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy))
-            [IO.File]::Copy($source.Source, $copy)
+        $copyIssues = @(foreach ($source in $sources) {
+            $sourceFile = Get-VaultItem $source.Source -MissingBelowFile
+            if ($sourceFile -is [IO.FileInfo]) {
+                $copy = Join-Path $stage $source.Relative
+                [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($copy))
+                try { [IO.File]::Copy($source.Source, $copy) }
+                catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+                    # Copy can also report a missing destination.
+                    $sourceFile = Get-VaultItem $source.Source -MissingBelowFile
+                    if ($sourceFile -is [IO.FileInfo]) { throw }
+                }
+            }
+            if ($sourceFile -isnot [IO.FileInfo]) {
+                [pscustomobject]@{ Role = $source.Role; Path = $source.Source; Reason = 'The declared path disappeared during capture.' }
+                continue
+            }
             if ((Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash -cne $source.Digest) {
                 throw "A declared document input changed during capture: '$($source.Source)'. No document was saved."
             }
+        })
+        if ($copyIssues.Count) {
+            return [pscustomobject]@{ Status = 'incomplete'; MissingInputs = $copyIssues; Reason = 'No document was saved.' }
         }
         if (-not $DocumentPath) { Write-NewWikiFile (Join-Path $stage $primary) $Markdown }
         $primaryLabel = if ($DocumentPath) { 'Original' } else { 'Explanation' }
@@ -145,9 +188,7 @@ function Save-WikiDocument([string]$Root) {
     finally {
         if ([IO.Directory]::Exists($stage)) { [IO.Directory]::Delete($stage, $true) }
     }
-    if ($TopicId) {
-        $topicText = [IO.File]::ReadAllText($topic.Path, $encoding)
-        Set-WikiFile $topic.Path ($topicText.TrimEnd("`r", "`n") + "`n`n- [$heading](<$name/guide.md>)`n")
-    }
-    return Get-DocumentResult 'saved' (Join-Path $bundle 'guide.md') $primary $attachments
+    $guide = Join-Path $bundle 'guide.md'
+    if ($TopicId) { Add-DocumentTopicLink $directory $guide $heading }
+    return Get-DocumentResult 'saved' $guide $primary $attachments
 }

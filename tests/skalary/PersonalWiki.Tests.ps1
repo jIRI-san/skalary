@@ -607,6 +607,103 @@ Describe 'Native personal wiki' {
         Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $topicIndex
     }
 
+    It 'test:PersonalWiki.DocumentCapture repairs only the owning topic link after index replacement fails' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $owner = & $wiki -Action NewTopic -Title 'Owning topic'
+        $other = & $wiki -Action NewTopic -Title 'Other topic'
+        $ownerDirectory = Split-Path -Parent $owner.Path
+        $backupIndex = Join-Path $profile 'index-before-replace.md'
+        $originalIndex = Get-Content -LiteralPath $owner.Path -Raw
+        $otherIndex = Get-Content -LiteralPath $other.Path -Raw
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Saved guide'; Summary = 'Disposable synthetic guide.'; Markdown = 'Selected text.'
+        }
+
+        Mock Join-Path {
+            $index = [IO.Path]::Combine($ownerDirectory, 'index.md')
+            [IO.File]::Move($index, $backupIndex)
+            [void][IO.Directory]::CreateDirectory($index)
+            [IO.Path]::Combine($ownerDirectory, $ChildPath)
+        } -ParameterFilter {
+            $Path -eq $ownerDirectory -and $ChildPath -like '.pw-*.tmp' -and
+                (Get-ChildItem -LiteralPath $ownerDirectory -Directory -Filter 'doc-*') -and
+                -not [IO.File]::Exists($backupIndex)
+        }
+        try {
+            { & $wiki -Action SaveDocument @request -TopicId $owner.Id } | Should -Throw '*Move*'
+            Test-Path -LiteralPath $backupIndex -PathType Leaf | Should -BeTrue
+        }
+        finally {
+            if ([IO.File]::Exists($backupIndex)) {
+                [IO.Directory]::Delete($owner.Path)
+                [IO.File]::Move($backupIndex, $owner.Path)
+            }
+        }
+
+        $guide = Get-ChildItem -LiteralPath $ownerDirectory -File -Recurse -Filter 'guide.md'
+        @($guide).Count | Should -Be 1
+        $relative = [IO.Path]::GetRelativePath($ownerDirectory, $guide.FullName).Replace('\', '/')
+        Get-Content -LiteralPath $owner.Path -Raw | Should -BeExactly $originalIndex
+        $indexEdit = $originalIndex.Replace("`n", "`r`n") + "`r`nKeep this index edit.`r`n"
+        [IO.File]::WriteAllText($owner.Path, $indexEdit, [Text.UTF8Encoding]::new($true))
+        $guideEdit = (Get-Content -LiteralPath $guide.FullName -Raw).Replace('# Saved guide', '# Hand-edited title') + "`nKeep this guide edit.`n"
+        [IO.File]::WriteAllText($guide.FullName, $guideEdit)
+
+        # Leave the backup path present to disable the fault for the retry.
+        [IO.File]::WriteAllText($backupIndex, 'Replacement is available now.')
+        $request.Title = 'Retry title does not rename the guide'
+        $repeat = & $wiki -Action SaveDocument @request -TopicId $other.Id
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.Path | Should -BeExactly $guide.FullName
+        Get-Content -LiteralPath $repeat.Document.Path -Raw | Should -BeExactly $request.Markdown
+        Get-Content -LiteralPath $guide.FullName -Raw | Should -BeExactly $guideEdit
+        $index = Get-Content -LiteralPath $owner.Path -Raw
+        $index | Should -BeExactly "$indexEdit`r`n- [Hand-edited title](<$relative>)`r`n"
+        [IO.File]::ReadAllBytes($owner.Path)[0..2] | Should -Be @(239, 187, 191)
+        Get-Content -LiteralPath $other.Path -Raw | Should -BeExactly $otherIndex
+
+        $customIndex = $index.Replace("[Hand-edited title](<$relative>)", "[My link](./$relative)")
+        [IO.File]::WriteAllText($owner.Path, $customIndex, [Text.UTF8Encoding]::new($true))
+        (& $wiki -Action SaveDocument @request -Inbox).Path | Should -BeExactly $guide.FullName
+        Get-Content -LiteralPath $owner.Path -Raw | Should -BeExactly $customIndex
+        @(Get-ChildItem -LiteralPath $vault.VaultRoot -Recurse -File -Filter 'guide.md').Count | Should -Be 1
+    }
+
+    It 'test:PersonalWiki.DocumentCapture reports inputs that disappear after hashing without leaving a bundle or stage' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $topic = & $wiki -Action NewTopic -Title 'Unchanged'
+        $topicDirectory = Split-Path -Parent $topic.Path
+        $before = Get-Content -LiteralPath $topic.Path -Raw
+        $original = Join-Path $profile 'original.txt'
+        $fileGone = Join-Path $profile 'missing.png'
+        $goneDirectory = Join-Path $profile 'vanishing-directory'
+        [void][IO.Directory]::CreateDirectory($goneDirectory)
+        $folderGone = Join-Path $goneDirectory 'attachment.txt'
+        foreach ($file in $original, $fileGone, $folderGone) { Set-Content -LiteralPath $file -Value 'Selected bytes.' }
+        Mock Join-Path {
+            if ($ChildPath -ceq 'attachments/1/missing.png') { [IO.File]::Delete($fileGone) }
+            else {
+                [IO.File]::Delete($folderGone)
+                [IO.Directory]::Delete($goneDirectory)
+            }
+            [IO.Path]::Combine([string]$Path[0], $ChildPath)
+        } -ParameterFilter {
+            $Path -like '*.pw-*.tmp' -and $ChildPath -cin @('attachments/1/missing.png', 'attachments/2/attachment.txt')
+        }
+
+        $result = & $wiki -Action SaveDocument -ExpectedVaultRoot $vault.VaultRoot -ExpectedVaultId $vault.VaultId `
+            -Title 'Disappearing inputs' -Summary 'Only complete bundles are published.' -TopicId $topic.Id `
+            -DocumentPath $original -AttachmentPath $fileGone, $folderGone
+        $result.Status | Should -BeExactly incomplete
+        $result.MissingInputs.Role | Should -Be @('attachment', 'attachment')
+        $result.MissingInputs.Path | Should -Be @($fileGone, $folderGone)
+        Test-Path -LiteralPath $fileGone | Should -BeFalse
+        Test-Path -LiteralPath $goneDirectory | Should -BeFalse
+        Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $before
+        (Get-ChildItem -LiteralPath $topicDirectory -Force).Name | Should -BeExactly 'index.md'
+    }
+
     It 'test:PersonalWiki.DocumentCapture rejects ambiguous selections and writes nothing for missing or unreadable declared inputs' {
         $vault = Select-Wiki (Join-Path $profile 'vault')
         $topic = & $wiki -Action NewTopic -Title 'Unchanged'
