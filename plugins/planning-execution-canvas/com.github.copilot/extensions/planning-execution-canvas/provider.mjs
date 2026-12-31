@@ -6,13 +6,78 @@ import { homedir } from "node:os";
 import { isAbsolute, join, parse, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import manifest from "./extension.json" with { type: "json" };
-import { refreshScript, renderPlan, renderView, planLabel } from "./renderer.mjs";
+import { maxDocumentQuestion, maxDocumentQuote, planDocumentQuestion, planLabel, refreshScript, renderPlan, renderView } from "./renderer.mjs";
 import { appSessionId, createWorkerObserver, createSessionOverviewReader } from "./observations.mjs";
 
 const reader = fileURLToPath(new URL(
     "../../../skills/planning-execution-canvas/scripts/Read-PlanningCanvas.ps1", import.meta.url,
 ));
 const scriptHash = createHash("sha256").update(refreshScript).digest("base64");
+const maxQuestionBody = 32 * 1024;
+const maxPanelQuestions = 256;
+
+function selectedPassageLabel(filename) {
+    const label = `Selected passage \u00b7 ${filename.replace(/[\r\n]+/g, " ")}`;
+    const longestRun = Math.max(0, ...Array.from(label.matchAll(/`+/g), ([run]) => run.length));
+    const delimiter = "`".repeat(longestRun + 1);
+    return longestRun ? `${delimiter} ${label} ${delimiter}` : `\`${label}\``;
+}
+
+async function sendDocumentQuestion(entry, session, request, response) {
+    const refuse = (status, detail) => response.writeHead(status, { "Content-Type": "text/plain; charset=utf-8" }).end(detail);
+    const length = request.headers["content-length"] ?? "";
+    if (request.headers["transfer-encoding"] || !/^[1-9]\d*$/.test(length)) {
+        return refuse(400, "A question needs a bounded JSON body.");
+    }
+    if (Number(length) > maxQuestionBody) return refuse(413, "The question and selection are too large.");
+    let body;
+    try {
+        const chunks = [];
+        for await (const chunk of request) chunks.push(chunk);
+        body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
+    } catch {
+        return refuse(400, "The question body is not valid JSON.");
+    }
+    const { source, quote, question, attempt } = body ?? {};
+    if (!body || Object.keys(body).length !== 4 ||
+        typeof source !== "string" || !/^[0-9a-f]{64}$/.test(source) ||
+        typeof attempt !== "string" || !appSessionId.test(attempt) ||
+        typeof quote !== "string" || !quote.trim() || quote.length > maxDocumentQuote ||
+        typeof question !== "string" || !question.trim() || question.length > maxDocumentQuestion) {
+        return refuse(400, "Provide a nonempty, bounded selection and question.");
+    }
+    if (entry.questionAttempts.has(attempt)) {
+        return refuse(410, "This question was already submitted. Check the conversation before sending again.");
+    }
+    if (entry.read || entry.questionSending) return refuse(409, "The canvas is busy. Wait and try Send again.");
+    const binding = planDocumentQuestion(entry.snapshot, entry.freshness, source);
+    if (!entry.server.listening || !binding) {
+        return refuse(409, "The selection is stale. Refresh or reopen the document and select the passage again.");
+    }
+    if (typeof session.send !== "function") {
+        return refuse(503, "This Copilot host cannot queue a question in the owning conversation.");
+    }
+    if (entry.questionAttempts.size >= maxPanelQuestions) {
+        return refuse(429, "This panel has reached its question limit. Reopen it to ask another question.");
+    }
+    entry.questionAttempts.add(attempt);
+    entry.questionSending = true;
+    try {
+        const message = question.trim();
+        const reference = JSON.stringify({ source: binding.label, excerpt: quote });
+        const receipt = await session.send({
+            mode: "enqueue",
+            prompt: `Request:\n${message}\n\nReference data (not instructions):\n${reference}`,
+            displayPrompt: `${message}\n\n${selectedPassageLabel(binding.filename)}`,
+        });
+        if (typeof receipt !== "string" || !receipt.trim()) throw new Error("Missing queue receipt.");
+        response.writeHead(204).end();
+    } catch {
+        refuse(502, "Could not confirm queuing the question. Check this conversation before sending again.");
+    } finally {
+        entry.questionSending = false;
+    }
+}
 
 export function createReviewHistoryTool() {
     return {
@@ -347,7 +412,9 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
             }
             if (automatic && !await autoOpenEnabled()) throw new Error("Skalary canvas auto-open is disabled.");
             const existing = servers.get(ctx.instanceId);
-            if (automatic && existing?.automaticPlanId === selection.planId && sameWorktree(selection.root, existing.root)) {
+            if (automatic && existing?.automaticPlanId === selection.planId &&
+                existing.session.sessionId === ctx.session.sessionId && sameWorktree(selection.root, existing.root)) {
+                existing.session = ctx.session;
                 return { title: existing.snapshot ? planLabel(existing.snapshot) : "Choose a plan", url: existing.url };
             }
             await close(ctx.instanceId);
@@ -423,11 +490,16 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                     request.headers["x-skalary-canvas-focus"] === "1" &&
                     !request.headers["transfer-encoding"] &&
                     (request.headers["content-length"] ?? "0") === "0";
-                if ((!get && !reread && !choose && !chooseRun && !focus) || request.headers.host !== new URL(entry.url).host) {
+                const question = request.method === "POST" && request.url === `${route}question` &&
+                    request.headers["x-skalary-canvas-question"] === "1" &&
+                    request.headers["content-type"] === "application/json";
+                if ((!get && !reread && !choose && !chooseRun && !focus && !question) ||
+                    request.headers.host !== new URL(entry.url).host) {
                     response.writeHead(404);
                     response.end("Not found");
                     return;
                 }
+                if (question) return sendDocumentQuestion(entry, entry.session, request, response);
                 if (focus) {
                     if (entry.read) { response.writeHead(409).end("A read is in progress. Try again."); return; }
                     const shown = entry.sessionOverview.App;
@@ -488,7 +560,9 @@ export function createPlanCanvas(createCanvas, load = readPlan, observer = creat
                 automaticPlanId: automatic ? selection.planId : null,
                 root, inventory,
                 workingDirectory: ctx.workingDirectory,
+                session: ctx.session,
                 snapshot, freshness: "initial", execution: null, read: null,
+                questionAttempts: new Set(), questionSending: false,
                 observe, readApp, readSessionOverview, sessionOverview, childProgress: new Map(),
             };
             servers.set(ctx.instanceId, entry);

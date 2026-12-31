@@ -38,6 +38,21 @@ Describe 'Native Wiki Overview' {
         Invoke-OverviewFixture 'browse' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 
+    It 'test:PersonalWiki.DocumentQuestion sends filed and Inbox contextual requests with compact display in the owning conversation' {
+        $env:COPILOT_HOME = Join-Path $root 'copilot'
+        $vault = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed
+        $topic = & $wiki -Action NewTopic -Title 'Question topic' -Description 'Not part of the selected note.'
+        $binding = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $filed = & $wiki -Action Capture @binding -TopicId $topic.Id -Url 'https://example.org/filed' -Summary 'Filed example.'
+        $inbox = & $wiki -Action Capture @binding -Url 'https://example.org/inbox' -Summary 'Inbox example.'
+        Add-Content -LiteralPath $filed.Path -Value 'Selected filed passage <as text>.'
+        Add-Content -LiteralPath $inbox.Path -Value 'Selected Inbox passage <as text>.'
+        Invoke-OverviewFixture 'documentQuestion' @{
+            Home = $env:COPILOT_HOME; Personal = $vault.VaultRoot
+            FiledPath = $filed.Path; InboxPath = $inbox.Path; InboxId = [IO.Path]::GetFileNameWithoutExtension($inbox.Path)
+        }
+    }
+
     It 'test:PersonalWiki.OverviewCanvas retains decisions across rehydrate for approved normal intake, without provider or record writes from the canvas' {
         $fixture = New-PersonalWikiOverviewFixture $root $wiki
         Invoke-OverviewFixture 'decide' $fixture

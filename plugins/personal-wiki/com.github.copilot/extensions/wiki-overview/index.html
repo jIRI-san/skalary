@@ -44,6 +44,27 @@ article, pre { border: 1px solid var(--border-color-default, #888); border-radiu
 .wiki-topics, .wiki-reader { min-width: 0; overflow-wrap: anywhere; }
 .wiki-reader { border: 1px solid var(--border-color-default, #888); border-radius: 8px; padding: 1rem; }
 .wiki-reader pre { border: 0; padding: 0; }
+#wiki-question-menu { position: fixed; z-index: 5; inline-size: max-content; max-inline-size: calc(100vw - 8px); overflow-wrap: anywhere; }
+#wiki-question { box-sizing: border-box; inline-size: min(36rem, calc(100% - 32px)); max-block-size: 85vh;
+    border: 1px solid var(--border-color-default, #888); border-radius: 8px;
+    background: var(--background-color-default, #fff); color: inherit; }
+#wiki-question::backdrop { background: rgb(0 0 0 / 35%); }
+#wiki-question blockquote { margin: .5rem 0 1rem; padding-inline-start: .75rem;
+    border-inline-start: 2px solid var(--border-color-default, #888);
+    white-space: pre-wrap; max-block-size: 10rem; overflow: auto; }
+#wiki-question textarea { box-sizing: border-box; display: block; width: 100%; margin-block: .25rem .75rem;
+    font: inherit; color: inherit; background: inherit; resize: vertical; }
+.wiki-question-submit { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; margin-inline-start: auto; }
+#wiki-question-send { --question-send-bg: #1f883d; display: inline-flex; align-items: center; gap: 8px;
+    color: #fff; background: var(--question-send-bg); border-color: rgb(255 255 255 / 16%); }
+:root:is([data-theme-tone="dark"], [data-color-mode="dark"]:not([data-theme-tone])) #wiki-question-send { --question-send-bg: #238636; }
+#wiki-question-send:hover:not(:disabled) { background: color-mix(in srgb, var(--question-send-bg) 90%, #000); }
+#wiki-question-send:disabled { cursor: not-allowed; }
+#wiki-question-send[data-saving="true"]::before { margin-inline-end: 0; }
+.question-shortcut { display: inline-flex; gap: 3px; }
+.question-shortcut kbd { display: grid; place-items: center; min-inline-size: 1.2rem; min-block-size: 1.1rem;
+    padding-inline: 3px; border: 1px solid rgb(255 255 255 / 32%); border-radius: 4px;
+    background: rgb(0 0 0 / 15%); font: inherit; font-size: .8em; line-height: 1; }
 .wiki-reading-controls { justify-content: flex-end; margin-block: 0 .5rem; }
 .wiki-reading-controls button { font-size: .85em; padding: .15rem .45rem; cursor: pointer; }
 .wiki-markdown[hidden], .wiki-source-code[hidden] { display: none; }
@@ -187,5 +208,23 @@ p { margin: .4rem 0; overflow-wrap: anywhere; }
     <p id="status" role="status" aria-live="polite"></p>
 </header>
 <main id="content"></main>
+<button type="button" id="wiki-question-menu" aria-haspopup="dialog" hidden>Ask Copilot</button>
+<dialog id="wiki-question" aria-labelledby="wiki-question-title">
+    <h2 id="wiki-question-title">Ask Copilot</h2>
+    <p class="muted">Source: <code id="wiki-question-source"></code></p>
+    <blockquote id="wiki-question-quote" tabindex="0"></blockquote>
+    <label for="wiki-question-input">Question for this conversation</label>
+    <textarea id="wiki-question-input" rows="3" maxlength="1000"></textarea>
+    <div class="controls">
+        <button type="button" id="wiki-question-refresh">Refresh document</button>
+        <div class="wiki-question-submit">
+            <button type="button" id="wiki-question-cancel">Cancel</button>
+            <button type="button" id="wiki-question-send" aria-keyshortcuts="Control+Enter">Send
+                <span class="question-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>&#8629;</kbd></span>
+            </button>
+        </div>
+    </div>
+    <p id="wiki-question-status" role="status"></p>
+</dialog>
 </body>
 </html>

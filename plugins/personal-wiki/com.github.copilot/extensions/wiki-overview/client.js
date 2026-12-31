@@ -6,8 +6,22 @@ const scope = document.querySelector("#scope");
 const tabs = document.querySelectorAll("[data-view]");
 const refresh = document.querySelector("#refresh");
 const openEditor = document.querySelector("#open-editor");
+const questionDialog = document.querySelector("#wiki-question");
+const questionInput = document.querySelector("#wiki-question-input");
+const questionSource = document.querySelector("#wiki-question-source");
+const questionQuote = document.querySelector("#wiki-question-quote");
+const questionStatus = document.querySelector("#wiki-question-status");
+const questionSend = document.querySelector("#wiki-question-send");
+const questionRefresh = document.querySelector("#wiki-question-refresh");
+const questionCancel = document.querySelector("#wiki-question-cancel");
+const questionMenu = document.querySelector("#wiki-question-menu");
+const maxQuestion = 1000;
+const maxQuote = 4000;
 let view = "browse";
 let topicId, noteId, vaultKey;
+let openQuestionSource, questionPreview, questionDraft;
+let questionSending = false;
+let menuSelection = null;
 let topicQuery = "";
 const expandedTopics = new Set();
 let week = false;
@@ -64,6 +78,165 @@ async function request(input) {
     if (!response.ok) throw new Error(result.error || "The local wiki request did not complete.");
     return result;
 }
+
+function updateQuestionAvailability() {
+    if (!questionDraft) return;
+    if (!busy && questionDraft.source !== openQuestionSource?.source) questionDraft.stale = true;
+    questionSend.disabled = questionRefresh.disabled = busy || questionSending || questionDraft.stale || questionDraft.attempted;
+    if (questionDraft.stale && !questionDraft.attempted) {
+        questionStatus.textContent = "This selection is no longer current. Cancel and select the passage again.";
+    }
+}
+
+function canComposeQuestion(preview) {
+    return !busy && !questionDraft && openQuestionSource && preview === questionPreview && preview.isConnected && !preview.hidden;
+}
+function openQuestion(quote) {
+    questionDraft = { source: openQuestionSource.source, quote, attempt: crypto.randomUUID() };
+    questionSource.textContent = openQuestionSource.label;
+    questionQuote.textContent = quote;
+    questionInput.value = "";
+    questionStatus.textContent = "";
+    status.textContent = "";
+    updateQuestionAvailability();
+    questionDialog.showModal();
+    questionInput.focus();
+}
+function dismissQuestionMenu(restoreFocus = false) {
+    if (!menuSelection) return false;
+    const { preview } = menuSelection;
+    menuSelection = null;
+    questionMenu.hidden = true;
+    if (restoreFocus && preview === questionPreview && preview.isConnected) preview.focus({ preventScroll: true });
+    return true;
+}
+function showQuestionMenu(body, event, pointer) {
+    dismissQuestionMenu();
+    if (event.defaultPrevented || !canComposeQuestion(body)) return;
+    const selection = window.getSelection();
+    const range = selection?.rangeCount === 1 && selection.getRangeAt(0);
+    if (!range || !body.contains(range.startContainer) || !body.contains(range.endContainer)) return;
+    const quote = selection.toString();
+    if (!quote.trim() || quote.length > maxQuote) return;
+    const rects = Array.from(range.getClientRects());
+    const anchor = pointer
+        ? rects.find(rect => event.clientX >= rect.left && event.clientX <= rect.right &&
+            event.clientY >= rect.top && event.clientY <= rect.bottom)
+        : rects[0];
+    if (!anchor) return;
+
+    event.preventDefault();
+    menuSelection = { preview: body, quote, source: openQuestionSource.source };
+    questionMenu.hidden = false;
+    const { width, height } = questionMenu.getBoundingClientRect();
+    const viewport = document.documentElement;
+    const x = pointer ? event.clientX : anchor.left;
+    const y = pointer ? event.clientY : anchor.bottom;
+    questionMenu.style.left = Math.max(4, Math.min(x + 4, viewport.clientWidth - width - 4)) + "px";
+    questionMenu.style.top = Math.max(4, Math.min(y + 4, viewport.clientHeight - height - 4)) + "px";
+    questionMenu.focus({ preventScroll: true });
+}
+function addQuestionMenus(preview, source) {
+    questionPreview = preview;
+    for (const body of [preview, source]) {
+        body.tabIndex = 0;
+        body.addEventListener("contextmenu", event => {
+            if (event.button === 2) showQuestionMenu(body, event, true);
+        });
+        body.addEventListener("keydown", event => {
+            if (event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey)) {
+                showQuestionMenu(body, event, false);
+            }
+        });
+    }
+}
+
+questionMenu.addEventListener("click", () => {
+    const selection = menuSelection;
+    dismissQuestionMenu();
+    if (selection && canComposeQuestion(selection.preview) && selection.source === openQuestionSource.source) {
+        openQuestion(selection.quote);
+    }
+});
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && dismissQuestionMenu(true)) event.preventDefault();
+});
+document.addEventListener("pointerdown", event => {
+    if (!questionMenu.contains(event.target)) dismissQuestionMenu();
+});
+document.addEventListener("scroll", () => dismissQuestionMenu(), true);
+window.addEventListener("resize", () => dismissQuestionMenu());
+
+function closeQuestion() {
+    if (questionSending) return;
+    questionDraft = null;
+    questionInput.value = questionSource.textContent = questionQuote.textContent = "";
+    questionDialog.close();
+    if (busy) return;
+    (questionPreview?.isConnected ? questionPreview : refresh).focus({ preventScroll: true });
+}
+
+async function sendQuestion() {
+    if (!questionDraft || questionSend.disabled) return;
+    const question = questionInput.value.trim();
+    if (!question || question.length > maxQuestion) {
+        questionStatus.textContent = `Enter a question of 1 to ${maxQuestion} characters.`;
+        questionInput.focus();
+        return;
+    }
+    const { source, quote, attempt } = questionDraft;
+    questionDraft.attempted = questionSending = questionInput.readOnly = questionCancel.disabled = true;
+    questionSend.dataset.saving = "true";
+    updateQuestionAvailability();
+    questionStatus.textContent = "Queuing question in this conversation...";
+    try {
+        const response = await fetch("question", {
+            method: "POST", mode: "same-origin", credentials: "omit", redirect: "error",
+            headers: { "Content-Type": "application/json", "X-Skalary-Wiki": "1" },
+            body: JSON.stringify({ source, quote, question, attempt }),
+            signal: AbortSignal.timeout(15000),
+        });
+        if (response.status === 204) {
+            questionSending = false;
+            closeQuestion();
+            status.textContent = "Question queued in this conversation.";
+        } else if (response.headers.get("content-type") === "application/json; charset=utf-8") {
+            const result = await response.json();
+            if (typeof result.error !== "string" || !result.error) throw new Error("Unrecognized question response.");
+            questionStatus.textContent = result.error;
+            questionDraft.attempted = ![400, 409].includes(response.status);
+        } else {
+            throw new Error("Unrecognized question response.");
+        }
+    } catch {
+        questionStatus.textContent = "Could not confirm queuing the question. Check this conversation before sending again.";
+    } finally {
+        delete questionSend.dataset.saving;
+        questionSending = questionInput.readOnly = questionCancel.disabled = false;
+        updateQuestionAvailability();
+    }
+}
+
+questionSend.addEventListener("click", sendQuestion);
+questionInput.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.ctrlKey || event.altKey || event.metaKey || event.shiftKey ||
+        event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat) return sendQuestion();
+});
+questionCancel.addEventListener("click", closeQuestion);
+questionDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeQuestion();
+});
+questionRefresh.addEventListener("click", async () => {
+    if (!questionDraft || questionRefresh.disabled) return;
+    questionStatus.textContent = "Refreshing the selected note...";
+    await load();
+    if (!questionDraft) return;
+    if (status.className === "error") questionStatus.textContent = status.textContent;
+    else if (!questionDraft.stale) questionStatus.textContent = "";
+});
 
 function showTopicRows(parent, childrenByParent, parentId) {
     for (const topic of childrenByParent.get(parentId) ?? []) {
@@ -319,14 +492,19 @@ function showWikiDocument(parent, document) {
     if (typeof document.Html !== "string") throw new Error("Rendered Markdown is unavailable. Refresh to read the note.");
     const controls = node(parent, "div", undefined, "controls wiki-reading-controls");
     const toggle = button(controls, "Source", () => {
+        dismissQuestionMenu();
         source.hidden = !source.hidden;
         preview.hidden = !source.hidden;
         toggle.textContent = source.hidden ? "Source" : "Preview";
+        if (questionPreview === preview || questionPreview === source) {
+            questionPreview = source.hidden ? preview : source;
+        }
     });
     const preview = node(parent, "div", undefined, "wiki-markdown");
     preview.innerHTML = document.Html;
     const source = node(parent, "pre", document.Text, "wiki-source-code");
     source.hidden = true;
+    if (openQuestionSource) addQuestionMenus(preview, source);
 }
 
 function showBrowse(data) {
@@ -554,7 +732,9 @@ function showReview(data) {
 
 async function load(change, pendingControl) {
     if (busy) return;
+    dismissQuestionMenu();
     busy = true;
+    updateQuestionAvailability();
     content.inert = true;
     content.setAttribute("aria-busy", "true");
     status.dataset.loading = String(!pendingControl);
@@ -607,6 +787,8 @@ async function load(change, pendingControl) {
             topicQuery = "";
         }
         vaultKey = result.VaultKey;
+        openQuestionSource = view === "browse" ? result.Data.Question : null;
+        questionPreview = null;
         scope.textContent = "Wiki vault";
         openEditor.hidden = false;
         content.replaceChildren();
@@ -628,6 +810,7 @@ async function load(change, pendingControl) {
         content.replaceChildren();
         status.className = "error";
         status.textContent = `${saved ? `${savedMessage} ` : ""}View unavailable or changed: ${error.message}`;
+        openQuestionSource = questionPreview = null;
         topicId = noteId = undefined;
     } finally {
         content.inert = false;
@@ -638,6 +821,7 @@ async function load(change, pendingControl) {
         refresh.disabled = false;
         openEditor.disabled = false;
         busy = false;
+        updateQuestionAvailability();
     }
     return heading;
 }

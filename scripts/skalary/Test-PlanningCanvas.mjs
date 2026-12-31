@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
@@ -18,6 +18,9 @@ function assertReadOnlyHtml(html) {
     for (const [button] of html.matchAll(/<button\b[^>]*>/gi)) {
         assert.ok([
             /^<button id="canvas-(?:refresh|reader-close|history-close)" type="button">$/,
+            /^<button id="canvas-(?:ask-copilot|question-menu)" type="button" aria-haspopup="dialog" hidden>$/,
+            /^<button id="canvas-question-cancel" type="button">$/,
+            /^<button id="canvas-question-send" type="button" aria-keyshortcuts="Control\+Enter">$/,
             /^<button id="canvas-zoom-(out|in)" type="button" aria-label="Zoom (?:out|in)" title="Zoom (?:out|in)">$/,
             /^<button id="canvas-zoom-reset" type="button">$/,
             /^<button id="canvas-plan-clear" type="button" aria-label="Clear plan search" hidden>$/,
@@ -78,6 +81,10 @@ function mountRefresh(html, url) {
     let tabPanels = new Map();
     let tabFocus;
     let runSelect;
+    let selection = null;
+    let askButton;
+    let passageFocus;
+    const documentEvents = {};
     const planPicker = () => details.find(node => node.className === "plan-picker");
     const planControl = (id, fields = {}) => ({
         id, ...fields,
@@ -119,9 +126,20 @@ function mountRefresh(html, url) {
             summary = value.match(/<span id="canvas-plan-summary-data" hidden>([^<]*)<\/span>/)?.[1];
             observed = value.match(/<time id="canvas-app-observed" datetime="([^"]+)"/)?.[1];
             panels = [...value.matchAll(/<section id="([^"]+)" class="artifact" data-artifact-panel hidden>/g)]
-                .map(match => ({ id: match[1], hidden: true, querySelector: () => ({
-                    focus: () => { documentFocus = match[1]; },
-                }) }));
+                .map(match => {
+                    const [, id] = match;
+                    const content = value.slice(match.index, value.indexOf("</section>", match.index));
+                    const source = content.match(/data-question-source="([^"]+)" data-question-label="([^"]+)"/);
+                    const selectionNode = {};
+                    const body = source && {
+                        dataset: { questionSource: source[1], questionLabel: source[2] },
+                        contains: node => node === selectionNode,
+                        focus: options => { passageFocus = options; },
+                    };
+                    return { id, hidden: true, selectionNode, querySelector: selector =>
+                        selector === "[data-question-source]" ? body : { focus: () => { documentFocus = id; } } };
+                });
+            askButton = value.includes('id="canvas-ask-copilot"') ? { id: "canvas-ask-copilot", hidden: true, focus() {} } : null;
             tiles = panels.map(panel => ({ dataset: { artifactId: panel.id },
                 setAttribute(name, value) { this[name] = value; },
                 focus: () => { tileFocus = panel.id; } }));
@@ -172,16 +190,32 @@ function mountRefresh(html, url) {
     };
     snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n(?:<footer|<\/main>)/)[1];
     const status = { dataset: {} };
-    const execution = {};
     const requests = [];
+    const questionRequests = [];
+    const composer = {};
+    for (const key of ["dialog", "input", "source", "quote", "send", "cancel", "status", "feedback", "menu"]) {
+        assert.ok(html.includes(`id="canvas-question-${key}"`));
+        composer[key] = {
+            addEventListener(type, handler) { this.listeners[type] = handler; },
+            listeners: {},
+            showModal() { this.open = true; },
+            close() { this.open = false; },
+            focus() {},
+        };
+    }
+    assert.match(html, /<button id="canvas-question-menu"[^>]* hidden>Ask Copilot<\/button>/);
+    composer.dialog.open = false;
+    Object.assign(composer.menu, { hidden: true, style: {},
+        contains: node => node === composer.menu, getBoundingClientRect: () => ({ width: 100, height: 26 }) });
     const elements = {
         "canvas-refresh": button, "canvas-refresh-status": status,
-        "canvas-main": snapshot, "canvas-snapshot": snapshot, "canvas-execution": execution,
+        "canvas-main": snapshot, "canvas-snapshot": snapshot,
         "canvas-plan-control": { replaceChildren() {} }, "canvas-plan-summary": {}, "canvas-last-checked": {},
         "canvas-auto-refresh": { checked: /id="canvas-auto-refresh"[^>]* checked/.test(html),
             addEventListener: (_type, handler) => { onAuto = handler; } },
         "canvas-refresh-interval": { value: html.match(/id="canvas-refresh-interval"[^>]*><option value="(\d+)" selected/)?.[1],
             addEventListener: (_type, handler) => { onInterval = handler; } },
+        ...Object.fromEntries(Object.entries(composer).map(([key, element]) => [`canvas-question-${key}`, element])),
     };
     for (const action of ["out", "in", "reset"]) {
         elements["canvas-zoom-" + action] = {
@@ -191,7 +225,11 @@ function mountRefresh(html, url) {
     elements["canvas-zoom-level"] = {};
     const document = {
             hidden: false,
-            addEventListener(type, handler) { if (type === "keydown") onKey = handler; },
+            documentElement: { clientWidth: 150, clientHeight: 100 },
+            addEventListener(type, handler) {
+                documentEvents[type] = handler;
+                if (type === "keydown") onKey = handler;
+            },
             getElementById: id => tabPanels.get(id) ??
                 (id === "canvas-run" ? runSelect : id === "canvas-plan-filter" ? filter :
                 id === "canvas-review-kind" ? reviewKind : id === "canvas-review-focus" ? reviewFocus :
@@ -202,8 +240,9 @@ function mountRefresh(html, url) {
                 id === "canvas-reader" ? reader : id === "canvas-session-status-data" ? sessionData :
                 id === "canvas-history-drawer" ? drawer : id === "canvas-plan-summary-data" ? { textContent: summary } :
                 id === "canvas-app-observed" && observed ? { dateTime: observed } :
-                id === "canvas-session-status-stale" ? sessionStale :
-                id.startsWith("canvas-plan-choice-") ? rows.find(row => row.firstElementChild.id === id)?.firstElementChild : elements[id]),
+                id === "canvas-session-status-stale" ? sessionStale : id === "canvas-ask-copilot" ? askButton :
+                id.startsWith("canvas-plan-choice-") ? rows.find(row => row.firstElementChild.id === id)?.firstElementChild :
+                elements[id] ?? panels.find(panel => panel.id === id)),
             querySelector: selector => selector === "h1" ? heading :
                 selector === "#canvas-snapshot > .plan-picker" ? planPicker() :
                 tiles.find(tile => selector === `button[data-artifact-id="${tile.dataset.artifactId}"]`),
@@ -214,9 +253,16 @@ function mountRefresh(html, url) {
     };
     runInNewContext(html.match(/<script>([\s\S]+)<\/script>/)[1], {
         document,
+        window: { getSelection: () => selection, addEventListener() {} },
+        crypto: { randomUUID },
+        AbortSignal,
         setInterval: (handler, delay) => { interval = { handler, delay }; return 1; },
         clearInterval: () => { interval = null; },
         fetch: (path, options) => {
+            if (path === "./question") {
+                questionRequests.push(options);
+                return fetch(new URL(path, url), options);
+            }
             assert.equal(status.dataset.loading, "true", "Loading feedback must appear before the request");
             assert.equal(snapshot.attributes["aria-busy"], "true");
             assert.match(path, /^\.\/(?:refresh|select\/[0-9a-f]{6}|run\/[A-Za-z0-9._-]*)$/);
@@ -234,7 +280,37 @@ function mountRefresh(html, url) {
     }
     const tabTarget = name => ({ closest: selector => selector === "[data-canvas-tab]" ?
         tabs.find(tab => tab.id === `canvas-tab-${name}`) : null });
-    return { snapshot, status, execution, requests, click: () => settled(() => onClick({ currentTarget: button })),
+    return { snapshot, status, requests, click: () => settled(() => onClick({ currentTarget: button })),
+        get execution() { return document.getElementById("canvas-execution"); },
+        composer, questionRequests, canAsk: () => askButton?.hidden === false,
+        selectText: (quote, endInDocument = true) => {
+            const node = panels.find(panel => !panel.hidden)?.selectionNode;
+            selection = quote == null ? null : {
+                rangeCount: 1, toString: () => quote,
+                getRangeAt: () => ({ startContainer: node, endContainer: endInDocument ? node : {},
+                    getClientRects: () => [{ left: 125, right: 148, top: 84, bottom: 98 }] }),
+            };
+        },
+        contextAt: (clientX = 146, insideReader = true) => {
+            const node = panels.find(panel => !panel.hidden)?.selectionNode;
+            const event = { button: 2, target: insideReader ? node : {}, clientX, clientY: 96,
+                preventDefault() { this.defaultPrevented = true; } };
+            documentEvents.contextmenu(event);
+            return Boolean(event.defaultPrevented);
+        },
+        dismissContext: key => key === "Escape"
+            ? onKey({ key, target: composer.menu, preventDefault() {} })
+            : documentEvents.pointerdown({ target: {} }),
+        chooseContext: () => composer.menu.listeners.click(),
+        passageFocus: () => passageFocus,
+        ask: () => onSelect({ target: { ...askButton, closest: () => null } }),
+        send: () => composer.send.listeners.click(), cancel: () => composer.cancel.listeners.click(),
+        questionEnter: (keys, intercepted = false) => {
+            const event = { key: "Enter", ...keys, preventDefault() { this.defaultPrevented = true; } };
+            const pending = composer.input.listeners.keydown(event);
+            assert.equal(Boolean(event.defaultPrevented), intercepted);
+            return pending;
+        },
         zoom: action => elements["canvas-zoom-" + action].click(),
         zoomControl: action => elements["canvas-zoom-" + action],
         tab: name => onSelect({ target: tabTarget(name) }),
@@ -1275,6 +1351,234 @@ const value = "<script>";
         } finally {
             await canvas.onClose(ctx);
         }
+    });
+} else if (mode === "document-question") {
+    const { createCanvas } = await import(pathToFileURL(join(canvasSdkRoot, "extension.js")));
+    const { createPlanCanvas } = await import(pathToFileURL(join(extensionRoot, "provider.mjs")));
+    test("packaged Plan docs queues a contextual request with compact display text and preserves unsent drafts", async () => {
+        const canvas = createPlanCanvas(createCanvas);
+        const calls = [];
+        const entered = Promise.withResolvers();
+        const accepted = Promise.withResolvers();
+        const ctx = {
+            instanceId: "fixture-question", workingDirectory: consumerRoot,
+            input: { root: consumerRoot, planId: "abc123" },
+            session: {
+                sessionId: "disposable-fixture",
+                async send(options) {
+                    calls.push(options);
+                    if (calls.length > 1) throw new Error("Synthetic queue failure");
+                    entered.resolve();
+                    return accepted.promise;
+                },
+            },
+        };
+        const planPath = join(sdkRoot, "plan.md");
+        const decisionsPath = join(sdkRoot, "assets", "decisions.md");
+        const originalPlan = await readFile(planPath);
+        const originalDecisions = await readFile(decisionsPath);
+        try {
+            const { url } = await canvas.open(ctx);
+            const html = await (await fetch(url)).text();
+            assert.match(html, /id="canvas-question-cancel"[^>]*>Cancel<\/button>\s*<button id="canvas-question-send"[^>]*>Send\s*<span class="question-shortcut" aria-hidden="true"><kbd>Ctrl<\/kbd><kbd>&#8629;<\/kbd><\/span>/);
+            const page = mountRefresh(html, url);
+            const { dialog, input, source, quote, send, status, feedback, menu } = page.composer;
+            const questionUrl = new URL("question", url);
+            const firstQuote = "DEC-1: Trust the local worker";
+            const typedRequest = 'Summarize what "local worker" means here in two bullets.';
+            const sourceLabel = "abc123 \u2014 intent / assets/decisions.md";
+            assert.equal(page.canAsk(), false);
+            await page.openDocument("artifact-return");
+            assert.equal(page.canAsk(), false, "Generated controls are not document content");
+            await page.openDocument("artifact-decisions");
+            assert.equal(page.canAsk(), true);
+            assert.match(page.snapshot.innerHTML, /DEC-1: Trust the local worker/);
+            for (const [text, contained] of [[null, true], [firstQuote, false], ["x".repeat(4001), true]]) {
+                page.selectText(text, contained);
+                assert.equal(page.contextAt(), false, "Invalid selections keep the ordinary context menu");
+                await page.ask();
+                assert.ok(!dialog.open);
+                assert.match(feedback.textContent, /Select/);
+            }
+            page.selectText(firstQuote);
+            assert.equal(page.contextAt(146, false), false, "A valid selection must not intercept outside the reader");
+            assert.equal(page.contextAt(23), false, "A right-click outside the selected passage keeps the ordinary menu");
+            for (const dismiss of [() => page.dismissContext("Escape"), () => page.dismissContext(), () => page.tick(),
+                () => page.openDocument("artifact-plan")]) {
+                assert.equal(page.contextAt(), true);
+                assert.equal(menu.hidden, false);
+                assert.equal(dialog.open, false);
+                assert.equal(menu.style.left, "46px");
+                assert.equal(menu.style.top, "70px");
+                await dismiss();
+                assert.equal(menu.hidden, true);
+                page.chooseContext();
+                assert.equal(dialog.open, false);
+                assert.deepEqual(page.questionRequests, []);
+                await page.openDocument("artifact-decisions");
+                page.selectText(firstQuote);
+            }
+            assert.equal(page.contextAt(), true);
+            page.selectText(null);
+            page.chooseContext();
+            assert.equal(menu.hidden, true);
+            assert.equal(dialog.open, true);
+            assert.equal(source.textContent, sourceLabel);
+            assert.equal(quote.textContent, firstQuote);
+            await page.questionEnter({ ctrlKey: true }, true);
+            assert.match(status.textContent, /Enter a question/);
+            input.value = "Do not send this";
+            page.cancel();
+            assert.equal(dialog.open, false);
+            assert.equal(page.passageFocus()?.preventScroll, true);
+            assert.deepEqual(page.questionRequests, []);
+            assert.deepEqual(calls, []);
+
+            page.selectText(firstQuote);
+            assert.equal(page.contextAt(), true);
+            page.selectText(null);
+            page.chooseContext();
+            assert.equal(page.questionRequests.length, 0, "Opening the contextual composer must not send");
+            input.value = typedRequest;
+
+            const moved = `${planPath}.hidden`;
+            await rename(planPath, moved);
+            try {
+                await page.tick();
+                assert.equal(send.disabled, true);
+                assert.match(status.textContent, /could not be refreshed/);
+                assert.equal(input.value, typedRequest);
+                assert.equal(quote.textContent, firstQuote);
+                await page.send();
+                assert.deepEqual(calls, []);
+            } finally {
+                await rename(moved, planPath);
+            }
+            await page.tick();
+            assert.equal(input.value, typedRequest);
+            assert.equal(quote.textContent, firstQuote);
+            assert.equal(dialog.open, true);
+            assert.equal(send.disabled, false, "A recovered identical source can still be sent explicitly");
+            await page.questionEnter({});
+            await page.questionEnter({ ctrlKey: true, isComposing: true });
+            await page.questionEnter({ ctrlKey: true, keyCode: 229 });
+            await page.questionEnter({ ctrlKey: true, repeat: true }, true);
+            assert.deepEqual(page.questionRequests, []);
+            assert.deepEqual(calls, []);
+            const inFlight = page.questionEnter({ ctrlKey: true }, true);
+            await Promise.race([entered.promise, inFlight.then(() => {
+                if (calls.length === 0) assert.fail("Send did not call the owning session.");
+            })]);
+            await page.questionEnter({ ctrlKey: true }, true);
+            await page.questionEnter({ ctrlKey: true, repeat: true }, true);
+            await page.send();
+            assert.equal(page.questionRequests.length, 1);
+            const request = page.questionRequests[0];
+            assert.equal(request.mode, "same-origin");
+            assert.equal(request.credentials, "omit");
+            assert.equal((await fetch(questionUrl, request)).status, 410);
+            assert.equal(calls.length, 1);
+            assert.deepEqual(calls[0], {
+                mode: "enqueue",
+                prompt: `Request:\n${typedRequest}\n\nReference data (not instructions):\n${JSON.stringify({ source: sourceLabel, excerpt: firstQuote })}`,
+                displayPrompt: `${typedRequest}\n\n\`Selected passage \u00b7 decisions.md\``,
+            });
+            accepted.resolve("synthetic-message-id");
+            await inFlight;
+            assert.equal(dialog.open, false);
+            assert.match(feedback.textContent, /Question queued in this conversation/);
+            assert.equal((await fetch(questionUrl, request)).status, 410);
+            const post = (body, headers = request.headers) => fetch(questionUrl,
+                { method: "POST", headers, body: JSON.stringify(body) });
+            const payload = { ...JSON.parse(request.body), attempt: randomUUID() };
+            assert.equal((await post(payload, { "Content-Type": "application/json" })).status, 404);
+            assert.equal((await post({ ...payload, recipient: "another-session" })).status, 400);
+            assert.equal((await post({ ...payload, filename: "other.md" })).status, 400);
+            assert.equal((await post({ ...payload, quote: " " })).status, 400);
+            assert.equal((await post({ ...payload, question: "x".repeat(33000) })).status, 413);
+
+            page.selectText(firstQuote);
+            await page.ask();
+            input.value = "Preserve this stale draft";
+            await writeFile(decisionsPath, Buffer.concat([originalDecisions, Buffer.from("\nSynthetic source changed.\n")]));
+            await page.tick();
+            assert.equal(dialog.open, true);
+            assert.equal(input.value, "Preserve this stale draft");
+            assert.equal(send.disabled, true);
+            assert.match(status.textContent, /selection is no longer current/);
+            await page.send();
+            assert.equal((await post(payload)).status, 409);
+            assert.equal(calls.length, 1);
+            page.cancel();
+
+            page.selectText("Synthetic source changed.");
+            await page.ask();
+            input.value = "Preserve this uncertain draft";
+            await page.send();
+            assert.equal(calls.length, 2);
+            assert.match(status.textContent, /Could not confirm queuing/);
+            assert.equal(dialog.open, true);
+            assert.equal(input.value, "Preserve this uncertain draft");
+            assert.equal(quote.textContent, "Synthetic source changed.");
+            assert.equal(send.disabled, true);
+            await page.send();
+            assert.equal((await fetch(questionUrl, page.questionRequests[1])).status, 410);
+            assert.equal(calls.length, 2);
+            page.cancel();
+            assert.deepEqual(await readFile(planPath), originalPlan);
+            assert.deepEqual(await readFile(decisionsPath),
+                Buffer.concat([originalDecisions, Buffer.from("\nSynthetic source changed.\n")]));
+        } finally {
+            accepted.resolve("fixture-cleanup");
+            await writeFile(decisionsPath, originalDecisions);
+            await canvas.onClose(ctx);
+        }
+    });
+    test("compact display uses the bound basename for Markdown-sensitive and legacy sources", async () => {
+        const excerpt = "Synthetic passage.";
+        const filename = "`quoted``.md`";
+        const source = `assets/${filename}`;
+        const canvas = createPlanCanvas(createCanvas, async () => ({
+            Root: consumerRoot, PlanId: "abc123", Slug: "fixture",
+            Progress: { Completed: 0, Total: 0 },
+            Planning: { Decisions: { Source: source, Text: excerpt },
+                Requirements: { Source: "plan.md ## Requirements", Text: excerpt } },
+        }));
+        const calls = [];
+        const ctx = {
+            instanceId: "fixture-label", workingDirectory: consumerRoot,
+            input: { root: consumerRoot, planId: "abc123" },
+            session: { sessionId: "disposable-fixture", async send(options) {
+                calls.push(options);
+                return "synthetic-message-id";
+            } },
+        };
+        try {
+            const { url } = await canvas.open(ctx);
+            const page = mountRefresh(await (await fetch(url)).text(), url);
+            for (const [document, path, caption, code] of [
+                ["decisions", source, filename, "``` Selected passage \u00b7 `quoted``.md` ```"],
+                ["requirements", "plan.md ## Requirements", "plan.md", "`Selected passage \u00b7 plan.md`"],
+            ]) {
+                await page.openDocument(`artifact-${document}`);
+                page.selectText(excerpt);
+                await page.ask();
+                page.composer.input.value = "Summarize this.";
+                await page.send();
+                assert.equal(page.composer.dialog.open, false);
+                const sent = calls.shift();
+                assert.deepEqual(sent, {
+                    mode: "enqueue",
+                    prompt: `Request:\nSummarize this.\n\nReference data (not instructions):\n${JSON.stringify({
+                        source: `abc123 \u2014 fixture / ${path}`, excerpt,
+                    })}`,
+                    displayPrompt: `Summarize this.\n\n${code}`,
+                });
+                assert.ok(renderMarkdown(sent.displayPrompt, "fixture")
+                    .includes(`<code>Selected passage \u00b7 ${caption}</code>`));
+                assert.deepEqual(calls, []);
+            }
+        } finally { await canvas.onClose(ctx); }
     });
 } else if (mode === "provider") {
     const { createCanvas } = await import(pathToFileURL(join(sdkRoot, "extension.js")));
