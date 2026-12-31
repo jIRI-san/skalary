@@ -85,7 +85,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** The App cannot expose the installed profile or its loaded identity, disposable receiver and exact reads are not authorized, or no matching assessment can be observed. Leave the live criterion open; do not stand in a generic receiver or resend.
 
   </details>
-- [ ] 1.2 Confirm transport compatibility and update operating guidance (REQ-2, RISK-2) [after: 1.1] `S`
+- [x] 1.2 Confirm transport compatibility and update operating guidance (REQ-2, RISK-2) [after: 1.1] `S`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** Guidance shows how to select the new profile for new opt-ins and explains what stays unchanged for admitted runs and on-demand advice.
