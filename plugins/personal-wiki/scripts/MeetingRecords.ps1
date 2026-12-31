@@ -27,7 +27,7 @@ function Get-MeetingRecordDraft($Candidate, [string]$AccountId, [string]$Json) {
         artifactId = $Candidate.Artifact.Id; artifactKind = $Candidate.Artifact.Kind
     }
     foreach ($key in $identity.Keys) {
-        if ($draft[$key] -isnot [string] -or $draft[$key] -cne $identity[$key]) {
+        if ($draft[$key] -isnot [string] -or -not [string]::Equals($draft[$key], $identity[$key], [StringComparison]::Ordinal)) {
             throw 'The draft does not match the eligible occurrence and available artifact.'
         }
     }
@@ -40,11 +40,12 @@ function Get-MeetingRecordDraft($Candidate, [string]$AccountId, [string]$Json) {
     $taskSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $tasks = @(foreach ($action in $draft.actions) {
         if ($action -isnot [System.Collections.IDictionary] -or $action['text'] -isnot [string] -or
-            $action['ownerEvidence'] -cnotin @('explicit', 'uncertain') -or
-            $action['dateEvidence'] -cnotin @('supported', 'unknown')) {
+            $action['ownerEvidence'] -isnot [string] -or $action.ownerEvidence -cnotmatch '\A(?:explicit|uncertain)\z' -or
+            $action['dateEvidence'] -isnot [string] -or $action.dateEvidence -cnotmatch '\A(?:supported|unknown)\z') {
             throw 'Each action needs text and explicit ownership and date evidence statuses.'
         }
-        if ($action.ownerEvidence -cne 'explicit' -or $action['ownerId'] -isnot [string] -or $AccountId -cne $action.ownerId) {
+        if ($action.ownerEvidence -cne 'explicit' -or $action['ownerId'] -isnot [string] -or
+            -not [string]::Equals($AccountId, $action.ownerId, [StringComparison]::Ordinal)) {
             $excluded++
             continue
         }

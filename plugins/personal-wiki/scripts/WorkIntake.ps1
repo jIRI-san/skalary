@@ -91,13 +91,21 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
             $unresolved++
             continue
         }
-        if ($event.isCancelled -or -not $event.isOnlineMeeting -or $event['isAllDay'] -eq $true -or
-            $event['type'] -ceq 'seriesMaster') {
+        if ($event.isCancelled -or -not $event.isOnlineMeeting) {
             $excluded++
             continue
         }
-        if ($event['type'] -cnotin @('singleInstance', 'occurrence', 'exception') -or
-            ($event.type -cne 'singleInstance' -and -not (Test-WorkId $event['seriesMasterId']))) {
+        if ($event['type'] -isnot [string] -or $event.type -cnotmatch '\A(?:singleInstance|occurrence|exception|seriesMaster)\z' -or
+            ($event.Contains('isAllDay') -and $event['isAllDay'] -isnot [bool])) {
+            [void]$ambiguous.Add($event.id)
+            $unresolved++
+            continue
+        }
+        if ($event['isAllDay'] -eq $true -or $event.type -ceq 'seriesMaster') {
+            $excluded++
+            continue
+        }
+        if ($event.type -cne 'singleInstance' -and -not (Test-WorkId $event['seriesMasterId'])) {
             $unresolved++
             continue
         }
@@ -135,7 +143,8 @@ function Read-WorkCalendar($Window, [string]$Json, [switch]$IncludeEvidenceRevis
             $row | Add-Member -NotePropertyName EvidenceRevision -NotePropertyValue $event['evidenceRevision']
         }
         if ($ids.ContainsKey($event.id)) {
-            if (($ids[$event.id] | ConvertTo-Json -Compress) -cne ($row | ConvertTo-Json -Compress) -and
+            if (-not [string]::Equals(($ids[$event.id] | ConvertTo-Json -Compress), ($row | ConvertTo-Json -Compress),
+                    [StringComparison]::Ordinal) -and
                 $ambiguous.Add($event.id)) { $unresolved++ }
             continue
         }

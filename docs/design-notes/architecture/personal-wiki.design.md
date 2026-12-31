@@ -83,9 +83,13 @@ request. `PersonalWiki.VaultConfig`, `PersonalWiki.CaptureLocal`, `PersonalWiki.
 The same JSON reader preserves timestamp-like text and rejects duplicate fields at every level
 of calendar, artifact/attendance, routing, record drafts and rule input before filing. New or renamed
 rule labels use the same single-line spacing in preview, storage, uniqueness checks and saved
-attribution. Prompts stay unchanged. Legacy rules keep their IDs and stored names until renamed,
-even if two legacy names now display alike; select them by ID. Rule selectors and scheduled
-account and evidence IDs compare ordinally. Match tasks publish by same-directory
+attribution. Prompts stay unchanged. Validate text as strict UTF-8 before preview, and use one
+80 KiB read/write cap sized for ten maximum rules, including serialized escapes and final newline.
+Legacy rules keep their IDs and stored names until renamed, even if two legacy names now display
+alike; select them by ID. Rule selectors, scheduled account IDs, calendar duplicate projections,
+and filing draft identities and action owners compare ordinally. Calendar occurrence types and
+action ownership/date evidence statuses must be exact strings, and a supplied all-day flag a Boolean.
+Match tasks publish by same-directory
 no-overwrite move; validate every enabled rule's existing task before creating any match task
 for the occurrence. A torn record stays untouched and blocks settlement even on a later no-match.
 The preview uses the same numbered confirmation choices without a picker.

@@ -2383,6 +2383,7 @@ else { '[999]' }
         $recordJson = ConvertTo-Json -InputObject $meetingFixture.draft -Depth 8 -Compress
         $wrongArtifact = $recordJson.Replace('"transcript-field"', '"for-a-different-occurrence"')
         $ambiguousArtifact = $recordJson.Replace('"transcript-field"', '["transcript-field"]')
+        $nearArtifact = $recordJson.Replace('"transcript-field"', '"transcript-field\u00ad"')
         $noSource = New-MeetingArguments $work -WithoutSource
         $unsafeSource = $arguments + @{}
         $unsafeSource.ObservationJson = $arguments.ObservationJson.Replace($meetingFixture.sourceUrl, 'https://example.org/download?sig=fixture-token')
@@ -2395,6 +2396,8 @@ else { '[999]' }
             Should -Throw '*does not match the eligible occurrence and available artifact*'
         { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $ambiguousArtifact } |
             Should -Throw '*does not match the eligible occurrence and available artifact*'
+        { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $nearArtifact } |
+            Should -Throw '*does not match the eligible occurrence and available artifact*'
         { & $wiki -Action WriteMeetingRecords @noSource -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
             Should -Throw '*no exact, usable source link*'
         { & $wiki -Action WriteMeetingRecords @unsafeSource -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
@@ -2406,6 +2409,47 @@ else { '[999]' }
         { & $wiki -Action WriteMeetingRecords @arguments -CandidateId $confirmed.Id -TopicId $topic.Id -RecordJson $recordJson } |
             Should -Throw '*not the approved destination*'
         Test-Path -LiteralPath (Join-Path $newWork.VaultRoot 'meeting-review.json') | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.MeetingRecords binds opted-in filing drafts and action evidence before any writes' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $approval = New-WorkArguments $work
+        $topic = & $wiki -Action NewTopic -Scope Work @approval -Title $meetingFixture.topic
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $visit = New-MeetingRuleVisit $job
+        $candidate = $visit.Evidence.Candidates[0]
+        $outcomes = @((New-FixtureRuleOutcome $candidate $rule $ruleFixture.matchReason))
+        $draft = $meetingFixture.draft | ConvertTo-Json -Depth 10 | ConvertFrom-Json -AsHashtable
+        $routes = @(@{ id = $candidate.Id; topicId = $topic.Id; draft = $draft })
+        foreach ($field in 'eventId', 'onlineMeetingId', 'artifactId', 'artifactKind') {
+            $value = $draft[$field]
+            $draft[$field] = $value + [char]0x00AD
+            { Complete-FixtureRuleVisit $job $visit $outcomes $routes } |
+                Should -Throw '*does not match the eligible occurrence and available artifact*' -Because $field
+            $draft[$field] = $value
+        }
+        foreach ($field in 'ownerEvidence', 'dateEvidence') {
+            $value = $draft.actions[0][$field]
+            $draft.actions[0][$field] = @($value)
+            { Complete-FixtureRuleVisit $job $visit $outcomes $routes } |
+                Should -Throw '*explicit ownership and date evidence statuses*' -Because $field
+            $draft.actions[0][$field] = $value
+        }
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-review.json') | Should -BeFalse
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') | Should -BeFalse
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -File -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
+
+        $nearOwner = @{ text = 'Near-owner action'; ownerId = $job.ExpectedAccountId + [char]0x00AD
+            ownerEvidence = 'explicit'; dateEvidence = 'unknown' }
+        $draft.actions += $nearOwner
+        $result = Complete-FixtureRuleVisit $job $visit $outcomes $routes
+        $result.Status | Should -BeExactly complete
+        $result.RuleTasks[0].Status | Should -BeExactly created
+        $result.Records[0].TaskCount | Should -Be 2
+        $result.Records[0].ExcludedActions | Should -Be 3
+        Get-Content -LiteralPath $result.Records[0].TasksPath -Raw | Should -Not -Match 'Near-owner action'
     }
 
     It 'test:PersonalWiki.ExplicitHierarchyMeetings files a manual hierarchy with linked records and makes no new topics on repeat' {
@@ -2736,6 +2780,55 @@ else { '[999]' }
         @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.wiki'
     }
 
+    It 'test:PersonalWiki.ScheduledSync rejects malformed calendar discriminators and ordinally conflicting duplicates' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $exact = ($scheduleFixture.occurrences | Where-Object id -CEQ $ruleFixture.eventId).Clone()
+        $single = $exact.Clone()
+        $single.type = @('singleInstance')
+        $series = $exact.Clone()
+        $series.id = 'array-series'
+        $series.type = @('occurrence')
+        $series.seriesMasterId = 'series-fixture'
+        $allDay = $exact.Clone()
+        $allDay.id = 'untyped-all-day'
+        $allDay.isAllDay = 'false'
+        $first = $exact.Clone()
+        $first.id = 'conflicting-occurrence'
+        $first.evidenceRevision = 'fixture-revision'
+        $second = $first.Clone()
+        $second.evidenceRevision += [char]0x00AD
+        $bad = New-MeetingRuleVisit $job @($single, $series, $allDay, $first, $second, $exact) -Observe {
+            throw 'Malformed or conflicting calendar evidence must not dispatch an artifact read.'
+        }
+        $bad.Evidence.Coverage.CalendarStatus | Should -BeExactly incomplete
+        $bad.Evidence.Coverage.Unresolved | Should -Be 4
+        $bad.Evidence.Candidates.Count | Should -Be 0
+        $receipt = $bad.Receipt.Clone()
+        $receipt.ObservationJson = '[{"eventId":"calendar-confirmed","status":"missing"}]'
+        { & $wiki -Action CompleteScheduledSync @job @receipt -RoutingJson '[]' } | Should -Throw '*screened occurrences*'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+        $checkpoint = Join-Path $work.VaultRoot 'meeting-sync.json'
+        Test-Path -LiteralPath $checkpoint | Should -BeFalse
+        $incomplete = Complete-FixtureRuleVisit $job $bad @()
+        $incomplete.Status | Should -BeExactly incomplete
+        $incomplete.RuleTasks.Count | Should -Be 0
+        $incomplete.Records.Count | Should -Be 0
+        $incomplete.LastSuccess | Should -BeNullOrEmpty
+        $state = Get-Content -LiteralPath $checkpoint -Raw | ConvertFrom-Json
+        $state.lastSuccess | Should -BeNullOrEmpty
+        $state.lastAttempt.status | Should -BeExactly incomplete
+
+        $valid = New-MeetingRuleVisit $job @($exact, $exact.Clone())
+        $valid.Evidence.Coverage.CalendarStatus | Should -BeExactly complete
+        $valid.Evidence.Coverage.ToRead | Should -Be 1
+        $candidate = $valid.Evidence.Candidates[0]
+        $candidate.State | Should -BeExactly eligible
+        (Complete-FixtureRuleVisit $job $valid @((New-FixtureRuleOutcome $candidate $rule))).Status | Should -BeExactly complete
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
+    }
+
     It 'test:PersonalWiki.MeetingRuleTask saves a confirmed chat rule and surfaces its synthetic transcript match in the next brief without a topic' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $config = & $wiki -Action ShowConfig
@@ -3013,6 +3106,43 @@ else { '[999]' }
         $after = Get-Content -LiteralPath $preview.SettingsPath -Raw | ConvertFrom-Json -AsHashtable
         ($after | Where-Object id -CEQ $pause.RuleId).name | Should -BeExactly $legacy[0].name
         (& $wiki -Action ListMeetingRules -VaultKey $key).Rules.Count | Should -Be 2
+    }
+
+    It 'test:PersonalWiki.MeetingRuleSettingsLimit round-trips ten maximum Unicode rules within the UTF-8 settings cap' {
+        $null = Select-WorkWiki (Join-Path $profile 'work')
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        $name = [string][char]0x754C * 79
+        $prompt = [string][char]0x2028 * 1199
+        $invalid = [string][char]0xD800
+        { & $wiki -Action PreviewMeetingRule -VaultKey $key -Title "$name$invalid" -RulePrompt 'Prompt' } |
+            Should -Throw '*valid UTF-8*'
+        { & $wiki -Action PreviewMeetingRule -VaultKey $key -Title 'Valid' -RulePrompt "Prompt$invalid" } |
+            Should -Throw '*valid UTF-8*'
+
+        $byId = @{}
+        foreach ($i in 0..9) {
+            $inputRule = @{ VaultKey = $key; Title = "$name$i"; RulePrompt = "$prompt$i" }
+            $preview = & $wiki -Action PreviewMeetingRule @inputRule
+            $saved = & $wiki -Action AddMeetingRule @inputRule -ExpectedInputId $preview.InputId -Confirmed
+            $byId[$saved.RuleId] = $inputRule
+        }
+        $utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $bytes = [IO.File]::ReadAllBytes($preview.SettingsPath)
+        $bytes.Length | Should -BeGreaterThan 64KB
+        $bytes.Length | Should -BeLessOrEqual 80KB
+        $raw = $utf8.GetString($bytes)
+        $raw.EndsWith("`n", [StringComparison]::Ordinal) | Should -BeTrue
+        $rules = (& $wiki -Action ListMeetingRules -VaultKey $key).Rules
+        $rules.Count | Should -Be 10
+        foreach ($rule in $rules) {
+            $expected = $byId[$rule.id]
+            [string]::Equals($rule.name, $expected.Title, [StringComparison]::Ordinal) | Should -BeTrue
+            [string]::Equals($rule.prompt, $expected.RulePrompt, [StringComparison]::Ordinal) | Should -BeTrue
+        }
+        { & $wiki -Action PreviewMeetingRule -VaultKey $key -Title 'Eleventh' -RulePrompt 'Prompt' } |
+            Should -Throw '*already has 10 meeting rules*'
+        [IO.File]::WriteAllText($preview.SettingsPath, ($raw + (' ' * (80KB + 1 - $bytes.Length))), $utf8)
+        { & $wiki -Action ListMeetingRules -VaultKey $key } | Should -Throw '*80 KiB UTF-8 limit*'
     }
 
     It 'test:PersonalWiki.MeetingRuleLifecycle reuses unchanged pending-topic evidence when rules are inactive' {

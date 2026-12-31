@@ -1,12 +1,20 @@
 #requires -Version 7.0
 
 $maxMeetingRules = 10
+# Ten names and prompts fit even at six JSON bytes per UTF-16 code unit, plus record fields.
+$maxMeetingRuleSettingsBytes = 80KB
 $meetingRuleIdPattern = '\A[a-f0-9]{32}\z'
 
 function Test-MeetingRuleText($Name, $Prompt) {
-    return $Name -is [string] -and $Name.Trim() -and $Name.Length -le 80 -and $Name -notmatch '[\p{Cc}\p{Zl}\p{Zp}]' -and
-        $Prompt -is [string] -and $Prompt.Trim() -and $Prompt.Length -le 1200 -and
-        ($Prompt -replace '[\r\n\t]') -notmatch '\p{Cc}'
+    if ($Name -isnot [string] -or -not $Name.Trim() -or $Name.Length -gt 80 -or $Name -match '[\p{Cc}\p{Zl}\p{Zp}]' -or
+        $Prompt -isnot [string] -or -not $Prompt.Trim() -or $Prompt.Length -gt 1200 -or
+        ($Prompt -replace '[\r\n\t]') -match '\p{Cc}') { return $false }
+    try {
+        $null = $encoding.GetByteCount($Name)
+        $null = $encoding.GetByteCount($Prompt)
+    }
+    catch [Text.EncoderFallbackException] { return $false }
+    return $true
 }
 
 function Read-WikiMeetingRuleSet($Vault, [switch]$PreserveStoredNames) {
@@ -15,8 +23,13 @@ function Read-WikiMeetingRuleSet($Vault, [switch]$PreserveStoredNames) {
     $raw = ''
     $rules = @()
     if ($file) {
-        if ($file -isnot [IO.FileInfo] -or $file.Length -gt 65536) { throw 'Invalid wiki meeting rule settings file.' }
-        $raw = [IO.File]::ReadAllText($path, $encoding)
+        if ($file -isnot [IO.FileInfo]) { throw 'Invalid wiki meeting rule settings file.' }
+        $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($file.FullName), $encoding)
+        try { $bytes = $reader.ReadBytes($maxMeetingRuleSettingsBytes + 1) }
+        finally { $reader.Dispose() }
+        if ($bytes.Length -gt $maxMeetingRuleSettingsBytes) { throw 'Wiki meeting rule settings exceed the 80 KiB UTF-8 limit.' }
+        $raw = $encoding.GetString($bytes)
+        if ($raw.StartsWith([char]0xFEFF)) { $raw = $raw.Substring(1) }
         $rules = ConvertFrom-WorkMeetingJson $raw
         if ($rules -isnot [array] -or $rules.Count -gt $maxMeetingRules) {
             throw "Invalid wiki meeting rule settings: expected an array of up to $maxMeetingRules rules."
@@ -41,7 +54,7 @@ function Read-WikiMeetingRuleSet($Vault, [switch]$PreserveStoredNames) {
 
 function Get-WikiMeetingRulePreview($Vault, $Set, [string]$Change) {
     if ($Change -in @('Add', 'Edit') -and -not (Test-MeetingRuleText $Title $RulePrompt)) {
-        throw 'Supply a single-line rule name (up to 80 characters) and a rule prompt (up to 1200 characters).'
+        throw 'Supply a valid UTF-8 single-line rule name (up to 80 characters) and rule prompt (up to 1200 characters).'
     }
     $prior = $null
     if ($Change -eq 'Add') {
@@ -104,8 +117,9 @@ function Invoke-WikiMeetingRuleConfig {
                 [StringComparison]::Ordinal)) { $prior.name } else { $preview.Name }
         $rule = [ordered]@{ id = $id; name = $name; prompt = $preview.Prompt; paused = $preview.Paused }
         $rules = @($set.Rules | Where-Object { -not [string]::Equals($_.id, $id, [StringComparison]::Ordinal) }) + @($rule)
-        $json = ConvertTo-Json -InputObject $rules -Compress
-        Set-WikiFile $set.Path "$json`n" -BeforeReplace {
+        $json = (ConvertTo-Json -InputObject $rules -Compress) + "`n"
+        if ($encoding.GetByteCount($json) -gt $maxMeetingRuleSettingsBytes) { throw 'Wiki meeting rule settings exceed the 80 KiB UTF-8 limit.' }
+        Set-WikiFile $set.Path $json -BeforeReplace {
             if ((Read-WikiMeetingRuleSet (Get-BoundPersonalVault $VaultKey)).Revision -cne $set.Revision) {
                 throw 'Meeting rule settings changed during the save. Preview the change again.'
             }
