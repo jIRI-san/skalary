@@ -14,5 +14,10 @@
 
 ## Live App checks
 
-- Plan docs (1.2): pending.
+- Plan docs (1.2): partial. On 2026-12-31, the operator reported success with the compact message
+  in Copilot App 1.8.0. In the native dev canvas (Plan docs 1.0.47 source at
+  `3cb02f0924423acfde5665f81740fdde911d2b6a`), the owning conversation received the request and
+  returned the selected passage with the correct file reference available to the assistant.
+  This used the active plan and worktree provider, not the prescribed disposable fixture with
+  the candidate package. The pending queue card was not checked.
 - Wiki Overview (2.2): pending.
