@@ -198,7 +198,7 @@ function Read-WikiMorningBrief([IO.FileInfo]$File, [string]$LookupDate, [string]
 
 function Invoke-WikiTasks {
     $write = $Action -eq 'WriteMorningBrief'
-    $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+    $vault = Get-CurrentVault
     if ($write -and ($vault.VaultId -cne $ExpectedVaultId -or
         -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison))) {
         throw 'The selected wiki vault is not the approved morning brief destination.'

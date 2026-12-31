@@ -1,11 +1,11 @@
 ---
 name: pw-config
-description: "Show or explicitly set up, attach, or switch a local personal or work wiki vault."
-argument-hint: "show [work] | setup [work] <folder> | attach [work] <folder> | switch [work] <folder>"
+description: "Show or explicitly set up, attach, or switch the local wiki vault."
+argument-hint: "show | setup <folder> | attach <folder> | switch <folder>"
 user-invocable: true
 ---
 
-# Personal wiki configuration
+# Wiki configuration
 
 Resolve `<plugin-root>` two directories above this loaded native skill. Run its packaged
 helper directly. Do not fall back to a checkout, create configuration on load, or use raw
@@ -39,16 +39,14 @@ setup or try another folder on error.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SetConfig -VaultPath '<preview VaultRoot>' -Mode Attach -ExpectedVaultId '<preview VaultId>' -Confirmed
 ```
 
-## Work vault
+## One wiki
 
-Only when the user explicitly requests work configuration, use `-Scope Work` on every
-config call. There is no default work root. Show its current state read-only; a separate
-work marker is required for attachment, and work paths cannot overlap personal storage
-or be inside a Git repository.
+The selected vault supports capture, guides, topics, search, editing, meetings, tasks and
+briefs. Do not ask for a personal/work scope. The operator owns content separation and
+storage choices, including Git. Configuration does not approve provider access or schedules.
 
-For work setup or switching, preview an explicit path as above with `-Scope Work`. Confirm
-the resolved destination and whether creating or attaching it is authorized. Apply with
-`-Scope Work -WorkScopeApproved` only after that explicit destination approval, in addition
-to the normal `-Confirmed` and the attachment ID check. Configuring a work folder does not
-grant company permission to process or retain content, carry forward an intake approval,
-or enable a schedule. Report the selected folder and any error.
+Existing `.personal-wiki` and `.work-wiki` vaults can be attached without rewriting their
+markers or content. A single legacy selection remains usable. If both legacy selections
+exist, report both configured destinations from the error and ask which absolute folder
+to attach; never choose, merge, or move their files automatically. Confirm attachment using
+the same preview flow above. New vaults use `.wiki`; the settings file keeps its existing name.

@@ -112,7 +112,7 @@
       "version": "0.1.85"
     },
     {
-      "description": "Capture and search a local Markdown wiki, file reviewed work meetings, and browse local tasks and briefs in Wiki Overview.",
+      "description": "One local Markdown wiki for capture, search, meeting review, editable tasks, and dated briefs.",
       "license": "MIT",
       "name": "personal-wiki",
       "source": "plugins/personal-wiki",
@@ -122,7 +122,7 @@
         "skill",
         "wiki"
       ],
-      "version": "0.1.17"
+      "version": "0.1.18"
     },
     {
       "description": "Read-only native canvas for planning, execution and structured DR/CR history with finding decisions.",

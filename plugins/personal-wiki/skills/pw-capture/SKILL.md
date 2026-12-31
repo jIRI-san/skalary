@@ -1,6 +1,6 @@
 ---
 name: pw-capture
-description: "Save a public HTTPS source with a short topical summary in the selected personal Markdown vault."
+description: "Save a public HTTPS source with a short topical summary in the selected Markdown wiki."
 argument-hint: "<one public HTTPS URL> [topic or project / area path]"
 user-invocable: true
 ---

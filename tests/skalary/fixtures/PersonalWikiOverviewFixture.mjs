@@ -16,17 +16,18 @@ const launches = [];
 const canvas = createWikiCanvas(createCanvas, (input, zone) => {
     if (mode === "tree" && input.view === "openEditor" && input.vaultKey === fixture.PersonalKey) {
         assert.deepEqual(input, { view: "openEditor", vaultKey: fixture.PersonalKey });
-        return { Scope: "Personal", VaultKey: fixture.PersonalKey, Data: { Status: "requested" } };
+        return { Scope: "Wiki", VaultKey: fixture.PersonalKey, Data: { Status: "requested" } };
     }
-    if (mode === "documentEdits" && input.view === "openEditor" && input.topicId === fixture.TopicId) {
+    if (mode === "documentEdits" && input.view === "openEditor" &&
+        [fixture.TopicId, fixture.WorkTopicId].includes(input.topicId)) {
         launches.push(input);
-        return { Scope: "Personal", VaultKey: fixture.PersonalKey, Data: { Status: "requested" } };
+        return { Scope: "Wiki", VaultKey: fixture.PersonalKey, Data: { Status: "requested" } };
     }
     return readWikiOverview(input, zone, "2025-11-06T16:30:00Z");
 });
 const manifestCanvas = JSON.parse(await readFile(join(extensionRoot, "extension.json"), "utf8")).canvases[0];
 assert.deepEqual(JSON.parse(JSON.stringify(canvas.declaration)), manifestCanvas);
-const personalView = ["browse", "tree", "taskEdits", "documentEdits"].includes(mode);
+const personalView = ["browse", "tree", "taskEdits", "documentEdits", "stale"].includes(mode);
 const context = { instanceId: "wiki-fixture", input: {
     timeZone: "UTC", ...(personalView ? {} : { workVaultKey: fixture.WorkKey }),
 } };
@@ -184,7 +185,7 @@ async function browserFixture() {
     const noteText = () => nodes(notePreview()).map(entry => entry.textContent).join("");
     const rootTitles = () => topicTree().children.filter(entry => entry.tag === "article")
         .map(card => card.children[0].children[0].textContent);
-    const assertTopics = () => assert.deepEqual(rootTitles(), ["Coastal water", "Separate topic"]);
+    const assertTopics = () => assert.deepEqual(rootTitles(), ["Coastal water", "Field review", "Separate topic"]);
     const browseSelection = () => nodes(content).find(entry => entry.tag === "nav" && entry.className === "tabs")
         .children.filter(entry => entry.attributes["aria-pressed"] === "true").map(entry => entry.textContent);
     assert.deepEqual(browseSelection(), ["All topics"]);
@@ -511,10 +512,11 @@ try {
         url = (await canvas.open(workContext)).url;
         try {
             const work = await post({ view: "tasks" });
-            assert.equal(work.Scope, "Work");
-            assert.deepEqual(work.Data.Today, [{ Text: "First task", DueDate: "2025-11-06" }]);
-            const denied = await post({ ...args, view: "completeTask", vaultKey: work.VaultKey }, 409);
-            assert.match(denied.error, /selected personal vault/);
+            assert.equal(work.Scope, "Wiki");
+            assert.equal(work.Data.Today[0].Text, "First task");
+            assert.equal(work.Data.Today[0].Id, task.Id);
+            const saved = await post({ ...args, view: "editTask", taskText: "First task", dueDate: "2025-11-06" });
+            assert.equal(saved.Data.Status, "saved");
             assert.equal(await readFile(fixture.WorkTaskPath, "utf8"), workBytes);
         } finally {
             await canvas.onClose(workContext);
@@ -536,10 +538,11 @@ try {
         url = (await canvas.open(workContext)).url;
         try {
             const work = await post({ view: "browse", vaultKey: fixture.WorkKey, topicId: WorkTopicId });
-            assert.equal(work.Data.CanOpenSelection, false);
-            assert.equal(work.Data.Editor, null);
-            await post({ ...edit, vaultKey: fixture.WorkKey, topicId: WorkTopicId }, 409);
-            await post({ view: "openEditor", vaultKey: fixture.WorkKey, topicId: WorkTopicId }, 409);
+            assert.equal(work.Data.CanOpenSelection, true);
+            assert.ok(work.Data.Editor);
+            await post({ ...edit, vaultKey: fixture.WorkKey, topicId: WorkTopicId,
+                revision: work.Data.Editor.Revision, title: work.Data.Editor.Title, description: work.Data.Editor.Description });
+            await post({ view: "openEditor", vaultKey: fixture.WorkKey, topicId: WorkTopicId });
             assert.equal(await readFile(WorkTopicPath, "utf8"), workBefore);
         } finally {
             await canvas.onClose(workContext);
@@ -548,7 +551,7 @@ try {
         await browserFixture();
     } else if (mode === "tree") {
         const browse = await post({ view: "browse" });
-        assert.equal(browse.Scope, "Personal");
+        assert.equal(browse.Scope, "Wiki");
         assert.deepEqual(browse.Data.Topics.filter(row => row.ParentId === null).map(row => row.Title), ["Atlas", "Borealis", "Cygnus"]);
         const borealis = await post({ view: "browse", vaultKey: browse.VaultKey, topicId: fixture.BorealisTopicId });
         const [note] = borealis.Data.Notes;
@@ -561,8 +564,8 @@ try {
         await browserFixture();
     } else if (mode === "browse") {
         const browse = await post({ view: "browse" });
-        assert.equal(browse.Scope, "Personal");
-        assert.deepEqual(browse.Data.Topics.map(row => row.Title), ["Coastal water", "Separate topic"]);
+        assert.equal(browse.Scope, "Wiki");
+        assert.deepEqual(browse.Data.Topics.map(row => row.Title), ["Coastal water", "Field review", "Separate topic"]);
         const other = await post({ view: "browse", vaultKey: browse.VaultKey, topicId: fixture.OtherTopicId });
         const topic = await post({ view: "browse", vaultKey: browse.VaultKey, topicId: fixture.TopicId });
         assert.equal(topic.Data.Notes.length, 1);
@@ -571,7 +574,7 @@ try {
         await post({ view: "browse", vaultKey: browse.VaultKey, topicId: "../work" }, 503);
         assert.equal((await post({ view: "browse", vaultKey: browse.VaultKey, topicId: "inbox" })).Data.Notes.length, 1);
         await post({ view: "review", workVaultKey: fixture.WorkKey }, 400);
-        await post({ view: "review" }, 503);
+        assert.ok((await post({ view: "review" })).Data.Rows.length > 0);
         await browserFixture();
 
         const briefFile = join(fixture.Personal, "briefs", "2025-11-06.md");
@@ -593,10 +596,18 @@ try {
         assert.match(note.Data.Document.Text, /\[Source\]/);
         const review = await post({ view: "review" });
         assert.ok(!review.Data.Rows.some(row => row.Id === fixture.ConfirmedId));
+        const tasks = await post({ view: "tasks" });
+        const [task] = [...tasks.Data.Overdue, ...tasks.Data.Today, ...tasks.Data.LaterThisWeek, ...tasks.Data.Undated]
+            .filter(row => row.Text === "Verify sensor alignment");
+        assert.ok(task?.Id && task.Revision, "Meeting tasks are editable in the same wiki");
+        const taskPath = join(fixture.Work, "tasks", `meeting-${fixture.ConfirmedId}.md`);
+        const before = await readFile(taskPath, "utf8");
+        await post({ view: "completeTask", vaultKey: tasks.VaultKey, taskId: task.Id, revision: task.Revision });
+        assert.equal(await readFile(taskPath, "utf8"), before.replace("- [ ] Verify sensor alignment", "- [x] Verify sensor alignment"));
     } else {
         const review = await post({ view: "review" });
-        assert.equal(review.Scope, "Work");
-        assert.deepEqual(review.Data.Topics.map(row => row.Id), [fixture.WorkTopicId]);
+        assert.equal(review.Scope, "Wiki");
+        assert.ok(review.Data.Topics.some(row => row.Id === fixture.WorkTopicId));
         const row = id => review.Data.Rows.find(candidate => candidate.Id === id);
         const select = command(review.VaultKey, row(fixture.UncertainId), "select");
         const dismiss = command(review.VaultKey, row(fixture.DeniedId), "dismiss");
@@ -635,12 +646,12 @@ try {
             await cp(fixture.Work, other, { recursive: true });
             const settings = join(fixture.Home, "skalary-personal-wiki.json");
             const settingsBytes = await readFile(settings, "utf8");
-            await writeFile(settings, JSON.stringify({ ...JSON.parse(settingsBytes), workRoot: other }));
+            await writeFile(settings, JSON.stringify({ ...JSON.parse(settingsBytes), vaultRoot: other }));
             const switched = await post(currentSelect, 409);
-            assert.match(switched.error, /approved work vault changed/);
+            assert.match(switched.error, /selected wiki changed/);
             assert.equal(await readFile(join(other, "meeting-review.json"), "utf8"), changed);
             await writeFile(settings, settingsBytes);
-            await writeFile(join(fixture.Work, ".work-wiki"), `${"e".repeat(32)}\n`);
+            await writeFile(join(fixture.Work, ".wiki"), `${"e".repeat(32)}\n`);
             const replaced = await post(currentSelect, 409);
             assert.match(replaced.error, /identity changed/);
             assert.equal(await readFile(reviewPath, "utf8"), changed);

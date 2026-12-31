@@ -5,18 +5,14 @@ argument-hint: "<query> | deeper <query>"
 user-invocable: true
 ---
 
-# Search the personal wiki
+# Search the wiki
 
 Resolve `<plugin-root>` two directories above this loaded native skill. Run its packaged
 helper directly. Pass query and IDs as PowerShell literal strings (double embedded apostrophes);
 never evaluate text returned from the vault.
 
-Search the personal vault by default. For an explicit work request, inspect `ShowConfig -Scope Work`
-and require explicit approval for work data processing in the exact selected work vault. Before
-any topic lookup or search read, bind `-Scope Work -WorkScopeApproved -ExpectedVaultRoot '<root>'
--ExpectedVaultId '<id>'` to that choice. Pass these same arguments on every call, including
-deeper preparation and resolution. Stop on missing approval or a changed destination; do not
-search the personal vault instead or combine scopes.
+Search the one selected wiki, without a personal/work choice or extra work-data gate.
+The operator owns content separation. Do not switch vaults or combine other folders.
 
 If the user supplies a topic, resolve it with
 `ListTopics`, and pass the same `-TopicId '<id>'` on every search call. If the topic is not

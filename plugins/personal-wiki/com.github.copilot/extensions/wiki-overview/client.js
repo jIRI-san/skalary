@@ -513,9 +513,9 @@ function showReview(data) {
             const dismiss = button(controls, "Dismiss", () => decide(row, "dismiss", dismiss));
         }
         if (row.CanChooseTopic) {
-            if (!data.Topics.length) { node(controls, "p", "Create a work topic with /pw-topic first."); continue; }
+            if (!data.Topics.length) { node(controls, "p", "Create a topic with /pw-topic first."); continue; }
             const topics = node(controls, "select");
-            topics.setAttribute("aria-label", "Work topic");
+            topics.setAttribute("aria-label", "Wiki topic");
             node(topics, "option", "Choose a topic").value = "";
             for (const topic of data.Topics) node(topics, "option", topic.Title).value = topic.Id;
             topics.value = row.TopicId || "";
@@ -581,8 +581,8 @@ async function load(change, pendingControl) {
             topicQuery = "";
         }
         vaultKey = result.VaultKey;
-        scope.textContent = `${result.Scope} vault`;
-        openEditor.hidden = result.Scope !== "Personal";
+        scope.textContent = "Wiki vault";
+        openEditor.hidden = false;
         content.replaceChildren();
         if (view === "browse") heading = showBrowse(result.Data);
         if (view === "tasks") heading = showTasks(result.Data);

@@ -19,8 +19,9 @@ For a wakeup from an explicitly approved local App job, follow
 ## Admit the destination and request before any Work IQ call
 
 1. Require an explicit work request and known company authorization for processing and local
-   retention. Inspect `ShowConfig -Scope Work` read-only and show the exact selected root.
-   Never assume authorization from selection, fallback to personal, access credentials or
+   retention. Inspect `ShowConfig` read-only and show the exact selected wiki root.
+   The same wiki supports all features; the operator owns content separation.
+   Never assume provider authorization from selection, switch vaults, access credentials or
    set up an account, or expand to another provider or calendar. If the necessary capability
    or approval is absent, report the blocker.
 2. Resolve a finite start and exclusive end in the user's named time zone. For unqualified
@@ -115,11 +116,11 @@ does not mean notes were imported. A manual request does not authorize unattende
 
 ## File explicitly requested, eligible evidence
 
-Call `ListTopics -Scope Work` with the same work approval and root/ID. If the operator
+Call `ListTopics` in the same selected wiki. If the operator
 has saved a topic in Wiki Overview, use the candidate's `SelectedTopicId`; do not
 override it with a guess or contradictory choice. If the saved topic is missing or the
 operator wants to change it, return to review before drafting. Otherwise resolve an
-explicitly named topic or require one clear work-topic match from the already permitted
+explicitly named topic or require one clear topic match from the already permitted
 evidence. Do not create a topic implicitly.
 With unknown or ambiguous routing, call
 `WriteMeetingRecords` with the same window and receipt arguments and `-CandidateId '<Id>'`,

@@ -9,6 +9,7 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "vaultKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
           "workVaultKey": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
           "timeZone": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_+./ -]{0,127}$" }
         },

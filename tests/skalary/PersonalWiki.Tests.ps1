@@ -254,6 +254,76 @@ Describe 'Native personal wiki' {
         Get-Content -LiteralPath $settings -Raw | Should -BeExactly $original
     }
 
+    It 'test:PersonalWiki.UnifiedWiki reads a single legacy selection and attaches either old marker without migrating content' {
+        foreach ($kind in 'personal', 'work') {
+            $vault = Select-Wiki (Join-Path $profile $kind)
+            $topic = & $wiki -Action NewTopic -Title "$kind topic"
+            $original = [IO.File]::ReadAllText($topic.Path)
+            Rename-Item -LiteralPath (Join-Path $vault.VaultRoot '.wiki') -NewName ".$kind-wiki"
+            $settings = Join-Path $env:COPILOT_HOME 'skalary-personal-wiki.json'
+            @{ "${kind}Root" = $vault.VaultRoot; "${kind}VaultId" = $vault.VaultId } |
+                ConvertTo-Json | Set-Content -LiteralPath $settings
+            $before = [IO.File]::ReadAllText($settings)
+            (& $wiki -Action ShowConfig).VaultId | Should -BeExactly $vault.VaultId
+            (& $wiki -Action ShowConfig -Scope Work).VaultRoot | Should -BeExactly $vault.VaultRoot
+            [IO.File]::ReadAllText($settings) | Should -BeExactly $before
+            (Select-Wiki $vault.VaultRoot).VaultId | Should -BeExactly $vault.VaultId
+            $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
+            $saved.vaultRoot | Should -BeExactly $vault.VaultRoot
+            $saved.PSObject.Properties.Name | Should -Not -Contain "${kind}Root"
+            [IO.File]::ReadAllText($topic.Path) | Should -BeExactly $original
+            Test-Path -LiteralPath (Join-Path $vault.VaultRoot '.wiki') | Should -BeFalse
+        }
+    }
+
+    It 'test:PersonalWiki.UnifiedWiki requires an explicit attachment when both legacy vaults exist' {
+        $first = Select-Wiki (Join-Path $profile 'first')
+        $note = & $wiki -Action NewTopic -Title 'Keep me'
+        $before = [IO.File]::ReadAllText($note.Path)
+        $second = Select-Wiki (Join-Path $profile 'second')
+        $settings = Join-Path $env:COPILOT_HOME 'skalary-personal-wiki.json'
+        @{
+            personalRoot = $first.VaultRoot; personalVaultId = $first.VaultId
+            workRoot = $second.VaultRoot; workVaultId = $second.VaultId
+        } | ConvertTo-Json | Set-Content -LiteralPath $settings
+        { & $wiki -Action ShowConfig } | Should -Throw '*Two legacy wiki vaults*'
+        { & $wiki -Action ListTopics -Scope Work } | Should -Throw '*Two legacy wiki vaults*'
+        (Select-Wiki $second.VaultRoot).VaultId | Should -BeExactly $second.VaultId
+        (& $wiki -Action ShowConfig -Scope Personal).VaultRoot | Should -BeExactly $second.VaultRoot
+        [IO.File]::ReadAllText($note.Path) | Should -BeExactly $before
+        @(& $wiki -Action ListTopics).Count | Should -Be 0
+    }
+
+    It 'test:PersonalWiki.UnifiedWiki rejects conflicting markers and does not recreate a missing legacy selection' {
+        $vault = Select-Wiki (Join-Path $profile 'wiki')
+        $legacy = Join-Path $vault.VaultRoot '.work-wiki'
+        Set-Content -LiteralPath $legacy -Value ('f' * 32)
+        { & $wiki -Action ShowConfig } | Should -Throw '*conflicting wiki vault markers*'
+        Remove-Item -LiteralPath $legacy
+        $settings = Join-Path $env:COPILOT_HOME 'skalary-personal-wiki.json'
+        @{ workRoot = $vault.VaultRoot; workVaultId = $vault.VaultId } |
+            ConvertTo-Json | Set-Content -LiteralPath $settings
+        Rename-Item -LiteralPath $vault.VaultRoot -NewName 'moved'
+        { & $wiki -Action PreviewConfig -VaultPath $vault.VaultRoot } | Should -Throw '*selected vault is missing or empty*'
+        Test-Path -LiteralPath $vault.VaultRoot | Should -BeFalse
+    }
+
+    It 'test:PersonalWiki.UnifiedWiki captures references and files meeting tasks in the same default wiki' {
+        $vault = Select-Wiki (Join-Path $profile 'wiki')
+        $topic = & $wiki -Action NewTopic -Title 'Shared project'
+        $binding = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $capture = & $wiki -Action Capture @binding -Url $fixture.clear.url -Summary $fixture.clear.summary -TopicId $topic.Id
+        $arguments = New-MeetingArguments $vault
+        $review = & $wiki -Action ReceiveWorkIntake @arguments
+        $candidate = $review.Candidates | Where-Object EventId -EQ 'calendar-confirmed'
+        $filed = & $wiki -Action WriteMeetingRecords @arguments -CandidateId $candidate.Id -TopicId $topic.Id `
+            -RecordJson ($meetingFixture.draft | ConvertTo-Json -Depth 10)
+        $capture.Path | Should -BeLike "$($vault.VaultRoot)*"
+        $filed.NotePath | Should -BeLike "$($vault.VaultRoot)*"
+        (& $wiki -Action ListTasks -AsOf '2025-11-06' -TimeZone UTC).Undated.Count | Should -BeGreaterThan 0
+        (& $wiki -Action InspectCapture -Url $fixture.clear.url).Path | Should -BeExactly $capture.Path
+    }
+
     It 'test:PersonalWiki.CaptureLocal files a readable, linked note through the native payload and preserves it on a repeat' {
         $root = Join-Path $profile 'vault'
         Select-Wiki $root | Out-Null
@@ -422,15 +492,15 @@ Describe 'Native personal wiki' {
         $repeat.Path | Should -BeExactly $destination
     }
 
-    It 'test:PersonalWiki.OpenEditor requires the bound personal vault and reports an unavailable launcher' {
+    It 'test:PersonalWiki.OpenEditor requires the bound wiki and reports an unavailable launcher' {
         $null = Select-Wiki (Join-Path $profile 'vault with spaces')
         $key = (& $wiki -Action ShowConfig).VaultKey
-        { & $wiki -Action OpenPersonalWiki -VaultKey $key -Scope Work } | Should -Throw '*only for the selected personal wiki*'
         { & $wiki -Action OpenPersonalWiki -VaultKey ('0' * 64) } | Should -Throw '*vault changed*'
         $previousPath = $env:PATH
         try {
             $env:PATH = $profile
             { & $wiki -Action OpenPersonalWiki -VaultKey $key } | Should -Throw '*launcher is unavailable*'
+            { & $wiki -Action OpenPersonalWiki -VaultKey $key -Scope Work } | Should -Throw '*launcher is unavailable*'
         }
         finally { $env:PATH = $previousPath }
     }
@@ -913,23 +983,22 @@ Describe 'Native personal wiki' {
         Get-Content -LiteralPath $topic.Path -Raw | Should -BeExactly $index
     }
 
-    It 'test:PersonalWiki.DocumentCapture admits work only with approval and the current selected root and ID' {
+    It 'test:PersonalWiki.DocumentCapture uses one wiki without a work gate and keeps the selected root and ID bound' {
         $personal = Select-Wiki (Join-Path $profile 'personal')
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $arguments = @{
             ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId
             Title = 'Work guide'; Summary = 'Selected work explanation'; Markdown = 'Only in work.'; Inbox = $true
         }
-        { & $wiki -Action SaveDocument @arguments -Scope Work } | Should -Throw '*requires explicit approved*'
-        { & $wiki -Action SaveDocument @arguments } | Should -Throw '*vault changed*'
         $arguments.ExpectedVaultId = $personal.VaultId
-        { & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved } | Should -Throw '*not the approved destination*'
+        { & $wiki -Action SaveDocument @arguments -Scope Work } | Should -Throw '*vault changed*'
         $arguments.ExpectedVaultId = $work.VaultId
-        $note = & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved
+        $note = & $wiki -Action SaveDocument @arguments
         $note.Path | Should -BeLike "$($work.VaultRoot)*"
+        (& $wiki -Action SaveDocument @arguments -Scope Work).Path | Should -BeExactly $note.Path
 
         $other = Select-WorkWiki (Join-Path $profile 'other work')
-        { & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved } | Should -Throw '*not the approved destination*'
+        { & $wiki -Action SaveDocument @arguments -Scope Work -WorkScopeApproved } | Should -Throw '*vault changed*'
         @(Get-ChildItem -LiteralPath (Join-Path $other.VaultRoot 'inbox') -Force).Count | Should -Be 0
         @(Get-ChildItem -LiteralPath (Join-Path $personal.VaultRoot 'inbox') -Force).Count | Should -Be 0
     }
@@ -1066,22 +1135,23 @@ Describe 'Native personal wiki' {
 
     It 'test:PersonalWiki.ProjectRouting confines origin detection and pending choices to the originally selected scope and vault' {
         $personal = Select-Wiki (Join-Path $profile 'personal')
+        $personalTopic = & $wiki -Action NewTopic -Title 'Personal topic'
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $workArgs = @{ Scope = 'Work'; WorkScopeApproved = $true; ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId }
         $personalArgs = @{ ExpectedVaultRoot = $personal.VaultRoot; ExpectedVaultId = $personal.VaultId }
         $workTopic = & $wiki -Action NewTopic @workArgs -Title 'Private work topic'
-        $personalTopic = & $wiki -Action NewTopic -Title 'Personal topic'
         $origin = 'https://example.org/team/guide'
         & $wiki -Action SetTopicRepositories @workArgs -TopicId $workTopic.Id -Repository $origin | Out-Null
         $checkout = Join-Path $profile 'source'
         New-ProjectCheckout $checkout $origin
         $save = @{ Title = 'Guide'; Summary = 'Notes'; Markdown = 'Selected explanation.' }
+        Select-Wiki $personal.VaultRoot | Out-Null
         $result = & $wiki -Action SaveDocument @personalArgs @save -SourceCheckout $checkout
         $result.Reason | Should -BeExactly 'no-match'
         $result.Destinations.Title | Should -Be @('Personal topic','Inbox')
 
         { & $wiki -Action SaveDocument @personalArgs @save -Scope Work -WorkScopeApproved -TopicId $personalTopic.Id } |
-            Should -Throw '*not the approved destination*'
+            Should -Not -Throw
         $new = Select-Wiki (Join-Path $profile 'different personal')
         { & $wiki -Action SaveDocument @personalArgs @save -Inbox } | Should -Throw '*vault changed*'
         @(Get-ChildItem -LiteralPath (Join-Path $new.VaultRoot 'inbox') -Force).Count | Should -Be 0
@@ -1206,18 +1276,18 @@ Describe 'Native personal wiki' {
     It 'test:PersonalWiki.SearchModes ranks only the selected vault guide metadata in the fuzzy runner' {
         if (-not $searchNode) { Set-ItResult -Skipped -Because 'Node.js is required to exercise the optional fuzzy runner.'; return }
         $personal = Select-Wiki (Join-Path $profile 'personal')
-        $work = Select-WorkWiki (Join-Path $profile 'work')
         $personalBinding = @{ ExpectedVaultRoot = $personal.VaultRoot; ExpectedVaultId = $personal.VaultId }
-        $workBinding = New-WorkArguments $work
         $personalGuide = & $wiki -Action SaveDocument @personalBinding -Inbox -Title 'Orchdis' `
             -Summary 'Only personal.' -Markdown 'Personal explanation.'
-        $workGuide = & $wiki -Action SaveDocument @workBinding -Scope Work -Inbox -Title 'Work guide' `
-            -Summary 'Orchids near the window.' -Markdown 'Astronomy payload.'
-
         $personalResult = & $wiki -Action Search -Query 'orchdis'
         $personalResult.Results.Match | Should -BeExactly phrase
         $personalResult.Results.Link | Should -BeExactly ([uri]$personalGuide.Path).AbsoluteUri
-        { & $wiki -Action Search -Scope Work -Query 'orchdis' } | Should -Throw '*requires explicit approved*'
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $workBinding = New-WorkArguments $work
+        $workGuide = & $wiki -Action SaveDocument @workBinding -Scope Work -Inbox -Title 'Work guide' `
+            -Summary 'Orchids near the window.' -Markdown 'Astronomy payload.'
+
+        (& $wiki -Action Search -Query 'orchdis').Results.Link | Should -BeExactly ([uri]$workGuide.Path).AbsoluteUri
         $workResult = & $wiki -Action Search @workBinding -Scope Work -Query 'orchdis'
         $workResult.Mode | Should -BeExactly fuzzy
         $workResult.Results.Match | Should -BeExactly fuzzy
@@ -1300,20 +1370,16 @@ else { '[999]' }
             Should -Throw '*input changed*'
     }
 
-    It 'test:PersonalWiki.SearchModes binds plain and deeper search to the same approved work root and ID' {
+    It 'test:PersonalWiki.SearchModes binds plain and deeper search to one wiki across legacy scope arguments' {
         Mock Get-Command { $null } -ParameterFilter { $Name -eq 'node' }
         $personal = Select-Wiki (Join-Path $profile 'personal')
-        $work = Select-WorkWiki (Join-Path $profile 'work')
         New-SearchFixtureNote (Join-Path $personal.VaultRoot 'inbox') 1 'Shared phrase, personal content.'
-        New-SearchFixtureNote (Join-Path $work.VaultRoot 'inbox') 1 'Shared phrase, work content.'
         $query = 'Shared phrase'
         $personalResult = & $wiki -Action Search -Query $query
         $personalResult.MatchCount | Should -Be 1
         ([uri]$personalResult.Results[0].Link).LocalPath | Should -BeLike "$($personal.VaultRoot)*"
-        foreach ($action in 'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') {
-            { & $wiki -Action $action -Query $query -Scope Work -ExpectedInputId 'unused' -MatchIds @() } |
-                Should -Throw '*requires explicit approved*'
-        }
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        New-SearchFixtureNote (Join-Path $work.VaultRoot 'inbox') 1 'Shared phrase, work content.'
         $binding = New-WorkArguments $work
         $result = & $wiki -Action Search @binding -Scope Work -Query $query
         $result.PlainReason | Should -BeExactly node-unavailable
@@ -1326,12 +1392,12 @@ else { '[999]' }
         $resolve = @{ Query = $query; ExpectedInputId = $prepared.InputId; MatchIds = @($candidate.id) }
         $resolved = & $wiki -Action ResolveDeeperSearch @binding @resolve -Scope Work
         $resolved.Results[0].Link | Should -BeExactly $result.Results[0].Link
-        { & $wiki -Action ResolveDeeperSearch @resolve } | Should -Throw '*input changed*'
+        (& $wiki -Action ResolveDeeperSearch @resolve).Results[0].Link | Should -BeExactly $result.Results[0].Link
         $binding.ExpectedVaultId = $personal.VaultId
-        { & $wiki -Action Search @binding -Scope Work -Query $query } | Should -Throw '*not the approved destination*'
+        { & $wiki -Action Search @binding -Scope Work -Query $query } | Should -Throw '*vault changed*'
         $binding.ExpectedVaultId = $work.VaultId
         Select-WorkWiki (Join-Path $profile 'other work') | Out-Null
-        { & $wiki -Action ResolveDeeperSearch @binding @resolve -Scope Work } | Should -Throw '*not the approved destination*'
+        { & $wiki -Action ResolveDeeperSearch @binding @resolve -Scope Work } | Should -Throw '*vault changed*'
     }
 
     It 'test:PersonalWiki.SearchModes caps candidate counts and reports incomplete coverage for additional topics and notes' {
@@ -1377,7 +1443,7 @@ else { '[999]' }
     It 'test:PersonalWiki.TeamsIntake offers choices only for unsupported sources in the approved work scope' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $approval = New-WorkArguments $work
-        { & $wiki -Action PrepareTeamsIntake @approval } | Should -Throw '*work wiki scope*'
+        (& $wiki -Action PrepareTeamsIntake @approval).Sources.Count | Should -Be 2
         { & $wiki -Action PrepareTeamsIntake -Scope Work } | Should -Throw '*explicit approved processing and retention*'
         $coverage = & $wiki -Action PrepareTeamsIntake -Scope Work @approval -DeniedTeamsSource saved
         $coverage.Sources.Count | Should -Be 2
@@ -1389,7 +1455,7 @@ else { '[999]' }
         ($reminders.Choices -join ',') | Should -BeExactly 'exact-links,retry-later,cancel'
         (& $wiki -Action PrepareTeamsLinks -Scope Work @approval -TeamsSource saved -DeniedTeamsSource saved `
             -ExpectedAccountId $teamsFixture.accountId -MessageLinks $teamsFixture.chat.link).Status | Should -BeExactly denied
-        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).Name -join ',' | Should -BeExactly '.work-wiki'
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).Name -join ',' | Should -BeExactly '.wiki'
     }
 
     It 'test:PersonalWiki.TeamsIntake preserves verified messages while distinguishing denied, unavailable and confirmed empty reads' {
@@ -1475,7 +1541,7 @@ else { '[999]' }
         Select-WorkWiki (Join-Path $profile 'other work') | Out-Null
         { & $wiki -Action ReceiveTeamsLinks @approval @request -ExpectedInputId $reminderBatch.InputId -ObservationJson $json } |
             Should -Throw '*not the approved destination*'
-        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).Name -join ',' | Should -BeExactly '.work-wiki'
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Force).Name -join ',' | Should -BeExactly '.wiki'
     }
 
     It 'test:PersonalWiki.TeamsLinkFallback rejects unsupported links and does not admit unverifiable message evidence' {
@@ -1695,7 +1761,7 @@ else { '[999]' }
             -TimeZone 'America/Los_Angeles' -AsOf '2025-11-07'
         $LASTEXITCODE | Should -Be 0
         $overview = $output | ConvertFrom-Json
-        $overview.Scope | Should -BeExactly Work
+        $overview.Scope | Should -BeExactly Wiki
         $overview.Data.Today[0].Text | Should -BeExactly 'Review Teams message'
         $overview.Data.Today[0].DueDate | Should -BeExactly '2025-11-07'
         $overview.Data.Overdue[0].DueDate | Should -BeExactly '2025-11-06'
@@ -1729,22 +1795,19 @@ else { '[999]' }
         $interactive.Sources[1].Choices.Count | Should -Be 0
     }
 
-    It 'test:PersonalWiki.WorkIntake requires separate approval before provider reads or work and personal writes' {
-        (& $wiki -Action ShowConfig -Scope Work).ProposedRoot | Should -BeNullOrEmpty
-        { & $wiki -Action PreviewConfig -Scope Work } | Should -Throw '*no default work vault*'
+    It 'test:PersonalWiki.WorkIntake uses the same wiki but still requires provider processing and retention approval' {
+        (& $wiki -Action ShowConfig -Scope Work).ProposedRoot | Should -BeExactly (Join-Path $profile 'PersonalWiki')
         $personal = Select-Wiki (Join-Path $profile 'personal')
         $work = Join-Path $profile 'work'
         $fake = [pscustomobject]@{ VaultRoot = $work; VaultId = $personal.VaultId }
         $approval = New-WorkArguments $fake
         $reads = @{ Count = 0 }
         $provider = { $reads.Count++; '{"status":"denied"}' }
-        { Read-FixtureCalendar $approval $provider } | Should -Throw '*no work wiki is selected*'
-        { & $wiki -Action SetConfig -Scope Work -VaultPath $work -Mode Setup -Confirmed } |
-            Should -Throw '*destination must be explicitly approved*'
+        { Read-FixtureCalendar $approval $provider } | Should -Throw '*not the approved destination*'
         { Select-WorkWiki (Join-Path $personal.VaultRoot 'work') } | Should -Throw '*overlaps*'
         $checkout = Join-Path $profile 'checkout'
         [void][IO.Directory]::CreateDirectory((Join-Path $checkout '.git'))
-        { Select-WorkWiki (Join-Path $checkout 'work') } | Should -Throw '*outside any Git repository*'
+        (Select-WorkWiki (Join-Path $checkout 'work')).Status | Should -BeExactly configured
         Test-Path -LiteralPath $work | Should -BeFalse
         $reads.Count | Should -Be 0
 
@@ -1761,7 +1824,7 @@ else { '[999]' }
         foreach ($root in @($personal.VaultRoot, $work, $newWork.VaultRoot)) {
             Test-Path -LiteralPath (Join-Path $root 'meeting-review.json') | Should -BeFalse
         }
-        (& $wiki -Action ShowConfig).VaultRoot | Should -BeExactly $personal.VaultRoot
+        (& $wiki -Action ShowConfig).VaultRoot | Should -BeExactly $newWork.VaultRoot
     }
 
     It 'test:PersonalWiki.WorkIntake screens the named-zone window and keeps distinct recurring occurrences' {
@@ -2178,7 +2241,7 @@ else { '[999]' }
         $destination = Select-WorkWiki (Join-Path $profile 'new-work')
         { Invoke-FixtureSync $job $never $never $never } | Should -Throw '*not the approved destination*'
         Get-Content -LiteralPath $checkpoint -Raw | Should -BeExactly $old
-        @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.work-wiki'
+        @(Get-ChildItem -LiteralPath $destination.VaultRoot -File -Recurse -Force).Name | Should -BeExactly '.wiki'
     }
 
     It 'test:PersonalWiki.MorningBrief groups open tasks by the named local date and includes the full Monday to Sunday week' {
@@ -2230,7 +2293,7 @@ else { '[999]' }
         $before = Get-Content -LiteralPath $taskPath -Raw
         $clock = '2025-11-07T16:00:00Z'
         { & $wiki -Action WriteMorningBrief -Scope Work -TimeZone 'America/Los_Angeles' -AsOf $clock } |
-            Should -Throw '*explicit approved processing and retention*'
+            Should -Throw '*not the approved morning brief destination*'
 
         $first = & $wiki -Action WriteMorningBrief -Scope Work @approval -AsOf $clock
         $first.AsOf | Should -BeExactly '2025-11-07'

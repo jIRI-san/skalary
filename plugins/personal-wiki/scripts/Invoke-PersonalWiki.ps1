@@ -11,7 +11,8 @@ param(
         'ListTasks', 'ShowMorningBrief', 'WriteMorningBrief', 'WikiOverview')]
     [string]$Action,
     [string]$VaultPath,
-    [ValidateSet('Personal', 'Work')][string]$Scope = 'Personal',
+    # Legacy scope names remain accepted but no longer select separate storage or features.
+    [ValidateSet('Wiki', 'Personal', 'Work')][string]$Scope = 'Wiki',
     [ValidateSet('Setup', 'Attach')][string]$Mode,
     [switch]$Confirmed,
     [string]$Title,
@@ -119,12 +120,12 @@ function Get-Settings {
     if ($file -isnot [IO.FileInfo] -or $file.Length -gt 8192) { throw "Invalid wiki settings: '$settingsPath'." }
     $settings = [IO.File]::ReadAllText($settingsPath, $encoding) | ConvertFrom-Json -AsHashtable -NoEnumerate
     if ($settings -isnot [System.Collections.IDictionary] -or
-        (-not $settings.Contains('personalRoot') -and -not $settings.Contains('workRoot'))) {
+        (-not $settings.Contains('vaultRoot') -and -not $settings.Contains('personalRoot') -and -not $settings.Contains('workRoot'))) {
         throw "Invalid wiki selection in '$settingsPath'."
     }
-    foreach ($kind in @('personal', 'work')) {
+    foreach ($kind in @('vault', 'personal', 'work')) {
         $rootKey = "${kind}Root"
-        $idKey = "${kind}VaultId"
+        $idKey = if ($kind -eq 'vault') { 'vaultId' } else { "${kind}VaultId" }
         if (-not $settings.Contains($rootKey) -and -not $settings.Contains($idKey)) { continue }
         if ($settings[$rootKey] -isnot [string] -or $settings[$idKey] -isnot [string] -or
             $settings[$idKey] -cnotmatch $idPattern) {
@@ -133,86 +134,91 @@ function Get-Settings {
         $settings[$rootKey] = Resolve-LocalPath $settings[$rootKey]
         Assert-SeparatePath $settings[$rootKey] $configRoot
     }
-    if ($settings['personalRoot'] -and $settings['workRoot']) {
-        Assert-SeparatePath $settings['workRoot'] $settings['personalRoot']
-    }
     return $settings
 }
 
-function Assert-WorkDestination([string]$Root) {
-    for ($path = $Root; $path; $path = [IO.Path]::GetDirectoryName($path)) {
-        if (Get-VaultItem (Join-Path $path '.git')) {
-            throw "The work wiki vault must be outside any Git repository: '$Root'."
-        }
+function Get-SelectedWiki($Settings) {
+    if (-not $Settings) { return }
+    if ($Settings['vaultRoot']) {
+        return [pscustomobject]@{ VaultRoot = $Settings['vaultRoot']; VaultId = $Settings['vaultId'] }
     }
+    if ($Settings['personalRoot'] -and $Settings['workRoot']) {
+        throw "Two legacy wiki vaults are configured: '$($Settings['personalRoot'])' and '$($Settings['workRoot'])'. Use /pw-config attach <folder> to choose one. Existing files will not be merged or moved."
+    }
+    $prefix = if ($Settings['personalRoot']) { 'personal' } else { 'work' }
+    return [pscustomobject]@{ VaultRoot = $Settings["${prefix}Root"]; VaultId = $Settings["${prefix}VaultId"] }
 }
 
-function Get-VaultId([string]$Root, [string]$Kind = 'Personal') {
-    $marker = Get-VaultItem (Join-Path $Root ".$($Kind.ToLowerInvariant())-wiki")
-    if ($marker -isnot [IO.FileInfo] -or $marker.Length -gt 64) { throw "Unrecognized wiki vault: '$Root'." }
-    $id = [IO.File]::ReadAllText($marker.FullName, $encoding).Trim()
-    if ($id -cnotmatch $idPattern) { throw "Invalid wiki vault marker: '$($marker.FullName)'." }
+function Get-VaultId([string]$Root) {
+    $ids = @(@(foreach ($name in @('.wiki', '.personal-wiki', '.work-wiki')) {
+        $marker = Get-VaultItem (Join-Path $Root $name)
+        if (-not $marker) { continue }
+        if ($marker -isnot [IO.FileInfo] -or $marker.Length -gt 64) { throw "Invalid wiki vault marker: '$($marker.FullName)'." }
+        $value = [IO.File]::ReadAllText($marker.FullName, $encoding).Trim()
+        if ($value -cnotmatch $idPattern) { throw "Invalid wiki vault marker: '$($marker.FullName)'." }
+        $value
+    }) | Select-Object -Unique)
+    if ($ids.Count -ne 1) { throw "Unrecognized or conflicting wiki vault markers: '$Root'." }
     foreach ($directory in @('topics', 'inbox')) {
         if ((Get-VaultItem (Join-Path $Root $directory)) -isnot [IO.DirectoryInfo]) {
             throw "Wiki vault '$Root' is missing its '$directory' folder."
         }
     }
-    return $id
+    return $ids[0]
 }
 
-function Get-CurrentVault([string]$Kind = 'Personal') {
-    $settings = Get-Settings
-    $prefix = $Kind.ToLowerInvariant()
-    if (-not $settings -or -not $settings["${prefix}Root"]) { throw "No $prefix wiki is selected. Use /pw-config first." }
-    $root = $settings["${prefix}Root"]
+function Get-CurrentVault {
+    $selection = Get-SelectedWiki (Get-Settings)
+    if (-not $selection) { throw 'No wiki is selected. Use /pw-config first.' }
+    $root = $selection.VaultRoot
     if ((Get-VaultItem $root) -isnot [IO.DirectoryInfo]) { throw "Selected wiki vault is missing: '$root'." }
-    if ($Kind -eq 'Work') { Assert-WorkDestination $root }
-    $id = Get-VaultId $root $Kind
-    if ($id -cne $settings["${prefix}VaultId"]) { throw "Selected wiki vault identity changed: '$root'. Use /pw-config to attach it explicitly." }
+    $id = Get-VaultId $root
+    if ($id -cne $selection.VaultId) { throw "Selected wiki vault identity changed: '$root'. Use /pw-config to attach it explicitly." }
     return [pscustomobject]@{ VaultRoot = $root; VaultId = $id }
 }
 
 function Get-ApprovedWorkVault {
     if (-not ($WorkScopeApproved -and $ExpectedVaultRoot -and $ExpectedVaultId)) {
-        throw 'Work wiki access requires explicit approved processing and retention in the selected work vault.'
+        throw 'Work provider intake requires explicit approved processing and retention in the selected wiki.'
     }
-    $vault = Get-CurrentVault 'Work'
+    $vault = Get-CurrentVault
     if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
-        throw 'The selected work vault is not the approved destination. Stop before any work reads or writes.'
+        throw 'The selected wiki is not the approved destination. Stop before any work reads or writes.'
     }
     return $vault
 }
 
 function Get-BoundWikiVault {
-    $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+    $vault = Get-CurrentVault
     if ($vault.VaultId -cne $ExpectedVaultId -or -not $vault.VaultRoot.Equals($ExpectedVaultRoot, $pathComparison)) {
         throw 'The selected wiki vault changed after destination selection. No changes were made.'
     }
     return $vault
 }
 
-function Get-VaultProposal([string]$Path, [string]$Kind, $Settings) {
-    $prefix = $Kind.ToLowerInvariant()
-    $selected = if ($Settings) { $Settings["${prefix}Root"] }
-    $other = if ($Settings) {
-        if ($Kind -eq 'Work') { $Settings['personalRoot'] } else { $Settings['workRoot'] }
-    }
+function Get-VaultProposal([string]$Path, $Settings) {
+    $selectedRoots = @(if ($Settings) {
+        foreach ($name in 'vaultRoot', 'personalRoot', 'workRoot') {
+            if ($Settings[$name]) { $Settings[$name] }
+        }
+    })
     if (-not $Path) {
-        if ($Kind -eq 'Work') { throw 'Supply an explicit work vault path. There is no default work vault.' }
-        if ($selected) { throw 'Supply the new vault path explicitly when a personal wiki is already selected.' }
+        if ($Settings) { throw 'Supply the vault path explicitly when a wiki is already selected.' }
         $Path = $defaultRoot
     }
     $root = Resolve-LocalPath $Path
     Assert-SeparatePath $root $configRoot
-    if ($other) { Assert-SeparatePath $root $other }
-    if ($selected -and -not $root.Equals($selected, $pathComparison)) { Assert-SeparatePath $root $selected }
+    $isSelected = $false
+    foreach ($selected in $selectedRoots) {
+        if ($root.Equals($selected, $pathComparison)) { $isSelected = $true }
+        else { Assert-SeparatePath $root $selected }
+    }
     $item = Get-VaultItem $root
     if ($item -and $item -isnot [IO.DirectoryInfo]) { throw "Vault root is not a directory: '$root'." }
-    if ($Kind -eq 'Work') { Assert-WorkDestination $root }
     if ($item -and (Get-ChildItem -LiteralPath $root -Force | Select-Object -First 1)) {
-        return [pscustomobject]@{ Mode = 'Attach'; VaultRoot = $root; VaultId = Get-VaultId $root $Kind }
+        return [pscustomobject]@{ Mode = 'Attach'; VaultRoot = $root; VaultId = Get-VaultId $root }
     }
-    if ($selected -and $root.Equals($selected, $pathComparison)) {
+    if ($isSelected) {
         throw "The selected vault is missing or empty: '$root'. Choose another root or restore it."
     }
     return [pscustomobject]@{ Mode = 'Setup'; VaultRoot = $root; VaultId = $null }
@@ -522,7 +528,7 @@ function Read-WikiReference([string]$Path) {
 function Get-BoundPersonalVault([string]$Key) {
     $vault = Get-CurrentVault
     if ($Key -cne (Get-WikiVaultKey $vault)) {
-        throw 'The selected personal vault changed. Refresh before continuing.'
+        throw 'The selected wiki vault changed. Refresh before continuing.'
     }
     return $vault
 }
@@ -581,8 +587,8 @@ function Open-PersonalWikiInCode([string]$Key, [scriptblock]$SelectFile) {
         } else { $cli.Source }
     }
     if (-not $launcher -or -not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
-        if ($SelectFile) { throw "VS Code's 'code' launcher is unavailable. Open the Markdown file from the personal vault in VS Code." }
-        throw "VS Code's 'code' launcher is unavailable. Open the selected personal vault with File > Open Folder."
+        if ($SelectFile) { throw "VS Code's 'code' launcher is unavailable. Open the Markdown file from the selected wiki in VS Code." }
+        throw "VS Code's 'code' launcher is unavailable. Open the selected wiki with File > Open Folder."
     }
     $null = Get-BoundPersonalVault $Key
     $launch = [Diagnostics.ProcessStartInfo]::new()
@@ -765,7 +771,7 @@ function Get-DeeperSearchInput($Vault, [string]$OnlyTopic, [string]$Text, [objec
     $Coverage.Complete = $Coverage.TopicsChecked -eq $Coverage.TopicsAvailable -and
         $Coverage.NotesChecked -eq $Coverage.NotesAvailable
     $binding = [ordered]@{
-        scope = $Scope.ToLowerInvariant(); root = $Vault.VaultRoot; vault = $Vault.VaultId; topic = $OnlyTopic; input = $json
+        scope = 'wiki'; root = $Vault.VaultRoot; vault = $Vault.VaultId; topic = $OnlyTopic; input = $json
         paths = @($packet.candidates | ForEach-Object { $mapping[$_.id].Path })
     } | ConvertTo-Json -Depth 5 -Compress
     return [pscustomobject]@{
@@ -783,25 +789,24 @@ $defaultRoot = Join-Path $profileRoot 'PersonalWiki'
 switch ($Action) {
     ShowConfig {
         $settings = Get-Settings
-        if (-not $settings -or -not $settings["$($Scope.ToLowerInvariant())Root"]) {
+        if (-not $settings) {
             return [pscustomobject]@{
-                Status = 'unconfigured'; SettingsPath = $settingsPath; Scope = $Scope
-                ProposedRoot = if ($Scope -eq 'Personal') { $defaultRoot }
+                Status = 'unconfigured'; SettingsPath = $settingsPath; Scope = 'Wiki'
+                ProposedRoot = $defaultRoot
             }
         }
-        $vault = Get-CurrentVault $Scope
+        $vault = Get-CurrentVault
         return [pscustomobject]@{
-            Status = 'configured'; SettingsPath = $settingsPath; Scope = $Scope; VaultRoot = $vault.VaultRoot; VaultId = $vault.VaultId
+            Status = 'configured'; SettingsPath = $settingsPath; Scope = 'Wiki'; VaultRoot = $vault.VaultRoot; VaultId = $vault.VaultId
             VaultKey = Get-WikiVaultKey $vault
         }
     }
-    PreviewConfig { return Get-VaultProposal $VaultPath $Scope (Get-Settings) }
+    PreviewConfig { return Get-VaultProposal $VaultPath (Get-Settings) }
     SetConfig {
         if (-not ($Confirmed -and $VaultPath -and $Mode)) { throw 'Preview an explicit path and confirm its setup or attachment first.' }
-        if ($Scope -eq 'Work' -and -not $WorkScopeApproved) { throw 'The work vault destination must be explicitly approved.' }
         $settings = Get-Settings
         if (-not $settings) { $settings = [ordered]@{} }
-        $proposal = Get-VaultProposal $VaultPath $Scope $settings
+        $proposal = Get-VaultProposal $VaultPath $settings
         if ($proposal.Mode -ne $Mode -or ($Mode -eq 'Attach' -and $proposal.VaultId -cne $ExpectedVaultId)) {
             throw 'The vault no longer matches the confirmed proposal. Preview it again.'
         }
@@ -810,26 +815,23 @@ switch ($Action) {
         if ($Mode -eq 'Setup') {
             $id = [guid]::NewGuid().ToString('N')
             foreach ($directory in @('topics', 'inbox')) { [void][IO.Directory]::CreateDirectory((Join-Path $root $directory)) }
-            Write-NewWikiFile (Join-Path $root ".$($Scope.ToLowerInvariant())-wiki") "$id`n"
+            Write-NewWikiFile (Join-Path $root '.wiki') "$id`n"
         }
         [void][IO.Directory]::CreateDirectory($configRoot)
-        $prefix = $Scope.ToLowerInvariant()
-        $settings["${prefix}Root"] = $root
-        $settings["${prefix}VaultId"] = $id
+        $settings = [ordered]@{ vaultRoot = $root; vaultId = $id }
         $json = $settings | ConvertTo-Json
         Set-WikiFile $settingsPath "$json`n"
         return [pscustomobject]@{ Status = 'configured'; VaultRoot = $root; VaultId = $id }
     }
     ListTopics {
-        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+        $vault = Get-CurrentVault
         return Get-TopicCatalog $vault.VaultRoot
     }
     NewTopic {
-        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+        $vault = Get-CurrentVault
         return New-WikiTopic $vault.VaultRoot $Title $Description $Aliases
     }
     { $_ -in @('InspectInbox', 'MoveInboxNote') } {
-        if ($Scope -ne 'Personal') { throw 'Inbox filing is available only in the selected personal wiki.' }
         if ($Action -eq 'MoveInboxNote') { return Move-WikiInboxNote $VaultKey $NoteId $TopicId }
         $vault = Get-CurrentVault
         return [pscustomobject]@{
@@ -841,11 +843,9 @@ switch ($Action) {
         }
     }
     OpenPersonalWiki {
-        if ($Scope -ne 'Personal') { throw 'Open in VS Code is available only for the selected personal wiki.' }
         return Open-PersonalWikiInCode $VaultKey
     }
     { $_ -in @('InspectCapture', 'PrepareCaptureRouting', 'Capture') } {
-        if ($Scope -ne 'Personal') { throw 'Capture is available only in the selected personal wiki.' }
         $vault = if ($Action -eq 'InspectCapture') { Get-CurrentVault } else { Get-BoundCaptureVault }
         $source = Resolve-SourceUrl $Url
         $hash = Get-WikiDigest $source
@@ -956,7 +956,7 @@ switch ($Action) {
         return [pscustomobject]@{ TopicId = $topic.Id; Repositories = @(Get-TopicRepositories $topic) }
     }
     { $_ -in @('Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch') } {
-        $vault = if ($Scope -eq 'Work') { Get-ApprovedWorkVault } else { Get-CurrentVault }
+        $vault = if ($ExpectedVaultRoot -or $ExpectedVaultId) { Get-BoundWikiVault } else { Get-CurrentVault }
         . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         $text = ($Query -replace '\s+', ' ').Trim()
         if (-not $text -or $text.Length -gt 256) { throw 'Supply a wiki search query of 1 to 256 characters.' }
@@ -1002,7 +1002,6 @@ switch ($Action) {
         }
     }
     { $_ -in @('PrepareTeamsIntake', 'PrepareTeamsLinks', 'ReceiveTeamsLinks', 'WriteTeamsTasks', 'ReportScheduledTeamsCoverage') } {
-        if ($Scope -ne 'Work') { throw 'Teams intake requires the explicitly approved work wiki scope.' }
         $vault = Get-ApprovedWorkVault
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         . (Join-Path $PSScriptRoot 'TeamsIntake.ps1')

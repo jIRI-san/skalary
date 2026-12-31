@@ -4,11 +4,11 @@
 
 This package never creates a job. Leave it off until the operator explicitly approves an
 App-local job and the company authorizes unattended Work IQ processing and local retention.
-Record the approved work root and vault ID from `/pw-config` and the approved Work IQ account
+Record the approved wiki root and vault ID from `/pw-config` and the approved Work IQ account
 ID, named time zone, and permitted artifact kinds (`aiInsight` and/or `transcript`). Read
 permissions are limited to that account's profile, ordinary Outlook calendar, exact Teams
 occurrence and approved artifact content. No tokens or drafts belong in the automation prompt.
-Work vault selection is not approval; never rebind a changed root or account automatically.
+Wiki selection is not provider or schedule approval; never rebind a changed root or account automatically.
 
 In the Copilot App **Automations** view, configure a job in the **Local** environment with the
 enabled `personal-wiki` and Microsoft Work IQ packages. Use `0 */4 * * *` (five-field cron,
@@ -58,7 +58,7 @@ No `From` or `Until` override and no `SelectIds` or `DismissIds` are allowed on 
    Read substantive evidence only for eligible candidates, with the same exact-occurrence and
    no-raw-persistence requirements as manual filing. Recheck destination admission before
    further provider calls when it may have changed.
-4. Route against `ListTopics -Scope Work` with the approved root/ID. Do not invent a topic.
+4. Route against `ListTopics` in the same selected wiki. Do not invent a topic.
    For each eligible candidate, project `{"id":"<candidate ID>","topicId":"<topic ID>","draft":{...}}`
    using the manual record draft fields, or `{"id":"<candidate ID>","topicId":null}` for a
    genuinely unclear topic. When `SelectedTopicId` is present, use that saved review choice;
@@ -79,7 +79,7 @@ No `From` or `Until` override and no `SelectIds` or `DismissIds` are allowed on 
 
 Meeting approval does not approve these sources. Changing an existing job to add
 them requires separate approval. For a visit already approved for explicitly named Teams sources, call
-`ReportScheduledTeamsCoverage -Scope Work` with the same approved work root/ID, work
+`ReportScheduledTeamsCoverage` with the same approved wiki root/ID, work
 approval witness and expected account ID, and `-ApprovedTeamsSources 'saved','reminders'`
 restricted to the actual approval. Pass any applicable already-known source denial with
 `-DeniedTeamsSource`; do not probe for it.

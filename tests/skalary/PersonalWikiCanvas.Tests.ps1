@@ -46,7 +46,7 @@ Describe 'Native Wiki Overview' {
         ($intake.Candidates | Where-Object Id -CEQ $fixture.UncertainId).State | Should -BeExactly 'eligible'
         ($intake.Candidates | Where-Object Id -CEQ $fixture.DeniedId).State | Should -BeExactly 'dismissed'
         ($intake.Candidates | Where-Object Id -CEQ $fixture.ConfirmedId).SelectedTopicId | Should -BeExactly $fixture.WorkTopicId
-        Test-Path -LiteralPath (Join-Path $fixture.Work 'tasks') | Should -BeFalse
+        @(Get-ChildItem -LiteralPath (Join-Path $fixture.Work 'tasks') -Filter 'meeting-*.md').Count | Should -Be 0
         Test-Path -LiteralPath (Join-Path $fixture.Work 'ideas') | Should -BeFalse
         @(Get-ChildItem (Join-Path $fixture.Work 'topics') -Recurse -Filter 'meeting-*.md').Count | Should -Be 0
         { & $wiki -Action WriteMeetingRecords @receipt -CandidateId $fixture.UncertainId -TopicId $fixture.WorkTopicId `
@@ -63,10 +63,10 @@ Describe 'Native Wiki Overview' {
         Invoke-OverviewFixture 'stale' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 
-    It 'test:PersonalWiki.TaskEditing changes only the selected Markdown row and refuses stale or work-scope writes' {
+    It 'test:PersonalWiki.TaskEditing changes only the selected Markdown row across legacy scope entry points and refuses stale writes' {
         $env:COPILOT_HOME = Join-Path $root 'copilot'
         $personal = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed
-        $work = & $wiki -Action SetConfig -Scope Work -WorkScopeApproved -VaultPath (Join-Path $root 'work') -Mode Setup -Confirmed
+        $work = $personal
         $markdown = "# Test task list`r`n- [ ] First task (Due: 2025-11-06)`n- [ ] Second task`r`n- [x] Existing done"
         foreach ($vault in @($personal, $work)) {
             $dir = Join-Path $vault.VaultRoot 'tasks'
@@ -80,10 +80,10 @@ Describe 'Native Wiki Overview' {
         }
     }
 
-    It 'test:PersonalWiki.DocumentEditing updates selected personal topic and reference headers without overwriting other Markdown' {
+    It 'test:PersonalWiki.DocumentEditing updates selected wiki topic and reference headers without overwriting other Markdown' {
         $env:COPILOT_HOME = Join-Path $root 'copilot'
         $personal = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed
-        $work = & $wiki -Action SetConfig -Scope Work -WorkScopeApproved -VaultPath (Join-Path $root 'work') -Mode Setup -Confirmed
+        $work = $personal
         $workMatch = @{ Scope = 'Work'; WorkScopeApproved = $true; ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId }
         $workTopic = & $wiki -Action NewTopic @workMatch -Title 'Work topic'
         $project = & $wiki -Action NewTopic -Title 'Project' -Aliases 'Taken'

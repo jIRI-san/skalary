@@ -1,10 +1,9 @@
 #requires -Version 7.0
 
-function Get-WikiOverviewVault([string]$WorkVaultKey) {
-    if (-not $WorkVaultKey) { return Get-CurrentVault }
-    $vault = Get-CurrentVault 'Work'
-    if ((Get-WikiVaultKey $vault) -cne $WorkVaultKey) {
-        throw 'The approved work vault changed. Reopen Wiki Overview with approval for the selected work vault.'
+function Get-WikiOverviewVault([string]$Key) {
+    $vault = Get-CurrentVault
+    if ($Key -and (Get-WikiVaultKey $vault) -cne $Key) {
+        throw 'The selected wiki changed. Reopen Wiki Overview for the selected vault.'
     }
     return $vault
 }
@@ -115,7 +114,7 @@ function Save-WikiOverviewDocument($Vault, $Request) {
     }
 }
 
-function Get-WikiOverviewBrowse([string]$Root, $Request, [switch]$Personal) {
+function Get-WikiOverviewBrowse([string]$Root, $Request) {
     $topicId = $Request['topicId']
     $noteId = $Request['noteId']
     $topics = @(Get-WikiOverviewTopics $Root)
@@ -138,7 +137,7 @@ function Get-WikiOverviewBrowse([string]$Root, $Request, [switch]$Personal) {
         $file = Get-VaultItem $selected.Path
         if ($file -isnot [IO.FileInfo]) { throw 'The selected note is no longer available. Refresh the wiki.' }
         if ($file.Length -gt 65536) { throw 'The note exceeds the 64 KiB overview limit. Read it in the vault instead.' }
-        if ($Personal -and $selected.Kind -ceq 'note') {
+        if ($selected.Kind -ceq 'note') {
             $canOpenSelection = $true
             $canMoveInboxNote = $topicId -ceq 'inbox'
             $snapshot = Read-WikiTextSnapshot $file.FullName
@@ -149,7 +148,7 @@ function Get-WikiOverviewBrowse([string]$Root, $Request, [switch]$Personal) {
         }
         if ($selected.Kind -ceq 'document') { $preview.Locations = Get-SavedDocumentLocations $file.FullName }
         [pscustomobject]$preview
-    } elseif ($Personal -and $topicId -and $topicId -cne 'inbox') {
+    } elseif ($topicId -and $topicId -cne 'inbox') {
         $file = Get-WikiOverviewFile $Root $topicId
         $canOpenSelection = $true
         if ($file.Length -le 64KB) { $snapshot = Read-WikiTextSnapshot $file.FullName }
@@ -170,8 +169,8 @@ function Get-WikiOverviewBrowse([string]$Root, $Request, [switch]$Personal) {
     }
 }
 
-function Get-WikiOverviewTasks([string]$Root, $Clock, [switch]$Personal) {
-    $tasks = Get-WikiTaskProjection $Root $Clock -Editable:$Personal
+function Get-WikiOverviewTasks([string]$Root, $Clock) {
+    $tasks = Get-WikiTaskProjection $Root $Clock -Editable
     $brief = try {
         $file = Get-WikiMorningBriefFile (Join-Path $Root 'briefs' "$($tasks.AsOf).md")
         $saved = Read-WikiMorningBrief $file $tasks.AsOf $tasks.TimeZone -IncludeText
@@ -181,7 +180,7 @@ function Get-WikiOverviewTasks([string]$Root, $Clock, [switch]$Personal) {
         [pscustomobject]@{ Status = 'unavailable'; Error = $_.Exception.Message }
     }
     $data = [ordered]@{ AsOf = $tasks.AsOf; TimeZone = $tasks.TimeZone; Through = $tasks.Through; Brief = $brief }
-    $fields = if ($Personal) { @('Text', 'DueDate', 'Id', 'Revision') } else { @('Text', 'DueDate') }
+    $fields = @('Text', 'DueDate', 'Id', 'Revision')
     foreach ($group in 'Overdue', 'Today', 'LaterThisWeek', 'Undated') {
         $data[$group] = @($tasks.$group | Select-Object -Property $fields)
     }
@@ -203,9 +202,9 @@ function Get-WikiOverviewReviewRow([string]$Root, [string]$Id, $Entry) {
     }
 }
 
-function Save-WikiOverviewDecision($Vault, $Request, [string]$WorkVaultKey) {
+function Save-WikiOverviewDecision($Vault, $Request, [string]$Key) {
     return Invoke-WorkMeetingWrite $Vault {
-        $current = Get-WikiOverviewVault $WorkVaultKey
+        $current = Get-WikiOverviewVault $Key
         $path = Join-Path $current.VaultRoot 'meeting-review.json'
         $queue = Read-WorkReview $path
         $id = $Request['recordId']
@@ -229,7 +228,7 @@ function Save-WikiOverviewDecision($Vault, $Request, [string]$WorkVaultKey) {
             }
         }
         # A vault switch between rendering and applying cannot retarget the write.
-        $null = Get-WikiOverviewVault $WorkVaultKey
+        $null = Get-WikiOverviewVault $Key
         Set-WikiFile $path ((ConvertTo-Json -InputObject $queue -Depth 6 -Compress) + "`n")
         [pscustomobject]@{ Status = 'saved'; Id = $id; Decision = $Request['decision'] }
     }
@@ -257,8 +256,15 @@ function Invoke-WikiOverview {
             throw 'Invalid Wiki Overview fields. Use visible selectors and valid edit values only.'
         }
     }
-    $workVaultKey = $request['workVaultKey']
-    $vault = Get-WikiOverviewVault $workVaultKey
+    $legacyKey = $request['workVaultKey']
+    if ($legacyKey -and $request['vaultKey'] -and $legacyKey -cne $request['vaultKey']) {
+        throw 'The selected wiki changed. Refresh before using this selection.'
+    }
+    if ($legacyKey) {
+        $request['vaultKey'] = $legacyKey
+        $request.Remove('workVaultKey')
+    }
+    $vault = Get-WikiOverviewVault $request['vaultKey']
     $key = Get-WikiVaultKey $vault
     if ($request['vaultKey'] -and $request['vaultKey'] -cne $key) {
         throw 'The selected wiki changed. Refresh before using this selection.'
@@ -271,17 +277,17 @@ function Invoke-WikiOverview {
             if (($request['topicId'] -or $request['noteId']) -and -not $request['vaultKey']) {
                 throw 'Refresh the selected vault before opening a topic or note.'
             }
-            Get-WikiOverviewBrowse $root $request -Personal:(-not $workVaultKey)
+            Get-WikiOverviewBrowse $root $request
         }
         moveInbox {
-            if ($workVaultKey -or $request.Count -ne 4 -or -not ($request['vaultKey'] -and $request['topicId'] -and $request['noteId'])) {
-                throw 'Move only a saved personal Inbox note to a selected topic.'
+            if ($request.Count -ne 4 -or -not ($request['vaultKey'] -and $request['topicId'] -and $request['noteId'])) {
+                throw 'Move only a saved Inbox note to a selected topic.'
             }
             Move-WikiInboxNote $request['vaultKey'] $request['noteId'] $request['topicId'] |
                 Select-Object Status, TopicId, NoteId
         }
         openEditor {
-            if ($workVaultKey -or -not $request['vaultKey']) { throw 'Open only the selected personal vault in VS Code.' }
+            if (-not $request['vaultKey']) { throw 'Open only the selected wiki in VS Code.' }
             if ($request.Count -eq 2) {
                 Open-PersonalWikiInCode $request['vaultKey'] | Select-Object Status
             } elseif ($hasSelection -and $request.Count -eq (3 + [int][bool]$request['noteId'])) {
@@ -290,29 +296,28 @@ function Invoke-WikiOverview {
                     Get-WikiOverviewFile $root $request['topicId'] $request['noteId']
                 } | Select-Object Status
             } else {
-                throw 'Select a personal topic or reference note to open in VS Code.'
+                throw 'Select a topic or reference note to open in VS Code.'
             }
         }
         editDocument {
-            if ($workVaultKey -or -not ($hasSelection -and $request['vaultKey'] -and $request['revision']) -or
+            if (-not ($hasSelection -and $request['vaultKey'] -and $request['revision']) -or
                 -not ($request.Contains('title') -and $request.Contains('description')) -or
                 $request.Count -ne (6 + [int][bool]$request['noteId'])) {
-                throw 'Edit only a visible topic or reference note in the selected personal vault.'
+                throw 'Edit only a visible topic or reference note in the selected wiki.'
             }
             Save-WikiOverviewDocument $vault $request
         }
-        tasks { Get-WikiOverviewTasks $root (Get-WikiTaskClock $AsOf $TimeZone) -Personal:(-not $workVaultKey) }
+        tasks { Get-WikiOverviewTasks $root (Get-WikiTaskClock $AsOf $TimeZone) }
         { $_ -cin @('editTask', 'completeTask') } {
             $complete = $_ -ceq 'completeTask'
-            if ($workVaultKey -or -not ($request['vaultKey'] -and $request['taskId'] -and $request['revision']) -or
+            if (-not ($request['vaultKey'] -and $request['taskId'] -and $request['revision']) -or
                 ($complete -and $request.Count -ne 4) -or (-not $complete -and
                     ($request.Count -ne 6 -or -not ($request.Contains('taskText') -and $request.Contains('dueDate'))))) {
-                throw 'Change only a visible task revision in the selected personal vault.'
+                throw 'Change only a visible task revision in the selected wiki.'
             }
             Save-WikiPersonalTask $request -Complete:$complete
         }
         review {
-            if (-not $workVaultKey) { throw 'Reopen Wiki Overview for an explicitly approved work vault to see meeting review.' }
             $queue = Read-WorkReview (Join-Path $root 'meeting-review.json')
             $rows = foreach ($id in $queue.Keys) { Get-WikiOverviewReviewRow $root $id $queue[$id] }
             [pscustomobject]@{
@@ -321,14 +326,14 @@ function Invoke-WikiOverview {
             }
         }
         decide {
-            if (-not ($workVaultKey -and $request['vaultKey'] -and $request['recordId'] -and $request['revision'] -and $request['decision']) -or
+            if (-not ($request['vaultKey'] -and $request['recordId'] -and $request['revision'] -and $request['decision']) -or
                 ($request['decision'] -ceq 'topic') -ne [bool]$request['topicId']) {
                 throw 'Decide only for a visible work meeting revision and include a topic only for topic choice.'
             }
-            Save-WikiOverviewDecision $vault $request $workVaultKey
+            Save-WikiOverviewDecision $vault $request $key
         }
         default { throw 'Unknown Wiki Overview view.' }
     }
-    [pscustomobject]@{ VaultKey = $key; Scope = $(if ($workVaultKey) { 'Work' } else { 'Personal' }); Data = $view } |
+    [pscustomobject]@{ VaultKey = $key; Scope = 'Wiki'; Data = $view } |
         ConvertTo-Json -Depth 8 -Compress -EscapeHandling EscapeNonAscii
 }

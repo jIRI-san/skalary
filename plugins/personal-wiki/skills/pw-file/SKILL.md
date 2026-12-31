@@ -1,6 +1,6 @@
 ---
 name: pw-file
-description: "Move an existing personal wiki Inbox note to a specific existing project or subtopic."
+description: "Move an existing wiki Inbox note to a specific existing project or subtopic."
 argument-hint: "<Inbox note or source URL> <project / topic path>"
 user-invocable: true
 ---

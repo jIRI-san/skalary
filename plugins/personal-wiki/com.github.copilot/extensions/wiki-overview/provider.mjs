@@ -36,6 +36,7 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
     const servers = new Map();
 
     async function start(input) {
+        let vaultKey = input.vaultKey ?? input.workVaultKey;
         const [page, client, fuse] = await Promise.all(["index.html", "client.js", "vendor/fuse.basic.min.js"].map(file =>
             readFile(new URL(`./${file}`, import.meta.url))));
         const route = `/${randomBytes(24).toString("hex")}/`;
@@ -86,9 +87,13 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
                 return;
             }
             try {
+                if (vaultKey && body.vaultKey && body.vaultKey !== vaultKey) {
+                    throw new Error("The selected wiki changed. Reopen Wiki Overview for the selected vault.");
+                }
                 const result = await load({
-                    ...body, ...(input.workVaultKey ? { workVaultKey: input.workVaultKey } : {}),
+                    ...body, ...(vaultKey ? { vaultKey } : {}),
                 }, input.timeZone);
+                vaultKey ??= result.VaultKey;
                 response.end(JSON.stringify(result));
             } catch (error) {
                 response.writeHead(actions.includes(body.view) ? 409 : 503)

@@ -1,11 +1,11 @@
 ---
 name: pw-topic
 description: "Create or browse wiki topics and manage their optional repository bindings."
-argument-hint: "list [work] | create <title> | open <topic> | repos <topic> | bind <topic> <repository URL(s)>"
+argument-hint: "list | create <title> | open <topic> | repos <topic> | bind <topic> <repository URL(s)>"
 user-invocable: true
 ---
 
-# Personal wiki topics
+# Wiki topics
 
 Resolve `<plugin-root>` two directories above this loaded native skill. Use the packaged
 helper directly and pass literal argument values (PowerShell single quotes; double embedded
@@ -16,7 +16,7 @@ apostrophes). Do not write a topic or change its bindings unless requested.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action NewTopic -Title '<title>' -Description '<short description>' -Aliases '<alias one>','<alias two>'
 ```
 
-In the personal vault, `create` registers a project root (`ParentId` empty). For `open`,
+In the selected wiki, `create` registers a project root (`ParentId` empty). For `open`,
 resolve a topic from the list by ID or by following `ParentId` for a qualified path such as
 `Atlas / API / Authentication`. Match each child only within its named parent. Do not guess
 when no entry fits or multiple entries fit. Return the resolved or newly created Markdown
@@ -36,7 +36,5 @@ To keep an existing `host/path` binding in a replacement list, pass `https://hos
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SetTopicRepositories -TopicId '<existing ID>' -ExpectedVaultRoot '<root>' -ExpectedVaultId '<id>' -Repository @('https://example.org/team/guide', 'git@example.org:team/demo.git')
 ```
 
-Personal scope is the default. For an explicit work-topic request, get `ShowConfig -Scope
-Work`, confirm the approved root and applicable local work-data permission, and add
-`-Scope Work -WorkScopeApproved -ExpectedVaultRoot '<approved root>' -ExpectedVaultId '<approved ID>'`.
-Never fall back to personal storage or create a missing work topic as part of meeting filing.
+All topics share the selected wiki, including meeting destinations. Do not ask for a
+personal/work scope or create a missing topic as part of meeting filing.

@@ -6,7 +6,7 @@ function New-PersonalWikiOverviewFixture([string]$Root, [string]$Wiki) {
     try {
         $env:COPILOT_HOME = Join-Path $Root 'copilot'
         $personal = & $Wiki -Action SetConfig -VaultPath (Join-Path $Root 'personal') -Mode Setup -Confirmed
-        $work = & $Wiki -Action SetConfig -Scope Work -VaultPath (Join-Path $Root 'work') -Mode Setup -Confirmed -WorkScopeApproved
+        $work = $personal
         $workKey = (& $Wiki -Action ShowConfig -Scope Work).VaultKey
         $approval = @{ WorkScopeApproved = $true; ExpectedVaultRoot = $work.VaultRoot; ExpectedVaultId = $work.VaultId }
         $topic = & $Wiki -Action NewTopic -Title 'Coastal water' -Description '<em>personal-only</em>'
