@@ -81,6 +81,7 @@
     # this map is a hard error, never a silent default.
     AgentHosts = @{
         'autopilot'                        = 'Cli'
+        'terminal-feedback-analyzer'       = 'Cli'
 
         'cr'                               = 'VSCode'
         'cr-security'                      = 'VSCode'
