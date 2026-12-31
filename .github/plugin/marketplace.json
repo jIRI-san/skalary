@@ -32,7 +32,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.119"
+      "version": "1.3.120"
     },
     {
       "description": "Risk-selected code review and isolated local PR comparison for human review.",
@@ -45,7 +45,7 @@
         "review",
         "skill"
       ],
-      "version": "1.0.124"
+      "version": "1.0.125"
     },
     {
       "description": "Direct plan implementation workflow with Git criteria protection.",
@@ -54,11 +54,12 @@
       "source": "plugins/continue-implementation",
       "strict": false,
       "tags": [
+        "agent",
         "autopilot",
         "implementation",
         "skill"
       ],
-      "version": "1.0.270"
+      "version": "1.0.272"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -70,7 +71,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.163"
+      "version": "1.0.164"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",
@@ -96,7 +97,7 @@
         "design-review",
         "skill"
       ],
-      "version": "1.0.125"
+      "version": "1.0.126"
     },
     {
       "description": "Pick up and author GitHub issues or Azure Boards work items, report progress, and run a restartable delivery loop with explicit human gates.",

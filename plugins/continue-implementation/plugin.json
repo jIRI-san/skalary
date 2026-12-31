@@ -1,10 +1,11 @@
 {
   "name": "continue-implementation",
-  "version": "1.0.270",
+  "version": "1.0.272",
   "description": "Direct plan implementation workflow with Git criteria protection.",
   "author": "jIRI-san",
   "license": "MIT",
   "tags": [
+    "agent",
     "skill",
     "implementation",
     "autopilot"
@@ -17,6 +18,7 @@
   "status": "stable",
   "extensions": "./com.github.copilot/extensions",
   "files": [
+    { "src": "agents/terminal-feedback-analyzer.agent.md", "dest": "agents/terminal-feedback-analyzer.agent.md" },
     { "src": "com.github.copilot/extensions/context-compaction/extension.mjs", "dest": "extensions/context-compaction/extension.mjs" },
     { "src": "com.github.copilot/extensions/context-compaction/extension.json", "dest": "extensions/context-compaction/extension.json" },
     { "src": "com.github.copilot/extensions/context-compaction/provider.mjs", "dest": "extensions/context-compaction/provider.mjs" },

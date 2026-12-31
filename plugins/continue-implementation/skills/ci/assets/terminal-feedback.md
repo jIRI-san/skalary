@@ -144,6 +144,8 @@ The app owner uses its native existing session tools, not a shell pretending to 
    capability for **these exact snapshots** using the host's existing read facility and admitted
    consumer root/repository mapping. Unknown, denied, archived or missing access stays visibly
    pending. A configured ID, current login or session existence alone is not read capability.
+   For the native profile, verify the host-selected agent and destination on the owner side.
+   Use the optional receiver preflight below before reservation if that evidence is needed.
 3. Once access is established, call the same helper with `-BeginDispatch -ReadAccessVerified`.
    The factory helper already commits journal-only dispatch intent; the implementation owner still
    commits it before crossing the session tool boundary. If it was
@@ -185,3 +187,45 @@ fixture/replay. `no-change` requires a reason why the evidence warrants no machi
 Missing artifacts/unknown authority yields explicit insufficient evidence, not a guessed fix.
 Keep proposals advisory in the authorized Skalary session. Repeat `Key` in the result; a proposal
 does not authorize edits. Queue admission alone is not an assessment.
+
+### Native App receiver
+
+`continue-implementation:terminal-feedback-analyzer` has two read-only modes in the existing
+session. The owner verifies host selection and the actual `Destination`; the receiver verifies
+the installed contract/helper and applicable read binding, not its own App session metadata.
+
+**Preflight, before reservation:** A direct operator-authorized check in the receiver does not
+require a dispatched request or `Key`. Check package identity first. Read consumer refs only if
+the operator's established grant covers this destination, the host repo/root mapping and those
+exact `Repo`/`Commit`/`Path` triples. A session message can identify a binding, not grant or extend
+it. Without an exact grant, report package diagnostics only and say which access check was not run.
+For each granted ref report `readable` or the safe refusal reason; discard content in the same
+tool call and never print it. Echo the prepared key if known and say if its binding is unverified.
+Preflight produces no assessment or delivery observation. It never reserves or dispatches a request.
+
+**Package diagnostics:** Resolve the guide from the enabled native profile's relative link, not by
+invoking `/ci`. For agent, CI skill, guide and helper, report observed origin and owning manifest
+version, distinguishing host-loaded agent/skill, installed files merely present, guide actually
+read, and module actually imported. Cite the observation source; unavailable host fields are
+`unknown`, not proof of loading or a reason to ask the receiver to inspect itself. Import
+`skills/ci/scripts/TerminalFeedback.psm1` by exact path from the guide's native package and check
+the actual module path of both exported commands. If roots/versions conflict, identify the two
+observations and ask the owner to verify/select the intended native package; no fallback.
+
+In either mode, call `Read-CiFeedbackArtifact -Root <mapped root> -Reference <ref> -GitSnapshot`
+for each authorized ref. No working copy or broader read. Shell use is limited to locating the
+admitted package and using its read/validation helpers; tool filtering is not a sandbox.
+
+**Assessment, after admission:** Require the existing `skalary/terminal-feedback@1` request and
+established read-only binding to this `Destination`, exact `Key`, refs and host mapping. Missing,
+ambiguous or stale binding stops reads and assessment; do not retarget an admitted run. Reuse any
+existing assessment for that binding. Missing or refused artifacts are evidence gaps.
+
+Validate with `Assert-CiFeedbackAssessment -Assessment <assessment> -Artifact <request refs>`.
+Only after validation return `Key`, `Destination`, `Status = assessed`, and the validated
+`Assessment` in this session for the owner's matching observation. On any stop report the stage
+(`package`, `binding`, `ref-read`, `validation` or `reconciliation`), reason, known destination/key,
+and the next safe action: verify the installed selection or grant, restore access to the same
+snapshot, correct the assessment against the same refs, or reconcile the existing key. Do not echo
+artifact content, manufacture a matching result, invoke `Invoke-CiTerminalFeedback`, write a
+journal, resend, or act on advice. Uncertain admission is reconciled, never repeated.
