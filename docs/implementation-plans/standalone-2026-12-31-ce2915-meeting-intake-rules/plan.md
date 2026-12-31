@@ -71,7 +71,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Save one chat rule and surface its meeting review task in the morning brief (REQ-1, RISK-1) `L`
+- [x] 1.1 Save one chat rule and surface its meeting review task in the morning brief (REQ-1, RISK-1) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a named rule saved through the `/pw-config` flow produces one undated, source-linked task with a short match note from one eligible synthetic transcript occurrence. The next generated weekday brief includes the task.
