@@ -96,7 +96,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   a different failure tolerance appears necessary; return to scoped planning.
 
   </details>
-- [ ] 1.2 Reuse explicit hierarchy resolution for capture, Inbox filing and topic creation (REQ-2, REQ-4, REQ-5, RISK-1, RISK-3, RISK-5) [after: 1.1] `M`
+- [x] 1.2 Reuse explicit hierarchy resolution for capture, Inbox filing and topic creation (REQ-2, REQ-4, REQ-5, RISK-1, RISK-3, RISK-5) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** all three commands create/reuse the requested path and operate at its leaf.
