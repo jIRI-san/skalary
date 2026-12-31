@@ -2787,9 +2787,10 @@ else { '[999]' }
             Should -Match '(?m)^## Undated\r?\n\r?\n- Review meeting match: Instrument reliability - Verified field review'
     }
 
-    It 'test:PersonalWiki.MeetingRuleTask refuses a torn existing task without settling or overwriting the occurrence' {
+    It 'test:PersonalWiki.MeetingRuleTask refuses a torn existing task even when the edited rule no longer matches' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
-        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $key = (& $wiki -Action ShowConfig).VaultKey
+        $rule = Add-FixtureMeetingRule $key $ruleFixture.name
         $topic = & $wiki -Action NewTopic -Title $meetingFixture.topic
         $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
         $visit = New-MeetingRuleVisit $job
@@ -2804,20 +2805,45 @@ else { '[999]' }
             "Occurred: $($candidate.Start)", '', "Match: $($ruleFixture.matchReason)", ''
         ) -join "`n"
         [IO.File]::WriteAllText($path, $torn)
+        $tornBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
         $outcome = New-FixtureRuleOutcome $candidate $rule $ruleFixture.matchReason
-        $result = Complete-FixtureRuleVisit $job $visit @($outcome) @(@{
-            id = $candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft
-        })
+        $routes = @(@{ id = $candidate.Id; topicId = $topic.Id; draft = $meetingFixture.draft })
+        $result = Complete-FixtureRuleVisit $job $visit @($outcome) $routes
         $result.Status | Should -BeExactly incomplete
         $result.LastSuccess | Should -BeNullOrEmpty
         $result.RuleGaps[0].Reason | Should -BeExactly 'invalid-existing-task'
         $result.Records.Count | Should -Be 0
         $result.RuleTasks.Count | Should -Be 0
-        [IO.File]::ReadAllText($path) | Should -BeExactly $torn
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) | Should -BeExactly $tornBytes
+
+        $edit = @{ VaultKey = $key; RuleId = $rule.RuleId; Title = 'Revised reliability'; RulePrompt = 'Only review confirmed results.' }
+        $preview = & $wiki -Action PreviewMeetingRule @edit -RuleChange Edit
+        $edited = & $wiki -Action EditMeetingRule @edit -ExpectedInputId $preview.InputId -Confirmed
+        $edited.RuleId | Should -BeExactly $rule.RuleId
+        $otherRule = Add-FixtureMeetingRule $key 'Other finding'
+        $retry = New-MeetingRuleVisit $job
+        $retry.Receipt.ExpectedInputId | Should -Not -Be $visit.Receipt.ExpectedInputId
+        $retried = $retry.Evidence.Candidates[0]
+        $retried.Id | Should -BeExactly $candidate.Id
+        $retried.State | Should -BeExactly eligible
+        $retryResult = Complete-FixtureRuleVisit $job $retry @(
+            (New-FixtureRuleOutcome $retried $otherRule 'A separate topic needs review.')
+            (New-FixtureRuleOutcome $retried $edited)
+        ) $routes
+        $retryResult.Status | Should -BeExactly incomplete
+        $retryResult.LastSuccess | Should -BeNullOrEmpty
+        $retryResult.RuleGaps.Reason | Should -BeExactly 'invalid-existing-task'
+        $retryResult.RuleGaps.RuleId | Should -BeExactly $rule.RuleId
+        $retryResult.Records.Count | Should -Be 0
+        $retryResult.RuleTasks.Count | Should -Be 0
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) | Should -BeExactly $tornBytes
+        @(Get-ChildItem -LiteralPath $work.VaultRoot -Recurse -File -Filter 'meeting-*.md').FullName | Should -BeExactly $path
         $checkpoint = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') -Raw | ConvertFrom-Json
         $checkpoint.lastAttempt.status | Should -BeExactly incomplete
         $checkpoint.lastSuccess | Should -BeNullOrEmpty
-        (New-MeetingRuleVisit $job).Evidence.Candidates.Id | Should -BeExactly $candidate.Id
+        $next = New-MeetingRuleVisit $job
+        $next.Evidence.Candidates.Id | Should -BeExactly $candidate.Id
+        $next.Evidence.Candidates.State | Should -BeExactly eligible
     }
 
     It 'test:PersonalWiki.MeetingRuleTask neither uses a rule without opt-in nor settles an eligible occurrence with a misbound match' {
@@ -2915,6 +2941,9 @@ else { '[999]' }
         $first.RuleTasks.Count | Should -Be 2
         $secondaryTask = ($first.RuleTasks | Where-Object RuleId -CEQ $secondary.RuleId).Path
         Get-Content -LiteralPath $secondaryTask -TotalCount 1 | Should -BeExactly "# Meeting rule: $($secondaryPreview.Name)"
+        $completedSecondary = (Get-Content -LiteralPath $secondaryTask -Raw).Replace('- [ ] Review meeting match:', '- [x] Reviewed:')
+        Set-Content -LiteralPath $secondaryTask -Value $completedSecondary -NoNewline
+        $secondaryBytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($secondaryTask))
         $taskPath = ($first.RuleTasks | Where-Object RuleId -CEQ $primary.RuleId).Path
         $original = Get-Content -LiteralPath $taskPath -Raw
         $edited = $original.Replace('- [ ] Review meeting match:', '- [x] Reviewed:') + "`nLocal notes stay intact.`n"
@@ -2953,6 +2982,7 @@ else { '[999]' }
         $existing = $retry.RuleTasks | Where-Object Status -CEQ existing
         $existing.Path | Should -BeExactly $taskPath
         [Convert]::ToBase64String([IO.File]::ReadAllBytes($taskPath)) | Should -BeExactly $editedBytes
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($secondaryTask)) | Should -BeExactly $secondaryBytes
         Get-Content -LiteralPath $taskPath -Raw | Should -Match '(?m)^# Meeting rule: Instrument reliability$'
         $created = $retry.RuleTasks | Where-Object Status -CEQ created
         Get-Content -LiteralPath $created.Path -Raw | Should -Match '(?m)^# Meeting rule: Reliability follow-ups$'
@@ -2995,6 +3025,7 @@ else { '[999]' }
         $candidate = $visit.Evidence.Candidates[0]
         (Complete-FixtureRuleVisit $job $visit @((New-FixtureRuleOutcome $candidate $rule))).Records[0].Status |
             Should -BeExactly 'needs-topic'
+        Test-Path -LiteralPath (Join-Path $work.VaultRoot 'tasks') | Should -BeFalse
         $statePath = Join-Path $work.VaultRoot 'meeting-sync.json'
         $savedRevision = (Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable).revisions[$candidate.Id]
         $savedRevision | Should -Match '\Anone:[a-f0-9]{64}:[a-f0-9]{64}\z'

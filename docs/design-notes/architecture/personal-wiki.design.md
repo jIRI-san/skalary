@@ -86,7 +86,8 @@ rule labels use the same single-line spacing in preview, storage, uniqueness che
 attribution. Prompts stay unchanged. Legacy rules keep their IDs and stored names until renamed,
 even if two legacy names now display alike; select them by ID. Rule selectors and scheduled
 account and evidence IDs compare ordinally. Match tasks publish by same-directory
-no-overwrite move; incomplete existing records stay untouched and block settlement of that occurrence.
+no-overwrite move; validate every enabled rule's existing task before creating any match task
+for the occurrence. A torn record stays untouched and blocks settlement even on a later no-match.
 The preview uses the same numbered confirmation choices without a picker.
 `PersonalWiki.MeetingRuleOverview` covers saved attribution after filing, task completion and rename,
 plus read-only paging through history too large for one canvas helper response.

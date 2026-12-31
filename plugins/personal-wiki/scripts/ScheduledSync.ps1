@@ -179,14 +179,23 @@ function Save-ScheduledWorkVisit($Context, $Screen, $Evidence, [string]$RoutingJ
                     $ruleGaps.Add([pscustomobject]@{ CandidateId = $candidate.Id; Reason = $gap })
                     continue
                 }
-                foreach ($outcome in $outcomes) {
-                    if ($outcome.status -cne 'match') { continue }
-                    $task = Write-MeetingRuleTask $Context.Window.VaultRoot $Context.MeetingRules[$outcome.ruleId] $candidate $outcome.reason
-                    if ($task.Status -ceq 'invalid-existing') {
+                $matchesToApply = @(foreach ($outcome in $outcomes) {
+                    $path = Get-MeetingRuleTaskPath $Context.Window.VaultRoot $candidate.Id $outcome.ruleId
+                    $item = Get-VaultItem $path
+                    if ($item -and -not (Read-MeetingRuleTask $item $outcome.ruleId)) {
                         $ruleGaps.Add([pscustomobject]@{ CandidateId = $candidate.Id; RuleId = $outcome.ruleId; Reason = 'invalid-existing-task' })
                         continue occurrence
                     }
-                    $ruleTasks.Add($task)
+                    if ($outcome.status -ceq 'match') {
+                        [pscustomobject]@{ RuleId = $outcome.ruleId; Reason = $outcome.reason; Path = $path; Exists = [bool]$item }
+                    }
+                })
+                foreach ($match in $matchesToApply) {
+                    $status = if ($match.Exists) { 'existing' } else {
+                        Write-MeetingRuleTask $match.Path $Context.MeetingRules[$match.RuleId] $candidate $match.Reason
+                        'created'
+                    }
+                    $ruleTasks.Add([pscustomobject]@{ Status = $status; CandidateId = $candidate.Id; RuleId = $match.RuleId; Path = $match.Path })
                 }
             }
             $route = $routes[$candidate.Id]

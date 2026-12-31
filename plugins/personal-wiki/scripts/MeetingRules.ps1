@@ -187,15 +187,12 @@ function Read-MeetingRuleTask([IO.FileSystemInfo]$Item, [string]$ExpectedRuleId)
     return [pscustomobject]@{ RuleLabel = $label; Subject = $subject; Occurred = $Matches.time; Context = $reason }
 }
 
-function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason) {
-    $id = Get-WikiDigest "$($Candidate.Id)`n$($Rule.Id)"
-    $directory = Join-Path $Root 'tasks'
-    $path = Join-Path $directory "meeting-rule-$id.md"
-    $item = Get-VaultItem $path
-    if ($item) {
-        if (-not (Read-MeetingRuleTask $item $Rule.Id)) { return [pscustomobject]@{ Status = 'invalid-existing' } }
-        return [pscustomobject]@{ Status = 'existing'; CandidateId = $Candidate.Id; RuleId = $Rule.Id; Path = $path }
-    }
+function Get-MeetingRuleTaskPath([string]$Root, [string]$CandidateId, [string]$RuleId) {
+    $id = Get-WikiDigest "$CandidateId`n$RuleId"
+    return Join-Path (Join-Path $Root 'tasks') "meeting-rule-$id.md"
+}
+
+function Write-MeetingRuleTask([string]$Path, $Rule, $Candidate, [string]$Reason) {
     $label = ConvertTo-WikiText $Rule.Name 80
     $subject = if ($Candidate.Subject) { ConvertTo-WikiText $Candidate.Subject 160 } else { 'Meeting' }
     $note = ConvertTo-WikiText $Reason 280
@@ -204,7 +201,6 @@ function Write-MeetingRuleTask([string]$Root, $Rule, $Candidate, [string]$Reason
         "# Meeting rule: $label", '', "Rule ID: $($Rule.Id)", "Meeting: $subject", "Occurred: $($Candidate.Start)", '',
         "Match: $note", '', "[Source](<$source>)", '', "- [ ] Review meeting match: $label - $subject"
     ) -join "`n"
-    [void][IO.Directory]::CreateDirectory($directory)
-    Set-WikiFile $path "$content`n" -NoClobber
-    return [pscustomobject]@{ Status = 'created'; CandidateId = $Candidate.Id; RuleId = $Rule.Id; Path = $path }
+    [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Path))
+    Set-WikiFile $Path "$content`n" -NoClobber
 }
