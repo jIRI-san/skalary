@@ -190,7 +190,6 @@ function mountRefresh(html, url) {
     };
     snapshot.innerHTML = html.match(/<div id="canvas-snapshot">([\s\S]+)<\/div>\n(?:<footer|<\/main>)/)[1];
     const status = { dataset: {} };
-    const execution = {};
     const requests = [];
     const questionRequests = [];
     const composer = {};
@@ -210,7 +209,7 @@ function mountRefresh(html, url) {
         contains: node => node === composer.menu, getBoundingClientRect: () => ({ width: 100, height: 26 }) });
     const elements = {
         "canvas-refresh": button, "canvas-refresh-status": status,
-        "canvas-main": snapshot, "canvas-snapshot": snapshot, "canvas-execution": execution,
+        "canvas-main": snapshot, "canvas-snapshot": snapshot,
         "canvas-plan-control": { replaceChildren() {} }, "canvas-plan-summary": {}, "canvas-last-checked": {},
         "canvas-auto-refresh": { checked: /id="canvas-auto-refresh"[^>]* checked/.test(html),
             addEventListener: (_type, handler) => { onAuto = handler; } },
@@ -281,7 +280,8 @@ function mountRefresh(html, url) {
     }
     const tabTarget = name => ({ closest: selector => selector === "[data-canvas-tab]" ?
         tabs.find(tab => tab.id === `canvas-tab-${name}`) : null });
-    return { snapshot, status, execution, requests, click: () => settled(() => onClick({ currentTarget: button })),
+    return { snapshot, status, requests, click: () => settled(() => onClick({ currentTarget: button })),
+        get execution() { return document.getElementById("canvas-execution"); },
         composer, questionRequests, canAsk: () => askButton?.hidden === false,
         selectText: (quote, endInDocument = true) => {
             const node = panels.find(panel => !panel.hidden)?.selectionNode;
