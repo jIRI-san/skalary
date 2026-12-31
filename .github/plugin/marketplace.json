@@ -135,7 +135,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.43"
+      "version": "1.0.44"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",
