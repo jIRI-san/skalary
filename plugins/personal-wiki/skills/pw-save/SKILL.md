@@ -1,7 +1,7 @@
 ---
 name: pw-save
-description: "Keep a selected generated file or conversation explanation and its local attachments in an existing wiki topic or Inbox."
-argument-hint: "<selected file or explanation> [existing topic or Inbox]"
+description: "Keep a selected generated file or conversation explanation and its local attachments in a wiki topic, an explicit topic hierarchy, or Inbox."
+argument-hint: "<selected file or explanation> [topic, topic path, or Inbox]"
 user-invocable: true
 ---
 
@@ -24,8 +24,12 @@ Use the one selected wiki for all content; the operator owns content separation.
 Explain what will be copied and retained there. Bind the inspected destination with
 `-ExpectedVaultRoot '<root>' -ExpectedVaultId '<id>'` for saves. Do not choose another vault.
 
-An explicit topic or Inbox overrides repository detection. Resolve a named topic with
-`ListTopics` to its existing ID; ask on ambiguity. Otherwise pass `-SourceCheckout '<absolute
+An explicit topic, topic path, or Inbox overrides repository detection. For an explicitly
+requested hierarchy such as `topicA -> section B -> subsection X`, pass the literal names
+in order as `-TopicPath @('topicA', 'section B', 'subsection X')`. The helper reuses names or
+aliases within each parent and creates missing levels, including the root, up to four levels.
+Ask on ambiguity; do not infer a new hierarchy or combine the path with `-TopicId` or `-Inbox`.
+For an existing-topic choice, resolve its ID with `ListTopics`. Otherwise pass `-SourceCheckout '<absolute
 active checkout path>'` from the host context of the selected content, not its temporary
 artifact directory or a guessed repository. Omit that argument when the source checkout is
 unknown. The packaged helper reads the checkout's local `origin` and saves to its one bound
@@ -50,14 +54,16 @@ cannot be made durable, report it instead of claiming a complete save.
 <plugin-root>/scripts/Invoke-PersonalWiki.ps1 -Action SaveDocument -ExpectedVaultRoot '<root>' -ExpectedVaultId '<id>' -Title '<title>' -Summary '<short summary>' -DocumentPath '<absolute original path>' -AttachmentPath @('<absolute attachment path>') -TopicId '<existing ID>'
 ```
 
-Use `-Inbox` instead of `-TopicId` for that explicit choice, or neither for repository
-routing. Invoke the script directly with
+Use `-TopicPath` or `-Inbox` instead of `-TopicId` for those explicit choices, or none of them
+for repository routing. Invoke the script directly with
 literal values (PowerShell single quotes; double embedded apostrophes). On `saved` or
 `duplicate`, return the durable local note link from `Path`. A duplicate is not a rewrite
-or a move. If the original is unavailable, report incomplete and ask for a readable original.
+or a move and does not create an unused hierarchy. If the original is unavailable, report
+incomplete and ask for a readable original.
 For unavailable declared attachments, report incomplete, name the missing inputs, and ask
 whether to **Supply readable copies** (keeps the bundle intact), **Exclude named attachments**
 (saves without those files), **Cancel this save** (default), or **I need more details**.
 Only explicit exclusion changes the selection; update the explanation links to match before
 retrying. On a changed vault or denied read, stop without falling back to another destination
-or reader.
+or reader. If a write fails after creating topics, report the failure; empty requested topics
+may remain.

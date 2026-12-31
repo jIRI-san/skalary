@@ -421,10 +421,18 @@ function Get-WikiProjectTopics($TopicsById, [string]$Id) {
     }
 }
 
-function ConvertTo-CaptureTopicName([string]$Name) {
-    $heading = ConvertTo-WikiText $Name 120
-    if (-not $heading) { throw 'Every topic path segment must have a name.' }
-    return ConvertFrom-WikiText $heading
+function ConvertTo-WikiTopicPath([string[]]$PathNames, [switch]$ChildPath) {
+    if ($ChildPath -and (-not $PathNames -or $PathNames.Count -ge $maxTopicDepth)) {
+        throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
+    }
+    if (-not $PathNames -or $PathNames.Count -gt $maxTopicDepth) {
+        throw "Supply one to $maxTopicDepth names for an explicit topic path."
+    }
+    foreach ($name in $PathNames) {
+        $heading = ConvertTo-WikiText $name 120
+        if (-not $heading) { throw 'Every topic path segment must have a name.' }
+        ConvertFrom-WikiText $heading
+    }
 }
 
 function Find-WikiTopicChild($TopicsById, [string]$ParentId, [string]$Name) {
@@ -455,23 +463,25 @@ function New-WikiTopic([string]$Root, [string]$Name, [string]$Detail, [string[]]
     return [pscustomobject]@{ Status = 'created'; Id = $id; Path = $page }
 }
 
-function Get-OrCreateWikiCaptureTopic($Vault, $TopicsById, [string]$Id, [string[]]$ChildNames) {
-    if (-not $ChildNames -or $ChildNames.Count -ge $maxTopicDepth) {
-        throw "Supply one to $($maxTopicDepth - 1) child names; the project counts as the first topic level."
-    }
-    $names = @(foreach ($name in $ChildNames) { ConvertTo-CaptureTopicName $name })
-    $current = Get-WikiProjectRoot $TopicsById $Id
+function Get-OrCreateWikiTopicPath($Vault, $TopicsById, [string[]]$Names, [scriptblock]$CheckBinding, $ParentTopic) {
+    $current = $ParentTopic
+    $parentId = if ($current) { $current.Id }
     $index = 0
-    for (; $index -lt $names.Count; $index++) {
-        $matches = @(Find-WikiTopicChild $TopicsById $current.Id $names[$index])
-        if ($matches.Count -gt 1) { throw "Ambiguous topic path segment '$($names[$index])' under '$($current.Id)'." }
+    for (; $index -lt $Names.Count; $index++) {
+        $matches = @(Find-WikiTopicChild $TopicsById $parentId $Names[$index])
+        if ($matches.Count -gt 1) {
+            $parentLabel = if ($parentId) { $parentId } else { 'wiki root' }
+            throw "Ambiguous topic path segment '$($Names[$index])' under '$parentLabel'."
+        }
         if (-not $matches) { break }
         $current = $matches[0]
+        $parentId = $current.Id
     }
-    if ($index -lt $names.Count) {
-        $null = Get-BoundCaptureVault
-        for (; $index -lt $names.Count; $index++) {
-            $current = New-WikiTopic $Vault.VaultRoot $names[$index] '' @() $current.Id
+    if ($index -lt $Names.Count) {
+        $null = & $CheckBinding
+        for (; $index -lt $Names.Count; $index++) {
+            $current = New-WikiTopic $Vault.VaultRoot $Names[$index] '' @() $parentId
+            $parentId = $current.Id
         }
     }
     return $current
@@ -949,7 +959,9 @@ switch ($Action) {
             if ($explicitPath -or $destinationId) {
                 $topicsById = Get-WikiTopicIndex $current.VaultRoot
                 $topic = if ($explicitPath) {
-                    Get-OrCreateWikiCaptureTopic $current $topicsById $ProjectId $TopicPath
+                    $names = @(ConvertTo-WikiTopicPath $TopicPath -ChildPath)
+                    $project = Get-WikiProjectRoot $topicsById $ProjectId
+                    Get-OrCreateWikiTopicPath $current $topicsById $names { Get-BoundCaptureVault } $project
                 }
                 elseif ($inferredBranch) {
                     $null = Get-WikiProjectRoot $topicsById $ProjectId
@@ -983,7 +995,14 @@ switch ($Action) {
     }
     SaveDocument {
         $vault = Get-BoundWikiVault
-        if (-not ($TopicId -or $Inbox)) {
+        $names = @(if ($PSBoundParameters.ContainsKey('TopicPath')) {
+            if ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $PSBoundParameters.ContainsKey('ProjectId') -or
+                $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')) {
+                throw 'An explicit topic path cannot be combined with a topic ID, Inbox, project ID or inferred routing evidence.'
+            }
+            ConvertTo-WikiTopicPath $TopicPath
+        })
+        if (-not ($names -or $TopicId -or $Inbox)) {
             . (Join-Path $PSScriptRoot 'ProjectRouting.ps1')
             $destination = Resolve-DocumentDestination $vault.VaultRoot $SourceCheckout
             if ($destination.Status -ne 'matched') { return $destination }
@@ -992,7 +1011,7 @@ switch ($Action) {
         . (Join-Path $PSScriptRoot 'DocumentCapture.ps1')
         return Invoke-PersonalWikiWrite $vault {
             $current = Get-BoundWikiVault
-            Save-WikiDocument $current.VaultRoot
+            Save-WikiDocument $current $names
         }
     }
     { $_ -in @('GetTopicRepositories', 'SetTopicRepositories') } {

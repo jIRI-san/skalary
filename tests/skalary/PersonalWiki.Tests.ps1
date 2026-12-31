@@ -1035,6 +1035,115 @@ Describe 'Native personal wiki' {
         @(Get-ChildItem -LiteralPath (Join-Path $personal.VaultRoot 'inbox') -Force).Count | Should -Be 0
     }
 
+    It 'test:PersonalWiki.ExplicitHierarchySave creates a flat chain, links byte-identical payloads, and reuses the leaf for explanations' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $bound = @{ ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId }
+        $other = & $wiki -Action NewTopic -Title 'section B'
+        $checkout = Join-Path $profile 'checkout'
+        $origin = 'https://example.org/guides/demo.git'
+        New-ProjectCheckout $checkout $origin
+        $null = & $wiki -Action SetTopicRepositories @bound -TopicId $other.Id -Repository $origin
+
+        $original = Join-Path $profile 'Original guide.bin'
+        $attachment = Join-Path $profile 'Figure (1).png'
+        [IO.File]::WriteAllBytes($original, [byte[]]@(0, 255, 13, 10))
+        [IO.File]::WriteAllBytes($attachment, [byte[]]@(137, 80, 78, 71))
+        $saved = & $wiki -Action SaveDocument @bound -SourceCheckout $checkout `
+            -Title 'Generated guide' -Summary 'Selected guide and figure.' -DocumentPath $original `
+            -AttachmentPath $attachment -TopicPath 'topicA','section B','subsection X'
+        $saved.Status | Should -BeExactly saved
+
+        $topics = @(& $wiki -Action ListTopics)
+        $topics.Count | Should -Be 4
+        $root = $topics | Where-Object Title -CEQ 'topicA'
+        $root.ParentId | Should -BeNullOrEmpty
+        $section = $topics | Where-Object ParentId -CEQ $root.Id
+        $section.Title | Should -BeExactly 'section B'
+        $leaf = $topics | Where-Object ParentId -CEQ $section.Id
+        $leaf.Title | Should -BeExactly 'subsection X'
+        foreach ($topic in @($root, $section, $leaf)) {
+            $topic.Path | Should -BeExactly (Join-Path $vault.VaultRoot 'topics' $topic.Id 'index.md')
+        }
+
+        $leafFolder = Split-Path -Parent $leaf.Path
+        $bundle = Split-Path -Parent $saved.Path
+        Split-Path -Parent $bundle | Should -BeExactly $leafFolder
+        $guideLink = [IO.Path]::GetRelativePath($leafFolder, $saved.Path).Replace('\', '/')
+        Get-Content -LiteralPath $leaf.Path -Raw | Should -Match ([regex]::Escape("- [Generated guide](<$guideLink>)"))
+        $guide = Get-Content -LiteralPath $saved.Path -Raw
+        $guide | Should -Match ([regex]::Escape('[Topic](<../index.md>)'))
+        foreach ($payload in @($saved.Document) + $saved.Attachments) {
+            $guide | Should -Match ([regex]::Escape("](<$($payload.Link)>)"))
+            [IO.Path]::GetFullPath((Join-Path $bundle ([uri]::UnescapeDataString($payload.Link)))) |
+                Should -BeExactly $payload.Path
+        }
+        (Get-FileHash -LiteralPath $saved.Document.Path).Hash | Should -BeExactly (Get-FileHash -LiteralPath $original).Hash
+        (Get-FileHash -LiteralPath $saved.Attachments[0].Path).Hash | Should -BeExactly (Get-FileHash -LiteralPath $attachment).Hash
+
+        $page = Get-Content -LiteralPath $section.Path -Raw
+        Set-Content -LiteralPath $section.Path -NoNewline -Value ($page.Replace('Aliases: ', 'Aliases: Detail'))
+        $explanation = 'Selected **explanation**.'
+        $second = & $wiki -Action SaveDocument @bound -Title 'Walkthrough' -Summary 'Selected explanation.' `
+            -Markdown $explanation -TopicPath 'TOPICA','detail','Subsection X'
+        $second.Status | Should -BeExactly saved
+        Split-Path -Parent (Split-Path -Parent $second.Path) | Should -BeExactly $leafFolder
+        Get-Content -LiteralPath $second.Document.Path -Raw | Should -BeExactly $explanation
+        @(& $wiki -Action ListTopics).Count | Should -Be 4
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards creates no topics or bundles for invalid paths, selections, inputs or vault binding' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Blocked guide'; Summary = 'Disposable synthetic guide.'
+        }
+        $path = @('Unwritten','Child')
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath @() } |
+            Should -Throw '*one to 4 names*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath 'Unwritten',' ' } |
+            Should -Throw '*every topic path segment must have a name*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath 'Unwritten','B','C','D','E' } |
+            Should -Throw '*one to 4 names*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path -TopicId 'topic-gone-1234abcd' } |
+            Should -Throw '*cannot be combined*'
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path -Inbox } |
+            Should -Throw '*cannot be combined*'
+        { & $wiki -Action SaveDocument @request -TopicPath $path } | Should -Throw '*select exactly one*'
+
+        $missing = Join-Path $profile 'missing.png'
+        $result = & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path -AttachmentPath $missing
+        $result.Status | Should -BeExactly incomplete
+        $result.MissingInputs[0].Path | Should -BeExactly $missing
+        { & $wiki -Action SaveDocument @request -DocumentPath 'relative.txt' -TopicPath $path } |
+            Should -Throw '*absolute local path*'
+        $request.ExpectedVaultId = '0' * 32
+        { & $wiki -Action SaveDocument @request -Markdown 'Text' -TopicPath $path } | Should -Throw '*vault changed*'
+        @(Get-ChildItem -LiteralPath @((Join-Path $vault.VaultRoot 'topics'), (Join-Path $vault.VaultRoot 'inbox')) -Force).Count |
+            Should -Be 0
+    }
+
+    It 'test:PersonalWiki.ExplicitHierarchyGuards rejects ambiguous siblings and returns a duplicate without an unused branch' {
+        $vault = Select-Wiki (Join-Path $profile 'vault')
+        $request = @{
+            ExpectedVaultRoot = $vault.VaultRoot; ExpectedVaultId = $vault.VaultId
+            Title = 'Duplicate guide'; Summary = 'Disposable synthetic guide.'
+        }
+        $null = & $wiki -Action NewTopic -Title 'Shared'
+        $null = & $wiki -Action NewTopic -Title 'Other' -Aliases 'Shared'
+        { & $wiki -Action SaveDocument @request -Markdown 'New text' -TopicPath 'Shared','Unwritten' } |
+            Should -Throw "*ambiguous topic path segment 'Shared'*"
+
+        $first = & $wiki -Action SaveDocument @request -Markdown 'Existing text' -Inbox
+        $first.Status | Should -BeExactly saved
+        Add-Content -LiteralPath $first.Path -Value 'Keep my edits.'
+        $edited = Get-Content -LiteralPath $first.Path -Raw
+        $repeat = & $wiki -Action SaveDocument @request -Markdown 'Existing text' -TopicPath 'Unwritten','Child'
+        $repeat.Status | Should -BeExactly duplicate
+        $repeat.Path | Should -BeExactly $first.Path
+        Get-Content -LiteralPath $first.Path -Raw | Should -BeExactly $edited
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'topics') -Recurse -Force).Count | Should -Be 4
+    }
+
     It 'test:PersonalWiki.ProjectRouting binds two repositories and resolves equivalent origins from real linked worktrees' {
         $vault = Select-Wiki (Join-Path $profile 'vault')
         $project = & $wiki -Action NewTopic -Title 'Project'
