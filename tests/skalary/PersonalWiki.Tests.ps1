@@ -1282,13 +1282,25 @@ Describe 'Native personal wiki' {
         { & $wiki -Action NewTopic @bound -ExpectedVaultId ('0' * 32) -TopicPath $path } | Should -Throw '*vault changed*'
         @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 0
 
-        $inbox = & $wiki -Action Capture @bound -Url 'https://example.org/native/inbox' -Summary 'Saved before filing.'
+        $inboxUrl = 'https://example.org/native/inbox'
+        $inbox = & $wiki -Action Capture @bound -Url $inboxUrl -Summary 'Saved before filing.'
+        $text = Get-Content -LiteralPath $inbox.Path -Raw
+        $repeat = $bound + @{ Url = $inboxUrl; TopicPath = $path; Summary = 'Repeat evidence.' }
+        { & $wiki -Action Capture @repeat -TopicId $first.Id } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @repeat -Inbox } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @repeat -NewTopicTitle 'Inferred' } | Should -Throw '*cannot be combined*'
+        { & $wiki -Action Capture @repeat -EvidenceId 'saved-evidence' } | Should -Throw '*cannot be combined*'
+        $duplicate = & $wiki -Action Capture @repeat
+        $duplicate.Status | Should -BeExactly duplicate
+        $duplicate.Path | Should -BeExactly $inbox.Path
+        Get-Content -LiteralPath $inbox.Path -Raw | Should -BeExactly $text
+        @(Get-ChildItem -LiteralPath (Join-Path $vault.VaultRoot 'inbox') -Force).Count | Should -Be 1
+
         $inspection = & $wiki -Action InspectInbox
         $move = @{ VaultKey = $inspection.VaultKey; NoteId = $inspection.Notes[0].Id; TopicPath = $path }
         { & $wiki -Action MoveInboxNote @move -TopicId $first.Id } | Should -Throw '*cannot be combined*'
         { & $wiki -Action MoveInboxNote @move -TopicPath 'Unwritten',' ' } | Should -Throw '*every topic path segment*'
         { & $wiki -Action MoveInboxNote @move -VaultKey ('0' * 64) } | Should -Throw '*vault changed*'
-        $text = Get-Content -LiteralPath $inbox.Path -Raw
         Set-Content -LiteralPath $inbox.Path -NoNewline -Value ($text.Replace('/native/inbox', '/native/changed'))
         { & $wiki -Action MoveInboxNote @move } | Should -Throw '*does not match its saved source*'
         Test-Path -LiteralPath $inbox.Path -PathType Leaf | Should -BeTrue

@@ -947,6 +947,12 @@ switch ($Action) {
     { $_ -in @('InspectCapture', 'PrepareCaptureRouting', 'Capture') } {
         $vault = if ($Action -eq 'InspectCapture') { Get-CurrentVault } else { Get-BoundCaptureVault }
         $source = Resolve-SourceUrl $Url
+        $explicitPath = $PSBoundParameters.ContainsKey('TopicPath')
+        $inferredBranch = $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')
+        if ($Action -eq 'Capture' -and $explicitPath -and
+            ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $inferredBranch)) {
+            throw 'An explicit path cannot be combined with a destination topic ID, Inbox or inferred branch evidence.'
+        }
         $hash = Get-WikiDigest $source
         $identityName = Get-WikiReferenceName $hash
         $existing = Get-ExistingCapture $vault.VaultRoot $identityName
@@ -964,8 +970,6 @@ switch ($Action) {
         }
         $summaryLine = ConvertTo-WikiText $Summary 1000
         if (-not $summaryLine) { throw 'Supply a short evidenced summary or report that the source is unreadable.' }
-        $explicitPath = $PSBoundParameters.ContainsKey('TopicPath')
-        $inferredBranch = $PSBoundParameters.ContainsKey('NewTopicTitle') -or $PSBoundParameters.ContainsKey('EvidenceId')
         $projectRoute = $PSBoundParameters.ContainsKey('ProjectId')
         if ($Action -eq 'PrepareCaptureRouting') {
             if ($TopicId -or $explicitPath -or $inferredBranch) { throw 'Prepare routing for one existing project, not a destination proposal.' }
@@ -978,9 +982,6 @@ switch ($Action) {
                 Topics = @($topics | Select-Object Id, ParentId, Title, Description, Aliases)
                 Summaries = $prepared.Summaries; SummariesCapped = $prepared.SummariesCapped
             }
-        }
-        if ($explicitPath -and ($Inbox -or $PSBoundParameters.ContainsKey('TopicId') -or $inferredBranch)) {
-            throw 'An explicit path cannot be combined with a destination topic ID, Inbox or inferred branch evidence.'
         }
         if ($inferredBranch -and -not ($ProjectId -and $TopicId -and $NewTopicTitle -and $EvidenceId)) {
             throw 'An inferred child needs a project root, parent topic, child name and saved capture evidence.'
