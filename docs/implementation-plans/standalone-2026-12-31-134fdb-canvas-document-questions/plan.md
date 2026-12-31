@@ -57,7 +57,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 1: Ask from Plan docs
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 1.1 Send a question from a selected Plan docs passage (REQ-1, RISK-1, RISK-2) `M`
+- [x] 1.1 Send a question from a selected Plan docs passage (REQ-1, RISK-1, RISK-2) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** From an open Plan docs Markdown document, select a passage, choose **Ask Copilot**, and send one contextual question to the session already hosting the panel. This is the first usable slice; it does not depend on Wiki Overview.
