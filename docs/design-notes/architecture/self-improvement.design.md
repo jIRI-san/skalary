@@ -2,6 +2,7 @@
 description: Opted-in terminal advice and on-demand trusted-consumer run analysis.
 globs:
   - scripts/skalary/TerminalFeedback.psm1
+  - plugins/continue-implementation/agents/terminal-feedback-analyzer.agent.md
   - plugins/continue-implementation/skills/ci/assets/terminal-feedback.md
   - tests/skalary/TerminalFeedback.Tests.ps1
   - scripts/skalary/Get-RecentRunAdvice.ps1
@@ -26,6 +27,16 @@ unrelated staged content, original request snapshot refs and read authorization 
 No operator Git step is needed; pending CI never invokes advice and pending feedback never republishes a PR.
 Immutable artifact reads use `git cat-file blob`, avoiding Windows `git show` worktree-stat
 path-length failures. Missing ancestry/blob/access/transport returns a named pending reason.
+
+For a new App opt-in, select `continue-implementation:terminal-feedback-analyzer` from the enabled
+native CI plugin in an existing Skalary session, then authorize that session as `Destination` with
+the exact read scope. The owner verifies the App-selected profile and destination; installed files
+or receiver self-report alone do not establish selection. Before reservation, the operator may
+authorize [receiver preflight](../../../plugins/continue-implementation/skills/ci/assets/terminal-feedback.md#native-app-receiver)
+to verify the installed guide/helper and check only the granted snapshot refs without exposing
+contents. Preflight needs no key and produces no assessment or delivery observation. The profile
+adds no authority or transport. Already-admitted runs keep their original destination and grant;
+unknown access stays pending, and uncertain delivery is reconciled using the same key without resend.
 
 The helper hashes stable run ID plus the ordered full terminal source set. It pins separate artifact
 snapshot commits containing the terminal event, checks physical confinement, Git blobs, bounded sizes,
@@ -55,7 +66,8 @@ Live QZ/app/Podman/analyzer qualification remains a separate operator gate.
 "Check recent runs in Klikety" resolves one name from the host's existing
 trusted local repository mapping, not a new registry or a path inferred from evidence.
 CI's `Get-RecentRunAdvice.ps1 -Consumer <name> -TrustedConsumer <host-map>` collects evidence;
-the current authorized Skalary context applies the same terminal Analyzer contract.
+the current authorized Skalary context applies the same Analyzer contract without selecting a
+terminal receiver.
 `Read-CiFeedbackArtifact` and `Assert-CiFeedbackAssessment` are shared by both routes.
 The reader never notifies a receiver, replays a terminal request, edits a consumer or touches a provider.
 
