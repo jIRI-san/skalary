@@ -292,6 +292,50 @@ exit 0
                 -not @($evidence | Where-Object { -not $_.Success }).Count
             }
         }
+        function Initialize-ArchiveRetryFixture {
+            Initialize-Fixture -JournalOnly -SingleStep
+            Import-Module (Join-Path $script:repo 'scripts\skalary\DirectWorkflow.psm1') -DisableNameChecking
+            Set-Content $script:plan ((Get-Content $script:plan -Raw).Replace('- [ ] 1.1', '- [x] 1.1')) -NoNewline
+            $script:archiveSource = Commit $script:producer
+            $script:archiveReview = @{
+                OwnerSessionId = 'archive-owner'
+                Authorization = @{
+                    Reference = 'original-owner-choice'; OwnerSessionId = 'archive-owner'
+                    PlanId = 'abc123'; CriteriaCommit = $script:producerBase; Effect = 'local-archive'
+                }
+                Observation = @{
+                    AuthorizationRef = 'original-owner-choice'; State = 'not-started'; Starts = @()
+                }
+            }
+        }
+        function Start-FixtureArchiveReview([string]$RunId, [switch]$PreflightRefused, [switch]$Clean) {
+            $head = Git $script:producer @('rev-parse', 'HEAD')
+            $set = New-CiRevisionSet -Owner producer -PlanReference abc123 -FinalizationOnly -RunId $RunId `
+                -Repository @(@{ Id = 'producer'; Root = $script:producer; Branch = 'main'; Base = $head }) `
+                -Verification @('test:Fixture.Version', 'review:cr') -AppArchiveReview $script:archiveReview
+            if ($PreflightRefused) { return 'preflight-refused' }
+            $result = Write-DirectReviewReport -RepoRoot $script:producer -PlanReference abc123 `
+                -ReviewType cr -Stage final -Source $head -Scope @('whole-plan') -ResultOnly `
+                -Task @([pscustomobject]@{ Name = 'fixture sign-off'; Status = 'complete' }) `
+                -Verdict $(if ($Clean) { 'clean' } else { 'findings' }) `
+                -Finding @(if (-not $Clean) { 'The version agreement needs repair.' })
+            $script:archiveReview.Observation.State = 'reconciled'
+            $script:archiveReview.Observation.Starts += @{
+                Id = "review-$RunId"; RunId = $RunId; SourceCommit = $result.Source
+                Outcome = if ($Clean) { 'clean' } else { 'actionable-failure' }
+            }
+            return [pscustomobject]@{ Set = $set; Result = $result }
+        }
+        function Set-FixtureArchiveRepair {
+            Set-Content (Join-Path $script:producer 'version.txt') 'v2'
+            $script:repairHead = Commit $script:producer
+            $script:archiveReview.VerifyRepair = {
+                param($Failed, $Root, $Candidate)
+                $Failed['SourceCommit'] -ceq $script:archiveSource -and $Candidate -ceq $script:repairHead -and
+                    (Git $Root @('diff', '--name-only', $Failed['SourceCommit'], $Candidate)) -ceq 'version.txt' -and
+                    (Get-Content (Join-Path $Root 'version.txt') -Raw).Trim() -ceq 'v2'
+            }
+        }
         function Test-FinalizationAcceptance($Parameters) {
             # Keep the fixture's Git shorthand out of the acceptance script's command lookup.
             & (Get-Module CiCoordination) {
@@ -524,6 +568,71 @@ exit 0
             -not @($evidence | Where-Object { -not $_.Success }).Count
         }).Status | Should -Be 'verified'
         Test-Path (Join-Path $script:producer "docs\implementation-plans\archived\$script:folder\assets\reviews") | Should -BeFalse
+    }
+    It 'test:CiCoordinator.BoundedArchiveRetry needs a verified repair and retains the exact live review gate' {
+        Initialize-ArchiveRetryFixture
+        Start-FixtureArchiveReview 'no-review' -PreflightRefused | Should -Be 'preflight-refused'
+        $first = Start-FixtureArchiveReview 'initial'
+        $first.Result.Verdict | Should -Be 'findings'
+        $script:archiveReview.Observation.Starts += $script:archiveReview.Observation.Starts[0]
+        $script:archiveReview.VerifyRepair = { throw 'Unchanged source must not run repair proof.' }
+        { Start-FixtureArchiveReview 'same-source' } | Should -Throw '*requires a changed candidate*'
+
+        Set-FixtureArchiveRepair
+        $verifyRepair = $script:archiveReview.VerifyRepair
+        $script:archiveReview.VerifyRepair = { $false }
+        { Start-FixtureArchiveReview 'failed-proof' } | Should -Throw '*verified in-scope repair*'
+        $script:archiveReview.VerifyRepair = $verifyRepair
+        $retry = Start-FixtureArchiveReview 'retry' -Clean
+        $retry.Result.Source | Should -Be $script:repairHead
+        $verify = {
+            param($Revisions, $Checks)
+            $testPassed = (Get-Content (Join-Path $Revisions[0].Root 'version.txt') -Raw).Trim() -ceq 'v2'
+            $evidence = Invoke-DirectEvidence -RepoRoot $Revisions[0].Root -Marker $Checks `
+                -TestResult @{ 'Fixture.Version' = $testPassed } -ActiveReviewResult $live `
+                -CurrentSource $Revisions[0].Commit -RequestedScope @('whole-plan')
+            -not @($evidence | Where-Object { -not $_.Success }).Count
+        }
+        $heads = @{ producer = $script:repairHead }
+        $live = $null
+        { Test-CiRevisionSet $retry.Set -ExpectedHead $heads -Verify $verify } | Should -Throw '*verification failed*'
+        $live = $first.Result
+        { Test-CiRevisionSet $retry.Set -ExpectedHead $heads -Verify $verify } | Should -Throw '*verification failed*'
+        $live = $retry.Result
+        (Test-CiRevisionSet $retry.Set -ExpectedHead $heads -Verify $verify).Status | Should -Be 'verified'
+        { Start-FixtureArchiveReview 'not-a-live-review-recovery' } | Should -Throw '*original live evidence*'
+    }
+    It 'test:CiCoordinator.BoundedArchiveRetry does not refill exhausted attempts on a new run and base' {
+        Initialize-ArchiveRetryFixture
+        Start-FixtureArchiveReview 'initial' | Out-Null
+        Git $script:producer @('commit', '--allow-empty', '-qm', 'different commit, same tree') | Out-Null
+        $script:archiveReview.VerifyRepair = { throw 'An unchanged tree is not a repair.' }
+        { Start-FixtureArchiveReview 'moved-base' } | Should -Throw '*requires a changed candidate*'
+        Set-FixtureArchiveRepair
+        Start-FixtureArchiveReview 'retry' | Out-Null
+        Set-Content (Join-Path $script:producer 'version.txt') 'v3'
+        $source = Commit $script:producer
+        $script:archiveReview.VerifyRepair = { throw 'Exhaustion must precede repair verification.' }
+        { Start-FixtureArchiveReview 'new-run' } | Should -Throw '*automatic retry are exhausted*'
+        $admission = Get-CiAppArchiveReviewAdmission -RepoRoot $script:producer -Branch main `
+            -SourceCommit $source -PlanReference abc123 @script:archiveReview
+        $admission.Status | Should -Be 'stop'
+        $admission.StartsUsed | Should -Be 2
+    }
+    It 'test:CiCoordinator.BoundedArchiveRetry refuses active or unknown dispatch and changed authorization' {
+        Initialize-ArchiveRetryFixture
+        $observations = $script:archiveReview.Observation
+        foreach ($state in @('active', 'unknown', 'reconciled')) {
+            $observations.State = $state
+            { Start-FixtureArchiveReview "consider-$state" } | Should -Throw '*admission (reconcile)*'
+        }
+        $observations.State = 'not-started'
+        $observations.AuthorizationRef = 'unrelated-choice'
+        { Start-FixtureArchiveReview 'unbound-observation' } | Should -Throw '*admission (reconcile)*'
+        $observations.AuthorizationRef = 'original-owner-choice'
+        $script:archiveReview.Authorization.OwnerSessionId = 'other-owner'
+        { Start-FixtureArchiveReview 'different-owner' } | Should -Throw '*original local archive authorization*'
+        $observations.Starts.Count | Should -Be 0
     }
     It 'test:CiCoordinator.FinalizationOnlyAdmission refuses incomplete, unconfirmed, empty and archived plans' {
         Initialize-Fixture -JournalOnly

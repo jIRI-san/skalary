@@ -73,7 +73,10 @@ globs:
   substitution is authority. Podman carries those same native entries. The selected publisher
   snapshot is not an equality gate for installed versions, instruction/launcher bytes or provenance.
 - Environment versions and fingerprints are advisory observations, not compatibility or evidence.
-  The owner records explicit awareness once per run; workers inherit it. Later drift or unavailable
+  The owner records explicit awareness once per run; workers inherit it. A bounded native local App
+  archival effort reuses original explicit awareness under unchanged advisory conditions across its
+  admitted attempts, even if the run ID changes. Scope, actual capability and permissions are separate.
+  Later drift or unavailable
   observations do not rewrite or replace the original journal/run binding. An App host absent from
   the collector's process ancestry is an unavailable observation, not an admission failure. Actual capability and
   resource failures, criteria/product-source drift and journal integrity failures remain blocking.
@@ -162,6 +165,12 @@ globs:
   evidence gate acceptance. Missing authority/source drift stops without reconstruction or automatic
   rerun. Native App finalization also uses result-only review, owned by its finalizer; it never
   writes a tracked report during the exact-source archive lifecycle. Retained non-App review is unchanged.
+- Native local App archival admission binds the plan, criteria and owner to the original explicit
+  local archive authorization. The budget is one observed top-level terminal CR start and one
+  automatic retry after verified committed in-scope repair. Changed runs, candidates and bases do
+  not refill it. Preflight without a start does not consume it; uncertain/active dispatch must be
+  reconciled before any new dispatch. Existing records are observations, not review or effect
+  authority. A clean live result at exact source and separate effect permissions still gate archival.
 - Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
   for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
   source-set/scope/run result without rerunning consumer payloads or review. Ordinary Copilot-only

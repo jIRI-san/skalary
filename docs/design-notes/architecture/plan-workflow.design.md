@@ -407,6 +407,13 @@ sole CR uses `Write-DirectReviewReport -ResultOnly`, validates the live result/c
 then archives without creating/replacing `final.md`, just like ordinary App finalization. Parent
 acceptance remains worker-owned, not the coordinator-owned `ActiveReviewResult` route.
 
+Native local App applies `Get-CiAppArchiveReviewAdmission` before terminal review dispatch.
+`New-CiRevisionSet -FinalizationOnly -AppArchiveReview` enforces the same check before declaring
+that route. Owner observations count distinct review starts across runs under the original grant.
+Preflight without a start preserves the opportunity; active/unknown dispatch requires reconciliation.
+A retry needs a changed clean candidate and current proof of an accepted in-scope repair. The gate
+does not persist a budget, restore a live result, or grant an effect.
+
 `Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
 may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is
 path relocation, not reconstruction. Lost review stops. Compaction needing source edits requires

@@ -372,6 +372,11 @@ the new declaration/run and source/native binding; compaction needing source edi
 separate authorization. The parent accepts the worker-owned reviewed source/run, never reconstructed
 coordinator authority. Tracked reports are not part of this archive lifecycle.
 
+The native local App owner admits at most two observed terminal CR starts under the original archive
+grant: the initial sign-off and one retry for a proved in-scope repair. Run and source identities
+remain exact per attempt, not budget keys. An unknown worker dispatch blocks a replacement until
+reconciled; the worker never self-dispatches or infers archive permission from admission or history.
+
 Plan 2dd53a is bounded delivery by operator decision: native acceptance and Docker phase/usage evidence
 are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live rollout are deferred,
 not passed. The deferral does not establish runtime support or relax future rollout checks.

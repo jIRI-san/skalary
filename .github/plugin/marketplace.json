@@ -32,7 +32,7 @@
         "autopilot",
         "skill"
       ],
-      "version": "1.3.120"
+      "version": "1.3.121"
     },
     {
       "description": "Risk-selected code review and isolated local PR comparison for human review.",
@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.272"
+      "version": "1.0.273"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -110,7 +110,7 @@
         "delivery",
         "skill"
       ],
-      "version": "0.1.86"
+      "version": "0.1.87"
     },
     {
       "description": "One local Markdown wiki for capture, search, meeting review, editable tasks, and dated briefs.",
@@ -136,7 +136,7 @@
         "planning",
         "skalary"
       ],
-      "version": "1.0.48"
+      "version": "1.0.49"
     },
     {
       "description": "Process PR comments skill for classifying, fixing, and replying to review feedback.",

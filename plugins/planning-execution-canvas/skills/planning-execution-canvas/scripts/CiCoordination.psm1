@@ -782,6 +782,102 @@ function Assert-CiCriteria {
     }
 }
 
+function Get-CiAppArchiveReviewAdmission {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$RepoRoot,
+        [Parameter(Mandatory)][string]$Branch,
+        [Parameter(Mandatory)][string]$SourceCommit,
+        [Parameter(Mandatory)][string]$PlanReference,
+        [Parameter(Mandatory)][string]$OwnerSessionId,
+        [Parameter(Mandatory)][hashtable]$Authorization,
+        [Parameter(Mandatory)][hashtable]$Observation,
+        [scriptblock]$VerifyRepair
+    )
+
+    $root = Assert-CiCheckout -Root $RepoRoot -Branch $Branch -Commit $SourceCommit
+    $baseline = Test-PlanCriteriaBaseline -RepoRoot $root -PlanReference $PlanReference
+    $plan = Resolve-Plan -Reference $baseline.PlanId -RepoRoot $root
+    if ($plan.IsArchived -or -not (Get-PlanProgress -Path (Join-Path $plan.Path 'plan.md') -RepoRoot $root).IsComplete) {
+        return [pscustomobject]@{ Status = 'stop'; StartsUsed = $null
+            Reason = 'Archive review requires a completed, confirmed, unarchived plan.' }
+    }
+    Get-CiArchiveReviewDecision $root $Branch $SourceCommit $baseline $OwnerSessionId $Authorization $Observation $VerifyRepair
+}
+
+function Get-CiArchiveReviewDecision {
+    param(
+        [string]$Root, [string]$Branch, [string]$SourceCommit, [object]$Baseline, [string]$OwnerSessionId,
+        [hashtable]$Authorization, [hashtable]$Observation, [scriptblock]$VerifyRepair
+    )
+    $admission = [pscustomobject]@{ Status = 'stop'; Reason = ''; StartsUsed = $null }
+    if (-not $OwnerSessionId -or -not $Authorization) {
+        $admission.Reason = 'Archive review requires the original local archive authorization and its owner.'
+        return $admission
+    }
+    if ([string]::IsNullOrWhiteSpace($Authorization['Reference']) -or
+        $Authorization['OwnerSessionId'] -cne $OwnerSessionId -or $Authorization['PlanId'] -cne $baseline.PlanId -or
+        $Authorization['CriteriaCommit'] -cne $baseline.BaselineCommit -or $Authorization['Effect'] -cne 'local-archive') {
+        $admission.Reason = 'The original local archive authorization does not bind this owner and confirmed plan.'
+        return $admission
+    }
+
+    $admission.Status = 'reconcile'
+    $admission.Reason = 'Reconcile the original archive effort and any outstanding dispatch with the owner and actual review activity.'
+    if (-not $Observation) { return $admission }
+    $state = $Observation['State']
+    $observed = $Observation['Starts']
+    if ($Observation['AuthorizationRef'] -cne $Authorization['Reference'] -or
+        $state -cnotin @('not-started', 'reconciled') -or $observed -isnot [array] -or
+        (($state -ceq 'not-started') -ne ($observed.Count -eq 0))) {
+        return $admission
+    }
+
+    $starts = @()
+    foreach ($entry in $observed) {
+        if ($entry -isnot [hashtable] -or [string]::IsNullOrWhiteSpace($entry['Id']) -or
+            [string]::IsNullOrWhiteSpace($entry['RunId']) -or
+            $entry['SourceCommit'] -cnotmatch '^(?:[0-9a-f]{40}|[0-9a-f]{64})$' -or
+            $entry['Outcome'] -cnotin @('actionable-failure', 'clean')) {
+            return $admission
+        }
+        $previous = @($starts | Where-Object { $_['Id'] -ceq $entry['Id'] })
+        if (-not $previous.Count) { $starts += $entry }
+        elseif ($previous[0]['RunId'] -cne $entry['RunId'] -or
+            $previous[0]['SourceCommit'] -cne $entry['SourceCommit'] -or $previous[0]['Outcome'] -cne $entry['Outcome']) {
+            return $admission
+        }
+    }
+    $admission.StartsUsed = $starts.Count
+    $admission.Status = 'stop'
+    if (@($starts | Where-Object { $_['Outcome'] -ceq 'clean' }).Count) {
+        $admission.Reason = 'A clean review was already observed. Continue only with the original live evidence at its exact source.'
+        return $admission
+    }
+    if ($starts.Count -ge 2) {
+        $admission.Reason = 'The initial archive review and automatic retry are exhausted.'
+        return $admission
+    }
+    if ($starts.Count -eq 1) {
+        $failed = $starts[0]
+        $prior = $failed['SourceCommit']
+        $admission.Reason = 'Automatic archive review retry requires a changed candidate with verified in-scope repair of the failed review.'
+        if (-not $VerifyRepair -or $prior -ceq $SourceCommit -or
+            (Read-CiGit $root @('rev-parse', '--verify', "$prior^{commit}")) -cne $prior -or
+            (Read-CiGit $root @('rev-parse', "$prior^{tree}")) -ceq (Read-CiGit $root @('rev-parse', "$SourceCommit^{tree}"))) {
+            return $admission
+        }
+        $verified = @(& $VerifyRepair $failed $root $SourceCommit)
+        Assert-CiCheckout -Root $root -Branch $Branch -Commit $SourceCommit | Out-Null
+        if ($verified.Count -ne 1 -or $verified[0] -isnot [bool] -or -not $verified[0]) { return $admission }
+    }
+
+    $admission.Status = 'ready'
+    $admission.Reason = if ($starts.Count) { 'One automatic archive review retry is available.' }
+        else { 'The initial archive review is available.' }
+    return $admission
+}
+
 function New-CiRevisionSet {
     [CmdletBinding(DefaultParameterSetName = 'Implementation')]
     param(
@@ -794,6 +890,7 @@ function New-CiRevisionSet {
         [Parameter(Mandatory, ParameterSetName = 'Finalization')][switch]$FinalizationOnly,
         [Parameter(Mandatory, ParameterSetName = 'Finalization')]
         [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$')][string]$RunId,
+        [Parameter(ParameterSetName = 'Finalization')][hashtable]$AppArchiveReview,
         [ValidateSet('gpt-6.1-sol', 'gpt-6.2-sol', IgnoreCase = $false)][string]$BenchmarkModel,
         [object]$BenchmarkCandidate,
         [object]$BenchmarkSource,
@@ -858,6 +955,15 @@ function New-CiRevisionSet {
     if ($FinalizationOnly) {
         if ($plan.IsArchived -or -not (Get-PlanProgress -Metadata $metadata).IsComplete) {
             throw 'Finalization-only admission requires a complete, confirmed, unarchived plan.'
+        }
+        if ($PSBoundParameters.ContainsKey('AppArchiveReview')) {
+            if (-not $AppArchiveReview) { throw 'App archive review admission requires original effort observations.' }
+            $admission = Get-CiArchiveReviewDecision $ownerRepo.Root $ownerRepo.Branch $ownerRepo.Base $baseline `
+                $AppArchiveReview['OwnerSessionId'] $AppArchiveReview['Authorization'] `
+                $AppArchiveReview['Observation'] $AppArchiveReview['VerifyRepair']
+            if ($admission.Status -cne 'ready') {
+                throw "App archive review admission ($($admission.Status)): $($admission.Reason)"
+            }
         }
         if (Test-Path -LiteralPath (Join-Path $plan.Path "assets\coordination-$RunId.jsonl")) {
             throw 'Finalization-only admission requires a new run ID; preserve every existing journal.'
@@ -1795,6 +1901,7 @@ function Update-CiReviewLayerRevision {
 
 Export-ModuleMember -Function Get-CiBenchmarkModel, Get-CiBenchmarkSource, Get-CiBenchmarkCandidate, Test-CiBenchmarkCandidate, Test-CiBenchmarkSource,
     New-CiBenchmarkCanaryBootstrap, New-CiBenchmarkCanaryEvidence, Get-CiObservationalPilotMode,
-    New-CiObservationalPilotEvidence, Get-CiModelRequest, New-CiRevisionSet, Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
+    New-CiObservationalPilotEvidence, Get-CiModelRequest, Get-CiAppArchiveReviewAdmission, New-CiRevisionSet,
+    Get-CiReadySlice, Test-CiSliceResult, Add-CiAcceptedSlice,
     Test-CiRevisionSet, Complete-CiForeignStep, New-CiIntentGate, Invoke-CiControlledBatch, Get-CiIntentObservation,
     Get-CiDeliveryPlan, Get-CiReviewLayerRequest, Update-CiReviewLayerRevision

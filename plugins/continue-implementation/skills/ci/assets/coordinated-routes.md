@@ -22,7 +22,9 @@ second journal record. Retained routes without a journal use their existing run 
 The owner retains run ID, owner, actual answer and its advisory-only meaning, not a new ledger.
 
 Resume and later drift only warn when that run already has awareness. Legacy resumed runs obtain
-missing awareness once at admission; a new run needs new awareness. Unattended admission obtains
+missing awareness once at admission; a new run needs new awareness except for unchanged advisory
+conditions within the same [bounded native local App archive effort](./app-coordinator.md#bounded-native-local-archive-sign-off).
+Unattended admission obtains
 it before execution; workers inherit the owner's same-run record and never prompt or self-acknowledge.
 Missing inherited awareness returns to the owner with `42`, not a plugin-equality check. Archived
 history remains read-only and never asks for execution admission. Actual missing resources,
@@ -113,6 +115,9 @@ During admitted archival finalization, follow the route's rules for
 For coordinated App and whole-container finalization, follow the coordinator guides' source-integrity lifecycle and
 [terminal advice](./terminal-feedback.md). Preserve opt-in on resume; use admitted
 `<ci-root>/scripts/TerminalFeedback.psm1`, from the admitted source.
+Native local App checks the original authorization and observed starts before any terminal review
+dispatch. Its one automatic retry after verified in-scope repair does not change current live review
+or effect permissions. Follow the [local admission path](./app-coordinator.md#bounded-native-local-archive-sign-off).
 For retained non-app completion, commit approved source before final evidence and the sole terminal review.
 Archive only exact reviewed source; stop on drift or lost live result. After successful archival finalization, run installed
 `<ci-root>/scripts/Archive-Plan.ps1 -Plan <canonical-plan-id> -RepoRoot <canonical-repo-root>`.

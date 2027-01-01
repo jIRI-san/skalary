@@ -24,7 +24,8 @@ before dispatch. In the existing
 `assets/unattended-decissions.md` admission entry retain the exact run ID, owner, explicit
 **Acknowledge and proceed (Recommended)** answer and warning-only meaning. Reuse that same-run
 entry on resume/later drift; legacy runs obtain missing awareness once and new runs need their
-own answer. Absence, dismissal, details-only or mixed replies leave admission pending, never
+own answer, except for the same [bounded local archive effort](#bounded-native-local-archive-sign-off).
+Absence, dismissal, details-only or mixed replies leave admission pending, never
 require a matching version, instruction bytes or known installed commit. Do not create another
 awareness record or treat it as effect permission. Selected-issue owners instead call
 `Confirm-CiRuntimeAwareness -Journal <run.Journal>` through their existing journal after
@@ -761,6 +762,52 @@ Exclusive file access serializes appends; identical event redelivery is idempote
 redelivery refuses that append, not independently proved work. The journal is metadata/history,
 not transferable execution or review authority.
 
+### Bounded native local archive sign-off
+
+Before a local in-context App owner declares finalization-only or starts a native finalizer, use
+`Get-CiAppArchiveReviewAdmission` from admitted `CiCoordination.psm1`. Its budget belongs to the
+original explicit local archive authorization, not a run ID, current candidate, or integration base.
+Use the existing owner decision and actual review/session observations; journals and review history can
+point to observations, but cannot grant permission, establish no prior start, or restore a live result.
+
+With the original grant and actual sole owner verified, build these transient inputs:
+
+```powershell
+$archiveReview = @{
+    OwnerSessionId = $soleCoordinatorId
+    Authorization = @{
+        Reference = $originalLocalArchiveDecisionRef; OwnerSessionId = $soleCoordinatorId
+        PlanId = $planId; CriteriaCommit = $criteriaCommit; Effect = 'local-archive'
+    }
+    Observation = @{
+        AuthorizationRef = $originalLocalArchiveDecisionRef
+        State = $observedState; Starts = @($observedTerminalStarts)
+    }
+    VerifyRepair = $verifyExactRepair  # Only needed for an automatic retry
+}
+$admission = Get-CiAppArchiveReviewAdmission -RepoRoot $ownerRoot -Branch $branch `
+    -PlanReference $planId -SourceCommit $cleanHead @archiveReview
+```
+
+Use `not-started` with an empty array only when inspection proves no top-level terminal CR started
+under this authorization, including after a refused preflight. Use `reconciled` when the actual
+starts and their outcomes are known: each entry is a hashtable with `Id` (stable observed review
+reference), `RunId`, `SourceCommit` (full SHA), and `Outcome` (`actionable-failure` or `clean`).
+Count starts, not declarations, session creation, delegated CR tasks or log entries. A pending,
+possibly active, interrupted/unresolved, or unobservable dispatch gives `active` or `unknown`;
+do not claim `not-started` or repeat it. Reconcile across the original effort's runs.
+
+Dispatch only on `ready`, after rechecking actual runtime/native capability, required evidence,
+applicable human gates, and separate effect permissions. Mark an ambiguous dispatch unresolved
+until verified; `ready` is not a start, a review result, or permission to archive/publish. When one
+actionable failure was observed, the read-only `VerifyRepair` callback receives the failed start,
+owner root and current full candidate SHA. Return one Boolean from the existing acceptance checks
+on the committed in-scope repair and its current focused proof; a different SHA or base is not
+repair evidence. Reuse original explicit advisory awareness for unchanged conditions; actual
+capability rejection or changed scope, permission, or acknowledged conditions go to the existing
+owner gate. `reconcile` or `stop` means no new review/worker. After a clean observation, continue
+only from the original live result at its exact source. Leave other App and non-App routes unchanged.
+
 ### Explicit finalization-only admission
 
 Only after explicit operator re-admission, an already-complete, confirmed, unarchived plan may
@@ -772,11 +819,14 @@ Bind the sole owner repository's exact clean current `Base` and branch:
 $set = New-CiRevisionSet -FinalizationOnly -RunId $newRunId -Owner owner `
     -PlanReference $planId -Repository @(@{
         Id = 'owner'; Root = $ownerRoot; Branch = $branch; Base = $cleanHead
-    }) -Verification $currentTypedChecks
+    }) -Verification $currentTypedChecks -AppArchiveReview $archiveReview
 $journal = Open-CiCoordinationJournal -RevisionSet $set -RunId $newRunId `
     -WriterId $soleCoordinatorId -Identity $currentActualIdentity
 ```
 
+Pass `-AppArchiveReview` on the native local App route to check the bounded admission before the
+declaration; omit it for other routes. A retry under unchanged authorization does not need a new
+operator choice merely because this declaration uses a different run ID.
 Collect `$currentActualIdentity` with `Get-CiRuntimeIdentity` above using the executing host/CLI
 and native identity route for the new run, never copied old identity. Preserve any explicitly admitted
 `Feedback` on open/reopen. The new run ID must have no existing journal. No `-Slice`, dummy step,
@@ -855,7 +905,9 @@ CIP reconfirmation; no weaker proof, silent substitute or synthetic recovery. Re
 on admitted resume. Independent ready work may prove itself; affected work and dependents stay open.
 
 When the admitted run requires archival, close its required phases and dispatch one finalization
-worker using the admitted kickoff settings above. Native App archival owns current evidence, one terminal CR, conditional
+worker per admitted attempt using the kickoff settings above. For native local App, run the
+[bounded admission check](#bounded-native-local-archive-sign-off) immediately before dispatch,
+including when no finalization-only declaration is needed. Native App archival owns current evidence, one terminal CR per admitted attempt, conditional
 compaction and the archive move. Use `Write-DirectReviewReport -ResultOnly` for CR and any explicitly
 required live review at that exact archive source; no new or updated report is part of archive
 acceptance. Keep the actual result in the reviewing context. Report the full reviewed source commit and run ID;
