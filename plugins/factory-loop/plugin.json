@@ -1,6 +1,6 @@
 {
   "name": "factory-loop",
-  "version": "0.1.90",
+  "version": "1.0.0",
   "description": "Pick up and author GitHub issues or Azure Boards work items, report progress, and run a restartable delivery loop with explicit human gates.",
   "author": "jIRI-san",
   "license": "MIT",
