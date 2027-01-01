@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListTopics', 'NewTopic', 'InspectCapture', 'PrepareCaptureRouting', 'Capture',
+    [ValidateSet('ShowConfig', 'PreviewConfig', 'SetConfig', 'ListMeetingRules', 'PreviewMeetingRule',
+        'AddMeetingRule', 'EditMeetingRule', 'PauseMeetingRule', 'ResumeMeetingRule',
+        'ListTopics', 'NewTopic', 'InspectCapture', 'PrepareCaptureRouting', 'Capture',
         'InspectInbox', 'MoveInboxNote', 'OpenPersonalWiki',
         'SaveDocument', 'GetTopicRepositories', 'SetTopicRepositories',
         'Search', 'PrepareDeeperSearch', 'ResolveDeeperSearch', 'PrepareWorkIntake', 'ScreenWorkCalendar', 'ReceiveWorkIntake',
@@ -60,6 +62,11 @@ param(
     [string]$DueDate,
     [ValidateSet('transcript', 'aiInsight', IgnoreCase = $false)][string[]]$ApprovedArtifactKinds,
     [string]$RoutingJson,
+    [ValidateSet('Add', 'Edit', 'Pause', 'Resume')][string]$RuleChange = 'Add',
+    [string]$RuleId,
+    [string]$RulePrompt,
+    [switch]$MeetingRulesApproved,
+    [string]$MeetingRuleResultsJson,
     [string]$AsOf
 )
 
@@ -306,12 +313,13 @@ function ConvertTo-WikiInstant($Value, [TimeZoneInfo]$Zone) {
     throw [FormatException]::new('Supply an ISO date/time in the requested zone, or an explicit offset for an ambiguous time.')
 }
 
-function Set-WikiFile([string]$Path, [string]$Content, [Text.Encoding]$FileEncoding = $encoding, [scriptblock]$BeforeReplace) {
+function Set-WikiFile([string]$Path, [string]$Content, [Text.Encoding]$FileEncoding = $encoding,
+    [scriptblock]$BeforeReplace, [switch]$NoClobber) {
     $temporary = Join-Path ([IO.Path]::GetDirectoryName($Path)) ('.pw-' + [guid]::NewGuid().ToString('N') + '.tmp')
     Write-NewWikiFile $temporary $Content $FileEncoding
     try {
         if ($BeforeReplace) { & $BeforeReplace }
-        [IO.File]::Move($temporary, $Path, $true)
+        [IO.File]::Move($temporary, $Path, (-not $NoClobber))
     }
     finally { if ([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) } }
 }
@@ -332,8 +340,12 @@ function Read-WikiTextSnapshot([string]$Path) {
     finally { $reader.Dispose() }
 }
 
+function ConvertTo-WikiSingleLineText([string]$Text) {
+    return ($Text -replace '[\s\p{Cc}]+', ' ').Trim()
+}
+
 function ConvertTo-WikiText([string]$Text, [int]$Limit) {
-    $text = ($Text -replace '[\s\p{Cc}]+', ' ').Trim()
+    $text = ConvertTo-WikiSingleLineText $Text
     if ($text.Length -gt $Limit) { throw "Wiki text must be at most $Limit characters." }
     $text = $text.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
     return ($text -replace '([\\`*_\[\]{}~|#()])', '\$1') -replace '^(-|\+|=)', '\$1' `
@@ -899,6 +911,11 @@ switch ($Action) {
         Set-WikiFile $settingsPath "$json`n"
         return [pscustomobject]@{ Status = 'configured'; VaultRoot = $root; VaultId = $id }
     }
+    { $_ -in @('ListMeetingRules', 'PreviewMeetingRule', 'AddMeetingRule', 'EditMeetingRule', 'PauseMeetingRule', 'ResumeMeetingRule') } {
+        . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
+        . (Join-Path $PSScriptRoot 'MeetingRules.ps1')
+        return Invoke-WikiMeetingRuleConfig
+    }
     ListTopics {
         $vault = Get-CurrentVault
         return Get-TopicCatalog $vault.VaultRoot
@@ -1193,6 +1210,7 @@ switch ($Action) {
         if ($From -or $Until) { throw 'The scheduled visit determines its own bounded window.' }
         . (Join-Path $PSScriptRoot 'WorkIntake.ps1')
         . (Join-Path $PSScriptRoot 'MeetingRecords.ps1')
+        . (Join-Path $PSScriptRoot 'MeetingRules.ps1')
         . (Join-Path $PSScriptRoot 'ScheduledSync.ps1')
         return Invoke-ScheduledWorkSync
     }

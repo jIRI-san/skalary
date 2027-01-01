@@ -1,0 +1,14 @@
+# Decisions
+
+<!-- Key decisions made during planning — one bullet per decision. Extended rationale goes in assets/decisions/<topic>.md. -->
+<!--
+For relevant proposed change impacts, record applicable limits with source/owner and operator-selected
+plan bounds in DEC-N entries. State implementor instructions and alternatives; examples are not bans.
+A feature request or final plan confirmation cannot silently override a separately owned project limit.
+-->
+
+- **DEC-1: Chat config and local rule identity.** Selected approach: list, add, edit or pause named rules via `/pw-config` for the bound wiki. Preview and explicitly confirm changes, including that the next previously approved visit uses the new rule set. Stable rule IDs survive edits. Do not put rule prompts in the job or canvas. The operator owns rule content and wiki selection; the personal wiki design note owns the local one-vault and explicit setup boundaries.
+- **DEC-2: Scope and consent stay with the existing visit.** Require the operator's explicit job opt-in to transcript classification and match retention, the expected work account, exact vault, named zone, existing attendance/selection and eligible transcript authorization. Preserve the documented bounded Local App window and cap. No retroactive scan of already-filed or dismissed occurrences, new timers, new permissions, or automatic fallback on denial. With no approved active rules, use ordinary sync unchanged. A recap is not a transcript match input.
+- **DEC-3: Output is a review task, not an imported commitment.** One undated Markdown checkbox per stable rule and exact occurrence; retain a short paraphrase, rule-label snapshot, occurrence display information and approved link with it. Do not infer owners or due dates or change the existing action ownership filter. The brief uses the existing canonical task projection and schedule. Show positive matches read-only in Meeting review; no canvas rules editor or no-match audit history.
+- **DEC-4: Check staleness and preserve editable output.** Pin the rule set through the existing visit receipt and recheck before publishing; no stale results under changed settings. Keep completed/edited rows and saved attribution on repeated writes. A missing or rejected expected result on an eligible read cannot silently mark it complete. Reuse the existing coverage and overlap; add no parallel queue or separate checkpoint.
+- **DEC-5: Native package and qualification.** Keep changes within the personal wiki publisher path and its existing tests/docs, with no new libraries, database or generated installation copies. Use the plugin registry's native manifest source layout and catalog regeneration for the product payload. Fixture acceptance is not authorization to activate or qualify a work account. The operator owns live qualification; no rollout, schedule, merge or publication permission follows from this plan.

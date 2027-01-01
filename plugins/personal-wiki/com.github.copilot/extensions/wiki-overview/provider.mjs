@@ -16,7 +16,7 @@ const maxPanelQuestions = 256;
 const digest = /^[0-9a-f]{64}$/;
 const attemptId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const allowedFields = new Set(["view", "vaultKey", "topicId", "noteId", "recordId", "revision", "decision",
-    "taskId", "taskText", "dueDate", "title", "description"]);
+    "taskId", "taskText", "dueDate", "title", "description", "rulePage"]);
 const actions = ["decide", "moveInbox", "openEditor", "editDocument", "editTask", "completeTask"];
 
 function selectedPassageLabel(filename) {
@@ -151,7 +151,7 @@ export function createWikiCanvas(createCanvas, load = readWikiOverview) {
                 for await (const chunk of request) chunks.push(chunk);
                 body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
                 if (!body || typeof body !== "object" || Array.isArray(body) ||
-                    (!questionRoute && (!["browse", "tasks", "review", ...actions].includes(body.view) ||
+                    (!questionRoute && (!["browse", "tasks", "review", "ruleMatches", ...actions].includes(body.view) ||
                         Object.entries(body).some(([key, value]) => !allowedFields.has(key) || typeof value !== "string")))) {
                     throw new Error("Invalid Wiki Overview request fields.");
                 }

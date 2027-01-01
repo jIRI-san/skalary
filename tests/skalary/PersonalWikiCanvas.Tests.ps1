@@ -78,6 +78,23 @@ Describe 'Native Wiki Overview' {
         Invoke-OverviewFixture 'stale' (New-PersonalWikiOverviewFixture $root $wiki)
     }
 
+    It 'test:PersonalWiki.MeetingRuleOverview shows saved rule attribution after filing, rename and task completion' {
+        Invoke-OverviewFixture 'ruleMatches' (New-PersonalWikiRuleOverviewFixture $root $wiki)
+    }
+
+    It 'test:PersonalWiki.MeetingRuleLockedOverview keeps readable matches when another file is locked' {
+        $fixture = New-PersonalWikiRuleOverviewFixture $root $wiki
+        $before = [Convert]::ToBase64String([IO.File]::ReadAllBytes($fixture.RuleTaskPath))
+        $fixture | Add-Member -NotePropertyName LockHeld -NotePropertyValue $true
+        $lock = [IO.File]::Open($fixture.RuleTaskPath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        try { Invoke-OverviewFixture 'lockedRuleMatch' $fixture }
+        finally { $lock.Dispose() }
+
+        $fixture.LockHeld = $false
+        Invoke-OverviewFixture 'lockedRuleMatch' $fixture
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($fixture.RuleTaskPath)) | Should -BeExactly $before
+    }
+
     It 'test:PersonalWiki.TaskEditing changes only the selected Markdown row across legacy scope entry points and refuses stale writes' {
         $env:COPILOT_HOME = Join-Path $root 'copilot'
         $personal = & $wiki -Action SetConfig -VaultPath (Join-Path $root 'personal') -Mode Setup -Confirmed

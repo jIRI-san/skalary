@@ -714,7 +714,44 @@ function showReview(data) {
     }
 }
 
-async function load(change, pendingControl) {
+async function showRuleMatches(section, page) {
+    let data;
+    try {
+        ({ Data: data } = await request({ view: "ruleMatches", vaultKey, rulePage: String(page) }));
+    } catch (error) {
+        section.replaceChildren();
+        node(section, "p", `Saved rule matches unavailable: ${error.message}`, "error");
+        return;
+    }
+    section.replaceChildren();
+    if (!data.PageCount) return;
+    const heading = node(section, "h3", "Saved rule matches");
+    heading.tabIndex = -1;
+    if (data.Invalid) node(section, "p", `Invalid saved match records on this page: ${data.Invalid}.`, "error");
+    if (data.Rows.length) {
+        const list = node(section, "ul");
+        for (const match of data.Rows) {
+            const item = node(list, "li");
+            node(item, "strong", match.RuleLabel);
+            node(item, "p", `${match.Subject} - ${match.Occurred}`, "muted");
+            node(item, "p", match.Context);
+        }
+    }
+    if (data.PageCount > 1) {
+        const controls = node(section, "div", undefined, "controls");
+        node(controls, "span", `Page ${data.Page} of ${data.PageCount}`);
+        for (const [label, target] of [["Previous matches", data.Page - 1], ["Next matches", data.Page + 1]]) {
+            const control = button(controls, label, async () => {
+                const next = await load(undefined, control, { section, page: target });
+                next?.focus({ preventScroll: true });
+            });
+            control.disabled = target < 1 || target > data.PageCount;
+        }
+    }
+    return heading;
+}
+
+async function load(change, pendingControl, matches) {
     if (busy) return;
     dismissQuestionMenu();
     busy = true;
@@ -739,6 +776,11 @@ async function load(change, pendingControl) {
     status.textContent = opening ? "Opening VS Code..." : moving ? "Moving note..." : editing ? "Saving Markdown..." :
         taskChange ? "Saving task..." : change ? "Saving decision..." : "Reading local wiki...";
     try {
+        if (matches) {
+            const next = await showRuleMatches(matches.section, matches.page);
+            status.textContent = "";
+            return next;
+        }
         if (change) {
             const { Data: data } = await request(change);
             if (opening) {
@@ -778,7 +820,10 @@ async function load(change, pendingControl) {
         content.replaceChildren();
         if (view === "browse") heading = showBrowse(result.Data);
         if (view === "tasks") heading = showTasks(result.Data);
-        if (view === "review") showReview(result.Data);
+        if (view === "review") {
+            showReview(result.Data);
+            await showRuleMatches(node(content, "section"), 1);
+        }
         status.textContent = saved ? savedMessage : "";
     } catch (error) {
         if (opening) {

@@ -61,3 +61,66 @@ function New-PersonalWikiOverviewFixture([string]$Root, [string]$Wiki) {
     }
     finally { $env:COPILOT_HOME = $previous }
 }
+
+function New-PersonalWikiRuleOverviewFixture([string]$Root, [string]$Wiki) {
+    $fixture = New-PersonalWikiOverviewFixture $Root $Wiki
+    $previous = $env:COPILOT_HOME
+    try {
+        $env:COPILOT_HOME = $fixture.Home
+        $specs = @(
+            @{ name = 'Instrument <reliability>'; reason = 'Recheck the [aperture] in cold conditions.' }
+            @{ name = 'Field procedure'; reason = 'Review the revised cold-weather measurement procedure.' }
+        )
+        $prompt = 'Inspect fixture discussion for review topics.'
+        $rules = @(foreach ($spec in $specs) {
+            $ruleArgs = @{ VaultKey = $fixture.WorkKey; Title = $spec.name; RulePrompt = $prompt }
+            $preview = & $Wiki -Action PreviewMeetingRule @ruleArgs
+            $rule = & $Wiki -Action AddMeetingRule @ruleArgs -ExpectedInputId $preview.InputId -Confirmed
+            [pscustomobject]@{ RuleId = $rule.RuleId; Name = $spec.name; Reason = $spec.reason }
+        })
+        $calendar = $fixture.Receipt.CalendarJson | ConvertFrom-Json -AsHashtable
+        $calendar.occurrences = @($calendar.occurrences | Where-Object id -CEQ 'calendar-confirmed')
+        $observations = @($fixture.Receipt.ObservationJson | ConvertFrom-Json -AsHashtable |
+            Where-Object eventId -CEQ 'calendar-confirmed')
+        [void]$observations[0].Remove('rawTranscript')
+        $job = @{
+            WorkScopeApproved = $true; ExpectedVaultRoot = $fixture.Work; ExpectedVaultId = $fixture.WorkId
+            ExpectedAccountId = $calendar.accountId; TimeZone = $fixture.Receipt.TimeZone; SyncAt = '2025-11-01T14:00:00-07:00'
+            ApprovedArtifactKinds = @('transcript'); MeetingRulesApproved = $true
+        }
+        $admitted = @{
+            ExpectedWindowId = (& $Wiki -Action PrepareScheduledSync @job).WindowId
+            CalendarJson = ConvertTo-Json -InputObject $calendar -Depth 10 -Compress
+            ObservationJson = ConvertTo-Json -InputObject $observations -Depth 10 -Compress
+        }
+        $evidence = & $Wiki -Action InspectScheduledEvidence @job @admitted
+        $candidate = $evidence.Candidates[0]
+        $outcomes = @(foreach ($rule in $rules) {
+            @{
+                id = $candidate.Id; ruleId = $rule.RuleId; eventId = $candidate.EventId
+                onlineMeetingId = $candidate.Artifact.MeetingId; artifactId = $candidate.Artifact.Id
+                status = 'match'; reason = $rule.Reason
+            }
+        })
+        $routes = @(@{ id = $candidate.Id; topicId = $fixture.WorkTopicId; draft = $fixture.Draft })
+        $result = & $Wiki -Action CompleteScheduledSync @job @admitted -ExpectedInputId $evidence.InputId `
+            -RoutingJson (ConvertTo-Json -InputObject $routes -Depth 10 -Compress) `
+            -MeetingRuleResultsJson (ConvertTo-Json -InputObject $outcomes -Compress)
+        if ($result.Status -cne 'complete' -or $result.RuleTasks.Count -ne 2 -or $result.Records[0].Status -cne 'filed') {
+            throw 'The rule fixture did not produce both matches and file the meeting.'
+        }
+
+        $edit = @{ VaultKey = $fixture.WorkKey; RuleId = $rules[0].RuleId; Title = 'Renamed rule'; RulePrompt = $prompt }
+        $preview = & $Wiki -Action PreviewMeetingRule @edit -RuleChange Edit
+        $null = & $Wiki -Action EditMeetingRule @edit -ExpectedInputId $preview.InputId -Confirmed
+        $fixture | Add-Member -NotePropertyMembers @{
+            ExpectedMatches = @(foreach ($rule in $rules) {
+                @{ RuleLabel = $rule.Name; Subject = $candidate.Subject; Occurred = $candidate.Start; Context = $rule.Reason }
+            })
+            RuleTaskPath = ($result.RuleTasks | Where-Object RuleId -CEQ $rules[0].RuleId).Path
+            RuleSettingsPath = $preview.SettingsPath
+        }
+        return $fixture
+    }
+    finally { $env:COPILOT_HOME = $previous }
+}
