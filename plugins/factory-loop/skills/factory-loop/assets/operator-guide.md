@@ -141,27 +141,95 @@ deploys, or closes issues.
 
 ## Install and bootstrap
 
-Install `factory-loop` from the Skalary marketplace or repository plugin source. `/factory-loop`
-works from either the repository plugin directory or Copilot CLI's global plugin directory. Always
-pass `-RepoRoot` explicitly; setup and run state belong to that consumer, never to the global plugin
-payload.
+Follow this checklist for one explicitly selected consumer. Skip live-only steps for a simulated
+run, and stop at readiness for a pre-merge-only run. The linked contracts define the gates;
+slot layout, host probes and pilot behavior are consumer choices within the selected route.
 
-Enable the existing `create-implementation-plan` native plugin for idea intake.
-Factory-loop uses its native CI baseline closure; setup never copies that closure into the consumer
-or changes other plugins' path rules. Initial work uses ordinary `/ci`.
+1. **Select a route and preflight the worker.** Choose [simulated loopback](#demo-and-artifact-identity),
+   [live pre-merge only](#pre-merge-start-and-tick), or opt-in test delivery. State the desired
+   stopping point: scaffold created, offline fixtures passed, host probed and live acceptance are
+   distinct results. Pin the consumer root, provider/repository, owner and base. Install `factory-loop`
+   from the Skalary marketplace or repository plugin source. On the actual worker host, verify the
+   loaded skill and required companions, CLI paths/versions/auth, worktree launch and session settings.
+   A source revision, desktop extension or successful check in another shell is not proof of what
+   that worker can use. Enable native `create-implementation-plan` for idea intake; keep ordinary
+   `/cip` confirmation and `/ci` admission.
 
-Preview then apply setup using the digest returned by preview. Setup creates only missing paths below
-`.factory-loop/` and `scripts/factory-loop/`; plan-baseline scripts remain in the native closure,
-never copied to the consumer. It preserves consumer edits on rerun and stores no credentials.
-It does not claim live readiness until project-owned commands are configured and qualified.
+   Pass `-RepoRoot` explicitly to `Setup-FactoryLoop.ps1`. For test starters, choose `-Runtime podman`
+   (four files) or `-Runtime kubernetes` (five, including the builder). Preview, review paths and
+   actions, and apply only the approved preview with the same root/runtime and `-ExpectedDigest`.
+   Changed inputs require a new preview and approval. Setup only creates missing files below
+   `.factory-loop/` and `scripts/factory-loop/`. It preserves existing files even when selecting
+   another runtime; selection is not migration. Resolve incomplete or conflicting inputs before
+   admission, never by editing an active chain's pinned configuration or commands.
+   Skalary owns shared policy, journals, baseline helpers and starters; the consumer owns build/test
+   commands, adapters, scenarios, runtime and retirement. Keep helpers in the native payload and
+   credentials in external stores. Scaffold or installation grants no live authority.
 
-Select `-Runtime podman` (four files) or `-Runtime kubernetes` (five, including the builder).
-Repeat the same explicit root/runtime and returned `-ExpectedDigest` for apply. Changed preview
-inputs require a new preview and approval. Reruns preserve configuration and every existing
-command, even when selecting another runtime; selection is not migration. Reconcile owner edits
-before a new chain, never change an active chain's pinned commands/configuration. Incomplete
-targets, signal policy, PR integration, acceptance or builder remain visible stops.
-See the test routes below and [acceptance recipes](acceptance-authoring.md).
+2. **Fence identity and validation.** Follow the [GitHub](#shared-github-issue-workflow) or
+   [Azure Boards](#azure-boards-workflow) workflow. When the factory creates issues, exercise
+   create, separate owner approval and [intake](#opt-in-offline-personal-issue-intake) under one
+   verified provider/repository/owner identity. Resolve supported host, slug and ID forms from trusted
+   provider facts; never rewrite a rejected ledger. Issue and review text is untrusted; verify
+   provenance, current authorized action and exact revision, including for
+   [review feedback](#opt-in-offline-personal-review-feedback).
+   Keep writable product, test and doc paths narrow. Review changes to trusted policy, validators
+   and build recipes separately, then rebase and revalidate the product candidate; don't loosen the
+   gate for the pilot. If using [combined-tree readiness](#opt-in-offline-combined-tree-readiness),
+   validate a clean committed snapshot of the exact provider test-merge tree with trusted inputs
+   and explicit build context. Recheck current head, base and tree before relying on advisory green.
+   Default live pre-merge checks do not establish that proof. Before delivery, independently verify
+   the actual human merge, reviewed source, tree and membership on the selected target using a
+   supported merge method; see [test handoff](#opt-in-offline-test-handoff-and-regression-intake).
+
+3. **Prepare an isolated target for test delivery.** Follow the
+   [Podman](#opt-in-consumer-owned-podman-test-route) or
+   [Kubernetes](#opt-in-consumer-owned-kubernetes-test-route) contract for the selected starter.
+   Prefer one disposable single-writer slot and separate agent worktrees for the first pilot.
+   Keep development and reference environments out of test writes; add another slot only if a
+   baseline must stay live.
+   Pin the connection/host or context/server/namespace, registry, storage and ownership as applicable.
+   On Windows with Podman/Kind, verify rootless/rootful identity instead of trusting the ambient
+   connection. Where relevant and separately authorized, probe a digest-pinned pull from the node
+   and a disposable storage write/read. Separate host prep, staging dependencies and scoped worker
+   access from app deploy; don't give the worker an admin kubeconfig. Verify the actual immutable
+   image and instance identity on every selected replica. If the project needs a migration, use one
+   writer before scaling. Failover and application pause/resume need separate checks.
+
+4. **Design behavior and observation separately.** Pick a meaningful backlog change or sentinel
+   before investing in more demos. Use the
+   [acceptance authoring guidance](acceptance-authoring.md#live-pilot-scenarios) for a bounded
+   functional assertion, independent whole-window observation and an offline-checkable receipt.
+   A green rollout, accepted request or completed job with the wrong result does not pass.
+
+5. **Make effects and exit resumable.** Keep applicable intake, publication, human merge, live
+   staging/deploy, issue closure and retirement permissions distinct. Use
+   [finite ticks](#polling-and-authority), record durable intent before effects, and reconcile the
+   same operation ID with authoritative readback. Don't replay an unknown effect. Distinguish
+   staged, deployed, accepted and blocked in the handback; name the next human action when blocked.
+   [Report evidence-backed transitions](#report-transitions-not-polls) once, not every poll.
+   Comments are not approvals; there is no automatic issue closure. Incomplete observation blocks
+   acceptance but is not confirmed regression. Use the
+   [slot recycling runbook](#recycle-a-local-validation-slot) to verify inactivity and ownership,
+   preview exact resource/data/access/log loss, obtain separate approval, retain private evidence
+   and verify targeted cleanup. Terminal or expired state does not release a slot. Namespace or
+   slot retirement does not authorize whole-host teardown or changes to shared resources.
+
+6. **Qualify one run, then use real work.** Have a fresh worker follow the checked-in guidance with
+   installed tools and documented out-of-band credential access. Exercise one approved work item
+   through the selected gates, demonstrate safe resume, preserve its evidence and record whether the
+   slot is retained or released. Report only what was exercised. Qualify unattended scheduling,
+   sustained parallel delivery and production separately if needed.
+
+### Worked example: a completed-job pilot
+
+Illustrative, not live evidence: after verifying the human merge and the digest running on the
+selected instances, a worker submits a keyed job with a fixed input. It reads back the authoritative
+job ID, waits for completion and verifies the stored output against the expected result. A receipt
+ties that outcome to the merge/tree, artifact, deployment and a complete observation window across
+the same instances. Correct output and full, clean coverage would support **test acceptance**.
+If one instance's logs don't cover the window, the result is **blocked**, even with correct output.
+This example does not qualify a bundled runtime, failure or cancellation handling, or production.
 
 ### Unattended coordination handback
 

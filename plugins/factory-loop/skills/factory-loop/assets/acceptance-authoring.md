@@ -23,6 +23,27 @@ before production promotion.
 Never put credentials, customer logs, or raw production data in an acceptance asset. Missing
 permissions, query coverage, or artifact identity is blocked/inconclusive, not a passing result.
 
+## Live pilot scenarios
+
+- **Behavior.** Put the scenario, expected result, timeout and failure modes in a named trusted
+  consumer profile, not in the generic runner. Use deterministic input; pin any public input data
+  and document required egress. For a data job, verify the stored output as applicable: media type,
+  exact bytes/digest or bounded metrics. Use a stable scoped idempotency key and read back the
+  authoritative job identity. After a lost response or transient not-found, reconcile the original
+  submission before taking further action; neither proves there was no effect. Keyed admission does
+  not guarantee exactly-once downstream effects.
+- **Observation.** Preflight effective log levels, actual formats, coverage anchors and read caps.
+  Check the entire bounded window on the same unrestarted pod/container instances. Exercise
+  rejection of mixed-instance, unknown or truncated history, replacements and restarts. A
+  consumer-defined startup allowance before the window cannot weaken checks inside it or replace
+  a valid coverage anchor. Correct output with incomplete coverage is blocked, not accepted or
+  a confirmed regression.
+- **Evidence.** Keep a credential-free consumer receipt binding the human merge/tree, artifact
+  digest, deployment, actual instances, work ID, expected/actual result and observation window.
+  A fresh worker should verify it offline against retained trusted evidence and reject mismatched
+  or tampered records. Retain bounded proofs rather than raw inputs or logs. This is consumer
+  guidance, not a new factory receipt format or a substitute for the selected runtime's contract.
+
 ## Podman and Kubernetes test-delivery recipes
 
 These starters use `-PayloadJson`, not the loopback demo's `-ArtifactRoot` interface. Target its
@@ -31,11 +52,10 @@ The Kubernetes adapter separately checks and returns bound `instances`. Implemen
 acceptance stubs deliberately throw. Never substitute a check against the mutable checkout or
 another environment started by a unit/integration test.
 
-For a later QZ status scenario, query the selected deployment's expected cluster membership/status.
+For a status scenario, query the selected deployment's expected cluster membership or status.
 For a completed-job scenario, submit a correlated job to that deployment and verify its completed
 state and expected result within a bounded wait. An accepted request or HTTP status is insufficient.
-These are recipe guidance only: existing QZ tests are references, not proof of deployed behavior;
-no QZ operation or pilot is authorized.
+These recipes are guidance, not proof of deployed behavior or permission to run a pilot.
 
 Keep runtime observation independent: map known timestamped single-token signals to
 `ok`/`failed`/`error`/`critical` and require full selected-instance/window coverage. A wrong result

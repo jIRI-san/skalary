@@ -42,8 +42,9 @@ and evidence publication import that same closure. Repair declares autopilot as 
 and the launcher binds both plugins to the coordinator's exact publisher revision.
 
 Selected setup is create-missing/preserve-existing, not a runtime migration or automatic update.
-The installed operator/acceptance guides cover both starters and QZ recipes; the repository entry
-point is [repository integrations](../../factory-loop/repository-integrations.md). Native fixture
+The bundled [setup checklist](../../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#install-and-bootstrap)
+owns the order of operations and links to the existing contracts. The repository
+[integration notes](../../factory-loop/repository-integrations.md) cover runtime configuration. Native fixture
 proof copies manifest `files[].src` and executes public setup/start/tick for independent Podman and
 Kubernetes Git consumers with distinct acceptance results. After real start admission, that focused
 case seeds an offline acceptance-stage checkpoint; separate lifecycle cases cover merge/build/deploy

@@ -65,11 +65,14 @@ still needs a separately selected existing scheduler; this route adds none.
 
 ## Setup
 
-Preview, inspect the planned paths and digest, then apply that exact preview:
+Start with the [consumer setup checklist](./assets/operator-guide.md#install-and-bootstrap) to
+select a route and preflight the worker. Preview, inspect the planned paths and digest, then apply
+only the approved preview to the same consumer:
 
 ```powershell
-<factory-root>/scripts/Setup-FactoryLoop.ps1 -Action preview -RepoRoot .
-<factory-root>/scripts/Setup-FactoryLoop.ps1 -Action apply -RepoRoot . -ExpectedDigest <digest>
+<factory-root>\scripts\Setup-FactoryLoop.ps1 -Action preview -RepoRoot <consumer>
+# After explicit approval of the preview:
+<factory-root>\scripts\Setup-FactoryLoop.ps1 -Action apply -RepoRoot <consumer> -ExpectedDigest <digest>
 ```
 
 Setup writes only missing project-owned files. Plan-baseline scripts execute from the native payload.
@@ -77,9 +80,9 @@ It never stores credentials, copies skills or overwrites existing consumer conte
 For an idea, use `/cip` to create and confirm a plan; for a prepared plan, verify its confirmation
 before ordinary `/ci` admission.
 
-`-Runtime podman` explicitly selects consumer-owned test config/command/acceptance starters in both
-preview and apply. Missing target and behavior inputs block use. See the operator guide; installation
-does not authorize runtime effects, machine startup or a live demonstration.
+For test starters, pass the same `-Runtime podman` or `-Runtime kubernetes` to preview and apply.
+Incomplete target and behavior inputs block use. Setup does not authorize runtime effects,
+machine startup or a live demonstration.
 
 ## Local demo
 

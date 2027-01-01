@@ -3,8 +3,10 @@
 One installed `factory-loop` plugin serves separate consumer repositories. Each consumer owns its
 configuration, runtime commands, acceptance and signal policy; the native plugin owns the
 coordinator and CI baseline helpers. There is no plugin per query and installation never sets up
-a consumer. Use the installed skill's `assets/operator-guide.md` for the full envelope and gates,
-and `assets/acceptance-authoring.md` for functional checks.
+a consumer. Start with `/factory-loop setup` and the installed
+[consumer setup checklist](../../plugins/factory-loop/skills/factory-loop/assets/operator-guide.md#install-and-bootstrap).
+Use the details below for runtime-specific configuration and the installed
+[acceptance guide](../../plugins/factory-loop/skills/factory-loop/assets/acceptance-authoring.md) for pilot checks.
 
 ## Select, preview, apply, rerun
 
