@@ -181,8 +181,24 @@ function Get-ScheduledMeetingRuleGap($Rules, $Candidate, $Results) {
 
 function Read-MeetingRuleTask([IO.FileSystemInfo]$Item, [string]$ExpectedRuleId) {
     if ($Item -isnot [IO.FileInfo] -or $Item.Length -gt 64KB) { return }
-    $lines = @(Get-Content -LiteralPath $Item.FullName -Encoding utf8 -TotalCount 11)
-    if ($lines.Count -ne 11 -or ($lines -join "`n") -cnotmatch (
+    $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Item.FullName), $encoding)
+    try { $bytes = $reader.ReadBytes(64KB + 1) }
+    finally { $reader.Dispose() }
+    if ($bytes.Length -gt 64KB) { return }
+    # BOM auto-detection can replace the strict decoder. Select the encoding before decoding.
+    $format = switch -Wildcard ([Convert]::ToHexString($bytes, 0, [Math]::Min(4, $bytes.Length))) {
+        'FFFE0000' { [Text.UTF32Encoding]::new($false, $true, $true); break }
+        '0000FEFF' { [Text.UTF32Encoding]::new($true, $true, $true); break }
+        'FFFE*' { [Text.UnicodeEncoding]::new($false, $true, $true); break }
+        'FEFF*' { [Text.UnicodeEncoding]::new($true, $true, $true); break }
+        'EFBBBF*' { [Text.UTF8Encoding]::new($true, $true); break }
+        default { $encoding }
+    }
+    $offset = $format.GetPreamble().Length
+    try { $text = $format.GetString($bytes, $offset, ($bytes.Length - $offset)) }
+    catch [Text.DecoderFallbackException] { return }
+    $lines = $text -split '\r\n|\n|\r', 12
+    if ($lines.Count -lt 11 -or ($lines[0..10] -join "`n") -cnotmatch (
             '\A# Meeting rule: (?<label>\S[^\n]*)\n\nRule ID: (?<id>[a-f0-9]{32})\n' +
             'Meeting: (?<subject>\S[^\n]*)\nOccurred: (?<time>\S+)\n\nMatch: (?<reason>\S[^\n]*)\n\n' +
             '\[Source\]\(<(?<link>[^<>\n]+)>\)\n\n- \[[ xX]\][ \t]+\S[^\n]*\z')) { return }

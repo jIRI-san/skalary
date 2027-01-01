@@ -3168,6 +3168,58 @@ else { '[999]' }
         $next.Evidence.Candidates.State | Should -BeExactly eligible
     }
 
+    It 'test:PersonalWiki.MeetingRuleEncoding refuses damaged bytes anywhere in an existing match and preserves valid encoded edits' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $visit = New-MeetingRuleVisit $job
+        $outcomes = @((New-FixtureRuleOutcome $visit.Evidence.Candidates[0] $rule $ruleFixture.matchReason))
+        $json = ConvertTo-Json -InputObject $outcomes -Compress
+        $receipt = $visit.Receipt
+        $seed = & $wiki -Action CompleteScheduledSync @job @receipt -MeetingRuleResultsJson $json -RoutingJson '[]'
+        $seed.RuleTasks.Status | Should -BeExactly created
+        $path = $seed.RuleTasks[0].Path
+        $utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $utf8Bom = [Text.UTF8Encoding]::new($true, $true)
+        $utf16 = [Text.UnicodeEncoding]::new($false, $true, $true)
+        $original = [IO.File]::ReadAllText($path, $utf8)
+        $tail = $original + ('x' * 4096)
+        foreach ($format in $utf8, $utf8Bom, $utf16) {
+            $bad = [byte[]]($format.GetPreamble() + $format.GetBytes($tail) + 0xFF)
+            [IO.File]::WriteAllBytes($path, $bad)
+            $retry = Complete-FixtureRuleVisit $job (New-MeetingRuleVisit $job) $outcomes
+            $retry.Status | Should -BeExactly incomplete -Because "$($format.WebName), preamble length $($format.GetPreamble().Length)"
+            $retry.RuleGaps.Reason | Should -BeExactly 'invalid-existing-task'
+            $retry.LastSuccess | Should -BeNullOrEmpty
+            $retry.Records.Count | Should -Be 0
+            $retry.RuleTasks.Count | Should -Be 0
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) | Should -BeExactly ([Convert]::ToBase64String($bad))
+        }
+
+        $replacement = [char]0xFFFD
+        $accent = [char]0x00E9
+        $globe = [char]::ConvertFromUtf32(0x1F30D)
+        $edited = $original.Replace($ruleFixture.matchReason, "Reviewed $accent / $globe / $replacement").
+            Replace("`n- [ ] ", "`n- [x] ").Replace("`n", "`r`n")
+        $formats = @(
+            $utf8
+            $utf8Bom
+            $utf16
+            [Text.UnicodeEncoding]::new($true, $true, $true)
+            [Text.UTF32Encoding]::new($false, $true, $true)
+            [Text.UTF32Encoding]::new($true, $true, $true)
+        )
+        foreach ($format in $formats) {
+            $bytes = [byte[]]($format.GetPreamble() + $format.GetBytes($edited))
+            [IO.File]::WriteAllBytes($path, $bytes)
+            $receipt = (New-MeetingRuleVisit $job).Receipt
+            $replayed = & $wiki -Action CompleteScheduledSync @job @receipt -MeetingRuleResultsJson $json -RoutingJson '[]'
+            $replayed.RuleGaps.Count | Should -Be 0 -Because $format.WebName
+            $replayed.RuleTasks.Status | Should -BeExactly existing
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) | Should -BeExactly ([Convert]::ToBase64String($bytes))
+        }
+    }
+
     It 'test:PersonalWiki.MeetingRuleTask neither uses a rule without opt-in nor settles an eligible occurrence with a misbound match' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $rule = @{

@@ -100,7 +100,9 @@ source cannot file, publish a match, or cache a result, even when no rule applie
 reuse revisions that did not require a source are rechecked.
 Match tasks publish by same-directory
 no-overwrite move; validate every enabled rule's existing task before creating any match task
-for the occurrence. A torn record stays untouched and blocks settlement even on a later no-match.
+for the occurrence. Replay and Overview strictly decode the entire bounded 64 KiB record before
+checking its first 11 lines. BOM-marked Unicode edits remain readable; malformed bytes and torn
+records stay untouched and block settlement even on a later no-match.
 The preview uses the same numbered confirmation choices without a picker.
 `PersonalWiki.MeetingRuleOverview` covers saved attribution after filing, task completion and rename,
 plus read-only paging through history too large for one canvas helper response.

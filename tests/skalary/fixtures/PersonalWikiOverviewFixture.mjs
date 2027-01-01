@@ -208,7 +208,8 @@ async function browserFixture(addMatchHistory) {
         const pageRows = () => content.children.find(entry => entry.tag === "section")
             .children.find(entry => entry.tag === "ul").children;
         const firstRow = pageRows()[0].children[0].textContent;
-        assert.equal(pageRows().length, 100);
+        assert.equal(pageRows().length, 99);
+        assert.ok(nodes(content).some(entry => entry.textContent === "Invalid saved match records on this page: 1."));
         assert.equal(findButton("Previous matches").disabled, true);
         await click("Next matches");
         assert.match(label(), /^Page 2 of /);
@@ -941,6 +942,7 @@ try {
         await writeFile(fixture.RuleTaskPath, edited);
 
         const historyCount = 1500;
+        const firstKey = "0".repeat(64);
         const lastKey = "f".repeat(64);
         const historic = {
             RuleLabel: "\u754c".repeat(76) + lastKey.slice(-4), Subject: "\u8a18".repeat(160),
@@ -955,7 +957,9 @@ try {
             "", `Match: ${historic.Context}`,
             "", "[Source](<https://example.org/fixture/history>)", "", `- [x] Reviewed fixture ${key}`, "",
         ].join("\n");
-        const writeHistory = key => writeFile(join(tasksDir, `meeting-rule-${key}.md`), historyRecord(key));
+        const malformed = Buffer.concat([Buffer.from(historyRecord(firstKey)), Buffer.from([0xff])]);
+        const writeHistory = key => writeFile(join(tasksDir, `meeting-rule-${key}.md`),
+            key === firstKey ? malformed : historyRecord(key));
         const queuePath = join(fixture.Work, "meeting-review.json");
         const queueBefore = await readFile(queuePath);
         await browserFixture(async () => {
@@ -973,6 +977,7 @@ try {
         assert.ok(lastPage.Rows.length <= 100);
         assert.deepEqual(await readFile(queuePath), queueBefore);
         assert.equal(await readFile(fixture.RuleTaskPath, "utf8"), edited);
+        assert.deepEqual(await readFile(join(tasksDir, `meeting-rule-${firstKey}.md`)), malformed);
         assert.equal(await readFile(join(tasksDir, `meeting-rule-${lastKey}.md`), "utf8"), historyRecord(lastKey));
     } else if (mode === "filed") {
         const wiki = await post({ view: "browse" });
