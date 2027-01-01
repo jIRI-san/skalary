@@ -101,8 +101,8 @@ reuse revisions that did not require a source are rechecked.
 Match tasks publish by same-directory
 no-overwrite move; validate every enabled rule's existing task before creating any match task
 for the occurrence. Replay and Overview strictly decode the entire bounded 64 KiB record before
-checking its first 11 lines. BOM-marked Unicode edits remain readable; malformed bytes and torn
-records stay untouched and block settlement even on a later no-match.
+checking its first 11 lines. BOM-marked Unicode edits remain readable. Locked, unreadable or
+damaged records stay untouched and block their occurrence on replay without blocking valid siblings.
 The preview uses the same numbered confirmation choices without a picker.
 `PersonalWiki.MeetingRuleOverview` covers saved attribution after filing, task completion and rename,
 plus read-only paging through history too large for one canvas helper response.

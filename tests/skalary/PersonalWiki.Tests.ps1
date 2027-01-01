@@ -3168,6 +3168,56 @@ else { '[999]' }
         $next.Evidence.Candidates.State | Should -BeExactly eligible
     }
 
+    It 'test:PersonalWiki.MeetingRuleLockedTask leaves an unreadable match incomplete and replays it once unlocked' {
+        $work = Select-WorkWiki (Join-Path $profile 'work')
+        $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name
+        $job = (New-SyncArguments $work '2025-11-01T14:00:00-07:00') + @{ MeetingRulesApproved = $true }
+        $first = $scheduleFixture.occurrences[0].Clone()
+        $second = $scheduleFixture.occurrences[1]
+        $visit = New-MeetingRuleVisit $job @($first)
+        $saved = $visit.Evidence.Candidates[0]
+        $outcome = New-FixtureRuleOutcome $saved $rule $ruleFixture.matchReason
+        $initial = Complete-FixtureRuleVisit $job $visit @($outcome)
+        $initial.Status | Should -BeExactly complete
+        $path = $initial.RuleTasks[0].Path
+        $before = [Convert]::ToBase64String([IO.File]::ReadAllBytes($path))
+        $job.SyncAt = '2025-11-01T14:01:00-07:00'
+        $lock = [IO.File]::Open($path, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        try {
+            $reused = New-MeetingRuleVisit $job @($first) {
+                throw 'An unchanged pending-topic revision should not dispatch an artifact read.'
+            }
+            $reused.Evidence.Coverage.UnchangedReview | Should -Be 1
+            $first.evidenceRevision = 'fixture-new-revision'
+            $reread = New-MeetingRuleVisit $job @($first, $second)
+            $reread.Evidence.Candidates.Count | Should -Be 2
+            $sibling = $reread.Evidence.Candidates[1]
+            $result = Complete-FixtureRuleVisit $job $reread @($outcome, (New-FixtureRuleOutcome $sibling $rule $ruleFixture.matchReason))
+            $result.Status | Should -BeExactly incomplete
+            ([DateTimeOffset]$result.LastSuccess.until) | Should -Be ([DateTimeOffset]$initial.LastSuccess.until)
+            $result.RuleGaps.CandidateId | Should -BeExactly $saved.Id
+            $result.RuleGaps.Reason | Should -BeExactly 'invalid-existing-task'
+            $result.RuleTasks.CandidateId | Should -BeExactly $sibling.Id
+            $result.RuleTasks.Status | Should -BeExactly created
+            $result.Records.CandidateId | Should -BeExactly $sibling.Id
+            $result.Records.Status | Should -BeExactly 'needs-topic'
+            $checkpoint = Get-Content -LiteralPath (Join-Path $work.VaultRoot 'meeting-sync.json') -Raw |
+                ConvertFrom-Json -AsHashtable
+            $checkpoint.lastAttempt.status | Should -BeExactly incomplete
+            ([DateTimeOffset]$checkpoint.lastSuccess.until) | Should -Be ([DateTimeOffset]$initial.LastSuccess.until)
+            @($checkpoint.revisions.Keys) | Should -BeExactly $sibling.Id
+        }
+        finally { $lock.Dispose() }
+
+        $retry = New-MeetingRuleVisit $job @($first, $second)
+        $retry.Evidence.Candidates.Id | Should -BeExactly $saved.Id
+        $completed = Complete-FixtureRuleVisit $job $retry @($outcome)
+        $completed.Status | Should -BeExactly complete
+        $completed.RuleTasks.Status | Should -BeExactly existing
+        ([DateTimeOffset]$completed.LastSuccess.until) | Should -Be ([DateTimeOffset]$job.SyncAt)
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($path)) | Should -BeExactly $before
+    }
+
     It 'test:PersonalWiki.MeetingRuleEncoding refuses damaged bytes anywhere in an existing match and preserves valid encoded edits' {
         $work = Select-WorkWiki (Join-Path $profile 'work')
         $rule = Add-FixtureMeetingRule (& $wiki -Action ShowConfig).VaultKey $ruleFixture.name

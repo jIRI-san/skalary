@@ -180,10 +180,15 @@ function Get-ScheduledMeetingRuleGap($Rules, $Candidate, $Results) {
 }
 
 function Read-MeetingRuleTask([IO.FileSystemInfo]$Item, [string]$ExpectedRuleId) {
-    if ($Item -isnot [IO.FileInfo] -or $Item.Length -gt 64KB) { return }
-    $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Item.FullName), $encoding)
-    try { $bytes = $reader.ReadBytes(64KB + 1) }
-    finally { $reader.Dispose() }
+    if ($Item -isnot [IO.FileInfo]) { return }
+    try {
+        if ($Item.Length -gt 64KB) { return }
+        $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Item.FullName), $encoding)
+        try { $bytes = $reader.ReadBytes(64KB + 1) }
+        finally { $reader.Dispose() }
+    }
+    catch [IO.DirectoryNotFoundException], [IO.PathTooLongException] { throw }
+    catch [IO.IOException], [UnauthorizedAccessException] { return }
     if ($bytes.Length -gt 64KB) { return }
     # BOM auto-detection can replace the strict decoder. Select the encoding before decoding.
     $format = switch -Wildcard ([Convert]::ToHexString($bytes, 0, [Math]::Min(4, $bytes.Length))) {

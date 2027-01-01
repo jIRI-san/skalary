@@ -911,6 +911,12 @@ try {
         await rename(briefFile, `${briefFile}.fixture`);
         response = await post({ view: "tasks" });
         assert.equal(response.Data.Brief.Status, "missing");
+    } else if (mode === "lockedRuleMatch") {
+        const review = await post({ view: "review" });
+        const page = (await post({ view: "ruleMatches", vaultKey: review.VaultKey, rulePage: "1" })).Data;
+        const labels = rows => rows.map(row => row.RuleLabel).sort();
+        assert.equal(page.Invalid, fixture.LockHeld ? 1 : 0);
+        assert.deepEqual(labels(page.Rows), labels(fixture.ExpectedMatches.slice(fixture.LockHeld ? 1 : 0)));
     } else if (mode === "ruleMatches") {
         const review = await post({ view: "review" });
         const getPage = async page => (await post({ view: "ruleMatches", vaultKey: review.VaultKey, rulePage: String(page) })).Data;
