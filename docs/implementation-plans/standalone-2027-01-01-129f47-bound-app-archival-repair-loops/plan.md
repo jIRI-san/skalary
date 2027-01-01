@@ -71,7 +71,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 <!-- Sizes: S (< 30 min) · M (30 min – 2 h) · L (2 h+) -->
 <!-- Point legend: S=1, M=2, L=3 (phase-budget cap comes from the phase-budget-points marker; default 6) -->
 
-- [ ] 1.1 Run one bounded automatic repair and sign-off retry (REQ-1, RISK-1, RISK-2) `L`
+- [x] 1.1 Run one bounded automatic repair and sign-off retry (REQ-1, RISK-1, RISK-2) `L`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a local App coordinator can recover from one failed sign-off without a second prompt; exhausted attempts stop before a new worker starts.
