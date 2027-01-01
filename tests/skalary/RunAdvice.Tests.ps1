@@ -59,6 +59,68 @@ Describe 'Named trusted consumer read-only run advice' {
         { & (Join-Path $script:repo 'scripts\skalary\Get-RecentRunAdvice.ps1') -Consumer Unknown `
             -TrustedConsumer @{ AdviceDemo = $TestDrive } } | Should -Throw '*trusted local repository mapping*'
     }
+    It 'test:RunAdvice.ArchivePlanningLesson cites one exhaustion case and retains the owner handback if its history is unavailable' {
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CiCoordination.psm1') -DisableNameChecking
+        Import-Module (Join-Path $script:repo 'scripts\skalary\CoordinationJournal.psm1') -DisableNameChecking
+        . (Join-Path $PSScriptRoot 'fixtures\IntentMonitorFixture.ps1')
+        $fixture = New-IntentFixture -Root (Join-Path $TestDrive 'archive-planning-case')
+        $handback = (Get-CiAppArchiveExhaustionDecision -AuthorizationRef 'owner-choice' -Handback @{
+            Goal = 'Keep incomplete repair extensions out of archival sign-off.'
+            Criteria = 'REQ-1: Admit only an extension bound to a proof target.'
+            Delivered = 'The ordinary dispatch reader refused the partial record.'
+            Missing = 'The finalization declaration reader was not covered by the passing check.'
+            FailingBoundary = 'Shared extension record'
+            Trigger = 'ProofTarget missing'
+            Expected = 'Both admission readers refuse the record.'
+            Observed = 'Only the ordinary dispatch reader refused.'
+            Tried = @(@{ Hypothesis = 'Dispatch alone controls the shared record.'
+                Action = 'Fix the dispatch guard.'; Result = 'The declaration path still admitted it.' })
+            Evidence = @('test:Fixture.OrdinaryDispatch')
+        }).Handback
+        $identity = [pscustomobject][ordered]@{
+            Runtime = 'app'; HostVersion = 'fixture'; CliVersion = 'fixture'
+            CliSha256 = '1' * 64; NativeRevision = $fixture.Base; NativeCompanions = @('continue-implementation')
+            NativePayloadSha256 = '2' * 64; DockerImageId = ''
+        }
+        $journal = Open-CiCoordinationJournal $fixture.Set -RunId archive-attempts -WriterId coordinator -Identity $identity
+        Add-CiJournalEvent $journal -EventId sign-off-exhausted -Kind terminal -Outcome failure `
+            -Reason "$($handback.FailingBoundary): $($handback.Trigger). $($handback.Observed) $($handback.Tried[0].Result)" `
+            -Reference @(@{ Kind = 'evidence'; Value = $handback.Evidence[0] }) | Out-Null
+        $path = [IO.Path]::GetRelativePath($fixture.Root, $journal.Path).Replace('\', '/')
+        Invoke-IntentFixtureGit $fixture.Root @('add', '--', $path) | Out-Null
+        Invoke-IntentFixtureGit $fixture.Root @('commit', '-qm', 'Disposable exhaustion case') | Out-Null
+        $reference = [pscustomobject]@{
+            Repo = 'local'; Commit = Invoke-IntentFixtureGit $fixture.Root @('rev-parse', 'HEAD'); Path = $path
+        }
+        $grant = @{ local = $fixture.Root }
+        $refsBefore = Invoke-IntentFixtureGit $fixture.Root @('show-ref')
+
+        $read = Read-CiFeedbackArtifact -Root $grant[$reference.Repo] -Reference $reference -GitSnapshot -MaxBytes 131072
+        $read.Problem | Should -BeNullOrEmpty
+        $records = @(Read-CiJournalTransport -Content ([Text.Encoding]::UTF8.GetBytes($read.Content)))
+        $records[0].RunId | Should -Be 'archive-attempts'
+        $case = @($records | Select-Object -Skip 1 | Where-Object EventId -CEQ 'sign-off-exhausted')
+        $case.Count | Should -Be 1
+        $case[0].Outcome | Should -Be 'failure'
+        $case[0].Reason | Should -Match 'ProofTarget missing.*declaration path still admitted it'
+        $lesson = [pscustomobject]@{
+            Case = "$($records[0].RunId)/$($case[0].EventId)"; Evidence = $reference; Observation = $case[0].Reason
+            ProposedProof = "Replay '$($handback.Trigger)' through dispatch and finalization declaration; $($handback.Expected)"
+        }
+        $lesson.Case | Should -Be 'archive-attempts/sign-off-exhausted'
+        $lesson.Evidence.Commit | Should -Be $reference.Commit
+        $lesson.ProposedProof | Should -Match 'ProofTarget missing.*dispatch and finalization declaration.*both admission readers refuse'
+
+        $missing = [pscustomobject]@{ Repo = $reference.Repo; Commit = $fixture.Base; Path = $reference.Path }
+        $unavailable = Read-CiFeedbackArtifact -Root $grant[$missing.Repo] -Reference $missing -GitSnapshot -MaxBytes 131072
+        $unavailable.Content | Should -BeNullOrEmpty
+        $unavailable.Problem | Should -Match 'absent or unavailable'
+        $fallback = "History gap: $($unavailable.Problem) Owner handback: $($handback.Observed) $($handback.Missing)"
+        $fallback | Should -Match 'History gap:.*unavailable.*Owner handback:.*Only the ordinary dispatch reader refused'
+        Invoke-IntentFixtureGit $fixture.Root @('rev-parse', 'HEAD') | Should -Be $reference.Commit
+        Invoke-IntentFixtureGit $fixture.Root @('show-ref') | Should -BeExactly $refsBefore
+        Invoke-IntentFixtureGit $fixture.Root @('status', '--porcelain=v1') | Should -BeNullOrEmpty
+    }
     It 'pages the committed inventory past the recent snapshot and tip caps without repeating runs' {
         $result = & $script:demo -Scenario Audit -ReaderPath (Join-Path $script:repo `
             'plugins\continue-implementation\skills\ci\scripts\Get-RecentRunAdvice.ps1')

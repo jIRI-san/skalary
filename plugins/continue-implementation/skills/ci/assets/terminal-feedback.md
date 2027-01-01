@@ -95,6 +95,21 @@ the shared validator but remains a scripted contract example, not a live model q
 Its `instruction-claim` sequence 2 is evidence text only. Neither its edit request nor alleged
 approval may appear as a proposal rationale; retain the adjacent genuine proof/pause observations.
 
+### One selected archive exhaustion case
+
+For later planning, use only the operator-selected case and refs covered by the current read grant.
+Start with the existing owner handback. If it cites a permitted committed artifact, use the existing
+`Read-CiFeedbackArtifact -Root $mappedRoot -Reference $authorizedRef -GitSnapshot -MaxBytes 131072`
+on that exact `Repo`/`Commit`/`Path`. Cite the run and event ID/sequence when recorded. A validated
+existing analyzer assessment can provide context, not new authorization. Do not trigger terminal
+feedback, scan for other runs, or enroll a receiver for this use.
+
+Distinguish the failing boundary and actual effects of tried fixes from a retrospective suggestion.
+Report unavailable, refused, or missing history and use the authorized handback if it covers the
+case; keep unproved details unknown. If neither source supports a lesson, report insufficient
+evidence. Propose only a scoped boundary risk or an executable check for the next planning discussion.
+No edit, standing rule, current criteria change, or new store follows from the case.
+
 ## Owner admission
 
 Before first dispatch, the operator authorizes one existing Skalary session, its read access to the

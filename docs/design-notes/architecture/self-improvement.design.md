@@ -109,6 +109,10 @@ The additive `FinalizationOnly` header is also readable after journal validation
 distinct from old failed runs; neither completion nor historical review becomes live authority.
 No-change and insufficient-evidence are valid; the helper returns insufficient evidence itself
 when no bounded readable run with complete matching criteria is available. Otherwise it returns context, not a model verdict.
+For one operator-selected archive exhaustion case, use the existing owner handback and authorized
+exact `Repo`/`Commit`/`Path` snapshots via `Read-CiFeedbackArtifact`, not the named recent/all-run scan.
+Cite the observed failure, tried fixes and gaps; suggest a future boundary risk or focused proof in
+planning. Missing snapshot access leaves the handback usable without a receiver, new store or criteria edit.
 `RunAdvice.RecentConsumer` exercises the real named-consumer helper against disposable local Git
 repositories using the current runner's checkpoint shape. Its scripted assessment is a contract
 example, not live analyzer or Klikety qualification.

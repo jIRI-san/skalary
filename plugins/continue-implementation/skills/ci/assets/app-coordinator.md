@@ -850,6 +850,11 @@ the gate pending (`42` if stopping); the default never constitutes consent. Insp
 do not change criteria, checklist, permissions or evidence. Keep the actual choice/reference in
 the existing owner context or handback, not a budget ledger or journal grant.
 
+Leave enough in that same handback to cite the case later: plan/criteria and run/review references,
+affected boundary, expected vs observed, attempted fixes, and actual proof or its gaps. Include
+an exact observed artifact/event reference only when one already exists. The handback is sufficient
+without analyzer access; do not enroll a receiver, backfill history, or create a lesson store.
+
 Only `Status: continue` supplies `Extension` for `$archiveReview.Extension`. Before dispatch,
 reconcile starts and recheck the exact committed candidate and ordinary gates. The callback
 receives the extension as a fourth argument and verifies the approved hypothesis, current

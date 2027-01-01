@@ -59,7 +59,7 @@
         "implementation",
         "skill"
       ],
-      "version": "1.0.275"
+      "version": "1.0.276"
     },
     {
       "description": "Direct implementation and epic plan creation.",
@@ -71,7 +71,7 @@
         "planning",
         "skill"
       ],
-      "version": "1.0.164"
+      "version": "1.0.165"
     },
     {
       "description": "Design notes toolkit — /design-notes bootstraps the docs/design-notes scaffold from bundled templates and creates/updates notes through the native skill.",

@@ -355,6 +355,9 @@ globs:
   epic intent, framed once as untrusted input with accepted-path provenance. The filtered plan index may
   expose at most three 240-character intent snippets per candidate artifact with kind, ID, repository-
   relative path, archive status, and matched section; it never substitutes for selected full context.
+  A selected archival exhaustion case may also use the existing owner handback or an authorized
+  exact-ref terminal-feedback read as advisory input. Missing history stays explicit. A case can suggest
+  a scoped risk or executable proof, never enroll a receiver or change policy or confirmed criteria.
 - After a clean exact-source review, retained whole-plan finalization archives standalone and epic-child
   plans with all assets unchanged and commits the move. Phase targets and non-clean finalization never
   archive; the deterministic helper checks completion/confinement, not persisted-review authority.

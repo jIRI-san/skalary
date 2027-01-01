@@ -320,6 +320,14 @@ or implementation review layer is added; workers never publish.
   wording; history informs but does not veto. Record
   an operator-approved supersession or explain why an apparent match is stale, different in scope, or not a
   conflict. Active contracts and dependencies still use their existing change process.
+- For one operator-selected archive exhaustion case, use the existing authorized handback and only
+  the exact permitted artifact refs it cites, via the enabled CI terminal-feedback guide's selected-case
+  read path. Cite the observed failure and attempted fixes; compare that boundary to the current plan.
+  Propose a narrow risk or an executable check with a trigger and expected result, not a general rule.
+  Name unavailable readers or history and use the authorized handback alone if needed; no analyzer
+  enrollment, broad discovery, or new store. If the case suggests changing confirmed criteria,
+  surface the scoped proposal for normal operator reconfirmation; reading it does not edit or reopen
+  the agreement.
 
 ## Local and external evidence
 
