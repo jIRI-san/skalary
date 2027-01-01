@@ -103,7 +103,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
 ## Phase 2: Catch and reuse boundary lessons
 <!-- worktree: (recorded by /ci when worktree is created) -->
 
-- [ ] 2.1 Carry focused contract proof from implementor to sign-off (REQ-2, RISK-4) [after: 1.1] `M`
+- [x] 2.1 Carry focused contract proof from implementor to sign-off (REQ-2, RISK-4) [after: 1.1] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a handback for a changed shared boundary names its affected paths and includes a focused negative case or an explicit coverage gap. Exact-source sign-off receives the relevant added regressions.
