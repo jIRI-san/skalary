@@ -110,6 +110,9 @@ restart; do not reset known attempted operations or mint new keys to retry them.
 
 Personal intake also checks shared issue publication state: unresolved creations block; recorded
 automation issues require independent owner approval even if caller facts claim owner creation.
+For `github.com` intake with a numeric repository ID, use the trusted scope's verified,
+case-exact `repositoryFullName` to derive the existing `github` publication key. This lookup
+does not rewrite the ledger or change the issue, approval, incident, or admission scope.
 Publication and comments never grant implementation, merge, deployment, repair or closure.
 Legacy deterministic ticks/checkpoints are unchanged; there is no new polling service.
 Installed-payload CLI fixtures cover publication, restart, comments, scope and intake separation,

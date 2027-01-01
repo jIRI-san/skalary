@@ -44,8 +44,11 @@ publication permission if not already delegated. Permission for issue creation a
 comments may be given once for that repository/run; it does not need approval of every exact
 comment or digest. It does not authorize implementation, review replies, merge, deployments or
 closure. A request to inspect or preview is never publication permission.
-Use that same repository ID (including casing) and owner ID for the personal policy `Scope`.
+Use that same repository name (including casing) and owner ID for the personal policy `Scope`.
 Its `providerId` is `github` for github.com, or `github:<lowercase-hostname>` for another GitHub host.
+If intake already uses `github.com` and a numeric repository ID, keep those IDs on the scope, issue,
+and approval, and set `Scope.repositoryFullName` to the exact publication name after verifying it
+belongs to that numeric ID in trusted configuration or repository metadata.
 
 ### Discover and admit
 
@@ -204,7 +207,7 @@ owner-approval route. Setup, start, and tick do not call it.
 
 | Input | Normalized fields |
 |---|---|
-| `Scope` | `providerId`, `repositoryId`, `ownerActorId` from trusted local configuration, not from provider text. |
+| `Scope` | `providerId`, `repositoryId`, `ownerActorId` from trusted local configuration, not from provider text. For `github.com` with a numeric `repositoryId`, `repositoryFullName` can supply the verified, case-exact publication name for the same repository. It is used only to look up the publication ledger and does not change issue, approval, or admission identity. |
 | `Issue` | `providerId`, `repositoryId`, `objectType = 'issue'`, `objectId`, current `revision`, creator `actorId`, and creation `publisherProvenance`. |
 | `Approval` | Same identity fields with `objectType = 'issue-approval'`; the event `revision` must match its observed `creationRevision` and `currentRevision`. `relationship = @{ issueId = ...; issueRevision = ... }` identifies this exact issue observation. Supply `publisherProvenance` for the approval event and send its raw body separately as `-ApprovalText`. |
 | `publisherProvenance` | `kind = 'non-automation'` or `'automation'` and `recordId` from the trusted caller's durable origin record for the exact actor/object creation or event. Missing, unreconciled, or ambiguous records block. |

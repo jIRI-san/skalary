@@ -97,7 +97,18 @@ function Save-FactoryLoopPersonalDecision {
     $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
     try {
         if ($IssueId) {
-            $origin = Get-FactoryLoopIssueOrigin $RepoRoot $scopeId $IssueId -Boards:($Scope.providerId -ceq 'azure-boards')
+            $publicationScopeId = $scopeId
+            if ($Scope.Contains('repositoryFullName')) {
+                if ($Scope['providerId'] -cne 'github.com' -or $Scope['repositoryId'] -cnotmatch '\A[1-9][0-9]*\z' -or
+                    $Scope['repositoryFullName'] -isnot [string] -or
+                    $Scope['repositoryFullName'] -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9._-]*\z') {
+                    throw 'Supply repositoryFullName as the verified GitHub publication name for a github.com numeric repository scope.'
+                }
+                $publicationScopeId = Get-FactoryLoopPersonalScopeId $RepoRoot @{
+                    providerId = 'github'; repositoryId = $Scope['repositoryFullName']; ownerActorId = $Scope['ownerActorId']
+                }
+            }
+            $origin = Get-FactoryLoopIssueOrigin $RepoRoot $publicationScopeId $IssueId -Boards:($Scope.providerId -ceq 'azure-boards')
             if ($origin -ceq 'unresolved') { return 'issue-publication-unverified' }
             if ($origin -ceq 'automation' -and -not $AuthorityId) { return 'owner-approval-required' }
             $factoryOrigin = Get-FactoryLoopPersonalIncidentOrigin $RepoRoot $scopeId $IssueId

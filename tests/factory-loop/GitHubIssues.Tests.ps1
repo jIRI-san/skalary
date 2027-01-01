@@ -187,24 +187,51 @@ Describe 'shared native factory GitHub issue workflow' {
         $f.posts | Should -Be 1
     }
 
-    It 'preserves automation origin even when the caller misclassifies owner-created work' {
+    It 'preserves automation origin and admits an unedited owner approval with <Case> intake scope' -TestCases @(
+        @{ Case = 'publication'; Provider = 'github'; RepositoryId = 'Owner/Project' }
+        @{ Case = 'numeric'; Provider = 'github.com'; RepositoryId = '12345' }
+    ) {
+        param($Provider, $RepositoryId)
+
         & $script:publisher @script:call -Publish | Out-Null
-        $scope = @{ providerId = 'github'; repositoryId = 'Owner/Project'; ownerActorId = '42' }
+        $ledger = Join-Path $script:consumer '.factory-loop\github-issues.json'
+        $originalLedger = Get-Content -LiteralPath $ledger -Raw
+        $scope = @{ providerId = $Provider; repositoryId = $RepositoryId; ownerActorId = '42' }
+        if ($Provider -ceq 'github.com') {
+            $scope.repositoryFullName = 'Owner/Project'
+            $wrongScope = $scope.Clone()
+            $wrongScope.repositoryFullName = 'Owner/Other'
+        }
         $issue = @{
-            providerId = 'github'; repositoryId = 'Owner/Project'; objectType = 'issue'
+            providerId = $Provider; repositoryId = $RepositoryId; objectType = 'issue'
             objectId = '101'; revision = 'content-1'; actorId = '42'
             publisherProvenance = @{ kind = 'non-automation'; recordId = 'mistaken-caller-record' }
+        }
+        if ($Provider -ceq 'github.com') {
+            { Invoke-FactoryLoopPersonalIntake -RepoRoot $script:consumer -Scope $wrongScope -Issue $issue } |
+                Should -Throw '*another consumer or owner scope*'
         }
         (Invoke-FactoryLoopPersonalIntake -RepoRoot $script:consumer -Scope $scope -Issue $issue).reason |
             Should -BeExactly owner-approval-required
         $approval = @{
-            providerId = 'github'; repositoryId = 'Owner/Project'; objectType = 'issue-approval'
+            providerId = $Provider; repositoryId = $RepositoryId; objectType = 'issue-approval'
             objectId = '201'; revision = '1'; creationRevision = '1'; currentRevision = '1'; actorId = '42'
             publisherProvenance = @{ kind = 'non-automation'; recordId = 'verified-owner-event' }
             relationship = @{ issueId = '101'; issueRevision = 'content-1' }
         }
-        (Invoke-FactoryLoopPersonalIntake -RepoRoot $script:consumer -Scope $scope -Issue $issue `
-            -Approval $approval -ApprovalText 'Approved for processing').status | Should -BeExactly allow
+        $intake = @{
+            RepoRoot = $script:consumer; Scope = $scope; Issue = $issue
+            Approval = $approval; ApprovalText = 'Approved for processing'
+        }
+        $approval.currentRevision = '2'
+        (Invoke-FactoryLoopPersonalIntake @intake).reason | Should -BeExactly approval-stale-or-unbound
+        $approval.currentRevision = '1'
+        $admission = Invoke-FactoryLoopPersonalIntake @intake
+        $admission.status | Should -BeExactly allow
+        $admission.outcome | Should -BeExactly admit
+        $admission.reason | Should -BeExactly owner-approval
+        (Invoke-FactoryLoopPersonalIntake @intake).reason | Should -BeExactly issue-already-admitted
+        (Get-Content -LiteralPath $ledger -Raw) | Should -BeExactly $originalLedger
     }
 
     It 'blocks intake while another issue creation is unresolved' {
@@ -212,9 +239,12 @@ Describe 'shared native factory GitHub issue workflow' {
         $script:call.OperationId = 'run:another-work-item:issue'
         $global:FactoryGitHubIssueFixture.mode = 'fail-before'
         { & $script:publisher @script:call -Publish } | Should -Throw
-        $scope = @{ providerId = 'github'; repositoryId = 'Owner/Project'; ownerActorId = '42' }
+        $scope = @{
+            providerId = 'github.com'; repositoryId = '12345'; ownerActorId = '42'
+            repositoryFullName = 'Owner/Project'
+        }
         $issue = @{
-            providerId = 'github'; repositoryId = 'Owner/Project'; objectType = 'issue'
+            providerId = 'github.com'; repositoryId = '12345'; objectType = 'issue'
             objectId = '101'; revision = '1'; actorId = '42'
             publisherProvenance = @{ kind = 'non-automation'; recordId = 'unreconciled-caller-record' }
         }
