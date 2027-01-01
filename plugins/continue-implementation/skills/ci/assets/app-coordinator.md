@@ -24,7 +24,9 @@ before dispatch. In the existing
 `assets/unattended-decissions.md` admission entry retain the exact run ID, owner, explicit
 **Acknowledge and proceed (Recommended)** answer and warning-only meaning. Reuse that same-run
 entry on resume/later drift; legacy runs obtain missing awareness once and new runs need their
-own answer, except for the same [bounded local archive effort](#bounded-native-local-archive-sign-off).
+own answer, except for a proved retry of the same [bounded local archive effort](#bounded-native-local-archive-sign-off).
+For that retry, evaluate the bounded admission before asking for awareness; reuse only its returned
+`InheritedAwarenessRef` from the original explicit acknowledgment.
 Absence, dismissal, details-only or mixed replies leave admission pending, never
 require a matching version, instruction bytes or known installed commit. Do not create another
 awareness record or treat it as effect permission. Selected-issue owners instead call
@@ -784,6 +786,10 @@ $archiveReview = @{
         State = $observedState; Starts = @($observedTerminalStarts)
     }
     VerifyRepair = $verifyExactRepair  # Only needed for a retry
+    RetryAwareness = @{
+        Reference = $originalAwarenessRef; AuthorizationRef = $originalLocalArchiveDecisionRef
+        AdvisoriesUnchanged = $advisoriesUnchanged  # Boolean from the owner's current comparison
+    }
 }
 $admission = Get-CiAppArchiveReviewAdmission -RepoRoot $ownerRoot -Branch $branch `
     -PlanReference $planId -SourceCommit $cleanHead @archiveReview
@@ -804,9 +810,16 @@ until verified; `ready` is not a start, a review result, or permission to archiv
 actionable failure was observed, the read-only `VerifyRepair` callback receives the failed start,
 owner root and current full candidate SHA. Return one Boolean from the existing acceptance checks
 on the committed in-scope repair and its current focused proof; a different SHA or base is not
-repair evidence. Reuse original explicit advisory awareness for unchanged conditions; actual
-capability rejection or changed scope, permission, or acknowledged conditions go to the existing
-owner gate. `reconcile` or `stop` means no new review/worker. After a clean observation, continue
+repair evidence. Supply `RetryAwareness` only from the original owner's inspected explicit
+acknowledgment and current advisory comparison, not a journal inference. For a proved retry under
+that same authorization and unchanged advisories, carry `InheritedAwarenessRef` in the native
+finalizer kickoff separately from its new `RunId`, with the original authorization ref and
+current admitted attempt binding. Do not create an acknowledgment entry for the new run or
+require the original entry's run ID to match the new one. If the reference is missing or conditions
+changed, use the existing owner awareness gate; it cannot waive actual capability or
+changed scope/permission checks. `reconcile` or `stop` means no new review/worker. An unavailable
+prior commit leaves the observed count and last review ID intact for handback; do not infer no
+prior review or run repair proof against a substitute. After a clean observation, continue
 only from the original live result at its exact source. Leave other App and non-App routes unchanged.
 
 #### Exhaustion or concrete no-progress
@@ -859,16 +872,18 @@ Only `Status: continue` supplies `Extension` for `$archiveReview.Extension`. Bef
 reconcile starts and recheck the exact committed candidate and ordinary gates. The callback
 receives the extension as a fourth argument and verifies the approved hypothesis, current
 `ProofTarget`, and accepted repair scope. Bind the decision to the same effort and previous
-settled start/count: a refused preflight without a start does not consume it, an uncertain
+settled start/count. Both admission paths require a scalar integer count and a single review ID,
+not arrays or coerced values. A refused preflight without a start does not consume it, an uncertain
 dispatch must be reconciled, and the next observed start uses it. Do not recycle the choice for
 another diagnosis or start. It does not refill automatic attempts or authorize any archive or
 external effect. Another actual clean exact-source live review remains required before archival.
 
 ### Explicit finalization-only admission
 
-Only after explicit operator re-admission, an already-complete, confirmed, unarchived plan may
-start a **new** finalization run. This is not old-run resume, implementation acceptance, repeated
-qualification or permission to clear a historical refusal.
+An already-complete, confirmed, unarchived plan may start a **new** finalization run after explicit
+operator admission, or as a proved native local retry within that original authorization under the
+bounded route above. This is not old-run resume, implementation acceptance, repeated qualification
+or permission to clear a historical refusal.
 Bind the sole owner repository's exact clean current `Base` and branch:
 
 ```powershell
@@ -901,7 +916,9 @@ Use the existing finalization path below: fresh typed evidence, exactly one live
 whole-plan CR, `Archive-Plan.ps1`, and `Test-AppCiWorkerResult -Finalization` with the actual
 reviewed source/new run. For native in-context execution, explicitly name a **finalization-only
 native App worker** in the kickoff and carry the admitted `FinalizationOnly` declaration, run ID,
-criteria and exact source/native bindings. That worker owns the sole CR and requests
+criteria and exact source/native bindings. If the declaration has `InheritedAwarenessRef`, pass it
+separately from the attempt run ID along with the original authorization ref and admitted retry
+binding. That worker owns the sole CR and requests
 `Write-DirectReviewReport -ResultOnly`: no `final.md`, review directory or other tracked report
 write, including replacement of an existing report. It retains the original result in its own
 live context and uses it with `Test-DirectReviewResult` and `Invoke-DirectEvidence` at the exact
@@ -970,8 +987,10 @@ replace it with static tracing or a clean review.
 When the admitted run requires archival, close its required phases and dispatch one finalization
 worker per admitted attempt using the kickoff settings above. For native local App, run the
 [bounded admission check](#bounded-native-local-archive-sign-off) immediately before dispatch,
-including when no finalization-only declaration is needed. Native App archival owns current evidence, one terminal CR per admitted attempt, conditional
-compaction and the archive move. Use `Write-DirectReviewReport -ResultOnly` for CR and any explicitly
+including when no finalization-only declaration is needed, and pass any `InheritedAwarenessRef`
+with its original authorization and admitted retry binding. Native App archival owns current
+evidence, one terminal CR per admitted attempt, conditional compaction and the archive move.
+Use `Write-DirectReviewReport -ResultOnly` for CR and any explicitly
 required live review at that exact archive source; no new or updated report is part of archive
 acceptance. Keep the actual result in the reviewing context. Report the full reviewed source commit and run ID;
 accept with `Test-AppCiWorkerResult -Finalization -ReviewedSourceCommit <source> -RunId <run>`.

@@ -49,6 +49,11 @@ not launch gates or demands to update/prove equality. Inherit the run ID and onc
 from the existing admission owner record, including unattended workers; never prompt or
 self-acknowledge. Resume/later drift only warn. Missing awareness returns to that owner with `42`;
 legacy/new run awareness belongs there. Absence, dismissal or details-only replies are not acknowledgment.
+For a proved native local App archival retry only, inherit the original explicit
+`InheritedAwarenessRef` separately from the new `RunId`. Verify the owner's bound kickoff identifies
+the same original authorization, unchanged advisories and the admitted retry. Do not require
+the acknowledgment's original run ID to equal the current attempt's run ID or reprompt.
+Missing or mismatched binding returns to the owner with `42`; all other routes keep their own awareness.
 Awareness never waives actual capability/model or criteria/product-source checks.
 Journals are best-effort operational logs, not source-of-truth or admission gates. Warn on log
 failures, preserve bytes and inspect current source, actual owners and required proof instead.
@@ -128,7 +133,8 @@ permission and incomplete-outcome guards.
 
 For an explicit **finalization-only native App worker** kickoff, bind the admitted
 `FinalizationOnly` declaration/run and exact source/native identity using the same verification as
-for an App slice. You still own the sole terminal
+for an App slice. Apply the inherited awareness exception above only for a proved native local retry.
+You still own the sole terminal
 CR; this is not `APP_CI_LIFECYCLE_ONLY`. Request `Write-DirectReviewReport -ResultOnly`, never write
 or replace `final.md` or another review artifact. Retain the original result in your live context;
 validate it with `Test-DirectReviewResult` and current `Invoke-DirectEvidence` at the exact source

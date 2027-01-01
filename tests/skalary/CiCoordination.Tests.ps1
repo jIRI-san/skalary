@@ -589,9 +589,13 @@ exit 0
     }
     It 'test:CiCoordinator.BoundedArchiveRetry needs a verified repair and retains the exact live review gate' {
         Initialize-ArchiveRetryFixture
+        $script:archiveReview.RetryAwareness = @{
+            Reference = 'original-advisory-ack'; AuthorizationRef = 'original-owner-choice'; AdvisoriesUnchanged = $true
+        }
         Start-FixtureArchiveReview 'no-review' -PreflightRefused | Should -Be 'preflight-refused'
         $first = Start-FixtureArchiveReview 'initial'
         $first.Result.Verdict | Should -Be 'findings'
+        $first.Set.PSObject.Properties.Name | Should -Not -Contain 'InheritedAwarenessRef'
         $script:archiveReview.Observation.Starts += $script:archiveReview.Observation.Starts[0]
         $script:archiveReview.VerifyRepair = { throw 'Unchanged source must not run repair proof.' }
         { Start-FixtureArchiveReview 'same-source' } | Should -Throw '*requires a changed candidate*'
@@ -603,6 +607,8 @@ exit 0
         $script:archiveReview.VerifyRepair = $verifyRepair
         $retry = Start-FixtureArchiveReview 'retry' -Clean
         $retry.Result.Source | Should -Be $script:repairHead
+        $retry.Set.InheritedAwarenessRef | Should -BeExactly 'original-advisory-ack'
+        $retry.Set.RunId | Should -BeExactly 'retry'
         $verify = {
             param($Revisions, $Checks)
             $testPassed = (Get-Content (Join-Path $Revisions[0].Root 'version.txt') -Raw).Trim() -ceq 'v2'
@@ -619,6 +625,26 @@ exit 0
         $live = $retry.Result
         (Test-CiRevisionSet $retry.Set -ExpectedHead $heads -Verify $verify).Status | Should -Be 'verified'
         { Start-FixtureArchiveReview 'not-a-live-review-recovery' } | Should -Throw '*original live evidence*'
+    }
+    It 'test:CiCoordinator.BoundedArchiveRetry retains the observed failure when the prior review source is unavailable' {
+        Initialize-ArchiveRetryFixture
+        Start-FixtureArchiveReview 'initial' | Out-Null
+        Set-FixtureArchiveRepair
+        $unavailable = 'f' * 40
+        $script:archiveReview.Observation.Starts[0].SourceCommit = $unavailable
+        $script:archiveReview.VerifyRepair = { throw 'A missing prior commit must not run repair proof.' }
+        $stop = Get-CiAppArchiveReviewAdmission -RepoRoot $script:producer -Branch main `
+            -SourceCommit $script:repairHead -PlanReference abc123 @script:archiveReview
+        $stop.Status | Should -Be 'stop'
+        $stop.StartsUsed | Should -Be 1
+        $stop.LastReviewId | Should -Be 'review-initial'
+        $stop.Reason | Should -Match "$unavailable.*unavailable as the exact commit"
+        $errorRecord = $null
+        try { Start-FixtureArchiveReview 'missing-source' | Out-Null }
+        catch { $errorRecord = $_ }
+        $errorRecord.Exception.Message | Should -Be "App archive review admission (stop): $($stop.Reason)"
+        $errorRecord.Exception.Data['ArchiveReviewAdmission'].StartsUsed | Should -Be 1
+        $errorRecord.Exception.Data['ArchiveReviewAdmission'].LastReviewId | Should -Be 'review-initial'
     }
     It 'test:CiCoordinator.BoundedArchiveRetry does not refill exhausted attempts on a new run and base' {
         Initialize-ArchiveRetryFixture
@@ -766,8 +792,22 @@ exit 0
             Repository = @(@{ Id = 'producer'; Root = $script:producer; Branch = 'main'; Base = $candidate })
             Verification = @('test:Fixture.ArchiveExtensionReplay', 'review:cr')
         }
+        $script:archiveReview.RetryAwareness = @{
+            Reference = 'original-advisory-ack'; AuthorizationRef = 'original-owner-choice'; AdvisoriesUnchanged = $true
+        }
         $dispatch = Get-CiAppArchiveReviewAdmission @dispatchArgs @script:archiveReview
         $signoff = New-CiRevisionSet @declarationArgs -AppArchiveReview $script:archiveReview
+        $dispatch.InheritedAwarenessRef | Should -BeExactly 'original-advisory-ack'
+        $signoff.InheritedAwarenessRef | Should -BeExactly $dispatch.InheritedAwarenessRef
+
+        $script:archiveReview.RetryAwareness.AdvisoriesUnchanged = $false
+        $fresh = Get-CiAppArchiveReviewAdmission @dispatchArgs @script:archiveReview
+        $fresh.Status | Should -Be 'ready'
+        $fresh.InheritedAwarenessRef | Should -BeNullOrEmpty
+        $script:archiveReview.RetryAwareness.AdvisoriesUnchanged = $true
+        $script:archiveReview.RetryAwareness.AuthorizationRef = 'other-effort'
+        (New-CiRevisionSet @declarationArgs -AppArchiveReview $script:archiveReview).PSObject.Properties.Name |
+            Should -Not -Contain 'InheritedAwarenessRef'
 
         $broken = $script:archiveReview.Clone()
         $broken.Extension = $decision.Extension.Clone()
@@ -799,6 +839,32 @@ exit 0
         { Test-CiRevisionSet $signoff -ExpectedHead $expected -Verify $verify } | Should -Throw '*verification failed*'
         $testResult['Fixture.ArchiveExtensionReplay'] = $replayed
         (Test-CiRevisionSet $signoff -ExpectedHead $expected -Verify $verify).Status | Should -Be 'verified'
+    }
+    It 'test:CiCoordinator.ArchiveContractProof rejects non-scalar or coerced extension bindings in both readers before proof' {
+        Initialize-ArchiveRetryFixture
+        Start-FixtureArchiveReview 'initial' | Out-Null
+        Set-FixtureArchiveRepair
+        $script:archiveReview.VerifyRepair = { throw 'Invalid extension binding must not reach the repair callback.' }
+        $extension = @{
+            AuthorizationRef = 'original-owner-choice'; StartsUsed = 1; AfterReviewId = 'review-initial'
+            DecisionRef = 'operator-choice'; Hypothesis = 'Consumer parser regression'; ProofTarget = 'test:Fixture.ConsumerVersion'
+        }
+        $malformed = @(
+            @{ StartsUsed = @(1, 1) }
+            @{ StartsUsed = '1' }
+            @{ StartsUsed = $true }
+            @{ AfterReviewId = @('review-initial') }
+            @{ AfterReviewId = 0 }
+        )
+        foreach ($change in $malformed) {
+            $script:archiveReview.Extension = $extension + @{}
+            foreach ($key in $change.Keys) { $script:archiveReview.Extension[$key] = $change[$key] }
+            $stop = Get-CiAppArchiveReviewAdmission -RepoRoot $script:producer -Branch main `
+                -SourceCommit $script:repairHead -PlanReference abc123 @script:archiveReview
+            $stop.Status | Should -Be 'stop'
+            $stop.Reason | Should -Match 'targeted archive extension is missing'
+            { Start-FixtureArchiveReview 'invalid-binding' } | Should -Throw '*targeted archive extension is missing*'
+        }
     }
     It 'test:CiCoordinator.FinalizationOnlyAdmission refuses incomplete, unconfirmed, empty and archived plans' {
         Initialize-Fixture -JournalOnly

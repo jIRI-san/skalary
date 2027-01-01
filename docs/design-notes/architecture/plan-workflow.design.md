@@ -413,6 +413,9 @@ that route. Owner observations count distinct review starts across runs under th
 Preflight without a start preserves the opportunity; active/unknown dispatch requires reconciliation.
 A retry needs a changed clean candidate and current proof of an accepted in-scope repair. The gate
 does not persist a budget, restore a live result, or grant an effect.
+Both readers require scalar extension bindings before proof and retain the observed count/last
+review ID on a stop caused by an unavailable prior commit. The declaration exposes the stop on its
+error, without returning an admitted revision set.
 On exhaustion or concrete no-progress, `Get-CiAppArchiveExhaustionDecision` supplies the existing
 owner handback and ordered options to the choice protocol. Only explicit selection of a credible new
 diagnosis and named proof target returns `Extension`; inspection compares current outcomes and

@@ -376,6 +376,9 @@ The native local App owner admits at most two observed terminal CR starts under 
 grant: the initial sign-off and one retry for a proved in-scope repair. Run and source identities
 remain exact per attempt, not budget keys. An unknown worker dispatch blocks a replacement until
 reconciled; the worker never self-dispatches or infers archive permission from admission or history.
+For a proved native local retry only, the coordinator passes the original `InheritedAwarenessRef`
+separately from the new `RunId` when authorization and advisories are unchanged. The finalizer
+checks the attempt binding without requiring the original acknowledgment to use the new run ID.
 An explicit targeted continuation binds one extra start to the owner effort and preceding
 observed start/count, not the next run ID. Admission still requires changed exact source,
 verified scope and the approved focused proof. A later observed start invalidates that extension;

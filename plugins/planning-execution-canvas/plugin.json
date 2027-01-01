@@ -1,6 +1,6 @@
 {
   "name": "planning-execution-canvas",
-  "version": "1.0.50",
+  "version": "1.0.51",
   "description": "Native canvas for plan documents, execution snapshots, structured DR/CR history, and selected-passage questions in the owning conversation.",
   "author": "jIRI-san",
   "license": "MIT",

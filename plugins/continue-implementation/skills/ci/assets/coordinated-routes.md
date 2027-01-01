@@ -5,7 +5,8 @@ Use only the section selected by the run. Ordinary local App work does not use t
 ## Run environment awareness for coordinated and retained routes
 
 Before execution, report known/unavailable environment observations and obtain explicit awareness
-once per run. Offer **Acknowledge and proceed (Recommended)**, **Stop**, and **I need more details**.
+once per run, subject to the native local archival retry exception below.
+Offer **Acknowledge and proceed (Recommended)**, **Stop**, and **I need more details**.
 Explain that acknowledgment accepts warning-only tracking, not compatibility, passing evidence or
 publication/effect permission. Details explain the same choice and re-offer it; absence, dismissal,
 ambiguity and mixed details/selection responses leave awareness admission pending, never demand
@@ -22,10 +23,13 @@ second journal record. Retained routes without a journal use their existing run 
 The owner retains run ID, owner, actual answer and its advisory-only meaning, not a new ledger.
 
 Resume and later drift only warn when that run already has awareness. Legacy resumed runs obtain
-missing awareness once at admission; a new run needs new awareness except for unchanged advisory
-conditions within the same [bounded native local App archive effort](./app-coordinator.md#bounded-native-local-archive-sign-off).
-Unattended admission obtains
-it before execution; workers inherit the owner's same-run record and never prompt or self-acknowledge.
+missing awareness once at admission; a new run needs new awareness except for a proved retry of the
+same [bounded native local App archive effort](./app-coordinator.md#bounded-native-local-archive-sign-off).
+That admission returns `InheritedAwarenessRef` only for the same original explicit authorization
+and unchanged advisories. Carry that reference separately from the new `RunId` to the native
+finalizer. Missing proof/reference or changed advisories use the existing owner gate, not a fabricated
+same-run record. Unattended admission obtains awareness before execution; other workers inherit the
+owner's same-run record and never prompt or self-acknowledge.
 Missing inherited awareness returns to the owner with `42`, not a plugin-equality check. Archived
 history remains read-only and never asks for execution admission. Actual missing resources,
 capability/model rejection, criteria/product-source and journal integrity checks remain enforced.

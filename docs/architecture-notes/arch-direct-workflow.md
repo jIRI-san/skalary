@@ -74,8 +74,9 @@ globs:
   snapshot is not an equality gate for installed versions, instruction/launcher bytes or provenance.
 - Environment versions and fingerprints are advisory observations, not compatibility or evidence.
   The owner records explicit awareness once per run; workers inherit it. A bounded native local App
-  archival effort reuses original explicit awareness under unchanged advisory conditions across its
-  admitted attempts, even if the run ID changes. Scope, actual capability and permissions are separate.
+  archival effort can pass the original explicit acknowledgment reference separately from the new
+  attempt run ID after verified in-scope repair and unchanged advisories under the same authorization.
+  Otherwise the existing owner awareness gate applies. Scope, actual capability and permissions are separate.
   Later drift or unavailable
   observations do not rewrite or replace the original journal/run binding. An App host absent from
   the collector's process ancestry is an unavailable observation, not an admission failure. Actual capability and
@@ -358,6 +359,7 @@ globs:
   A selected archival exhaustion case may also use the existing owner handback or an authorized
   exact-ref terminal-feedback read as advisory input. Missing history stays explicit. A case can suggest
   a scoped risk or executable proof, never enroll a receiver or change policy or confirmed criteria.
+  Return only collision-safe untrusted framing of snapshot content, never raw artifact text.
 - After a clean exact-source review, retained whole-plan finalization archives standalone and epic-child
   plans with all assets unchanged and commits the move. Phase targets and non-clean finalization never
   archive; the deterministic helper checks completion/confinement, not persisted-review authority.
