@@ -85,7 +85,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Stop/escalate when:** a prior review may still be active, the owner cannot establish consumed attempts or authorization from inspected records, or the repair changes a confirmed promise.
 
   </details>
-- [ ] 1.2 Surface an evidence-backed exhaustion decision (REQ-3, RISK-2, RISK-3) `M`
+- [x] 1.2 Surface an evidence-backed exhaustion decision (REQ-3, RISK-2, RISK-3) `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** the operator sees what passed, what failed and why, and chooses one bounded continuation, plan inspection, or stop.
