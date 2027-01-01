@@ -175,6 +175,9 @@ globs:
   One new diagnosis with a proof target may earn one explicitly selected additional start, bound
   to the original effort and its preceding observed start/count. It does not refill automatic
   attempts or grant effects. Inspection is read-only; details, ambiguity, and dismissal grant nothing.
+  For changed shared contracts, carry relevant executable regression evidence from the existing
+  implementor handback into exact-source sign-off. A known coverage gap is not passing proof;
+  internal-only changes add no checklist or review gate.
 - Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
   for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
   source-set/scope/run result without rerunning consumer payloads or review. Ordinary Copilot-only

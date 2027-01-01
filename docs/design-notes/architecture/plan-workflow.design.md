@@ -417,6 +417,9 @@ On exhaustion or concrete no-progress, `Get-CiAppArchiveExhaustionDecision` supp
 owner handback and ordered options to the choice protocol. Only explicit selection of a credible new
 diagnosis and named proof target returns `Extension`; inspection compares current outcomes and
 criteria read-only. A later criteria change requires separate scoped CIP reconfirmation.
+The existing local implementor handback names changed shared guarantees, affected reader paths or
+branches, and a focused negative case or an explicit coverage gap. Static tracing can delimit the
+change but cannot satisfy required executable proof.
 
 `Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
 may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is

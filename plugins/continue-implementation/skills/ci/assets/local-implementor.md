@@ -127,6 +127,14 @@ editing `plan.md`, protected assets, or owner records. Commit before presenting 
 acceptance; report its full HEAD, exact outcome/checks, and what remains. An experiment that rules
 out a relevant approach is progress, not successful acceptance.
 
+When a change affects a shared caller-visible contract, use the existing candidate handback to name
+the changed guarantee, affected paths and readers/writers or alternate branches, and the exact-source
+focused result. Exercise one relevant negative case through the affected entry points (for example,
+replay a malformed shared record through both readers). Reuse an existing check that covers the
+boundary; name the uncovered path if executable proof is missing. Static tracing can explain the
+scope, not prove the behavior. Raise scope expansion with the owner before editing; internal-only
+changes do not add a checklist item or proof gate.
+
 ## Accept once and continue
 
 1. With the worker stopped at a candidate, inspect its exact HEAD, the unchanged integration base,

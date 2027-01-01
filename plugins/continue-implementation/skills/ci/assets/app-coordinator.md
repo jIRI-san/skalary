@@ -955,6 +955,13 @@ Missing alignment or a changed caller promise retains the existing operator-acti
 CIP reconfirmation; no weaker proof, silent substitute or synthetic recovery. Recheck the Git baseline
 on admitted resume. Independent ready work may prove itself; affected work and dependents stay open.
 
+For native local App, carry relevant shared-contract regression selectors and any material coverage
+gap from the accepted implementor handback into the existing finalization evidence and kickoff.
+Include the selectors in the current verification list, not a separate checklist or review. Reuse
+inspectable proof that remains current at the exact archive source under the existing evidence rules;
+otherwise run the affected selectors there. Report missing required proof as unproved; do not
+replace it with static tracing or a clean review.
+
 When the admitted run requires archival, close its required phases and dispatch one finalization
 worker per admitted attempt using the kickoff settings above. For native local App, run the
 [bounded admission check](#bounded-native-local-archive-sign-off) immediately before dispatch,

@@ -738,6 +738,68 @@ exit 0
         { Start-FixtureArchiveReview 'no-refill' } | Should -Throw '*automatic retry are exhausted*'
         $script:archiveReview.Observation.Starts.Count | Should -Be 3
     }
+    It 'test:CiCoordinator.ArchiveContractProof replays the shared extension through both readers and carries the same proof to sign-off' {
+        Initialize-ArchiveRetryFixture
+        Start-FixtureArchiveReview 'initial' | Out-Null
+        Set-FixtureArchiveRepair
+        Start-FixtureArchiveReview 'retry' | Out-Null
+        $decision = Get-CiAppArchiveExhaustionDecision -Handback (New-FixtureArchiveHandback) `
+            -AuthorizationRef 'original-owner-choice' -AfterReviewId 'review-retry' -StartsUsed 2 `
+            -Proposal @{ Hypothesis = 'The consumer compares against a fixed default.'; ProofTarget = 'test:Fixture.ConsumerVersion' } `
+            -Selection 'Continue with one targeted attempt' -OperatorDecisionRef 'actual-choice-for-the-consumer-test'
+        $decision.Status | Should -Be 'continue'
+
+        Set-Content (Join-Path $script:producer 'version.txt') 'v3'
+        $candidate = Commit $script:producer
+        $script:archiveReview.Extension = $decision.Extension
+        $script:archiveReview.VerifyRepair = {
+            param($Failed, $Root, $Candidate, $Extension)
+            $proof = Invoke-DirectEvidence -RepoRoot $Root -Marker $Extension['ProofTarget'] -CurrentSource $Candidate `
+                -TestResult @{ 'Fixture.ConsumerVersion' = ((Get-Content (Join-Path $Root 'version.txt') -Raw).Trim() -ceq 'v3') }
+            $Failed['Id'] -ceq 'review-retry' -and $proof.Success
+        }
+        $dispatchArgs = @{
+            RepoRoot = $script:producer; Branch = 'main'; SourceCommit = $candidate; PlanReference = 'abc123'
+        }
+        $declarationArgs = @{
+            Owner = 'producer'; PlanReference = 'abc123'; FinalizationOnly = $true; RunId = 'targeted'
+            Repository = @(@{ Id = 'producer'; Root = $script:producer; Branch = 'main'; Base = $candidate })
+            Verification = @('test:Fixture.ArchiveExtensionReplay', 'review:cr')
+        }
+        $dispatch = Get-CiAppArchiveReviewAdmission @dispatchArgs @script:archiveReview
+        $signoff = New-CiRevisionSet @declarationArgs -AppArchiveReview $script:archiveReview
+
+        $broken = $script:archiveReview.Clone()
+        $broken.Extension = $decision.Extension.Clone()
+        $broken.Extension.Remove('ProofTarget')
+        $broken.VerifyRepair = { throw 'A partial extension must not run repair proof.' }
+        $refusal = Get-CiAppArchiveReviewAdmission @dispatchArgs @broken
+        $declarationRefused = try {
+            New-CiRevisionSet @declarationArgs -AppArchiveReview $broken | Out-Null
+            $false
+        }
+        catch {
+            if ($_.Exception.Message -notlike '*targeted archive extension is missing*') { throw }
+            $true
+        }
+        $replayed = $dispatch.Status -ceq 'ready' -and $refusal.Status -ceq 'stop' -and
+            $refusal.Reason -like '*targeted archive extension is missing*' -and $declarationRefused
+        $liveReview = Write-DirectReviewReport -RepoRoot $script:producer -PlanReference abc123 `
+            -ReviewType cr -Stage final -Source $candidate -Scope @('whole-plan') -ResultOnly -Verdict clean `
+            -Task @([pscustomobject]@{ Name = 'fixture sign-off'; Status = 'complete' })
+        $verify = {
+            param($Revisions, $Checks)
+            $evidence = Invoke-DirectEvidence -RepoRoot $Revisions[0].Root -Marker $Checks `
+                -CurrentSource $Revisions[0].Commit -TestResult $testResult -ActiveReviewResult $liveReview `
+                -RequestedScope @('whole-plan')
+            -not @($evidence | Where-Object { -not $_.Success }).Count
+        }
+        $expected = @{ producer = $candidate }
+        $testResult = @{}
+        { Test-CiRevisionSet $signoff -ExpectedHead $expected -Verify $verify } | Should -Throw '*verification failed*'
+        $testResult['Fixture.ArchiveExtensionReplay'] = $replayed
+        (Test-CiRevisionSet $signoff -ExpectedHead $expected -Verify $verify).Status | Should -Be 'verified'
+    }
     It 'test:CiCoordinator.FinalizationOnlyAdmission refuses incomplete, unconfirmed, empty and archived plans' {
         Initialize-Fixture -JournalOnly
         $admission = @{

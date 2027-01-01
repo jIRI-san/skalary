@@ -380,6 +380,9 @@ An explicit targeted continuation binds one extra start to the owner effort and 
 observed start/count, not the next run ID. Admission still requires changed exact source,
 verified scope and the approved focused proof. A later observed start invalidates that extension;
 details, dismissal, inspection and stop supply none.
+The coordinator carries relevant shared-contract regressions from the accepted handback in the
+finalizer's existing verification list. Reuse current proof or run only the affected selectors at
+the exact archive source; a clean live CR cannot substitute for missing required test evidence.
 
 Plan 2dd53a is bounded delivery by operator decision: native acceptance and Docker phase/usage evidence
 are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live rollout are deferred,
