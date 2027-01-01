@@ -115,7 +115,7 @@ A subfolder is created only when a concern needs more than one file (`assets/dec
   **Verify:** `test:CiCoordinator.ArchiveContractProof` in `tests\skalary\CiCoordination.Tests.ps1`.
 
   </details>
-- [ ] 2.2 Reuse exhaustion cases in future planning (REQ-4, RISK-3) [after: 1.2] `M`
+- [x] 2.2 Reuse exhaustion cases in future planning (REQ-4, RISK-3) [after: 1.2] `M`
   <details><summary>Implementation contract</summary>
 
   **Outcome:** a later planner can turn one cited case into a narrower boundary risk or proof suggestion, without treating historical advice as policy.
