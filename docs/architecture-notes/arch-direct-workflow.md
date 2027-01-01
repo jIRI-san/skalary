@@ -171,6 +171,10 @@ globs:
   not refill it. Preflight without a start does not consume it; uncertain/active dispatch must be
   reconciled before any new dispatch. Existing records are observations, not review or effect
   authority. A clean live result at exact source and separate effect permissions still gate archival.
+  Exhaustion or concrete no-progress uses the existing owner handback and an operator choice.
+  One new diagnosis with a proof target may earn one explicitly selected additional start, bound
+  to the original effort and its preceding observed start/count. It does not refill automatic
+  attempts or grant effects. Inspection is read-only; details, ambiguity, and dismissal grant nothing.
 - Public CI exposes in context/container only. Container uses one qualified exact-image CLI parent
   for the entire run and sole final CR inside it. The host verifies that blocking invocation's live
   source-set/scope/run result without rerunning consumer payloads or review. Ordinary Copilot-only

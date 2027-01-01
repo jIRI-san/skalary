@@ -783,7 +783,7 @@ $archiveReview = @{
         AuthorizationRef = $originalLocalArchiveDecisionRef
         State = $observedState; Starts = @($observedTerminalStarts)
     }
-    VerifyRepair = $verifyExactRepair  # Only needed for an automatic retry
+    VerifyRepair = $verifyExactRepair  # Only needed for a retry
 }
 $admission = Get-CiAppArchiveReviewAdmission -RepoRoot $ownerRoot -Branch $branch `
     -PlanReference $planId -SourceCommit $cleanHead @archiveReview
@@ -791,8 +791,9 @@ $admission = Get-CiAppArchiveReviewAdmission -RepoRoot $ownerRoot -Branch $branc
 
 Use `not-started` with an empty array only when inspection proves no top-level terminal CR started
 under this authorization, including after a refused preflight. Use `reconciled` when the actual
-starts and their outcomes are known: each entry is a hashtable with `Id` (stable observed review
-reference), `RunId`, `SourceCommit` (full SHA), and `Outcome` (`actionable-failure` or `clean`).
+starts and their outcomes are known: supply starts in observed order, each a hashtable with `Id`
+(stable observed review reference), `RunId`, `SourceCommit` (full SHA), and `Outcome`
+(`actionable-failure` or `clean`).
 Count starts, not declarations, session creation, delegated CR tasks or log entries. A pending,
 possibly active, interrupted/unresolved, or unobservable dispatch gives `active` or `unknown`;
 do not claim `not-started` or repeat it. Reconcile across the original effort's runs.
@@ -807,6 +808,56 @@ repair evidence. Reuse original explicit advisory awareness for unchanged condit
 capability rejection or changed scope, permission, or acknowledged conditions go to the existing
 owner gate. `reconcile` or `stop` means no new review/worker. After a clean observation, continue
 only from the original live result at its exact source. Leave other App and non-App routes unchanged.
+
+#### Exhaustion or concrete no-progress
+
+When the App archive effort is exhausted or an actionable failure has no verified progress, keep
+the exact accepted and recoverable source refs and current proof. In the existing owner handback,
+show what the protected agreement expected, what was observed, the first failing boundary/trigger,
+and what passed, failed, or remains unproved. Call `Get-CiAppArchiveExhaustionDecision` with that
+`-Handback` (text fields `Goal`, `Criteria`, `Delivered`, `Missing`, `FailingBoundary`, `Trigger`,
+`Expected`, `Observed`; arrays `Evidence` for actual refs and `Tried` for `Hypothesis`, `Action`,
+and `Result` entries). Pass the original `-AuthorizationRef` and the reconciled admission's
+`StartsUsed` and `LastReviewId` (as `-AfterReviewId`). Do not treat missing dispatch knowledge or
+a lost clean live result as repair exhaustion; reconcile them under their existing rules.
+
+Offer a `-Proposal @{ Hypothesis = ...; ProofTarget = ... }` only after verifying from the actual
+attempts that it is a genuinely different diagnosis, can be checked on the repaired candidate,
+and needs no criteria, scope, or effect change. Rewording a tried diagnosis or switching run IDs
+is not new progress. Missing evidence or no credible proposal leaves only inspection, stop and details.
+
+Render the returned options in order using **Questions** from the enabled CIP `decision-protocol.md`,
+then use the host picker for the focused question and labels. Name the goal, give one example and
+explain benefits, tradeoffs, rough effort and complexity for the current proposal. Default to **Stop**.
+
+1. **Continue with one targeted attempt** - Only when viable. Preserve the agreement and current proof;
+   authorize one attempt for the stated diagnosis and verification target after in-scope repair.
+   For example, if fixing a producer default did not fix the consumer, a specific parser hypothesis
+   and focused consumer test can justify one follow-up; another pass over the same finding cannot.
+
+2. **Inspect the plan** - Compare original criteria and accepted outcomes read-only. If a promise
+   needs to change, surface only that difference for separate operator selection and `/cip`
+   reconfirmation. This does not restart archival.
+
+3. **Stop** - End the affected effort with its current work, evidence, and blocker intact; no dispatch.
+
+4. **I need more details** - Explain the tradeoff and limits, then re-offer the same labels, order
+   and default without advancing anything.
+
+Pass only the actual answer as `-Selection`; supply `-OperatorDecisionRef` only for the operator's
+explicit choice for this proposal. Timeout, dismissal, silence, mixed or ambiguous answers leave
+the gate pending (`42` if stopping); the default never constitutes consent. Inspection and stop
+do not change criteria, checklist, permissions or evidence. Keep the actual choice/reference in
+the existing owner context or handback, not a budget ledger or journal grant.
+
+Only `Status: continue` supplies `Extension` for `$archiveReview.Extension`. Before dispatch,
+reconcile starts and recheck the exact committed candidate and ordinary gates. The callback
+receives the extension as a fourth argument and verifies the approved hypothesis, current
+`ProofTarget`, and accepted repair scope. Bind the decision to the same effort and previous
+settled start/count: a refused preflight without a start does not consume it, an uncertain
+dispatch must be reconciled, and the next observed start uses it. Do not recycle the choice for
+another diagnosis or start. It does not refill automatic attempts or authorize any archive or
+external effect. Another actual clean exact-source live review remains required before archival.
 
 ### Explicit finalization-only admission
 

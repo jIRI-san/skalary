@@ -413,6 +413,10 @@ that route. Owner observations count distinct review starts across runs under th
 Preflight without a start preserves the opportunity; active/unknown dispatch requires reconciliation.
 A retry needs a changed clean candidate and current proof of an accepted in-scope repair. The gate
 does not persist a budget, restore a live result, or grant an effect.
+On exhaustion or concrete no-progress, `Get-CiAppArchiveExhaustionDecision` supplies the existing
+owner handback and ordered options to the choice protocol. Only explicit selection of a credible new
+diagnosis and named proof target returns `Extension`; inspection compares current outcomes and
+criteria read-only. A later criteria change requires separate scoped CIP reconfirmation.
 
 `Resume-CiCoordinationJournal`/`Restore-CiJournalAcceptance` refuse this mode. The same live owner
 may reopen its matching journal after archive with `Open-CiCoordinationJournal -Resume`; this is

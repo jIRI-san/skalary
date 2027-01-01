@@ -336,6 +336,24 @@ exit 0
                     (Get-Content (Join-Path $Root 'version.txt') -Raw).Trim() -ceq 'v2'
             }
         }
+        function New-FixtureArchiveHandback {
+            @{
+                Goal = 'Archive the confirmed version agreement without weakening sign-off.'
+                Criteria = 'REQ-1: The producer and consumer agree on the current version.'
+                Delivered = 'The producer reports v2.'
+                Missing = 'The consumer has not been shown to accept v2.'
+                FailingBoundary = 'Consumer version parser'
+                Trigger = 'Consumer reads v2'
+                Expected = 'Consumer accepts the producer version.'
+                Observed = 'Consumer still expects v1.'
+                Evidence = @('test:Fixture.ProducerVersion', 'review-retry')
+                Tried = @(@{
+                    Hypothesis = 'The producer emits a stale version.'
+                    Action = 'Fix the producer default.'
+                    Result = 'Producer check passed; consumer check still failed.'
+                })
+            }
+        }
         function Test-FinalizationAcceptance($Parameters) {
             # Keep the fixture's Git shorthand out of the acceptance script's command lookup.
             & (Get-Module CiCoordination) {
@@ -633,6 +651,92 @@ exit 0
         $script:archiveReview.Authorization.OwnerSessionId = 'other-owner'
         { Start-FixtureArchiveReview 'different-owner' } | Should -Throw '*original local archive authorization*'
         $observations.Starts.Count | Should -Be 0
+    }
+    It 'test:CiCoordinator.ArchiveExhaustionDecision preserves evidence and leaves non-consent pending' {
+        Initialize-ArchiveRetryFixture
+        $decisionArgs = @{
+            Handback = (New-FixtureArchiveHandback); AuthorizationRef = 'original-owner-choice'
+            AfterReviewId = 'review-retry'; StartsUsed = 2
+            Proposal = @{ Hypothesis = 'The consumer compares against a fixed default.'; ProofTarget = 'test:Fixture.ConsumerVersion' }
+        }
+        $pending = Get-CiAppArchiveExhaustionDecision @decisionArgs
+        $pending.Status | Should -Be 'pending'
+        $pending.Options | Should -Be @('Continue with one targeted attempt', 'Inspect the plan', 'Stop', 'I need more details')
+        $pending.Handback.FailingBoundary | Should -Be 'Consumer version parser'
+        $pending.Handback.Tried[0].Result | Should -Be 'Producer check passed; consumer check still failed.'
+        $pending.Handback.Evidence | Should -Contain 'test:Fixture.ProducerVersion'
+        $pending.Handback.Expected | Should -Not -Be $pending.Handback.Observed
+        $details = Get-CiAppArchiveExhaustionDecision @decisionArgs -Selection 'I need more details'
+        $details.Status | Should -Be 'details'
+        $details.Options | Should -Be $pending.Options
+        $details.Default | Should -Be $pending.Default
+        $details.Extension | Should -BeNullOrEmpty
+        $mixed = Get-CiAppArchiveExhaustionDecision @decisionArgs `
+            -Selection @('Continue with one targeted attempt', 'I need more details') -OperatorDecisionRef 'choice'
+        $mixed.Status | Should -Be 'pending'
+        $mixed.Extension | Should -BeNullOrEmpty
+        (Get-CiAppArchiveExhaustionDecision @decisionArgs -Selection 'Continue with one targeted attempt').Status |
+            Should -Be 'pending'
+        $inspect = Get-CiAppArchiveExhaustionDecision @decisionArgs -Selection 'Inspect the plan'
+        $inspect.Status | Should -Be 'inspect'
+        $inspect.Extension | Should -BeNullOrEmpty
+        $stop = Get-CiAppArchiveExhaustionDecision @decisionArgs -Selection 'Stop'
+        $stop.Status | Should -Be 'stopped'
+        $stop.Extension | Should -BeNullOrEmpty
+        Git $script:producer @('rev-parse', 'HEAD') | Should -Be $script:archiveSource
+        Git $script:producer @('status', '--porcelain=v1') | Should -BeNullOrEmpty
+
+        $decisionArgs.StartsUsed = 1
+        $decisionArgs.Proposal.Hypothesis = ' the producer emits a stale version. '
+        $repeat = Get-CiAppArchiveExhaustionDecision @decisionArgs -Selection 'Continue with one targeted attempt' `
+            -OperatorDecisionRef 'choice'
+        $repeat.Options | Should -Not -Contain 'Continue with one targeted attempt'
+        $repeat.Extension | Should -BeNullOrEmpty
+        $decisionArgs.Proposal.Hypothesis = 'The consumer compares against a fixed default.'
+        $decisionArgs.Handback.Evidence = @()
+        (Get-CiAppArchiveExhaustionDecision @decisionArgs).Options | Should -Not -Contain 'Continue with one targeted attempt'
+    }
+    It 'test:CiCoordinator.ArchiveExhaustionDecision admits only the targeted additional start after verified repair' {
+        Initialize-ArchiveRetryFixture
+        Start-FixtureArchiveReview 'initial' | Out-Null
+        Set-FixtureArchiveRepair
+        Start-FixtureArchiveReview 'retry' | Out-Null
+        $admission = Get-CiAppArchiveReviewAdmission -RepoRoot $script:producer -Branch main `
+            -SourceCommit $script:repairHead -PlanReference abc123 @script:archiveReview
+        $admission.Status | Should -Be 'stop'
+        $decision = Get-CiAppArchiveExhaustionDecision -Handback (New-FixtureArchiveHandback) `
+            -AuthorizationRef 'original-owner-choice' -AfterReviewId $admission.LastReviewId -StartsUsed $admission.StartsUsed `
+            -Proposal @{ Hypothesis = 'The consumer compares against a fixed default.'; ProofTarget = 'test:Fixture.ConsumerVersion' } `
+            -Selection 'Continue with one targeted attempt' -OperatorDecisionRef 'actual-choice-for-the-consumer-test'
+        $decision.Status | Should -Be 'continue'
+        $script:archiveReview.Extension = $decision.Extension
+        $script:archiveReview.VerifyRepair = {
+            param($Failed, $Root, $Candidate, $Extension)
+            if ($Failed['Id'] -cne 'review-retry' -or $Extension['Hypothesis'] -cne 'The consumer compares against a fixed default.') {
+                return $false
+            }
+            $proof = Invoke-DirectEvidence -RepoRoot $Root -Marker $Extension['ProofTarget'] -CurrentSource $Candidate `
+                -TestResult @{
+                    'Fixture.ProducerVersion' = $true
+                    'Fixture.ConsumerVersion' = ((Get-Content (Join-Path $Root 'version.txt') -Raw).Trim() -ceq 'v3')
+                }
+            return $proof.Success
+        }
+        { Start-FixtureArchiveReview 'unchanged' } | Should -Throw '*requires a changed candidate*'
+        Set-Content (Join-Path $script:producer 'version.txt') 'unrelated'
+        Commit $script:producer | Out-Null
+        { Start-FixtureArchiveReview 'wrong-proof' } | Should -Throw '*verified in-scope repair*'
+        Set-Content (Join-Path $script:producer 'version.txt') 'v3'
+        Commit $script:producer | Out-Null
+        Start-FixtureArchiveReview 'one-authorized-extra' -PreflightRefused | Should -Be 'preflight-refused'
+        (Start-FixtureArchiveReview 'permitted-start').Result.Verdict | Should -Be 'findings'
+        Set-Content (Join-Path $script:producer 'version.txt') 'v4'
+        Commit $script:producer | Out-Null
+        $script:archiveReview.VerifyRepair = { throw 'A consumed extension must not run proof.' }
+        { Start-FixtureArchiveReview 'replay-with-new-base' } | Should -Throw '*already used*'
+        $script:archiveReview.Remove('Extension')
+        { Start-FixtureArchiveReview 'no-refill' } | Should -Throw '*automatic retry are exhausted*'
+        $script:archiveReview.Observation.Starts.Count | Should -Be 3
     }
     It 'test:CiCoordinator.FinalizationOnlyAdmission refuses incomplete, unconfirmed, empty and archived plans' {
         Initialize-Fixture -JournalOnly

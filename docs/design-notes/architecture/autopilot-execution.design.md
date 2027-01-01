@@ -376,6 +376,10 @@ The native local App owner admits at most two observed terminal CR starts under 
 grant: the initial sign-off and one retry for a proved in-scope repair. Run and source identities
 remain exact per attempt, not budget keys. An unknown worker dispatch blocks a replacement until
 reconciled; the worker never self-dispatches or infers archive permission from admission or history.
+An explicit targeted continuation binds one extra start to the owner effort and preceding
+observed start/count, not the next run ID. Admission still requires changed exact source,
+verified scope and the approved focused proof. A later observed start invalidates that extension;
+details, dismissal, inspection and stop supply none.
 
 Plan 2dd53a is bounded delivery by operator decision: native acceptance and Docker phase/usage evidence
 are retained; Docker finalization/rebundle/cap/failure, Sandbox and VS Code live rollout are deferred,
